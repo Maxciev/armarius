@@ -61,7 +61,9 @@
  *   and the ink its field gives it, and a chevron;
  * - what is ticked: the system's boxes, an empty one white in a dark theme too; boxes and rounds in the
  *   theme's colours;
- * - what empties a search: a sign of the keyboard, always there; a cross, on the box pointed at.
+ * - what empties a search: a sign of the keyboard, always there; a cross, on the box pointed at;
+ * - the palette's list: laid out before its scroll bar came, it slid sideways by the bar's width; the
+ *   bar is always there (its track is not seen).
  */
 @supports (-webkit-hyphens: none) {
   @media not (forced-colors: active) {
@@ -130,6 +132,9 @@
     }
     :where(html:not([data-dress="grid"])) input:is([type="checkbox"], [type="radio"]):disabled {
       opacity: 0.5;
+    }
+    html .palette-list {
+      overflow-y: scroll;
     }
     ::-webkit-search-cancel-button {
       appearance: none;

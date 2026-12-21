@@ -1910,9 +1910,9 @@ Done when: the run's pictures are in the pull request's run for the three themes
 
 - **A book's own script: nothing of it runs on WebKit**, out of an EPUB, a MOBI or an AZW3 made for it. What was wrong was found by reading: a MOBI's and an AZW3's pages reached the reader uncleaned, held by the window's rule alone; put right first.
 - **The run** (`window.yml`, `scripts/webkit-run.mjs`): on Linux the books above, a hand's gestures, and 336 pictures (three themes, both sizes, German too), looked at beside WebView2's. All of it passes.
-- **Put right in the styles**: boxes to tick, white when empty in a dark theme; the lists to choose from; the ring of the keyboard; an empty field's words; the search's cross.
+- **Put right in the styles**: boxes to tick, white when empty in a dark theme; the lists to choose from; the ring of the keyboard; an empty field's words; the search's cross; the palette's list, which slid sideways.
 - **Left as they are**: the system's typeface, wider; rounded corners for cut ones in The Grid and Night City; the white knob of the place in a book.
-- **The Mac**: a book's own script tried in Safari on GitHub's Mac, nothing of it runs; the pages opened there, their pictures not had (the driver's are blank). Seen instead in a newer WebKit, on this computer: sound.
+- **The Mac**, in Safari on GitHub's, the interface with its stand-in: 271 pictures, sound, and nothing of the EPUBs runs. Settings did not open on one of them, whose graphics card is a virtual one: put right.
 
 ### 70. Linux, what it lacks
 

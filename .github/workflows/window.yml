@@ -141,7 +141,7 @@ jobs:
 
   macos:
     if: github.event_name != 'pull_request'
-    # (an Intel one: GitHub's Apple silicon ones have a virtual graphics card, on which Safari draws nothing or half)
+    # (an Intel one: on GitHub's newest, whose graphics card is a virtual one, every picture of Safari's is blank)
     runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
