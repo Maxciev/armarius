@@ -82,4 +82,18 @@ describe("the stylesheet's files", () => {
     for (const root of ['\\[data-theme="dark"\\]', ":not\\(\\[data-theme\\]\\)"])
       expect(text).toMatch(new RegExp(`:where\\(:root${root}\\) :focus-visible\\s*\\{\\s*outline: 2px solid var\\(--accent\\)`));
   });
+
+  // (session 69: WebKit draws the system's grey button for a list, whatever its ground is, and a
+  // field's words at 2.3 to 1, until it is told not to; WebView2 never reads this block)
+  it("draw themselves what WebKit would draw its own way", () => {
+    const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
+    const block = /@supports \(-webkit-hyphens: none\) \{\s*@media not \(forced-colors: active\) \{([\s\S]*?)\n {2}\}\r?\n\}/.exec(text)?.[1] ?? "";
+    const body = (selector: string) => block.split(`${selector} {`)[1]?.split("}")[0] ?? "";
+    expect(body("html:root select")).toMatch(/appearance: none;[\s\S]*background-image: ?\s*linear-gradient/);
+    expect(body("    ::placeholder")).toContain("var(--muted)");
+    expect(body("    ::-webkit-search-cancel-button")).toContain("appearance: none");
+    expect(body('input:is([type="checkbox"], [type="radio"])')).toContain("appearance: none");
+    // before the dark themes' own ring, which weighs the same and must win
+    expect(text.indexOf(block)).toBeLessThan(text.indexOf(':where(:root[data-theme="dark"]) :focus-visible'));
+  });
 });

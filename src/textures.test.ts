@@ -3,7 +3,7 @@
 // for good, and a session that looked at every theme and material held some 200 MB more
 // (session 68; docs/JOURNAL.md, "Version 0.9.1, built here").
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drawTexture, releaseTextures, woodGrainReady } from "./textures";
+import { drawTexture, drawWallpaper, releaseTextures, woodGrainReady } from "./textures";
 
 let drawn = 0;
 const given: string[] = [];
@@ -71,5 +71,29 @@ describe("the textures kept", () => {
     const sample = drawTexture("paper", "#ffffff", "#000000", 0.1, { scale: 0.2 });
     releaseTextures([]);
     expect(drawTexture("paper", "#ffffff", "#000000", 0.1, { scale: 0.2 })).toBe(sample);
+  });
+});
+
+// (Safari on a virtual Mac, 2026-12-21: "InvalidStateError: The object is in an invalid state", and Settings did not open)
+describe("a canvas whose pixels the system refuses", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
+      const drawing: Record<string, unknown> = {
+        createImageData: (width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+        getImageData: () => {
+          throw new DOMException("The object is in an invalid state.", "InvalidStateError");
+        },
+      };
+      return new Proxy(drawing, { get: (own, name) => own[name as string] ?? (() => {}) }) as never;
+    });
+  });
+
+  it("leaves a wallpaper without its grain, and the page standing", () => {
+    for (const kind of ["stripes", "floral", "leopard"] as const) expect(drawWallpaper(kind, { scale: 0.5 })).toContain("url(");
+  });
+
+  it("draws a wood without its file", async () => {
+    await woodGrainReady("oak");
+    expect(drawTexture("wood", "#a07040", "#503010", 0.5, { wood: "oak", scale: 0.25 })).toContain("data:image/png");
   });
 });

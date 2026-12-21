@@ -98,7 +98,7 @@ What 0.9.0 left, where people look: the sessions 59 to 67, T and W of the [audit
 
 Linux is built since 2026-12-21 (L): an AppImage and a `.deb`, kept by the workflow and published nowhere. What it lacked was closed the same day (70), or is written for the guide in the [audit](AUDIT.md), under "70".
 
-**The window on WebKit** (69): every page pictured on Linux and put right; a book's own script tried in the reader there.
+The window has been seen on WebKit since 2026-12-21 (69): every page pictured on Linux at each change and put right, and nothing of a book's own script runs there.
 
 The Mac is measured and whole since the same day (71): the budgets, the cover engine, "Open with", the menu, the shortcuts, each tried on GitHub's Macs at every push to `main` or by the release workflow.
 
@@ -141,7 +141,7 @@ Two faults the tests of session 67 showed on 2026-12-21, set aside by the mainta
 
 - macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 on a Mac. The budgets are measured there too, and the release workflow starts the application on another Mac: the cover engine, "Open with", the menu and its keys (71). Left: the ten things only a Mac in someone's hands can show (the [journal](JOURNAL.md), "The Mac, measured and whole").
 - Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. The cover engine, "Open with", the update and the bin are tried there too (70). Nobody has started it on a computer of their own: what only a person can try is in the audit, under "70"; published as a trial with 0.9.2 (72). ARM computers: not built.
-- The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69).
+- The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69, done). Nobody has looked at it on a computer of their own.
 - To try on each, by someone who uses it: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, an update from one version to the next.
 
 ### To try in the application's window

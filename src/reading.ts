@@ -144,10 +144,20 @@ export function readingFileName(format: string): string {
 
 // ---------------------------------------------------------------- Safety
 
-const MARKUP = ["application/xhtml+xml", "text/html", "image/svg+xml"];
+/**
+ * What a web view shows as a page: what says it is markup, and what says nothing it knows, whose
+ * kind it guesses from the first letters. A book gives its files the type it wants.
+ */
+const MARKUP = /html|xml/i;
+const GUESSED = /^(?!\s*[\w.+-]+\/[\w.+-]+)|unknown|^\s*text\/(?!css)/i;
 /** Elements that run code, load another document, or send the reader elsewhere. */
 const UNSAFE = "script, iframe, frame, frameset, object, embed, applet, base, meta[http-equiv], link[rel~='import'], link[rel~='preload'], link[rel~='prefetch']";
 const ADDRESSES = ["href", "src", "action", "formaction", "poster", "data"];
+/** The type a page is read as: the parser knows only these, and refuses any other. */
+const readAs = (type: string): DOMParserSupportedType => (/svg/i.test(type) ? "image/svg+xml" : /xhtml/i.test(type) ? "application/xhtml+xml" : /xml/i.test(type) ? "application/xml" : "text/html");
+/** An address that is code. The spaces and line ends an address loses when it is followed are taken out first. */
+// eslint-disable-next-line no-control-regex -- a web view skips the control characters too
+const isCode = (address: string) => /^((java|vb)script:|data:text\/(html|xml)|data:(application|image)\/[\w.+-]*xml)/i.test(address.replace(/[\u0000-\u0020]/g, ""));
 
 /**
  * A page of a book with everything that could run code taken out: scripts, frames, plug-ins,
@@ -155,16 +165,20 @@ const ADDRESSES = ["href", "src", "action", "formaction", "poster", "data"];
  * and pictures here.
  */
 export function cleanMarkup(text: string, type: string): string {
-  if (!MARKUP.includes(type)) return text;
-  let doc = new DOMParser().parseFromString(text, type as DOMParserSupportedType);
+  if (!MARKUP.test(type) && !GUESSED.test(type)) return text;
+  const as = readAs(type);
+  let doc = new DOMParser().parseFromString(text, as);
   // a page that is not well formed is read the forgiving way, as the engine itself would
-  if (doc.querySelector("parsererror") && type !== "text/html") doc = new DOMParser().parseFromString(text, "text/html");
+  if (doc.querySelector("parsererror") && as !== "text/html") doc = new DOMParser().parseFromString(text, "text/html");
   for (const el of [...doc.querySelectorAll(UNSAFE)]) el.remove();
+  // (a link's address given by an animation)
+  for (const el of [...doc.querySelectorAll("animate, set")]) if (/href$/i.test(el.getAttribute("attributeName") ?? "")) el.remove();
+  // (a sheet that would write the page anew, with what it likes in it)
+  for (const node of [...doc.childNodes]) if (node.nodeType === 7 && node.nodeName === "xml-stylesheet" && !/type\s*=\s*["']text\/css["']/.test(node.nodeValue ?? "")) node.remove();
   for (const el of [...doc.querySelectorAll("*")]) {
     for (const attr of [...el.attributes]) {
-      const name = attr.localName.toLowerCase();
-      const scripted = /^\s*(javascript|vbscript)\s*:/i.test(attr.value) || /^\s*data\s*:\s*text\/html/i.test(attr.value);
-      if (name.startsWith("on") || (ADDRESSES.includes(name) && scripted)) el.removeAttributeNode(attr);
+      const name = attr.name.toLowerCase().replace(/^.*:/, "");
+      if (name.startsWith("on") || (ADDRESSES.includes(name) && isCode(attr.value) && !(el.localName === "img" || el.localName === "image"))) el.removeAttributeNode(attr);
     }
   }
   return new XMLSerializer().serializeToString(doc);
@@ -174,8 +188,14 @@ export function cleanMarkup(text: string, type: string): string {
 export function guardBook(book: { transformTarget?: EventTarget }) {
   book.transformTarget?.addEventListener("data", (event) => {
     const detail = (event as CustomEvent<{ data: string | Blob | Promise<string | Blob>; type: string }>).detail;
-    if (!MARKUP.includes(detail.type)) return;
-    detail.data = Promise.resolve(detail.data).then((data) => (typeof data === "string" ? cleanMarkup(data, detail.type) : data));
+    const type = String(detail.type ?? "");
+    if (!MARKUP.test(type) && !GUESSED.test(type)) return;
+    detail.data = Promise.resolve(detail.data).then(async (data) => {
+      if (!data) return data;
+      const text = typeof data === "string" ? data : await data.text();
+      // (a font or a picture whose type says nothing is left as it is)
+      return MARKUP.test(type) || /^[\s\uFEFF]*</.test(text) ? cleanMarkup(text, type) : data;
+    });
   });
   book.transformTarget?.addEventListener("load", (event) => {
     const detail = (event as CustomEvent<{ isScript?: boolean; allow: boolean }>).detail;

@@ -1568,8 +1568,8 @@ Made to cut the way from 0.9 to 1.0 into its sessions, on `main` at `bd422f2` (v
 | **What is on an e-reader is counted, not shown** (the maintainer's first point of 2026-12-19): the books the library does not have are met one author at a time and removed one by one | `ReaderPage.tsx` (`strangers`, `removeFromReader`) | 65 (**done**) |
 | **Nothing in the application names what it ships with nor their licences**: the reader's engine (foliate-js), pdf.js, seven typefaces, the cover engine's model and ncnn, the Rust crates. No word of it in `en.json`, no file of it in the installer **[seen]**. Several of these licences ask that their notice go with the program | Settings › About, the bundle | 66 |
 | 82 places where an ESLint rule is turned off (72 on 2026-12-17) **[counted]**; no test takes a batch from the collecting to the writing; the run organizes no book and sends none to a reader | `src/`, `src-tauri/src/sorting/`, `window-run.mjs` | 67, 60 (**done**) |
-| **On WebKit the reader's frames allow scripts** (`allow-same-origin allow-scripts`, the engine's way round a WebKit fault), where WebView2's allow none **[seen]**. The window's rules (`script-src 'self'`) ought to stop a book's own script there, and nothing has tried it **[thought]**. It is to be tried, with a book made for it, before a Mac or a Linux version is called 1.0 | `src/vendor/foliate-js/paginator.js:4`, `fixed-layout.js:4`, `tauri.conf.json` | 69 |
-| The release workflow builds no Linux (*it does since session L*); `window-run` drives WebView2 only; the budgets run on Windows alone (*on Linux too since session L*); the Mac's job tests the Rust and measures nothing (*it measures them since session 71*) **[seen]** | `.github/workflows/`, `scripts/` | L, 69 to 71 |
+| **On WebKit the reader's frames allow scripts** (`allow-same-origin allow-scripts`, the engine's way round a WebKit fault), where WebView2's allow none **[seen]**. The window's rules (`script-src 'self'`) ought to stop a book's own script there, and nothing has tried it **[thought]**. It is to be tried, with a book made for it, before a Mac or a Linux version is called 1.0 (*tried by session 69: nothing of it runs; but a MOBI's and an AZW3's pages were not cleaned, put right*) | `src/vendor/foliate-js/paginator.js:4`, `fixed-layout.js:4`, `tauri.conf.json` | 69 |
+| The release workflow builds no Linux (*it does since session L*); `window-run` drives WebView2 only (*`webkit-run` drives WebKit since session 69*); the budgets run on Windows alone (*on Linux too since session L*); the Mac's job tests the Rust and measures nothing (*it measures them since session 71*) **[seen]** | `.github/workflows/`, `scripts/` | L, 69 to 71 |
 | The website is one page, in English and French: no guide, nothing for Linux, no word of which readers and systems were tried **[seen]** | `armarius-site` | 74; **closed** (2026-12-21), once the maintainer has sent it |
 
 Looked for and found sound: the plurals of Russian, Ukrainian, Polish and Arabic (146 forms of "few" and "many" each, for the 146 of "one" and "other" English has); the Mac's Command key (`metaKey` read in fifteen places); what the window is allowed (seven permissions, no access to files or to a shell from the page).
@@ -1594,7 +1594,7 @@ The four promises, and what each still asks:
 
 | Promise | What is missing | Where |
 |---|---|---|
-| No book is lost, every failure is said | the power cut and a sync tool tried, or said not to have been; a book's own script tried on WebKit | the maintainer; 69 |
+| No book is lost, every failure is said | the power cut and a sync tool tried, or said not to have been (a book's own script tried on WebKit: done, session 69) | the maintainer |
 | 100,000 books feel like 1,000 | the window's group within 700 MB on a dense screen (on the made-up libraries since session 59; on the real library, the maintainer's word); the budgets measured on a Mac and on Linux; the first reading's budget decided | 59; 71, L; the maintainer |
 | An everyday thing takes one gesture | coming from calibre, said; what an update brings, said; an e-reader's books seen; the bookcase's controls and a few small things made one look; the 17 languages looked at | 61 to 65 |
 | (beside them, by the maintainer's choice of way C) | five themes ready made; the woods drawn again, under one light | T, W |
@@ -1637,7 +1637,7 @@ The rules:
 | W | The woods drawn again, under one light (**done**, 2026-12-21) | `textures.ts`, `themes.ts`, the bookcase's styles, `scripts/oak-grain.py`, the textures' files | 60, 61 |
 | 68 | Version 0.9.1 published | the version, the run, the documents | 59 to 67, T and W |
 | L | Linux built (described under version 0.8) (**done**, 2026-12-21) | `.github/workflows/`, `release.mjs`, `licences.mjs`, a new `linux-started.sh` | 68; alone, by the maintainer's decision (2026-12-18) |
-| 69 | The window on WebKit | `.github/workflows/`, a new run for Linux, `src/styles/`, the reader's frames | L |
+| 69 | The window on WebKit (**done**, 2026-12-21) | `.github/workflows/`, a new run for Linux, `src/styles/`, the reader's frames | L |
 | 70 | Linux, what it lacks (**done**, 2026-12-21) | `src-tauri/` (the cover engine, the bin, the secure store, MTP), the bundle's files for Linux | L |
 | 71 | The Mac, measured and whole (**done**, 2026-12-21) | the workflow's job `macos`, `release.yml`, the bundle's files for macOS, the cover engine, the menu and the shortcuts | L |
 | 72 | Version 0.9.2 published, on three systems | the version, the documents, `release.mjs`, `armarius-site` (the downloads) | 69 to 71 |
@@ -1892,7 +1892,7 @@ As described under version 0.8 ("L. Linux built"), started alone once 0.9.1 is p
 9. **The folder watched.** One watch a folder, two or three a book: 100,000 books may pass the system's limit (`fs.inotify.max_user_watches`), and the opening pays for them. The refusal is said (`watchRefused`) **[read]**. To do: the limit lowered in the workflow, the message seen; the opening timed.
 10. **What the package names.** `libwebkit2gtk-4.1-0` and `libgtk-3-0` were enough to install and start on Ubuntu 26.04 **[tried]**. Not named: `xdg-utils` (addresses, folders), `libgomp1` (1). Other systems than Ubuntu: none tried.
 11. **The AppImage.** It started on another Ubuntu, without FUSE's older library **[tried]**; it asks for a C library of 2.34 or later (Ubuntu 22.04, Debian 12) **[seen in the program]** and for the graphics driver's `libEGL`, which every desktop has. Its WebKit is that of the day it was built: its security fixes come with Armarius's next version only, where the package's come with the system's updates. It carries some hundred and fifty system libraries (WebKitGTK, GTK, LGPL for most), whose notices are inside it (`usr/share/doc`) but not in `LICENCES.txt` **[seen]**. To try: Fedora, Debian, a desktop on Wayland; an address opened from it, the browser being started with the AppImage's own libraries **[thought]**.
-12. **The window, for session 69**: the first page is whole. Two differences seen: a list to choose from (Language) has the system's grey ground and not the sheet's; the text is in the system's typeface (DejaVu Sans there), wider than Windows'. To expect: `corner-shape` is Chromium's alone, so The Grid and Night City have square corners. Not seen: any page with books. Its covers come through `asset:`, the wheel, the drag and the clipboard are WebKit's.
+12. **The window, for session 69** (*done: see there*): the first page is whole. Two differences seen: a list to choose from (Language) has the system's grey ground and not the sheet's; the text is in the system's typeface (DejaVu Sans there), wider than Windows'. To expect: `corner-shape` is Chromium's alone, so The Grid and Night City have square corners. Not seen: any page with books. Its covers come through `asset:`, the wheel, the drag and the clipboard are WebKit's.
 13. **ARM computers**: not built (GitHub has the machines; the AppImage's tools are to be tried).
 
 ### 69. The window on WebKit
@@ -1905,6 +1905,14 @@ Nobody has looked at Armarius in the engine two of its three systems use.
 - The same pages on the Mac's WebKit where the workflow can (the page in a WebKit browser on GitHub's Mac, with the stand-in), or said not done.
 
 Done when: the run's pictures are in the pull request's run for the three themes at both sizes; each difference is put right or listed; the EPUB's test is in the workflow and passes on Linux.
+
+**Done on 2026-12-21** (see the journal, "The window on WebKit").
+
+- **A book's own script: nothing of it runs on WebKit**, out of an EPUB, a MOBI or an AZW3 made for it. What was wrong was found by reading: a MOBI's and an AZW3's pages reached the reader uncleaned, held by the window's rule alone; put right first.
+- **The run** (`window.yml`, `scripts/webkit-run.mjs`): on Linux the books above, a hand's gestures, and 336 pictures (three themes, both sizes, German too), all looked at, the light ones beside WebView2's, the others for a part. All of it passes.
+- **Put right in the styles**: boxes to tick, white when empty in a dark theme; the lists to choose from, one of them tiny; the ring of the keyboard; an empty field's words; the search's cross; the palette's list, which slid sideways.
+- **Left as they are**: the system's typeface, wider; rounded corners for cut ones in The Grid and Night City; the white knob of the place in a book.
+- **The Mac**, in Safari on GitHub's, the interface with its stand-in: 271 pictures, sound, and nothing of the EPUBs runs. Settings did not open on one of them, whose graphics card is a virtual one: put right.
 
 ### 70. Linux, what it lacks
 

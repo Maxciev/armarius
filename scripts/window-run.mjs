@@ -187,6 +187,11 @@
 //       The same look in the application's own window, on a copy of <from>/1000: each language
 //       chosen in Settings › Language, then every page, menu and dialog that changes nothing.
 //
+//   node scripts/window-run.mjs look --work <folder> [--from <libraries>] [--out <folder>] [--themes light,dark,oak] [--sizes 1280x820,900x600] [--langs en] [--only <states>]
+//       The pictures WebKit's are put beside (session 69): the pages, the menus and a book being read,
+//       each at that size at one pixel to one, whatever the screen, on a copy of <from>/1000. The same
+//       tour as `scripts/webkit-run.mjs look` takes on Linux: a picture has the same name in both.
+//
 // Common options: --app <Armarius.exe> (default: the one `build` makes), --port N (9232),
 // --browser-args "<arguments>" added to WebView2's after the debugging port (to try one),
 // --lang <code> (one of src/locales/: en, fr, de, ar, he, ja…) every start in that language, as
@@ -205,7 +210,9 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { guide } from "./guide.mjs";
+import { lookInWebView2 } from "./look.mjs";
 import { ownReader } from "./own-reader.mjs";
+import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -224,7 +231,7 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || key === "themes") options[key] = true;
+    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || (key === "themes" && (rest[i + 1] ?? "--").startsWith("--"))) options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
   }
@@ -233,7 +240,7 @@ function parse(argv) {
 
 function usage(why) {
   if (why) console.error(why);
-  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | first | memory | drag | sharp | guide | words  (the head of this file says how)");
+  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | first | memory | drag | sharp | guide | words | look  (the head of this file says how)");
   process.exit(2);
 }
 
@@ -584,7 +591,7 @@ async function start(app, place, port) {
       ...place.env,
       ARMARIUS_DATA_DIR: place.data,
       WEBVIEW2_USER_DATA_FOLDER: place.webview,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}${BROWSER_ARGS ? ` ${BROWSER_ARGS}` : ""}`,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [`--remote-debugging-port=${port}`, BROWSER_ARGS, place.args].filter(Boolean).join(" "),
     },
     stdio: "ignore",
   });
@@ -1282,41 +1289,6 @@ function helpers() {
   W.lines = (ids) => W.invoke("library_lines", { ids });
   /** The messages shown at the bottom of the page. */
   W.toasts = () => [...document.querySelectorAll(".said-place .toast")].map((e) => e.innerText.replace(/\s+/g, " ").trim());
-}
-
-/**
- * A server on this computer standing for the sources "To organize" asks (session 60): Armarius,
- * started with `ARMARIUS_SOURCES_AT`, sends it every request it would send to the internet,
- * `https://openlibrary.org/search.json?…` as `/openlibrary.org/search.json?…`. Open Library
- * finds the book asked by its title and author, first published in 1901, with one subject; every
- * other source finds nothing (Apple's store and Google Books an empty list, the rest "not found").
- * So a book organized gets one change from the sources, its date, which the run looks for written
- * and then taken back. Every request is noted. `differently(title)` gives what Open Library says of
- * a book otherwise (`guide`: a year and subjects of its own).
- */
-async function sourcesStandIn(differently = () => ({})) {
-  const { createServer } = await import("node:http");
-  const asked = [];
-  const server = createServer((request, response) => {
-    const url = new URL(request.url, "http://stand-in");
-    const [, host, ...rest] = url.pathname.split("/");
-    const path = `/${rest.join("/")}`;
-    asked.push(`${host}${path}`);
-    const json = (status, body) => {
-      response.writeHead(status, { "Content-Type": "application/json" });
-      response.end(JSON.stringify(body));
-    };
-    if (host === "openlibrary.org" && path === "/search.json") {
-      const title = url.searchParams.get("title") ?? "";
-      const author = url.searchParams.get("author") ?? "";
-      json(200, { numFound: 1, docs: [{ key: "/works/OL1W", title, author_name: [author], first_publish_year: 1901, edition_count: 1, subject: ["Fiction"], ...differently(title) }] });
-    } else if (host === "openlibrary.org" && path.endsWith("/editions.json")) json(200, { entries: [] });
-    else if (host === "itunes.apple.com") json(200, { resultCount: 0, results: [] });
-    else if (host === "www.googleapis.com") json(200, { totalItems: 0 });
-    else json(404, { error: "not found (the run's stand-in for the sources)" });
-  });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
-  return { url: `http://127.0.0.1:${server.address().port}`, asked, close: () => server.close() };
 }
 
 /**
@@ -3003,7 +2975,7 @@ async function sharpCheck(options) {
 
 // ---------------------------------------------------------------- Main
 
-if (process.platform !== "win32") usage("Windows only: WebKit, the window of macOS and Linux, has no debugging port to drive it by.");
+if (process.platform !== "win32") usage("Windows only: WebKit, the window of macOS and Linux, has no debugging port to drive it by (scripts/webkit-run.mjs drives it another way).");
 const { command, options } = parse(process.argv.slice(2));
 BROWSER_ARGS = options["browser-args"] ?? "";
 if (options.lang) {
@@ -3022,7 +2994,10 @@ else if (command === "first") await first(options);
 else if (command === "memory") await memory(options);
 else if (command === "drag") await drag(options);
 else if (command === "sharp") await sharpCheck(options);
-else if (command === "guide") {
+else if (command === "look") {
+  if (!options.work) usage("--work is needed");
+  await lookInWebView2(options, { start, stop, untilLoaded, libraryPlace, sleep, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232) });
+} else if (command === "guide") {
   if (!options.work || !["en", "fr"].includes(options.lang)) usage("--work and --lang en or fr are needed");
   NETWORK = false;
   await guide(options, {
