@@ -124,6 +124,9 @@ export async function turnGesture(back: boolean, number?: number): Promise<Turne
   }
 }
 
+/** Why a book is left as it is when it changed since the gesture, or left the library (`folder/undo.rs`). */
+const CHANGED_SINCE = ["changedSince", "bookNotInLibrary", "cardChanged"];
+
 /** Says what `turnGesture` did. */
 function sayTurned(turned: Turned, back: boolean) {
   const t = i18n.t.bind(i18n);
@@ -143,7 +146,10 @@ function sayTurned(turned: Turned, back: boolean) {
     });
   if (turned.left.length) {
     const detail = turned.left.map(({ title, error }) => `“${title}” (${errorMessage(error)})`).join("; ");
-    sayFailed(t("gesture.left"), { code: "booksFailed", detail });
+    // "they changed since" only when that is why: a book the bin would not give back, or any
+    // other failure, is said with its own reason under "could not be undone" (session 75d)
+    const changed = turned.left.every(({ error }) => CHANGED_SINCE.includes(error.code));
+    sayFailed(t(changed ? "gesture.left" : back ? "gesture.notUndone" : "gesture.notRedone"), { code: "booksFailed", detail });
   }
   if (turned.stopped) say(t("gesture.stopped"));
 }
