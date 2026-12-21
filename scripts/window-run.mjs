@@ -164,6 +164,13 @@
 //       some ten seconds: touch nothing. A press is refused where Armarius's window is not under
 //       the point.
 //
+//   node scripts/window-run.mjs guide --work <folder> --lang en|fr [--only first,calibre,reader,folder] [--out <folder>] [--drive L]
+//       The gestures the website's guide tells (session 74), each made as its page tells it and
+//       checked on the disk, on two dozen books made up for it (readable titles, covers drawn: the
+//       pictures are public); its pictures, light and dark, in <out> (default <work>/pictures) and
+//       what was found in <work>/guide-<lang>.md. The part `calibre` needs calibre installed (its
+//       `calibredb`, with a settings folder of the run's). See scripts/guide.mjs.
+//
 //   node scripts/window-run.mjs words --url <address of `pnpm dev`> --work <folder> [--from <libraries>] [--langs ar,he] [--only <states>] [--again no] [--pictures ar,he,ja,ru] [--theme <t>] [--ways <file>] [--workers 10]
 //       Every language looked at (session 62), in a headless Edge on the browser's stand-in for the
 //       Rust side: every control pressed once, each page, menu, dialog and message it opens looked
@@ -197,6 +204,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { guide } from "./guide.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
 
@@ -225,7 +233,7 @@ function parse(argv) {
 
 function usage(why) {
   if (why) console.error(why);
-  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | first | memory | drag | sharp | words  (the head of this file says how)");
+  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | first | memory | drag | sharp | guide | words  (the head of this file says how)");
   process.exit(2);
 }
 
@@ -1283,9 +1291,10 @@ function helpers() {
  * finds the book asked by its title and author, first published in 1901, with one subject; every
  * other source finds nothing (Apple's store and Google Books an empty list, the rest "not found").
  * So a book organized gets one change from the sources, its date, which the run looks for written
- * and then taken back. Every request is noted.
+ * and then taken back. Every request is noted. `differently(title)` gives what Open Library says of
+ * a book otherwise (`guide`: a year and subjects of its own).
  */
-async function sourcesStandIn() {
+async function sourcesStandIn(differently = () => ({})) {
   const { createServer } = await import("node:http");
   const asked = [];
   const server = createServer((request, response) => {
@@ -1300,7 +1309,7 @@ async function sourcesStandIn() {
     if (host === "openlibrary.org" && path === "/search.json") {
       const title = url.searchParams.get("title") ?? "";
       const author = url.searchParams.get("author") ?? "";
-      json(200, { numFound: 1, docs: [{ key: "/works/OL1W", title, author_name: [author], first_publish_year: 1901, edition_count: 1, subject: ["Fiction"] }] });
+      json(200, { numFound: 1, docs: [{ key: "/works/OL1W", title, author_name: [author], first_publish_year: 1901, edition_count: 1, subject: ["Fiction"], ...differently(title) }] });
     } else if (host === "openlibrary.org" && path.endsWith("/editions.json")) json(200, { entries: [] });
     else if (host === "itunes.apple.com") json(200, { resultCount: 0, results: [] });
     else if (host === "www.googleapis.com") json(200, { totalItems: 0 });
@@ -3013,7 +3022,25 @@ else if (command === "first") await first(options);
 else if (command === "memory") await memory(options);
 else if (command === "drag") await drag(options);
 else if (command === "sharp") await sharpCheck(options);
-else if (command === "words") {
+else if (command === "guide") {
+  if (!options.work || !["en", "fr"].includes(options.lang)) usage("--work and --lang en or fr are needed");
+  NETWORK = false;
+  await guide(options, {
+    Port,
+    Page,
+    start,
+    stop,
+    untilLoaded,
+    sizeWindow,
+    sleep,
+    wordsOf,
+    helpers,
+    sourcesStandIn,
+    app: resolve(options.app ?? DEFAULT_APP),
+    port: Number(options.port ?? 9232),
+    lang: LANG,
+  });
+} else if (command === "words") {
   if (!options.work && !options.out) usage("--work is needed");
   if (options.url) await wordsInBrowser(options, { Port, Page, sleep, root: ROOT });
   else {

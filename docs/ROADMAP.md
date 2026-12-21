@@ -86,7 +86,7 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.9.2 | Three systems: Linux built, the window seen on WebKit, the Mac measured | sessions L and 69 to 72 |
 | 1.0 | Tried by others, said plainly, published | sessions 73 to 76, and the testers' weeks |
 
-What serves none of the four promises waits for 1.x. Three things are drawn anew before 1.0, all in 0.9.1: an e-reader's books (65), themes ready made (T) and the bookcase's woods under one light (W); from 0.9.2 on, nothing: only faults, the three systems, and the guide.
+What serves none of the four promises waits for 1.x. Three things are drawn anew before 1.0, all in 0.9.1: an e-reader's books (65), themes ready made (T) and the bookcase's woods under one light (W); from 0.9.2 on, nothing: only faults and the three systems.
 
 This is way C of three the audit weighed ("Three ways, weighed"), chosen by the maintainer on 2026-12-20. Some twenty sessions; the long part is not theirs but the testers' weeks, which begin the day the call is sent.
 
@@ -106,14 +106,14 @@ Then published (72), Linux as a trial. From here nothing new is drawn.
 ### Version 1.0: tried by others, said plainly
 
 1. **A review before the freeze** (73): what the window is allowed, the code written since 0.8, every picture of the run.
-2. **A guide** on the website (74): the first library, coming from calibre, an e-reader, what the folder holds; what was tried and what was not.
-3. **What the testers found** (75), one session a list.
-4. **Published** (76) when: the run passes whole; every budget holds, on the Mac and on Linux too; on each system someone other than the maintainer has installed it, used it a week and updated it; five testers at least have written back and their faults that lose, hide or misname a book are closed; seven days have passed on the last 0.9 without one more.
+2. **What the testers found** (75), one session a list.
+3. **Published** (76) when: the run passes whole; every budget holds, on the Mac and on Linux too; on each system someone other than the maintainer has installed it, used it a week and updated it; five testers at least have written back and their faults that lose, hide or misname a book are closed; seven days have passed on the last 0.9 without one more.
 
 ### What only the maintainer can do
 
 None needs a session; most can begin today (the audit, "What only the maintainer can do").
 
+- **Send the website** with its guide (session 74): `git pull` in `D:/Armarius/armarius-site`, `node build.mjs`, the whole of `dist/` by SFTP; with 0.9.1 or after it, and before the version whose Settings › About links to it.
 - **Send the call for testers**, brought up to date. Everything else waits on it.
 - A Mac: 0.8.0 updated to 0.9.0, and the disk image on a Mac that never had Armarius.
 - To decide: the first reading's budget; the bookcase's titles under the cover or on a label. (Decided on 2026-12-21: the themes are The Grid, Night City, the light terminal and Grimoire, the reading room taken out; the bookcase's light stays at the upper left.)
