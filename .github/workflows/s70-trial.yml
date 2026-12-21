@@ -1,0 +1,151 @@
+# Temporary: session 70's trials on Ubuntu, taken out before the pull request.
+name: Trial 70
+on:
+  push:
+    branches: ["claude/v1-s70-linux-what-it-lacks-3adf6d"]
+permissions:
+  contents: read
+concurrency:
+  group: trial-70
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Packages
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft*
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Build
+        working-directory: src-tauri
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "off"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        run: cargo build --release --example s70_probe --example make_library --example mtp_check --example vault_check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probes
+          path: |
+            src-tauri/target/release/examples/s70_probe
+            src-tauri/target/release/examples/make_library
+            src-tauri/target/release/examples/mtp_check
+            src-tauri/target/release/examples/vault_check
+      - name: The system
+        run: |
+          head -3 /etc/os-release; uname -r; id
+          sysctl fs.inotify; free -m
+          ls /lib/modules/$(uname -r)/kernel/drivers/usb | head -40; ls /dev/kvm
+          cat /proc/self/mountinfo
+          for m in media mnt run/media; do ls -la /$m || true; done
+      - name: The watching, 1 000 books
+        run: |
+          p=src-tauri/target/release/examples
+          $p/make_library "$RUNNER_TEMP/l1000" 1000 | tail -3
+          $p/s70_probe watch "$RUNNER_TEMP/l1000" "$RUNNER_TEMP/d1" 2>&1 | head -60
+          find "$RUNNER_TEMP/l1000" -type d | wc -l
+      - name: The watching past the limit
+        run: |
+          before=$(sysctl -n fs.inotify.max_user_watches)
+          sudo sysctl fs.inotify.max_user_watches=300
+          src-tauri/target/release/examples/s70_probe watch "$RUNNER_TEMP/l1000" "$RUNNER_TEMP/d1" || true
+          sudo sysctl fs.inotify.max_user_watches=$before
+      - name: The bin on several disks
+        if: always()
+        run: |
+          p=src-tauri/target/release/examples/s70_probe
+          sudo mkdir -p /mnt/rootdisk /mnt/share /srv/shared
+          dd if=/dev/zero of=$RUNNER_TEMP/disk.img bs=1M count=64 status=none
+          mkfs.ext4 -q $RUNNER_TEMP/disk.img
+          sudo mount -o loop $RUNNER_TEMP/disk.img /mnt/rootdisk
+          sudo mkdir /mnt/rootdisk/books; sudo chown $USER /mnt/rootdisk/books
+          $p bin "$HOME/s70" /mnt/rootdisk/books || true
+          ls -la /mnt/rootdisk ~/.local/share/Trash/files || true
+          sudo apt-get install -y samba cifs-utils > /dev/null
+          sudo chown $USER /srv/shared
+          printf '[global]\nmap to guest = Bad User\n[shared]\npath = /srv/shared\nguest ok = yes\nread only = no\nforce user = %s\n' $USER | sudo tee /etc/samba/smb.conf > /dev/null
+          sudo systemctl restart smbd
+          sudo mount -t cifs //127.0.0.1/shared /mnt/share -o guest,uid=$(id -u),gid=$(id -g) && $p bin /mnt/share || true
+          ls -la /srv/shared || true
+          grep -E "cifs|loop" /proc/self/mountinfo
+      - name: The disks seen
+        if: always()
+        run: src-tauri/target/release/examples/s70_probe readers
+      - name: The keyring, open, locked, absent
+        if: always()
+        run: |
+          sudo apt-get install -y gnome-keyring libsecret-tools dbus-x11 > /dev/null
+          cat > $RUNNER_TEMP/keyring.sh <<'IN'
+          v=src-tauri/target/release/examples/vault_check
+          echo "== open"; echo -n "pass" | gnome-keyring-daemon --unlock --components=secrets; sleep 1
+          time $v
+          echo -n kept | secret-tool store --label=x service "Armarius (store check)" username throwaway target default || true
+          echo "== locked"
+          dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.Lock array:objpath:/org/freedesktop/secrets/collection/login
+          time timeout 60 $v; echo "code $?"
+          IN
+          timeout 200 dbus-run-session -- bash $RUNNER_TEMP/keyring.sh || true
+          echo "== no bus"; env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=/nowhere timeout 60 src-tauri/target/release/examples/vault_check || true
+      - name: The watching, 100 000 books
+        if: always()
+        run: |
+          p=src-tauri/target/release/examples
+          time $p/make_library "$RUNNER_TEMP/l100k" 100000 | tail -2
+          find "$RUNNER_TEMP/l100k" -type d | wc -l
+          sudo sysctl fs.inotify.max_user_watches=1000000
+          sync; echo 3 | sudo tee /proc/sys/vm/drop_caches
+          $p/s70_probe watch "$RUNNER_TEMP/l100k" "$RUNNER_TEMP/d2" 2>&1 | head -5
+          $p/s70_probe watch "$RUNNER_TEMP/l100k" "$RUNNER_TEMP/d2" 2>&1 | head -5
+
+  machine:
+    needs: probe
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: probes
+          path: probes
+      - name: A machine with an MTP device and a USB stick
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft*
+          sudo apt-get update; sudo apt-get install -y qemu-system-x86 qemu-utils cloud-image-utils dosfstools mtools > /dev/null
+          sudo chmod 666 /dev/kvm
+          qemu-system-x86_64 -device help 2>&1 | grep -i "usb-mtp\|usb-storage" || true
+          . /etc/os-release
+          curl -fsSL -o base.img https://cloud-images.ubuntu.com/releases/$VERSION_CODENAME/release/ubuntu-$VERSION_ID-server-cloudimg-amd64.img
+          qemu-img create -f qcow2 -b base.img -F qcow2 vm.qcow2 12G
+          ssh-keygen -q -t ed25519 -N "" -f key
+          printf '#cloud-config\nusers:\n  - name: reader\n    sudo: "ALL=(ALL) NOPASSWD:ALL"\n    shell: /bin/bash\n    ssh_authorized_keys: ["%s"]\n' "$(cat key.pub)" > user-data
+          cloud-localds seed.img user-data
+          mkdir -p device/documents; echo hello > "device/documents/a book.txt"
+          dd if=/dev/zero of=stick.img bs=1M count=64 status=none; mkfs.vfat -n KOBOeReader stick.img > /dev/null; mmd -i stick.img ::/.kobo
+          chmod +x probes/*
+          qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 4 -display none -daemonize -serial file:serial.txt \
+            -drive file=vm.qcow2,if=virtio -drive file=seed.img,format=raw,if=virtio \
+            -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
+            -device qemu-xhci,id=xhci -device usb-mtp,bus=xhci.0,rootdir=$PWD/device,readonly=false,desc=Storage \
+            -drive file=stick.img,format=raw,if=none,id=stick -device usb-storage,bus=xhci.0,drive=stick,removable=on
+          say() { ssh -q -i key -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null reader@127.0.0.1 "$@"; }
+          for i in $(seq 60); do say true && break; sleep 3; done || { tail -50 serial.txt; exit 1; }
+          say 'cloud-init status --wait' || true
+          say 'sudo apt-get update > /dev/null; sudo apt-get install -y libwebkit2gtk-4.1-0 libgtk-3-0 udisks2 usbutils gvfs gvfs-backends gvfs-fuse libmtp-runtime dbus-user-session > /dev/null; dpkg -l | grep -i "libmtp\|gvfs" | cut -c1-90'
+          scp -q -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null probes/* reader@127.0.0.1:
+          say 'lsusb; ls -la /dev/bus/usb/*/*; lsblk -o NAME,RM,HOTPLUG,TRAN,LABEL,MOUNTPOINT'
+          echo "== an ordinary user, no rule applied by hand"
+          say './mtp_check; ./s70_probe readers' || true
+          echo "== the device open to everyone"
+          say 'sudo chmod a+rw /dev/bus/usb/*/*; ./mtp_check -- --write; ./s70_probe readers' || true
+          ls -laR device
+          echo "== held by the file manager"
+          say 'systemctl --user start gvfs-daemon gvfs-mtp-volume-monitor; sleep 2; gio mount -li | head -60; gio mount -d $(ls -1 /dev/bus/usb/*/* | tail -1); for u in $(gio mount -li | sed -n "s/.*activation_root=\(mtp:[^ ]*\).*/\1/p" | sort -u); do echo "mounting $u"; timeout 20 gio mount "$u"; done; gio mount -l; ./s70_probe readers; ./mtp_check' || true
+          echo "== the stick, mounted by udisks"
+          say 'sudo udisksctl mount -b /dev/disk/by-label/KOBOeReader; cat /proc/self/mountinfo | tail -3; ls -la /media /run/media /media/* ; for d in /sys/dev/block/$(lsblk -no MAJ:MIN /dev/disk/by-label/KOBOeReader | tr -d " "); do readlink -f $d; done; ./s70_probe readers' || true
+          say 'for r in $(findmnt -rno TARGET -S LABEL=KOBOeReader); do gio mount --eject $r; echo "gio: $?"; umount $r; echo "umount: $?"; udisksctl unmount -b /dev/disk/by-label/KOBOeReader --no-user-interaction; echo "udisksctl: $?"; done; findmnt | grep -i kobo' || true
