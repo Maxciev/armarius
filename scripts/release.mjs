@@ -1,9 +1,10 @@
-// Releases of Armarius for Windows and macOS, laid out for armarius.app.
+// Releases of Armarius for Windows, macOS and Linux, laid out for armarius.app.
 //
-// Both are built on GitHub and code-signed there in the name of Alder'Hand: the Windows installer
+// All are built on GitHub, the first two code-signed there in the name of Alder'Hand: the Windows installer
 // with Azure Artifact Signing (so that Windows shows a known publisher), the Mac application with
 // the Developer ID certificate, then notarized by Apple (so that macOS opens it without a
-// warning). The update signature is made here, with the maintainer's key.
+// warning). Linux asks for no such signature. The update signature is made here, with the
+// maintainer's key.
 //
 // The release's notes are written once, in src/whatIsNew.json: three to eight lines a version, in
 // English, and in each other language someone wrote them in (French at least, as many lines). The
@@ -21,7 +22,7 @@
 //       Writes the notes of <version> as latest.json will hold them, to read them before
 //       publishing. Changes nothing.
 //
-//   node scripts/release.mjs publish <version> [--site <path>] [--only windows|macos] [--run <id>]
+//   node scripts/release.mjs publish <version> [--site <path>] [--only windows|macos|linux] [--run <id>]
 //       Downloads what the workflow kept for the tag v<version> (with the GitHub CLI, gh): the
 //       signed Windows installer, whose code signature is checked here, and the notarized Mac
 //       application when the run built one (its signature was checked on the Mac that built it).
@@ -30,6 +31,8 @@
 //       (what the website's download box shows).
 //       --only publishes one system: the other one's lines in the two files are kept when they
 //       are of this version, so a Mac build made later joins a release already laid out.
+//       Linux (an AppImage and a Debian package) is laid out with --only linux alone: it is a
+//       trial, published with version 0.9.2 at the earliest (docs/AUDIT.md, session 72).
 //       A system this release does not bring keeps, on the website, the download of the release
 //       before (downloads.json, with its own version); the updater is told nothing for it.
 //       --run takes the files from that run of the workflow instead of the tag's (a build
@@ -38,7 +41,7 @@
 //   node scripts/release.mjs build
 //       Builds the version in tauri.conf.json, without the update signature: what the workflow
 //       runs. On Windows, the installer; on a Mac, the application for Apple silicon and Intel
-//       at once and its disk image.
+//       at once and its disk image. On Linux, the AppImage and the Debian package.
 //
 //   node scripts/release.mjs pack
 //       On a Mac, after `build` and after Apple's ticket is attached to the application: packs
@@ -65,7 +68,11 @@ const WORKFLOW = "release.yml";
 const SIGNED_ARTIFACT = "Armarius-signed";
 /** What the workflow keeps of a Mac build signed with the Developer ID and notarized. */
 const MAC_ARTIFACT = "Armarius-macos";
-const SYSTEMS = ["windows", "macos"];
+/** What it keeps for Linux: the AppImage and the Debian package. */
+const LINUX_ARTIFACT = "Armarius-linux";
+const SYSTEMS = ["windows", "macos", "linux"];
+/** Published without being asked for by name. Linux is not: it is a trial until version 0.9.2. */
+const USUAL = ["windows", "macos"];
 /** The publisher written in Armarius's code signing certificates (Azure Artifact Signing). */
 const SIGNER = "CN=Alder'Hand";
 const BUNDLE_DIR = join(ROOT, "src-tauri/target/release/bundle/nsis");
@@ -311,8 +318,9 @@ function unavailable(run, system) {
   const job = run.jobs.find((j) => j.name === system);
   if (!job) return `this run built nothing for ${system}`;
   if (job.conclusion !== "success") return `the ${system} build did not succeed (${job.conclusion})`;
-  const artifact = system === "windows" ? SIGNED_ARTIFACT : MAC_ARTIFACT;
+  const artifact = { windows: SIGNED_ARTIFACT, macos: MAC_ARTIFACT, linux: LINUX_ARTIFACT }[system];
   if (!run.kept.includes(artifact)) {
+    if (system === "linux") return "the run kept nothing for Linux";
     return system === "macos" ? "the Mac build of this run is not signed with the Developer ID (a build for trying only)" : "the run kept no signed installer (did the signing step run?)";
   }
   return null;
@@ -329,6 +337,15 @@ function downloadMac(v, run, into) {
   const update = join(into, macUpdateName(v));
   if (!existsSync(image) || !existsSync(update)) fail(`the run kept no Mac application of version ${v} (is it a build of another version?): ${run.url}`);
   return { image, update };
+}
+
+/** The AppImage and the package: the workflow keeps each in the folder it was built in. */
+function downloadLinux(v, run, into) {
+  gh(["run", "download", String(run.databaseId), "--name", LINUX_ARTIFACT, "--dir", into]);
+  const appImage = join(into, "appimage", appImageName(v));
+  const deb = join(into, "deb", debName(v));
+  if (!existsSync(appImage) || !existsSync(deb)) fail(`the run kept no files for Linux of version ${v} (is it a build of another version?): ${run.url}`);
+  return { appImage, deb };
 }
 
 // ---------- lay out the release ----------
@@ -374,7 +391,8 @@ function downloadsBefore(file, v, pieces) {
 /**
  * `pieces`: per system, the files to publish. Windows: { installer, signature }. macOS: { image,
  * update, signature } (the disk image a person downloads, the archive the updater downloads and
- * its signature). A system that is not in `pieces` keeps its lines when the files are already of
+ * its signature). Linux: { appImage, appImageSignature, deb, debSignature } (each is what a person
+ * downloads and what the updater does). A system that is not in `pieces` keeps its lines when the files are already of
  * this version. When they are of the release before, the website keeps that system's download
  * (downloads.json), and the updater is told nothing for it (latest.json): that file has one
  * version for every system, and an application told of this version with the files of the one
@@ -412,6 +430,19 @@ function layOut(v, pieces, notes, signedBy = null) {
     latest.platforms["darwin-aarch64"] = entry;
     latest.platforms["darwin-x86_64"] = entry;
     downloads.files.macos = { url: path(image), size: size(image) };
+  }
+  if (pieces.linux) {
+    const { appImage, appImageSignature, deb, debSignature } = pieces.linux;
+    const entry = (file, signature, name) => {
+      keep(file, name);
+      keep(signature, `${name}.sig`);
+      return { signature: readFileSync(signature, "utf8").trim(), url: `${SITE_URL}${path(name)}` };
+    };
+    // The updater asks for the kind it was installed as, then for the system alone.
+    latest.platforms["linux-x86_64-appimage"] = entry(appImage, appImageSignature, appImageName(v));
+    latest.platforms["linux-x86_64-deb"] = entry(deb, debSignature, debName(v));
+    latest.platforms["linux-x86_64"] = latest.platforms["linux-x86_64-appimage"];
+    downloads.files.linux = { url: path(appImageName(v)), size: size(appImageName(v)), deb: { url: path(debName(v)), size: size(debName(v)) } };
   }
   if (signedBy) downloads.signedBy = signedBy;
 
@@ -453,7 +484,7 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
 } else if (command === "publish") {
   needVersion();
   needSite();
-  const wanted = only ? [only] : SYSTEMS;
+  const wanted = only ? [only] : USUAL;
   if (wanted.includes("windows") && process.platform !== "win32") fail("publish checks the installer's code signature with Windows: run it on Windows");
   const notes = updateNotes(version);
   const env = updateKeyEnv();
@@ -488,6 +519,13 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
       // it, the only kind of computer that can: the workflow keeps it under this name only then.
       updateSign(update, env);
       pieces.macos = { image, update, signature: `${update}.sig` };
+    }
+    if (pieces.linux) {
+      console.log(`Downloading the files for Linux of ${version}…`);
+      const { appImage, deb } = downloadLinux(version, run, work);
+      updateSign(appImage, env);
+      updateSign(deb, env);
+      pieces.linux = { appImage, appImageSignature: `${appImage}.sig`, deb, debSignature: `${deb}.sig` };
     }
     layOut(version, pieces, notes, "Alder'Hand");
   } finally {
