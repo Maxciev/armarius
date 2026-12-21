@@ -583,7 +583,7 @@ async function start(app, place, port) {
       ...place.env,
       ARMARIUS_DATA_DIR: place.data,
       WEBVIEW2_USER_DATA_FOLDER: place.webview,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}${BROWSER_ARGS ? ` ${BROWSER_ARGS}` : ""}`,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [`--remote-debugging-port=${port}`, BROWSER_ARGS, place.args].filter(Boolean).join(" "),
     },
     stdio: "ignore",
   });

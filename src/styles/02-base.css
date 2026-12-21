@@ -76,7 +76,7 @@
     html:root select {
       --chevron: 5px;
       appearance: none;
-      padding-inline-end: 28px;
+      padding-inline-end: var(--space-12);
       background-image:
         linear-gradient(45deg, transparent calc(50% - 0.7px), currentcolor calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.7px)),
         linear-gradient(-45deg, transparent calc(50% - 0.7px), currentcolor calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.7px));
@@ -95,7 +95,7 @@
       appearance: none;
       width: 10px;
       height: 10px;
-      margin-inline: 3px;
+      margin-inline: var(--space-1);
       color: var(--ink);
       background:
         linear-gradient(45deg, transparent calc(50% - 0.8px), currentcolor calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px)),

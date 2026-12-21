@@ -322,7 +322,8 @@ export async function lookInWebView2(options, { start, stop, untilLoaded, librar
   const out = resolve(options.out ?? join(options.work, "look"));
   const place = copyLibrary(libraryPlace(options.from ?? options.work, 1000).base, out);
   const sources = await sourcesStandIn();
-  const s = await start(app, { ...place, env: { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: place.reader } }, port);
+  // (the colours as the styles say them, and not through this screen's profile: WebKit's pictures are so)
+  const s = await start(app, { ...place, args: "--force-color-profile=srgb", env: { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: place.reader } }, port);
   const { page } = s;
   const driven = {
     eval: (expression) => page.eval(expression),
