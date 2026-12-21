@@ -133,7 +133,9 @@ class Driver {
     return this.mouse(points, button);
   }
 
-  wheel([x, y], deltaY) {
+  /** (WebKitGTK's driver sends the difference with the turn before: each is given on top of all the others.) */
+  wheel([x, y], turn) {
+    const deltaY = (this.wheeled = (this.wheeled ?? 0) + turn);
     return this.acts([{ type: "wheel", id: "wheel", actions: [{ type: "scroll", duration: 60, x: Math.round(x), y: Math.round(y), deltaX: 0, deltaY, origin: "viewport" }] }]);
   }
 
@@ -355,8 +357,7 @@ async function hands(options) {
     await gesture("the wall scrolled by the wheel, its covers drawn", async () => {
       const at = await middle("main.content");
       for (let i = 0; i < 12; i++) {
-        // (never the same turn twice: WebKitGTK's driver sends only what changes from one to the next)
-        await driver.wheel(at, 300 + (i % 2));
+        await driver.wheel(at, 300);
         await sleep(150);
       }
       const covers = `[...document.querySelectorAll(".cover-grid .cover img")].filter((i) => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })`;
@@ -367,7 +368,7 @@ async function hands(options) {
     });
     await gesture("a word typed in the search", async () => {
       await page.eval(`(document.querySelector("main.content").scrollTo({ top: 0, behavior: "instant" }), 0)`);
-      const word = latin.title.slice(0, 6);
+      const word = latin.title.slice(0, 6).toLowerCase();
       await driver.click(await middle(".search input"));
       await driver.write(word);
       const said = await page.eval(`document.querySelector(".search input").value`);
@@ -380,13 +381,24 @@ async function hands(options) {
       const book = await page.eval(`Number(document.querySelector("[data-book]").dataset.book)`);
       const from = await middle(`[data-book="${book}"] .cover`);
       const to = await middleOf(`[...document.querySelectorAll(".sidebar button")].find((b) => b.textContent.startsWith("Dragged"))`);
+      await page.eval(`(() => {
+        const told = (window.__told = []);
+        for (const name of ["pointerdown", "pointermove", "pointerup", "pointercancel", "mouseup", "dragstart", "blur", "click"])
+          window.addEventListener(name, (e) => (told.at(-1)?.startsWith(name) && name === "pointermove" ? (told[told.length - 1] = name + " " + e.buttons) : told.push(name + " " + (e.buttons ?? "") + (e.target?.tagName ? " " + e.target.tagName : ""))), true);
+      })()`);
       const way = Array.from({ length: 16 }, (_, i) => [from[0] + ((to[0] - from[0]) * (i + 1)) / 16, from[1] + ((to[1] - from[1]) * (i + 1)) / 16, "move", 16]);
       // (in one go: the driver forgets the button held from one call to the next; the picture is taken over the shelf)
       const dropped = driver.mouse([[...from, "move", 50], [...from, "down", 50], ...way, [...to, "move", 2500], [...to, "up"]]);
       await sleep(1800);
       page.screen(join(out, "dragging.png"));
       await dropped;
-      await until("the book on the shelf", `window.__TAURI_INTERNALS__.invoke("shelves").then((all) => all.some((s) => s.id === ${JSON.stringify(shelf.id)} && s.books.includes(${book})))`);
+      await until("the book on the shelf", `window.__TAURI_INTERNALS__.invoke("shelves").then((all) => all.some((s) => s.id === ${JSON.stringify(shelf.id)} && s.books.includes(${book})))`).catch(
+        async (error) => {
+          throw new Error(
+            `${error.message}; the page was told: ${(await page.eval(`window.__told`)).join(", ")}; the shelves: ${await page.eval(`window.__TAURI_INTERNALS__.invoke("shelves").then(JSON.stringify)`)}`,
+          );
+        },
+      );
     });
     await gesture("a book read, its pages turned by the keyboard, a click and the wheel", async () => {
       await read(page, line);

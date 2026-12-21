@@ -2,7 +2,7 @@
 name: Window again
 on:
   push:
-    branches: ["claude/v1-s69-**"]
+    branches: ["claude/s69-again"]
     paths: [".github/workflows/window-again.yml", "scripts/**"]
 permissions:
   contents: read
