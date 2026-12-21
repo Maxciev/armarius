@@ -4,6 +4,7 @@
     "category": "Productivity",
     "linux": {
       "deb": {
+        "desktopTemplate": "linux/Armarius.desktop",
         "depends": [
           "libgomp1",
           "xdg-utils"

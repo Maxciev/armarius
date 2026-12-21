@@ -37,7 +37,7 @@ else
   program=Armarius
 fi
 "$program" > "$said" 2>&1 &
-window wait "Armarius $version is available." 90
+window button "Install and restart" 90
 import -window root "$pictures/update-$kind.png"
 window press "Install and restart"
 
@@ -52,4 +52,4 @@ sleep 8
 pgrep -x Armarius
 import -window root "$pictures/updated-$kind.png"
 window read | head -20
-if window wait "is available." 5 > /dev/null; then echo "::error::the update is still offered"; exit 1; fi
+if window button "Install and restart" 5 > /dev/null; then echo "::error::the update is still offered"; exit 1; fi

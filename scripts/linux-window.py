@@ -3,6 +3,7 @@
 the release workflow: linux-opened.sh and linux-updated.sh.
 
     python3 scripts/linux-window.py wait "<text>" [seconds]   until the window shows this text
+    python3 scripts/linux-window.py button "<button>" [seconds]   until it has this button
     python3 scripts/linux-window.py press "<button>" [seconds]
     python3 scripts/linux-window.py read                      all that the window says
 
@@ -44,14 +45,21 @@ def said(node):
         return ""
 
 
-def pressed(name):
+def button(name):
     for node in nodes():
         try:
             if node.get_role() in (Atspi.Role.PUSH_BUTTON, Atspi.Role.BUTTON) and (node.get_name() or "").strip() == name:
-                return node.get_action_iface().do_action(0)
+                return node
         except Exception:
             continue
-    return False
+    return None
+
+
+def pressed(name):
+    try:
+        return button(name).get_action_iface().do_action(0)
+    except Exception:  # (not there, or gone since)
+        return False
 
 
 def main():
@@ -63,6 +71,9 @@ def main():
     while time.time() < until:
         if what == "wait" and any(wanted in said(node) for node in nodes()):
             print(f"The window says: {wanted}")
+            return 0
+        if what == "button" and button(wanted):
+            print(f"The window has the button: {wanted}")
             return 0
         if what == "press" and pressed(wanted):
             print(f"Pressed: {wanted}")

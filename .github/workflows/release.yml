@@ -373,6 +373,8 @@ jobs:
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null
           cat squashfs-root/*.desktop
+          grep "^Exec=Armarius %F$" squashfs-root/*.desktop
+          dpkg-deb --fsys-tarfile "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/deb/*.deb | tar -xO --wildcards '*/Armarius.desktop' | grep "^Exec=Armarius %F$"
           find squashfs-root -type f -o -type l | sort
           # what the licences promise is beside the program, in both, and the cover engine's library
           dpkg-deb --contents "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/deb/*.deb > package.txt
@@ -466,11 +468,13 @@ jobs:
       - name: The cover engine, in both
         if: always()
         run: |
+          # (whole paths: an AppImage starts its program in a folder of its own)
+          cd "$RUNNER_TEMP"
           convert -size 200x300 gradient:navy-gold cover.png
-          for program in files/appimage/*.AppImage Armarius; do
+          for program in "$GITHUB_WORKSPACE"/files/appimage/*.AppImage Armarius; do
             command -v "$program"
             rm -f large.png
-            "$program" --enhance-worker "" cover.png large.png cpu
+            "$program" --enhance-worker "" "$PWD/cover.png" "$PWD/large.png" cpu
             [ "$(identify -format %wx%h large.png)" = 800x1200 ]
           done
 
@@ -551,6 +555,8 @@ jobs:
   # By hand only: the AppImage on other systems than Ubuntu, as far as a container can say (their
   # libraries, not their desktops). Unpacked by itself: a container has no FUSE.
   linux-elsewhere:
+    # What the AppImage leaves to the computer, by its tools' rule, and a bare container lacks where
+    # a desktop has it: the graphics driver, libgpg-error (GnuPG), libcom_err (Kerberos).
     needs: linux
     if: github.event_name == 'workflow_dispatch' && needs.linux.result == 'success'
     strategy:
@@ -562,13 +568,13 @@ jobs:
             install: apt-get update && apt-get install -y xvfb xauth dbus imagemagick procps libegl1 libgles2 libgl1 libgl1-mesa-dri
           - name: debian-13
             image: debian:13
-            install: apt-get update && apt-get install -y xvfb xauth dbus imagemagick procps libegl1 libgles2 libgl1 libgl1-mesa-dri
+            install: apt-get update && apt-get install -y xvfb xauth dbus imagemagick procps libgpg-error0 libcom-err2 libegl1 libgles2 libgl1 libgl1-mesa-dri
           - name: fedora
             image: fedora:latest
             install: dnf install -y xorg-x11-server-Xvfb xauth dbus-daemon ImageMagick procps-ng mesa-libEGL mesa-libGLES mesa-libGL mesa-dri-drivers
           - name: opensuse
             image: opensuse/tumbleweed
-            install: zypper --non-interactive install tar gzip xvfb-run xauth dbus-1-daemon ImageMagick procps Mesa-libEGL1 Mesa-libGLESv2-2 Mesa-libGL1 Mesa-dri
+            install: zypper --non-interactive install tar gzip xvfb-run xauth dbus-1-daemon ImageMagick procps libgpg-error0 libcom_err2 Mesa-libEGL1 Mesa-libGLESv2-2 Mesa-libGL1 Mesa-dri
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
     timeout-minutes: 20

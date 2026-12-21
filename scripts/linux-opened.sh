@@ -26,9 +26,8 @@ desktop-file-validate /usr/share/applications/Armarius.desktop
 cat /usr/share/applications/Armarius.desktop
 for format in epub kepub kepub.epub mobi azw azw3 kfx fb2 lit djvu cbz cbr; do
   touch "$work/none.$format"
-  type=$(xdg-mime query filetype "$work/none.$format")
-  # (an empty file is said to be one by some systems, whatever its name: its name is what is asked)
-  if [ "$type" = application/x-zerosize ]; then type=$(gio info -a standard::fast-content-type "$work/none.$format" | sed -n 's/.*fast-content-type: //p'); fi
+  # (by its name alone: the files made here are empty)
+  type=$(gio info -a standard::fast-content-type "$work/none.$format" | sed -n 's/.*fast-content-type: //p')
   opens=$(xdg-mime query default "$type")
   echo ".$format is $type, opened with ${opens:-nothing}"
   if [ "$opens" != Armarius.desktop ]; then echo "::error::.$format ($type) is not opened with Armarius"; exit 1; fi
@@ -48,7 +47,7 @@ done
 
 echo "== Armarius is not running"
 xdg-open "$work/The First Lantern.epub" > "$said" 2>&1 &
-window wait "1 book found" 90
+window button "Yes" 90
 import -window root "$pictures/opened-first.png"
 window press "Yes"
 window wait "The First Lantern"
@@ -56,7 +55,7 @@ find "$work/library" -name '*.epub' | grep -q "First Lantern"
 
 echo "== Armarius is running"
 gio open "$work/The Second Lantern.epub"
-window wait "1 book found"
+window button "Yes"
 [ "$(pgrep -cx Armarius)" = 1 ]
 import -window root "$pictures/opened-second.png"
 window press "Yes"
