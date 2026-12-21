@@ -107,12 +107,13 @@ export function EmptyWall() {
 }
 
 /**
- * While the wall scrolls, the covers do not take the pointer. A pointer held still over a
- * scrolling wall passes over a cover at each frame, and each one lifts and shows its round mark
- * (`:hover`): it is drawn apart from its row for that moment, then in it again. The window waits
- * on the GPU for those drawings, the page itself idle: frames of 0.1 to 0.5 s, the most when the
- * processor is busy elsewhere. Marked on the element itself, at each scroll: the wall is not
- * drawn again for it.
+ * While the wall scrolls, a cover under the pointer neither lifts nor shows its round mark. A
+ * pointer held still over a scrolling wall passes over a cover at each frame, and each one would
+ * lift (`:hover`): drawn apart from its row for that moment, then in it again. The window waits on
+ * the GPU for those drawings, the page itself idle: frames of 0.1 to 0.5 s, the most when the
+ * processor is busy elsewhere. Marked on the element itself, at each scroll: the wall is not drawn
+ * again for it. The covers still take the pointer meanwhile (`05-wall.css`): until 0.9.0 they did
+ * not, and a click in the 150 ms after a scroll was lost (session 60).
  */
 export function useScrolling(scrollRef: RefObject<HTMLElement | null>, boxRef: RefObject<HTMLElement | null>) {
   useEffect(() => {

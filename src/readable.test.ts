@@ -331,6 +331,8 @@ const NO_WORDS: Record<string, string> = {
   '.cover-choice[aria-checked="true"] .cover-pick::before': "the round mark of the cover chosen, beside its words",
   ".color-pick": "the colour field, unseen over its swatch",
   ".pick:hover": "the circle to choose a book, on its cover: its mark is drawn in its own colours",
+  ".cover-grid[data-scrolling]:not([data-choosing]) .book-card:hover:not(:focus-visible, [data-chosen]) .pick":
+    "the circle to choose a book, held back while the wall scrolls: no word in it (session 60)",
   ".veil": "the shade behind a dialog: the words are on the dialog",
   ".palette-layer": "the shade behind the palette: the words are on the palette",
   ".reader-dot-initial": "a letter on the e-reader's own colour, chosen in Settings, white with a shadow (session 50)",
