@@ -1846,6 +1846,19 @@ Asked for by the maintainer on 2026-12-21, after session T: a theme should give 
 
 As session 57, each step on the maintainer's word: `window-run time`, `memory` and `pages` on the build to be published, against 0.9.0, `pages` in one of the five new themes too; the notes written once (session 64) and seen by an installed 0.9.0 that updates itself; the website's line. The list of what only the maintainer can try is written anew, ten lines at most. The call for testers is brought up to date if it has not been sent.
 
+**Built on 2026-12-21, not published**: the journal, "Version 0.9.1, built here". What only the maintainer can try, on their own library, with the installer built here:
+
+1. The update over 0.9.0: "What is new in Armarius 0.9.1" shows once, in French, and is found again in Settings › About; the same books and covers, nothing read again.
+2. The Grid and Neon quarter with real covers: the wall, the table, a book's page, a menu, Settings, a book read, a cover dragged onto a shelf, a batch in "To organize"; in Neon quarter, the column made dark and kept after a restart.
+3. Printout, Grimoire and Under the lamp at a glance; whether the five names suit.
+4. The six woods with real covers: no line between two boards, shelves that differ, titles readable, no jolt when scrolling fast.
+5. The memory: the whole wall scrolled down and back, the group's total in the Task Manager (835 MB on 0.9.0; the budget is 700), and in which theme.
+6. The question before a removal, drawn by the window: Cancel is ready, Enter and Escape take nothing away; then a book removed for good, and Ctrl+Z.
+7. The e-reader plugged in: its table of books, one added to the library, one deleted from the e-reader, and what the question says.
+8. A copy of a calibre library with columns of its own: the sentence that names them.
+9. A cover clicked just after scrolling opens at once; a cover dragged onto a shelf in light and in dark, with the mouse and with the touchpad.
+10. To decide: the light on the bookcase, from the upper left as built, or from behind the reader.
+
 ### L. Linux built
 
 As described under version 0.8 ("L. Linux built"), started alone once 0.9.1 is published. Two things more: the budgets at 10,000 books run on Ubuntu at every push to `main`, as the Rust tests do; the AppImage is started in the workflow (a screen made for it), and a picture of its first page is kept, so that the window has been seen once on WebKit before session 69 begins.
