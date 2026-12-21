@@ -1729,7 +1729,7 @@ The rules:
 | 72 | Version 0.9.2 published, on three systems (**done**, 2026-12-21, but for the publishing: the maintainer's) | the version, the documents, `release.mjs`, `armarius-site` (the downloads) | 69 to 71 |
 | 73 | The review before the freeze (not Opus: the model that audits) (**done**, 2026-12-21) | this page; nothing else | 72 |
 | 74 | The guide (**done**, 2026-12-21) | `armarius-site`; Settings › About (one link) | 68 |
-| 75a | The taking in, and what the folder's page finds | `folder/adopt.rs`, `folder/add.rs`, `folder/found.rs`, `AdoptResult.tsx`, `FolderFound.tsx` | 73 |
+| 75a | The taking in, and what the folder's page finds (**done**, 2026-12-21) | `folder/adopt.rs`, `folder/add.rs`, `folder/found.rs`, `AdoptResult.tsx`, `FolderFound.tsx` | 73 |
 | 75b | What a book and the page may ask, and the README's "Privacy" | `tauri.conf.json` (the rules), `src/reading.ts`, `src/sorting.ts`, `sorting/review.rs`, `hostile-books.mjs`, `webkit-run.mjs` (the hostile books), `README.md` ("Privacy") | 73 |
 | 75c | What counts as an e-reader, and the runs' guard | `device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderBooks.tsx`, `own-reader.mjs`, `guide.mjs`, `window-run.mjs` (the e-reader) | 73 |
 | 75d | Gestures, and taking them back (**done**, 2026-12-21) | `folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `bookActions.ts`, `dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `bookReader.test.tsx` | 73 |
@@ -2137,6 +2137,8 @@ Touches `src-tauri/src/folder/adopt.rs`, `folder/add.rs`, `folder/found.rs`, `Ad
 7. **[reported]**, to read first: the count of books of a calibre taking in stopped half way (`adopt.rs:463`); an empty folder left behind (`adopt.rs:508`); `FolderFound.tsx:355-360`.
 
 Done when: points 1 to 3 have their tests, failing on `main`; the trial of point 1 was made again in the window built for release, on a library made for it.
+
+**Done on 2026-12-21** (see the journal, "The taking in, and what the folder's page finds"). **1**: a file a taking in could not take in is kept in `armarius.json` (`left`); the folder's page names it, and takes it in as soon as it reads, each time it is asked, which the window does at each start: no gesture. "Read the folder again" does not (`lib.rs`, not 75a's). The trial, again in the window built for release: one book of two taken in, the other named on the page while held; let go, it came at the next start, and the window drew two books. **2** and **3**: closed, each with its test failing on `main`; the second file is left in place and said with "could not be taken in". **4**, **5**: closed, 5 looked at in light, dark and light oak. **6**: holds at 900 by 600 in Chromium; Safari's word a line is WebKit's wider type, a style's: **left to 75f** (its point 10). **7**: `adopt.rs:463` and `:508` were true and are fixed, the first with its test; `FolderFound.tsx:355-360` read and **dropped** (the book added is shown, the files that failed are said). **For 75g**: a heading for the files left on the folder's page (it borrows `welcome.failed`, which counts files as books) and a line saying Armarius takes them in by itself, also under the result's failed books; the reason "the book has a file of this name already", in English in `adopt.rs`. `folder/add.rs` was not changed.
 
 #### 75b. What a book and the page may ask, and the README's "Privacy"
 
