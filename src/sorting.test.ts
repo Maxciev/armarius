@@ -41,6 +41,12 @@ describe("sorting helpers", () => {
     expect(safeSummary('<p>Hi <b>there</b></p><img src=x onerror="alert(1)"><p class="x">y</p><script>z</script>')).toBe("<p>Hi <b>there</b></p>y</p>z");
   });
 
+  // (session 75b: `<br/>`, as a book's summary written as XHTML has it, was dropped, its two lines joined)
+  it("keeps a line's end however it is written", () => {
+    expect(safeSummary("One<br/>two<br />three<BR>four<br/ >five")).toBe("One<br/>two<br />three<BR>four<br/ >five");
+    expect(safeSummary('One<br class="x"/>two<br onclick="x()">three')).toBe("Onetwothree");
+  });
+
   it("shows the year alone when only the year is known", () => {
     expect(fmtPubdate("1987-01-01")).toBe("1987");
     expect(fmtPubdate(null)).toBe("");

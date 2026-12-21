@@ -146,12 +146,22 @@ fn root(data: &Path) -> PathBuf {
     data.join("sorting")
 }
 
-fn batch_file(data: &Path, id: &str) -> PathBuf {
-    root(data).join(id).join("batch.json")
+/// A batch's folder, from the name the window gives back: never a path outside the batches' folder
+/// (session 75b; the review of 2026-12-21 read `data/outside-batch/batch.json` by `../outside-batch`).
+/// A batch is named by `slug`, then a number: letters of any script, digits and dashes, nothing else.
+fn batch_dir(data: &Path, id: &str) -> AppResult<PathBuf> {
+    if id.is_empty() || id.chars().count() > 200 || !id.chars().all(|c| c.is_alphanumeric() || c == '-') {
+        return Err(AppError::new("notFound", id));
+    }
+    Ok(root(data).join(id))
 }
 
-fn choices_file(data: &Path, id: &str) -> PathBuf {
-    root(data).join(id).join("choices.json")
+fn batch_file(data: &Path, id: &str) -> AppResult<PathBuf> {
+    Ok(batch_dir(data, id)?.join("batch.json"))
+}
+
+fn choices_file(data: &Path, id: &str) -> AppResult<PathBuf> {
+    Ok(batch_dir(data, id)?.join("choices.json"))
 }
 
 fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
@@ -229,10 +239,10 @@ pub fn open_scripts_batch(data: &Path, folder: &Path, now: i64) -> AppResult<Rev
             id
         }
     };
-    let mut choices: BTreeMap<i64, BookChoice> = read_json(&choices_file(data, &id)).unwrap_or_default();
+    let mut choices: BTreeMap<i64, BookChoice> = read_json(&choices_file(data, &id)?).unwrap_or_default();
     choices.retain(|book, _| batch.books.iter().any(|b| b.id == *book));
     let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices, ..Default::default() };
-    write_json(&batch_file(data, &id), &ReviewBatch { choices: BTreeMap::new(), ..review.clone() })?;
+    write_json(&batch_file(data, &id)?, &ReviewBatch { choices: BTreeMap::new(), ..review.clone() })?;
     Ok(review)
 }
 
@@ -322,13 +332,13 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResul
         warnings,
         timings,
     };
-    write_json(&batch_file(data, id), &review)?;
+    write_json(&batch_file(data, id)?, &review)?;
     Ok(review)
 }
 
 pub fn load(data: &Path, id: &str) -> AppResult<ReviewBatch> {
-    let mut b: ReviewBatch = read_json(&batch_file(data, id)).ok_or_else(|| AppError::new("notFound", id))?;
-    b.choices = read_json(&choices_file(data, id)).unwrap_or_default();
+    let mut b: ReviewBatch = read_json(&batch_file(data, id)?).ok_or_else(|| AppError::new("notFound", id))?;
+    b.choices = read_json(&choices_file(data, id)?).unwrap_or_default();
     Ok(b)
 }
 
@@ -363,14 +373,14 @@ pub fn set_choice(data: &Path, id: &str, book: i64, choice: BookChoice) -> AppRe
     }
     let mut choices = b.choices;
     choices.insert(book, choice);
-    write_json(&choices_file(data, id), &choices)
+    write_json(&choices_file(data, id)?, &choices)
 }
 
 /// The number a batch gives the book whose card has this id; none when the batch does not hold
 /// that book. A batch that did not note its books' cards (made before it did, or prepared by
 /// the scripts) knows a book by the number it has in the library, `number`.
 pub fn number_in(data: &Path, id: &str, card: Option<&str>, number: i64) -> Option<i64> {
-    let cards = read_json::<ReviewBatch>(&batch_file(data, id)).map(|b| b.cards).unwrap_or_default();
+    let cards = read_json::<ReviewBatch>(&batch_file(data, id).ok()?).map(|b| b.cards).unwrap_or_default();
     if cards.is_empty() {
         return Some(number);
     }
@@ -394,10 +404,7 @@ pub fn keep_current_cover(data: &Path, id: &str, book: i64) -> AppResult<()> {
 
 /// Forgets a batch (its proposals and choices); the batch's own folder is untouched.
 pub fn remove(data: &Path, id: &str) -> AppResult<()> {
-    let dir = root(data).join(id);
-    if dir.parent() != Some(&root(data)) || id.contains(['/', '\\', '.']) {
-        return Err(AppError::new("notFound", id));
-    }
+    let dir = batch_dir(data, id)?;
     if dir.exists() {
         fs::remove_dir_all(dir)?;
     }
@@ -449,8 +456,8 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp);
         let data = tmp.join("data");
         let noted = ReviewBatch { id: "noted".into(), library_ids: true, cards: BTreeMap::from([(7, "card-mort".to_string())]), in_library: Some(BTreeMap::from([(7, 12)])), ..Default::default() };
-        write_json(&batch_file(&data, "noted"), &noted).unwrap();
-        write_json(&batch_file(&data, "number-only"), &ReviewBatch { id: "number-only".into(), library_ids: true, ..Default::default() }).unwrap();
+        write_json(&batch_file(&data, "noted").unwrap(), &noted).unwrap();
+        write_json(&batch_file(&data, "number-only").unwrap(), &ReviewBatch { id: "number-only".into(), library_ids: true, ..Default::default() }).unwrap();
 
         // the book the library now calls 12 is the batch's 7
         assert_eq!(number_in(&data, "noted", Some("card-mort"), 12), Some(7));
@@ -463,6 +470,41 @@ mod tests {
         // the cards are kept with the batch; where its books are now is worked out each time
         let kept = load(&data, "noted").unwrap();
         assert_eq!((kept.cards.get(&7).map(String::as_str), kept.in_library), (Some("card-mort"), None));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    // The review of 2026-12-21 (session 73) gave `sort_batch` the name `../outside-batch` and was
+    // answered with a batch read from the data folder itself; `set_choice` wrote there the same way.
+    #[test]
+    fn a_batch_is_named_inside_the_batches_folder() {
+        let tmp = std::env::temp_dir().join(format!("armarius-review-names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let data = tmp.join("data");
+        let book = crate::sorting::Decision { id: 1, ..Default::default() };
+        let outside = ReviewBatch { id: "outside".into(), batch: Batch { books: vec![book.clone()], ..Default::default() }, ..Default::default() };
+        let outside_file = data.join("outside-batch").join("batch.json");
+        fs::create_dir_all(outside_file.parent().unwrap()).unwrap();
+        fs::write(&outside_file, serde_json::to_vec(&outside).unwrap()).unwrap();
+
+        for id in ["../outside-batch", "..\\outside-batch", "sorting/../../outside-batch", "..", ".", "", "a/b", "a\\b", "C:\\outside-batch", "x.json"] {
+            assert_eq!(load(&data, id).map(|b| b.id).map_err(|e| e.code), Err("notFound"), "{id}");
+            assert_eq!(set_choice(&data, id, 1, BookChoice::default()).map_err(|e| e.code), Err("notFound"), "{id}");
+            assert_eq!(number_in(&data, id, None, 1), None, "{id}");
+            assert_eq!(remove(&data, id).map_err(|e| e.code), Err("notFound"), "{id}");
+        }
+        assert!(!data.join("outside-batch").join("choices.json").exists());
+        assert!(outside_file.exists());
+
+        // the names Armarius gives batches are still read, whatever the letters of their folder
+        for name in ["Été 2026", "Ночь", "Death", "work-test"] {
+            let id = new_id(&data, name);
+            let mine = ReviewBatch { id: id.clone(), batch: Batch { books: vec![book.clone()], ..Default::default() }, ..Default::default() };
+            write_json(&root(&data).join(&id).join("batch.json"), &mine).unwrap();
+            set_choice(&data, &id, 1, BookChoice { status: "validated".into(), ..Default::default() }).unwrap();
+            assert_eq!(load(&data, &id).unwrap().choices[&1].status, "validated", "{id}");
+            assert_eq!(number_in(&data, &id, None, 1), Some(1));
+            remove(&data, &id).unwrap();
+        }
         let _ = fs::remove_dir_all(&tmp);
     }
 }

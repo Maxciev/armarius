@@ -519,9 +519,9 @@ export function fieldRows(t: TFunction, d: Decision): FieldRow[] {
   return rows;
 }
 
-/** Keeps only bare formatting tags (no attributes): the summary comes from a batch folder. */
+/** Keeps only bare formatting tags (no attributes): the summary comes from a batch folder. A line's end may be written `<br/>`. */
 export function safeSummary(html: string): string {
-  return html.replace(/<(?!\/?(?:p|br|b|i|em|strong)>)[^>]*>/gi, "");
+  return html.replace(/<(?!\/?(?:p|br|b|i|em|strong)>|br\s*\/\s*>)[^>]*>/gi, "");
 }
 
 export function textLength(html: string): number {

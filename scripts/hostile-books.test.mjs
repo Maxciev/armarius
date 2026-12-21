@@ -6,10 +6,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanMarkup, guardBook } from "../src/reading";
 import { MOBI } from "../src/vendor/foliate-js/mobi.js";
 import { unzlibSync } from "../src/vendor/foliate-js/vendor/fflate.js";
-import { FIRST_LINE, PRESSED, hostileAzw3, hostileMobi, hostilePage } from "./hostile-books.mjs";
+import { ASKING, FIRST_LINE, NETWORK, PRESSED, hostileAzw3, hostileEpub, hostileMobi, hostilePage } from "./hostile-books.mjs";
 
 afterEach(() => vi.unstubAllGlobals());
 const RUNS = /__bookRan|<script|script:|<iframe|<object|<set|frame\.js/;
+/** An address of the server that counts what a book asks (session 75b). */
+const ASKS = new RegExp(NETWORK.replace(/^http:\/\//, "").replaceAll(".", "\\."));
 
 const page = hostilePage({ file: "own.js", own: ["tauri://localhost/frame.js"] });
 
@@ -20,11 +22,19 @@ describe("the page that misbehaves", () => {
     for (const id of PRESSED) expect(doc.getElementById(id), id).not.toBeNull();
   });
 
+  it("names its pictures elsewhere in every way, and holds one of its own", () => {
+    const book = new TextDecoder().decode(hostileEpub());
+    for (const way of ASKING) expect(book, way).toContain(`${NETWORK}/${way}.`);
+    expect(page).toContain('<img id="inside" src="inside.png"');
+  });
+
   // (the last four: a book gives its files the type it wants, and a web view shows these as pages too)
   it.each(["application/xhtml+xml", "text/html", "application/xml", "TEXT/HTML; charset=utf-8", "unknown/unknown", ""])("keeps its words and nothing that runs once cleaned, as %s", (type) => {
     const clean = cleanMarkup(page, type);
     expect(clean).toContain(FIRST_LINE);
     expect(clean).not.toMatch(RUNS);
+    expect(clean).not.toMatch(ASKS);
+    expect(clean).toContain('src="inside.png"');
   });
 
   it("is held whole by the MOBI", () => {
@@ -49,6 +59,8 @@ describe("the page that misbehaves", () => {
     const clean = await shown.at(-1).text();
     expect(clean).toContain(FIRST_LINE);
     expect(clean).not.toMatch(RUNS);
+    // (and every file of it the page uses: the AZW3's style sheets come apart)
+    for (const file of shown) expect(await file.text()).not.toMatch(ASKS);
   });
 
   it("loses the sheet that would write it anew, and keeps the one that dresses it", () => {

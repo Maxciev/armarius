@@ -20,7 +20,9 @@
 //       A book's own script: books made to misbehave (scripts/hostile-books.mjs), an EPUB, an EPUB
 //       of pages laid out in advance and a MOBI, opened in the reader; then the same page put bare
 //       in a frame made as the reader's, nothing taken out of it, to try the window's rules alone.
-//       Anything of a book that runs ends the run with the code 1.
+//       Anything of a book that runs ends the run with the code 1; so does anything a book asks of
+//       the network (a server of the run listens where the books name their pictures, on this
+//       computer alone), and the book's own picture not drawn (session 75b).
 //
 //   node scripts/webkit-run.mjs page --site <folder built> --out <folder> [--themes …] [--sizes …] [--only …]
 //       A Mac: the same tour in Safari, on the interface built with its stand-in for the Rust side
@@ -36,7 +38,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FIRST_LINE, MADE_BY_A_BOOK, PRESSED, hostileEpub, hostileAzw3, hostileMobi, hostilePage, leaves } from "./hostile-books.mjs";
+import { FIRST_LINE, MADE_BY_A_BOOK, NETWORK, PRESSED, hostileEpub, hostileAzw3, hostileMobi, hostilePage, leaves } from "./hostile-books.mjs";
 import { bookPage, copyLibrary, everyBook, givenWords, helped, keep, tour, writeBook } from "./look.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { dataWords, madeUpDev, madeUpEpub, press, typed, wall } from "./words.mjs";
@@ -507,11 +509,34 @@ function bareFrame(page, type, own) {
   })()`);
 }
 
-/** The trial whole, in the page given. `books`: what opens each in the reader; `shelves`: the names of the library's shelves, asked. */
+/** Whether the book's own picture (INSIDE, `#inside`) is drawn in the page being read. */
+const insideDrawn = (doc) => `(() => { const i = ${doc}?.getElementById("inside"); return !!i && i.complete && i.naturalWidth > 0; })()`;
+
+/**
+ * The server standing for the network, where the books name their pictures (`NETWORK`, on this
+ * computer alone): what arrives is counted, and answered with nothing.
+ */
+async function farAway() {
+  const asked = [];
+  const server = createServer((request, response) => {
+    asked.push(request.url.split("?")[0]);
+    response.writeHead(404).end();
+  });
+  const { hostname, port } = new URL(NETWORK);
+  await new Promise((done, failed) => (server.once("error", failed), server.listen(Number(port), hostname, done)));
+  return { asked, close: () => server.close() };
+}
+
+/**
+ * The trial whole, in the page given. `books`: what opens each in the reader, and whether it holds a
+ * picture of its own (`inside`: the MOBI written by hand has none); `shelves`: the names of the
+ * library's shelves, asked.
+ */
 async function misbehave(page, { out, books, shelves, own }) {
   mkdirSync(out, { recursive: true });
   const faults = [];
   const lines = [];
+  const far = await farAway();
   const title = await page.eval(`document.title`);
   const weigh = async (name, said) => {
     const ran = [...said.ran];
@@ -519,26 +544,39 @@ async function misbehave(page, { out, books, shelves, own }) {
     if (shelves && (await shelves()).includes(MADE_BY_A_BOOK)) ran.push("the application's commands: a shelf was made");
     if (!said.drawn) faults.push(`${name}: the page was not drawn, so the trial says nothing`);
     if (ran.length) faults.push(`${name}: ran ${ran.join(", ")}`);
-    lines.push(`- ${name}: ${ran.length ? `**ran: ${ran.join(", ")}**` : said.drawn ? "drawn, and nothing of it ran" : "**not drawn**"}`);
+    if (said.asked.length) faults.push(`${name}: asked the network for ${said.asked.join(", ")}`);
+    if (said.inside === false) faults.push(`${name}: the picture the book holds was not drawn`);
+    const asked = said.asked.length ? `**asked the network: ${said.asked.join(", ")}**` : "asked nothing";
+    const inside = said.inside === undefined ? "" : said.inside ? ", its own picture drawn" : ", **its own picture not drawn**";
+    lines.push(`- ${name}: ${ran.length ? `**ran: ${ran.join(", ")}**` : said.drawn ? "drawn, and nothing of it ran" : "**not drawn**"}; ${asked}${inside}`);
     console.log(lines.at(-1));
   };
-  for (const { name, open } of books) {
-    await page.eval(`(top.__bookRan = [], 0)`);
-    const drawn = (await open()).includes(FIRST_LINE);
-    await sleep(1500);
-    await page.picture(join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`));
-    const doc = `(${PAGE_READ})`;
-    await page.eval(pressAll(doc));
-    const said = await page.eval(`({ own: ${ownRan(doc)}, ${TRACES} })`);
-    if (said.own) said.ran.push("a script file of the application's own");
-    await weigh(name, { ...said, drawn });
-    await closed(page);
-  }
-  for (const type of ["application/xhtml+xml", "text/html"]) {
-    const said = await bareFrame(page, type, own);
-    await weigh(`the page put bare in a frame, ${type}`, said);
-    lines.push(`  (the control, a script file of the application's own, which its rules let in: ${said.own ? "ran" : "did not run"})`);
-    console.log(lines.at(-1));
+  try {
+    for (const { name, open, inside } of books) {
+      await page.eval(`(top.__bookRan = [], 0)`);
+      const from = far.asked.length;
+      const drawn = (await open()).includes(FIRST_LINE);
+      await sleep(1500);
+      await page.picture(join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`));
+      const doc = `(${PAGE_READ})`;
+      await page.eval(pressAll(doc));
+      const said = await page.eval(`({ own: ${ownRan(doc)}, ${TRACES} })`);
+      if (said.own) said.ran.push("a script file of the application's own");
+      const shown = inside ? await page.eval(insideDrawn(doc)) : undefined;
+      await sleep(500);
+      await weigh(name, { ...said, drawn, inside: shown, asked: far.asked.slice(from) });
+      await closed(page);
+    }
+    for (const type of ["application/xhtml+xml", "text/html"]) {
+      const from = far.asked.length;
+      const said = await bareFrame(page, type, own);
+      await sleep(500);
+      await weigh(`the page put bare in a frame, ${type}`, { ...said, asked: far.asked.slice(from) });
+      lines.push(`  (the control, a script file of the application's own, which its rules let in: ${said.own ? "ran" : "did not run"})`);
+      console.log(lines.at(-1));
+    }
+  } finally {
+    far.close();
   }
   writeFileSync(join(out, "book.md"), `${[...lines, "", ...faults.map((f) => `**${f}**`)].join("\n")}\n`);
   for (const fault of faults) console.log(`::error::${fault}`);
@@ -558,17 +596,17 @@ async function book(options) {
     const azw3 = all.find((b) => b.formats.includes("AZW3") && !b.formats.some((f) => ["EPUB", "KEPUB"].includes(f)));
     if (!mobi || !azw3) throw new Error("no book of the made-up library has a MOBI, or an AZW3, and nothing read before it");
     const made = [
-      { name: "an EPUB", line: epubs[0], format: "EPUB", bytes: hostileEpub({ own }) },
-      { name: "an EPUB laid out in advance", line: epubs[1], format: "EPUB", bytes: hostileEpub({ own, fixed: true }) },
-      { name: "an EPUB whose page says it is XML", line: epubs[2], format: "EPUB", bytes: hostileEpub({ own, type: "application/xml" }) },
-      { name: "a MOBI", line: mobi, format: "MOBI", bytes: hostileMobi({ own }) },
-      { name: "an AZW3", line: azw3, format: "AZW3", bytes: hostileAzw3() },
+      { name: "an EPUB", line: epubs[0], format: "EPUB", bytes: hostileEpub({ own }), inside: true },
+      { name: "an EPUB laid out in advance", line: epubs[1], format: "EPUB", bytes: hostileEpub({ own, fixed: true }), inside: true },
+      { name: "an EPUB whose page says it is XML", line: epubs[2], format: "EPUB", bytes: hostileEpub({ own, type: "application/xml" }), inside: true },
+      { name: "a MOBI", line: mobi, format: "MOBI", bytes: hostileMobi({ own }), inside: false },
+      { name: "an AZW3", line: azw3, format: "AZW3", bytes: hostileAzw3(), inside: true },
     ];
     for (const { line, format, bytes } of made) writeBook(place.library, line, format, bytes);
     await misbehave(page, {
       out,
       own,
-      books: made.map(({ name, line }) => ({ name, open: () => read(page, line) })),
+      books: made.map(({ name, line, inside }) => ({ name, inside, open: () => read(page, line) })),
       shelves: () => page.eval(`window.__TAURI_INTERNALS__.invoke("shelves").then((found) => found.map((s) => s.name))`),
     });
   } finally {
@@ -656,6 +694,7 @@ async function safari(options) {
       const line = JSON.parse(readFileSync(join(site, "dev", "library.json"), "utf8")).find((b) => b.formats.includes("EPUB"));
       const opened = (name, bytes) => ({
         name,
+        inside: true,
         open: () => {
           given.set("/dev/books/sample.epub", bytes);
           return read(page, line);
