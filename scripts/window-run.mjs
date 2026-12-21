@@ -164,6 +164,13 @@
 //       some ten seconds: touch nothing. A press is refused where Armarius's window is not under
 //       the point.
 //
+//   node scripts/window-run.mjs guide --work <folder> --lang en|fr [--only first,calibre,reader,folder] [--out <folder>] [--drive L]
+//       The gestures the website's guide tells (session 74), each made as its page tells it and
+//       checked on the disk, on two dozen books made up for it (readable titles, covers drawn: the
+//       pictures are public); its pictures, light and dark, in <out> (default <work>/pictures) and
+//       what was found in <work>/guide-<lang>.md. The part `calibre` needs calibre installed (its
+//       `calibredb`, with a settings folder of the run's). See scripts/guide.mjs.
+//
 //   node scripts/window-run.mjs words --url <address of `pnpm dev`> --work <folder> [--from <libraries>] [--langs ar,he] [--only <states>] [--again no] [--pictures ar,he,ja,ru] [--theme <t>] [--ways <file>] [--workers 10]
 //       Every language looked at (session 62), in a headless Edge on the browser's stand-in for the
 //       Rust side: every control pressed once, each page, menu, dialog and message it opens looked
@@ -202,6 +209,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { guide } from "./guide.mjs";
 import { lookInWebView2 } from "./look.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
@@ -232,7 +240,7 @@ function parse(argv) {
 
 function usage(why) {
   if (why) console.error(why);
-  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | first | memory | drag | sharp | words | look  (the head of this file says how)");
+  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | first | memory | drag | sharp | guide | words | look  (the head of this file says how)");
   process.exit(2);
 }
 
@@ -2989,6 +2997,24 @@ else if (command === "sharp") await sharpCheck(options);
 else if (command === "look") {
   if (!options.work) usage("--work is needed");
   await lookInWebView2(options, { start, stop, untilLoaded, libraryPlace, sleep, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232) });
+} else if (command === "guide") {
+  if (!options.work || !["en", "fr"].includes(options.lang)) usage("--work and --lang en or fr are needed");
+  NETWORK = false;
+  await guide(options, {
+    Port,
+    Page,
+    start,
+    stop,
+    untilLoaded,
+    sizeWindow,
+    sleep,
+    wordsOf,
+    helpers,
+    sourcesStandIn,
+    app: resolve(options.app ?? DEFAULT_APP),
+    port: Number(options.port ?? 9232),
+    lang: LANG,
+  });
 } else if (command === "words") {
   if (!options.work && !options.out) usage("--work is needed");
   if (options.url) await wordsInBrowser(options, { Port, Page, sleep, root: ROOT });

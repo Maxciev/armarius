@@ -9,9 +9,10 @@ import { createServer } from "node:http";
  * finds the book asked by its title and author, first published in 1901, with one subject; every
  * other source finds nothing (Apple's store and Google Books an empty list, the rest "not found").
  * So a book organized gets one change from the sources, its date, which the run looks for written
- * and then taken back. Every request is noted.
+ * and then taken back. Every request is noted. `differently(title)` gives what Open Library says of
+ * a book otherwise (`guide`: a year and subjects of its own).
  */
-export async function sourcesStandIn() {
+export async function sourcesStandIn(differently = () => ({})) {
   const asked = [];
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://stand-in");
@@ -25,7 +26,7 @@ export async function sourcesStandIn() {
     if (host === "openlibrary.org" && path === "/search.json") {
       const title = url.searchParams.get("title") ?? "";
       const author = url.searchParams.get("author") ?? "";
-      json(200, { numFound: 1, docs: [{ key: "/works/OL1W", title, author_name: [author], first_publish_year: 1901, edition_count: 1, subject: ["Fiction"] }] });
+      json(200, { numFound: 1, docs: [{ key: "/works/OL1W", title, author_name: [author], first_publish_year: 1901, edition_count: 1, subject: ["Fiction"], ...differently(title) }] });
     } else if (host === "openlibrary.org" && path.endsWith("/editions.json")) json(200, { entries: [] });
     else if (host === "itunes.apple.com") json(200, { resultCount: 0, results: [] });
     else if (host === "www.googleapis.com") json(200, { totalItems: 0 });

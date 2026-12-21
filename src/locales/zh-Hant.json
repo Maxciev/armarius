@@ -250,6 +250,7 @@
     "remove": "移除",
     "watch": "檢查新書",
     "watchHint": "有已公布新書的系列每天檢查一次，除非已關閉檢查。",
+    "guide": "使用指南",
     "report": "遇到問題或有想法？",
     "reportHint": "請寫信至 {{address}}：郵件程式中會開啟一封已寫明 Armarius 版本的郵件。在您寄出之前，不會傳送任何內容。",
     "reportWrite": "寫郵件",
