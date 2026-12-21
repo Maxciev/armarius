@@ -105,7 +105,7 @@
 //       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
 //       or a step that never comes, ends the run with the code 1.
 //
-//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>]
+//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--no-sharp] [--gc]
 //       What the program and its WebView2 processes hold (private working sets: the Task
 //       Manager's "Memory" of the group Armarius is their sum) once open, once the whole wall
 //       was scrolled to its end a screen at a time, each screen's covers drawn before the next
@@ -117,6 +117,12 @@
 //       their parts). --at moves the window to that point of the screen once open, as `drag` does
 //       (the covers of a 2× screen are drawn twice as large each way). (Version 0.8.1: 1,560 MB after the wall of 1,846 books, most of it the GPU's
 //       cache of covers drawn, which `time` measures only once open.)
+//       --step 1500 looks at each screen 1.5 s (session 59's measure: each screen's covers made sharp).
+//       The page's Network domain stays off: on, DevTools keeps the body of every cover loaded in the
+//       page's process, which a person's window does not (session 59: it was most of what the page's
+//       process seemed to gain since session 46b). --no-sharp: no sharp cover asked (`covers_sharp`
+//       answers nothing). --gc: 30 s later, the page's garbage collected (V8's and Blink's), and
+//       measured again: what is only garbage not yet collected goes, what something holds stays.
 //
 //   node scripts/window-run.mjs sharp --work <folder> [--books 1000] [--at <x,y>]
 //       Sharp covers (session 54): at each size of Settings (the wall's density), then a screen
