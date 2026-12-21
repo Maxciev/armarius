@@ -2009,7 +2009,8 @@ ConvertTo-Json -Compress @($out)`;
     const places = await page.eval(`[...document.querySelectorAll('.context-menu [data-key^="send-"]')].map((b) => ({ key: b.dataset.key, label: b.textContent }))`);
     const place = ownReader(places, reader);
     await press(`.context-menu [data-key="${place.replace(/[\\"]/g, "\\$&")}"]`);
-    const sent = () => filesIn(reader).filter((f) => !held.has(f) && !f.includes(`${join(reader, ".kobo")}`));
+    // (not a file still being written, under its name ending in ".part": `durable.rs`)
+    const sent = () => filesIn(reader).filter((f) => !held.has(f) && !f.includes(`${join(reader, ".kobo")}`) && !f.endsWith(".part"));
     const waited = Date.now();
     while (!sent().length && Date.now() - waited < 120_000) {
       await answerDialogs();

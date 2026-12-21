@@ -248,6 +248,9 @@ pub struct Device {
     pub root: String,
     /// "disk", or "mtp": a reader that is not a disk (nothing to eject, slower to read).
     pub transport: &'static str,
+    /// A disk of the computer, that cannot be unplugged: a reader only on the user's word (see
+    /// `plugged`), and nothing to eject.
+    pub fixed: bool,
     /// What tells this disk from another: remembered with the family the user chose for it.
     pub key: String,
     /// "Kobo Clara HD", "Kindle"…; the disk's own name for a reader that was not recognised.
@@ -375,11 +378,28 @@ fn mounted() -> Vec<Mounted> {
         .collect()
 }
 
-/// A folder treated as a reader: `ARMARIUS_DEVICE_DIR` (tests, trying without a reader).
-fn pretend() -> Option<Mounted> {
-    let dir = PathBuf::from(std::env::var_os("ARMARIUS_DEVICE_DIR").filter(|d| !d.is_empty())?);
+/// The folder a run, a test or a trial gives as the e-reader plugged in: `ARMARIUS_DEVICE_DIR`.
+/// While it is set, that folder is the only reader there is: no disk nor device of the computer is
+/// even looked at, so that a run can never see, write to or eject a real e-reader that happens to
+/// be plugged in (session 68's first trial sent its book to one).
+pub(crate) fn pretended() -> Option<PathBuf> {
+    std::env::var_os("ARMARIUS_DEVICE_DIR").filter(|d| !d.is_empty()).map(PathBuf::from)
+}
+
+/// The folder given as the reader, as a disk (nothing when it is not there).
+fn pretend(dir: &Path) -> Option<Mounted> {
     let label = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    dir.is_dir().then(|| Mounted { serial: format!("folder-{label}"), removable: true, label, root: dir })
+    dir.is_dir().then(|| Mounted { serial: format!("folder-{label}"), removable: true, label, root: dir.to_path_buf() })
+}
+
+/// The disks the library is on, by their numbers: the one that holds its folder, and any other
+/// letter for the same disk (a drive made by `subst` gives its disk's number). The library's own
+/// disk is never offered as an e-reader, removable or not.
+fn library_disks(data: &Path, disks: &[Mounted]) -> Vec<String> {
+    let Some(library) = crate::library::read_config(data).and_then(|c| c.library_folder).and_then(|folder| fs::canonicalize(folder).ok()) else {
+        return Vec::new();
+    };
+    disks.iter().filter(|d| fs::canonicalize(&d.root).is_ok_and(|root| library.starts_with(root))).map(|d| d.serial.clone()).collect()
 }
 
 fn kobo_details(root: &Path) -> (Option<String>, Option<String>) {
@@ -395,8 +415,13 @@ fn kindle_firmware(root: &Path) -> Option<String> {
     text.split_whitespace().find(|word| word.contains('.') && word.chars().all(|c| c.is_ascii_digit() || c == '.')).map(str::to_string)
 }
 
-/// The reader on this disk, if the disk can be one. `chosen` is the family the user gave it.
+/// The reader on this disk, if the disk can be one: a disk that can be unplugged. `chosen` is the
+/// family the user gave it. A disk of the computer is never one by itself, whatever its folders
+/// or its name (`Documents` and `System` made a Kindle of one): see `plugged`.
 fn inspect(disk: &Mounted, chosen: Option<&str>) -> Option<Device> {
+    if !disk.removable {
+        return None;
+    }
     let root = &disk.root;
     let store = Store::Disk(root.clone());
     // Folders only one family has are the surest sign; then the user's word; then the disk's name.
@@ -406,10 +431,8 @@ fn inspect(disk: &Mounted, chosen: Option<&str>) -> Option<Device> {
     let (found, recognised) = match (by_marker, by_choice, by_name) {
         (Some(p), _, _) => (p, "auto"),
         (None, Some(p), _) => (p, "chosen"),
-        // a name alone is trusted only on a disk that can be unplugged
-        (None, None, Some(p)) if disk.removable => (p, "auto"),
-        (None, None, _) if disk.removable => (profile(GENERIC).expect("generic profile"), "none"),
-        _ => return None,
+        (None, None, Some(p)) => (p, "auto"),
+        (None, None, None) => (profile(GENERIC).expect("generic profile"), "none"),
     };
     let (model, firmware) = match found.id {
         "kobo" => kobo_details(root),
@@ -424,6 +447,7 @@ fn inspect(disk: &Mounted, chosen: Option<&str>) -> Option<Device> {
     Some(Device {
         root: root.to_string_lossy().into_owned(),
         transport: "disk",
+        fixed: false,
         key: format!("{}-{}", disk.serial, disk.label),
         name,
         profile: found.id.to_string(),
@@ -469,6 +493,7 @@ fn inspect_mtp(conn: &std::sync::Arc<mtp::Conn>, chosen: Option<&str>) -> Device
     Device {
         root: conn.root(),
         transport: "mtp",
+        fixed: false,
         key: mtp_key(conn),
         name,
         profile: found.id.to_string(),
@@ -484,13 +509,55 @@ fn inspect_mtp(conn: &std::sync::Arc<mtp::Conn>, chosen: Option<&str>) -> Device
 
 /// The readers plugged in now (and the removable disks that could be used as one).
 pub fn detect(data: &Path) -> Vec<Device> {
+    plugged(data, pretended().as_deref(), mounted, mtp_devices).0
+}
+
+/// What remembers a disk: the family the user gave it, or that it is used as a reader.
+fn disk_key(disk: &Mounted) -> String {
+    format!("{}-{}", disk.serial, disk.label)
+}
+
+/// The readers plugged in, and apart the devices that may be one, offered to the user (see
+/// `others`). `mounted` and `mtp` list what the computer has; neither is asked when a folder is
+/// given as the reader (`pretended`).
+///
+/// A disk that can be unplugged is a reader, recognised or not. A disk of the computer is one only
+/// on the user's word: offered when it has a family's own folders (a reader the system takes for
+/// a fixed disk), used once the user says so (`allow`), never by its folders alone. The disk the
+/// library is on is neither, removable or not.
+fn plugged(data: &Path, pretended: Option<&Path>, mounted: impl FnOnce() -> Vec<Mounted>, mtp: impl FnOnce(&Path) -> (Vec<Device>, Vec<Device>)) -> (Vec<Device>, Vec<Device>) {
     // (the settings file is enough here: no key is needed to look at a disk)
-    let chosen = settings::load_file(data).reader_profiles;
-    let disks = mounted().into_iter().chain(pretend()).filter_map(|disk| {
-        let key = format!("{}-{}", disk.serial, disk.label);
-        inspect(&disk, chosen.get(&key).map(String::as_str))
-    });
-    disks.chain(mtp_devices(data).0).collect()
+    let settings = settings::load_file(data);
+    let chosen = |disk: &Mounted| settings.reader_profiles.get(&disk_key(disk)).cloned();
+    if let Some(folder) = pretended {
+        let reader = pretend(folder).and_then(|disk| inspect(&disk, chosen(&disk).as_deref()));
+        return (reader.into_iter().collect(), Vec::new());
+    }
+    let disks = mounted();
+    let library = library_disks(data, &disks);
+    let (mut readers, mut offered) = (Vec::new(), Vec::new());
+    for disk in disks.iter().filter(|d| !library.contains(&d.serial)) {
+        if disk.removable {
+            readers.extend(inspect(disk, chosen(disk).as_deref()));
+            continue;
+        }
+        let used = settings.mtp_readers.contains(&disk_key(disk));
+        if !used && !PROFILES.iter().any(|p| p.marked(&Store::Disk(disk.root.clone()))) {
+            continue;
+        }
+        let Some(device) = inspect(&Mounted { removable: true, ..disk.clone() }, chosen(disk).as_deref()) else { continue };
+        if used {
+            readers.push(Device { fixed: true, ..device });
+        } else {
+            // offered by the disk's own name, not the family its folders suggest
+            let name = if disk.label.is_empty() { disk.root.display().to_string() } else { disk.label.clone() };
+            offered.push(Device { fixed: true, name, ..device });
+        }
+    }
+    let (more, others) = mtp(data);
+    readers.extend(more);
+    offered.extend(others);
+    (readers, offered)
 }
 
 /// The MTP devices plugged in: those that are e-readers, and apart those Armarius does not know
@@ -509,13 +576,14 @@ pub fn stuck() -> Vec<String> {
     mtp::stuck()
 }
 
-/// The devices plugged in that may not be e-readers (phones, tablets…), offered to the user.
+/// The devices plugged in that may not be e-readers (phones, tablets…, a disk of the computer
+/// with a reader's folders), offered to the user.
 pub fn others(data: &Path) -> Vec<Device> {
-    mtp_devices(data).1
+    plugged(data, pretended().as_deref(), mounted, mtp_devices).1
 }
 
-/// Uses an MTP device Armarius does not know as an e-reader, or stops using it as one (it then
-/// forgets the family the user gave it too).
+/// Uses an MTP device Armarius does not know, or a disk of the computer, as an e-reader, or stops
+/// using it as one (it then forgets the family the user gave it too).
 pub fn allow(data: &Path, key: &str, allowed: bool) -> AppResult<()> {
     let mut current = settings::load_file(data);
     if allowed {
@@ -530,7 +598,8 @@ pub fn allow(data: &Path, key: &str, allowed: bool) -> AppResult<()> {
 /// The reader at `root`, as `detect` sees it now. An MTP device is read afresh from here on (it
 /// may have been changed by hand since it was last looked at).
 pub fn at(data: &Path, root: &Path) -> AppResult<Device> {
-    if let Some(conn) = root.to_str().and_then(mtp::by_root) {
+    // (with a folder given as the reader, no device of the computer is touched)
+    if let Some(conn) = root.to_str().filter(|_| pretended().is_none()).and_then(mtp::by_root) {
         conn.forget_listings();
     }
     detect(data).into_iter().find(|d| Path::new(&d.root) == root).ok_or_else(|| AppError::new("readerGone", root.display()))
@@ -960,19 +1029,28 @@ mod tests {
     use crate::folder::{self, add};
 
     /// The disks a Linux computer has mounted, as the workflow mounts them (`ci.yml`, "Rust, on a
-    /// real Linux"): one with a Kobo's folder is a reader, wherever it is; a fixed disk and a
-    /// folder of another computer are not offered as one.
+    /// real Linux"): the one with a Kobo's folder is told apart, wherever it is; a fixed disk and a
+    /// folder of another computer are not offered as one. The workflow's Kobo is a file mounted as
+    /// a disk (`loop`), which cannot be unplugged: since session 75c it is offered, and a reader
+    /// once the user says so, as any disk of the computer with a reader's folders.
     #[cfg(target_os = "linux")]
     #[test]
     #[ignore = "needs the disks the workflow mounts"]
     fn a_reader_is_told_from_the_other_disks() {
         let data = std::env::temp_dir().join(format!("armarius-readers-{}", std::process::id()));
-        let found = detect(&data);
-        let seen: Vec<_> = found.iter().map(|d| (d.root.as_str(), d.profile.as_str(), d.recognised, d.transport)).collect();
-        assert_eq!(seen, [("/media/armarius/KOBO eReader", "kobo", "auto", "disk")]);
+        let _ = fs::remove_dir_all(&data);
+        assert_eq!(detect(&data), Vec::new());
+        let offered = others(&data);
+        let seen: Vec<_> = offered.iter().map(|d| (d.root.as_str(), d.profile.as_str(), d.fixed, d.transport)).collect();
+        assert_eq!(seen, [("/media/armarius/KOBO eReader", "kobo", true, "disk")]);
         // (told from another of its name by its disk's own number)
-        assert!(found[0].key.starts_with("70A0-0070-"), "{}", found[0].key);
+        assert!(offered[0].key.starts_with("70A0-0070-"), "{}", offered[0].key);
+        allow(&data, &offered[0].key, true).unwrap();
+        let found = detect(&data);
+        let seen: Vec<_> = found.iter().map(|d| (d.root.as_str(), d.profile.as_str(), d.recognised, d.fixed)).collect();
+        assert_eq!(seen, [("/media/armarius/KOBO eReader", "kobo", "auto", true)]);
         assert!(found[0].free_bytes.is_some_and(|free| free > 0));
+        let _ = fs::remove_dir_all(&data);
     }
 
     /// Reading the drives asks that an empty one answer "not ready" instead of opening a dialog,
@@ -1034,12 +1112,109 @@ mod tests {
         // the folders of a family win over what the user said earlier
         assert_eq!(inspect(&disk(&kobo, "KOBOeReader", true), Some("kindle")).unwrap().profile, "kobo");
 
-        // a disk that is part of the computer is never offered, whatever it is called…
+        // a disk that is part of the computer is never a reader by itself, whatever it is called…
         assert_eq!(inspect(&disk(&other, "Kindle", false), None), None);
         assert_eq!(inspect(&disk(&other, "DATA", false), None), None);
-        // …unless it really has a reader's folders (a reader seen as a fixed disk)
-        assert_eq!(inspect(&disk(&kobo, "", false), None).unwrap().profile, "kobo");
+        // …nor by a reader's folders (it may be offered apart: see `plugged`)
+        assert_eq!(inspect(&disk(&kobo, "", false), None), None);
         assert_eq!(profiles().len(), PROFILES.len());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// No disk nor device of the computer, for `plugged`.
+    fn nothing_plugged(_: &Path) -> (Vec<Device>, Vec<Device>) {
+        (Vec::new(), Vec::new())
+    }
+
+    /// A run, a test or a trial gives a folder as the reader (`ARMARIUS_DEVICE_DIR`): that folder
+    /// is then the only reader, and the computer's own disks and devices are not even listed, so
+    /// that an e-reader really plugged in is never seen, written to nor ejected (session 73: the
+    /// run's guard held at one moment, and the real disks were listed beside the folder).
+    #[test]
+    fn a_folder_given_as_the_reader_is_the_only_one() {
+        let tmp = std::env::temp_dir().join(format!("armarius-pretended-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (data, run, real) = (tmp.join("data"), tmp.join("run reader"), tmp.join("KOBOeReader"));
+        fs::create_dir_all(run.join(".kobo")).unwrap();
+        fs::create_dir_all(real.join(".kobo")).unwrap();
+        let looked = std::cell::Cell::new(0);
+        let disks = || {
+            looked.set(looked.get() + 1);
+            vec![disk(&real, "KOBOeReader", true)]
+        };
+        let devices = |data: &Path| {
+            looked.set(looked.get() + 1);
+            nothing_plugged(data)
+        };
+        let (readers, offered) = plugged(&data, Some(&run), disks, devices);
+        let roots: Vec<String> = readers.iter().map(|d| d.root.clone()).collect();
+        assert_eq!(roots, [run.to_string_lossy().into_owned()], "the reader plugged in was offered beside the run's folder");
+        assert!(offered.is_empty());
+        assert_eq!(looked.get(), 0, "the computer's disks or devices were looked at");
+        // the folder not there: no reader at all, and still none of the computer's
+        let (readers, offered) = plugged(&data, Some(&tmp.join("unplugged")), || vec![disk(&real, "KOBOeReader", true)], nothing_plugged);
+        assert!(readers.is_empty() && offered.is_empty(), "{readers:?}");
+        // without a folder given, the reader plugged in is found
+        let (readers, _) = plugged(&data, None, || vec![disk(&real, "KOBOeReader", true)], nothing_plugged);
+        assert_eq!(readers.iter().map(|d| d.profile.as_str()).collect::<Vec<_>>(), ["kobo"]);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A disk of the computer is not an e-reader by its folders alone: one holding `Documents` and
+    /// `System` was offered as a Kindle (session 73's trial, a `subst` drive), its documents then
+    /// "the reader's books" with "Remove from the e-reader" beside them. It is offered apart, and
+    /// used only on the user's word; the disk the library is on is never offered, removable or not;
+    /// a Kindle that can be unplugged is still recognised by itself.
+    #[test]
+    fn a_disk_of_the_computer_is_not_taken_for_a_reader() {
+        let tmp = std::env::temp_dir().join(format!("armarius-fixed-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let data = tmp.join("data");
+        fs::create_dir_all(&data).unwrap();
+        let make = |name: &str, folders: &[&str]| {
+            let root = tmp.join(name);
+            for folder in folders {
+                fs::create_dir_all(root.join(folder)).unwrap();
+            }
+            fs::create_dir_all(&root).unwrap();
+            root
+        };
+        let own = make("own", &["Documents", "System"]);
+        fs::write(own.join("Documents/report.pdf"), b"%PDF").unwrap();
+        let fixed = disk(&own, "DATA", false);
+        assert_eq!(inspect(&fixed, None), None, "a disk of the computer was taken for a reader by its folders");
+        let (readers, offered) = plugged(&data, None, || vec![fixed.clone()], nothing_plugged);
+        assert!(readers.is_empty(), "{readers:?}");
+        let names: Vec<(&str, bool)> = offered.iter().map(|d| (d.name.as_str(), d.fixed)).collect();
+        assert_eq!(names, [("DATA", true)], "a disk with a reader's folders is offered, not used");
+        // the user's word, then taken back
+        let key = offered[0].key.clone();
+        allow(&data, &key, true).unwrap();
+        let (readers, offered) = plugged(&data, None, || vec![fixed.clone()], nothing_plugged);
+        let seen: Vec<(&str, &str, bool)> = readers.iter().map(|d| (d.profile.as_str(), d.recognised, d.fixed)).collect();
+        assert_eq!(seen, [("kindle", "auto", true)]);
+        assert!(offered.is_empty());
+        allow(&data, &key, false).unwrap();
+        assert!(plugged(&data, None, || vec![fixed.clone()], nothing_plugged).0.is_empty());
+        // a disk of the computer with no reader's folders is not even offered
+        let plain = disk(&make("plain", &["Documents", "Books"]), "STORE", false);
+        let (readers, offered) = plugged(&data, None, || vec![plain.clone()], nothing_plugged);
+        assert!(readers.is_empty() && offered.is_empty());
+
+        // a Kindle that can be unplugged: recognised by itself, as before
+        let kindle = disk(&make("kindle", &["documents", "system"]), "Kindle", true);
+        let (readers, _) = plugged(&data, None, || vec![kindle.clone()], nothing_plugged);
+        let seen: Vec<(&str, &str, bool)> = readers.iter().map(|d| (d.profile.as_str(), d.recognised, d.fixed)).collect();
+        assert_eq!(seen, [("kindle", "auto", false)]);
+
+        // the disk the library is on, here a USB disk: never offered, whatever it holds
+        let usb = make("usb", &["Documents", "System", "Books"]);
+        let config = crate::library::Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(usb.join("Books").to_string_lossy().into_owned()) };
+        crate::library::write_config(&data, &config).unwrap();
+        let usb = Mounted { serial: "5555AAAA".into(), ..disk(&usb, "USB", true) };
+        let (readers, offered) = plugged(&data, None, || vec![usb.clone(), kindle.clone(), fixed.clone()], nothing_plugged);
+        let roots: Vec<&str> = readers.iter().chain(&offered).map(|d| d.name.as_str()).collect();
+        assert_eq!(roots, ["Kindle", "DATA"], "the library's own disk was offered as a reader");
         let _ = fs::remove_dir_all(&tmp);
     }
 

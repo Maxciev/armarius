@@ -156,6 +156,8 @@ describe("books sent from the E-reader page", () => {
     await waitFor(() => expect(banner()?.textContent).toContain("3 books sent (3 MB)."));
     expect(line()).toBeNull();
     expect(said().join()).toContain("3 books sent (3 MB).");
+    // the reader still there: to be ejected before it is unplugged
+    expect(banner()!.textContent).toContain("Before unplugging, eject the e-reader with the button above.");
     // they are on the reader now: counted there, no longer offered nor ticked
     expect(screen.getByText("On the e-reader: 5 books, 5 of them from your library.")).toBeTruthy();
     expect(boxes()).toHaveLength(7);
@@ -227,6 +229,9 @@ describe("books sent from the E-reader page", () => {
     expect(banner()!.classList.contains("banner-error")).toBe(true);
     expect(within(banner()!).getByRole("listitem").textContent).toBe("Book 004 — A file could not be written on the e-reader: E:\\Book 004.epub");
     expect(banner()!.textContent).toContain("1 book sent (1 MB).");
+    // a reader gone is not to be ejected before it is unplugged (session 73): what the copies carry is said alone
+    expect(banner()!.textContent).toContain("The copies sent carry the title, authors, series and cover of your library.");
+    expect(banner()!.textContent).not.toContain("eject");
     expect(said().join()).toContain("Books not sent to the e-reader: 1.");
     expect(line()).toBeNull();
 
@@ -240,6 +245,23 @@ describe("books sent from the E-reader page", () => {
     await user.click(sendButton());
     await waitFor(() => expect(banner()?.textContent).toContain("2 books sent (2 MB)."));
     expect(backend.asked("device_send").slice(-1)[0].books).toEqual([4, 5]);
+  });
+
+  it("a disk of the computer used as an e-reader on the user's word: nothing to eject, nor to eject before unplugging, and its use can be stopped", async () => {
+    // (session 75c: such a disk is a reader only once the user said so; `device.rs` answers `fixed`)
+    const { backend, user } = await openPage();
+    backend.plugged = [{ ...KOBO, root: "D:\\", key: "1234ABCD-DATA", name: "Kindle", profile: "kindle", fixed: true }];
+    await lookedAgain();
+    await screen.findByText(/^On the e-reader: \d+ books?, /);
+    expect(screen.queryByRole("button", { name: "Eject the e-reader" })).toBeNull();
+    backend.answer("device_send", () => sent([3]));
+    await user.click(box("Book 003"));
+    await user.click(sendButton());
+    await waitFor(() => expect(banner()?.textContent).toContain("1 book sent (1 MB)."));
+    expect(banner()!.textContent).not.toContain("eject");
+    backend.answer("device_allow", () => null);
+    await user.click(screen.getByRole("button", { name: "Stop using it as an e-reader" }));
+    await waitFor(() => expect(backend.asked("device_allow")).toEqual([{ key: "1234ABCD-DATA", allowed: false }]));
   });
 
   it("a reader gone before the first book: the sending is said not to have worked, nothing is counted as sent", async () => {

@@ -4,9 +4,19 @@
 use crate::error::{AppError, AppResult};
 use std::path::Path;
 
+/// Whether there is no disk to eject at `root`: a run, a test or a trial gave a folder as the
+/// reader (`ARMARIUS_DEVICE_DIR`, see `device::pretended`). Ejecting it would ask the system to eject
+/// the disk the folder is on (on Windows, its drive's letter), which is the computer's own.
+fn a_folder(root: &Path) -> bool {
+    super::pretended().is_some_and(|folder| folder == root)
+}
+
 /// Ejects the disk mounted at `root`. Fails with `readerBusy` when a program still uses it.
 #[cfg(windows)]
 pub fn eject(root: &Path) -> AppResult<()> {
+    if a_folder(root) {
+        return Ok(());
+    }
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_READ, GENERIC_WRITE, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
@@ -74,6 +84,9 @@ fn unmounted_by_the_desktop(_root: &Path) -> bool {
 #[cfg(not(windows))]
 pub fn eject(root: &Path) -> AppResult<()> {
     use std::process::Command;
+    if a_folder(root) {
+        return Ok(());
+    }
     let ran = |program: &str, args: &[&str]| Command::new(program).args(args).arg(root).output().is_ok_and(|out| out.status.success());
     let done = if cfg!(target_os = "macos") { ran("diskutil", &["eject"]) } else { ran("gio", &["mount", "--eject"]) || unmounted_by_the_desktop(root) || ran("umount", &[]) };
     if done { Ok(()) } else { Err(AppError::new("readerBusy", root.display())) }

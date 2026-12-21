@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { ownReader } from "./own-reader.mjs";
+import { ownReader, readerAlone } from "./own-reader.mjs";
 
 const OWN = "D:\\runs\\pages\\reader";
 const own = { key: `send-${OWN}`, label: "Send to Kobo" };
@@ -19,5 +19,22 @@ describe("a run's book sent to its own folder only", () => {
 
   it("sends nothing when no place is offered", () => {
     expect(() => ownReader([], OWN)).toThrow("nothing was sent");
+  });
+});
+
+describe("the E-reader page pressed only on the run's own folder", () => {
+  const folder = { root: OWN, name: "Kobo" };
+  const real = { root: "H:\\", name: "Kobo Libra 2" };
+
+  it("lets the press go when the folder is the only reader, and the one shown", () => {
+    expect(readerAlone({ devices: [folder], others: [], shown: OWN }, OWN)).toBe(OWN);
+  });
+
+  it("presses nothing when another reader is found, offered apart, or shown", () => {
+    expect(() => readerAlone({ devices: [folder, real], others: [], shown: OWN }, OWN)).toThrow("Kobo Libra 2");
+    expect(() => readerAlone({ devices: [folder], others: [{ root: "D:\\", name: "DATA" }], shown: OWN }, OWN)).toThrow("DATA");
+    expect(() => readerAlone({ devices: [folder], others: [], shown: "H:\\" }, OWN)).toThrow("nothing was pressed");
+    expect(() => readerAlone({ devices: [folder], others: [], shown: null }, OWN)).toThrow("shows no reader");
+    expect(() => readerAlone({ devices: [], others: [], shown: null }, OWN)).toThrow("nothing was pressed");
   });
 });
