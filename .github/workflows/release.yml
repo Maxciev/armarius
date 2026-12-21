@@ -335,13 +335,12 @@ jobs:
           fi
           echo "version=$conf" >> "$GITHUB_OUTPUT"
 
-      # As Tauri asks (https://tauri.app/start/prerequisites/); xdg-utils: its xdg-open goes into
-      # the AppImage, to open an address or a folder.
+      # As Tauri asks (https://tauri.app/start/prerequisites/).
       - name: What Tauri needs to build on Linux
         run: |
           sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev patchelf xdg-utils
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev patchelf
 
       - uses: pnpm/action-setup@v4
         with:
@@ -369,11 +368,13 @@ jobs:
           ls -l appimage/*.AppImage deb/*.deb
           dpkg-deb --info deb/*.deb
           dpkg-deb --contents deb/*.deb
-          cd appimage
-          ./*.AppImage --appimage-extract > /dev/null
-          find squashfs-root -maxdepth 4 | sort | head -200
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null
           cat squashfs-root/*.desktop
-          ls squashfs-root/usr/share/doc | head -200
+          find squashfs-root -type f -o -type l | sort
+          # what the licences promise is beside the program, in both
+          test -s squashfs-root/usr/lib/Armarius/LICENCES.txt
+          dpkg-deb --contents "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/deb/*.deb | grep -q usr/lib/Armarius/LICENCES.txt
 
       - name: Keep the AppImage and the package
         uses: actions/upload-artifact@v7
@@ -401,6 +402,8 @@ jobs:
           name: Armarius-linux
           path: files
 
+      # The graphics driver's own libraries (libEGL, Mesa) are on every Linux with a desktop and in
+      # no AppImage, which must use the ones of the computer; this runner has no desktop.
       - name: A screen, and what takes its picture
         run: |
           head -2 /etc/os-release
@@ -408,7 +411,7 @@ jobs:
           chmod +x files/appimage/*.AppImage
           sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
           sudo apt-get update
-          sudo apt-get install -y xvfb dbus imagemagick
+          sudo apt-get install -y xvfb dbus imagemagick libegl1 libgles2 libgl1 libgl1-mesa-dri
 
       - name: The AppImage
         run: bash scripts/linux-started.sh files/appimage/*.AppImage pictures/appimage.png
