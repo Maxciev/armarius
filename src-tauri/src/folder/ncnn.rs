@@ -87,13 +87,28 @@ fn failed(e: impl std::fmt::Display) -> AppError {
     AppError::new("enhanceFailed", e)
 }
 
+/// What comes before each function's name in the library: nothing, but on a Mac, where the library
+/// is put together by `scripts/fetch-engine.mjs` with names of its own for them.
+#[cfg(target_os = "macos")]
+macro_rules! named {
+    ($name:literal) => {
+        concat!("armarius_", $name, "\0").as_bytes()
+    };
+}
+#[cfg(not(target_os = "macos"))]
+macro_rules! named {
+    ($name:literal) => {
+        concat!($name, "\0").as_bytes()
+    };
+}
+
 impl Api {
     /// SAFETY: `library` must be ncnn, whose C interface has these functions with these signatures.
     unsafe fn load(library: &Library) -> AppResult<Self> {
         macro_rules! get {
             ($name:literal) => {
                 // SAFETY: as for this function
-                *unsafe { library.get(concat!($name, "\0").as_bytes()) }.map_err(|e| failed(format!("{}: {e}", $name)))?
+                *unsafe { library.get(named!($name)) }.map_err(|e| failed(format!("{}: {e}", $name)))?
             };
         }
         Ok(Api {

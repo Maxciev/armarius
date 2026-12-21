@@ -5,7 +5,9 @@
 // On Windows the library is taken as it is. For a Mac, Tencent publishes it only to be linked into
 // a program (a static library, for Apple silicon and Intel at once, with LLVM's OpenMP beside
 // it): it is made here into one that can be loaded, by the compiler of Apple's command line tools,
-// with nothing changed in it and only its C interface left to call. It has no Vulkan: the graphics
+// with nothing changed in it. Its functions are hidden there from whoever loads it: each one that
+// ncnn.rs calls is given a second name that is not ("armarius_ncnn_net_create"), which only goes
+// to the first. It has no Vulkan: the graphics
 // card would need MoltenVK beside it, another library, and the processor makes a cover sharp in
 // about a second (docs/JOURNAL.md, "The Mac, measured and whole").
 //
@@ -68,17 +70,22 @@ function unpackWindows(zip, work) {
 /** A Mac: the library made from the two of the archive, for both kinds of Mac. */
 function linkMac(zip, work) {
   execFileSync("/usr/bin/tar", ["-xf", zip, "-C", work, release.inside, release.beside], { stdio: "inherit" });
+  const called = [...readFileSync(join(ROOT, "src-tauri", "src", "folder", "ncnn.rs"), "utf8").matchAll(/get!\("(ncnn_\w+)"\)/g)].map(([, name]) => name);
+  if (!called.length) throw new Error("no function of ncnn found in ncnn.rs");
+  const doors = join(work, "doors.S");
+  const goTo = "#if defined(__arm64__)\n#define GO b\n#else\n#define GO jmp\n#endif\n.text\n.p2align 2\n";
+  writeFileSync(doors, goTo + called.map((name) => `.globl _armarius_${name}\n_armarius_${name}:\n  GO _${name}\n`).join(""));
   execFileSync(
     "/usr/bin/clang++",
     [
       "-dynamiclib",
+      doors,
       ...["-arch", "arm64", "-arch", "x86_64", `-mmacosx-version-min=${release.system}`],
       ...["-install_name", `@rpath/${release.library}`, "-o", library],
-      // the whole of ncnn (its layers are found by a table, not by name), then what is reached
-      // from its C interface alone
+      // the whole of ncnn, then only what is reached from those names
       `-Wl,-force_load,${join(work, release.inside)}`,
       join(work, release.beside),
-      ...["-Wl,-exported_symbol,_ncnn_*", "-Wl,-dead_strip", "-Wl,-x"],
+      ...["-Wl,-exported_symbol,_armarius_ncnn_*", "-Wl,-dead_strip", "-Wl,-x"],
     ],
     { stdio: "inherit" },
   );
