@@ -98,8 +98,9 @@ What 0.9.0 left, where people look: the sessions 59 to 67, T and W of the [audit
 
 Linux is built since 2026-12-21 (L): an AppImage and a `.deb`, kept by the workflow and published nowhere; what it lacks is listed in the [audit](AUDIT.md), under "L".
 
-1. **The window on WebKit** (69): every page pictured on Linux and put right; a book's own script tried in the reader there.
-2. **Linux, what it lacks** (70) and **the Mac, measured and whole** (71): the cover engine, the bin, the secure store, "Open with", the menu, the budgets in the workflow.
+The window has been seen on WebKit since 2026-12-21 (69): every page pictured on Linux at each change and put right, and nothing of a book's own script runs there.
+
+1. **Linux, what it lacks** (70) and **the Mac, measured and whole** (71): the cover engine, the bin, the secure store, "Open with", the menu, the budgets in the workflow.
 
 Then published (72), Linux as a trial. From here nothing new is drawn.
 
@@ -140,7 +141,7 @@ Two faults the tests of session 67 showed on 2026-12-21, set aside by the mainta
 
 - macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 on a Mac. Left: the budgets measured there, the cover engine, "Open with", the menu (71); a tester's Mac for the update, the secure store, an e-reader plugged in.
 - Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. Nobody has started it on a computer of their own. Left: the cover engine, "Open with", the update, an e-reader, and what else the audit lists (70); published as a trial with 0.9.2 (72).
-- The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69).
+- The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69, done). Nobody has looked at it on a computer of their own.
 - To try on each, by someone who uses it: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, an update from one version to the next.
 
 ### To try in the application's window

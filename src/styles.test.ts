@@ -87,7 +87,7 @@ describe("the stylesheet's files", () => {
   // field's words at 2.3 to 1, until it is told not to; WebView2 never reads this block)
   it("draw themselves what WebKit would draw its own way", () => {
     const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
-    const block = /@supports not \(corner-shape: round\) \{\s*@media not \(forced-colors: active\) \{([\s\S]*?)\n {2}\}\r?\n\}/.exec(text)?.[1] ?? "";
+    const block = /@supports \(-webkit-hyphens: none\) \{\s*@media not \(forced-colors: active\) \{([\s\S]*?)\n {2}\}\r?\n\}/.exec(text)?.[1] ?? "";
     const body = (selector: string) => block.split(`${selector} {`)[1]?.split("}")[0] ?? "";
     expect(body("html:root select")).toMatch(/appearance: none;[\s\S]*background-image: ?\s*linear-gradient/);
     expect(body("    ::placeholder")).toContain("var(--muted)");

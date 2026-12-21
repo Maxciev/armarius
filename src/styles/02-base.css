@@ -54,7 +54,7 @@
 
 /*
  * What WebKit (Linux, the Mac) draws its own way, drawn here as WebView2 draws it from the same page
- * (session 69; `corner-shape` is Chromium's alone, so what follows is never read there):
+ * (session 69; `-webkit-hyphens` is WebKit's alone, so Chromium never reads what follows):
  * - where the keyboard is: a blue of the system's; the ink of the page, as WebView2's black;
  * - what an empty field says: a grey at 2.3 to 1 on the sheet; the grey of the page's small words;
  * - a list to choose from: the system's own button, white and blue-grey on every theme; the ground
@@ -63,7 +63,7 @@
  *   theme's colours;
  * - what empties a search: a sign of the keyboard, always there; a cross, on the box pointed at.
  */
-@supports not (corner-shape: round) {
+@supports (-webkit-hyphens: none) {
   @media not (forced-colors: active) {
     :focus-visible {
       outline: 2px solid var(--ink);
