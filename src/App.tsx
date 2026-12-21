@@ -37,6 +37,8 @@ import { cardBusy, type Page, type View } from "./view";
 import { useLibraryPage } from "./useLibraryPage";
 import { useSeriesPage } from "./useSeriesPage";
 import { useNavigation } from "./useNavigation";
+import { useLatest } from "./latest";
+import { onMac } from "./mac";
 import { usePageFocus } from "./pageFocus";
 import { useLook } from "./useLook";
 import { themeFile } from "./theme";
@@ -128,6 +130,14 @@ function App() {
     toSettings.current = () => setView({ kind: "settings", part: "sources" });
     whereSettingsAre(() => setView({ kind: "settings", part: "library" }));
   }, [setView]);
+  // a Mac's menu at the top of the screen, in the words of the language shown (see `macMenu.ts`)
+  const language = i18n.language;
+  const openSettings = useLatest(() => setView({ kind: "settings" }));
+  useEffect(() => {
+    if (!onMac()) return;
+    // (should it fail, the menu Tauri puts by itself stays, with everything but Settings…)
+    void import("./macMenu").then((menu) => menu.putMacMenu(i18n.getFixedT(language), () => openSettings.current())).catch((e: unknown) => console.error("the menu", e));
+  }, [i18n, language, openSettings]);
   const updates = useUpdates();
   // what this version brings, once after an update (see `whatIsNew.ts`)
   const whatIsNew = useWhatIsNew(updates.info?.version ?? null, status);

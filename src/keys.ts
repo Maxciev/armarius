@@ -1,6 +1,7 @@
 // The keyboard: where the arrows lead on the wall and in the table, and the list of shortcuts.
 
 import type { TFunction } from "i18next";
+import { onMac } from "./mac";
 
 /**
  * Where a key leads from the item at `at`, among `count` items laid out in `cols` columns
@@ -59,9 +60,18 @@ export function typing(target: EventTarget | null): boolean {
 /** The keys whose name changes with the keyboard's language ("Shift" is "Maj" on a French one). */
 const NAMED = ["ctrl", "shift", "enter", "space", "delete", "esc"];
 
+/** The keys a Mac's keyboard marks with a sign. ("ctrl", ⌘ there, comes so from `macWords`.) */
+const ON_MAC: Record<string, string> = { Alt: "⌥", delete: "⌫" };
+
 /** A key as its cap reads it: the named ones in the user's language, the others as they are. */
 export function keyName(t: TFunction, key: string): string {
+  if (key in ON_MAC && onMac()) return ON_MAC[key];
   return NAMED.includes(key) ? t(`shortcuts.keys.${key}`) : key;
+}
+
+/** Keys held together, as a menu writes them: "Ctrl+F", and ⌘F on a Mac. */
+export function chord(t: TFunction, ...keys: string[]): string {
+  return keys.map((key) => keyName(t, key)).join(onMac() ? "" : "+");
 }
 
 /**
@@ -100,6 +110,12 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
     ],
   },
 ];
+
+/** The shortcuts of this system: Shift+F10 opens no menu on a Mac. */
+export function shortcutsHere(): typeof SHORTCUTS {
+  if (!onMac()) return SHORTCUTS;
+  return SHORTCUTS.map(({ group, list }) => ({ group, list: list.filter((shortcut) => shortcut.does !== "shortcuts.menu") }));
+}
 
 /** A choice kept on this device (an order, a filter), read back if it is still one of those allowed. */
 export function remembered<T extends string>(key: string, allowed: readonly T[], fallback: T): T {

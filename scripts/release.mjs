@@ -241,8 +241,18 @@ function buildInstaller(v, { env = process.env, updaterArtifacts = false } = {})
 
 /** On a Mac: the application and its disk image. */
 function buildMac(v) {
+  // The cover engine's library goes among the application's own (Contents/Frameworks), where the
+  // build signs it with the application, as Apple asks; the licences go in its resources.
+  execFileSync(process.execPath, [join(ROOT, "scripts", "fetch-engine.mjs")], { cwd: ROOT, stdio: "inherit" });
+  const resources = Object.fromEntries(["ncnn-LICENSE.txt", "openmp-LICENSE.txt", "Real-ESRGAN-LICENSE.txt"].map((f) => [`engine/${f}`, `engine/${f}`]));
+  const macOS = {
+    frameworks: [join(ROOT, "src-tauri", "engine", "libncnn.dylib")],
+    // Signed by no one ("-", a build for trying), the application may load no library but the
+    // system's under Apple's hardened runtime, which asks for the same signer; a release has both.
+    hardenedRuntime: process.env.APPLE_SIGNING_IDENTITY !== "-",
+  };
   const buildConfigFile = join(tmpdir(), `armarius-release-${process.pid}.json`);
-  writeFileSync(buildConfigFile, JSON.stringify({ bundle: { createUpdaterArtifacts: false } }));
+  writeFileSync(buildConfigFile, JSON.stringify({ bundle: { createUpdaterArtifacts: false, resources, macOS } }));
   console.log(`Building Armarius ${v} for macOS…`);
   try {
     execFileSync("pnpm", ["tauri", "build", "--target", MAC_TARGET, "--bundles", "app,dmg", "--config", buildConfigFile], { cwd: ROOT, stdio: "inherit" });

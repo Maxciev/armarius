@@ -1343,6 +1343,28 @@
     "placeholder": "A page, an action, a book, a series, an author…",
     "none": "Nothing matches."
   },
+  "macMenu": {
+    "about": "About Armarius",
+    "settings": "Settings…",
+    "services": "Services",
+    "hide": "Hide Armarius",
+    "hideOthers": "Hide Others",
+    "showAll": "Show All",
+    "quit": "Quit Armarius",
+    "edit": "Edit",
+    "undo": "Undo",
+    "redo": "Redo",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select All",
+    "view": "View",
+    "fullScreen": "Enter Full Screen",
+    "window": "Window",
+    "minimize": "Minimize",
+    "zoom": "Zoom",
+    "close": "Close Window"
+  },
   "shortcuts": {
     "title": "Keyboard shortcuts",
     "groups": {

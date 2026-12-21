@@ -11,7 +11,7 @@ import { SORT_KEYS } from "../library";
 import type { Shelf } from "../finding";
 import { askIndex } from "../asking";
 import type { AuthorLine, Listed, SeriesLine } from "../questions";
-import { keyName } from "../keys";
+import { chord } from "../keys";
 import { SETTINGS_PARTS, type View } from "../view";
 import type { LibraryPageState } from "../useLibraryPage";
 import { CommandPalette, type Command } from "./CommandPalette";
@@ -43,7 +43,6 @@ function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, 
     label,
     run: () => setView({ kind }),
   });
-  const ctrl = keyName(t, "ctrl");
   return [
     go("home", t("nav.home")),
     go("library", t("nav.library")),
@@ -58,10 +57,10 @@ function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, 
     // each part of Settings by its name
     ...SETTINGS_PARTS.map((part) => ({ key: `settings-${part}`, label: `${t("nav.settings")} › ${t(`settings.parts.${part}`)}`, run: () => setView({ kind: "settings", part }) })),
     ...(addBooks ? [{ key: "add", label: t("add.button"), run: addBooks }] : []),
-    { key: "search", label: t("search.label"), keys: `${ctrl}+F`, run: () => searchRef.current?.focus() },
-    { key: "back", label: t("shortcuts.back"), keys: "Alt+←", run: () => travel(-1) },
-    { key: "forward", label: t("shortcuts.forward"), keys: "Alt+→", run: () => travel(1) },
-    ...(editable && listed?.length && !listAwaited && !bookShown ? [{ key: "all", label: t("selection.all"), keys: `${ctrl}+A`, run: () => void chooseAll() }] : []),
+    { key: "search", label: t("search.label"), keys: chord(t, "ctrl", "F"), run: () => searchRef.current?.focus() },
+    { key: "back", label: t("shortcuts.back"), keys: chord(t, "Alt", "←"), run: () => travel(-1) },
+    { key: "forward", label: t("shortcuts.forward"), keys: chord(t, "Alt", "→"), run: () => travel(1) },
+    ...(editable && listed?.length && !listAwaited && !bookShown ? [{ key: "all", label: t("selection.all"), keys: chord(t, "ctrl", "A"), run: () => void chooseAll() }] : []),
     { key: "wall", label: `${t("library.viewLabel")} › ${t("library.viewWall")}`, run: () => showAs(false) },
     { key: "table", label: `${t("library.viewLabel")} › ${t("library.viewTable")}`, run: () => showAs(true) },
     ...SORT_KEYS.map((key) => ({

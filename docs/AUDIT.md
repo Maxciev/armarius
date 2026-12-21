@@ -1569,7 +1569,7 @@ Made to cut the way from 0.9 to 1.0 into its sessions, on `main` at `bd422f2` (v
 | **Nothing in the application names what it ships with nor their licences**: the reader's engine (foliate-js), pdf.js, seven typefaces, the cover engine's model and ncnn, the Rust crates. No word of it in `en.json`, no file of it in the installer **[seen]**. Several of these licences ask that their notice go with the program | Settings › About, the bundle | 66 |
 | 82 places where an ESLint rule is turned off (72 on 2026-12-17) **[counted]**; no test takes a batch from the collecting to the writing; the run organizes no book and sends none to a reader | `src/`, `src-tauri/src/sorting/`, `window-run.mjs` | 67, 60 (**done**) |
 | **On WebKit the reader's frames allow scripts** (`allow-same-origin allow-scripts`, the engine's way round a WebKit fault), where WebView2's allow none **[seen]**. The window's rules (`script-src 'self'`) ought to stop a book's own script there, and nothing has tried it **[thought]**. It is to be tried, with a book made for it, before a Mac or a Linux version is called 1.0 (*tried by session 69: nothing of it runs; but a MOBI's and an AZW3's pages were not cleaned, put right*) | `src/vendor/foliate-js/paginator.js:4`, `fixed-layout.js:4`, `tauri.conf.json` | 69 |
-| The release workflow builds no Linux (*it does since session L*); `window-run` drives WebView2 only (*`webkit-run` drives WebKit since session 69*); the budgets run on Windows alone (*on Linux too since session L*); the Mac's job tests the Rust and measures nothing **[seen]** | `.github/workflows/`, `scripts/` | L, 69 to 71 |
+| The release workflow builds no Linux (*it does since session L*); `window-run` drives WebView2 only (*`webkit-run` drives WebKit since session 69*); the budgets run on Windows alone (*on Linux too since session L*); the Mac's job tests the Rust and measures nothing (*it measures them since session 71*) **[seen]** | `.github/workflows/`, `scripts/` | L, 69 to 71 |
 | The website is one page, in English and French: no guide, nothing for Linux, no word of which readers and systems were tried **[seen]** | `armarius-site` | 74; **closed** (2026-12-21), once the maintainer has sent it |
 
 Looked for and found sound: the plurals of Russian, Ukrainian, Polish and Arabic (146 forms of "few" and "many" each, for the 146 of "one" and "other" English has); the Mac's Command key (`metaKey` read in fifteen places); what the window is allowed (seven permissions, no access to files or to a shell from the page).
@@ -1639,7 +1639,7 @@ The rules:
 | L | Linux built (described under version 0.8) (**done**, 2026-12-21) | `.github/workflows/`, `release.mjs`, `licences.mjs`, a new `linux-started.sh` | 68; alone, by the maintainer's decision (2026-12-18) |
 | 69 | The window on WebKit (**done**, 2026-12-21) | `.github/workflows/`, a new run for Linux, `src/styles/`, the reader's frames | L |
 | 70 | Linux, what it lacks (**done**, 2026-12-21) | `src-tauri/` (the cover engine, the bin, the secure store, MTP), the bundle's files for Linux | L |
-| 71 | The Mac, measured and whole | the workflow's job `macos`, `release.yml`, the bundle's files for macOS, the cover engine | L |
+| 71 | The Mac, measured and whole (**done**, 2026-12-21) | the workflow's job `macos`, `release.yml`, the bundle's files for macOS, the cover engine, the menu and the shortcuts | L |
 | 72 | Version 0.9.2 published, on three systems | the version, the documents, `release.mjs`, `armarius-site` (the downloads) | 69 to 71 |
 | 73 | The review before the freeze (not Opus: the model that audits) | this page; nothing else | 72 |
 | 74 | The guide (**done**, 2026-12-21) | `armarius-site`; Settings › About (one link) | 68 |
@@ -1956,6 +1956,15 @@ Done when: each line of L's list is closed or carried to the guide; the tests th
 - What only a Mac in someone's hands can show is listed for the tester, ten lines at most: the update, the secure store's question, an e-reader plugged in and ejected, MTP held by the system.
 
 Done when: the job is green with the budgets in it; the disk image of a run started by hand holds the engine and the formats; the list is in the journal.
+
+**Done on 2026-12-21** (see the journal, "The Mac, measured and whole", which has the tester's list), on GitHub's Macs only.
+
+- **The budgets**: the job `macos` holds the 17 at 10,000 books, under ceilings of its own (`MAC_CEILINGS`, from eleven runs): GitHub's Macs are at times twice slower than its Windows computers.
+- **The cover engine**: ncnn's static library for macOS, its checksum checked, made into `libncnn.dylib` for both kinds of Mac (`fetch-engine.mjs`); on the processor, no Vulkan; one cover made sharp in the job in 2 to 3 s.
+- **The disk image** of a run by hand holds the library, its licences and the eleven formats; the new job `macos-started` starts it on another Mac: macOS offers Armarius for each format, the menu and its keys work, a field copies and pastes, pictures kept.
+- **The menu** in the 17 languages (`macMenu.ts`); ⌘, ⌥ and ⌫ shown and heard on a Mac, Windows and Linux held as they were (`mac.test.tsx`).
+- **Not asked, done**: ⌘ and the wheel, ⌫ to remove, Ctrl and a click left to the menu, ⌥ and the arrows left to a field.
+- **Not tried**: the signed and notarized application with the library in it (the first run by hand on `main`, or session 72); an Intel Mac, an older macOS; the menu's words read by speakers; a real library.
 
 ### 72. Version 0.9.2 published, on three systems
 

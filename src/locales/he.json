@@ -1438,6 +1438,28 @@
     "placeholder": "דף, פעולה, ספר, סדרה, מחבר…",
     "none": "לא נמצא דבר."
   },
+  "macMenu": {
+    "about": "אודות Armarius",
+    "settings": "הגדרות…",
+    "services": "שירותים",
+    "hide": "הסתר את Armarius",
+    "hideOthers": "הסתר אחרים",
+    "showAll": "הצג הכול",
+    "quit": "סיום Armarius",
+    "edit": "עריכה",
+    "undo": "בטל",
+    "redo": "בצע שוב",
+    "cut": "גזור",
+    "copy": "העתק",
+    "paste": "הדבק",
+    "selectAll": "בחר הכול",
+    "view": "תצוגה",
+    "fullScreen": "עבור למסך מלא",
+    "window": "חלון",
+    "minimize": "מזער",
+    "zoom": "הגדל/הקטן",
+    "close": "סגור חלון"
+  },
   "shortcuts": {
     "title": "קיצורי מקלדת",
     "groups": {

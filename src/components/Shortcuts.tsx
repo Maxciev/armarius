@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { SHORTCUTS, keyName } from "../keys";
+import { keyName, shortcutsHere } from "../keys";
 
 /** Settings: the keyboard shortcuts, and what the mouse does that is not written anywhere. */
 export function Shortcuts() {
@@ -8,7 +8,7 @@ export function Shortcuts() {
   return (
     <section className="panel settings" aria-labelledby="t-shortcuts" id="shortcuts">
       <h2 id="t-shortcuts">{t("shortcuts.title")}</h2>
-      {SHORTCUTS.map(({ group, list }) => (
+      {shortcutsHere().map(({ group, list }) => (
         <div key={group}>
           <h3 className="small">{t(group)}</h3>
           <dl className="shortcuts">

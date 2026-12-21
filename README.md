@@ -49,7 +49,7 @@ Requirements: [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io), [Rust](
 
 ```sh
 pnpm install
-node scripts/fetch-engine.mjs   # the cover engine's library (Windows; once)
+node scripts/fetch-engine.mjs   # the cover engine's library (once)
 pnpm tauri dev      # run the app in development mode
 pnpm tauri build    # build the installer
 pnpm test           # run the tests

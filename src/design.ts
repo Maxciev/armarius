@@ -4,6 +4,7 @@
 
 import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { wheelZooms } from "./mac";
 import { themeOptions } from "./theme";
 
 export type Density = "xsmall" | "small" | "medium" | "large" | "xlarge";
@@ -151,7 +152,7 @@ export function saveDesign(design: Design) {
 export const DesignContext = createContext<{ design: Design; choose: (design: Design) => void }>({ design: DEFAULT_DESIGN, choose: () => {} });
 
 /**
- * Ctrl and the wheel over `scrollRef`: larger or smaller covers, as a zoom (and not a zoom of the
+ * Ctrl (⌘ on a Mac) and the wheel over `scrollRef`: larger or smaller covers, as a zoom (and not a zoom of the
  * whole window). The same on every page that shows covers: the wall, a series, the series, the authors.
  */
 export function useWheelZoom(scrollRef: RefObject<HTMLElement | null>) {
@@ -165,7 +166,7 @@ export function useWheelZoom(scrollRef: RefObject<HTMLElement | null>) {
     if (!element) return;
     let last = 0;
     const wheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
+      if (!wheelZooms(e)) return;
       e.preventDefault();
       const now = performance.now();
       if (Math.abs(e.deltaY) < 1 || now - last < 160) return;

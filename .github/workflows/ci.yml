@@ -12,7 +12,7 @@
 # The whole of it on Windows. On macOS and on Linux, the Rust only (tests, clippy, examples), and
 # only on a push to `main` or when started by hand (see the jobs): the interface's checks say the
 # same on every system, and what WebKit draws is looked at apart (the release workflow keeps a
-# picture of the first page on Linux). The budgets are measured on Linux too, on the same pushes.
+# picture of the first page on Linux). The budgets are measured on both too, on the same pushes.
 #
 # The ceilings (docs/JOURNAL.md, "The budgets in the workflow", has the figures they come from):
 # - `budgets`: each at twice the slowest median of ten runs on GitHub's Windows runners, rounded
@@ -33,6 +33,13 @@
 #   On Ubuntu (`linux-budgets`, session L) the same ceilings hold by the same rule: the slowest of
 #   ten runs' medians there is under half of each (a search for a word 0.3 ms, the tightest; a book
 #   changed 0.84; a tag renamed 31.1 s), so there is one list for both, `CEILINGS`.
+#   On a Mac (the job `macos`, session 71) the same rule gives figures of its own, `MAC_CEILINGS`:
+#   GitHub's Macs are virtual, three cores of an M1 lent to several, and one run in ten is twice as
+#   slow as the others. Eleven runs on five of them, the usual median, the slowest and the ceiling: a
+#   search for a word 0.17, 0.44, 0.9 ms; a book changed 1.3, 2.8, 5.6; a tag on 5,000 books renamed
+#   49, 69, 138 s, taken back 50, 59, 118; a page of tags 0.97, 13.9 (one run; 1.6 without it), 27.8.
+#   Where that is under Windows' ceiling, Windows' is kept. So a slowing in the program itself is
+#   caught on Windows and Linux first; what this job catches is a slowing on a Mac alone.
 # - The first file: 600 kB (586.56 on 2026-12-10), Vite's warning limit too (`vite.config.ts`). A
 #   build is the same size at every run: 13 kB of margin lets the usual additions in and stops a
 #   library or a page joining the first file. Raised with `chunkSizeWarningLimit`, when what grows
@@ -59,8 +66,8 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# The budgets' ceilings, for the jobs `budgets` (Windows) and `linux-budgets`: see "The ceilings"
-# above.
+# The budgets' ceilings, for the jobs `budgets` (Windows) and `linux-budgets`, and those of the
+# job `macos`: see "The ceilings" above.
 env:
   CEILINGS: >-
     --ceiling search-word=0.7
@@ -80,6 +87,24 @@ env:
     --ceiling tags-page-tag=4.6
     --ceiling tag-renamed=81500
     --ceiling tag-renamed-back=82300
+  MAC_CEILINGS: >-
+    --ceiling search-word=0.9
+    --ceiling opening=0.5
+    --ceiling sent=10000
+    --ceiling book-changed=5.6
+    --ceiling groups-series=4.2
+    --ceiling groups-author=3.7
+    --ceiling groups-tag=3.6
+    --ceiling groups-year=3.8
+    --ceiling groups-series-first=15.6
+    --ceiling groups-author-first=20.8
+    --ceiling groups-tag-first=20.3
+    --ceiling groups-year-first=12.5
+    --ceiling tags-page=27.8
+    --ceiling tags-page-word=1.2
+    --ceiling tags-page-tag=6.4
+    --ceiling tag-renamed=138000
+    --ceiling tag-renamed-back=118000
 
 jobs:
   checks:
@@ -202,7 +227,7 @@ jobs:
   macos:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
 
@@ -225,6 +250,32 @@ jobs:
       - name: Rust, examples
         working-directory: src-tauri
         run: cargo check --examples
+
+      # Built for release, as on the other systems, once the tests are done: nothing runs beside the
+      # measures. In this job and not in one of its own: GitHub's Macs are few.
+      - name: Build make_library and measure (release)
+        working-directory: src-tauri
+        run: cargo build --release --example make_library --example measure
+
+      - name: A made-up library of 10,000 books
+        run: src-tauri/target/release/examples/make_library "$RUNNER_TEMP/library" 10000
+
+      # The cover engine as the Mac application carries it (its archive checked against its
+      # SHA-256), and one of the library's covers made four times as large by it.
+      - name: A cover made sharp
+        run: |
+          node scripts/fetch-engine.mjs
+          lipo -info src-tauri/engine/libncnn.dylib
+          ls -l src-tauri/engine/libncnn.dylib
+          export ARMARIUS_ENHANCE_COVER="$(find "$RUNNER_TEMP/library" -name cover.jpg -print -quit)"
+          cd src-tauri && cargo test --lib ncnn_on_both -- --ignored --nocapture
+
+      - name: Budgets, measured at 10,000 books
+        shell: bash
+        run: >
+          src-tauri/target/release/examples/measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
+          $MAC_CEILINGS
+          | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The same Rust on Linux (Ubuntu), as on the Mac: on a push to `main` and when started by hand.
   # The packages are those Tauri asks for to build (https://tauri.app/start/prerequisites/). Then
