@@ -21,6 +21,7 @@ import { usePlugged } from "../plugged";
 import { PAGE_FORMATS, useConvert } from "../useConvert";
 import { useBooksAsked } from "../asking";
 import { useLinesOf, type LineSource } from "../lines";
+import { StarsChoice } from "./StarsChoice";
 import type { LibraryEvents } from "../libraryEvents";
 import { coverLabel, LANGUAGE_CODES, languageName, renderMessage, renderSource, safeSummary, seriesText, summaryToText, textToSummary, type CoverSearch } from "../sorting";
 
@@ -821,13 +822,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
             </label>
             <div className="book-field">
               <span id="t-rating">{t("book.rating")}</span>
-              <div className="chips" role="radiogroup" aria-labelledby="t-rating">
-                {[0, 1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} type="button" role="radio" className="chip" aria-checked={Math.round(form.rating) === n} onClick={() => setForm({ ...form, rating: n })}>
-                    {n === 0 ? t("book.formRatingNone") : "★".repeat(n)}
-                  </button>
-                ))}
-              </div>
+              <StarsChoice value={Math.round(form.rating)} onChange={(n) => setForm({ ...form, rating: n ?? 0 })} labelledBy="t-rating" />
             </div>
             {field("tags", t("book.formTags"), t("book.formTagsHint"), true)}
             <label className="book-field book-field-wide">

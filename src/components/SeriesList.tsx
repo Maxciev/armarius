@@ -92,11 +92,11 @@ export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRe
           <h1>{t("series.title")}</h1>
           <p className="muted">{pages.total === null ? " " : query ? t("series.results", { count: total, query }) : t("count.series", { count: total })}</p>
         </div>
-        <div className="chips" role="group" aria-label={t("series.sortAria")}>
-          <button type="button" className="chip" aria-pressed={order === "size"} onClick={() => setOrder("size")}>
+        <div className="chips" role="radiogroup" aria-label={t("series.sortAria")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => setOrder("size")}>
             {t("series.largest")}
           </button>
-          <button type="button" className="chip" aria-pressed={order === "name"} onClick={() => setOrder("name")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "name"} onClick={() => setOrder("name")}>
             {t("series.name")}
           </button>
         </div>

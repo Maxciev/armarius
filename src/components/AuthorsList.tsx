@@ -46,11 +46,11 @@ export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollR
           <h1>{t("nav.authors")}</h1>
           <p className="muted">{pages.total === null ? " " : t("count.authors", { count: total })}</p>
         </div>
-        <div className="chips" role="group" aria-label={t("library.sortBy")}>
-          <button type="button" className="chip" aria-pressed={order === "name"} onClick={() => setOrder("name")}>
+        <div className="chips" role="radiogroup" aria-label={t("library.sortBy")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "name"} onClick={() => setOrder("name")}>
             {t("series.name")}
           </button>
-          <button type="button" className="chip" aria-pressed={order === "size"} onClick={() => setOrder("size")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => setOrder("size")}>
             {t("series.largest")}
           </button>
         </div>

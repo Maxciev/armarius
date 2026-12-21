@@ -137,7 +137,7 @@ describe("the wall of covers", () => {
     expect(drawings.books.filter((id) => before.has(id))).toEqual([]);
   });
 
-  it("does not let the covers take the pointer while it scrolls, and draws none again for it", () => {
+  it("marks the wall while it scrolls, and draws no cover again for it", () => {
     vi.useFakeTimers();
     try {
       const { container } = render(<Wall />);
@@ -160,7 +160,7 @@ describe("the wall of covers", () => {
         expect(wall.dataset.scrolling).toBe("");
       }
       expect(drawings.books).toEqual([]);
-      // a moment after the last scroll, the covers take it again
+      // a moment after the last scroll, the mark goes
       act(() => {
         vi.advanceTimersByTime(200);
       });

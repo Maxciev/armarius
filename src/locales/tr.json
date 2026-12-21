@@ -1,4 +1,12 @@
 {
+  "licences": {
+    "title": "Lisanslar",
+    "free": "Armarius, GPL sürüm 3 (GPL-3.0) altında özgür bir yazılımdır. Kaynak kodu:",
+    "show": "Lisansları göster",
+    "reading": "Okunuyor…",
+    "close": "Kapat",
+    "notRead": "Lisanslar okunamadı"
+  },
   "nav": {
     "main": "Ana gezinme",
     "home": "Ana sayfa",
@@ -818,6 +826,41 @@
     "pdfComics": "Yalnızca sayfa resimleri içeren bir PDF'nin (bir çizgi roman, bir tarama) akıtılacak metni yoktur: bunun yerine sayfaları olduğu gibi, ekran başına bir sayfa olan bir CBZ'ye dönüşür.",
     "ofOwner": "{{owner}} – {{device}}"
   },
+  "readerBooks": {
+    "title": "E-kitap okuyucuda",
+    "all": "Tümü",
+    "strangers": "Kitaplıkta olmayanlar",
+    "inLibrary": "Kitaplıkta",
+    "yes": "Evet",
+    "no": "Hayır",
+    "format": "Biçim",
+    "size": "Boyut",
+    "empty": "Armarius bu e-kitap okuyucuda hiç kitap bulamıyor.",
+    "noStranger": "Bu e-kitap okuyucudaki her kitap kitaplıkta var.",
+    "add_one": "{{n}} kitabı kitaplığa ekle",
+    "add_other": "{{n}} kitabı kitaplığa ekle",
+    "addNone": "Kitaplığa ekle",
+    "adding": "Kitaplığa ekleniyor…",
+    "remove_one": "{{n}} kitabı e-kitap okuyucudan kaldır…",
+    "remove_other": "{{n}} kitabı e-kitap okuyucudan kaldır…",
+    "removeNone": "E-kitap okuyucudan kaldır…",
+    "removing": "E-kitap okuyucudan kaldırılıyor…",
+    "ask_one": "Bu kitap {{reader}} cihazından kaldırılsın mı?",
+    "ask_other": "Bu {{n}} kitap {{reader}} cihazından kaldırılsın mı?",
+    "askNoneMine_one": "Kitaplıkta yok: e-kitap okuyucudan kaldırıldığında bu bilgisayarın hiçbir yerinde olmayacak.",
+    "askNoneMine_other": "Hiçbiri kitaplıkta yok: e-kitap okuyucudan kaldırıldıklarında bu bilgisayarın hiçbir yerinde olmayacaklar.",
+    "askSomeMine_one": "Bunlardan {{n}} tanesi kitaplıkta yok: e-kitap okuyucudan kaldırıldığında bu bilgisayarın hiçbir yerinde olmayacak. Diğerleri kitaplıkta var.",
+    "askSomeMine_other": "Bunlardan {{n}} tanesi kitaplıkta yok: e-kitap okuyucudan kaldırıldıklarında bu bilgisayarın hiçbir yerinde olmayacaklar. Diğerleri kitaplıkta var.",
+    "askAllMine_one": "Kitaplıkta var: orada kalır.",
+    "askAllMine_other": "Hepsi kitaplıkta var: orada kalırlar.",
+    "forGood": "E-kitap okuyucunun geri dönüşüm kutusu yoktur: bu geri alınamaz.",
+    "removeYes": "E-kitap okuyucudan kaldır",
+    "removed_one": "{{n}} kitap e-kitap okuyucudan kaldırıldı.",
+    "removed_other": "{{n}} kitap e-kitap okuyucudan kaldırıldı.",
+    "notRemoved_one": "{{n}} kitap kaldırılamadı:",
+    "notRemoved_other": "{{n}} kitap kaldırılamadı:",
+    "readOnly": "Bu e-kitap okuyucuya yazılamıyor: ondan hiçbir kitap kaldırılamaz."
+  },
   "convert": {
     "pagesWarning": "Bir {{format}} dosyası metin değil sayfa içerir: saklamadan önce sonucu kontrol edin.",
     "cbzInstead": "Bu PDF yalnızca sayfa resimleri içeriyor. Armarius bunları olduğu gibi, çizgi roman dosyası olan bir CBZ'ye koyabilir: çizgi roman açan bir e-okuyucu (bir Kobo, bir PocketBook; Kindle değil) bunları ekran başına bir sayfa gösterir.",
@@ -963,6 +1006,9 @@
     "foundCalibre_other": "Bu, başka bir programla tutulan bir kitaplık: {{n}} kitap.",
     "calibrePlan": "Armarius her kitabın yanına küçük bir dosya, yani kitabın kaydını ekler. Kitaplarınız, kapakları ve diğer programın kendi dosyaları tam olarak oldukları yerde kalır.",
     "calibreAfter": "Bundan sonra bu kitaplığı yönetmek için yalnızca Armarius’u kullanın: diğer programın sonradan yaptığı değişiklikleri Armarius görmez.",
+    "calibreColumnName": "“{{name}}”",
+    "calibreColumns_one": "calibre’ın {{names}} sütunu alınmaz: calibre’ın kendi dosyasında, dokunulmadan kalır.",
+    "calibreColumns_other": "calibre’ın {{names}} sütunları alınmaz: calibre’ın kendi dosyasında, dokunulmadan kalır.",
     "foundBooks_one": "Bu klasörde {{n}} kitap bulundu.",
     "foundBooks_other": "Bu klasörde {{n}} kitap bulundu.",
     "booksMove_one": "{{n}} kitap, bu klasörün içinde kendine ait bir klasöre (önce yazar, sonra başlık) taşınır. Hiçbir şey kopyalanmaz veya silinmez; kitap olmayan dosyalara dokunulmaz.",
@@ -1019,7 +1065,9 @@
     "failed": "Güncelleme yüklenemedi: {{detail}}",
     "checkFailed": "Armarius yeni bir sürüm olup olmadığına bakamadı: {{detail}}",
     "notes": "Neler değişiyor",
-    "notYet": "Armarius yayımlandığında güncellemeler burada görünecek."
+    "notYet": "Armarius yayımlandığında güncellemeler burada görünecek.",
+    "newTitle": "Armarius {{version}} ile gelen yenilikler",
+    "newAgain": "{{version}} sürümündeki yenilikler"
   },
   "cover": {
     "view": "Daha büyük gör",
@@ -1483,6 +1531,7 @@
     "removeTag": "Kaldır",
     "keepTag": "Tut",
     "none": "Yok",
+    "noChange": "Değişiklik yok",
     "summary": "{{books}} değişecek: {{fields}}",
     "nothing": "Her kitap zaten böyle",
     "apply": "{{books}} değiştir",

@@ -13,11 +13,16 @@
 //! The body of an answer is read up to a limit that the one who asks sets (a cover, a page of a
 //! catalogue, the cover engine's archive): past it the download stops, and says so (`Unread`). An
 //! answer that never ends is cut there, long before its time runs out.
+//!
+//! With `ARMARIUS_SOURCES_AT` set to an address of this computer (`http://127.0.0.1:<port>`),
+//! every request goes there in place of the internet, `https://host/path` asked as
+//! `http://127.0.0.1:<port>/host/path`: `window-run pages` organizes a book with a server of its
+//! own standing for the sources. Any other address is not taken.
 
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -132,6 +137,40 @@ pub fn body_reader(response: &mut ureq::http::Response<ureq::Body>, limit: u64) 
     response.body_mut().with_config().limit(limit).reader()
 }
 
+/// The server standing for the internet (`ARMARIUS_SOURCES_AT`), read once: only an address of
+/// this computer, without a path.
+static STAND_IN: LazyLock<Option<String>> = LazyLock::new(|| std::env::var("ARMARIUS_SOURCES_AT").ok().and_then(|at| stand_in_of(&at)));
+
+/// `at` when it is `http://` and a loopback address with a port, without the last slash.
+fn stand_in_of(at: &str) -> Option<String> {
+    let uri: ureq::http::Uri = at.trim().parse().ok()?;
+    let local = matches!(uri.host()?, "127.0.0.1" | "localhost" | "[::1]");
+    (uri.scheme_str() == Some("http") && local && uri.port().is_some() && matches!(uri.path(), "" | "/") && uri.query().is_none()).then(|| at.trim().trim_end_matches('/').to_string())
+}
+
+/// Where a request for `uri` goes when `at` stands for the internet: `at/host/path?query`.
+fn stand_in_uri(at: &str, uri: &ureq::http::Uri) -> Option<ureq::http::Uri> {
+    let host = uri.host()?;
+    let rest = uri.path_and_query().map_or("/", |p| p.as_str());
+    format!("{at}/{host}{rest}").parse().ok()
+}
+
+/// An agent of `config`, its requests sent to `stand_in` when there is one.
+fn agent_of(config: ureq::config::ConfigBuilder<ureq::typestate::AgentScope>, stand_in: Option<String>) -> ureq::Agent {
+    match stand_in {
+        None => config.build().into(),
+        Some(at) => config
+            .middleware(move |mut request: ureq::http::Request<ureq::SendBody>, next: ureq::middleware::MiddlewareNext| {
+                if let Some(uri) = stand_in_uri(&at, request.uri()) {
+                    *request.uri_mut() = uri;
+                }
+                next.handle(request)
+            })
+            .build()
+            .into(),
+    }
+}
+
 /// A client: one agent, one pace per service (`K` names the services), an optional cancel flag.
 pub struct Client<K> {
     agent: ureq::Agent,
@@ -143,15 +182,15 @@ pub struct Client<K> {
 impl<K: Eq + Hash + Copy> Client<K> {
     /// A client whose requests give up after `timeout`. Statuses are answers, not errors.
     pub fn new(timeout: Duration, cancel: Option<Arc<AtomicBool>>) -> Self {
-        let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(timeout)).build().into();
+        let agent = agent_of(ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(timeout)), STAND_IN.clone());
         Client { agent, starts: Mutex::new(HashMap::new()), cancel }
     }
 
     /// A client for a long download: `connect` to reach the server, `answer` for its first
     /// answer, `whole` for all of it.
     pub fn with_timeouts(connect: Duration, answer: Duration, whole: Duration, cancel: Option<Arc<AtomicBool>>) -> Self {
-        let agent: ureq::Agent =
-            ureq::Agent::config_builder().http_status_as_error(false).timeout_connect(Some(connect)).timeout_recv_response(Some(answer)).timeout_global(Some(whole)).build().into();
+        let config = ureq::Agent::config_builder().http_status_as_error(false).timeout_connect(Some(connect)).timeout_recv_response(Some(answer)).timeout_global(Some(whole));
+        let agent = agent_of(config, STAND_IN.clone());
         Client { agent, starts: Mutex::new(HashMap::new()), cancel }
     }
 
@@ -367,6 +406,36 @@ mod tests {
         assert_eq!(client.get("s", &server.url, &[], 13).unwrap_err(), "the answer is larger than 13 bytes: the download was stopped there");
         let mut response = client.agent.get(&server.url).call().unwrap();
         assert_eq!(read_json::<serde_json::Value>(&mut response, 1 << 10).unwrap()["version"], 1);
+    }
+
+    #[test]
+    fn only_an_address_of_this_computer_stands_for_the_internet() {
+        assert_eq!(stand_in_of("http://127.0.0.1:8123"), Some("http://127.0.0.1:8123".into()));
+        assert_eq!(stand_in_of(" http://localhost:8123/ "), Some("http://localhost:8123".into()));
+        assert_eq!(stand_in_of("http://[::1]:8123"), Some("http://[::1]:8123".into()));
+        for refused in ["http://example.org:8123", "https://127.0.0.1:8123", "http://127.0.0.1", "http://127.0.0.1:8123/sources", "http://10.0.0.1:80", "127.0.0.1:8123", ""] {
+            assert_eq!(stand_in_of(refused), None, "{refused}");
+        }
+    }
+
+    #[test]
+    fn a_request_goes_to_the_server_standing_for_the_internet() {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let at = format!("http://{}", listener.local_addr().unwrap());
+        let asked = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut head = Vec::new();
+            let mut byte = [0u8; 1];
+            while !head.ends_with(b"\r\n\r\n") && stream.read(&mut byte).map(|n| n == 1).unwrap_or(false) {
+                head.push(byte[0]);
+            }
+            let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+            String::from_utf8_lossy(&head).lines().next().unwrap_or("").to_string()
+        });
+        let client: Client<&str> = Client { agent: agent_of(ureq::Agent::config_builder().http_status_as_error(false), Some(at)), starts: Mutex::new(HashMap::new()), cancel: None };
+        assert_eq!(client.get("s", "https://openlibrary.org/search.json?q=Mort&limit=5", &[], 1024), Ok((200, b"{}".to_vec())));
+        assert_eq!(asked.join().unwrap(), "GET /openlibrary.org/search.json?q=Mort&limit=5 HTTP/1.1");
     }
 
     #[test]

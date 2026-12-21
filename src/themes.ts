@@ -209,7 +209,13 @@ export function composeTheme(column: ColumnMaterial, back: Back, name = `${colum
   const ink = readable(dark && !lining ? surface : bg, 7, dark ? "#f2ebe0" : "#22180e", dark ? "#ffffff" : "#000000");
   // the palest secondary text that still reads
   const muted = [0.4, 0.34, 0.28, 0.22, 0.16, 0.1].map((share) => mix(ink, bg, share)).find((c) => contrast(c, bg) >= 4.5) ?? ink;
-  const accent = readable(bg, 3, col.accent, dark ? "#d6b06a" : "#2f5a3a", dark ? "#e8dcc2" : "#1f2a44");
+  // the accent, the main button's colour: the one chosen for the column's material (COLUMNS), darkened
+  // as little as needed to reach 3 to 1 on a light back (what a theme file must), and moved again by
+  // `themeVars` to read on the back's grain and on the panels. On a back of the other light (a gold
+  // meant for dark wood, on a pale paint) the plain green or gold. (Until session 61 a light back took
+  // the navy whenever the column's own colour was under 3 to 1 on it: the oak's and the cherry's main
+  // buttons were navy, and black, without anyone choosing it.)
+  const accent = dark ? readable(bg, 3, col.accent, "#d6b06a", "#e8dcc2") : readingOn(luminance(col.accent) < 0.18 ? col.accent : "#2f5a3a", 3, bg);
   // the shelves are the column's wood: their top catches the light, their front is the column's face
   const top = luminance(col.base) < 0.18 ? 0.14 : 0.22;
   const front = luminance(col.base) < 0.18 ? 0.04 : 0.03;
@@ -554,12 +560,14 @@ function statesOn(ground: string, prefix: string, grain: string[] = []): Record<
 /**
  * The inks of the panels and buttons (`styles/14-design.css`, "Panels…"): the theme's own when it has one, else
  * the page's, each made to read on the panel's two grounds. A ground and its inks go together:
- * whatever is drawn on a panel takes these.
+ * whatever is drawn on a panel takes these. The accent is the one chosen (`chosen`), moved as little as
+ * needed to read on the panels: the main button stands on the wood as a panel does
+ * (`styles/04-controls.css`), filled with it.
  */
-function surfaceVars(c: ThemeColors): Record<string, string> {
+function surfaceVars(c: ThemeColors, chosen: string): Record<string, string> {
   const ink = c.surfaceInk ?? c.ink;
   const grounds = [c.surface, c.surface2];
-  const accent = readingOn(c.accent, 4.5, ...grounds);
+  const accent = readingOn(chosen, 4.5, ...grounds);
   return {
     "--surface-ink": readingOn(ink, 7, ...grounds),
     "--surface-muted": mutedOn(ink, c.surface, ...grounds),
@@ -597,7 +605,9 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
   c.muted = readingOnGrain(c.muted, 4.5, [c.bg], pageGrain);
   c.sidebarInk = readingOnGrain(c.sidebarInk, 7, [c.sidebar], columnGrain);
   // the accent is also an ink (a link, a count, a state): it reads on the page as words must,
-  // and the words on it read on it
+  // and the words on it read on it. (The panels and the main button take it as chosen, before the grain
+  // moved it: on a light wood's darkest grain no colour but a near black reads at 4.5.)
+  const chosenAccent = c.accent;
   c.accent = readingOnGrain(c.accent, 4.5, [c.bg], pageGrain);
   c.accentInk = readable(c.accent, 4.5, c.accentInk, "#ffffff", "#141210");
   const shelf = theme.shelf;
@@ -626,7 +636,7 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     "--accent": c.accent,
     "--accent-ink": c.accentInk,
     ...statesOn(c.bg, "--", pageGrain),
-    ...surfaceVars(c),
+    ...surfaceVars(c, chosenAccent),
     ...(shelf ? { "--shelf-top": shelf.top, "--shelf-front": shelf.front, "--shelf-edge": shelf.edge } : {}),
     "--upright-front": mix(c.sidebar, "#000000", 0.08),
     ...(theme.wire ? { "--wire": theme.wire } : {}),

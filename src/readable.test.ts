@@ -10,54 +10,8 @@
 // a ground and its ink go together, whatever the block's name.
 
 import { describe, expect, it } from "vitest";
-import { stylesheet } from "./testing/stylesheet";
+import { rulesOf, stylesheet, type Rule } from "./testing/stylesheet";
 import { COLUMN_ORDER, LEATHER_ORDER, PAINT_ORDER, TERMINAL, WALLPAPER_ORDER, composeTheme, themeVars, type Back, type ThemeFile } from "./themes";
-
-// ---------------------------------------------------------------- reading the stylesheet
-
-interface Rule {
-  selector: string;
-  decls: Record<string, string>;
-  line: number;
-  /** The media query it sits in, if any. */
-  media?: string;
-}
-
-/** Every block of a stylesheet with its declarations, those inside a media query included. */
-export function rulesOf(text: string): Rule[] {
-  const css = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
-  const rules: Rule[] = [];
-  const walk = (from: number, to: number, media?: string) => {
-    let start = from;
-    for (let i = from; i < to; i++) {
-      if (css[i] === ";" && css.slice(start, i).trim().startsWith("@")) {
-        start = i + 1;
-        continue;
-      }
-      if (css[i] !== "{") continue;
-      // the block's end
-      let depth = 1;
-      let j = i + 1;
-      for (; j < to && depth; j++) depth += css[j] === "{" ? 1 : css[j] === "}" ? -1 : 0;
-      const head = css.slice(start, i).trim();
-      const body = css.slice(i + 1, j - 1);
-      const line = css.slice(0, i).split("\n").length;
-      if (head.startsWith("@media") || head.startsWith("@supports") || head.startsWith("@container")) walk(i + 1, j - 1, head);
-      else if (!head.startsWith("@")) {
-        const decls: Record<string, string> = {};
-        for (const part of body.split(";")) {
-          const colon = part.indexOf(":");
-          if (colon > 0) decls[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
-        }
-        rules.push({ selector: head.replace(/\s+/g, " "), decls, line, media });
-      }
-      start = j;
-      i = j - 1;
-    }
-  };
-  walk(0, css.length);
-  return rules;
-}
 
 // ---------------------------------------------------------------- colours
 
@@ -377,6 +331,8 @@ const NO_WORDS: Record<string, string> = {
   '.cover-choice[aria-checked="true"] .cover-pick::before': "the round mark of the cover chosen, beside its words",
   ".color-pick": "the colour field, unseen over its swatch",
   ".pick:hover": "the circle to choose a book, on its cover: its mark is drawn in its own colours",
+  ".cover-grid[data-scrolling]:not([data-choosing]) .book-card:hover:not(:focus-visible, [data-chosen]) .pick":
+    "the circle to choose a book, held back while the wall scrolls: no word in it (session 60)",
   ".veil": "the shade behind a dialog: the words are on the dialog",
   ".palette-layer": "the shade behind the palette: the words are on the palette",
   ".reader-dot-initial": "a letter on the e-reader's own colour, chosen in Settings, white with a shadow (session 50)",

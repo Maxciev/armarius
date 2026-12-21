@@ -233,6 +233,26 @@ fn open_faults_folder(app: AppHandle) -> AppResult<()> {
     shown.map_err(AppError::io)
 }
 
+/// What Armarius ships with and under what licence: `LICENCES.txt`, written by
+/// `scripts/licences.mjs`, read from the program's resources (beside it on Windows, in
+/// `Contents/Resources` on a Mac), or from the source tree while developing. Settings › About.
+#[tauri::command]
+async fn licences_text<R: tauri::Runtime>(app: AppHandle<R>) -> AppResult<String> {
+    let mut places = Vec::new();
+    if let Ok(dir) = app.path().resource_dir() {
+        places.push(dir.join("LICENCES.txt"));
+    }
+    if cfg!(any(debug_assertions, test)) {
+        places.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("LICENCES.txt"));
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let file = places.iter().find(|p| p.is_file()).ok_or_else(|| AppError::io("LICENCES.txt is not beside the program"))?;
+        std::fs::read_to_string(file).map_err(AppError::from)
+    })
+    .await
+    .map_err(join_error)?
+}
+
 // ---------------------------------------------------------------- Armarius's own library
 
 /// What the configuration says of the library.
@@ -289,6 +309,14 @@ struct AdoptState {
 #[tauri::command]
 async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
     tauri::async_runtime::spawn_blocking(move || folder::adopt::inspect(Path::new(&target))).await.map_err(join_error)?
+}
+
+/// The custom columns of calibre's that the library does not take in, for as long as calibre's
+/// database is in its folder (Settings › My library); none otherwise. Nothing is changed.
+#[tauri::command]
+async fn calibre_columns(app: AppHandle) -> AppResult<Vec<calibre::Column>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || Ok(folder::adopt::calibre_columns(&library_folder(&data)?))).await.map_err(join_error)?
 }
 
 /// The folders likely to hold a library, proposed at the first opening: calibre's first, then
@@ -1356,6 +1384,8 @@ struct ShelfView {
     latest_firmware: Option<String>,
     /// The books just marked read, as the library holds them now.
     marked: Vec<calibre::Book>,
+    /// The reader takes files: books can be removed from it (see `shelf::writable`).
+    writable: bool,
 }
 
 /// Everything a reader holds, tied to the library: which books are there (whoever put them),
@@ -1377,7 +1407,8 @@ async fn device_shelf(app: AppHandle, root: String) -> AppResult<ShelfView> {
         let latest_firmware = if reader.profile == "kobo" { device::shelf::latest_kobo_firmware(Path::new(&reader.root)) } else { None };
         // (the window learns of the books marked as of any change: their lines, read again)
         let marked = folder::index::books(&data, &marked_read)?;
-        Ok(ShelfView { books, marked_read, latest_firmware, marked })
+        let writable = device::shelf::writable(&reader);
+        Ok(ShelfView { books, marked_read, latest_firmware, marked, writable })
     })
     .await
     .map_err(join_error)?
@@ -1415,6 +1446,45 @@ async fn device_remove(app: AppHandle, root: String, path: String) -> AppResult<
     tauri::async_runtime::spawn_blocking(move || {
         let reader = device::at(&data, Path::new(&root))?;
         device::shelf::remove_book(&library_folder(&data)?, &data, &reader, &path)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Removes several books from a reader, for good (the window asked the user first, saying how many
+/// and which are not in the library); the library is not touched.
+#[tauri::command]
+async fn device_remove_books(app: AppHandle, root: String, paths: Vec<String>) -> AppResult<device::shelf::Removed> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let reader = device::at(&data, Path::new(&root))?;
+        device::shelf::remove_books(&library_folder(&data)?, &data, &reader, &paths)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// What adding books from a reader did: the library's report, and the files the reader did not give.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AddedFromReader {
+    report: folder::add::AddReport,
+    missing: Vec<device::shelf::NotDone>,
+}
+
+/// Adds books of a reader to the library: their files are copied, the reader keeps them.
+#[tauri::command]
+async fn device_add_books(app: AppHandle, root: String, paths: Vec<String>) -> AppResult<AddedFromReader> {
+    let data = data_dir(&app)?;
+    let emitter = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let reader = device::at(&data, Path::new(&root))?;
+        // (what this writes in the folder is not read again by the watcher meanwhile)
+        let _held = folder::watch::hold();
+        let (report, missing) = device::shelf::add_books(&library_folder(&data)?, &data, &reader, &paths, now_secs(), |done, total| {
+            let _ = emitter.emit("library-add", (done, total));
+        })?;
+        Ok(AddedFromReader { report, missing })
     })
     .await
     .map_err(join_error)?
@@ -2120,6 +2190,7 @@ pub fn run() {
             get_library,
             faults_text,
             open_faults_folder,
+            licences_text,
             rescan_library,
             library_add_look,
             library_add,
@@ -2181,6 +2252,7 @@ pub fn run() {
             book_mark_reading,
             app_info,
             library_inspect,
+            calibre_columns,
             library_proposed,
             library_adopt,
             cancel_library_adopt,
@@ -2209,6 +2281,8 @@ pub fn run() {
             device_shelf,
             device_eject,
             device_remove,
+            device_remove_books,
+            device_add_books,
             device_refresh,
             readers_known,
             reader_forget,
@@ -2453,6 +2527,16 @@ mod tests {
         let journal = faults::read(&turn.data);
         let line = journal.lines().find(|l| l.contains(" command: ")).expect("the failure is in the journal");
         assert!(line.ends_with(&format!(" {} command: coverUnavailable: https://nowhere.invalid/cover.jpg", env!("CARGO_PKG_VERSION"))), "{line}");
+    }
+
+    #[test]
+    fn the_licences_are_given_to_the_window() {
+        let (_app, window) = window_with(tauri::test::mock_builder().invoke_handler(tauri::generate_handler![licences_text]));
+        let text = ask(&window, "licences_text", serde_json::json!({})).expect("LICENCES.txt is read");
+        let text = text.as_str().expect("a text");
+        assert!(text.starts_with("Armarius: licences and notices"), "{}", &text[..80.min(text.len())]);
+        // the program's own licence, and a crate it is compiled with
+        assert!(text.contains("GNU GENERAL PUBLIC LICENSE") && text.contains("- rusqlite "));
     }
 
     #[test]

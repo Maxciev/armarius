@@ -143,9 +143,14 @@
 
 /* while the wall scrolls, the covers passing under a still pointer neither lift nor show their
    round mark (`CoverGrid`): each would be drawn apart from its row for a moment, and the frames
-   would wait on the GPU for it */
-.cover-grid[data-scrolling] .book-card {
-  pointer-events: none;
+   would wait on the GPU for it. They still take the pointer: a click on a cover while the wall
+   still glides, or just after it stopped, chooses or opens it (session 60: it fell through to the
+   wall behind and did nothing, until 0.9.0) */
+.cover-grid[data-scrolling] .book-card:hover:not(:focus-visible) .cover {
+  transform: none;
+}
+.cover-grid[data-scrolling]:not([data-choosing]) .book-card:hover:not(:focus-visible, [data-chosen]) .pick {
+  opacity: 0;
 }
 
 .cover img {
@@ -262,7 +267,8 @@
   gap: var(--space-3);
   text-align: start;
   background: var(--surface);
-  border: 1px solid var(--line);
+  /* (a card is the tint, no line round it, on the sheet as on the wood: its edge shows under the pointer) */
+  border: 1px solid transparent;
   border-radius: var(--radius-l);
   padding: var(--space-8);
   cursor: pointer;
