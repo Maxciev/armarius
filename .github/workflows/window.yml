@@ -96,6 +96,14 @@ jobs:
           target/release/examples/measure "$RUNNER_TEMP/libraries/1000/library" "$RUNNER_TEMP/libraries/1000/measure" --only fast --runs 1
           echo '{ "watchFrequency": "off" }' > "$RUNNER_TEMP/libraries/1000/measure/data/settings.json"
 
+      # (TEMPORARY, for the trial: what is built, kept for the runs that change the scripts alone)
+      - name: Keep what is built
+        run: tar -cf "$RUNNER_TEMP/built.tar" -C "$RUNNER_TEMP" libraries -C "$GITHUB_WORKSPACE/src-tauri/target/release" Armarius -C "$HOME/.cargo/bin" tauri-driver
+      - uses: actions/upload-artifact@v7
+        with:
+          name: built
+          path: ${{ runner.temp }}/built.tar
+
       - name: A book's own script
         run: >
           dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24"

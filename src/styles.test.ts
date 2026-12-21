@@ -83,12 +83,16 @@ describe("the stylesheet's files", () => {
       expect(text).toMatch(new RegExp(`:where\\(:root${root}\\) :focus-visible\\s*\\{\\s*outline: 2px solid var\\(--accent\\)`));
   });
 
-  // (session 69: WebKit draws the system's grey button for a list, whatever its ground is, until it
-  // is told not to)
-  it("draw the lists to choose from themselves where the web view would not", () => {
+  // (session 69: WebKit draws the system's grey button for a list, whatever its ground is, and a
+  // field's words at 2.3 to 1, until it is told not to; WebView2 never reads this block)
+  it("draw themselves what WebKit would draw its own way", () => {
     const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
-    const there = /@supports not \(corner-shape: round\) \{\s*@media not \(forced-colors: active\) \{\s*html:root select \{([^}]*)\}/.exec(text)?.[1] ?? "";
-    expect(there).toMatch(/appearance\s*:\s*none/);
-    expect(there).toMatch(/background-image\s*:\s*linear-gradient/);
+    const block = /@supports not \(corner-shape: round\) \{\s*@media not \(forced-colors: active\) \{([\s\S]*?)\n {2}\}\r?\n\}/.exec(text)?.[1] ?? "";
+    const body = (selector: string) => block.split(`${selector} {`)[1]?.split("}")[0] ?? "";
+    expect(body("html:root select")).toMatch(/appearance: none;[\s\S]*background-image: ?\s*linear-gradient/);
+    expect(body("    ::placeholder")).toContain("var(--muted)");
+    expect(body("    ::-webkit-search-cancel-button")).toContain("appearance: none");
+    // before the dark themes' own ring, which weighs the same and must win
+    expect(text.indexOf(block)).toBeLessThan(text.indexOf(':where(:root[data-theme="dark"]) :focus-visible'));
   });
 });

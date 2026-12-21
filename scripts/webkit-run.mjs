@@ -31,6 +31,7 @@
 //       What the stand-in reads, made up in public/dev from <from>/1000/library (only read).
 
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, resolve } from "node:path";
@@ -166,6 +167,19 @@ function command(program, args) {
 
 // ---------------------------------------------------------------- The application's window, on Linux
 
+/** Four drawings of the window, for what was drawn before them to be on the screen. */
+const SPECK = `(async () => {
+  const speck = document.createElement("i");
+  speck.style.cssText = "position: fixed; inset: 0; pointer-events: none; z-index: 2147483647";
+  (document.querySelector("dialog[open]") ?? document.body).append(speck);
+  for (const shade of [0.002, 0.004, 0.002, 0]) {
+    speck.style.background = "rgb(127 127 127 / " + shade + ")";
+    await new Promise((done) => { requestAnimationFrame(() => setTimeout(done, 20)); setTimeout(done, 120); });
+  }
+  speck.remove();
+  await new Promise((done) => setTimeout(done, 60));
+})()`;
+
 /** Armarius started by tauri-driver, on this copy of a library. */
 async function startWindow(options, place, env) {
   const port = Number(options.port ?? 4444);
@@ -193,8 +207,19 @@ async function startWindow(options, place, env) {
       shown = [width, height];
       return inside.join(" × ");
     },
-    // the screen's own picture: what is drawn, the box of a list to choose from included
-    picture: async (file) => void command("import", ["-window", "root", "-crop", `${shown[0]}x${shown[1]}+0+0`, "+repage", file]),
+    // the screen's own picture: what is drawn, the box of a list to choose from included. On a screen
+    // made for a run, WebKitGTK shows each drawing when the next one comes: a speck nobody sees has it
+    // draw a few more; then the screen is pictured until two pictures in a row are the same
+    picture: async (file) => {
+      let before = "";
+      for (let i = 0; i < 12; i++) {
+        await driver.eval(SPECK);
+        command("import", ["-window", "root", "-crop", `${shown[0]}x${shown[1]}+0+0`, "+repage", "-strip", "-define", "png:exclude-chunks=date,time", file]);
+        const now = createHash("sha256").update(readFileSync(file)).digest("hex");
+        if (now === before) break;
+        before = now;
+      }
+    },
     begin: async (kept) => {
       await driver.eval(keep(kept));
       await driver.to("/refresh");
@@ -238,10 +263,13 @@ async function does(page, steps) {
   for (const one of steps) await page.eval(`(async () => { ${one}; await __words.still(150, 3000); })()`);
 }
 
+/** The page being read (a book laid out in advance has an empty one beside its first). */
+const PAGE_READ = `(document.querySelector("foliate-view")?.renderer?.getContents?.() ?? []).map((c) => c.doc).find((doc) => doc?.body?.textContent?.trim())`;
+
 /** The reader opened on this book, from its page: the words of its first page, once drawn. */
 async function read(page, line) {
   await does(page, [...bookPage(line.id, line.title), press(".book-layer .primary")]);
-  const shown = `document.querySelector("foliate-view")?.renderer?.getContents?.()?.[0]?.doc?.body?.textContent?.trim()`;
+  const shown = `${PAGE_READ}?.body?.textContent?.trim()`;
   for (let i = 0; i < 150; i++) {
     if (await page.eval(`!!(${shown})`)) return page.eval(shown);
     await sleep(100);
@@ -262,7 +290,6 @@ async function hands(options) {
   const page = await startWindow(options, place, {});
   const { driver } = page;
   const lines = [];
-  let doing = "the start";
   const until = async (what, expression, ms = 10_000) => {
     const started = Date.now();
     while (Date.now() - started < ms) {
@@ -277,12 +304,26 @@ async function hands(options) {
       `(() => { const e = ${element}; if (!e) throw new Error("not there: " + ${JSON.stringify(element)}); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`,
     );
   const middle = (selector) => middleOf(`document.querySelector(${JSON.stringify(selector)})`);
+  /** The wall from the start, for the gestures after one that failed. */
+  const again = async () => {
+    await page.begin({});
+    await helped(page, givenWords(["en"], []), sleep);
+    await does(page, [wall, `await __words.at("[data-book] .cover img")`]);
+  };
   const gesture = async (what, make) => {
-    doing = what;
-    const note = await make();
-    lines.push(`- ${what}: ok${note ? ` (${note})` : ""}`);
+    let failed = false;
+    try {
+      const note = await make();
+      lines.push(`- ${what}: ok${note ? ` (${note})` : ""}`);
+    } catch (error) {
+      failed = true;
+      lines.push(`- **${what}: FAILED**: ${error.message}`);
+      console.log(`::error::${what}: ${error.message}`);
+      process.exitCode = 1;
+    }
     console.log(lines.at(-1));
-    await page.picture(join(out, `${String(lines.length).padStart(2, "0")}-${what.replace(/[^a-z]+/gi, "-")}.png`));
+    await page.picture(join(out, `${String(lines.length).padStart(2, "0")}-${what.replace(/[^a-z]+/gi, "-")}${failed ? "FAILED" : ""}.png`));
+    if (failed) await again();
   };
   try {
     await page.begin({ "armarius.theme": "light", "armarius.language": "en", "armarius.version.seen": CONF.version, "armarius.library.view": null });
@@ -309,7 +350,10 @@ async function hands(options) {
     });
     await gesture("the wall scrolled by the wheel, its covers drawn", async () => {
       const at = await middle("main.content");
-      for (let i = 0; i < 12; i++) await driver.wheel(at, 300);
+      for (let i = 0; i < 12; i++) {
+        await driver.wheel(at, 300);
+        await sleep(150);
+      }
       const covers = `[...document.querySelectorAll(".cover-grid .cover img")].filter((i) => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })`;
       await until("the covers", `(() => { const all = ${covers}; return all.length > 3 && all.every((i) => i.complete && i.naturalWidth > 0); })()`);
       const [down, count, from] = await page.eval(`[document.querySelector("main.content").scrollTop, ${covers}.length, new URL(${covers}[0].src).protocol]`);
@@ -327,9 +371,7 @@ async function hands(options) {
     });
     await gesture("a cover dragged onto a shelf", async () => {
       const shelf = await page.eval(`window.__TAURI_INTERNALS__.invoke("shelf_create", { name: "Dragged", search: null, books: [] })`);
-      await page.begin({});
-      await helped(page, givenWords(["en"], []), sleep);
-      await does(page, [wall, `await __words.at("[data-book] .cover img")`]);
+      await again();
       const book = await page.eval(`Number(document.querySelector("[data-book]").dataset.book)`);
       const from = await middle(`[data-book="${book}"] .cover`);
       const to = await middleOf(`[...document.querySelectorAll(".sidebar button")].find((b) => b.textContent.startsWith("Dragged"))`);
@@ -358,15 +400,10 @@ async function hands(options) {
       await turned("the wheel", () => driver.wheel([left + width / 2, top + height / 2], 200));
       return seen.map((f) => `${(f * 100).toFixed(1)} %`).join(", ");
     });
-  } catch (error) {
-    lines.push(`- **${doing}: FAILED**: ${error.message}`);
-    console.log(`::error::${doing}: ${error.message}`);
-    await page.picture(join(out, "FAILED.png")).catch(() => {});
-    process.exitCode = 1;
   } finally {
+    writeFileSync(join(out, "hands.md"), `${lines.join("\n")}\n`);
     await page.stop();
   }
-  writeFileSync(join(out, "hands.md"), `${lines.join("\n")}\n`);
 }
 
 // ---------------------------------------------------------------- A book's own script
@@ -433,7 +470,7 @@ async function misbehave(page, { out, books, shelves, own }) {
     const drawn = (await open()).includes(FIRST_LINE);
     await sleep(1500);
     await page.picture(join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`));
-    const doc = `document.querySelector("foliate-view").renderer.getContents()[0].doc`;
+    const doc = `(${PAGE_READ})`;
     await page.eval(pressAll(doc));
     const said = await page.eval(`({ own: ${doc}?.documentElement?.lang ?? "", ${TRACES} })`);
     // (the first file of the application's own, `public/frame.js`, gives a page its language)

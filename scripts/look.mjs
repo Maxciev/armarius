@@ -24,6 +24,10 @@ export const LOOKS = { light: "light", dark: "dark", oak: "compose:oak:same" };
 const drawnAs = (n) => press(`.head-actions [role="radiogroup"] button:nth-of-type(${n})`);
 const begins = (name) => BEGINNINGS.find((b) => b.name === name).does;
 
+/** The pages that ask for what they show, waited for: their title comes first. */
+const CARDS = `await __words.at("[data-card]")`;
+const PANEL = `await __words.at("main.content .panel")`;
+
 /** What is looked at: a name, what opens it, whether it is taller than the window (`tall`), and what it leaves behind to put back (`after`). */
 const STATES = [
   { name: "wall", does: [wall, drawnAs(1)] },
@@ -34,14 +38,14 @@ const STATES = [
   { name: "edit-several", does: begins("edit-several") },
   { name: "merge", does: begins("merge") },
   { name: "palette", does: begins("palette") },
-  { name: "home", does: [sign("home")] },
-  { name: "series", does: begins("series") },
+  { name: "home", does: [sign("home"), `await __words.at(".home-row")`] },
+  { name: "series", does: [...begins("series"), CARDS] },
   { name: "series-one", does: begins("series-one") },
-  { name: "authors", does: begins("authors") },
+  { name: "authors", does: [...begins("authors"), CARDS] },
   { name: "author-one", does: begins("author-one") },
-  { name: "tags", does: begins("tags") },
+  { name: "tags", does: [...begins("tags"), CARDS] },
   { name: "shelves", does: begins("shelves") },
-  { name: "missing", does: begins("missing") },
+  { name: "missing", does: [...begins("missing"), `await __words.at("main.content .watch-bar, main.content .panel")`] },
   { name: "organize", does: [sign("organize"), `await __words.at(".sort-tasks")`], tall: true },
   // (the batch made at the start of the tour; the stand-in of a browser has one of its own)
   {
@@ -50,8 +54,8 @@ const STATES = [
     stands: begins("batch"),
     tall: true,
   },
-  { name: "reader", does: [...begins("reader"), `await __words.at("main.content .panel")`], tall: true },
-  ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `settings-${n}`, does: [sign("settings"), part(n)], tall: true })),
+  { name: "reader", does: [...begins("reader"), PANEL], tall: true },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `settings-${n}`, does: [sign("settings"), part(n), PANEL], tall: true })),
 ];
 /** The book being read, opened last: its tab stays over the pages until it is closed. */
 const READING = ["reading", "reading-contents", "reading-look"];
