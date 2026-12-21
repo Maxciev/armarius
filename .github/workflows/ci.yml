@@ -226,6 +226,32 @@ jobs:
         working-directory: src-tauri
         run: cargo check --examples
 
+      # Built for release, as on the other systems, once the tests are done: nothing runs beside the
+      # measures. In this job and not in one of its own: GitHub's Macs are few.
+      - name: Build make_library and measure (release)
+        working-directory: src-tauri
+        run: cargo build --release --example make_library --example measure
+
+      - name: A made-up library of 10,000 books
+        run: src-tauri/target/release/examples/make_library "$RUNNER_TEMP/library" 10000
+
+      # The cover engine as the Mac application carries it (its archive checked against its
+      # SHA-256), and one of the library's covers made four times as large by it.
+      - name: A cover made sharp
+        run: |
+          node scripts/fetch-engine.mjs
+          lipo -info src-tauri/engine/libncnn.dylib
+          ls -l src-tauri/engine/libncnn.dylib
+          export ARMARIUS_ENHANCE_COVER="$(find "$RUNNER_TEMP/library" -name cover.jpg -print -quit)"
+          cd src-tauri && cargo test --lib ncnn_on_both -- --ignored --nocapture
+
+      - name: Budgets, measured at 10,000 books
+        shell: bash
+        run: >
+          src-tauri/target/release/examples/measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
+          $CEILINGS
+          | tee -a "$GITHUB_STEP_SUMMARY"
+
   # The same Rust on Linux (Ubuntu), as on the Mac: on a push to `main` and when started by hand.
   # The packages are those Tauri asks for to build (https://tauri.app/start/prerequisites/). What
   # these tests cannot reach on Linux is listed in docs/AUDIT.md, under session L.

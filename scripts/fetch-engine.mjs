@@ -2,11 +2,18 @@
 // src-tauri/engine/, from Tencent's release page, checked against the SHA-256 written here.
 // The model is in the repository; the library (19 MB) is not.
 //
+// On Windows the library is taken as it is. For a Mac, Tencent publishes it only to be linked into
+// a program (a static library, for Apple silicon and Intel at once, with LLVM's OpenMP beside
+// it): it is made here into one that can be loaded, by the compiler of Apple's command line tools,
+// with nothing changed in it and only its C interface left to call. It has no Vulkan: the graphics
+// card would need MoltenVK beside it, another library, and the processor makes a cover sharp in
+// about a second (docs/JOURNAL.md, "The Mac, measured and whole").
+//
 //   node scripts/fetch-engine.mjs
 //
-// Run once after cloning, before building for Windows; scripts/release.mjs runs it too. Without
-// it, Armarius still builds and runs, and offers to download the older separate engine instead.
-// Other systems: not wired in yet (the downloaded engine is used there).
+// Run once after cloning, before building for Windows or a Mac; scripts/release.mjs runs it too.
+// Without it, Armarius still builds and runs, and offers to download the older separate engine
+// instead. Other systems: not wired in yet (the downloaded engine is used there).
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -25,20 +32,56 @@ const WINDOWS = {
   inside: "ncnn-20261020-windows-vs2022-shared/x64/bin/ncnn.dll",
   library: "ncnn.dll",
 };
+const MACOS = {
+  url: "https://github.com/Tencent/ncnn/releases/download/20261020/ncnn-20261020-macos.zip",
+  sha256: "e33de27e608da9f71c7c47b61cc2c443f08371f1df47a8222ea493ccd93e3f2d",
+  inside: "ncnn.framework/Versions/A/ncnn",
+  beside: "openmp.framework/Versions/A/openmp",
+  library: "libncnn.dylib",
+  // the oldest macOS Tencent's library is built for
+  system: "11.0",
+};
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-if (process.platform !== "win32") {
-  console.log("fetch-engine: only Windows is wired in yet; nothing to do here.");
+const release = { win32: WINDOWS, darwin: MACOS }[process.platform];
+if (!release) {
+  console.log("fetch-engine: only Windows and macOS are wired in yet; nothing to do here.");
   process.exit(0);
 }
-const release = WINDOWS;
 const library = join(TARGET, release.library);
 // the library already there, taken from this very archive earlier
 const known = join(TARGET, `${release.library}.sha256`);
 if (existsSync(library) && existsSync(known) && readFileSync(known, "utf8").trim() === sha256(readFileSync(library))) {
   console.log(`fetch-engine: ${release.library} is already there.`);
   process.exit(0);
+}
+
+/** Windows: the library, out of the archive. */
+function unpackWindows(zip, work) {
+  // Windows 10 and later have bsdtar, which reads zip files (named in full: another tar, such as
+  // Git's, may come first in the PATH and does not)
+  const tar = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+  execFileSync(tar, ["-xf", zip, "-C", work, release.inside], { stdio: "inherit" });
+  copyFileSync(join(work, release.inside), library);
+}
+/** A Mac: the library made from the two of the archive, for both kinds of Mac. */
+function linkMac(zip, work) {
+  execFileSync("/usr/bin/tar", ["-xf", zip, "-C", work, release.inside, release.beside], { stdio: "inherit" });
+  execFileSync(
+    "/usr/bin/clang++",
+    [
+      "-dynamiclib",
+      ...["-arch", "arm64", "-arch", "x86_64", `-mmacosx-version-min=${release.system}`],
+      ...["-install_name", `@rpath/${release.library}`, "-o", library],
+      // the whole of ncnn (its layers are found by a table, not by name), then what is reached
+      // from its C interface alone
+      `-Wl,-force_load,${join(work, release.inside)}`,
+      join(work, release.beside),
+      ...["-Wl,-exported_symbol,_ncnn_*", "-Wl,-dead_strip", "-Wl,-x"],
+    ],
+    { stdio: "inherit" },
+  );
 }
 
 const work = join(tmpdir(), `armarius-ncnn-${process.pid}`);
@@ -52,12 +95,9 @@ try {
   if (sha256(archive) !== release.sha256) throw new Error("the archive is not the one expected (SHA-256)");
   const zip = join(work, "ncnn.zip");
   writeFileSync(zip, archive);
-  // Windows 10 and later have bsdtar, which reads zip files (named in full: another tar, such as
-  // Git's, may come first in the PATH and does not)
-  const tar = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
-  execFileSync(tar, ["-xf", zip, "-C", work, release.inside], { stdio: "inherit" });
   mkdirSync(TARGET, { recursive: true });
-  copyFileSync(join(work, release.inside), library);
+  if (process.platform === "darwin") linkMac(zip, work);
+  else unpackWindows(zip, work);
   writeFileSync(known, `${sha256(readFileSync(library))}\n`);
   console.log(`fetch-engine: ${release.library} is in ${TARGET}`);
 } catch (e) {

@@ -28,4 +28,5 @@ public/dev/
 
 # The cover engine's library, fetched by scripts/fetch-engine.mjs (the model is kept)
 src-tauri/engine/ncnn.dll
+src-tauri/engine/libncnn.dylib
 src-tauri/engine/*.sha256

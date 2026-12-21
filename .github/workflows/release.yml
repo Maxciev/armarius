@@ -17,7 +17,9 @@
 # before on the website.
 #
 # The jobs "windows" and "macos" run in the GitHub environment "release" (allowed for the tags v*
-# and the branch main): nothing else can sign. Those for Linux need nothing of it.
+# and the branch main): nothing else can sign. Those for Linux need nothing of it. Started by hand
+# from another branch, "macos" stays out of it, sees none of its secrets, and builds an application
+# for trying ("Armarius-macos-trial", see below).
 #
 # Windows needs no password: Azure trusts the environment's token through a federated credential
 # of the Entra application armarius-github, which holds the role "Artifact Signing Certificate
@@ -35,6 +37,8 @@
 # Without the certificate the Mac application is still built, signed "ad hoc" and kept as
 # "Armarius-macos-trial": good for trying on a Mac that is told to open it anyway (System
 # Settings → Privacy & Security), never published.
+# The disk image, signed or not, is then opened on another Mac by the job "macos-started", which
+# tries what it holds and keeps its pictures as "Armarius-macos-started".
 
 name: Release
 
@@ -157,7 +161,9 @@ jobs:
     # Mac application stays at 0.5.0 until 0.6).
     if: (github.event_name == 'push' && !contains(fromJSON('["v0.5.1"]'), github.ref_name)) || (github.event_name == 'workflow_dispatch' && (inputs.system == 'all' || inputs.system == 'macos'))
     runs-on: macos-latest
-    environment: release
+    environment: ${{ (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && 'release' || '' }}
+    outputs:
+      kept: ${{ steps.build.outputs.signed == 'yes' && 'Armarius-macos' || 'Armarius-macos-trial' }}
     # Apple's answer is waited for, up to three hours.
     timeout-minutes: 300
     env:
@@ -308,6 +314,33 @@ jobs:
             ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg
             ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.version.outputs.version }}_universal.app.tar.gz
           if-no-files-found: error
+
+  # The disk image on another Mac than the one that built it, as a person gets it: the application
+  # copied out of it, a cover made sharp on both kinds of Mac, the book formats of "Open with", the
+  # menu, copying and pasting in a field, quitting (scripts/mac-started.sh).
+  macos-started:
+    needs: macos
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.macos.outputs.kept }}
+          path: files
+
+      - name: The application, tried
+        run: bash scripts/mac-started.sh files/*.dmg pictures
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-macos-started
+          path: pictures
 
   # Linux, for computers of the usual kind (x86-64): an AppImage, one file that runs as it is, and
   # a package for Debian and Ubuntu. Nothing signs them here: Linux asks for no publisher's
