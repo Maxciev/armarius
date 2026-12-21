@@ -5,34 +5,25 @@ on:
     paths: [".github/workflows/mac-trial.yml"]
 permissions:
   contents: read
+  actions: read
 jobs:
-  build:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - run: cd src-tauri && cargo build --release --example make_library --example measure && cd target/release/examples && tar -cf "$RUNNER_TEMP/bin.tar" make_library measure
-      - uses: actions/upload-artifact@v7
-        with:
-          name: bin
-          path: ${{ runner.temp }}/bin.tar
   measure:
-    needs: build
     runs-on: macos-latest
     strategy:
       fail-fast: false
-      max-parallel: 4
       matrix:
-        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        n: [1, 2, 3]
     steps:
       - uses: actions/download-artifact@v7
         with:
           name: bin
+          run-id: 50834420283
+          github-token: ${{ github.token }}
       - run: |
           tar -xf bin.tar
           sysctl -n machdep.cpu.brand_string hw.ncpu
-          ./make_library "$RUNNER_TEMP/library" 10000
-          ./measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
+          for i in 1 2 3; do
+            rm -rf "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure"
+            ./make_library "$RUNNER_TEMP/library" 10000
+            ./measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
+          done
