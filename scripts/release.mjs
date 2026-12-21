@@ -444,7 +444,8 @@ function layOut(v, pieces, notes, signedBy = null) {
     latest.platforms["linux-x86_64"] = latest.platforms["linux-x86_64-appimage"];
     downloads.files.linux = { url: path(appImageName(v)), size: size(appImageName(v)), deb: { url: path(debName(v)), size: size(debName(v)) } };
   }
-  if (signedBy) downloads.signedBy = signedBy;
+  // (Linux's files carry no publisher's signature: alone, they are signed by no one)
+  if (signedBy && (pieces.windows || pieces.macos)) downloads.signedBy = signedBy;
 
   writeFileSync(join(out, "latest.json"), JSON.stringify(latest, null, 2) + "\n");
   writeFileSync(join(out, "downloads.json"), JSON.stringify(downloads, null, 2) + "\n");
