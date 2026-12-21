@@ -450,7 +450,7 @@ jobs:
           chmod +x files/appimage/*.AppImage
           sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
           sudo apt-get update
-          sudo apt-get install -y xvfb dbus imagemagick libegl1 libgles2 libgl1 libgl1-mesa-dri zip python3-gi gir1.2-atspi-2.0 at-spi2-core
+          sudo apt-get install -y xvfb weston dbus imagemagick libegl1 libgles2 libgl1 libgl1-mesa-dri zip python3-gi gir1.2-atspi-2.0 at-spi2-core
 
       - name: The AppImage
         run: bash scripts/linux-started.sh files/appimage/*.AppImage pictures/appimage.png
@@ -473,6 +473,18 @@ jobs:
             "$program" --enhance-worker "" cover.png large.png cpu
             [ "$(identify -format %wx%h large.png)" = 800x1200 ]
           done
+
+      # The AppImage's own GTK is told by its tools to draw through X11, which every Wayland desktop
+      # still has: the package alone draws on Wayland itself.
+      - name: The package, on Wayland
+        if: always()
+        run: ARMARIUS_WAYLAND=1 bash scripts/linux-started.sh Armarius pictures/deb-wayland.png
+
+      - name: An address opened from each
+        if: always()
+        run: |
+          bash scripts/linux-address.sh files/appimage/*.AppImage
+          bash scripts/linux-address.sh Armarius
 
       - name: A book opened from the desktop
         if: always()

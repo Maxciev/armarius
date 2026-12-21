@@ -5,84 +5,41 @@ on:
     branches: ["claude/v1-s70-linux-what-it-lacks-3adf6d"]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: trial-70
   cancel-in-progress: true
 jobs:
-  probe:
+  files:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - name: Packages
+      - name: The files of a run
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh run download 50838198979 -n Armarius-linux -D files
+          mkdir pictures
+          chmod +x files/appimage/*.AppImage
           sudo rm -f /etc/apt/sources.list.d/*microsoft*
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - name: Build
-        working-directory: src-tauri
-        env:
-          CARGO_PROFILE_RELEASE_LTO: "off"
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-        run: cargo build --release --example s70_probe --example mtp_check
+          sudo apt-get install -y xvfb weston dbus imagemagick libegl1 libgles2 libgl1 libgl1-mesa-dri zip python3-gi gir1.2-atspi-2.0 at-spi2-core
+          sudo apt-get install -y ./files/deb/*.deb
+      - name: Wayland
+        if: always()
+        run: ARMARIUS_WAYLAND=1 bash scripts/linux-started.sh Armarius pictures/deb-wayland.png
+      - name: Address, AppImage
+        if: always()
+        run: bash scripts/linux-address.sh files/appimage/*.AppImage
+      - name: Address, package
+        if: always()
+        run: bash scripts/linux-address.sh Armarius
+      - name: Opened
+        if: always()
+        run: bash scripts/linux-opened.sh pictures
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
-          name: probes
-          path: |
-            src-tauri/target/release/examples/s70_probe
-            src-tauri/target/release/examples/mtp_check
-
-  machine:
-    needs: probe
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: probes
-          path: probes
-      - name: A machine with an MTP device and a USB stick
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/*microsoft*
-          sudo apt-get update; sudo apt-get install -y qemu-system-x86 qemu-utils cloud-image-utils dosfstools mtools > /dev/null
-          sudo chmod 666 /dev/kvm
-          qemu-system-x86_64 -device help 2>&1 | grep -i "usb-mtp\|usb-storage" || true
-          . /etc/os-release
-          curl -fsSL -o base.img https://cloud-images.ubuntu.com/releases/$VERSION_CODENAME/release/ubuntu-$VERSION_ID-server-cloudimg-amd64.img
-          qemu-img create -f qcow2 -b base.img -F qcow2 vm.qcow2 12G
-          ssh-keygen -q -t ed25519 -N "" -f key
-          printf '#cloud-config\nusers:\n  - name: reader\n    sudo: "ALL=(ALL) NOPASSWD:ALL"\n    shell: /bin/bash\n    ssh_authorized_keys: ["%s"]\n' "$(cat key.pub)" > user-data
-          cloud-localds seed.img user-data
-          mkdir -p device/documents; echo hello > "device/documents/a book.txt"
-          dd if=/dev/zero of=stick.img bs=1M count=64 status=none; mkfs.vfat -n KOBOeReader stick.img > /dev/null; mmd -i stick.img ::/.kobo; cp stick.img stick2.img; mlabel -i stick2.img ::SECOND; cp stick.img stick3.img; mlabel -i stick3.img ::THIRD
-          chmod +x probes/*
-          qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 4 -display none -daemonize -serial file:serial.txt \
-            -drive file=vm.qcow2,if=virtio -drive file=seed.img,format=raw,if=virtio \
-            -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
-            -device qemu-xhci,id=xhci -device usb-mtp,bus=xhci.0,rootdir=$PWD/device,readonly=false,desc=Storage \
-            -drive file=stick.img,format=raw,if=none,id=stick -device usb-storage,bus=xhci.0,drive=stick,removable=on \
-            -drive file=stick2.img,format=raw,if=none,id=stick2 -device usb-storage,bus=xhci.0,drive=stick2,removable=on -drive file=stick3.img,format=raw,if=none,id=stick3 -device usb-storage,bus=xhci.0,drive=stick3,removable=on
-          say() { ssh -q -i key -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null reader@127.0.0.1 "$@"; }
-          for i in $(seq 60); do say true && break; sleep 3; done || { tail -50 serial.txt; exit 1; }
-          say 'cloud-init status --wait' || true
-          say 'sudo apt-get update > /dev/null; sudo apt-get install -y libwebkit2gtk-4.1-0 libgtk-3-0 udisks2 usbutils gvfs gvfs-backends gvfs-fuse libmtp-runtime dbus-user-session > /dev/null; dpkg -l | grep -i "libmtp\|gvfs" | cut -c1-90'
-          scp -q -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null probes/* reader@127.0.0.1:
-          say 'lsusb; ls -la /dev/bus/usb/*/*; lsblk -o NAME,RM,HOTPLUG,TRAN,LABEL,MOUNTPOINT'
-          say 'echo "polkit.addRule(function(){return polkit.Result.YES;});" | sudo tee /etc/polkit-1/rules.d/00.rules > /dev/null; sudo systemctl restart polkit'
-          echo "== an ordinary user, the rules not read yet"
-          say './s70_probe readers' || true
-          echo "== the rules read"
-          say 'sudo udevadm control --reload; sudo udevadm trigger --action=add --subsystem-match=usb; sleep 3; for d in /dev/bus/usb/*/*; do udevadm info $d | grep -i "mtp\|TAGS\|DEVNAME\|GPHOTO"; done; ls -la /dev/bus/usb/*/*; grep -rl "" /usr/lib/udev/rules.d | grep -i mtp; dpkg -S 69-libmtp.rules; cat /usr/lib/udev/rules.d/69-libmtp.rules | tail -12; sudo loginctl list-sessions; ./s70_probe readers' || true
-          echo "== held by the file manager"
-          say 'sudo chmod a+rw /dev/bus/usb/*/*; systemctl --user start gvfs-daemon gvfs-mtp-volume-monitor gvfs-udisks2-volume-monitor; sleep 3; gio mount -li | grep -i -A12 "mtp"; for u in $(gio mount -li | sed -n "s/.*activation_root=\(mtp:[^ ]*\).*/\1/p" | sort -u); do echo "mounting $u"; timeout 20 gio mount "$u"; done; gio mount -l | grep -i mtp; ./s70_probe readers; echo "-- let go"; for u in $(gio mount -li | sed -n "s/.*default_location=\(mtp:[^ ]*\).*/\1/p" | sort -u); do gio mount -u "$u"; done; sleep 1; ./s70_probe readers' || true
-          echo "== the stick, mounted by the user, ejected through gio"
-          say 'udisksctl mount -b /dev/disk/by-label/KOBOeReader; ./s70_probe readers; ./s70_probe eject /run/media/reader/KOBOeReader; grep KOBO /proc/self/mountinfo; lsblk | tail -5' || true
-          echo "== in use"
-          say 'udisksctl mount -b /dev/disk/by-label/SECOND; cd /run/media/reader/SECOND && ~/s70_probe eject /run/media/reader/SECOND; cd; grep SECOND /proc/self/mountinfo; ./s70_probe eject /run/media/reader/SECOND; grep SECOND /proc/self/mountinfo' || true
-          echo "== without gio"
-          say 'udisksctl mount -b /dev/disk/by-label/THIRD; mkdir -p bin; for p in udisksctl umount; do ln -sf $(command -v $p) bin/; done; ./s70_probe readers; PATH=$HOME/bin ./s70_probe eject /run/media/reader/THIRD; grep THIRD /proc/self/mountinfo; lsblk | tail -8' || true
+          name: trial-pictures
+          path: pictures
