@@ -118,7 +118,7 @@
 //       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
 //       or a step that never comes, ends the run with the code 1.
 //
-//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--size 1440x860] [--no-sharp] [--gc] [--theme <t>]
+//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--size 1440x860] [--themes] [--no-sharp] [--gc] [--theme <t>]
 //       What the program and its WebView2 processes hold (private working sets: the Task
 //       Manager's "Memory" of the group Armarius is their sum) once open, once the whole wall
 //       was scrolled to its end a screen at a time, each screen's covers drawn before the next
@@ -134,6 +134,9 @@
 //       The highest the group reached on the way is said too, read about once a second (session 68:
 //       the Task Manager looked at while the wall moves says that figure, not the one at rest).
 //       --size makes the window that many CSS pixels inside, as `pages` does.
+//       --themes looks first at every theme of Settings › Look and every material of the bookcase,
+//       one after the other, then comes back to the first and to the wall (session 68: what each
+//       leaves behind is held while the wall scrolls).
 //       The page's Network domain stays off: on, DevTools keeps the body of every cover loaded in the
 //       page's process, which a person's window does not (session 59: it was most of what the page's
 //       process seemed to gain since session 46b). --no-sharp: no sharp cover asked (`covers_sharp`
@@ -212,7 +215,7 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc") options[key] = true;
+    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || key === "themes") options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
   }
@@ -2774,6 +2777,35 @@ async function memoryDump(browser) {
   return out;
 }
 
+/** Settings › Look: each theme, then each material of the bookcase, shown a second; then the theme there was, and the wall. */
+async function everyLook(page) {
+  const click = (selector, i = 0) => page.eval(`(document.querySelectorAll(${JSON.stringify(selector)})[${i}]?.click(), 0)`);
+  const count = (selector) => page.eval(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+  await click(".sidebar .settings-entry");
+  await page.eval(`${W}.drawnWhen(() => document.querySelector(".composer .chip.material"))`);
+  const cards = ".looks .theme-card";
+  const first = await page.eval(`[...document.querySelectorAll("${cards}")].findIndex((c) => c.getAttribute("aria-checked") === "true")`);
+  const materials = ".composer button.chip.material";
+  let seen = 0;
+  for (let i = 0; i < (await count(cards)); i++, seen++) {
+    await click(cards, i);
+    await sleep(1000);
+  }
+  // (the first is a wood: the backs that follow are offered on a wood alone)
+  const columns = await count(".composer .composer-row:first-of-type button.chip.material");
+  const order = [...Array(await count(materials)).keys()].sort((a, b) => (a < columns ? 0 : 1) - (b < columns ? 0 : 1));
+  for (const i of [...order.filter((i) => i < columns), 0, ...order.filter((i) => i >= columns)]) {
+    await click(materials, i);
+    await sleep(1000);
+    seen++;
+  }
+  if (first >= 0) await click(cards, first);
+  await sleep(1000);
+  await click('.sidebar [data-page="library"], .sidebar .nav > li:nth-child(2) button');
+  await page.eval(`${W}.drawnWhen(() => document.querySelector(".cover-grid img")?.complete)`);
+  return seen;
+}
+
 async function memory(options) {
   if (!options.work) usage("--work is needed");
   const app = resolve(options.app ?? DEFAULT_APP);
@@ -2820,7 +2852,11 @@ async function memory(options) {
         }
         return Date.now() - started;
       };
-      const watched = watchMemory(run.open, s.child.pid);
+      if (options.themes) {
+        run.seen = await everyLook(page);
+        run.themes = await at("every theme and material seen");
+      }
+      const watched = watchMemory(run.themes ?? run.open, s.child.pid);
       run.down = await scrollTo(true);
       run.end = await at("end");
       if (options.dump) run.end.dump = await memoryDump(s.browser);
@@ -2845,7 +2881,7 @@ async function memory(options) {
           .join(", ")}), all ${mb(r.program + r.webview)}, JS heap ${mb(r.jsHeap)}`;
       const { reads, highest } = run.peak;
       const peak = `the highest on the way, of ${reads} readings: all ${mb(highest.all)} MB (program ${mb(highest.program)}, the largest of WebView2's ${mb(highest.largest)})`;
-      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[...[run.open, run.end, run.top, run.later, run.gc].filter(Boolean).map(one), peak].join("\n  ")}`;
+      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[...[run.open, run.themes, run.end, run.top, run.later, run.gc].filter(Boolean).map(one), peak].join("\n  ")}`;
       console.log(text);
       lines.push(text);
       for (const [when, dumped] of [
@@ -2873,7 +2909,7 @@ async function memory(options) {
   const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
   const table = ["| Books | When | The program | WebView2 | … its GPU process | … the page's | All (the Task Manager's group) |", "|---|---|---|---|---|---|---|"];
   for (const [books, rs] of Object.entries(results))
-    for (const when of ["open", "end", "top", "later", "gc"].filter((w) => rs[0][w])) {
+    for (const when of ["open", "themes", "end", "top", "later", "gc"].filter((w) => rs[0][w])) {
       const pick = (f) => `${(median(rs.map((r) => f(r[when]))) / 1e6).toFixed(0)} MB`;
       table.push(
         `| ${books} | ${rs[0][when].label} | ${pick((r) => r.program)} | ${pick((r) => r.webview)} | ${pick((r) => r.kinds["gpu-process"] ?? 0)} | ${pick((r) => r.kinds.renderer ?? 0)} | ${pick((r) => r.program + r.webview)} |`,

@@ -443,6 +443,26 @@ export function grainExtremes(material: Material, base: string, grain: string, s
 /** The size of one tile, in CSS pixels, for each material. */
 const TILE: Record<Material, [number, number]> = { wood: [360, 1080], paper: [320, 320], brushed: [640, 360], leather: [360, 360], paint: [360, 360] };
 const cache = new Map<string, string>();
+/** The kept pictures drawn at the window's own size, for a theme shown (the samples of Settings are small, and stay). */
+const large = new Set<string>();
+
+const addressIn = (layer: string) => /url\("([^"]+)"\)/.exec(layer)?.[1];
+
+/**
+ * Lets go of the large pictures that `shown` (the layers the window wears) does not use. A wood's
+ * weigh some 18 MB: every theme and material looked at, one after the other, left 200 MB held.
+ * A theme come back to is drawn again.
+ */
+export function releaseTextures(shown: Iterable<string>) {
+  const worn = new Set([...shown].map(addressIn));
+  for (const key of large) {
+    const address = addressIn(cache.get(key) ?? "");
+    if (address && worn.has(address)) continue;
+    large.delete(key);
+    cache.delete(key);
+    if (address?.startsWith("blob:")) URL.revokeObjectURL(address);
+  }
+}
 
 /**
  * A texture as a CSS image (with its size), or "none" where there is no canvas (tests).
@@ -466,6 +486,7 @@ export function drawTexture(
   const kept = cache.get(key);
   if (kept) return kept;
   if (typeof document === "undefined") return "none";
+  if (options.scale === undefined) large.add(key);
   const boards = image0 && options.wood ? sheetOf(options.wood, image0, ratio) : null;
   if (boards) {
     const tint = tints(base, grain, strength);
@@ -536,6 +557,7 @@ export function drawWallpaper(kind: WallpaperPattern, options: { scale?: number 
   const kept = cache.get(key);
   if (kept) return kept;
   if (typeof document === "undefined") return "none";
+  if (options.scale === undefined) large.add(key);
   const [W, H] = WALL_TILE[kind];
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(W * ratio);

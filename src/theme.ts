@@ -2,7 +2,7 @@
 // or one of Armarius's themes, or one the user imported. A theme from themes.ts paints its
 // colours and textures over the light or dark base it belongs to.
 
-import { woodGrainReady } from "./textures";
+import { releaseTextures, woodGrainReady } from "./textures";
 import {
   BUILT_IN,
   BUILT_IN_ORDER,
@@ -201,6 +201,15 @@ function markRoot(root: HTMLElement, file: ThemeFile | null) {
   }
 }
 
+/** The textures the window wears; those of the theme before are let go a moment after it is left (its last frame drawn). */
+let worn: string[] = [];
+let releasing: ReturnType<typeof setTimeout> | undefined;
+function wear(textures: Record<string, string>) {
+  worn = Object.values(textures);
+  clearTimeout(releasing);
+  releasing = setTimeout(() => releaseTextures(worn), 1000);
+}
+
 function paint() {
   const root = document.documentElement;
   for (const name of painted) root.style.removeProperty(name);
@@ -213,6 +222,7 @@ function paint() {
   if (file?.dress === "street") void import("./stamp").then((m) => m.keepStamp());
   if (file) bringFaces(file);
   if (!file) {
+    wear({});
     delete root.dataset.skin;
     delete root.dataset.furniture;
     delete root.dataset.back;
@@ -240,7 +250,10 @@ function paint() {
   // at once, the textures right after (the theme is read again: the wallpaper's image is there now)
   const wood = woodOf(file);
   void Promise.all([wood ? woodGrainReady(wood) : null, file.wallpaper ? wallpapersReady() : null]).then(() => {
-    if (turn === painting) set(themeTextures(themeFile(shownTheme) ?? file));
+    if (turn !== painting) return;
+    const textures = themeTextures(themeFile(shownTheme) ?? file);
+    set(textures);
+    wear(textures);
   });
 }
 
