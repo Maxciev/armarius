@@ -895,7 +895,14 @@
     "toLight": "밝은 테마",
     "toDark": "어두운 테마",
     "system": "시스템 설정 따르기",
-    "terminal": "터미널 테마"
+    "terminal": "터미널 테마",
+    "ready": {
+      "printout": "연속 용지",
+      "neon": "네온 거리",
+      "lines": "빛의 선",
+      "grimoire": "마법서",
+      "lamp": "등불 아래"
+    }
   },
   "table": {
     "columns": "열",
