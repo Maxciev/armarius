@@ -14,7 +14,7 @@
 //   the engine.
 import "./testing/window";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
@@ -178,11 +178,16 @@ describe("a book left for the library", () => {
     expect(viewOf(shown)).toBe(view);
     expect(within(shown).queryByText("Opening the book…")).toBeNull();
     expect(shownPercent(container)).toMatch(/^40\s?%$/);
-    // the file was not read again, nor the book opened, placed or laid out again, then or a moment later
-    await new Promise((settled) => setTimeout(settled, 50));
+    // the file was not read again, nor the book opened, placed or laid out again, then or once
+    // what the click set going has run (its effects and what they await; no time is waited: a
+    // computer busy with other things made a wait of 50 ms meet the place's saving, session 75d)
+    await act(async () => {});
     expect(engine.work).toEqual([]);
-    // (the one thing asked of the Rust side: to note which tab is shown)
-    expect(backend.calls.slice(asked).map((call) => call.cmd)).toEqual(["reading_save_tabs"]);
+    // (the one thing asked of the Rust side: to note which tab is shown; the place reached when
+    // the book opened is saved 400 ms after it, whenever that falls, and is the same 40 %)
+    const since = backend.calls.slice(asked);
+    expect(since.filter((call) => call.cmd !== "reading_save_place").map((call) => call.cmd)).toEqual(["reading_save_tabs"]);
+    for (const saved of since.filter((call) => call.cmd === "reading_save_place")) expect(saved.args.place).toMatchObject({ fraction: 0.4 });
     expect(backend.asked("book_file")).toHaveLength(1);
     expect(engine.opened).toBe(1);
 

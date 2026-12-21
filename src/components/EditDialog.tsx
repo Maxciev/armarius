@@ -14,6 +14,12 @@ const authorsOf = (text: string) =>
     .map((a) => a.trim())
     .filter(Boolean);
 
+/** The number typed for the first book of the series: 0 included (a prequel's), 1 when it is not a number. */
+function startOf(text: string): number {
+  const number = Number(text.trim().replace(",", "."));
+  return text.trim() && Number.isFinite(number) && number >= 0 ? number : 1;
+}
+
 /** "Unchanged" (the select's value while the language is left alone). */
 const ALONE = "*";
 
@@ -50,7 +56,7 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
     // (a tag typed and not yet added with Enter counts: "Change" adds it)
     tagsAdded: pending && !added.includes(pending) ? [...added, pending] : added,
     tagsRemoved: removed,
-    series: noSeries ? { name: "", start: 1 } : series.trim() ? { name: series, start: Number(start.replace(",", ".")) || 1 } : null,
+    series: noSeries ? { name: "", start: 1 } : series.trim() ? { name: series, start: startOf(start) } : null,
     authors: authorsOf(authors).length ? authorsOf(authors) : null,
     language: language === ALONE ? null : language,
     publisher: noPublisher ? "" : publisher.trim() ? publisher : null,
@@ -125,7 +131,19 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
           value={newTag}
           placeholder={t("editMany.addTag")}
           aria-label={t("editMany.addTag")}
-          onChange={(e) => setNewTag(e.currentTarget.value.replace(",", ""))}
+          onChange={(e) => {
+            // a comma ends a tag: a list pasted gives its tags, the last one still being typed
+            const parts = e.currentTarget.value.split(",");
+            const ended = parts
+              .slice(0, -1)
+              .map((tag) => tag.trim())
+              .filter(Boolean);
+            if (ended.length) {
+              setAdded([...added, ...ended.filter((tag, at) => !added.includes(tag) && ended.indexOf(tag) === at)]);
+              setRemoved(removed.filter((tag) => !ended.includes(tag)));
+            }
+            setNewTag(ended.length ? parts[parts.length - 1].trimStart() : parts[parts.length - 1]);
+          }}
           onKeyDown={(e) => {
             if ((e.key === "Enter" || e.key === ",") && pending) {
               e.preventDefault();

@@ -186,4 +186,82 @@ describe("the dialog of the books chosen", () => {
     await act(release);
     await waitFor(() => expect(screen.queryByText("Editing books")).toBeNull());
   });
+
+  // (session 75d of the audit, point 2: the edit was dropped, the dialog closed, nothing said)
+  it("made while another gesture on several books runs, waits its turn and is written after it", async () => {
+    const { user, backend } = await open();
+    await choose(user, "Book 001", "Book 008");
+    const release = backend.hold("books_to_each");
+    await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Mark as read" }));
+    await waitFor(() => expect(backend.asked("books_to_each")).toHaveLength(1));
+    // five others chosen and edited while the eight are being marked
+    await choose(user, "Book 010", "Book 014");
+    await user.keyboard("e");
+    await screen.findByRole("dialog");
+    expect(within(dialog()).getByRole("heading").textContent).toBe("Edit 5 books");
+    await user.click(within(dialog()).getByRole("radio", { name: "3 stars" }));
+    await user.click(within(dialog()).getByRole("button", { name: "Change 5 books" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // said, and not written yet: the first gesture is not over
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent?.includes("Waiting for its turn…"))).toBe(true));
+    expect(backend.asked("books_edit")).toEqual([]);
+    await act(release);
+    await waitFor(() => expect(backend.asked("books_edit")).toHaveLength(1));
+    const [asked] = backend.asked("books_edit") as { books: { id: number }[]; change: Record<string, unknown> }[];
+    expect(asked.books.map((b) => b.id)).toEqual([10, 11, 12, 13, 14]);
+    expect(asked.change).toEqual({ ...NO_CHANGE, rating: 3 });
+    await waitFor(() => expect(backend.books.slice(9, 14).map((b) => b.rating)).toEqual([6, 6, 6, 6, 6]));
+    expect(backend.books.slice(0, 8).every((b) => b.read)).toBe(true);
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent?.includes("Edited: 5 books"))).toBe(true));
+  });
+
+  // (session 75d of the audit, point 3: a series numbered from 0 started at 1)
+  it("numbers a series from 0, a prequel's number", async () => {
+    const { user, backend } = await open();
+    await choose(user, "Book 002", "Book 004");
+    await user.keyboard("e");
+    await screen.findByRole("dialog");
+    await user.type(within(dialog()).getByRole("textbox", { name: "Series" }), "The Moons");
+    const number = within(dialog()).getByRole("textbox", { name: "Number" });
+    await user.clear(number);
+    await user.type(number, "0");
+    await user.click(within(dialog()).getByRole("button", { name: "Change 3 books" }));
+    await waitFor(() => expect(backend.asked("books_edit")).toHaveLength(1));
+    expect((backend.asked("books_edit")[0] as { change: unknown }).change).toEqual({ ...NO_CHANGE, series: { name: "The Moons", start: 0 } });
+    expect(backend.books.slice(1, 4).map((b) => [b.series, b.seriesIndex])).toEqual([
+      ["The Moons", 0],
+      ["The Moons", 1],
+      ["The Moons", 2],
+    ]);
+  });
+
+  // (session 75d of the audit, point 8: a list pasted lost its first comma alone, and became one
+  // tag with commas in it)
+  it("makes tags of a list pasted, one between two commas", async () => {
+    const { user, backend } = await open();
+    await choose(user, "Book 002", "Book 003");
+    await user.keyboard("e");
+    await screen.findByRole("dialog");
+    await user.click(within(dialog()).getByRole("textbox", { name: "Add a tag" }));
+    await user.paste("classics, poetry,history");
+    // the last one is still being typed
+    expect((within(dialog()).getByRole("textbox", { name: "Add a tag" }) as HTMLInputElement).value).toBe("history");
+    await user.click(within(dialog()).getByRole("button", { name: "Change 2 books" }));
+    await waitFor(() => expect(backend.asked("books_edit")).toHaveLength(1));
+    expect((backend.asked("books_edit")[0] as { change: { tagsAdded: string[] } }).change.tagsAdded).toEqual(["classics", "poetry", "history"]);
+  });
+
+  it("numbers a series from 1 when the number is not one", async () => {
+    const { user, backend } = await open();
+    await choose(user, "Book 002", "Book 003");
+    await user.keyboard("e");
+    await screen.findByRole("dialog");
+    await user.type(within(dialog()).getByRole("textbox", { name: "Series" }), "The Moons");
+    const number = within(dialog()).getByRole("textbox", { name: "Number" });
+    await user.clear(number);
+    await user.type(number, "first");
+    await user.click(within(dialog()).getByRole("button", { name: "Change 2 books" }));
+    await waitFor(() => expect(backend.asked("books_edit")).toHaveLength(1));
+    expect((backend.asked("books_edit")[0] as { change: unknown }).change).toEqual({ ...NO_CHANGE, series: { name: "The Moons", start: 1 } });
+  });
 });

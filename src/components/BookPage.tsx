@@ -268,12 +268,13 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     },
     [details?.book.title, id, load, onChanged, t],
   );
-  // a file dropped on the page is attached to the book (`dropOnto.ts`; elsewhere the window adds it to the library)
+  // a file dropped on the page is attached to the book (`dropOnto.ts`; elsewhere, the book being
+  // read over the page included, the window adds it to the library)
   const attachLatest = useRef(attach);
   useEffect(() => {
     attachLatest.current = attach;
   }, [attach]);
-  useEffect(() => takeDrops({ at: () => page.current?.getBoundingClientRect() ?? null, over: setDropOn, take: (paths) => void attachLatest.current(paths) }), []);
+  useEffect(() => takeDrops({ at: () => page.current, over: setDropOn, take: (paths) => void attachLatest.current(paths) }), []);
 
   // the book's own covers: the one in use, with its size, and those kept in reserve
   const [own, setOwn] = useState<OwnCovers | null>(null);
