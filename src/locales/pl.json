@@ -844,7 +844,7 @@
     "other": "„{{name}}” jest podłączone, ale nic nie wskazuje, że to czytnik: zapewne telefon lub tablet.",
     "useAsReader": "Używaj jako czytnika",
     "stuck": "„{{name}}” przestało odpowiadać. Odłącz kabel i podłącz go ponownie, aby Armarius mógł znów z niego korzystać.",
-    "denied": "„{{name}}” jest podłączone, ale ten system nie pozwala go otworzyć. Zainstaluj systemowy pakiet „libmtp”, a potem odłącz kabel i podłącz go ponownie.",
+    "denied": "„{{name}}” jest podłączone, ale ten system nie pozwala go otworzyć. Zainstaluj systemowy pakiet „libmtp” („libmtp-common” w Debianie i Ubuntu), a potem odłącz kabel i podłącz go ponownie.",
     "held": "Z „{{name}}” korzysta inny program, często menedżer plików. Wysuń je tam, aby Armarius mógł je otworzyć.",
     "stopUsing": "Nie używaj już jako czytnika",
     "which": "Który czytnik",

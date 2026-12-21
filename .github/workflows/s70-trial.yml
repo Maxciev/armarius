@@ -59,13 +59,14 @@ jobs:
           printf '#cloud-config\nusers:\n  - name: reader\n    sudo: "ALL=(ALL) NOPASSWD:ALL"\n    shell: /bin/bash\n    ssh_authorized_keys: ["%s"]\n' "$(cat key.pub)" > user-data
           cloud-localds seed.img user-data
           mkdir -p device/documents; echo hello > "device/documents/a book.txt"
-          dd if=/dev/zero of=stick.img bs=1M count=64 status=none; mkfs.vfat -n KOBOeReader stick.img > /dev/null; mmd -i stick.img ::/.kobo
+          dd if=/dev/zero of=stick.img bs=1M count=64 status=none; mkfs.vfat -n KOBOeReader stick.img > /dev/null; mmd -i stick.img ::/.kobo; cp stick.img stick2.img; mlabel -i stick2.img ::SECOND; cp stick.img stick3.img; mlabel -i stick3.img ::THIRD
           chmod +x probes/*
           qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 4 -display none -daemonize -serial file:serial.txt \
             -drive file=vm.qcow2,if=virtio -drive file=seed.img,format=raw,if=virtio \
             -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
             -device qemu-xhci,id=xhci -device usb-mtp,bus=xhci.0,rootdir=$PWD/device,readonly=false,desc=Storage \
-            -drive file=stick.img,format=raw,if=none,id=stick -device usb-storage,bus=xhci.0,drive=stick,removable=on
+            -drive file=stick.img,format=raw,if=none,id=stick -device usb-storage,bus=xhci.0,drive=stick,removable=on \
+            -drive file=stick2.img,format=raw,if=none,id=stick2 -device usb-storage,bus=xhci.0,drive=stick2,removable=on -drive file=stick3.img,format=raw,if=none,id=stick3 -device usb-storage,bus=xhci.0,drive=stick3,removable=on
           say() { ssh -q -i key -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null reader@127.0.0.1 "$@"; }
           for i in $(seq 60); do say true && break; sleep 3; done || { tail -50 serial.txt; exit 1; }
           say 'cloud-init status --wait' || true
@@ -82,6 +83,6 @@ jobs:
           echo "== the stick, mounted by the user, ejected through gio"
           say 'udisksctl mount -b /dev/disk/by-label/KOBOeReader; ./s70_probe readers; ./s70_probe eject /run/media/reader/KOBOeReader; grep KOBO /proc/self/mountinfo; lsblk | tail -5' || true
           echo "== in use"
-          say 'udisksctl mount -b /dev/disk/by-label/KOBOeReader; cd /run/media/reader/KOBOeReader && ~/s70_probe eject /run/media/reader/KOBOeReader; cd; grep KOBO /proc/self/mountinfo' || true
+          say 'udisksctl mount -b /dev/disk/by-label/SECOND; cd /run/media/reader/SECOND && ~/s70_probe eject /run/media/reader/SECOND; cd; grep SECOND /proc/self/mountinfo; ./s70_probe eject /run/media/reader/SECOND; grep SECOND /proc/self/mountinfo' || true
           echo "== without gio"
-          say 'mkdir -p bin; for p in udisksctl umount; do ln -sf $(command -v $p) bin/; done; PATH=$HOME/bin ./s70_probe eject /run/media/reader/KOBOeReader; grep KOBO /proc/self/mountinfo; lsblk | tail -5' || true
+          say 'udisksctl mount -b /dev/disk/by-label/THIRD; mkdir -p bin; for p in udisksctl umount; do ln -sf $(command -v $p) bin/; done; ./s70_probe readers; PATH=$HOME/bin ./s70_probe eject /run/media/reader/THIRD; grep THIRD /proc/self/mountinfo; lsblk | tail -8' || true

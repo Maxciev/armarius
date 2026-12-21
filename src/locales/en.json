@@ -768,7 +768,7 @@
     "other": "“{{name}}” is plugged in, but nothing says it is an e-reader: probably a phone or a tablet.",
     "useAsReader": "Use it as an e-reader",
     "stuck": "“{{name}}” stopped answering. Unplug its cable and plug it back in so that Armarius can use it again.",
-    "denied": "“{{name}}” is plugged in, but this system does not let you open it. Install its “libmtp” package, then unplug the cable and plug it back in.",
+    "denied": "“{{name}}” is plugged in, but this system does not let you open it. Install its “libmtp” package (“libmtp-common” on Debian and Ubuntu), then unplug the cable and plug it back in.",
     "held": "Another program is using “{{name}}”, often the file manager. Eject it there so that Armarius can open it.",
     "stopUsing": "Stop using it as an e-reader",
     "which": "Which e-reader",

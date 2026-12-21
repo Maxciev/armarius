@@ -806,7 +806,7 @@
     "other": "« {{name}} » est branché, mais rien ne dit que c’est une liseuse : sans doute un téléphone ou une tablette.",
     "useAsReader": "L’utiliser comme liseuse",
     "stuck": "« {{name}} » ne répond plus. Débranchez son câble puis rebranchez-le pour qu’Armarius puisse s’en servir à nouveau.",
-    "denied": "« {{name}} » est branché, mais ce système ne vous laisse pas l’ouvrir. Installez son paquet « libmtp », puis débranchez le câble et rebranchez-le.",
+    "denied": "« {{name}} » est branché, mais ce système ne vous laisse pas l’ouvrir. Installez son paquet « libmtp » (« libmtp-common » sur Debian et Ubuntu), puis débranchez le câble et rebranchez-le.",
     "held": "Un autre programme se sert de « {{name}} », souvent le gestionnaire de fichiers. Éjectez-le dans celui-ci pour qu’Armarius puisse l’ouvrir.",
     "stopUsing": "Ne plus l’utiliser comme liseuse",
     "which": "Quelle liseuse",

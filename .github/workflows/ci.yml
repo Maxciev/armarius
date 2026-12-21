@@ -264,6 +264,7 @@ jobs:
         working-directory: src-tauri
         run: cargo check --examples
 
+      # (each test is asked for by its name, and has to have run: a name that is no test passes too)
       # Disks made for it: one the user may write to at its top; one where a single folder is
       # theirs; a folder shared by this computer with itself (SMB); a small one with a Kobo's folder.
       - name: Rust, on a real Linux, the disks
@@ -282,15 +283,15 @@ jobs:
           sudo mount -o "loop,uid=$(id -u)" "$RUNNER_TEMP/reader.img" "/media/armarius/KOBO eReader"
           mkdir "/media/armarius/KOBO eReader/.kobo"
           mkdir -p "$HOME/armarius-books"
-          ARMARIUS_DISKS="own=$HOME/armarius-books:open=/mnt/open:closed=/mnt/closed/books:network=/mnt/network" cargo test --lib the_desktops_bin_on_several_disks -- --ignored --nocapture
-          cargo test --lib a_reader_is_told_from_the_other_disks -- --ignored --nocapture
+          ARMARIUS_DISKS="own=$HOME/armarius-books:open=/mnt/open:closed=/mnt/closed/books:network=/mnt/network" cargo test --lib the_desktops_bin_on_several_disks -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
+          cargo test --lib a_reader_is_told_from_the_other_disks -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
 
       - name: Rust, on a real Linux, more folders than the system watches
         working-directory: src-tauri
         run: |
           usual=$(sysctl -n fs.inotify.max_user_watches)
           sudo sysctl fs.inotify.max_user_watches=300
-          cargo test --lib a_library_past_the_systems_limit -- --ignored --nocapture
+          cargo test --lib a_library_past_the_systems_limit -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
           sudo sysctl "fs.inotify.max_user_watches=$usual"
 
       # Open; then locked, with nobody to give its password; then no keyring at all.
@@ -301,20 +302,20 @@ jobs:
           cat > "$RUNNER_TEMP/keyring.sh" <<'IN'
           set -e
           printf pass | gnome-keyring-daemon --unlock --components=secrets
-          ARMARIUS_KEYRING=open cargo test --lib the_desktops_keyring -- --ignored --nocapture
+          ARMARIUS_KEYRING=open cargo test --lib the_desktops_keyring -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
           printf 'not a real one' | secret-tool store --label="a test" service "Armarius (a test)" username "a key"
           dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.Lock array:objpath:/org/freedesktop/secrets/collection/login
-          ARMARIUS_KEYRING=locked cargo test --lib the_desktops_keyring -- --ignored --nocapture
+          ARMARIUS_KEYRING=locked cargo test --lib the_desktops_keyring -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
           IN
           timeout 300 dbus-run-session -- bash "$RUNNER_TEMP/keyring.sh"
-          env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=/nowhere ARMARIUS_KEYRING=absent cargo test --lib the_desktops_keyring -- --ignored --nocapture
+          env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=/nowhere ARMARIUS_KEYRING=absent cargo test --lib the_desktops_keyring -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
 
       # On the processor: a runner has no graphics card.
       - name: Rust, on a real Linux, the cover engine
         working-directory: src-tauri
         run: |
           node ../scripts/fetch-engine.mjs
-          cargo test --lib ncnn_on_both -- --ignored --nocapture
+          cargo test --lib ncnn_on_both -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
 
   # The same budgets on Linux, under the same ceilings, at the same pushes as its tests.
   linux-budgets:

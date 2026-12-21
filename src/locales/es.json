@@ -806,7 +806,7 @@
     "other": "«{{name}}» está conectado, pero nada indica que sea un lector electrónico: probablemente un teléfono o una tableta.",
     "useAsReader": "Usarlo como lector electrónico",
     "stuck": "«{{name}}» ya no responde. Desconecte el cable y vuelva a conectarlo para que Armarius pueda usarlo de nuevo.",
-    "denied": "«{{name}}» está conectado, pero este sistema no le permite abrirlo. Instale su paquete «libmtp», desconecte el cable y vuelva a conectarlo.",
+    "denied": "«{{name}}» está conectado, pero este sistema no le permite abrirlo. Instale su paquete «libmtp» («libmtp-common» en Debian y Ubuntu), desconecte el cable y vuelva a conectarlo.",
     "held": "Otro programa está usando «{{name}}», a menudo el gestor de archivos. Expúlselo allí para que Armarius pueda abrirlo.",
     "stopUsing": "Dejar de usarlo como lector electrónico",
     "which": "Qué lector electrónico",

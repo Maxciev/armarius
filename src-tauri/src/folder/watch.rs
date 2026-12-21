@@ -784,9 +784,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
-    /// What the maintainer met: books removed in Armarius (to the recycle bin), then put back
-    /// from the recycle bin by the system's own "Restore".
-    #[cfg(windows)]
     /// Past the number of folders the system lets a user watch (`fs.inotify.max_user_watches`,
     /// lowered by the workflow: `ci.yml`, "Rust, on a real Linux"), the watching is refused as a
     /// whole and says why; below it, it starts.
@@ -838,6 +835,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// What the maintainer met: books removed in Armarius (to the recycle bin), then put back
+    /// from the recycle bin by the system's own "Restore".
+    #[cfg(windows)]
     #[test]
     fn books_put_back_from_the_recycle_bin_come_back() {
         // (the user's own recycle bin, where the books are put back at once; not on a CI runner,

@@ -471,6 +471,13 @@ export function render(groups) {
   line("a choice of licences, the one Armarius uses is named after an arrow, and its text is given.");
   line("The numbers in brackets are those of the texts, in part 2; each text is written once.");
   line();
+  // (what the AppImage takes from the computer that builds it is not in the lockfiles)
+  line("The AppImage for Linux also carries libraries of the system it was built on, Ubuntu 22.04");
+  line("(WebKitGTK, GTK and what they need, most under the LGPL; GCC's libgomp under the GPL with");
+  line("GCC's exception), as Ubuntu publishes them. Their notices are in it, in usr/share/doc: the");
+  line("file unpacks itself when started with --appimage-extract. Their source is Ubuntu's:");
+  line("https://packages.ubuntu.com/jammy/");
+  line();
   line("This file is written by scripts/licences.mjs: do not edit it by hand.");
   line();
   line();
