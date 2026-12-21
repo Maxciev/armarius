@@ -1425,6 +1425,28 @@
     "placeholder": "Una pagina, un’azione, un libro, una serie, un autore…",
     "none": "Nessuna corrispondenza."
   },
+  "macMenu": {
+    "about": "Informazioni su Armarius",
+    "settings": "Impostazioni…",
+    "services": "Servizi",
+    "hide": "Nascondi Armarius",
+    "hideOthers": "Nascondi altre",
+    "showAll": "Mostra tutte",
+    "quit": "Esci da Armarius",
+    "edit": "Modifica",
+    "undo": "Annulla",
+    "redo": "Ripristina",
+    "cut": "Taglia",
+    "copy": "Copia",
+    "paste": "Incolla",
+    "selectAll": "Seleziona tutto",
+    "view": "Vista",
+    "fullScreen": "Attiva modalità a tutto schermo",
+    "window": "Finestra",
+    "minimize": "Contrai",
+    "zoom": "Ridimensiona",
+    "close": "Chiudi finestra"
+  },
   "shortcuts": {
     "title": "Scorciatoie da tastiera",
     "groups": {

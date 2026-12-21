@@ -1261,6 +1261,28 @@
     "placeholder": "页面、操作、书、系列、作者…",
     "none": "没有匹配项。"
   },
+  "macMenu": {
+    "about": "关于 Armarius",
+    "settings": "设置…",
+    "services": "服务",
+    "hide": "隐藏 Armarius",
+    "hideOthers": "隐藏其他",
+    "showAll": "全部显示",
+    "quit": "退出 Armarius",
+    "edit": "编辑",
+    "undo": "撤销",
+    "redo": "重做",
+    "cut": "剪切",
+    "copy": "拷贝",
+    "paste": "粘贴",
+    "selectAll": "全选",
+    "view": "显示",
+    "fullScreen": "进入全屏幕",
+    "window": "窗口",
+    "minimize": "最小化",
+    "zoom": "缩放",
+    "close": "关闭窗口"
+  },
   "shortcuts": {
     "title": "键盘快捷键",
     "groups": {

@@ -4,8 +4,9 @@
 //! ncnn uses the graphics card when there is one it can use (through Vulkan, which it looks for
 //! itself: a computer without it is no error), and the processor otherwise. The model is built
 //! into Armarius; the library is a file beside it (`engine/ncnn.dll` on Windows, `libncnn.so` on
-//! Linux), loaded when a
-//! cover is enlarged, so that Armarius starts and works the same without it.
+//! Linux, `Contents/Frameworks/libncnn.dylib` in the Mac application), loaded when a cover is
+//! enlarged, so that Armarius starts and works the same without it. On a Mac it is built without
+//! Vulkan: the processor does the work there (`scripts/fetch-engine.mjs` says why).
 //!
 //! This runs in a separate process (`armarius --enhance-worker`, see `worker`): a graphics
 //! driver that fails takes that process down, not the window.
@@ -35,14 +36,14 @@ pub const LIBRARY: &str = if cfg!(windows) {
     "libncnn.so"
 };
 
-/// Where Armarius keeps the library: an `engine` folder beside the program (Windows), in the
-/// application's resources (macOS), in `lib/Armarius` (Linux, the package as the AppImage), or in
-/// the source tree while developing.
+/// Where Armarius keeps the library: an `engine` folder beside the program (Windows), among the
+/// application's own libraries (macOS), in `lib/Armarius` (Linux, the package as the AppImage), or
+/// in the source tree while developing.
 pub fn bundled() -> Option<PathBuf> {
     let mut places = Vec::new();
     if let Some(dir) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf)) {
         places.push(dir.join("engine"));
-        places.push(dir.join("..").join("Resources").join("engine"));
+        places.push(dir.join("..").join("Frameworks"));
         places.push(dir.join("..").join("lib").join("Armarius").join("engine"));
     }
     if cfg!(any(debug_assertions, test)) {
@@ -87,13 +88,28 @@ fn failed(e: impl std::fmt::Display) -> AppError {
     AppError::new("enhanceFailed", e)
 }
 
+/// What comes before each function's name in the library: nothing, but on a Mac, where the library
+/// is put together by `scripts/fetch-engine.mjs` with names of its own for them.
+#[cfg(target_os = "macos")]
+macro_rules! named {
+    ($name:literal) => {
+        concat!("armarius_", $name, "\0").as_bytes()
+    };
+}
+#[cfg(not(target_os = "macos"))]
+macro_rules! named {
+    ($name:literal) => {
+        concat!($name, "\0").as_bytes()
+    };
+}
+
 impl Api {
     /// SAFETY: `library` must be ncnn, whose C interface has these functions with these signatures.
     unsafe fn load(library: &Library) -> AppResult<Self> {
         macro_rules! get {
             ($name:literal) => {
                 // SAFETY: as for this function
-                *unsafe { library.get(concat!($name, "\0").as_bytes()) }.map_err(|e| failed(format!("{}: {e}", $name)))?
+                *unsafe { library.get(named!($name)) }.map_err(|e| failed(format!("{}: {e}", $name)))?
             };
         }
         Ok(Api {

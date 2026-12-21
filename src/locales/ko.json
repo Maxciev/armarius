@@ -1261,6 +1261,28 @@
     "placeholder": "페이지, 작업, 책, 시리즈, 저자…",
     "none": "일치하는 항목이 없습니다."
   },
+  "macMenu": {
+    "about": "Armarius에 관하여",
+    "settings": "설정…",
+    "services": "서비스",
+    "hide": "Armarius 가리기",
+    "hideOthers": "기타 가리기",
+    "showAll": "모두 보기",
+    "quit": "Armarius 종료",
+    "edit": "편집",
+    "undo": "실행 취소",
+    "redo": "실행 복귀",
+    "cut": "오려두기",
+    "copy": "복사하기",
+    "paste": "붙여넣기",
+    "selectAll": "전체 선택",
+    "view": "보기",
+    "fullScreen": "전체 화면 시작",
+    "window": "윈도우",
+    "minimize": "최소화",
+    "zoom": "확대/축소",
+    "close": "윈도우 닫기"
+  },
   "shortcuts": {
     "title": "키보드 단축키",
     "groups": {

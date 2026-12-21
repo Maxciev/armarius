@@ -1507,6 +1507,28 @@
     "placeholder": "Strona, działanie, książka, seria, autor…",
     "none": "Nic nie pasuje."
   },
+  "macMenu": {
+    "about": "O programie Armarius",
+    "settings": "Ustawienia…",
+    "services": "Usługi",
+    "hide": "Ukryj Armarius",
+    "hideOthers": "Ukryj pozostałe",
+    "showAll": "Pokaż wszystkie",
+    "quit": "Zakończ Armarius",
+    "edit": "Edycja",
+    "undo": "Cofnij",
+    "redo": "Ponów",
+    "cut": "Wytnij",
+    "copy": "Skopiuj",
+    "paste": "Wklej",
+    "selectAll": "Zaznacz wszystko",
+    "view": "Widok",
+    "fullScreen": "Włącz pełny ekran",
+    "window": "Okno",
+    "minimize": "Umieść w Docku",
+    "zoom": "Zmień wielkość",
+    "close": "Zamknij okno"
+  },
   "shortcuts": {
     "title": "Skróty klawiszowe",
     "groups": {

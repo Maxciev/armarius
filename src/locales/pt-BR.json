@@ -1425,6 +1425,28 @@
     "placeholder": "Uma página, uma ação, um livro, uma série, um autor…",
     "none": "Nada encontrado."
   },
+  "macMenu": {
+    "about": "Sobre o Armarius",
+    "settings": "Ajustes…",
+    "services": "Serviços",
+    "hide": "Ocultar Armarius",
+    "hideOthers": "Ocultar Outros",
+    "showAll": "Mostrar Tudo",
+    "quit": "Encerrar Armarius",
+    "edit": "Editar",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "cut": "Cortar",
+    "copy": "Copiar",
+    "paste": "Colar",
+    "selectAll": "Selecionar Tudo",
+    "view": "Visualizar",
+    "fullScreen": "Entrar em Tela Cheia",
+    "window": "Janela",
+    "minimize": "Minimizar",
+    "zoom": "Zoom",
+    "close": "Fechar Janela"
+  },
   "shortcuts": {
     "title": "Atalhos de teclado",
     "groups": {
