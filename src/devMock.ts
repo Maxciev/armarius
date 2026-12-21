@@ -315,6 +315,8 @@ export function installDevMock() {
         // the file the program reads beside itself (scripts/licences.mjs writes it)
         case "licences_text":
           return (await import("../src-tauri/LICENCES.txt?raw")).default;
+        case "plugin:app|version":
+          return "0.9.0";
         case "plugin:updater|check":
           await new Promise((done) => setTimeout(done, 600));
           return new URLSearchParams(location.search).has("update")

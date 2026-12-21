@@ -23,6 +23,8 @@ export type ReadingFont = "book" | "garamond" | "baskerville" | "caslon" | "crim
 /** How the page looks; the same for every book. */
 export interface ReadingLook {
   paper: Paper;
+  /** The one chosen while a theme that brings its own paper was worn; unset, that theme's (`lookUnder`). */
+  themePaper?: Paper;
   /** Size of the text, in percent of the usual size. */
   size: number;
   font: ReadingFont;
@@ -76,6 +78,7 @@ export function readLook(raw: unknown): ReadingLook {
   const size = typeof given.size === "number" && Number.isFinite(given.size) ? Math.round(given.size / SIZE_STEP) * SIZE_STEP : DEFAULT_LOOK.size;
   return {
     paper: PAPERS.includes(given.paper as Paper) ? (given.paper as Paper) : DEFAULT_LOOK.paper,
+    ...(PAPERS.includes(given.themePaper as Paper) ? { themePaper: given.themePaper as Paper } : {}),
     size: Math.min(SIZE_MAX, Math.max(SIZE_MIN, size)),
     font: FONTS.includes(given.font as ReadingFont) ? (given.font as ReadingFont) : (OLD_FONTS[given.font as string] ?? DEFAULT_LOOK.font),
     pages: given.pages === 2 ? 2 : 1,
@@ -83,6 +86,21 @@ export function readLook(raw: unknown): ReadingLook {
     margins: MARGINS.includes(given.margins as Margins) ? (given.margins as Margins) : DEFAULT_LOOK.margins,
     spacing: SPACINGS.includes(given.spacing as Spacing) ? (given.spacing as Spacing) : DEFAULT_LOOK.spacing,
   };
+}
+
+/**
+ * The look shown while a theme is worn. A theme may bring its paper (`ThemeFile.paper`): books are
+ * read on it until another is chosen under such a theme, and the paper of the other themes is kept.
+ */
+export function lookUnder(look: ReadingLook, brought?: Paper): ReadingLook {
+  return brought ? { ...look, paper: look.themePaper ?? brought } : look;
+}
+
+/** What is kept of a look changed while that theme is worn: a paper chosen there is that theme's, not the others'. */
+export function lookKept(before: ReadingLook, chosen: ReadingLook, brought?: Paper): ReadingLook {
+  if (!brought) return chosen;
+  const kept = { ...chosen, paper: before.paper };
+  return chosen.paper === lookUnder(before, brought).paper ? kept : { ...kept, themePaper: chosen.paper };
 }
 
 export function readMemory(raw: unknown): ReadingMemory {
