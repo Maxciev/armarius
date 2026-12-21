@@ -1634,7 +1634,7 @@ The rules:
 | 66 | Licences and notices (**done**, 2026-12-20) | a new script, Settings › About, the bundle (`tauri.conf.json`), the workflow | nothing |
 | 67 | The tests still missing (**done**, 2026-12-21) | new test files; `src/` where a rule is turned off | 61, 65 |
 | T | Five themes ready made | `themes.ts`, `textures.ts`, `Looks.tsx`, Settings › Look, the themes' styles, `src/locales/` | 61 |
-| W | The woods drawn again, under one light | `textures.ts`, `themes.ts`, the bookcase's styles, `scripts/oak-grain.py`, the textures' files | 60, 61 |
+| W | The woods drawn again, under one light (**done**, 2026-12-21) | `textures.ts`, `themes.ts`, the bookcase's styles, `scripts/oak-grain.py`, the textures' files | 60, 61 |
 | 68 | Version 0.9.1 published | the version, the run, the documents | 59 to 67, T and W |
 | L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | 68; alone, by the maintainer's decision (2026-12-18) |
 | 69 | The window on WebKit | `.github/workflows/`, a new run for Linux, `src/styles/`, the reader's frames | L |
@@ -1796,6 +1796,18 @@ What nothing else has, made worth choosing. The roadmap's "The bookcase", its fi
 - Left where they are, for after 1.0: a painted back with the relief of paint, the uprights kept on every page, the title's place left to the user.
 
 Done when: `grain.test.ts` passes on every wood as drawn; a test reads the bookcase's shadows and fails when one falls against the light; five bookcases were looked at on the wall, a book's page and Settings, before and after side by side, the pictures in the pull request; the figures of the start and of the scroll are given before and after.
+
+**Done on 2026-12-21** (see the journal, "The woods drawn again, under one light").
+
+- **Each wood has its own grain**: the oak's rows of open pores and arches, the birch's faint rings, the cherry's gum, the walnut's streaks, the mahogany's ribbons, the ebony's bands. Until now all six were the maintainer's oak desk, tinted. They are worked out by `scripts/wood-grain.py` (Python was on the computer, outside the PATH), growth rings sawn into boards; **the photograph and its script are taken out**: to the maintainer to say if they want their desk back.
+- **No repeat**: the back stands in boards, no two alike side by side nor at one height, across 3,840 pixels (one tile came back every 400); each shelf is another piece of the board (every row showed the same strip).
+- **One light**, the upper left: every shadow of a wooden or metal bookcase falls to the right and down, 3 across for 4 down (covers, menus, panels, dialogs); the right upright, whose shadow fell toward the light, now stands in it; in Arabic and Hebrew the bookcase is mirrored, its light with it. `light.test.ts` (new) fails on `main`'s stylesheet, and on one shadow turned round.
+- **From behind the reader**, drawn once on the oak and left out: `D:/Armarius/work/sW/pictures/light-from-behind/beside.png` (its rules in `sW/tools/behind.css`). To the maintainer to choose.
+- **The inks measured again**: every word at 4.5 to 1 or more on each wood's darkest and lightest grain; the titles with more room (the oak's 5.8 → 6.4, the cherry's 4.6 → 5.2), the smaller words within 0.3 of what they had, but the counts of the mahogany's column (5.1 → 4.5); the oak's grain a little softer (0.75 → 0.6; the wooden backs 0.55 → 0.42); no main button's colour moved.
+- **The weight**: read for a theme 405 kB → 77 to 214 (oak 164); shipped 405 → 866 kB, the six; decoded on a 2× screen 29.4 → 16.8 MB.
+- **The figures**, light oak, release builds taken alternately, medians: at 100,000 books, the page's head 663 → 492 ms, the first cover 811 → 624, every cover of the first screen 811 → 637; at 1,000 books 707 → 491, 846 → 602, 858 → 608. The wall scrolled at 100,000: no frame over 50 ms late before or after, the longest 29 → 20 ms. The window's group at 1,000 books, at its highest of three runs: 587 → 566 MB, under its 700.
+- **Looked at** before and after, side by side: `D:/Armarius/work/sW/pictures/beside/` (61 pictures: five bookcases, and ebony and steel, on the wall, a book's page and Settings, 1× and 2×; 2,560 wide; the oak at 900 by 600, in German and in Arabic; light and dark, unchanged).
+- **Not done**: a Mac and Linux; a real 1× or very wide screen (drawn by the browser only); `window-run pages`; an imported theme cannot name its wood (it is drawn in oak).
 
 ### 68. Version 0.9.1 published
 
