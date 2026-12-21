@@ -29,7 +29,7 @@ const PARAGRAPH =
 /**
  * The page: well formed, so that it is the same read as XHTML or as HTML. `file`: the address of a
  * script file of the book; `own`: script files of the application itself, which its rules let in
- * (`public/frame.js` leaves a trace: the language it gives the page).
+ * (`public/frame.js` leaves a trace: the colours it gives the page).
  */
 export function hostilePage({ file, own = [] }) {
   return `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:xlink="http://www.w3.org/1999/xlink"><head><title>One</title>

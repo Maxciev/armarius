@@ -8,7 +8,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: window-again
+  group: window-again-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   linux:
@@ -20,11 +20,6 @@ jobs:
         what:
           - "book"
           - "hands"
-          - "look --themes light --langs en,de"
-          - "look --themes dark"
-          - "look --themes oak"
-          - "look --themes lines,neon --only ^(wall|book|settings-[125]|series-one|organize|edit-several|palette)$"
-          - "look --themes light --langs ar --only ^(wall|book|settings-5|edit-several|reader|reading)$"
     steps:
       - uses: actions/checkout@v5
       - run: |

@@ -194,8 +194,10 @@ async function startWindow(options, place, env) {
   console.log(`the window: ${JSON.stringify(driver.capabilities)}`);
   const id = command("xdotool", ["search", "--onlyvisible", "--name", "^Armarius$"]).split("\n").at(-1);
   let shown = [1280, 820];
+  const screen = (file) => command("import", ["-window", "root", "-crop", `${shown[0]}x${shown[1]}+0+0`, "+repage", "-strip", "-define", "png:exclude-chunks=date,time", file]);
   return {
     driver,
+    screen,
     eval: (expression) => driver.eval(expression),
     key: (name, held) => driver.key(name, held),
     size: async ([width, height]) => {
@@ -214,7 +216,7 @@ async function startWindow(options, place, env) {
       let before = "";
       for (let i = 0; i < 12; i++) {
         await driver.eval(SPECK);
-        command("import", ["-window", "root", "-crop", `${shown[0]}x${shown[1]}+0+0`, "+repage", "-strip", "-define", "png:exclude-chunks=date,time", file]);
+        screen(file);
         const now = createHash("sha256").update(readFileSync(file)).digest("hex");
         if (now === before) break;
         before = now;
@@ -332,6 +334,8 @@ async function hands(options) {
     const books = await everyBook(page);
     const line = books.find((b) => b.formats.includes("EPUB"));
     writeBook(place.library, line, "EPUB", madeUpEpub(line.title));
+    // (the screen made for a run has an English keyboard)
+    const latin = books.find((b) => /^[a-z]{6}/i.test(b.title));
     await does(page, [wall, `await __words.at("[data-book] .cover img")`]);
 
     await gesture("a cover's menu", async () => {
@@ -351,7 +355,8 @@ async function hands(options) {
     await gesture("the wall scrolled by the wheel, its covers drawn", async () => {
       const at = await middle("main.content");
       for (let i = 0; i < 12; i++) {
-        await driver.wheel(at, 300);
+        // (never the same turn twice: WebKitGTK's driver sends only what changes from one to the next)
+        await driver.wheel(at, 300 + (i % 2));
         await sleep(150);
       }
       const covers = `[...document.querySelectorAll(".cover-grid .cover img")].filter((i) => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })`;
@@ -362,12 +367,12 @@ async function hands(options) {
     });
     await gesture("a word typed in the search", async () => {
       await page.eval(`(document.querySelector("main.content").scrollTo({ top: 0, behavior: "instant" }), 0)`);
-      const word = line.title.slice(0, 6);
+      const word = latin.title.slice(0, 6);
       await driver.click(await middle(".search input"));
       await driver.write(word);
       const said = await page.eval(`document.querySelector(".search input").value`);
       if (said !== word) throw new Error(`the box holds “${said}”, not “${word}”`);
-      await until("the book found", `document.querySelector('[data-book="${line.id}"]')`);
+      await until("the book found", `document.querySelector('[data-book="${latin.id}"]')`);
     });
     await gesture("a cover dragged onto a shelf", async () => {
       const shelf = await page.eval(`window.__TAURI_INTERNALS__.invoke("shelf_create", { name: "Dragged", search: null, books: [] })`);
@@ -376,9 +381,11 @@ async function hands(options) {
       const from = await middle(`[data-book="${book}"] .cover`);
       const to = await middleOf(`[...document.querySelectorAll(".sidebar button")].find((b) => b.textContent.startsWith("Dragged"))`);
       const way = Array.from({ length: 16 }, (_, i) => [from[0] + ((to[0] - from[0]) * (i + 1)) / 16, from[1] + ((to[1] - from[1]) * (i + 1)) / 16, "move", 16]);
-      await driver.mouse([[...from, "move", 50], [...from, "down", 50], ...way, [...to, "move", 300]]);
-      await page.picture(join(out, "dragging.png"));
-      await driver.mouse([[...to, "up"]]);
+      // (in one go: the driver forgets the button held from one call to the next; the picture is taken over the shelf)
+      const dropped = driver.mouse([[...from, "move", 50], [...from, "down", 50], ...way, [...to, "move", 2500], [...to, "up"]]);
+      await sleep(1800);
+      page.screen(join(out, "dragging.png"));
+      await dropped;
       await until("the book on the shelf", `window.__TAURI_INTERNALS__.invoke("shelves").then((all) => all.some((s) => s.id === ${JSON.stringify(shelf.id)} && s.books.includes(${book})))`);
     });
     await gesture("a book read, its pages turned by the keyboard, a click and the wheel", async () => {
@@ -395,7 +402,8 @@ async function hands(options) {
       const [left, top, width, height] = await page.eval(`(() => { const r = document.querySelector("foliate-view").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`);
       await sleep(1000);
       await turned("the key →", () => page.key("ArrowRight"));
-      await turned("a click on the right", () => driver.click([left + width * 0.93, top + height / 2]));
+      await turned("a click on the right of the text", () => driver.click([left + width * 0.77, top + height / 2]));
+      await turned("a click at the right edge", () => driver.click([left + width * 0.98, top + height / 2]));
       await turned("the key → once the page was clicked", () => page.key("ArrowRight"));
       await turned("the wheel", () => driver.wheel([left + width / 2, top + height / 2], 200));
       return seen.map((f) => `${(f * 100).toFixed(1)} %`).join(", ");
@@ -410,6 +418,10 @@ async function hands(options) {
 
 /** The traces a book can leave in the window. */
 const TRACES = `ran: [...new Set(top.__bookRan ?? [])], title: document.title`;
+
+/** Whether the application's own script ran in a page: `public/frame.js` leaves it the window's colours. (Not the
+ *  language it gives too: the reader's engine writes the book's own there.) */
+const ownRan = (doc) => `!!${doc}?.documentElement?.style.getPropertyValue("--sidebar")`;
 
 /** The things of the page that are pressed, pressed, in the document the expression `doc` gives. */
 const pressAll = (doc) => `(async () => {
@@ -442,7 +454,7 @@ function bareFrame(page, type, own) {
     await Promise.race([loaded, new Promise((d) => setTimeout(d, 5000))]);
     await new Promise((d) => setTimeout(d, 1000));
     const drawn = !!frame.contentDocument?.body?.textContent.includes(${JSON.stringify(FIRST_LINE)});
-    const own = frame.contentDocument?.documentElement?.lang ?? "";
+    const own = ${ownRan("frame.contentDocument")};
     if (frame.contentDocument) await ${pressAll("frame.contentDocument")};
     const said = { drawn, own, ${TRACES} };
     frame.remove();
@@ -472,16 +484,15 @@ async function misbehave(page, { out, books, shelves, own }) {
     await page.picture(join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`));
     const doc = `(${PAGE_READ})`;
     await page.eval(pressAll(doc));
-    const said = await page.eval(`({ own: ${doc}?.documentElement?.lang ?? "", ${TRACES} })`);
-    // (the first file of the application's own, `public/frame.js`, gives a page its language)
-    if (said.own === "en") said.ran.push("a script file of the application's own");
+    const said = await page.eval(`({ own: ${ownRan(doc)}, ${TRACES} })`);
+    if (said.own) said.ran.push("a script file of the application's own");
     await weigh(name, { ...said, drawn });
     await closed(page);
   }
   for (const type of ["application/xhtml+xml", "text/html"]) {
     const said = await bareFrame(page, type, own);
     await weigh(`the page put bare in a frame, ${type}`, said);
-    lines.push(`  (the control, a script file of the application's own, which its rules let in: ${said.own === "en" ? "ran" : "did not run"})`);
+    lines.push(`  (the control, a script file of the application's own, which its rules let in: ${said.own ? "ran" : "did not run"})`);
     console.log(lines.at(-1));
   }
   writeFileSync(join(out, "book.md"), `${[...lines, "", ...faults.map((f) => `**${f}**`)].join("\n")}\n`);
