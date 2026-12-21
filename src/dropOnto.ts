@@ -1,11 +1,13 @@
 // Files dropped on a part of the window that takes them itself, not added to the library: a
 // book's page, where a file dropped is attached to the book (session 39 of the audit).
 //
-// The window's own drop (`useAdding.ts`) asks here first, with where the files are.
+// The window's own drop (`useAdding.ts`) asks here first, with where the files are. The part
+// takes them only where it is the one seen: the book's page stays laid out under the book being
+// read, and a file dropped on the reader is added to the library (session 75d of the audit).
 
-/** The part that takes them: where it is on the screen, and what it does with them. */
+/** The part that takes them: the element it is drawn in, and what it does with them. */
 export interface DropTaker {
-  at: () => DOMRect | null;
+  at: () => Element | null;
   /** The files are over it (true), or left it (false). */
   over: (over: boolean) => void;
   take: (paths: string[]) => void;
@@ -24,12 +26,21 @@ export function takeDrops(next: DropTaker): () => void {
   };
 }
 
-/** Whether a point of the window (in the system's pixels, as Tauri gives it) is on the part that takes the files. */
+/**
+ * Whether a point of the window (in the system's pixels, as Tauri gives it) is on the part that
+ * takes the files, and that part is what is seen there: not under the reader, a dialog or anything
+ * else drawn over it (the browser's own hit test, which passes over what is `inert`).
+ */
 function inside(position: { x: number; y: number } | undefined): boolean {
-  const rect = taker?.at();
-  if (!rect || !position) return false;
+  const element = taker?.at();
+  if (!element || !position) return false;
+  const rect = element.getBoundingClientRect();
   const [x, y] = [position.x / devicePixelRatio, position.y / devicePixelRatio];
-  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+  if (!(x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom)) return false;
+  // (a page that lays nothing out has no hit test: the rectangle alone is all there is)
+  if (typeof document.elementFromPoint !== "function") return true;
+  const top = document.elementFromPoint(x, y);
+  return !!top && element.contains(top);
 }
 
 /** Files are over the window at this point: true when a part takes them there (the window does not offer to add them). */

@@ -117,6 +117,29 @@ describe("Ctrl+Z", () => {
     expect(alert.textContent).toContain("“Book 007” (Changed since: left as it is.)");
   });
 
+  // (session 75d of the audit, point 6: a removed book the system's bin would not give back was
+  // said "changed since", under a headline that was not its reason)
+  it("says a book not taken out of the bin with its own reason, not as changed since", async () => {
+    const backend = new Backend(madeUpBooks(24).map((b) => ({ ...b, read: undefined })));
+    backend.answer("gesture_turn", () => ({
+      number: 5,
+      what: { kind: "remove", count: 1, name: "Book 007" },
+      count: 0,
+      changed: [],
+      gone: [],
+      shelves: false,
+      left: [{ title: "Book 007", error: { code: "notInBin", detail: "it is no longer in the recycle bin" } }],
+      kept: false,
+      stopped: false,
+    }));
+    const { user } = await open(backend);
+    await user.keyboard("{Control>}z{/Control}");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("This could not be undone");
+    expect(alert.textContent).toContain("“Book 007” (It could not be taken out of the bin (it is no longer in the recycle bin).)");
+    expect(alert.textContent).not.toContain("changed since");
+  });
+
   it("says what is not taken back", async () => {
     const backend = new Backend();
     backend.answer("gesture_turn", () => ({ number: 2, what: { kind: "sent", count: 3, name: "" }, count: 0, changed: [], gone: [], shelves: false, left: [], kept: true, stopped: false }));

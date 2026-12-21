@@ -121,12 +121,6 @@ Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
 2. **More themes ready made**: done on 2026-12-21 (session T): Printout, Neon quarter, Lines of light, Grimoire, Under the lamp. Two were drawn again the same day, each as a dress for the whole window: Lines of light, now The Grid, and Neon quarter, named Night City by the maintainer; Printout is now the light terminal, and Under the lamp is taken out (session 68).
 3. **A connector for an assistant (MCP)**, to organize books and to make a theme to measure: 1.1. It is a new field of work and a door into every command; its rules are those of "Every action is a tool" below.
 
-### Seen by session 67, to put right
-
-Two faults the tests of session 67 showed on 2026-12-21, set aside by the maintainer the same day. Neither loses a book. No session has them yet.
-
-- **A batch taken back leaves the book's own cover twice**: in place, and as a copy in the covers' reserve; the shop's cover is not kept (the audit, the "Done on" of session 67).
-
 ### macOS and Linux
 
 - macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 or a later one on a Mac. The budgets are measured there too, and the release workflow starts the application on another Mac: the cover engine, "Open with", the menu and its keys (71). Left: the ten things only a Mac in someone's hands can show (the [journal](JOURNAL.md), "The Mac, measured and whole").

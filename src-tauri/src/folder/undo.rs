@@ -679,15 +679,45 @@ fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_
     Ok((next, index::refresh(library, data, id, &folder)?))
 }
 
+/// `path` made whole by the system (`canonicalize`: a `subst` drive, a link or a short name gives
+/// the folder it stands for), as far as it exists; what does not exist (yet, or any more) is
+/// joined to that as it is written.
+#[cfg_attr(not(any(windows, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+fn whole(path: &Path) -> PathBuf {
+    let mut rest = vec![];
+    let mut at = path;
+    loop {
+        if let Ok(found) = fs::canonicalize(at) {
+            return rest.iter().rev().fold(found, |whole, part| whole.join(part));
+        }
+        match (at.parent(), at.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name.to_os_string());
+                at = parent;
+            }
+            _ => return path.to_path_buf(),
+        }
+    }
+}
+
+/// Whether two paths name the same folder: as they are written (the case aside on Windows), or
+/// once made whole. The system's bin notes the folder where it really is: a library opened
+/// through a `subst` drive (`Q:` for a folder of `D:`) had its removed books found nowhere there,
+/// and "it is no longer in the recycle bin" said (session 74; 75d of the audit).
+#[cfg_attr(not(any(windows, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+fn same_place(a: &Path, b: &Path) -> bool {
+    let same = |a: &Path, b: &Path| {
+        let key = |p: &Path| p.to_string_lossy().trim_start_matches(r"\\?\").trim_end_matches(['/', '\\']).replace('\\', "/");
+        if cfg!(windows) { key(a).to_lowercase() == key(b).to_lowercase() } else { key(a) == key(b) }
+    };
+    same(a, b) || same(&whole(a), &whole(b))
+}
+
 /// Puts back from the system's recycle bin the folder that was at `path` (the newest of that
 /// name). Where the system lets nothing be put back by a program (macOS), an error.
 pub fn from_system_bin(path: &Path) -> Result<(), String> {
     #[cfg(any(windows, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
     {
-        let same = |a: &Path, b: &Path| {
-            let key = |p: &Path| p.to_string_lossy().trim_end_matches(['/', '\\']).replace('\\', "/");
-            if cfg!(windows) { key(a).to_lowercase() == key(b).to_lowercase() } else { key(a) == key(b) }
-        };
         let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else { return Err(format!("{} has no name", path.display())) };
         if path.exists() {
             return Err(format!("{} is taken", path.display()));
@@ -695,7 +725,7 @@ pub fn from_system_bin(path: &Path) -> Result<(), String> {
         let item = trash::os_limited::list()
             .map_err(|e| e.to_string())?
             .into_iter()
-            .filter(|item| item.name == name && same(&item.original_parent, parent))
+            .filter(|item| item.name == name && same_place(&item.original_parent, parent))
             .max_by_key(|item| item.time_deleted)
             .ok_or_else(|| "it is no longer in the recycle bin".to_string())?;
         trash::os_limited::restore_all([item]).map_err(|e| {
@@ -729,6 +759,65 @@ mod tests {
         fn drop(&mut self) {
             crate::folder::index::close(&self.data);
             let _ = fs::remove_dir_all(&self.tmp);
+        }
+    }
+
+    /// Session 75d of the audit, point 6: a removed book is found in the system's bin whatever way
+    /// the library's path goes to its folder (session 74 opened it through a `subst` drive).
+    #[test]
+    fn a_folder_is_the_same_whatever_way_its_path_goes() {
+        let tmp = std::env::temp_dir().join(format!("armarius-undo-same-place-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let real = tmp.join("real");
+        fs::create_dir_all(real.join("Author")).unwrap();
+        fs::create_dir_all(tmp.join("other").join("Author")).unwrap();
+        // written alike (a last separator aside)
+        assert!(same_place(&real.join("Author"), &tmp.join("real").join("Author").join("")));
+        assert!(!same_place(&real.join("Author"), &tmp.join("other").join("Author")));
+        // another way to the same folder: a `subst` drive on Windows, a link elsewhere
+        let way = OtherWay::to(&real);
+        match &way.root {
+            Some(through) => {
+                assert!(same_place(&through.join("Author"), &real.join("Author")), "{} and {}", whole(&through.join("Author")).display(), whole(&real.join("Author")).display());
+                // an author's folder gone with its last book: made whole as far as it exists
+                assert!(same_place(&through.join("Gone").join("Author"), &real.join("Gone").join("Author")));
+                assert!(!same_place(&through.join("Author"), &tmp.join("other").join("Author")));
+            }
+            None => eprintln!("no other way to the folder could be made here: only the paths as written were compared"),
+        }
+        drop(way);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// Another way to a folder, taken away at the end.
+    struct OtherWay {
+        root: Option<PathBuf>,
+        #[cfg(windows)]
+        drive: Option<String>,
+    }
+
+    impl OtherWay {
+        #[cfg(windows)]
+        fn to(folder: &Path) -> OtherWay {
+            // a free letter, never H: (an e-reader may be there)
+            let free = ('M'..='Z').rev().filter(|l| *l != 'H').map(|l| format!("{l}:")).find(|d| !Path::new(&format!("{d}\\")).exists());
+            let made = free.filter(|d| std::process::Command::new("subst").arg(d).arg(folder).status().is_ok_and(|s| s.success()));
+            OtherWay { root: made.as_ref().map(|d| PathBuf::from(format!("{d}\\"))), drive: made }
+        }
+
+        #[cfg(unix)]
+        fn to(folder: &Path) -> OtherWay {
+            let link = folder.with_file_name("link");
+            OtherWay { root: std::os::unix::fs::symlink(folder, &link).is_ok().then_some(link) }
+        }
+    }
+
+    #[cfg(windows)]
+    impl Drop for OtherWay {
+        fn drop(&mut self) {
+            if let Some(drive) = &self.drive {
+                let _ = std::process::Command::new("subst").arg(drive).arg("/d").status();
+            }
         }
     }
 
