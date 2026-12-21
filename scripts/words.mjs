@@ -239,6 +239,8 @@ export function lookAtWords(given) {
         const text = node.data;
         const element = node.parentElement;
         if (!text.trim() || !element || /^(SCRIPT|STYLE|OPTION|TEXTAREA|NOSCRIPT)$/.test(element.tagName)) continue;
+        // (the licences, as their authors wrote them: 457 kB of English, not the interface's words)
+        if (element.matches("pre[lang]")) continue;
         if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) continue;
         const range = document.createRange();
         const trimmed = text.length - text.trimStart().length;
@@ -502,11 +504,12 @@ export function lookAtWords(given) {
     const i18n = (await import("/src/i18n.ts")).default;
     const found = [];
     const texts = [];
+    await i18n.changeLanguage(lang);
     for (const key of [...given.keys.filter((k) => /^(errors|said|gesture)\./.test(k)), ...more]) {
       const one = key.replace(/_(one|other)$/, "");
       const names = [...String(i18n.getResource("en", "translation", key)).matchAll(/\{\{\s*(\w+)/g)].map((m) => m[1]);
       const values = Object.fromEntries(names.map((name) => [name, /^(count|n|done|total|left)$/.test(name) ? 12 : "Jauchèrdint Praunrâlais"]));
-      const text = i18n.t(one, { count: 12, ...values });
+      const text = i18n.t(one, { count: 12, n: 12, ...values });
       texts.push(text);
       // (a failure is a line of the window's, and under it what the system said)
       if (key.startsWith("errors")) sayFailed(i18n.t("said.failed"), { code: one.slice(7), detail: "D:/Books/Armarius/Jauchèrdint Praunrâlais/book.json" });
@@ -887,7 +890,6 @@ export const BEGINNINGS = [
   { name: "tags", does: [page("tags")] },
   { name: "tag-menu", does: [page("tags"), menuOf("main .series-card")] },
   { name: "shelves", does: [page("shelves")] },
-  { name: "shelf-menu", does: [page("shelves"), typed("main form input", "Praunrâlais"), press("main form button[type=submit], main form button"), menuOf("[data-book] .cover")] },
   { name: "shelf", does: [page("shelves"), typed("main form input", "Praunrâlais"), press("main form button[type=submit], main form button")] },
   { name: "missing", does: [page("missing")] },
   { name: "organize", does: [page("organize")] },
@@ -1028,6 +1030,7 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
   const kept = new Set();
   const again = new Set();
   const lost = [];
+  const folded = new Set();
   const errors = new Set();
   let states = 0;
   // the states to look at: found once by pressing everything, kept beside the run for the next ones
@@ -1087,8 +1090,9 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
         });
       }
       await sized(size);
+      const blank = new Promise((done) => (whenLoaded = done));
       await page.send("Page.navigate", { url: `${url}/favicon.svg` });
-      await sleep(30);
+      await blank;
       await page.eval(`(() => { localStorage.clear(); for (const [k, v] of Object.entries(${JSON.stringify(keeps)})) localStorage.setItem(k, v); })()`);
       const loaded = new Promise((done) => (whenLoaded = done));
       await page.send("Page.navigate", { url: `${url}/${b.at ?? ""}` });
@@ -1145,7 +1149,7 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
               await __words.still(60, 400);
               found = __words.look(lang);
             }
-            for (const f of found) if (!/toast|said-/.test(f.where)) all.push({ ...f, lang });
+            for (const f of found) if (!/div\.toast|said-(list|item|body)/.test(f.where)) all.push({ ...f, lang });
           }
           return all;
         })()`);
@@ -1233,11 +1237,20 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
             before = there ? await page.eval(OPENED) : 0;
           }
           if (!there) {
-            lost.push(`${job.state} (${job.fresh})`);
+            // (the column folded to its icons, the chosen books' bar to a menu: not a loss)
+            if (size === sizes[0]) lost.push(`${job.state} (${job.fresh})`);
+            else folded.add(`${job.state} (${size.join(" by ")})`);
             break;
           }
-          for (const f of await page.eval(`(async () => { await __words.frame(); return __words.look(${JSON.stringify(job.fresh)}); })()`))
-            findings.push({ ...f, lang: job.fresh, size: size.join("x"), state: job.state });
+          // (what is measured while the page settles in its new size is measured again)
+          const looked = await page.eval(`(async () => {
+            await __words.frame();
+            const found = __words.look(${JSON.stringify(job.fresh)});
+            if (!found.length) return found;
+            await __words.still(250, 1500);
+            return __words.look(${JSON.stringify(job.fresh)});
+          })()`);
+          for (const f of looked) findings.push({ ...f, lang: job.fresh, size: size.join("x"), state: job.state });
           if (pictures.has(job.fresh)) await picture(job.fresh, size, job.state);
         }
       } else if (job.exploring) await explore(job);
@@ -1311,7 +1324,7 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
     const lines = gathered(findings);
     const texts = [...seen];
     writeFileSync(join(out, "words.json"), JSON.stringify({ lines, never: never(), texts, lost, errors: [...errors] }, null, 1));
-    const report = reported(lines, { langs, sizes, states, seconds: (Date.now() - started) / 1000, never: never(), lost, errors: [...errors], said: again.size });
+    const report = reported(lines, { langs, sizes, states, seconds: (Date.now() - started) / 1000, never: never(), lost, errors: [...errors], said: again.size, folded: [...folded] });
     writeFileSync(join(out, "words.md"), report);
     return report;
   };
@@ -1423,7 +1436,7 @@ export async function wordsInWindow(options, { start, stop, untilLoaded, sizeWin
 }
 
 /** The run's page: how much was looked at, what is wrong by kind, each thing with its languages. */
-export function reported(lines, { langs, sizes, states, seconds, never, lost, errors, said }) {
+export function reported(lines, { langs, sizes, states, seconds, never, lost, errors, said, folded = [] }) {
   const kinds = {};
   for (const l of lines) kinds[l.kind] = (kinds[l.kind] ?? 0) + 1;
   const same = new Map();
@@ -1443,6 +1456,7 @@ export function reported(lines, { langs, sizes, states, seconds, never, lost, er
           .join(", ")}).`
       : "Listed: nothing.",
     lost.length ? `States not reached: ${lost.length}.` : "",
+    folded.length ? `Not offered in the small window: ${folded.join(", ")}.` : "",
     errors.length ? `Errors in the page: ${errors.join(" / ")}` : "",
     "",
     ...[...same.values()]

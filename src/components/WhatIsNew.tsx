@@ -7,12 +7,10 @@ import { useLines } from "../whatIsNew";
 
 function Lines({ lines }: { lines: string[] }) {
   return (
-    <ul className="whats-new-lines">
+    // (the English lines in a language written right to left keep their own direction, their marks too)
+    <ul className="whats-new-lines" dir="auto">
       {lines.map((line) => (
-        // (the English lines in a language written right to left keep their own direction)
-        <li key={line} dir="auto">
-          {line}
-        </li>
+        <li key={line}>{line}</li>
       ))}
     </ul>
   );
