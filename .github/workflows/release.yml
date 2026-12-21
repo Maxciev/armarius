@@ -9,7 +9,9 @@
 # leaves the maintainer's computer) and lays out for armarius.app.
 # The two files for Linux are kept as "Armarius-linux", and a picture of the first page of each,
 # started on a screen made for it, as "Armarius-linux-first-page": a trial, which `publish` takes
-# only when asked (`--only linux`).
+# only when asked (`--only linux`). Started there too: the cover engine, a book opened from the
+# desktop; and, in a run by hand alone, an update of each file from an older number, and the
+# AppImage on other systems than Ubuntu.
 # It can also be run by hand (Actions → Release → Run workflow), for all systems or one, to try
 # the build and signing on the version in tauri.conf.json, without publishing anything.
 # A release for Windows alone: its tag is named in the condition of the job "macos", which then
@@ -371,10 +373,18 @@ jobs:
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null
           cat squashfs-root/*.desktop
+          grep "^Exec=Armarius %F$" squashfs-root/*.desktop
+          dpkg-deb --fsys-tarfile "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/deb/*.deb | tar -xO --wildcards '*/Armarius.desktop' | grep "^Exec=Armarius %F$"
           find squashfs-root -type f -o -type l | sort
-          # what the licences promise is beside the program, in both
-          test -s squashfs-root/usr/lib/Armarius/LICENCES.txt
-          dpkg-deb --contents "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/deb/*.deb | grep -q usr/lib/Armarius/LICENCES.txt
+          # what the licences promise is beside the program, in both, and the cover engine's library
+          dpkg-deb --contents "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/deb/*.deb > package.txt
+          for file in LICENCES.txt engine/libncnn.so engine/ncnn-LICENSE.txt engine/Real-ESRGAN-LICENSE.txt; do
+            test -s "squashfs-root/usr/lib/Armarius/$file"
+            grep -q "usr/lib/Armarius/$file" package.txt
+          done
+          # what the AppImage has to bring for that library
+          find squashfs-root -name 'libgomp.so.1' | grep .
+          test -x squashfs-root/usr/lib/Armarius/of-the-computer/xdg-open
 
       - name: Keep the AppImage and the package
         uses: actions/upload-artifact@v7
@@ -383,6 +393,37 @@ jobs:
           path: |
             src-tauri/target/release/bundle/appimage/Armarius_${{ steps.version.outputs.version }}_amd64.AppImage
             src-tauri/target/release/bundle/deb/Armarius_${{ steps.version.outputs.version }}_amd64.deb
+          if-no-files-found: error
+
+      # By hand only: the same Armarius with an older number, which looks for its updates on the
+      # computer it runs on and trusts a key made here and thrown away with this machine; and the
+      # two files above signed with that key. For the job "linux-updated"; never published.
+      - name: An older Armarius, for the trial of an update
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: |
+          key="$RUNNER_TEMP/trial.key"
+          trial="$RUNNER_TEMP/trial"
+          mkdir "$trial"
+          pnpm tauri signer generate --ci -w "$key" > /dev/null
+          for file in src-tauri/target/release/bundle/appimage/*.AppImage src-tauri/target/release/bundle/deb/*.deb; do
+            cp "$file" "$trial/"
+            pnpm tauri signer sign -f "$key" "$trial/$(basename "$file")" > /dev/null
+            rm "$trial/$(basename "$file")"
+          done
+          node scripts/release.mjs build --config "$(node -p 'JSON.stringify({ version: "0.0.1", plugins: { updater: { pubkey: require("fs").readFileSync(process.argv[1], "utf8").trim(), endpoints: ["http://localhost:8170/latest.json"], dangerousInsecureTransportProtocol: true } } })' "$key.pub")"
+          cp src-tauri/target/release/bundle/appimage/Armarius_0.0.1_amd64.AppImage src-tauri/target/release/bundle/deb/Armarius_0.0.1_amd64.deb "$trial/"
+          rm "$key"
+          ls -l "$trial"
+
+      - name: Keep them for the trial
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-linux-update-trial
+          path: ${{ runner.temp }}/trial
+          retention-days: 1
           if-no-files-found: error
 
   # The two files on another Ubuntu than the one that built them, with nothing of what building
@@ -411,7 +452,7 @@ jobs:
           chmod +x files/appimage/*.AppImage
           sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
           sudo apt-get update
-          sudo apt-get install -y xvfb dbus imagemagick libegl1 libgles2 libgl1 libgl1-mesa-dri
+          sudo apt-get install -y xvfb weston dbus imagemagick libegl1 libgles2 libgl1 libgl1-mesa-dri zip python3-gi gir1.2-atspi-2.0 at-spi2-core
 
       - name: The AppImage
         run: bash scripts/linux-started.sh files/appimage/*.AppImage pictures/appimage.png
@@ -422,9 +463,145 @@ jobs:
           sudo apt-get install -y ./files/deb/*.deb
           bash scripts/linux-started.sh Armarius pictures/deb.png
 
+      # The library beside the program, found and loaded by each of the two, on the processor (a
+      # runner has no graphics card): a cover four times as large.
+      - name: The cover engine, in both
+        if: always()
+        run: |
+          # (whole paths: an AppImage starts its program in a folder of its own)
+          cd "$RUNNER_TEMP"
+          convert -size 200x300 gradient:navy-gold cover.png
+          for program in "$GITHUB_WORKSPACE"/files/appimage/*.AppImage Armarius; do
+            command -v "$program"
+            rm -f large.png
+            "$program" --enhance-worker "" "$PWD/cover.png" "$PWD/large.png" cpu
+            [ "$(identify -format %wx%h large.png)" = 800x1200 ]
+          done
+
+      # The AppImage's own GTK is told by its tools to draw through X11, which every Wayland desktop
+      # still has: the package alone draws on Wayland itself.
+      - name: The package, on Wayland
+        if: always()
+        run: ARMARIUS_WAYLAND=1 bash scripts/linux-started.sh Armarius pictures/deb-wayland.png
+
+      - name: An address opened from each
+        if: always()
+        run: |
+          bash scripts/linux-address.sh files/appimage/*.AppImage
+          bash scripts/linux-address.sh Armarius
+
+      - name: A book opened from the desktop
+        if: always()
+        run: bash scripts/linux-opened.sh pictures
+
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: Armarius-linux-first-page
+          path: pictures
+
+  # By hand only: an older Armarius finds the one just built on this computer, the button is
+  # pressed, and the file (the AppImage) or the package installed is the new one. Nothing of the
+  # website nor of the updater's real key.
+  linux-updated:
+    needs: linux
+    if: github.event_name == 'workflow_dispatch' && needs.linux.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: Armarius-linux
+          path: files
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: Armarius-linux-update-trial
+          path: trial
+
+      - name: A screen, and what reads the window
+        run: |
+          mkdir pictures
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
+          sudo apt-get update
+          sudo apt-get install -y xvfb dbus imagemagick libegl1 libgles2 libgl1 libgl1-mesa-dri python3-gi gir1.2-atspi-2.0 at-spi2-core
+
+      - name: The AppImage
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          bash scripts/linux-updated.sh appimage trial/*.AppImage files/appimage/*.AppImage trial/*.AppImage.sig "$version" pictures
+
+      # pkexec asks for the administrator's password on a desktop; there is nobody here to give it.
+      - name: The package
+        if: always()
+        run: |
+          echo 'polkit.addRule(function (action) { if (action.id == "org.freedesktop.policykit.exec") return polkit.Result.YES; });' | sudo tee /etc/polkit-1/rules.d/00-trial.rules > /dev/null
+          sudo systemctl restart polkit
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          bash scripts/linux-updated.sh deb trial/*.deb files/deb/*.deb trial/*.deb.sig "$version" pictures
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-linux-updated
+          path: pictures
+
+  # By hand only: the AppImage on other systems than Ubuntu, as far as a container can say (their
+  # libraries, not their desktops). Unpacked by itself: a container has no FUSE.
+  linux-elsewhere:
+    # What the AppImage leaves to the computer, by its tools' rule, and a bare container lacks where
+    # a desktop has it: the graphics driver, libgpg-error (GnuPG), libcom_err (Kerberos), a typeface.
+    needs: linux
+    if: github.event_name == 'workflow_dispatch' && needs.linux.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: debian-12
+            image: debian:12
+            install: apt-get update && apt-get install -y xvfb xauth dbus imagemagick procps libegl1 libgles2 libgl1 libgl1-mesa-dri
+          - name: debian-13
+            image: debian:13
+            install: apt-get update && apt-get install -y xvfb xauth dbus imagemagick procps libgpg-error0 libcom-err2 libegl1 libgles2 libgl1 libgl1-mesa-dri
+          - name: fedora
+            image: fedora:latest
+            install: dnf install -y xorg-x11-server-Xvfb xauth dbus-daemon ImageMagick procps-ng mesa-libEGL mesa-libGLES mesa-libGL mesa-dri-drivers
+          - name: opensuse
+            image: opensuse/tumbleweed
+            install: zypper --non-interactive install tar gzip xvfb-run xauth dbus-1-daemon ImageMagick procps dejavu-fonts libgpg-error0 libcom_err2 Mesa-libEGL1 Mesa-libGLESv2-2 Mesa-libGL1 Mesa-dri
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: A screen, and what takes its picture
+        run: ${{ matrix.install }}
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: Armarius-linux
+          path: files
+
+      - name: The AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          mkdir pictures
+          chmod +x files/appimage/*.AppImage
+          bash scripts/linux-started.sh files/appimage/*.AppImage pictures/${{ matrix.name }}.png
+
+      - name: Keep the picture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-linux-${{ matrix.name }}
           path: pictures

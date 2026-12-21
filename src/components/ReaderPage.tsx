@@ -151,17 +151,22 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   const [others, setOthers] = useState<ReaderDevice[]>([]);
   // devices plugged in that stopped answering: to be unplugged and plugged in again
   const [stuck, setStuck] = useState<string[]>([]);
+  // devices plugged in that the system or another program keeps to itself (Linux, macOS)
+  const [refused, setRefused] = useState<{ name: string; why: "denied" | "held" }[]>([]);
   // "Search again" pressed and still no reader: which ones are known, and those that are not a disk, are said
   const [searched, setSearched] = useState(false);
 
   const refresh = useCallback(async () => {
     invoke<ReaderDevice[]>("devices_other")
       .then(setOthers)
-      // (asked again with the readers, below, whose failure is said: these two only add to them)
+      // (asked again with the readers, below, whose failure is said: these three only add to them)
       .catch(() => setOthers([]));
     invoke<string[]>("devices_stuck")
       .then(setStuck)
       .catch(() => setStuck([]));
+    invoke<{ name: string; why: "denied" | "held" }[]>("devices_refused")
+      .then(setRefused)
+      .catch(() => setRefused([]));
     try {
       setDevices(await invoke<ReaderDevice[]>("devices"));
     } catch (e) {
@@ -703,6 +708,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
         )}
         {stuck.map((name) => (
           <p key={name}>{t("reader.stuck", { name })}</p>
+        ))}
+        {refused.map(({ name, why }) => (
+          <p key={name}>{t(why === "denied" ? "reader.denied" : "reader.held", { name })}</p>
         ))}
         {others.map((o) => (
           <p key={o.key} className="muted">

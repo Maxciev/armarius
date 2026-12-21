@@ -275,6 +275,7 @@ export class Backend {
       case "opened_files":
       case "sort_batches":
       case "devices_stuck":
+      case "devices_refused":
       case "devices_other":
       case "device_profiles":
         return [];

@@ -7,7 +7,8 @@
 # The data folder is new: the page is the one a newcomer sees. Fails, with what the program said,
 # when it stops by itself or when nothing is drawn within a minute and a half: a page has hundreds
 # of colours (the edges of its letters), an empty window or an empty screen a handful.
-# Needs xvfb, dbus and imagemagick.
+# Needs xvfb, dbus and imagemagick. With ARMARIUS_WAYLAND=1, the screen holds a Wayland desktop
+# (weston, needed too) and the program is given nothing else to draw on, as on most of today's.
 set -euo pipefail
 
 if [ -z "${ARMARIUS_SCREEN:-}" ]; then
@@ -21,7 +22,18 @@ work=$(mktemp -d)
 said="$work/said.txt"
 export ARMARIUS_DATA_DIR="$work/data"
 
-"$program" > "$said" 2>&1 &
+on=()
+if [ -n "${ARMARIUS_WAYLAND:-}" ]; then
+  # (a plain ground and no bar: whatever has colours is the program's)
+  printf '[shell]\nbackground-color=0xff202020\npanel-position=none\n[keyboard]\n[core]\nidle-time=0\n' > "$work/weston.ini"
+  export XDG_RUNTIME_DIR="$work/run"
+  mkdir -m 700 "$XDG_RUNTIME_DIR"
+  weston --config="$work/weston.ini" --backend=x11 --renderer=pixman --width=1280 --height=820 --socket=armarius > "$work/weston.txt" 2>&1 &
+  for _ in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/armarius" ] && break; sleep 1; done
+  if [ ! -S "$XDG_RUNTIME_DIR/armarius" ]; then cat "$work/weston.txt"; echo "::error::no Wayland desktop"; exit 1; fi
+  on=(env -u DISPLAY -u GDK_BACKEND WAYLAND_DISPLAY=armarius XDG_SESSION_TYPE=wayland)
+fi
+"${on[@]}" "$program" > "$said" 2>&1 &
 armarius=$!
 trap 'kill "$armarius" 2> /dev/null || true; echo "What the program said:"; cat "$said"' EXIT
 

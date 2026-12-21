@@ -334,14 +334,34 @@ fn mounted() -> Vec<Mounted> {
     out
 }
 
-#[cfg(not(windows))]
+/// On Linux, the disks of the system's own list of mounts, wherever they are mounted (a desktop
+/// uses `/media/<user>` or `/run/media/<user>`), but those the system keeps itself on. A disk that
+/// cannot be unplugged is there too, as on Windows: it is a reader only with a reader's folders.
+#[cfg(target_os = "linux")]
 fn mounted() -> Vec<Mounted> {
-    let mut parents = vec![PathBuf::from("/Volumes"), PathBuf::from("/mnt"), PathBuf::from("/media")];
-    if let Some(user) = std::env::var_os("USER") {
-        parents.push(Path::new("/media").join(&user));
-        parents.push(Path::new("/run/media").join(&user));
-    }
-    parents
+    use crate::mounts;
+    let mounts = mounts::all();
+    // what tells two disks of one name apart: the file system's own number
+    let numbers: Vec<(PathBuf, String)> =
+        fs::read_dir("/dev/disk/by-uuid").into_iter().flatten().flatten().filter_map(|e| Some((fs::canonicalize(e.path()).ok()?, e.file_name().to_string_lossy().into_owned()))).collect();
+    mounts
+        .iter()
+        .filter(|m| m.source.starts_with("/dev/") && !m.is_the_systems())
+        // (a mount another covers is not seen)
+        .filter(|m| mounts::holding(&mounts, &m.at) == Some(m))
+        .filter(|m| m.at.is_dir())
+        .map(|m| {
+            let label = m.at.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let disk = fs::canonicalize(&m.source).ok();
+            let serial = numbers.iter().find(|(at, _)| Some(at) == disk.as_ref()).map(|(_, number)| number.clone()).unwrap_or_else(|| label.clone());
+            Mounted { root: m.at.clone(), removable: m.unplugs(Path::new("/sys")), label, serial }
+        })
+        .collect()
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn mounted() -> Vec<Mounted> {
+    [PathBuf::from("/Volumes")]
         .iter()
         .filter_map(|p| fs::read_dir(p).ok())
         .flat_map(|d| d.flatten().map(|e| e.path()))
@@ -938,6 +958,22 @@ mod tests {
     use super::*;
     use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::{self, add};
+
+    /// The disks a Linux computer has mounted, as the workflow mounts them (`ci.yml`, "Rust, on a
+    /// real Linux"): one with a Kobo's folder is a reader, wherever it is; a fixed disk and a
+    /// folder of another computer are not offered as one.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "needs the disks the workflow mounts"]
+    fn a_reader_is_told_from_the_other_disks() {
+        let data = std::env::temp_dir().join(format!("armarius-readers-{}", std::process::id()));
+        let found = detect(&data);
+        let seen: Vec<_> = found.iter().map(|d| (d.root.as_str(), d.profile.as_str(), d.recognised, d.transport)).collect();
+        assert_eq!(seen, [("/media/armarius/KOBO eReader", "kobo", "auto", "disk")]);
+        // (told from another of its name by its disk's own number)
+        assert!(found[0].key.starts_with("70A0-0070-"), "{}", found[0].key);
+        assert!(found[0].free_bytes.is_some_and(|free| free > 0));
+    }
 
     /// Reading the drives asks that an empty one answer "not ready" instead of opening a dialog,
     /// and puts back what was there before: the program's other threads were never asked.
