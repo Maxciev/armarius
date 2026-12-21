@@ -169,16 +169,28 @@ function command(program, args) {
 
 // ---------------------------------------------------------------- The application's window, on Linux
 
-/** Four drawings of the window, for what was drawn before them to be on the screen. */
-const SPECK = `(async () => {
-  const speck = document.createElement("i");
-  speck.style.cssText = "position: fixed; inset: 0; pointer-events: none; z-index: 2147483647";
-  (document.querySelector("dialog[open]") ?? document.body).append(speck);
+/**
+ * A few drawings of the window, for what was drawn before them to be on the screen, by a veil nobody
+ * sees. `mark`: a colour put meanwhile in the window's corner and left there; none, the one there is
+ * taken away.
+ */
+const drawings = (mark) => `(async () => {
+  const top = document.querySelector("dialog[open]") ?? document.body;
+  document.getElementById("run-mark")?.remove();
+  if (${!!mark}) {
+    const corner = document.createElement("i");
+    corner.id = "run-mark";
+    corner.style.cssText = "position: fixed; left: 0; top: 0; width: 8px; height: 8px; pointer-events: none; z-index: 2147483647; background: rgb(${mark})";
+    top.append(corner);
+  }
+  const veil = document.createElement("i");
+  veil.style.cssText = "position: fixed; inset: 0; pointer-events: none; z-index: 2147483646";
+  top.append(veil);
   for (const shade of [0.002, 0.004, 0.002, 0]) {
-    speck.style.background = "rgb(127 127 127 / " + shade + ")";
+    veil.style.background = "rgb(127 127 127 / " + shade + ")";
     await new Promise((done) => { requestAnimationFrame(() => setTimeout(done, 20)); setTimeout(done, 120); });
   }
-  speck.remove();
+  veil.remove();
   await new Promise((done) => setTimeout(done, 60));
 })()`;
 
@@ -197,6 +209,24 @@ async function startWindow(options, place, env) {
   const id = command("xdotool", ["search", "--onlyvisible", "--name", "^Armarius$"]).split("\n").at(-1);
   let shown = [1280, 820];
   const screen = (file) => command("import", ["-window", "root", "-crop", `${shown[0]}x${shown[1]}+0+0`, "+repage", "-strip", "-define", "png:exclude-chunks=date,time", file]);
+  /** The colour on the screen in the window's corner. */
+  const corner = () => {
+    const out = spawnSync("import", ["-window", "root", "-crop", "1x1+4+4", "+repage", "-depth", "8", "rgb:-"]);
+    if (out.status !== 0) throw new Error(`import: ${out.stderr}`);
+    return [...out.stdout.subarray(0, 3)];
+  };
+  let marks = 0;
+  /** Waits until the screen shows the window as it is now: a mark put in it is seen, then seen gone. */
+  const current = async () => {
+    const mark = [250, 5, 20 + (marks++ % 10) * 20];
+    const seen = () => corner().every((value, i) => Math.abs(value - mark[i]) < 8);
+    for (const there of [true, false])
+      for (let i = 0; ; i++) {
+        await driver.eval(drawings(there ? mark.join(" ") : null));
+        if (seen() === there) break;
+        if (i === 30) throw new Error(`the screen is behind the window: a mark ${there ? "put in it is not seen" : "taken away is still there"}`);
+      }
+  };
   return {
     driver,
     screen,
@@ -212,12 +242,13 @@ async function startWindow(options, place, env) {
       return inside.join(" × ");
     },
     // the screen's own picture: what is drawn, the box of a list to choose from included. On a screen
-    // made for a run, WebKitGTK shows each drawing when the next one comes: a speck nobody sees has it
-    // draw a few more; then the screen is pictured until two pictures in a row are the same
+    // made for a run, WebKitGTK shows each drawing when the next one comes, or later still on a busy
+    // computer: the screen is waited for, then pictured until two pictures in a row are the same
     picture: async (file) => {
+      await current();
       let before = "";
       for (let i = 0; i < 12; i++) {
-        await driver.eval(SPECK);
+        await driver.eval(drawings(null));
         screen(file);
         const now = createHash("sha256").update(readFileSync(file)).digest("hex");
         if (now === before) break;

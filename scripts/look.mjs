@@ -27,8 +27,8 @@ const begins = (name) => BEGINNINGS.find((b) => b.name === name).does;
 /** The pages that ask for what they show, waited for: their title comes first. */
 const CARDS = `await __words.at("[data-card]")`;
 const PANEL = `await __words.at("main.content .panel")`;
-/** The themes in small, whose materials come a moment later. */
-const SAMPLES = `await __words.at('.theme-sample > [style*="url("]')`;
+/** The themes in small, whose materials come a moment later, the last one's last. */
+const SAMPLES = `await __words.at('.looks .theme-card:nth-last-of-type(2) .theme-sample > [style*="url("]')`;
 
 /** What is looked at: a name, what opens it, whether it is taller than the window (`tall`), and what it leaves behind to put back (`after`). */
 const STATES = [
