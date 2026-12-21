@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLatest } from "../latest";
 import { say } from "../messages";
 import { mergeBooks } from "../merge";
 import { invoke } from "@tauri-apps/api/core";
@@ -44,18 +45,19 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead, onFound }: P
   const [viewing, setViewing] = useState<{ group: string; start: string } | null>(null);
   const nf = new Intl.NumberFormat(i18n.language);
 
+  // (the page gives a new `onFound` at each drawing, which does the same)
+  const told = useLatest(onFound);
   const load = useCallback(async () => {
     try {
       const found = (await invoke<DuplicateGroup[] | null>("duplicates_find")) ?? [];
       setGroups(found);
-      onFound?.(found.length);
+      told.current?.(found.length);
     } catch (e) {
       setError(e);
       setGroups([]);
-      onFound?.(0);
+      told.current?.(0);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the page gives a new `onFound` at each drawing, which does the same
-  }, []);
+  }, [told]);
   // (looked for again when the library is read again, and when books come or go)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- looked for again when the library changes

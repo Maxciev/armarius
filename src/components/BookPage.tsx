@@ -285,12 +285,8 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
       // (the covers kept in reserve are only offered: without them the page has its cover and its search)
       .catch(() => setOwn(null));
   }, [id]);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- another book: its own covers are read again
-    setOwn(null);
-    setViewing(null);
-    loadSpares();
-  }, [loadSpares]);
+  // (the page is drawn anew for each book, see `Layers.tsx`: no cover of another one is left here)
+  useEffect(loadSpares, [loadSpares]);
   // a cover deleted, then brought back by Ctrl+Z: the reserve is read again
   useEffect(() => onTurned((ids) => void (ids.includes(id) && loadSpares())), [id, loadSpares]);
   const spares = own?.spares ?? [];
@@ -317,12 +313,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
 
   // The cover at full size, fetched as a file and shown from memory.
   const stamp = details ? `${details.book.id}-${details.history}-${details.book.hasCover}` : "";
+  if (!details?.book.hasCover && cover) setCover(null);
   useEffect(() => {
-    if (!details?.book.hasCover) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- a book without a cover shows none
-      setCover(null);
-      return;
-    }
+    if (!details?.book.hasCover) return;
     let url: string | null = null;
     let cancelled = false;
     invoke<ArrayBuffer>("book_cover", { id })

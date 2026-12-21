@@ -40,10 +40,10 @@ export function useReaders(libraryFolder: string | null) {
       .catch((e) => sayFailed(t("said.readersNotRead"), e, { once: "readers" }));
   }, [t]);
   const readerDots = useMemo(() => dotsByBook(readers), [readers]);
+  // (no folder of one's own, no reader of its own to list)
+  if (!libraryFolder && readers.length) setReaders([]);
   useEffect(() => {
     if (libraryFolder) loadReaders();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- no folder of one's own, no reader of its own to list
-    else setReaders([]);
   }, [libraryFolder, loadReaders]);
   return { readers, loadReaders, readerDots };
 }

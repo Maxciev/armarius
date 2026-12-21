@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
+import { useLatest } from "../latest";
 import type { EnhanceStatus } from "../types";
 import type { Cover } from "../sorting";
 import { errorMessage, fmtBytes } from "../library";
@@ -49,12 +50,8 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
       // (improving the cover is only offered: unasked, it is not offered, and the cover is as it was)
       .catch(() => setStatus(null));
   }, [id]);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- another book: what was said of the one before goes
-    setStatus(null);
-    setError(null);
-    load();
-  }, [load]);
+  // (the book's page is drawn anew for each book: nothing of another one is left here)
+  useEffect(load, [load]);
   useEffect(() => {
     if (stamp) load();
   }, [stamp, load]);
@@ -74,16 +71,14 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   // the cover of this book was just done (or could not be): the screen shows it as it is now
   const busy = !!running || waiting;
   const was = useRef(busy);
-  const told = useRef(onDone);
-  // eslint-disable-next-line react-hooks/refs -- the latest `onDone`, for the listener set up once: written at each drawing on purpose
-  told.current = onDone;
+  const told = useLatest(onDone);
   useEffect(() => {
     if (was.current && !busy) {
       load();
       if (done) told.current(done);
     }
     was.current = busy;
-  }, [busy, done, load]);
+  }, [busy, done, load, told]);
 
   // what the tool would work on: the cover found online that is chosen, else the book's own
   // (a large one only once it was found blurry)

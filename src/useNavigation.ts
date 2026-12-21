@@ -2,7 +2,8 @@
 // (its place, its search), and the place a page comes back to once it is drawn. The order chosen
 // is not brought back: the last one chosen holds. Which page draws what is `App.tsx`'s routing.
 
-import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useInsertionEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useLatest } from "./latest";
 import type { LibraryView } from "./types";
 import { KeptPlace } from "./bookList";
 import { stopOf, type Shown } from "./stop";
@@ -120,9 +121,7 @@ export function useNavigation({ view, setViewOnly, page, typed, library, scrollR
   // book removed or a cover made must not send the reader back to the top of a long page.)
   // Coming back to a page ("back", "forward") finds it where it was left.
   // (read by the frames below: the answer to the search may come while they run)
-  const awaited = useRef(false);
-  // eslint-disable-next-line react-hooks/refs -- read by the frames below, which may run after the answer came
-  awaited.current = answer.pending;
+  const awaited = useLatest(answer.pending);
   useEffect(() => {
     const top = scrollTo.current ?? 0;
     scrollTo.current = null;
@@ -156,7 +155,7 @@ export function useNavigation({ view, setViewOnly, page, typed, library, scrollR
       stop();
       for (const sign of signs) window.removeEventListener(sign, stop);
     };
-  }, [page, sort, tableSort, libraryKey, moves, kept, scrollRef]);
+  }, [page, sort, tableSort, libraryKey, moves, kept, awaited, scrollRef]);
   // another library: the pages of the one before lead nowhere
   useEffect(() => trail.restart(), [libraryKey, trail]);
 
@@ -178,24 +177,26 @@ export function useNavigation({ view, setViewOnly, page, typed, library, scrollR
     setQuery(value);
   };
 
-  // eslint-disable-next-line react-hooks/refs -- what the page is now, read by back and forward and by the keys
-  live.current = {
-    view,
-    // (the words typed are read from the box when a stop is kept)
-    query: "",
-    filters,
-    byRelevance,
-    fromShelf,
-    reading,
-    // a book removed since, a series that is no more: passed over on the way back
-    stillThere: (stop) => {
-      const at = stop.view.kind === "book" ? stop.view : null;
-      if (at) return !goneBooks.current.has(at.id);
-      if (stop.view.kind === "userShelf") return shelves.some((s) => s.id === (stop.view as { id: string }).id);
-      // (a series that is no more shows the library's page in its place)
-      return true;
-    },
-  };
+  // what the page is now, read by back and forward and by the keys (as `useLatest`, for a ref read above)
+  useInsertionEffect(() => {
+    live.current = {
+      view,
+      // (the words typed are read from the box when a stop is kept)
+      query: "",
+      filters,
+      byRelevance,
+      fromShelf,
+      reading,
+      // a book removed since, a series that is no more: passed over on the way back
+      stillThere: (stop) => {
+        const at = stop.view.kind === "book" ? stop.view : null;
+        if (at) return !goneBooks.current.has(at.id);
+        if (stop.view.kind === "userShelf") return shelves.some((s) => s.id === (stop.view as { id: string }).id);
+        // (a series that is no more shows the library's page in its place)
+        return true;
+      },
+    };
+  });
 
   return { live, kept, setView, travel, leaveTo, onSearch };
 }
