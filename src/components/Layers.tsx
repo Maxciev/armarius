@@ -57,8 +57,7 @@ export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, 
     const [from, to] = [cover.getBoundingClientRect(), element.getBoundingClientRect()];
     element.style.setProperty("--from-x", `${from.left + from.width / 2 - to.left}px`);
     element.style.setProperty("--from-y", `${from.top + from.height / 2 - to.top}px`);
-    // (once: the page opened from it, another volume of the series grows from the middle)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once: the page opened from it, another volume of the series grows from the middle
   }, []);
   return (
     <div className="content book-layer" ref={layer}>

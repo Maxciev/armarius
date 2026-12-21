@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { useLatest } from "./latest";
 import { currentStop, previousStop, startTrail, step, visit, type Trail } from "./trail";
 
 /**
@@ -7,9 +8,7 @@ import { currentStop, previousStop, startTrail, step, visit, type Trail } from "
  */
 export function useTrail<S>(here: () => S) {
   const trail = useRef<Trail<S> | null>(null);
-  const read = useRef(here);
-  // eslint-disable-next-line react-hooks/refs -- the latest `here`, read when the page is left: written at each drawing on purpose
-  read.current = here;
+  const read = useLatest(here);
   return useMemo(() => {
     const get = () => (trail.current ??= startTrail(read.current()));
     return {
@@ -33,5 +32,5 @@ export function useTrail<S>(here: () => S) {
         trail.current = null;
       },
     };
-  }, []);
+  }, [read]);
 }

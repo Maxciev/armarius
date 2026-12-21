@@ -294,12 +294,10 @@ export function useGroupCounts(lib: LibraryView | null, events: LibraryEvents, l
   const [counts, setCounts] = useState<GroupCounts>(NO_COUNTS);
   const turn = useRef(0);
   const hasLib = !!lib;
+  if (!hasLib && counts !== NO_COUNTS) setCounts(NO_COUNTS);
+  // (what is out when the library goes is dropped; not when it comes: its first event has asked already)
   useEffect(() => {
-    if (hasLib) return;
-    // (what is out when the library goes is dropped; not when it comes: its first event has asked already)
-    turn.current += 1;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, nothing counted
-    setCounts(NO_COUNTS);
+    if (!hasLib) turn.current += 1;
   }, [hasLib]);
   useLibraryEvents(events, (event) => {
     if (!touches(event, (b) => [GROUPED(b), b.tags])) return;

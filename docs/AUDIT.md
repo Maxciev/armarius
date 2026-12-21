@@ -1567,7 +1567,7 @@ Made to cut the way from 0.9 to 1.0 into its sessions, on `main` at `bd422f2` (v
 | Nothing shows what an update brought once it is installed: the release's notes are in the banner that offers the update, folded, and nowhere after the new version has started **[seen]** | `UpdateNotice.tsx:79`, `src/updates.ts` | 64 |
 | **What is on an e-reader is counted, not shown** (the maintainer's first point of 2026-12-19): the books the library does not have are met one author at a time and removed one by one | `ReaderPage.tsx` (`strangers`, `removeFromReader`) | 65 (**done**) |
 | **Nothing in the application names what it ships with nor their licences**: the reader's engine (foliate-js), pdf.js, seven typefaces, the cover engine's model and ncnn, the Rust crates. No word of it in `en.json`, no file of it in the installer **[seen]**. Several of these licences ask that their notice go with the program | Settings › About, the bundle | 66 |
-| 82 places where an ESLint rule is turned off (72 on 2026-12-17) **[counted]**; no test takes a batch from the collecting to the writing; the run organizes no book and sends none to a reader | `src/`, `src-tauri/src/sorting/`, `window-run.mjs` | 67, 60 |
+| 82 places where an ESLint rule is turned off (72 on 2026-12-17) **[counted]**; no test takes a batch from the collecting to the writing; the run organizes no book and sends none to a reader | `src/`, `src-tauri/src/sorting/`, `window-run.mjs` | 67, 60 (**done**) |
 | **On WebKit the reader's frames allow scripts** (`allow-same-origin allow-scripts`, the engine's way round a WebKit fault), where WebView2's allow none **[seen]**. The window's rules (`script-src 'self'`) ought to stop a book's own script there, and nothing has tried it **[thought]**. It is to be tried, with a book made for it, before a Mac or a Linux version is called 1.0 | `src/vendor/foliate-js/paginator.js:4`, `fixed-layout.js:4`, `tauri.conf.json` | 69 |
 | The release workflow builds no Linux; `window-run` drives WebView2 only; the budgets run on Windows alone; the Mac's job tests the Rust and measures nothing **[seen]** | `.github/workflows/`, `scripts/` | L, 69 to 71 |
 | The website is one page, in English and French: no guide, nothing for Linux, no word of which readers and systems were tried **[seen]** | `armarius-site` | 74 |
@@ -1632,7 +1632,7 @@ The rules:
 | 64 | "What is new" (**done**, 2026-12-20) | `src/updates.ts`, `UpdateNotice.tsx`, a new `WhatIsNew.tsx`, Settings › About, `release.mjs`, `src/locales/` | nothing |
 | 65 | An e-reader's books, seen | `ReaderPage.tsx`, its styles, `src/selection.ts`, `device/` (what a reader holds), `src/locales/` | nothing |
 | 66 | Licences and notices (**done**, 2026-12-20) | a new script, Settings › About, the bundle (`tauri.conf.json`), the workflow | nothing |
-| 67 | The tests still missing | new test files; `src/` where a rule is turned off | 61, 65 |
+| 67 | The tests still missing (**done**, 2026-12-21) | new test files; `src/` where a rule is turned off | 61, 65 |
 | T | Five themes ready made (**done**, 2026-12-21) | `themes.ts`, `textures.ts`, `Looks.tsx`, Settings › Look, the themes' styles, `src/locales/` | 61 |
 | W | The woods drawn again, under one light | `textures.ts`, `themes.ts`, the bookcase's styles, `scripts/oak-grain.py`, the textures' files | 60, 61 |
 | 68 | Version 0.9.1 published | the version, the run, the documents | 59 to 67, T and W |
@@ -1763,6 +1763,15 @@ What "Checked at every change" has listed since 0.7.
 - Left for after 1.0, and said so in the roadmap: one helper for what some sixty commands repeat in `lib.rs`, and the longest functions cut (`arbitrate`, the AZW3 writer). They change nothing a user sees and could break what works.
 
 Done when: both tests fail when the code they hold is broken on purpose (said in the pull request); the count of rules turned off is given before and after, each one left with its reason.
+
+**Done on 2026-12-21** (see the journal, "The tests still missing").
+- **A batch, whole**: `outside_tests/organizing.rs`, two books, one server on the computer for the six sources and the cover's shop; collected, arbitrated, one book validated and written alone, then the other, both taken back to the last byte. Ten seconds: the pauses between requests are the real ones.
+- **The e-readers' page**: `src/readerSending.test.tsx`, five tests (found by itself and sent to; stopped; a Stop refused; unplugged in the middle, then plugged in again; gone before the first book).
+- **Broken on purpose**, thirteen ways, five in the Rust and eight in the window: each made a test fail. One did not at first (a sending stopped, no longer said at the bottom of the window), and the test now holds it.
+- **Rules turned off: 82 before, 52 after**, each with its reason on its line. Thirty put right: "the latest value" goes through `useLatest` (`src/latest.ts`, new) or is written after the drawing; a list emptied when the library or the reader goes is emptied in the drawing itself. Left: 18 of accessibility, 4 of the virtualizer, 19 states set as a page opens or something ends, 11 effects run once on purpose.
+- **Left for T and W**, as they were: `SettingsPage.tsx` (1) and `WallpaperImport.tsx` (3), counted in the 52.
+- **The timed test** (`bookReader.test.tsx`, 100 ms) has no clock any more: the book is there in the click itself, nothing read nor laid out again. It no longer says how many milliseconds.
+- **For the maintainer to weigh**: a batch taken back leaves the book's own cover twice (in place, and its copy in reserve), and the shop's cover is not kept. Not changed here.
 
 ### T. Five themes ready made
 

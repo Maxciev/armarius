@@ -37,8 +37,7 @@ Written through, one writer per book, one identity per book, a bin where the dis
 
 - The workflow (`.github/workflows/ci.yml`) runs on every pull request merged with `main`: layout, lint, types, the tests of the interface and of the Rust, clippy, the window's first file (600 kB at most) and the budgets at 10,000 books. On a Mac at each push to `main` only.
 - Before each release, by hand, on Windows: `scripts/window-run.mjs time` (the budgets in the window) and `pages` (every page and every gesture, each with its picture, a book organized and one sent to an e-reader among them; it passed whole on a bookcase too, in session 60).
-- Left for 0.9.1: a batch from the collecting to the writing, the e-readers' page, the 82 places in `src/` where an ESLint rule is turned off (67).
-- Left for after 1.0: one helper for what some sixty commands repeat in `lib.rs`; the longest functions cut (`arbitrate`, the AZW3 writer).
+- Left for after 1.0: one helper for what some sixty commands repeat in `lib.rs`; the longest functions cut (`arbitrate`, the AZW3 writer). They change nothing a user sees and could break what works.
 
 ### Fast at any size
 
@@ -96,7 +95,6 @@ This is way C of three the audit weighed ("Three ways, weighed"), chosen by the 
 What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md); seven of them can run side by side.
 
 4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
-6. **Under it**: the tests still missing (67).
 7. **More to look at**: the woods drawn again, every shadow under one light (W).
 
 Then published (68), on the maintainer's word.

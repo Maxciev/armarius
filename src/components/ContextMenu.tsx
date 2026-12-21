@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLatest } from "../latest";
 import type { Point } from "../bookList";
 import { OVER } from "../popover";
 
@@ -46,9 +47,7 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
     });
   }, [menu]);
 
-  const close = useRef(onClose);
-  // eslint-disable-next-line react-hooks/refs -- the latest `onClose`, for the listeners set up once: written at each drawing on purpose
-  close.current = onClose;
+  const close = useLatest(onClose);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     // (the menu itself, for the end: by then the ref may have let it go)
@@ -98,7 +97,7 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
       window.removeEventListener("resize", away);
       if (giveBack && before?.isConnected && (document.activeElement === document.body || own?.contains(document.activeElement))) before.focus({ preventScroll: true });
     };
-  }, [menu]);
+  }, [menu, close]);
 
   return (
     // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the focus goes to the menu's items, not to the menu

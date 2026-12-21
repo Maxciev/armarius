@@ -5,14 +5,16 @@
 // turned, the margins and the styles given) and says where it is, as the engine does.
 //
 // - A book left for the library stays open, at its page: coming back to its tab shows it at once,
-//   with nothing read again; it hears no key meanwhile; past three, the one shown longest ago closes.
+//   with nothing read or laid out again; it hears no key meanwhile; past three, the one shown longest
+//   ago closes. ("At once" is in the click itself, the work of the engine counted, not timed: a
+//   computer busy with other things made a bound of 100 ms fail.)
 // - F11 takes the whole screen, the menu and the tabs hidden; F11 or Escape gives the window back,
 //   as does leaving the book.
 // - Margins and the space between lines, beside the size of the text: chosen, kept, and given to
 //   the engine.
 import "./testing/window";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
@@ -25,6 +27,8 @@ import { stylesheet } from "./testing/stylesheet";
 const engine = vi.hoisted(() => ({
   opened: 0,
   turned: [] as string[],
+  /** What costs time: the book opened, a place gone to, the layout or the styles given (each lays the pages out). */
+  work: [] as string[],
 }));
 
 vi.mock("./vendor/foliate-js/view.js", () => ({
@@ -38,9 +42,11 @@ class Renderer extends EventTarget {
   pages = 10;
   page = 1;
   setAttribute(name: string, value: string) {
+    engine.work.push(`layout ${name}`);
     this.attributes.set(name, value);
   }
   setStyles(styles: string) {
+    engine.work.push("styles");
     this.styles = styles;
   }
 }
@@ -53,18 +59,23 @@ class FakeView extends HTMLElement {
   lastLocation: unknown = null;
   async open() {
     engine.opened += 1;
+    engine.work.push("open");
   }
   private at(fraction: number) {
     this.lastLocation = { fraction };
     this.dispatchEvent(new CustomEvent("relocate", { detail: { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})`, tocItem: { label: "One", href: "one.xhtml" } } }));
   }
   async init({ lastLocation }: { lastLocation?: string | null }) {
+    engine.work.push("init");
     this.at(lastLocation ? 0.4 : 0);
   }
   async goToFraction(fraction: number) {
+    engine.work.push("goToFraction");
     this.at(fraction);
   }
-  async goTo() {}
+  async goTo() {
+    engine.work.push("goTo");
+  }
   async next() {
     engine.turned.push("next");
   }
@@ -87,6 +98,7 @@ const exitFullscreen = vi.fn(async () => {
 beforeEach(() => {
   engine.opened = 0;
   engine.turned = [];
+  engine.work = [];
   fullElement = null;
   requestFullscreen.mockClear();
   exitFullscreen.mockClear();
@@ -139,7 +151,7 @@ function viewOf(layer: Element): FakeView {
 }
 
 describe("a book left for the library", () => {
-  it("is shown again at its page in under 100 ms, nothing read again; meanwhile it hears no key", async () => {
+  it("is shown again at its page in the click itself, nothing read nor laid out again; meanwhile it hears no key", async () => {
     const { backend, user, container, tablist } = await reading();
     const layer = container.querySelector<HTMLElement>(".reading-layer")!;
     const view = viewOf(layer);
@@ -155,16 +167,22 @@ describe("a book left for the library", () => {
     await user.keyboard("{ArrowRight}{PageDown} ");
     expect(engine.turned).toEqual([]);
 
-    const started = performance.now();
-    await user.click(within(tablist).getByRole("tab", { name: /^Book 003/ }));
-    const shown = await shownLayer(container);
-    const took = performance.now() - started;
+    // (the stand-in does count: opening the book was work)
+    expect(engine.work).toEqual(expect.arrayContaining(["open", "init", "styles"]));
+    engine.work = [];
+    const asked = backend.calls.length;
+    // one click, and the book is there before anything else runs: no wait, no answer awaited
+    fireEvent.click(within(tablist).getByRole("tab", { name: /^Book 003/ }));
+    const shown = container.querySelector<HTMLElement>(".reading-layer:not([data-away])")!;
     expect(shown).toBe(layer);
     expect(viewOf(shown)).toBe(view);
     expect(within(shown).queryByText("Opening the book…")).toBeNull();
     expect(shownPercent(container)).toMatch(/^40\s?%$/);
-    expect(took).toBeLessThan(100);
-    // the file was not read again, nor the book opened again
+    // the file was not read again, nor the book opened, placed or laid out again, then or a moment later
+    await new Promise((settled) => setTimeout(settled, 50));
+    expect(engine.work).toEqual([]);
+    // (the one thing asked of the Rust side: to note which tab is shown)
+    expect(backend.calls.slice(asked).map((call) => call.cmd)).toEqual(["reading_save_tabs"]);
     expect(backend.asked("book_file")).toHaveLength(1);
     expect(engine.opened).toBe(1);
 
