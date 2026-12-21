@@ -82,11 +82,11 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.7 | Fast at 100,000 | published 2026-12-11 |
 | 0.8 | Everyday gestures | published 2026-12-15 |
 | 0.9 | Beautiful, and for everyone (with 0.8.1, never published on its own) | published 2026-12-20 |
-| **0.9.1** | **Finished**: what 0.9.0 leaves where people look, five themes, the woods drawn again | sessions 59 to 68, T and W |
+| **0.9.1** | **Finished**: what 0.9.0 leaves where people look, themes ready made, the woods drawn again | sessions 59 to 68, T and W |
 | 0.9.2 | Three systems: Linux built, the window seen on WebKit, the Mac measured | sessions L and 69 to 72 |
 | 1.0 | Tried by others, said plainly, published | sessions 73 to 76, and the testers' weeks |
 
-What serves none of the four promises waits for 1.x. Three things are drawn anew before 1.0, all in 0.9.1: an e-reader's books (65), five themes ready made (T) and the bookcase's woods under one light (W); from 0.9.2 on, nothing: only faults, the three systems, and the guide.
+What serves none of the four promises waits for 1.x. Three things are drawn anew before 1.0, all in 0.9.1: an e-reader's books (65), themes ready made (T) and the bookcase's woods under one light (W); from 0.9.2 on, nothing: only faults, the three systems, and the guide.
 
 This is way C of three the audit weighed ("Three ways, weighed"), chosen by the maintainer on 2026-12-20. Some twenty sessions; the long part is not theirs but the testers' weeks, which begin the day the call is sent.
 

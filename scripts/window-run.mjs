@@ -197,6 +197,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ownReader } from "./own-reader.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -2023,13 +2024,10 @@ ConvertTo-Json -Compress @($out)`;
     if (!(await until(`document.querySelector('.context-menu [data-key^="send-"]')`, 10_000)))
       throw new Error(`the cover's menu offers no reader to send to: ${await page.eval(`[...document.querySelectorAll(".context-menu button")].map((b) => b.dataset.key).join(", ") || "no menu"`)}`);
     await picture("gesture-send-menu");
-    // The run's own folder, and nothing else: an e-reader really plugged in stands first in this
-    // menu, and two runs of session 68 sent it their book.
-    const others = await page.eval(
-      `[...document.querySelectorAll('.context-menu [data-key^="send-"]')].filter((b) => b.dataset.key !== ${JSON.stringify(`send-${reader}`)}).map((b) => b.textContent)`,
-    );
-    if (others.length) throw new Error(`another e-reader is plugged in (${others.join(", ")}): nothing was sent; unplug it, or --skip send`);
-    await press('.context-menu [data-key^="send-"]');
+    // (the run's own folder, or nothing: an e-reader really plugged in is in this menu too)
+    const places = await page.eval(`[...document.querySelectorAll('.context-menu [data-key^="send-"]')].map((b) => ({ key: b.dataset.key, label: b.textContent }))`);
+    const place = ownReader(places, reader);
+    await press(`.context-menu [data-key="${place.replace(/[\\"]/g, "\\$&")}"]`);
     const sent = () => filesIn(reader).filter((f) => !held.has(f) && !f.includes(`${join(reader, ".kobo")}`));
     const waited = Date.now();
     while (!sent().length && Date.now() - waited < 120_000) {
