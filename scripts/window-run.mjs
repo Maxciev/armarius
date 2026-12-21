@@ -1727,11 +1727,26 @@ ConvertTo-Json -Compress @($out)`;
     const from = await page.eval(`(() => { const r = document.querySelector('[data-book="${book}"] .cover').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
     const to = await page.eval(`${W}.at(${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)}))`);
     let seen = null;
+    // (what gives a drag up while the button is held, `dragging.ts`: another program brought to the
+    // front, or the computer's own mouse moved over the window, its button not held. The picture
+    // below may take ten seconds, and a person may be at the computer: session 68)
+    await page.eval(`(() => {
+      const gaveUp = (window.__gaveUp = []);
+      const note = (e) => { if (e.type !== "pointermove" || !(e.buttons & 1)) gaveUp.push(e.type + (e.type === "pointermove" ? " with no button held at " + Math.round(e.clientX) + "," + Math.round(e.clientY) : "")); };
+      window.__noteGaveUp?.();
+      for (const type of ["blur", "pointercancel", "pointermove"]) window.addEventListener(type, note, true);
+      window.__noteGaveUp = () => { for (const type of ["blur", "pointercancel", "pointermove"]) window.removeEventListener(type, note, true); };
+    })()`);
+    let gaveUp = "";
     await page.drag(from, to, async () => {
+      await page.eval(`(window.__gaveUp.length = 0, 0)`);
       seen = await page.eval(
         `({ picture: document.querySelector(".drag-picture")?.textContent ?? null, image: !!document.querySelector(".drag-picture img"), over: ${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)})?.dataset.drop ?? null, dropping: !!document.querySelector(".sidebar.dropping") })`,
       );
       await picture(name);
+      gaveUp = await page.eval(
+        `(window.__noteGaveUp(), document.querySelector(".drag-picture") ? "" : \`; the drag was given up while the button was held, before it was let go: \${[...new Set(window.__gaveUp)].slice(0, 4).join("; ") || "nothing seen"}\`)`,
+      );
     });
     if (!seen.dropping) throw new Error("while the cover was dragged, the menu's column showed no place to drop on");
     if (!seen.image) throw new Error("no picture of the cover under the pointer");
@@ -1739,7 +1754,7 @@ ConvertTo-Json -Compress @($out)`;
     if (count > 1 && !new RegExp(`\\b${count}\\b`).test(seen.picture ?? "")) throw new Error(`the picture under the pointer does not say ${count} books: ${JSON.stringify(seen.picture)}`);
     if (!(await until(`!document.querySelector(".drag-picture") && !document.querySelector(".sidebar.dropping")`, 5000)))
       throw new Error("the picture or the places to drop on stayed once the books were dropped");
-    if (!(await until(`${W}.find(".said-place .toast button", ${JSON.stringify(words.like("gesture.undo"))})`))) throw new Error("no message with “Undo” after the drop");
+    if (!(await until(`${W}.find(".said-place .toast button", ${JSON.stringify(words.like("gesture.undo"))})`))) throw new Error(`no message with “Undo” after the drop${gaveUp}`);
     return seen;
   };
 
