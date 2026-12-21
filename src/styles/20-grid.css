@@ -239,11 +239,12 @@
 :root[data-dress="grid"] .nav-item:not(.nav-shelf) .nav-name {
   margin-inline-start: var(--space-3);
 }
-:root[data-dress="grid"] .nav-item:hover:not(:disabled) {
+/* (not the entry books are held over: it has its own ground and ink, `03-sidebar.css`) */
+:root[data-dress="grid"] .nav-item:hover:not(:disabled, [data-drop="over"]) {
   border-color: color-mix(in srgb, var(--grid-edge) 70%, transparent);
   background: color-mix(in srgb, var(--grid-glow) 10%, var(--sidebar));
 }
-:root[data-dress="grid"] .nav-item.active {
+:root[data-dress="grid"] .nav-item.active:not([data-drop="over"]) {
   border-color: var(--grid-edge);
   background: color-mix(in srgb, var(--grid-glow) 22%, var(--sidebar));
   box-shadow:

@@ -193,6 +193,10 @@
 .queue-status.status-pending {
   color: var(--warn-ink);
 }
+/* (the book open stands on the column's colour, where the panel's green and amber may not be read) */
+.queue-item.active .queue-status {
+  color: inherit;
+}
 .sort-book {
   /* (what is left beside the queue: only the queue's own width makes the line wrap) */
   flex: 1 1 0;

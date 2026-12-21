@@ -44,4 +44,23 @@ describe("the stylesheet's files", () => {
     expect(movements.length).toBeGreaterThan(3);
     for (const [, name, body] of movements) expect(body, name).not.toMatch(/(?:translate|transform|inset[\w-]*|left|right)\s*:[^;]*\d(?:vw|vi)\b/);
   });
+
+  // (session 68: a dress's ground for the entry under the pointer was laid over the drop's, and the
+  // name of the shelf books were held over was the colour of what was behind it)
+  it("leave its own ground and ink to the menu's entry books are held over", () => {
+    const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
+    const painted = rules.filter(
+      (rule) => !rule.selector.includes("::") && /:root\[data-dress="\w+"\][^,]*\.nav-item(?:\.active|:hover)[^\s]*(?: [^.\s]+)*$/.test(rule.selector) && /background/.test(rule.body),
+    );
+    expect(painted.length).toBeGreaterThan(2);
+    // (one that says its ink with its ground stays readable)
+    for (const rule of painted) if (!/(?:^|[\s;])color\s*:/.test(rule.body)) expect(rule.selector).toContain('[data-drop="over"]');
+  });
+
+  // (session 68: "3 alerts", amber, on Neon quarter's yellow)
+  it("give the words of the book open in the queue the ink of its ground", () => {
+    const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(text).toMatch(/\.queue-item\.active \.queue-status\s*\{\s*color:\s*inherit;/);
+  });
 });

@@ -179,7 +179,8 @@
     font-weight: 600;
     color: inherit;
   }
-  :root[data-dress="street"] .nav-item:hover:not(:disabled, .active) {
+  /* (not the entry books are held over: it has its own ground and ink, `03-sidebar.css`) */
+  :root[data-dress="street"] .nav-item:hover:not(:disabled, .active, [data-drop="over"]) {
     background: color-mix(in srgb, var(--sidebar-ink) 13%, transparent);
     box-shadow: inset 4px 0 0 var(--sidebar-ink);
   }
