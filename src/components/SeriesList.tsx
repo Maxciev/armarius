@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { useLatest } from "../latest";
 import type { LibraryView } from "../types";
 import { thumbUrl, yearRange } from "../library";
 import type { Point } from "../bookList";
@@ -43,16 +44,17 @@ export function useCardCovers<T>(pages: GroupPages<T>, lines: LineSource, firsts
     [pages],
   );
   const version = pages.version();
+  // (the same rule at each drawing; the rows that came change `version`)
+  const books = useLatest(firsts);
   useEffect(() => {
     if (!drawn) return;
     const ids: number[] = [];
     for (let index = drawn[0]; index <= drawn[1]; index++) {
       const row = pages.get(index);
-      if (row) ids.push(...firsts(row));
+      if (row) ids.push(...books.current(row));
     }
     if (ids.length) lines.need(ids, who);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `firsts` is the same rule at each drawing; the rows that came change `version`
-  }, [drawn, pages, version, lines, who]);
+  }, [drawn, pages, version, lines, who, books]);
   // (drawn again as the covers' lines come)
   useLines(lines);
   return onDrawn;

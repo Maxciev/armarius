@@ -1,7 +1,8 @@
 //! Tests of what other code calls, kept apart from the code they test (audit, session 10): the
 //! network client of the sources, the reading of a calibre database, the opening of a library,
 //! the search's filter by reader and the shelves, the start of the application, the files made to
-//! harm the converter, and a library cut while it is written (session 14). Each goes through the
+//! harm the converter, a library cut while it is written (session 14), and a batch of "To organize"
+//! from the sources asked to the books written and taken back (session 67). Each goes through the
 //! functions the rest of Armarius calls, not through what is inside them, so that they hold while
 //! that inside is tidied.
 #![cfg(test)]
@@ -12,6 +13,7 @@ mod finding;
 mod hostile_files;
 mod library_opening;
 mod network;
+mod organizing;
 mod startup;
 
 use crate::folder::card::{CARD_FORMAT, COVER_FILE, Card};

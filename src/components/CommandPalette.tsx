@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLatest } from "../latest";
 import type { Book } from "../types";
 import { normalize, searchText, wideMatch } from "../library";
 
@@ -52,22 +53,25 @@ export function CommandPalette({ commands, findBooks, findGroups, shelves, onBoo
   // and the series and the authors (asked of the index too)
   const [groupsFound, setGroupsFound] = useState<{ typed: string; series: string[]; authors: string[] }>({ typed: "", series: [], authors: [] });
   const asked = useRef(0);
+  // (the window gives new ones at each drawing: asked when what is typed changes)
+  const ask = useLatest({ findBooks, findGroups });
   useEffect(() => {
     const mine = ++asked.current;
     if (!normalize(typed).trim()) return;
-    findBooks(typed)
+    ask.current
+      .findBooks(typed)
       .then((books) => {
         if (mine === asked.current) setBooksFound({ typed, books: books.slice(0, MOST.books) });
       })
       // (an index that cannot be asked: no book is offered)
       .catch(() => {});
-    findGroups(typed)
+    ask.current
+      .findGroups(typed)
       .then((groups) => {
         if (mine === asked.current) setGroupsFound({ typed, ...groups });
       })
       .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked when what is typed changes: the window gives a new `findBooks` at each drawing
-  }, [typed]);
+  }, [typed, ask]);
   const found = useMemo((): Command[] => {
     const words = normalize(typed).split(" ").filter(Boolean);
     if (!words.length) return commands;

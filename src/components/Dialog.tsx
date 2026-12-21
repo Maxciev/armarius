@@ -92,8 +92,7 @@ export function useDialog(
         if (before?.isConnected && (!now || now === document.body || !now.isConnected)) before.focus({ preventScroll: true });
       }, 0);
     };
-    // (set up once: what changes later is read from `latest`)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- set up once: what changes later is read from `latest`
   }, []);
 }
 

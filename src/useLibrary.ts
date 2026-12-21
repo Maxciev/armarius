@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { useLatest } from "./latest";
 import type { Book, BookDetails, Found, LibraryChanged, LibraryView, ReadingProgress, ScanReport, ThumbsMade, WatchState } from "./types";
 import { bumpThumb, bumpThumbs } from "./library";
 import { LibraryLine } from "./libraryLine";
@@ -268,9 +269,7 @@ export function useLibrary(fail: (error: unknown) => void) {
   const coversMade = enhanceLine.done.length;
   const coversBusy = enhancing(enhanceLine);
   const coversShown = useRef({ made: 0, at: 0, timer: 0 });
-  const coversDone = useRef(enhanceLine.done);
-  // eslint-disable-next-line react-hooks/refs -- the covers made, read by a timer set at an earlier drawing
-  coversDone.current = enhanceLine.done;
+  const coversDone = useLatest(enhanceLine.done);
   useEffect(() => {
     const shown = coversShown.current;
     if (coversMade <= shown.made) {
@@ -288,7 +287,7 @@ export function useLibrary(fail: (error: unknown) => void) {
     const wait = coversBusy ? 15000 - (Date.now() - shown.at) : 0;
     if (wait <= 0) show();
     else if (!shown.timer) shown.timer = window.setTimeout(show, wait);
-  }, [coversMade, coversBusy, refreshBooks]);
+  }, [coversMade, coversBusy, coversDone, refreshBooks]);
 
   return { lib, libRef, lines, events, askLibrary, showLibrary, changeBooks, dropBooks, status, setStatus, openMs, watch, rescanning, rescan, reloadLibrary };
 }

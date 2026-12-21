@@ -4,6 +4,7 @@
 // range, the arrows and Ctrl+A go by numbers, and need no book's line.
 
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { useLatest } from "./latest";
 import type { Book } from "./types";
 import { nextIndex } from "./keys";
 import { ranged, toggled, type Selection } from "./selection";
@@ -216,9 +217,7 @@ export function useBookList<R extends Numbered = Book>({ ids, box, cols, page, r
   }, [ids, cursor]);
 
   // (what the handlers do with the latest drawing: they themselves stay the same)
-  const latest = useRef({ canChoose, choose, onOpen, onMenu });
-  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
-  latest.current = { canChoose, choose, onOpen, onMenu };
+  const latest = useLatest({ canChoose, choose, onOpen, onMenu });
   const hasMenu = !!onMenu;
   const handlers = useMemo<ListHandlers<R>>(
     () => ({
@@ -239,7 +238,7 @@ export function useBookList<R extends Numbered = Book>({ ids, box, cols, page, r
           }
         : undefined,
     }),
-    [hasMenu],
+    [hasMenu, latest],
   );
 
   /**

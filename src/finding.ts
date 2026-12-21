@@ -515,12 +515,10 @@ export function useFacets(lib: LibraryView | null, events: LibraryEvents): Facet
   const [facets, setFacets] = useState<Facets | null>(null);
   const turn = useRef(0);
   const hasLib = !!lib;
+  if (!hasLib && facets) setFacets(null);
+  // (what is out when the library goes is dropped; not when it comes: its first event has asked already)
   useEffect(() => {
-    if (hasLib) return;
-    // (what is out when the library goes is dropped; not when it comes: its first event has asked already)
-    turn.current += 1;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, no filters
-    setFacets(null);
+    if (!hasLib) turn.current += 1;
   }, [hasLib]);
   useLibraryEvents(events, (event) => {
     if (!touches(event, COUNTED)) return;
@@ -569,12 +567,10 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
   const [list, setList] = useState<Shelf[]>([]);
   const turn = useRef(0);
   const hasLib = !!lib;
+  if (!hasLib && list.length) setList([]);
+  // (what is out when the library goes is dropped; not when it comes: its first event has asked already)
   useEffect(() => {
-    if (hasLib) return;
-    // (what is out when the library goes is dropped; not when it comes: its first event has asked already)
-    turn.current += 1;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, no shelves
-    setList([]);
+    if (!hasLib) turn.current += 1;
   }, [hasLib]);
   const smart = list.some((shelf) => !!shelf.search);
   /** Reads the shelves again; an answer older than a change made since is dropped. */

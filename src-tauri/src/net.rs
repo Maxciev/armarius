@@ -141,6 +141,16 @@ pub fn body_reader(response: &mut ureq::http::Response<ureq::Body>, limit: u64) 
 /// this computer, without a path.
 static STAND_IN: LazyLock<Option<String>> = LazyLock::new(|| std::env::var("ARMARIUS_SOURCES_AT").ok().and_then(|at| stand_in_of(&at)));
 
+/// The server the clients made now ask in place of the internet, if there is one: in a test, the
+/// one it put there for its own thread.
+fn stand_in() -> Option<String> {
+    #[cfg(test)]
+    if let Some(at) = testing::standing() {
+        return Some(at);
+    }
+    STAND_IN.clone()
+}
+
 /// `at` when it is `http://` and a loopback address with a port, without the last slash.
 fn stand_in_of(at: &str) -> Option<String> {
     let uri: ureq::http::Uri = at.trim().parse().ok()?;
@@ -182,7 +192,7 @@ pub struct Client<K> {
 impl<K: Eq + Hash + Copy> Client<K> {
     /// A client whose requests give up after `timeout`. Statuses are answers, not errors.
     pub fn new(timeout: Duration, cancel: Option<Arc<AtomicBool>>) -> Self {
-        let agent = agent_of(ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(timeout)), STAND_IN.clone());
+        let agent = agent_of(ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(timeout)), stand_in());
         Client { agent, starts: Mutex::new(HashMap::new()), cancel }
     }
 
@@ -190,7 +200,7 @@ impl<K: Eq + Hash + Copy> Client<K> {
     /// answer, `whole` for all of it.
     pub fn with_timeouts(connect: Duration, answer: Duration, whole: Duration, cancel: Option<Arc<AtomicBool>>) -> Self {
         let config = ureq::Agent::config_builder().http_status_as_error(false).timeout_connect(Some(connect)).timeout_recv_response(Some(answer)).timeout_global(Some(whole));
-        let agent = agent_of(config, STAND_IN.clone());
+        let agent = agent_of(config, stand_in());
         Client { agent, starts: Mutex::new(HashMap::new()), cancel }
     }
 
@@ -278,10 +288,37 @@ impl<K: Eq + Hash + Copy> Client<K> {
 /// number (from 1), and keeps the moment each request came.
 #[cfg(test)]
 pub(crate) mod testing {
+    use std::cell::RefCell;
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::sync::{Arc, Mutex};
     use std::time::Instant;
+
+    thread_local! {
+        static STANDING: RefCell<Option<String>> = const { RefCell::new(None) };
+    }
+
+    /// While it lives, the clients made on this thread ask a server of the test in place of the
+    /// internet, as `ARMARIUS_SOURCES_AT` has the whole program do (the environment is every
+    /// test's, and they run at once).
+    pub struct Standing;
+
+    /// `at`: the address of the server, one `ARMARIUS_SOURCES_AT` would take.
+    pub fn stand_in_for_the_internet(at: &str) -> Standing {
+        let at = super::stand_in_of(at).expect("an address of this computer");
+        STANDING.with(|standing| standing.replace(Some(at)));
+        Standing
+    }
+
+    impl Drop for Standing {
+        fn drop(&mut self) {
+            STANDING.with(|standing| standing.replace(None));
+        }
+    }
+
+    pub(super) fn standing() -> Option<String> {
+        STANDING.with(|standing| standing.borrow().clone())
+    }
 
     pub struct Server {
         pub url: String,
