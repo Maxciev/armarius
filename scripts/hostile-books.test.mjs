@@ -50,4 +50,27 @@ describe("the page that misbehaves", () => {
     expect(clean).toContain(FIRST_LINE);
     expect(clean).not.toMatch(RUNS);
   });
+
+  it("loses the sheet that would write it anew, and keeps the one that dresses it", () => {
+    const body = `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body/></html>`;
+    const clean = cleanMarkup(`<?xml-stylesheet type="text/xsl" href="made.xsl"?><?xml-stylesheet type="text/css" href="look.css"?>${body}`, "application/xhtml+xml");
+    expect(clean).not.toContain("made.xsl");
+    expect(clean).toContain("look.css");
+  });
+
+  // (the engine hands these over as the book holds them, unread)
+  it.each([
+    ["application/xml", page, true],
+    [undefined, page, true],
+    [undefined, "\u0000\u0001 a typeface", false],
+    ["image/png", "a picture", false],
+  ])("is cleaned in a file the book calls %s", async (type, held, cleaned) => {
+    const book = { transformTarget: new EventTarget() };
+    guardBook(book);
+    const detail = { data: Promise.resolve(new Blob([held])), type };
+    book.transformTarget.dispatchEvent(new CustomEvent("data", { detail }));
+    const given = await detail.data;
+    if (cleaned) expect(given).not.toMatch(RUNS);
+    else expect(await given.text()).toBe(held);
+  });
 });
