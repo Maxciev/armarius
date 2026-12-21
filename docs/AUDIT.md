@@ -1638,7 +1638,7 @@ The rules:
 | 68 | Version 0.9.1 published | the version, the run, the documents | 59 to 67, T and W |
 | L | Linux built (described under version 0.8) (**done**, 2026-12-21) | `.github/workflows/`, `release.mjs`, `licences.mjs`, a new `linux-started.sh` | 68; alone, by the maintainer's decision (2026-12-18) |
 | 69 | The window on WebKit | `.github/workflows/`, a new run for Linux, `src/styles/`, the reader's frames | L |
-| 70 | Linux, what it lacks | `src-tauri/` (the cover engine, the bin, the secure store, MTP), the bundle's files for Linux | L |
+| 70 | Linux, what it lacks (**done**, 2026-12-21) | `src-tauri/` (the cover engine, the bin, the secure store, MTP), the bundle's files for Linux | L |
 | 71 | The Mac, measured and whole (**done**, 2026-12-21) | the workflow's job `macos`, `release.yml`, the bundle's files for macOS, the cover engine, the menu and the shortcuts | L |
 | 72 | Version 0.9.2 published, on three systems | the version, the documents, `release.mjs`, `armarius-site` (the downloads) | 69 to 71 |
 | 73 | The review before the freeze (not Opus: the model that audits) | this page; nothing else | 72 |
@@ -1915,6 +1915,30 @@ From the list session L wrote. For each: done, or said in the guide as not there
 - The folder watched past the system's limit says so (session 17 wrote the message; it is tried here).
 
 Done when: each line of L's list is closed or carried to the guide; the tests that can run on Ubuntu run in the workflow.
+
+**Done on 2026-12-21** (the journal, "Linux, what it lacked"). The points of L's list, by number; all was tried in GitHub's workflow, on no one's computer.
+
+- **1, the cover engine**: ncnn's library is in both files with its licences; each makes a cover larger there, on the processor. **2, the bin**: a disk the user may not write a bin on, and a network share, go to the library's own bin; before, a book taken off the first could not be put back.
+- **3, the secure store**: a locked keyring asked for its password at every question; asked once a start now. Refused or absent, the keys go to the settings file, and Settings says so.
+- **4, MTP**: a device the system refuses, or another program holds, is named on the E-reader page with what to do. **5, readers as disks**: read from the system's mounts; ejected through `gio`, `udisksctl` or `umount`, and refused while in use.
+- **6, "Open with"**: the eleven formats, a category, and the file given to Armarius, running or not. **7, the update**: seen, for both files, from 0.0.1 to 0.9.1; the AppImage did not start again after it on Ubuntu 26.04 (put right).
+- **8, names**: held to 230 bytes on every system. **9, the folder watched**: **on Linux Armarius took its own reading for a change and read the library again without end** (put right); the opening waits half a second at most for the watch; past the limit, it is said.
+- **10 and 11**: `xdg-utils` and `libgomp1` named; the AppImage draws on Debian 12 and 13, Fedora and openSUSE, the package on Wayland; an address opens without the AppImage's libraries. **13, ARM**: not there yet, for the guide.
+- **At every push to `main`** (`ci.yml`, `linux`): the disks, the bin, the limit, the keyring and the engine. **At every release** (`linux-started`): the engine, an address, Wayland, "Open with"; **by hand**: the update and the four other systems.
+
+**For the guide** (session 74 or after it), as a reader would be told it:
+
+1. **Which file.** Armarius for Linux is new, and has been tried by nobody on a computer of their own yet. On Debian or Ubuntu, take the `.deb`: "Open with" and the menu come with it, and the part that draws its pages is kept safe by your system's updates. On another system, take the AppImage: one file, to be allowed to run (its properties, or `chmod +x`). It needs a system of 2022 or later (Ubuntu 22.04, Debian 12, a recent Fedora or openSUSE), and the part that draws its pages is renewed only by Armarius's own updates: install them.
+2. **ARM computers** (a Raspberry Pi, an ARM laptop): not there yet.
+3. **Updates.** Armarius says when a new version is there. The AppImage replaces itself; the `.deb` asks for the administrator's password.
+4. **"Open with" and the AppImage.** An AppImage is not in the menu, nor in "Open with", until a tool such as Gear Lever puts it there. In Armarius, "Add books" does the same.
+5. **An e-reader or a phone that is not seen as a disk** (a recent Kindle, a Boox): Linux lets you open it only with a small package, `libmtp-common` on Debian and Ubuntu (it comes with the `.deb`), `libmtp` elsewhere. Install it, then unplug the cable and plug it back in. If Armarius says another program is using it, eject it in your file manager: it opens such a device by itself.
+6. **Your keys** (Hardcover, Google Books) are kept in your desktop's keyring. If there is none, or if it stays locked, they are kept in Armarius's settings file, not encrypted; Settings › Sources says which.
+7. **Books removed** go to the desktop's bin. On a network folder, or on a disk where you may not write at its top, they go to the library's own bin.
+8. **A very large library.** Linux limits how many folders a program may watch, and a library takes about one and a half a book. If Armarius says that it cannot watch the folder, "Read the folder again" does the work; or raise the limit: `echo fs.inotify.max_user_watches=524288 | sudo tee /etc/sysctl.d/60-armarius.conf`, then `sudo sysctl --system`.
+9. **A library copied from Windows.** Linux refuses names of more than 255 bytes, some 85 characters in Chinese, Japanese or Korean, some 127 in Russian or Greek. Files Armarius named before 0.9.2 can pass it in rare cases, and files named by another program more often: the copy says which.
+
+**Left for session 72**: the website reads `linux.deb` in `downloads.json`; start `release.yml` by hand once on the code to be published, for the update and the other systems. **For the testers** (nobody could try it here): a graphics card (the covers, the wheel); KDE and its KWallet; a real e-reader, as a disk and over MTP; the eject button; Armarius opened from the file manager's own menu; the `.deb`'s question for the password; a 100,000-book library's first minute.
 
 ### 71. The Mac, measured and whole
 

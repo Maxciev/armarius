@@ -698,7 +698,12 @@ pub fn from_system_bin(path: &Path) -> Result<(), String> {
             .filter(|item| item.name == name && same(&item.original_parent, parent))
             .max_by_key(|item| item.time_deleted)
             .ok_or_else(|| "it is no longer in the recycle bin".to_string())?;
-        trash::os_limited::restore_all([item]).map_err(|e| e.to_string())
+        trash::os_limited::restore_all([item]).map_err(|e| {
+            // (on Linux the crate makes the folder before it moves the book into its place: left
+            // there, it would take the book's name from the next try. Only an empty one goes.)
+            let _ = fs::remove_dir(path);
+            e.to_string()
+        })
     }
     #[cfg(not(any(windows, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
     {

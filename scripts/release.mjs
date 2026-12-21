@@ -206,13 +206,20 @@ function updateSign(file, env) {
 }
 
 // ---------- build ----------
+/**
+ * The cover engine's library, fetched, and what goes with it into the installer or the package,
+ * beside the program (folder/ncnn.rs): the licences of the library and of the model built into
+ * Armarius.
+ */
+function engineResources(library) {
+  execFileSync(process.execPath, [join(ROOT, "scripts", "fetch-engine.mjs")], { cwd: ROOT, stdio: "inherit" });
+  return Object.fromEntries([library, "ncnn-LICENSE.txt", "Real-ESRGAN-LICENSE.txt"].map((f) => [`engine/${f}`, `engine/${f}`]));
+}
+
 function buildInstaller(v, { env = process.env, updaterArtifacts = false } = {}) {
   // A signature left by an earlier build must never be taken for this one's.
   rmSync(join(BUNDLE_DIR, `${installerName(v)}.sig`), { force: true });
-  // The cover engine's library goes into the installer, beside the program (folder/ncnn.rs), with
-  // the licences of the library and of the model built into Armarius.
-  execFileSync(process.execPath, [join(ROOT, "scripts", "fetch-engine.mjs")], { cwd: ROOT, stdio: "inherit" });
-  const engine = Object.fromEntries(["ncnn.dll", "ncnn-LICENSE.txt", "Real-ESRGAN-LICENSE.txt"].map((f) => [`engine/${f}`, `engine/${f}`]));
+  const engine = engineResources("ncnn.dll");
   const extra = configOverride ? JSON.parse(configOverride) : {};
   const buildConfig = {
     ...extra,
@@ -256,11 +263,25 @@ function buildMac(v) {
   if (!existsSync(image)) fail(`disk image not found in ${join(MAC_BUNDLE_DIR, "dmg")}`);
   return image;
 }
-/** On Linux: the AppImage and the package for Debian and Ubuntu. */
+/**
+ * On Linux: the AppImage and the package for Debian and Ubuntu. What is Linux's alone in them (the
+ * formats Armarius opens, what the package asks for) is in src-tauri/tauri.linux.conf.json, which
+ * Tauri reads there by itself. (`--config`: another version, another updater, for the trial of an
+ * update: scripts/linux-updated.sh.)
+ */
 function buildLinux(v) {
-  console.log(`Building Armarius ${v} for Linux…`);
-  execFileSync("pnpm", ["tauri", "build", "--bundles", "appimage,deb"], { cwd: ROOT, stdio: "inherit" });
-  const files = [join(LINUX_BUNDLE_DIR, "appimage", appImageName(v)), join(LINUX_BUNDLE_DIR, "deb", debName(v))];
+  const extra = configOverride ? JSON.parse(configOverride) : {};
+  const built = extra.version ?? v;
+  const buildConfig = { ...extra, bundle: { ...(extra.bundle ?? {}), resources: engineResources("libncnn.so"), createUpdaterArtifacts: false } };
+  const buildConfigFile = join(tmpdir(), `armarius-release-${process.pid}.json`);
+  writeFileSync(buildConfigFile, JSON.stringify(buildConfig));
+  console.log(`Building Armarius ${built} for Linux…`);
+  try {
+    execFileSync("pnpm", ["tauri", "build", "--bundles", "appimage,deb", "--config", buildConfigFile], { cwd: ROOT, stdio: "inherit" });
+  } finally {
+    rmSync(buildConfigFile, { force: true });
+  }
+  const files = [join(LINUX_BUNDLE_DIR, "appimage", appImageName(built)), join(LINUX_BUNDLE_DIR, "deb", debName(built))];
   for (const file of files) if (!existsSync(file)) fail(`not built: ${file}`);
   return files;
 }

@@ -17,6 +17,10 @@
 //! organize", a merge, a conversion) the reading waits for its end (`hold`). When the system says
 //! it lost track (too much at once), the whole folder is read, once.
 //!
+//! The system is asked for what is written, made, renamed and removed, not for what is read. Linux
+//! would tell of each file opened: the reading of a card would be a change of its book, read a
+//! moment after, and so on for as long as Armarius runs.
+//!
 //! A reading that fails keeps what it was to read: it is read again at the next turn, and the
 //! window is told of the failure (`WatchState`). A reading of the whole folder, or one that
 //! failed, is followed by a wait that grows while they come one after another (`Pause`): a share
@@ -31,7 +35,7 @@ use super::card::{CARD_FILE, COVER_FILE};
 use super::index::{self, Changed};
 use crate::durable::PART;
 use crate::error::{AppError, AppResult};
-use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{Config, Event, EventKindMask, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
@@ -378,12 +382,17 @@ fn read(library: &Path, data: &Path, places: &Places) -> AppResult<Changed> {
     index::read_places(library, data, &books, &authors)
 }
 
+/// What the system is asked to tell: what changes, and not what is opened or read.
+fn config() -> Config {
+    Config::default().with_event_kinds(EventKindMask::CORE)
+}
+
 /// Watches the library folder, and tells `tell` what changed in the index each time what the
 /// system reported has been read (nothing when nothing the window shows changed), and the
 /// watching's state each time it changes. Fails when the folder cannot be watched.
 pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Told) + Send + 'static) -> notify::Result<Watching> {
     let (send, events) = mpsc::channel::<notify::Result<Event>>();
-    let mut watcher = notify::recommended_watcher(send)?;
+    let mut watcher = RecommendedWatcher::new(send, config())?;
     watcher.watch(library, RecursiveMode::Recursive)?;
     let state = Arc::new(Mutex::new(WatchState { watched: true, ..Default::default() }));
     let (folder, data_dir) = (library.to_path_buf(), data.to_path_buf());
@@ -773,6 +782,60 @@ mod tests {
         drop(watching);
         index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// Past the number of folders the system lets a user watch (`fs.inotify.max_user_watches`,
+    /// lowered by the workflow: `ci.yml`, "Rust, on a real Linux"), the watching is refused as a
+    /// whole and says why; below it, it starts.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "needs the system's limit lowered to 300 folders"]
+    fn a_library_past_the_systems_limit_is_refused_and_said() {
+        let root = std::env::temp_dir().join(format!("armarius-watch-limit-{}", std::process::id()));
+        let (library, data) = (root.join("books"), root.join("data"));
+        std::fs::create_dir_all(&data).unwrap();
+        for n in 0..150 {
+            std::fs::create_dir_all(library.join("Ada Quill").join(format!("Lantern {n}"))).unwrap();
+        }
+        assert!(watch(&library, &data, Timing::default(), |_| {}).is_ok());
+        for n in 150..400 {
+            std::fs::create_dir_all(library.join("Ada Quill").join(format!("Lantern {n}"))).unwrap();
+        }
+        let refused = watch(&library, &data, Timing::default(), |_| {}).err().expect("refused").to_string();
+        assert!(refused.contains("watch limit reached"), "{refused}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn what_is_read_is_not_a_change() {
+        let root = std::env::temp_dir().join(format!("armarius-watch-read-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (library, data) = (root.join("books"), root.join("data"));
+        std::fs::create_dir_all(&data).unwrap();
+        super::super::ensure_marker(&library, 0).unwrap();
+        write_book(&library, "Le Guin/Earthsea", "1", "Earthsea");
+        let (send, events) = mpsc::channel::<notify::Result<Event>>();
+        let mut watcher = RecommendedWatcher::new(send, config()).unwrap();
+        watcher.watch(&library, RecursiveMode::Recursive).unwrap();
+        let card = library.join("Le Guin/Earthsea").join(CARD_FILE);
+        let read = || {
+            std::fs::read(&card).unwrap();
+            assert_eq!(std::fs::read_dir(library.join("Le Guin")).unwrap().count(), 1);
+            index::scan(&library, &data, |_, _| {}).unwrap();
+        };
+        // (macOS may still tell of what was made just before, and Windows writes the date of a
+        // folder just made when it is first read: once, and not at each reading)
+        read();
+        while events.recv_timeout(Duration::from_millis(700)).is_ok() {}
+        (0..3).for_each(|_| read());
+        let heard: Vec<_> = std::iter::from_fn(|| events.recv_timeout(Duration::from_millis(700)).ok()).collect();
+        let real = std::fs::canonicalize(&library).unwrap();
+        let places: Vec<_> = heard.iter().flatten().flat_map(|e| &e.paths).filter_map(|p| place(&library, &data, p).or_else(|| place(&real, &data, p))).collect();
+        assert!(places.is_empty(), "{heard:?}");
+        std::fs::write(&card, std::fs::read(&card).unwrap()).unwrap();
+        assert!(events.recv_timeout(Duration::from_secs(5)).is_ok(), "what is written is told");
+        index::close(&data);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// What the maintainer met: books removed in Armarius (to the recycle bin), then put back

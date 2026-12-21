@@ -49,7 +49,7 @@ Requirements: [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io), [Rust](
 
 ```sh
 pnpm install
-node scripts/fetch-engine.mjs   # the cover engine's library (Windows and macOS; once)
+node scripts/fetch-engine.mjs   # the cover engine's library (once)
 pnpm tauri dev      # run the app in development mode
 pnpm tauri build    # build the installer
 pnpm test           # run the tests
@@ -86,7 +86,7 @@ node scripts/release.mjs publish 0.2.1
 
 The script downloads the signed installer and the Mac application (with the [GitHub CLI](https://cli.github.com)), checks the installer's code signature (the Mac's was checked by the Mac that built it), signs both for the updater and lays them out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. A system built later joins a release already laid out: `publish 0.2.1 --only macos --run <id>`, with the number of a run started by hand (Actions → Release → Run workflow). It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.
 
-The same workflow builds Linux (`Armarius-linux`: an AppImage and a `.deb`, for x86-64), starts each on another Ubuntu and keeps a picture of its first page (`Armarius-linux-first-page`). That part needs no secret: it can be started by hand on any branch (Actions → Release → Run workflow, `linux`). Linux is a trial so far: `publish` lays it out only when asked, with `--only linux`.
+The same workflow builds Linux (`Armarius-linux`: an AppImage and a `.deb`, for x86-64), starts each on another Ubuntu and keeps a picture of its first page (`Armarius-linux-first-page`), with what a book opened from the desktop gives. Started by hand, it also updates an older Armarius made for the trial, and starts the AppImage on Debian, Fedora and openSUSE. That part needs no secret: it can be started by hand on any branch (Actions → Release → Run workflow, `linux`). Linux is a trial so far: `publish` lays it out only when asked, with `--only linux`.
 
 A release for Windows alone: name its tag in the condition of the job `macos` of the workflow before tagging, so that the tag builds no Mac application, then `publish 0.2.1 --only windows`. The website keeps offering the Mac application of the release before, with its own version (`downloads.json`). `latest.json` says nothing for a Mac: an Armarius on a Mac is told of no new version at start, and "Check for updates" in its settings answers that the search failed, until a release brings a Mac application again.
 

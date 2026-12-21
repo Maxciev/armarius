@@ -48,11 +48,33 @@ pub fn eject(root: &Path) -> AppResult<()> {
     }
 }
 
+/// The disk mounted at `root` let go by the service that mounts what is plugged in (udisks), on a
+/// desktop that has no `gio` (KDE's may not): it is written out and unmounted, then switched off,
+/// so that the reader knows it. Switched off or not, it can be unplugged once unmounted.
+#[cfg(not(any(windows, target_os = "macos")))]
+fn unmounted_by_the_desktop(root: &Path) -> bool {
+    use crate::mounts;
+    let ran = |what: &str, disk: &str| std::process::Command::new("udisksctl").args([what, "--no-user-interaction", "-b", disk]).output().is_ok_and(|out| out.status.success());
+    let all = mounts::all();
+    let Some(disk) = mounts::holding(&all, root).filter(|m| m.at == root && m.source.starts_with("/dev/")).map(|m| m.source.clone()) else {
+        return false;
+    };
+    let done = ran("unmount", &disk);
+    if done {
+        ran("power-off", &disk);
+    }
+    done
+}
+#[cfg(target_os = "macos")]
+fn unmounted_by_the_desktop(_root: &Path) -> bool {
+    false
+}
+
 /// Ejects the disk mounted at `root`, with the system's own tool.
 #[cfg(not(windows))]
 pub fn eject(root: &Path) -> AppResult<()> {
     use std::process::Command;
     let ran = |program: &str, args: &[&str]| Command::new(program).args(args).arg(root).output().is_ok_and(|out| out.status.success());
-    let done = if cfg!(target_os = "macos") { ran("diskutil", &["eject"]) } else { ran("gio", &["mount", "--eject"]) || ran("umount", &[]) };
+    let done = if cfg!(target_os = "macos") { ran("diskutil", &["eject"]) } else { ran("gio", &["mount", "--eject"]) || unmounted_by_the_desktop(root) || ran("umount", &[]) };
     if done { Ok(()) } else { Err(AppError::new("readerBusy", root.display())) }
 }
