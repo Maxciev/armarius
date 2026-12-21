@@ -644,7 +644,8 @@ pub struct BatchOutcome {
 }
 
 /// Writes every validated book of a batch. A book that fails stays "validated"; the others
-/// become "applied".
+/// become "applied". A book written whose choice cannot be noted afterwards is counted as
+/// written and named among the failures: the batch goes on to the next book (session 75d).
 pub fn apply_batch<F>(library: &Path, data: &Path, batch_id: &str, now: i64, fetch: Fetch, progress: F) -> AppResult<BatchOutcome>
 where
     F: Fn(usize, usize),
@@ -665,7 +666,11 @@ where
                 // the entry undoing it takes back ("" when only the mark "organized" was written;
                 // the same batch written again with nothing new keeps the entry of the first time)
                 choice.history = Some(applied.stamp.clone().or(choice.history.take().filter(|s| !s.is_empty())).unwrap_or_default());
-                review::set_choice(data, batch_id, d.id, choice)?;
+                // (the book is written whatever comes of its choice: it stays "validated" if the
+                // choice cannot be noted, and writing the batch again finds nothing new in it)
+                if let Err(e) = review::set_choice(data, batch_id, d.id, choice) {
+                    outcome.failed.push(Failure { book: d.id, title: d.proposed.title.clone(), code: e.code, detail: e.detail });
+                }
                 outcome.applied.push(Written { book: d.id, applied });
             }
             Err(e) => outcome.failed.push(Failure { book: d.id, title: d.proposed.title.clone(), code: e.code, detail: e.detail }),
@@ -675,6 +680,21 @@ where
     Ok(outcome)
 }
 
+/// After a batch is taken back, when the book's cover is again the one it had: the cover the batch
+/// had put (the shop's) is kept in reserve, as a cover replaced by a batch is; and the copy of the
+/// book's own cover the batch kept in reserve goes, since it is the cover again. Taken back, a
+/// batch left the book's own cover twice and lost the shop's (session 67; 75d of the audit).
+fn cover_given_back(dir: &Path, replaced: Option<Vec<u8>>) -> AppResult<()> {
+    let Ok(now) = fs::read(dir.join(COVER_FILE)) else { return Ok(()) };
+    let Some(replaced) = replaced.filter(|replaced| *replaced != now) else { return Ok(()) };
+    for spare in spare_covers(dir) {
+        if fs::read(&spare).is_ok_and(|bytes| bytes == now) {
+            fs::remove_file(&spare)?;
+        }
+    }
+    save_spare(dir, &replaced)
+}
+
 /// Undoes what was written for one book of a batch, and only that: the entry of `history/` the
 /// batch made, whatever was changed since; the book goes back to "to review".
 pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -> AppResult<Book> {
@@ -682,6 +702,7 @@ pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -
     let mut choice = batch.choices.get(&book).cloned().ok_or_else(|| AppError::new("notFound", book))?;
     let d = batch.batch.books.iter().find(|d| d.id == book).ok_or_else(|| AppError::new("notFound", book))?;
     let location = locate(library, data, &batch, d)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
+    let cover_then = fs::read(library.join(&location.folder).join(COVER_FILE)).ok();
     let restored = match choice.history.as_deref() {
         // only the mark "organized" was written: there is no card to take back
         Some("") => index::load(data)?.into_iter().find(|b| b.id == location.id).ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?,
@@ -697,6 +718,7 @@ pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -
             revert_entry(library, data, location.id, Some(&entry.stamp))?
         }
     };
+    cover_given_back(&library.join(&restored.path), cover_then)?;
     choice.status = "pending".into();
     choice.applied_at = None;
     choice.history = None;
@@ -1168,6 +1190,86 @@ mod tests {
         assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(40, 60, 200));
         assert_eq!(spare_covers(&dir).len(), 1);
         assert_eq!(fs::read(dir.join("extras/cover-reserve.jpg")).unwrap(), jpeg(20, 30, 10));
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// Session 75d of the audit, point 4 (seen by session 67): taken back, a batch left the book's
+    /// own cover twice (in use, and the copy it had kept in reserve) and lost the shop's.
+    #[test]
+    fn a_batch_taken_back_leaves_its_first_cover_once_and_keeps_the_one_it_put_in_reserve() {
+        let (tmp, lib, data) = library("taken-back-cover");
+        let id = index::load(&data).unwrap()[0].id;
+        keep_batch(&data, "shop", decision(), &[(7, "book-7")]);
+        let (first, shop) = (jpeg(20, 30, 10), jpeg(40, 60, 200));
+        let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
+        apply_batch(&lib, &data, "shop", 1_795_429_800, &fetch, |_, _| {}).unwrap();
+        let dir = || lib.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        let in_reserve = |dir: &Path, bytes: &[u8]| spare_covers(dir).iter().filter(|p| fs::read(p).unwrap() == bytes).count();
+        // written: the shop's cover in use, the book's own in reserve
+        assert_eq!(fs::read(dir().join(COVER_FILE)).unwrap(), shop);
+        assert_eq!(in_reserve(&dir(), &first), 1);
+
+        revert_in_batch(&lib, &data, "shop", 7).unwrap();
+        let dir = dir();
+        // its own cover, once: in use, no copy of it left in reserve
+        assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), first);
+        assert_eq!(in_reserve(&dir, &first), 0);
+        // the shop's cover is kept, in reserve, where the book's page offers it again
+        assert_eq!(in_reserve(&dir, &shop), 1);
+        assert_eq!(spare_covers(&dir).len(), 1);
+        assert!(!dir.join(HISTORY_DIR).exists());
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// Session 75d of the audit, point 5: a choice that could not be noted after its book was
+    /// written stopped the batch there, the books after it not written and nothing said.
+    #[test]
+    fn a_batch_whose_choice_cannot_be_noted_writes_every_book_and_says_so_at_the_end() {
+        let (tmp, lib, data) = library("choice-not-noted");
+        plain_book(&lib, "Ann Author/Alpha", "card-alpha", "Alpha");
+        index::scan(&lib, &data, |_, _| {}).unwrap();
+        let alpha = index::by_card_id(&data, "card-alpha").unwrap().unwrap().id;
+        let second = Decision {
+            id: alpha,
+            path: "Ann Author/Alpha".into(),
+            current: crate::sorting::CurrentView { title: "Alpha".into(), ..Default::default() },
+            proposed: Proposed { title: "Alpha, the First".into(), authors: vec!["Ann Author".into()], ..Default::default() },
+            ..Default::default()
+        };
+        let batch = ReviewBatch {
+            id: "two".into(),
+            library_ids: true,
+            batch: crate::sorting::Batch { books: vec![decision(), second], ..Default::default() },
+            cards: [(7, "book-7".to_string()), (alpha, "card-alpha".to_string())].into(),
+            ..Default::default()
+        };
+        let folder = data.join("sorting").join("two");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("batch.json"), serde_json::to_vec(&batch).unwrap()).unwrap();
+        for book in [7, alpha] {
+            review::set_choice(&data, "two", book, BookChoice { status: "validated".into(), ..Default::default() }).unwrap();
+        }
+        // the choices cannot be written any more once the first book is under way: a folder
+        // stands where their file was
+        let choices = folder.join("choices.json");
+        let fetch = |_: &Cover| {
+            let _ = fs::remove_file(&choices);
+            fs::create_dir_all(choices.join("in the way")).unwrap();
+            Ok(jpeg(40, 60, 200))
+        };
+        let told = std::cell::RefCell::new(vec![]);
+        let outcome = apply_batch(&lib, &data, "two", 1_795_429_800, &fetch, |done, all| told.borrow_mut().push((done, all))).unwrap();
+        let told = told.into_inner();
+        // both books written, and counted
+        assert_eq!(outcome.applied.iter().map(|w| w.book).collect::<Vec<_>>(), vec![7, alpha]);
+        assert_eq!(Card::read(&lib.join("Terry Pratchett/Mort")).unwrap().title, "Mort");
+        assert_eq!(Card::read(&lib.join("Ann Author/Alpha, the First")).unwrap().title, "Alpha, the First");
+        // what could not be noted is said, book by book, once all were done
+        assert_eq!(outcome.failed.iter().map(|f| (f.book, f.title.as_str())).collect::<Vec<_>>(), vec![(7, "Mort"), (alpha, "Alpha, the First")]);
+        assert!(outcome.failed.iter().all(|f| !f.detail.is_empty()));
+        assert_eq!(told, vec![(0, 2), (1, 2), (2, 2)]);
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

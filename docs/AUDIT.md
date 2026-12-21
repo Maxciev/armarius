@@ -1644,18 +1644,18 @@ Sound where it was looked at hardest: of sixteen commands given a path or a name
 | Finding | Where | Session |
 |---|---|---|
 | **A book that fails during the first taking in is shown nowhere and never taken in again** **[tried]**: of two loose books, one held open by another program; "1 book taken in, 1 failed" once. After the file was let go: the library has one book, the folder's page finds nothing, "Read the folder again" adds nothing, the folder is "an Armarius library, no file to take in", a second taking in says "kept 1, failed none". The file lies at the library's root for good; only "Add books…" by hand would take it | `folder/adopt.rs:297-300` (the mark "being taken in" is cleared though `failed` is not empty), `:613`, `:621`; `folder/found.rs:147-152`, `:511-514` (looks for copies in conflict, half-written files and folders without a card, not for loose books) | 75a |
-| A file dropped on a book being read is attached to the book whose page lies under it **[read]**, not tried: the page stays mounted under the reader and takes the drop by its rectangle alone. The question is asked only when a format is replaced | `App.tsx:510`; `BookPage.tsx:241-258`, `:276`; `src/dropOnto.ts:28-33` | 75d |
+| A file dropped on a book being read is attached to the book whose page lies under it **[read]**, not tried: the page stays mounted under the reader and takes the drop by its rectangle alone. The question is asked only when a format is replaced | `App.tsx:510`; `BookPage.tsx:241-258`, `:276`; `src/dropOnto.ts:28-33` | 75d (**done**) |
 | A second file of the same name and kind in a book taken in is skipped without a word, and counted as known **[read]** | `folder/adopt.rs:514-516`, `:544-546` | 75a |
 | A taking in resumed reports as failed the book whose move it has just completed **[read]**: the loose books are listed before the moves left half done are finished (0.8.0 listed them after) | `folder/adopt.rs:577-579`, `:639` | 75a |
-| An edit of several books made while another gesture on several runs is dropped, the dialog closed, nothing said **[read]** | `EditDialog.tsx:68-73`; `bookActions.ts:90`, `:146-150`; `App.tsx:274` | 75d |
-| A series' starting number 0 becomes 1 when several books are numbered **[read]** | `EditDialog.tsx:53` | 75d |
-| A batch taken back leaves the book's own cover twice and loses the shop's (session 67's) **[read]**: the old cover is kept in `history/` and copied to the reserve when the batch is written; taking back writes the first over the new and removes neither copy nor keeps what it covers. And a batch stops in its middle if a choice cannot be written after its book was | `folder/apply.rs:482-489`, `:602-606`, `:615`; `:652-668` | 75d |
+| An edit of several books made while another gesture on several runs is dropped, the dialog closed, nothing said **[read]** | `EditDialog.tsx:68-73`; `bookActions.ts:90`, `:146-150`; `App.tsx:274` | 75d (**done**) |
+| A series' starting number 0 becomes 1 when several books are numbered **[read]** | `EditDialog.tsx:53` | 75d (**done**) |
+| A batch taken back leaves the book's own cover twice and loses the shop's (session 67's) **[read]**: the old cover is kept in `history/` and copied to the reserve when the batch is written; taking back writes the first over the new and removes neither copy nor keeps what it covers. And a batch stops in its middle if a choice cannot be written after its book was | `folder/apply.rs:482-489`, `:602-606`, `:615`; `:652-668` | 75d (**done**) |
 | "Remove from the e-reader" keeps ticked the rows a filter has hidden **[reported]** | `ReaderBooks.tsx:111-112`, `:146`, `:151-162` | 75c, to read first |
 | A key removed while the system's store refuses comes back at the next start **[read]**: the file is written without it, "done" is answered, the store still holds it | `settings.rs:134-136`, `:176-187`, `:198-206` | 75e |
 
 **What is said wrongly.**
 
-- Ctrl+Z on a removed book, the library opened through a `subst` drive (session 74's): the bin's path is the real one, the library's the letter's, compared as text; "it is no longer in the recycle bin", under the headline "they changed since" **[read]** (`folder/undo.rs:684-700`, `src/undo.ts:144-147`). 75d.
+- Ctrl+Z on a removed book, the library opened through a `subst` drive (session 74's): the bin's path is the real one, the library's the letter's, compared as text; "it is no longer in the recycle bin", under the headline "they changed since" **[read]** (`folder/undo.rs:684-700`, `src/undo.ts:144-147`). 75d (**done**).
 - A reader unplugged in the middle of a sending (session 67's): the report is shown whatever became of the reader, and says to eject it **[read]** (`ReaderPage.tsx:237-243`, `:472`, `:754-761`). 75c.
 - "You no longer need the program you used to manage it" is said of a plain folder of books **[read]** (`AdoptResult.tsx:29`, `:34`; `en.json:1038`). 75a.
 - A book added from a reader that speaks MTP: any failure to read is "not found", and a failure to write on the computer is "could not be written on the e-reader" **[read]** (`device/shelf.rs:378-381`). 75c.
@@ -1732,7 +1732,7 @@ The rules:
 | 75a | The taking in, and what the folder's page finds (**done**, 2026-12-21) | `folder/adopt.rs`, `folder/add.rs`, `folder/found.rs`, `AdoptResult.tsx`, `FolderFound.tsx` | 73 |
 | 75b | What a book and the page may ask, and the README's "Privacy" (**done**, 2026-12-21) | `tauri.conf.json` (the rules), `src/reading.ts`, `src/sorting.ts`, `sorting/review.rs`, `hostile-books.mjs`, `webkit-run.mjs` (the hostile books), `README.md` ("Privacy") | 73 |
 | 75c | What counts as an e-reader, and the runs' guard | `device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderBooks.tsx`, `own-reader.mjs`, `guide.mjs`, `window-run.mjs` (the e-reader) | 73 |
-| 75d | Gestures, and taking them back | `folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `bookActions.ts`, `dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `bookReader.test.tsx` | 73 |
+| 75d | Gestures, and taking them back (**done**, 2026-12-21) | `folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `bookActions.ts`, `dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `bookReader.test.tsx` | 73 |
 | 75e | What is published, and the keys | `scripts/release.mjs`, `release.yml`, `vault.rs`, `settings.rs` | 73 |
 | 75f | What the pictures show | `src/styles/`, `HistoryKept.tsx` | 73 |
 | 75g | The words | `src/locales/`, `AuthorsList.tsx`, `folder/edit.rs` | 75a to 75e |
@@ -2189,6 +2189,17 @@ Touches `src-tauri/src/folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `src/b
 8. **[reported]**, to read first: `dragging.ts:85-87` with `Sidebar.tsx:101`, `:224`; `Confirming.tsx:47`; `EditDialog.tsx:128`; `SortPage.tsx` (`acceptCertain`); `sorting/proposed.rs:150-152`. Those in a file this session does not touch are left with a line.
 
 Done when: points 1 to 5 have their tests, failing on `main`.
+
+**Done on 2026-12-21** (see the journal, "Gestures, and taking them back"), beside 75a, 75b, 75c, 75e and 75f, in its own files. Points 1 to 6 and one of 8 each have a test that fails on `main` (`dropOnto.test.tsx`, `editBooks.test.tsx`, `undo.test.tsx`, two in `folder/apply.rs`).
+
+- **1, tried first** in 0.9.2's window (session 72's build): an EPUB of another book dropped on the reader asked "« The book being read » already has an EPUB file. Replace it?". The book's page under the reader takes a drop now only where the browser's hit test finds it on top (`dropOnto.ts`); in this branch's window built for release, the same drop **added the book**, and a drop on the page itself still asked about its file.
+- **2**: a gesture on several books made while another runs **waits its turn** (`bookActions.ts`), said once with "Waiting for its turn…" (`enhance.waiting`, the covers' sentence); removing, marking, editing, a tag renamed and two books made one alike. **3**: a series numbered from 0 stays at 0; a number that is none gives 1.
+- **4**: a batch taken back leaves the book's own cover once and **keeps the store's in reserve** (`revert_in_batch`), where the book's page offers it again; the review wrote "in `history/`", but taking back removes that entry and the reserve is where a replaced cover goes. Ctrl+Z on a cover sharpened is as it was. Session 67's test (`outside_tests/organizing.rs`) noted the old way: it now holds the new. **5**: a choice that cannot be noted no longer stops the batch: the book is counted written and named among the failures at the end.
+- **6**: the two paths compared once made whole (`canonicalize`, as far as they exist), tested through a `subst` drive on Windows and a link elsewhere; a book left for another reason than a change is said under "This could not be undone". **Session 74's trial made again** in this branch's window through `Y:`: the book back, "Undone — Removed: 1 book"; in 0.9.2's, "they changed since … it is no longer in the recycle bin" again.
+- **7**: no real waiting in the reader's test; **fifty runs of fifty** passed beside five sessions building (thirty of thirty on `main` too: the race did not show tonight).
+- **8**: `EditDialog.tsx:128` **was a fault**: a list of tags pasted lost its first comma alone and became one tag with commas; it gives its tags now. Left, in files no session of 75 touches: `dragging.ts` with `Sidebar.tsx` (books dragged go to the first reader plugged in), `Confirming.tsx:47`, `SortPage.tsx` (`acceptCertain`), and `folder/proposed.rs:150-152` (the review's `sorting/` is `folder/`): read, not changed.
+- **For 75g**: a sentence of its own for a gesture that waits (`enhance.waiting` is the covers'); one for a book written whose choice was not noted (it is listed under "could not be written", which it was; `SortPage.tsx` would tell the two apart); the system bin's reasons, English in every language ("it is no longer in the recycle bin", `from_system_bin`).
+- **Left in the computer's bin**: two made-up things, from the trials (the book removed in 0.9.2's window, and the copy of the EPUB dropped and added). Nothing emptied.
 
 #### 75e. What is published, and the keys
 

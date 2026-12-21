@@ -77,30 +77,54 @@ interface EachDone {
 export function useBookActions({ changed, dropped, say, fail }: Options) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState<Progress | null>(null);
-  const running = useRef(false);
+  // the gesture on several books that runs now, if one does: it ends when this does
+  const running = useRef<Promise<void> | null>(null);
+
+  /**
+   * Waits for the gesture that runs, if one does, said once ("waiting for its turn"), then is the
+   * one that runs until the function given back is called. A gesture made meanwhile is never
+   * dropped (session 75d of the audit: an edit of several books made while a thousand were being
+   * marked as read was lost, its dialog closed, nothing said).
+   */
+  const takeTurn = useCallback(async (): Promise<() => void> => {
+    let said = false;
+    while (running.current) {
+      if (!said) say(t("enhance.waiting"));
+      said = true;
+      await running.current;
+    }
+    let release = () => {};
+    running.current = new Promise<void>((done) => (release = done));
+    return () => {
+      running.current = null;
+      release();
+    };
+  }, [say, t]);
 
   /**
    * Does the same thing to each book, in one command that can be stopped (`stop`): each book is
    * looked up again by its number and its card's id just before it changes. The library shown
    * then changes those books alone, once, at the end; what failed is said then. How many books
-   * were done, and how many of them went to the library's bin.
+   * were done, and how many of them went to the library's bin. Made while another runs, it waits
+   * for its turn.
    */
   const toEach = useCallback(
     async (books: Book[], what: ToEach): Promise<{ count: number; libraryBin: number }> => {
-      if (running.current || !books.length) return { count: 0, libraryBin: 0 };
-      running.current = true;
+      if (!books.length) return { count: 0, libraryBin: 0 };
+      const ended = await takeTurn();
       // (one book is changed at once: no bar for it)
       const several = books.length > 1;
       if (several) setBusy({ done: 0, total: books.length });
       // (an edit of several books is shown under "under way" too, with its Stop)
       const editing = typeof what === "object";
-      const unlisten = several
-        ? await listen<[number, number]>("books-each", (e) => {
-            setBusy({ done: e.payload[0], total: e.payload[1] });
-            if (editing) doing({ kind: "editing", done: e.payload[0], total: e.payload[1] }, { run: () => invoke("cancel_books_to_each"), failed: "editMany.notStopped" });
-          })
-        : null;
+      let unlisten: (() => void) | null = null;
       try {
+        unlisten = several
+          ? await listen<[number, number]>("books-each", (e) => {
+              setBusy({ done: e.payload[0], total: e.payload[1] });
+              if (editing) doing({ kind: "editing", done: e.payload[0], total: e.payload[1] }, { run: () => invoke("cancel_books_to_each"), failed: "editMany.notStopped" });
+            })
+          : null;
         const chosen = books.map((b) => ({ id: b.id, uuid: b.uuid ?? "" }));
         const done = editing ? await invoke<EachDone>("books_edit", { books: chosen, change: what.change }) : await invoke<EachDone>("books_to_each", { books: chosen, what });
         changed(done.changed);
@@ -121,11 +145,11 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
       } finally {
         unlisten?.();
         if (editing) over("editing");
-        running.current = false;
         setBusy(null);
+        ended();
       }
     },
-    [changed, dropped, fail, say, t],
+    [changed, dropped, fail, say, t, takeTurn],
   );
 
   return useMemo(() => {
@@ -155,14 +179,14 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
        * gesture said with "Undo". How many books changed.
        */
       async renameTag(from: string, to: string) {
-        if (running.current) return 0;
-        running.current = true;
+        const ended = await takeTurn();
         let total = 0;
-        const unlisten = await listen<[number, number]>("books-each", (e) => {
-          total = e.payload[1];
-          doing({ kind: "editing", done: e.payload[0], total }, { run: () => invoke("cancel_books_to_each"), failed: "editMany.notStopped" });
-        });
+        let unlisten = () => {};
         try {
+          unlisten = await listen<[number, number]>("books-each", (e) => {
+            total = e.payload[1];
+            doing({ kind: "editing", done: e.payload[0], total }, { run: () => invoke("cancel_books_to_each"), failed: "editMany.notStopped" });
+          });
           const done = await invoke<EachDone>("tag_rename", { from, to });
           changed(done.changed);
           const failed = done.failed;
@@ -188,7 +212,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         } finally {
           unlisten();
           over("editing");
-          running.current = false;
+          ended();
         }
       },
 
@@ -198,8 +222,8 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
        * One gesture, said with "Undo".
        */
       async merge(keep: Book, others: { book: Book; picks: MergePicks }[], done?: () => void): Promise<MergeDone | null> {
-        if (running.current || !others.length) return null;
-        running.current = true;
+        if (!others.length) return null;
+        const ended = await takeTurn();
         try {
           const merged = await invoke<MergeDone>("books_merge", { keep: keep.id, others: others.map(({ book, picks }) => ({ id: book.id, picks })) });
           changed([merged.book]);
@@ -211,7 +235,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
           fail(e);
           return null;
         } finally {
-          running.current = false;
+          ended();
           done?.();
         }
       },
@@ -275,7 +299,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
 
       /** Removes the books from the library, once the user has agreed: their folders go to the recycle bin. */
       async remove(books: Book[]): Promise<number> {
-        if (!books.length || running.current) return 0;
+        if (!books.length) return 0;
         const question = books.length === 1 ? t("book.removeConfirm", { title: books[0].title }) : t("selection.removeConfirm", { count: books.length });
         if (!(await confirmFirst(question, { yes: t("settings.remove"), no: t("book.cancel"), danger: true }))) return 0;
         const { count: removed, libraryBin } = await toEach(books, "remove");
@@ -308,7 +332,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         }
       },
     };
-  }, [busy, toEach, t, i18n.language, say, fail, changed, dropped]);
+  }, [busy, toEach, takeTurn, t, i18n.language, say, fail, changed, dropped]);
 }
 
 export type BookActions = ReturnType<typeof useBookActions>;

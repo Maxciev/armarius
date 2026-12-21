@@ -123,9 +123,8 @@ Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
 
 ### Seen by session 67, to put right
 
-Two faults the tests of session 67 showed on 2026-12-21, set aside by the maintainer the same day. Neither loses a book. No session has them yet.
+Two faults the tests of session 67 showed on 2026-12-21, set aside by the maintainer the same day. Neither loses a book. The first, a batch taken back leaving the book's own cover twice, was put right by session 75d; the other is session 75c's.
 
-- **A batch taken back leaves the book's own cover twice**: in place, and as a copy in the covers' reserve; the shop's cover is not kept (the audit, the "Done on" of session 67).
 - **A reader unplugged in the middle of a sending**: the banner still says to eject it before unplugging, when it is already gone.
 
 ### macOS and Linux

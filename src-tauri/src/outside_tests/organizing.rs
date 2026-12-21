@@ -248,8 +248,9 @@ fn a_batch_goes_from_the_sources_to_the_cards_and_back() {
     apply::revert_in_batch(&library, &data, &batch.id, phare).unwrap();
     assert_eq!(status(phare), "pending");
     let mut after = files(&library);
-    // (one thing is left: the copy of the book's own cover, put in reserve when another was written)
-    assert!(after.remove("Terry Pratchett/Mort [4]/extras/cover-reserve.jpg").as_ref() == before.get("Terry Pratchett/Mort [4]/cover.jpg"), "the reserve is not the cover of before");
+    // (one thing is left: the store's cover, kept in reserve; the book's own is in use, and only
+    // there: its copy put in reserve when the store's was written is gone. Session 75d of the audit)
+    assert!(after.remove("Terry Pratchett/Mort [4]/extras/cover-reserve.jpg") == Some(cover), "the reserve is not the store's cover");
     assert_eq!(after.keys().collect::<Vec<_>>(), before.keys().collect::<Vec<_>>());
     for (path, bytes) in &before {
         assert!(&after[path] == bytes, "{path} is not as it was:\n{}", String::from_utf8_lossy(&after[path]));
