@@ -2,7 +2,7 @@
 // shelves, what is under way, what was said, and Settings at the bottom. In a narrow window it is
 // its icons alone, and opens over the page when asked (see `narrow.ts`).
 
-import { useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
+import { useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import type { Shelf } from "../finding";
@@ -11,7 +11,7 @@ import { useTyped, type Typed } from "../typed";
 import type { View, Page } from "../view";
 import { faultActions } from "../faults";
 import { Logo } from "./Logo";
-import { NavEntry } from "./NavIcon";
+import { NavEntry, NavIcon } from "./NavIcon";
 import { SearchTips } from "./FindControls";
 import { ShelvesNav } from "./Shelves";
 import { UnderWay } from "./UnderWay";
@@ -20,6 +20,7 @@ import { usePlugged } from "../plugged";
 import { SaidList } from "./Messages";
 import { useDismiss } from "../popover";
 import { RailContext, useMoreShown, useRail } from "../narrow";
+import { columnShown, turnColumn, watchColumn } from "../theme";
 
 /** The search box: a key draws it again, and nothing else (the question listens to the words, see `asking.ts`). */
 function SearchBox({ typed, searchRef, label, placeholder, onFocus }: { typed: Typed; searchRef: RefObject<HTMLInputElement | null>; label: string; placeholder: string; onFocus: () => void }) {
@@ -43,6 +44,18 @@ function SearchBox({ typed, searchRef, label, placeholder, onFocus }: { typed: T
         onChange={(e) => typed.set(e.currentTarget.value, "typed")}
       />
     </label>
+  );
+}
+
+/** In a theme that has its column light and dark (`themes.ts`, `darkColumn`): from one to the other. */
+function ColumnShade() {
+  const { t } = useTranslation();
+  const shown = useSyncExternalStore(watchColumn, columnShown);
+  if (!shown) return null;
+  return (
+    <button type="button" className="nav-item column-shade" aria-pressed={shown === "dark"} aria-label={t("theme.darkColumn")} title={t("theme.darkColumn")} onClick={turnColumn}>
+      <NavIcon name="column" />
+    </button>
   );
 }
 
@@ -202,7 +215,10 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
         <div className="sidebar-bottom">
           <SaidList actions={faultActions(t)} />
           {/* settings sit at the bottom left, where people look for them */}
-          <NavEntry rail={rail} icon="settings" name={t("nav.settings")} className="nav-item settings-entry" active={page.kind === "settings"} onClick={() => setView({ kind: "settings" })} />
+          <div className="settings-row">
+            <NavEntry rail={rail} icon="settings" name={t("nav.settings")} className="nav-item settings-entry" active={page.kind === "settings"} onClick={() => setView({ kind: "settings" })} />
+            <ColumnShade />
+          </div>
         </div>
       </RailContext.Provider>
     </nav>

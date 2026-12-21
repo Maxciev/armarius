@@ -476,7 +476,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
 
   /** Removes from the reader a book the library does not have. */
   const removeFromReader = async (book: ReaderBook) => {
-    if (!device || !(await confirmFirst(t("reader.removeConfirm", { title: book.title })))) return;
+    if (!device || !(await confirmFirst(t("reader.removeConfirm", { title: book.title }), { yes: t("reader.remove"), no: t("book.cancel"), danger: true }))) return;
     setError(null);
     try {
       await invoke("device_remove", { root: device.root, path: book.path });

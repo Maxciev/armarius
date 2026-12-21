@@ -956,10 +956,11 @@
     "toDark": "Koyu tema",
     "system": "Sistemi izle",
     "terminal": "Terminal teması",
+    "darkColumn": "Koyu sütun",
     "ready": {
       "printout": "Çıktı kâğıdı",
       "neon": "Neon mahallesi",
-      "lines": "Işık çizgileri",
+      "lines": "The Grid",
       "grimoire": "Büyü kitabı",
       "lamp": "Lambanın altında"
     }

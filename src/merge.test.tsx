@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
+import { answer, questionAsked } from "./testing/question";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 
 afterEach(() => {
@@ -80,12 +81,6 @@ describe("a file attached to a book", () => {
     const backend = new Backend(madeUpBooks(24));
     let picked = "D:/New/Book 003.pdf";
     backend.answer("plugin:dialog|open", () => [picked]);
-    const questions: string[] = [];
-    let answer = "No";
-    backend.answer("plugin:dialog|message", (args) => {
-      questions.push(String(args.message));
-      return answer;
-    });
     const { user, container } = await open(backend);
     await user.click(cover("Book 003"));
     const page = container.querySelector<HTMLElement>(".book-layer")!;
@@ -96,12 +91,12 @@ describe("a file attached to a book", () => {
     // an EPUB: the book has one; refused, nothing is replaced
     picked = "D:/New/Book 003.epub";
     await user.click(within(page).getByRole("button", { name: "Attach a file…" }));
-    await waitFor(() => expect(questions).toHaveLength(1));
-    expect(questions[0]).toContain("“Book 003” has a file in EPUB already");
+    expect((await questionAsked()).says).toContain("“Book 003” has a file in EPUB already");
+    await answer(user, "No");
     expect(backend.asked("book_attach").map((a) => a.replace)).toEqual([false, false]);
     // agreed: replaced
-    answer = "Yes";
     await user.click(within(page).getByRole("button", { name: "Attach a file…" }));
+    await answer(user, "Yes");
     await waitFor(() => expect(said("EPUB replaced in “Book 003”")).toBe(true));
     expect(backend.asked("book_attach").map((a) => a.replace)).toEqual([false, false, false, true]);
   });

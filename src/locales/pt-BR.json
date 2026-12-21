@@ -1015,10 +1015,11 @@
     "toDark": "Tema escuro",
     "system": "Seguir o sistema",
     "terminal": "Tema terminal",
+    "darkColumn": "Coluna escura",
     "ready": {
       "printout": "Listagem",
       "neon": "Bairro de neon",
-      "lines": "Linhas de luz",
+      "lines": "The Grid",
       "grimoire": "Grimório",
       "lamp": "Sob a luminária"
     }

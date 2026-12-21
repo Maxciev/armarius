@@ -69,6 +69,36 @@
   min-height: 1lh;
 }
 /* a tag renamed, or made one with another (`TagsPage.tsx`): its new name, then what it will do */
+/* the question before something that cannot be taken back lightly (`Confirming.tsx`) */
+.confirming {
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  gap: var(--space-7);
+  padding: var(--space-12);
+  box-shadow: var(--shadow-high);
+}
+.confirming :is(h2, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.confirming h2 {
+  font-size: var(--text-xl);
+}
+.confirming p + p {
+  margin-top: var(--space-5);
+}
+.confirming-answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-5);
+}
+.confirming-answers .secondary {
+  margin-top: 0;
+}
 .rename-tag {
   width: min(480px, 100%);
   display: grid;

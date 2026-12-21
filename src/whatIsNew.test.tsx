@@ -90,7 +90,9 @@ describe("What is new", () => {
     const user = userEvent.setup();
     await start(VERSION);
     await user.click(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: /^Settings\b/ }));
-    await user.click(within(await screen.findByRole("navigation", { name: "Settings" })).getByRole("button", { name: "About" }));
+    // (the page is read when it is first asked for: over a second on a slow computer)
+    const parts = await screen.findByRole("navigation", { name: "Settings" }, { timeout: 4000 });
+    await user.click(within(parts).getByRole("button", { name: "About" }));
     const again = await screen.findByRole("button", { name: `What is new in version ${VERSION}` });
     expect(again.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByText(FIRST_LINE)).toBeNull();

@@ -247,7 +247,7 @@ export function GroupedWall({ lib, grouped, by, lines, scrollRef, onOpen, select
             </div>
           );
         return (
-          <div key={`${row.group}:${row.from}`} className="cover-row" style={rowStyle(item.start - offset, cols, cardWidth)}>
+          <div key={`${row.group}:${row.from}`} className="cover-row" style={rowStyle(item.index, item.start - offset, cols, cardWidth)}>
             {grouped.ids.slice(row.from, row.from + row.count).map((id, i) => {
               const index = row.at + i;
               const place = list.place(id, index, range);

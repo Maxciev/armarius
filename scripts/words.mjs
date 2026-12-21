@@ -570,7 +570,7 @@ export const madeUpFaults = [
   { kind: "sideways", lang: "en", html: `<div style="width: 60px; overflow-x: auto; white-space: nowrap">Praunralais Jaucherdint</div>` },
   { kind: "english", lang: "de", html: `<p>Read the folder again</p>` },
   { kind: "bare", lang: "en", html: `<p>{{count}} praunralais</p>` },
-  { kind: "letters", lang: "ar", html: `<p style="letter-spacing: 1px">مكتبة</p>` },
+  { kind: "letters", lang: "ar", html: `<p style="letter-spacing: 1px !important">مكتبة</p>` },
   { kind: "side", lang: "ar", html: `<p style="direction: ltr">مكتبة</p>` },
   { kind: "side", lang: "ar", html: `<p style="width: 60px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">Praunralais Jaucherdint</p>` },
   { kind: "side", lang: "ar", html: `<input dir="ltr" placeholder="مكتبة" />` },

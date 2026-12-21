@@ -78,11 +78,14 @@ export const APART = {
   "OFL-1.1": {
     packages: [
       "@fontsource/atkinson-hyperlegible-next",
+      "@fontsource/chakra-petch",
       "@fontsource/crimson-pro",
       "@fontsource/eb-garamond",
       "@fontsource/libre-baskerville",
       "@fontsource/libre-caslon-text",
       "@fontsource/literata",
+      "@fontsource/michroma",
+      "@fontsource/oxanium",
       "@fontsource/source-serif-4",
       "pdf.js, Liberation Sans",
     ],

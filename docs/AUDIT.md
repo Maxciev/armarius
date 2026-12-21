@@ -1796,7 +1796,7 @@ The maintainer's second point of 2026-12-19, in 0.9.1 by their choice of way C.
 Done when: the five pass the tests of the themes there are; each was looked at on the wall, a book's page, Settings and a book being read, at 1,280 by 820 and at 900 by 600, the pictures in the pull request; the first file stays under 600 kB and the first covers within their budget, a theme's pictures read only when it is chosen.
 
 **Done on 2026-12-21** (see the journal, "Five themes ready made").
-- **The five, their names the maintainer's to change** (`theme.ready.*`, in the 17 languages): **Printout** (*Listing*; the light terminal: continuous paper, green bars, its holes, a prompt before the titles), **Neon quarter** (*Quartier des néons*; the city at night, titles and covers lit in pink), **Lines of light** (*Lignes de lumière*; a floor of lines under a horizon, a line of light for a shelf), **Grimoire** (*Grimoire*; the school of magic: a night sky, an astrolabe, parchment panels), **Under the lamp** (*Sous la lampe*; the reading room: arched windows, lamps, the bookcase's walnut).
+- **The five, their names the maintainer's to change** (`theme.ready.*`, in the 17 languages): **Printout** (*Listing*; the light terminal: continuous paper, green bars, its holes, a prompt before the titles), **Neon quarter** (*Quartier des néons*; the city at night, titles and covers lit in pink; drawn again the same day in yellow and blue, a dress for the whole window: see the journal, "Neon quarter, drawn again"), **Lines of light** (*Lignes de lumière*; a floor of lines under a horizon, a line of light for a shelf), **Grimoire** (*Grimoire*; the school of magic: a night sky, an astrolabe, parchment panels), **Under the lamp** (*Sous la lampe*; the reading room: arched windows, lamps, the bookcase's walnut).
 - **Each is a theme file** (`src/readyMade/*.json`: 3 kB of text loaded with the design; the drawing and the typeface made or read only when the theme is worn, or shown in Settings), read by `readThemeFile` as any imported one. **Added to the format**, and told to the assistant in "Make your own with your AI": `scene` (a drawing of five kinds and its two colours), `marks` (`prompt`, `glow`), the furniture `light`, three typefaces for the titles that the reader ships already (EB Garamond, Libre Caslon Text, Atkinson Hyperlegible Next), `colors.surfaceAccent` (the main button on panels of another tint).
 - **The scenes are SVG drawn by `src/scenes.ts`**: no picture fetched, no typeface added, `LICENCES.txt` unchanged. Every colour of a scene is measured as a ground, and softened until the words on it read at 4.5 to 1.
 - **Settings › Look** shows the eight in one gallery; the first minute keeps its four. Under forced colours the small pictures keep their colours and the look worn is ringed (neither was, for the first three either).
@@ -1828,6 +1828,19 @@ Done when: `grain.test.ts` passes on every wood as drawn; a test reads the bookc
 - **The figures**, light oak, release builds taken alternately, medians: at 100,000 books, the page's head 663 → 492 ms, the first cover 811 → 624, every cover of the first screen 811 → 637; at 1,000 books 707 → 491, 846 → 602, 858 → 608. The wall scrolled at 100,000: no frame over 50 ms late before or after, the longest 29 → 20 ms. The window's group at 1,000 books, at its highest of three runs: 587 → 566 MB, under its 700.
 - **Looked at** before and after, side by side: `D:/Armarius/work/sW/pictures/beside/` (61 pictures: five bookcases, and ebony and steel, on the wall, a book's page and Settings, 1× and 2×; 2,560 wide; the oak at 900 by 600, in German and in Arabic; light and dark, unchanged).
 - **Not done**: a Mac and Linux; a real 1× or very wide screen (drawn by the browser only); `window-run pages`; an imported theme, and "Under the lamp", cannot name their wood (drawn in oak); the figures again once session T was merged in.
+
+**The woods taken up again the same day, at the maintainer's request** (see the journal, "Wood as a photograph shows it"): the grain worked out above was too even and every shelf like the next. The six woods are now made of two of the maintainer's photographs, a door and a desk, recoloured, **with their word that these pixels ship**; the column is one board and the back one sheet, with no line between boards; ten different shelves, a row always keeping its own; birch, cherry, mahogany and ebony without knots. The light is unchanged. The files weigh 2,393 kB for 866, one of some 400 read for a theme. The first cover comes some 130 ms later than with session W's (first screen's covers at 0.85 to 1.2 s, budget 1.5); the scroll and the memory are the same. What is said above of the grain, of the boards and of the weight is of the first version.
+
+### G. The Grid, a theme that changes the whole window
+
+Asked for by the maintainer on 2026-12-21, after session T: a theme should give the feeling of another program, as the terminal does.
+
+**Done on 2026-12-21** (see the journal, "The Grid, a theme that changes the whole window").
+
+- "Lines of light" is now **The Grid** (the maintainer's name), drawn again on every surface: `src/styles/20-grid.css`, `src/circuit.ts`, two typefaces of its own.
+- **Added to the theme format**: `dress` (a whole dress for the window), `paper` (what books are read on until another is chosen), the scene `circuit`, the faces `michroma` and `oxanium`.
+- **The four kinds of buttons** still have one rule each; a dress changes them through named values.
+- **Not done**: the application's own window, a Mac and Linux, real covers. The main button has no edge under forced colours, in every theme: seen, left.
 
 ### 68. Version 0.9.1 published
 

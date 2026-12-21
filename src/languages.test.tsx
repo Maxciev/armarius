@@ -52,9 +52,21 @@ describe("a line written from the right", () => {
   it("does not set the joined letters of Arabic apart, in any title", () => {
     const rules = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
     const apart = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /letter-spacing:\s*-?[\d.]*[1-9]/.test(body)).map(([, selector]) => selector.trim().replace(/\s+/g, " "));
-    // each of these is a title or a table's head, which one rule puts right for Arabic
-    for (const selector of apart) for (const one of selector.split(",")) expect(/[^\s>]+$/.exec(one.trim())?.[0], selector).toMatch(/^(h1|h3|th)$/);
+    // (a theme's dress sets more of them apart, and has one rule of its own that puts all of them right)
+    const dressed = (selector: string) => selector.startsWith(':root[data-dress="street"] ');
+    expect(rules).toMatch(/:root\[data-dress="street"\]:lang\(ar\) \* \{\s*letter-spacing: normal !important/);
+    // each of the others is a title or a table's head, which one rule puts right for Arabic
+    for (const selector of apart.filter((one) => !dressed(one))) for (const one of selector.split(",")) expect(/[^\s>]+$/.exec(one.trim())?.[0], selector).toMatch(/^(h1|h3|th)$/);
     expect(rules).toMatch(/:root:lang\(ar\) :is\(h1, h3, th\) \{\s*letter-spacing: normal/);
+    // a theme's dress sets its letters apart through a named value, which it takes back for Arabic
+    const blocks = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const named = blocks.flatMap(([, selector, body]) =>
+      [...body.matchAll(/(--[\w-]+-tracking):\s*([^;]+);/g)].filter(([, , value]) => value !== "normal").map(([, name]) => ({ name, dress: /\[data-dress="[\w-]+"\]/.exec(selector)?.[0] ?? "" })),
+    );
+    for (const { name, dress } of named) {
+      const back = blocks.some(([, selector, body]) => selector.includes(`${dress}:is(:lang(ar)`) && new RegExp(`${name}:\\s*normal`).test(body));
+      expect(back, `${name} ${dress}`).toBe(true);
+    }
   });
 });
 

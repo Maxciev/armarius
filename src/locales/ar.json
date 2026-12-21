@@ -1192,10 +1192,11 @@
     "toDark": "المظهر الداكن",
     "system": "اتباع النظام",
     "terminal": "المظهر الطرفي",
+    "darkColumn": "عمود داكن",
     "ready": {
       "printout": "ورق الطابعة",
       "neon": "حي النيون",
-      "lines": "خطوط الضوء",
+      "lines": "The Grid",
       "grimoire": "كتاب السحر",
       "lamp": "تحت المصباح"
     }

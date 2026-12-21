@@ -12,8 +12,8 @@ import { rulesOf, styleFiles } from "./testing/stylesheet";
 const KINDS = ["primary", "secondary", "chip", "chips"];
 /** What draws a control: its ground, its edge, its shadow. (Its inks are measured by `readable.test.ts`.) */
 const DRAWS = /^(background(-color|-image)?|border(-[\w-]+)?|box-shadow|outline(-[\w-]+)?)$/;
-/** A selector that holds on a bookcase only, or on one theme, one material, one back. */
-const THEMED = /\[data-(skin|furniture|back)/;
+/** A selector that holds on a bookcase only, or on one theme, one material, one back, one dress. */
+const THEMED = /\[data-(skin|furniture|back|dress)/;
 /** A rule of the plain themes only (the sheet's values of a kind): it is not drawn on a bookcase. */
 const PLAIN = /:root:not\(\[data-skin\]\)/;
 /** The one file where the kinds are drawn. */

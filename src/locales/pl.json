@@ -1074,10 +1074,11 @@
     "toDark": "Ciemny motyw",
     "system": "Jak w systemie",
     "terminal": "Motyw terminala",
+    "darkColumn": "Ciemna kolumna",
     "ready": {
       "printout": "Wydruk",
       "neon": "Neonowa dzielnica",
-      "lines": "Linie światła",
+      "lines": "The Grid",
       "grimoire": "Grymuar",
       "lamp": "Pod lampą"
     }

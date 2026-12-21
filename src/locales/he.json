@@ -1025,10 +1025,11 @@
     "toDark": "ערכת נושא כהה",
     "system": "לפי המערכת",
     "terminal": "ערכת נושא מסוף",
+    "darkColumn": "עמודה כהה",
     "ready": {
       "printout": "תדפיס",
       "neon": "רובע הניאון",
-      "lines": "קווי אור",
+      "lines": "The Grid",
       "grimoire": "ספר כשפים",
       "lamp": "מתחת למנורה"
     }

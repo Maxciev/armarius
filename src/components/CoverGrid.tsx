@@ -5,6 +5,7 @@ import { BookCard } from "./BookCard";
 import { COVER_WIDTH, DesignContext, useWheelZoom } from "../design";
 import { useBookList, type BookListProps } from "../bookList";
 import { thumbUrl } from "../library";
+import { shelfOf } from "../textures";
 import { useLines, type LineSource } from "../lines";
 
 /** How long after the last scroll the covers take the pointer again. */
@@ -34,17 +35,21 @@ export function measure(width: number, minCard: number, shelves: boolean) {
   return { cols, cardWidth, rowHeight };
 }
 
-/** A row of the wall, at its place: the books it holds, or none. */
-export function rowStyle(top: number, cols: number, cardWidth: number) {
+/** A row's own shelf (`shelfOf`), as `styles/15-bookcase.css` takes it. */
+export function shelfStyle(row: number) {
+  const { strip, cut } = shelfOf(row);
+  return { ["--strip" as string]: String(strip), ["--cut" as string]: `${-cut}px` };
+}
+
+/** A row of the wall, at its place, the `row`th: the books it holds, or none. */
+export function rowStyle(row: number, top: number, cols: number, cardWidth: number) {
   return {
     transform: `translateY(${top}px)`,
     gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
     columnGap: GAP_X,
     // where the shelf runs: just under the covers
     ["--cover-height" as string]: `${Math.round(cardWidth * 1.5)}px`,
-    // each shelf is another piece of the board: where along it, and which strip of it
-    ["--cut" as string]: `${-(Math.round(top * 1.618) % 1024)}px`,
-    ["--strip" as string]: String(Math.floor(top / 97) % 4),
+    ...shelfStyle(row),
   };
 }
 
@@ -103,7 +108,7 @@ export function EmptyWall() {
       aria-hidden="true"
     >
       {Array.from({ length: rows }, (_, row) => (
-        <div key={row} className="cover-row" style={rowStyle(row * rowHeight, cols, cardWidth)} />
+        <div key={row} className="cover-row" style={rowStyle(row, row * rowHeight, cols, cardWidth)} />
       ))}
     </div>
   );
@@ -240,7 +245,7 @@ export function CoverGrid({ lib, ids, lines, scrollRef, onOpen, selection, onSel
       onFocus={list.onFocus}
     >
       {drawn.map((row) => (
-        <div key={row.key} className="cover-row" style={rowStyle(row.start - offset, cols, cardWidth)}>
+        <div key={row.key} className="cover-row" style={rowStyle(row.index, row.start - offset, cols, cardWidth)}>
           {ids.slice(row.index * cols, row.index * cols + cols).map((id, i) => {
             const index = row.index * cols + i;
             const place = list.place(id, index, range);

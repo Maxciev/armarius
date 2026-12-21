@@ -897,10 +897,11 @@
     "toDark": "深色主題",
     "system": "跟隨系統",
     "terminal": "終端機主題",
+    "darkColumn": "深色側欄",
     "ready": {
       "printout": "列印稿",
       "neon": "霓虹街區",
-      "lines": "光之線",
+      "lines": "The Grid",
       "grimoire": "魔法書",
       "lamp": "燈下"
     }
