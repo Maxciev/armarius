@@ -1,0 +1,179 @@
+# The window on WebKit (session 69 of docs/AUDIT.md): the engine that draws Armarius on Linux and
+# on a Mac, where Windows has WebView2.
+#
+# `linux`: the application built for release, driven through `tauri-driver` and WebKitGTK's own
+# driver (scripts/webkit-run.mjs), on a screen made for it and the made-up library of 1,000 books:
+# - a book's own script: books made to misbehave opened in the reader. Anything of them that runs
+#   fails the job;
+# - a hand's gestures: the mouse, the wheel, the keyboard. One that does nothing fails the job;
+# - every page in three themes and at two sizes: the pictures, kept as "Armarius-window-linux", are
+#   to be looked at, each beside the one of the same name `node scripts/window-run.mjs look` takes
+#   of WebView2 on Windows. look.md, beside them, says what the words show and what of the styles
+#   the engine does not know. A page that does not open fails the job.
+# On a pull request that changes what the window shows or does, on such a push to `main`, and by hand.
+#
+# `macos`: the same pages in Safari, the interface alone with its stand-in for the Rust side: there is
+# no driver for the window of an application there. On such a push to `main` and by hand only: see the
+# job `macos` of ci.yml for why no pull request waits for a Mac.
+
+name: Window
+
+on:
+  push:
+    branches: [main, "claude/v1-s69-**"] # (the branch: for the trial, taken out before the merge)
+    paths: &what
+      - "src/**"
+      - "src-tauri/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
+      - "scripts/webkit-run.mjs"
+      - "scripts/look.mjs"
+      - "scripts/words.mjs"
+      - "scripts/hostile-books.mjs"
+      - "scripts/sources-stand-in.mjs"
+      - ".github/workflows/window.yml"
+  pull_request:
+    paths: *what
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: window-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      # What Tauri needs to build; then WebKitGTK's driver, a screen, its window's size and its picture.
+      - name: What the build and the run need
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev \
+            webkit2gtk-driver xvfb dbus xdotool imagemagick
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # (tauri-driver, installed in ~/.cargo/bin, is kept with it)
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: tauri-driver
+        run: command -v tauri-driver || cargo install tauri-driver --locked
+
+      - name: The application, built for release
+        run: pnpm tauri build --no-bundle
+
+      # Seeded: the same books at every run, and as on the maintainer's computer.
+      - name: The made-up library of 1,000 books
+        working-directory: src-tauri
+        run: |
+          cargo build --release --example make_library --example measure
+          target/release/examples/make_library "$RUNNER_TEMP/libraries/1000/library" 1000 --real-covers
+          target/release/examples/measure "$RUNNER_TEMP/libraries/1000/library" "$RUNNER_TEMP/libraries/1000/measure" --only fast --runs 1
+          echo '{ "watchFrequency": "off" }' > "$RUNNER_TEMP/libraries/1000/measure/data/settings.json"
+
+      - name: A book's own script
+        run: >
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24"
+          node scripts/webkit-run.mjs book --app src-tauri/target/release/Armarius --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window/book" --work "$RUNNER_TEMP/work/book"
+
+      - name: A hand's gestures
+        if: success() || failure()
+        run: >
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24"
+          node scripts/webkit-run.mjs hands --app src-tauri/target/release/Armarius --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window/hands" --work "$RUNNER_TEMP/work/hands"
+
+      # A screen, a session bus and a copy of the library each: the three themes side by side; German,
+      # whose words are among the longest, in light.
+      - name: Every page, in three themes and at two sizes
+        if: success() || failure()
+        run: |
+          look() {
+            dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/webkit-run.mjs look --app src-tauri/target/release/Armarius \
+              --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window/$1" --work "$RUNNER_TEMP/work/$1" --themes "$1" --langs "$2" --port "$3" > "$RUNNER_TEMP/$1.log" 2>&1
+          }
+          look light en,de 4450 & light=$!
+          look dark en 4460 & dark=$!
+          look oak en 4470 & oak=$!
+          failed=0
+          wait $light || failed=1
+          wait $dark || failed=1
+          wait $oak || failed=1
+          cat "$RUNNER_TEMP"/{light,dark,oak}.log
+          for theme in light dark oak; do cat "$RUNNER_TEMP/window/$theme/look.md" >> "$GITHUB_STEP_SUMMARY" || true; done
+          exit $failed
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-window-linux
+          path: ${{ runner.temp }}/window
+          retention-days: 30
+
+  macos:
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      # The interface built with its stand-in for the Rust side (`src/devMock.ts`), which an ordinary
+      # build leaves out, and with a made-up library for it to read.
+      - name: The interface and its stand-in
+        run: |
+          (cd src-tauri && cargo run --release --example make_library -- "$RUNNER_TEMP/libraries/1000/library" 1000 --real-covers)
+          node scripts/webkit-run.mjs stand-in --from "$RUNNER_TEMP/libraries"
+          NODE_ENV=development pnpm exec vite build --mode development --outDir "$RUNNER_TEMP/site"
+
+      - name: The same pages in Safari
+        run: |
+          sudo safaridriver --enable
+          node scripts/webkit-run.mjs page --site "$RUNNER_TEMP/site" --out "$RUNNER_TEMP/window"
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-window-macos
+          path: ${{ runner.temp }}/window
+          retention-days: 30

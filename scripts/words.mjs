@@ -583,7 +583,7 @@ const NOTHING_WRONG = [
 // ---------------------------------------------------------------- A made-up public/dev
 
 /** A zip of `files` (name, text), nothing compressed: an EPUB is one. */
-function zipped(files) {
+export function zipped(files) {
   const parts = [];
   const directory = [];
   let at = 0;
@@ -834,7 +834,7 @@ export function dataWords(dev) {
 }
 
 /** The same, from the library's own folders. */
-function libraryWords(library) {
+export function libraryWords(library) {
   const words = new Set();
   for (const author of readdirSync(library, { withFileTypes: true })) {
     if (!author.isDirectory()) continue;
@@ -850,9 +850,9 @@ function libraryWords(library) {
 
 // ---------------------------------------------------------------- The run in a browser
 
-const press = (selector) => `(await __words.at(${JSON.stringify(selector)})).click()`;
+export const press = (selector) => `(await __words.at(${JSON.stringify(selector)})).click()`;
 /** Opens a page of the menu's column by its sign. */
-const page = (name) => press(`.sidebar [data-page="${name}"]`);
+export const page = (name) => press(`.sidebar [data-page="${name}"]`);
 /** The first `count` of these pressed. */
 const several = (selector, count) => `await __words.at(${JSON.stringify(selector)});
   for (let i = 0; i < ${count}; i++) { document.querySelectorAll(${JSON.stringify(selector)})[i]?.click(); await __words.frame(); }`;
@@ -860,14 +860,15 @@ const several = (selector, count) => `await __words.at(${JSON.stringify(selector
 const given = (selector, from) =>
   `await (async () => { const e = await __words.at(${JSON.stringify(selector)}); const blob = await (await fetch(${JSON.stringify(from)})).blob(); const all = new DataTransfer(); all.items.add(new File([blob], ${JSON.stringify(from.split("/").pop())}, { type: blob.type })); e.files = all.files; e.dispatchEvent(new Event("change", { bubbles: true })); })()`;
 /** (a dialog's code is read the first time it is opened) */
-const dialog = `await __words.at('[role="dialog"]')`;
-const wall = page("library");
-const menuOf = (selector) => `(await __words.at(${JSON.stringify(selector)})).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 420, clientY: 260, button: 2 }))`;
-const typed = (selector, text) =>
+export const dialog = `await __words.at('[role="dialog"]')`;
+export const wall = page("library");
+export const menuOf = (selector) =>
+  `(await __words.at(${JSON.stringify(selector)})).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 420, clientY: 260, button: 2 }))`;
+export const typed = (selector, text) =>
   `await (async () => { const e = await __words.at(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, ${JSON.stringify(text)}); e.dispatchEvent(new Event("input", { bubbles: true })); })()`;
-const key = (name, more = {}) => `window.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(name)}, bubbles: true, cancelable: true, ...${JSON.stringify(more)} }))`;
+export const key = (name, more = {}) => `window.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(name)}, bubbles: true, cancelable: true, ...${JSON.stringify(more)} }))`;
 const ticked = several("[data-book] .pick", 3);
-const part = (n) => press(`.settings-parts li:nth-child(${n}) button`);
+export const part = (n) => press(`.settings-parts li:nth-child(${n}) button`);
 
 /**
  * Where the run begins, each in a page of its own: the address's own state of the stand-in

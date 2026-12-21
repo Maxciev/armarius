@@ -1,0 +1,596 @@
+// Armarius driven in WebKit, the engine of its window on Linux and on a Mac (session 69 of
+// docs/AUDIT.md), by WebDriver: `tauri-driver` and WebKitGTK's own driver on Linux, Safari's on a
+// Mac. The window of Windows is WebView2's: scripts/window-run.mjs. Run by the workflow
+// (.github/workflows/window.yml); no package is added.
+//
+//   node scripts/webkit-run.mjs look --app <Armarius> --from <libraries> --out <folder> [--themes light,dark,oak] [--sizes 1280x820,900x600] [--langs en] [--only <states>] [--port 4444]
+//       Linux, on a screen of its own (`dbus-run-session -- xvfb-run -s "-screen 0 1280x820x24"`):
+//       every page, the menus, Settings' six parts, "To organize" with a book at its review, a book
+//       being read, on a copy of the made-up library <from>/1000 (as `window-run.mjs prepare` lays
+//       it out). The pictures are the screen's own (ImageMagick's `import`), as a person sees it.
+//       See scripts/look.mjs, the same tour in both engines.
+//
+//   node scripts/webkit-run.mjs hands --app <Armarius> --from <libraries> --out <folder> [--port 4444]
+//       What a hand does, with WebDriver's mouse, wheel and keyboard: a cover's menu, a book opened
+//       and left, the wall scrolled by the wheel and its covers drawn, words typed in the search, a
+//       cover dragged onto a shelf, a book read and its pages turned. The first that fails ends the
+//       run with the code 1, its picture kept.
+//
+//   node scripts/webkit-run.mjs book --app <Armarius> --from <libraries> --out <folder> [--port 4444]
+//       A book's own script: books made to misbehave (scripts/hostile-books.mjs), an EPUB, an EPUB
+//       of pages laid out in advance and a MOBI, opened in the reader; then the same page put bare
+//       in a frame made as the reader's, nothing taken out of it, to try the window's rules alone.
+//       Anything of a book that runs ends the run with the code 1.
+//
+//   node scripts/webkit-run.mjs page --site <folder built> --out <folder> [--themes …] [--sizes …] [--only …]
+//       A Mac: the same tour in Safari, on the interface built with its stand-in for the Rust side
+//       (`NODE_ENV=development vite build --mode development --outDir <folder>`), served here with
+//       the application's own rules (tauri.conf.json), then the two EPUBs that misbehave.
+//
+//   node scripts/webkit-run.mjs stand-in --from <libraries>
+//       What the stand-in reads, made up in public/dev from <from>/1000/library (only read).
+
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { dirname, extname, join, normalize, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { FIRST_LINE, MADE_BY_A_BOOK, PRESSED, hostileEpub, hostileMobi, hostilePage, leaves } from "./hostile-books.mjs";
+import { bookPage, copyLibrary, everyBook, givenWords, helped, keep, tour, writeBook } from "./look.mjs";
+import { sourcesStandIn } from "./sources-stand-in.mjs";
+import { dataWords, madeUpDev, madeUpEpub, press, typed, wall } from "./words.mjs";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const CONF = JSON.parse(readFileSync(join(ROOT, "src-tauri", "tauri.conf.json"), "utf8"));
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function usage(why) {
+  console.error(`${why ? `${why}\n` : ""}usage: node scripts/webkit-run.mjs look | hands | book | page | stand-in  (the head of this file says how)`);
+  process.exit(2);
+}
+
+// ---------------------------------------------------------------- WebDriver
+
+const KEYS = { Escape: "\uE00C", Enter: "\uE007", Backspace: "\uE003", PageDown: "\uE00F", ArrowRight: "\uE014", ArrowLeft: "\uE012", Control: "\uE009", Shift: "\uE008" };
+const BUTTONS = { left: 0, middle: 1, right: 2 };
+
+/** A session of a WebDriver server. */
+class Driver {
+  static async open(server, capabilities) {
+    const driver = new Driver();
+    driver.server = server;
+    const session = await driver.ask("POST", "/session", { capabilities: { alwaysMatch: capabilities, firstMatch: [{}] } });
+    driver.session = `/session/${session.sessionId}`;
+    driver.capabilities = session.capabilities;
+    await driver.to("/timeouts", { script: 180_000, pageLoad: 60_000 });
+    return driver;
+  }
+
+  async ask(method, path, body) {
+    const answer = await fetch(this.server + path, { method, headers: { "Content-Type": "application/json" }, body: method === "POST" ? JSON.stringify(body ?? {}) : undefined });
+    const text = await answer.text();
+    let value;
+    try {
+      ({ value } = JSON.parse(text));
+    } catch {
+      throw new Error(`${method} ${path}: ${answer.status} ${text.slice(0, 200)}`);
+    }
+    if (!answer.ok) throw new Error(`${method} ${path}: ${value?.error} ${value?.message ?? ""}`);
+    return value;
+  }
+
+  to(what, body) {
+    return this.ask("POST", this.session + what, body);
+  }
+
+  /** Runs `expression` in the page and gives its value (awaited when it is a promise). */
+  async eval(expression) {
+    const answer = await this.to("/execute/async", {
+      script: `const done = arguments[arguments.length - 1];
+(async () => (${expression}))().then(
+  (value) => done({ value: value === undefined ? null : value }),
+  (error) => done({ error: error && error.message ? error.message : error && error.code ? JSON.stringify(error) : String(error) }),
+);`,
+      args: [],
+    });
+    if (typeof answer?.error === "string") throw new Error(`in the page: ${answer.error}`);
+    return answer?.value;
+  }
+
+  acts(actions) {
+    return this.to("/actions", { actions });
+  }
+
+  /** A key pressed and let go, `held` ("Control", "Shift") held meanwhile. */
+  key(name, held = []) {
+    const down = held.map((k) => ({ type: "keyDown", value: KEYS[k] }));
+    const up = held.map((k) => ({ type: "keyUp", value: KEYS[k] })).reverse();
+    const value = KEYS[name] ?? name;
+    return this.acts([{ type: "key", id: "keyboard", actions: [...down, { type: "keyDown", value }, { type: "keyUp", value }, ...up] }]);
+  }
+
+  async write(text) {
+    for (const letter of text) await this.key(letter);
+  }
+
+  /** The mouse along these points, each [x, y, "move" | "down" | "up", pause in ms]. */
+  mouse(points, button = "left") {
+    const actions = points.flatMap(([x, y, what, pause = 0]) => [
+      { type: "pointerMove", duration: 0, x: Math.round(x), y: Math.round(y), origin: "viewport" },
+      ...(what === "down" ? [{ type: "pointerDown", button: BUTTONS[button] }] : what === "up" ? [{ type: "pointerUp", button: BUTTONS[button] }] : []),
+      ...(pause ? [{ type: "pause", duration: pause }] : []),
+    ]);
+    return this.acts([{ type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions }]);
+  }
+
+  click([x, y], button = "left") {
+    const points = [
+      [x, y, "move", 40],
+      [x, y, "down", 30],
+      [x, y, "up"],
+    ];
+    return this.mouse(points, button);
+  }
+
+  wheel([x, y], deltaY) {
+    return this.acts([{ type: "wheel", id: "wheel", actions: [{ type: "scroll", duration: 60, x: Math.round(x), y: Math.round(y), deltaX: 0, deltaY, origin: "viewport" }] }]);
+  }
+
+  close() {
+    return this.ask("DELETE", this.session).catch(() => {});
+  }
+}
+
+/** Waits until the server started answers at this address. */
+async function answers(url, what, child) {
+  for (let i = 0; i < 100; i++) {
+    if (child.exitCode !== null) throw new Error(`${what} stopped at once (${child.exitCode})`);
+    const there = await fetch(url).then(
+      () => true,
+      () => false,
+    );
+    if (there) return;
+    await sleep(100);
+  }
+  throw new Error(`${what} never answered at ${url}`);
+}
+
+const children = new Set();
+process.on("exit", () => children.forEach((child) => child.kill()));
+
+function command(program, args) {
+  const out = spawnSync(program, args, { encoding: "utf8" });
+  if (out.status !== 0) throw new Error(`${program} ${args.join(" ")}: ${out.error?.message ?? out.stderr}`);
+  return out.stdout.trim();
+}
+
+// ---------------------------------------------------------------- The application's window, on Linux
+
+/** Armarius started by tauri-driver, on this copy of a library. */
+async function startWindow(options, place, env) {
+  const port = Number(options.port ?? 4444);
+  const child = spawn("tauri-driver", ["--port", String(port), "--native-port", String(port + 1)], {
+    env: { ...process.env, ARMARIUS_DATA_DIR: place.data, ARMARIUS_DEVICE_DIR: place.reader, XDG_DATA_HOME: join(place.webview, "data"), XDG_CACHE_HOME: join(place.webview, "cache"), ...env },
+    stdio: ["ignore", "inherit", "inherit"],
+  });
+  children.add(child);
+  const server = `http://127.0.0.1:${port}`;
+  await answers(`${server}/status`, "tauri-driver", child);
+  const driver = await Driver.open(server, { "tauri:options": { application: resolve(options.app) } });
+  console.log(`the window: ${JSON.stringify(driver.capabilities)}`);
+  const id = command("xdotool", ["search", "--onlyvisible", "--name", "^Armarius$"]).split("\n").at(-1);
+  let shown = [1280, 820];
+  return {
+    driver,
+    eval: (expression) => driver.eval(expression),
+    key: (name, held) => driver.key(name, held),
+    size: async ([width, height]) => {
+      command("xdotool", ["windowmove", id, "0", "0"]);
+      command("xdotool", ["windowsize", id, String(width), String(height)]);
+      await sleep(700);
+      const inside = await driver.eval(`[innerWidth, innerHeight]`);
+      if (inside[0] !== width || inside[1] !== height) throw new Error(`the window is ${inside.join(" × ")} inside, not ${width} × ${height}`);
+      shown = [width, height];
+      return inside.join(" × ");
+    },
+    // the screen's own picture: what is drawn, the box of a list to choose from included
+    picture: async (file) => void command("import", ["-window", "root", "-crop", `${shown[0]}x${shown[1]}+0+0`, "+repage", file]),
+    begin: async (kept) => {
+      await driver.eval(keep(kept));
+      await driver.to("/refresh");
+      await sleep(500);
+    },
+    stop: async () => {
+      await driver.close();
+      child.kill();
+      children.delete(child);
+    },
+  };
+}
+
+function needed(options, ...names) {
+  for (const name of names) if (!options[name]) usage(`--${name} is needed`);
+}
+
+/** The copy of the made-up library a run uses, and the folder of what it says. */
+function places(options) {
+  needed(options, "app", "from", "out");
+  const out = resolve(options.out);
+  mkdirSync(out, { recursive: true });
+  return { out, place: copyLibrary(join(resolve(options.from), "1000"), resolve(options.work ?? `${out}-work`)) };
+}
+
+async function look(options) {
+  const { out, place } = places(options);
+  const sources = await sourcesStandIn();
+  const page = await startWindow(options, place, { ARMARIUS_SOURCES_AT: sources.url });
+  try {
+    const { lost } = await tour(page, options, { out, place, sources, sleep });
+    if (lost.length) process.exitCode = 1;
+  } finally {
+    sources.close();
+    await page.stop();
+  }
+}
+
+/** Steps written for the page (`words.mjs`), one after the other. */
+async function does(page, steps) {
+  for (const one of steps) await page.eval(`(async () => { ${one}; await __words.still(150, 3000); })()`);
+}
+
+/** The reader opened on this book, from its page: the words of its first page, once drawn. */
+async function read(page, line) {
+  await does(page, [...bookPage(line.id, line.title), press(".book-layer .primary")]);
+  const shown = `document.querySelector("foliate-view")?.renderer?.getContents?.()?.[0]?.doc?.body?.textContent?.trim()`;
+  for (let i = 0; i < 150; i++) {
+    if (await page.eval(`!!(${shown})`)) return page.eval(shown);
+    await sleep(100);
+  }
+  throw new Error(`the reader shows nothing of “${line.title}”: ${await page.eval(`document.querySelector(".reading")?.innerText ?? "no reader"`)}`);
+}
+
+/** Its tab closed, and the wall as it was. */
+async function closed(page) {
+  await page.eval(`(document.querySelectorAll(".tab-close").forEach((b) => b.click()), 0)`);
+  await does(page, [wall, typed(".search input", "")]);
+}
+
+// ---------------------------------------------------------------- A hand's gestures
+
+async function hands(options) {
+  const { out, place } = places(options);
+  const page = await startWindow(options, place, {});
+  const { driver } = page;
+  const lines = [];
+  let doing = "the start";
+  const until = async (what, expression, ms = 10_000) => {
+    const started = Date.now();
+    while (Date.now() - started < ms) {
+      if (await page.eval(`(async () => !!(await (${expression})))()`)) return;
+      await sleep(100);
+    }
+    throw new Error(`${what}: not seen in ${ms / 1000} s`);
+  };
+  /** The middle of the element an expression gives. */
+  const middleOf = (element) =>
+    page.eval(
+      `(() => { const e = ${element}; if (!e) throw new Error("not there: " + ${JSON.stringify(element)}); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`,
+    );
+  const middle = (selector) => middleOf(`document.querySelector(${JSON.stringify(selector)})`);
+  const gesture = async (what, make) => {
+    doing = what;
+    const note = await make();
+    lines.push(`- ${what}: ok${note ? ` (${note})` : ""}`);
+    console.log(lines.at(-1));
+    await page.picture(join(out, `${String(lines.length).padStart(2, "0")}-${what.replace(/[^a-z]+/gi, "-")}.png`));
+  };
+  try {
+    await page.begin({ "armarius.theme": "light", "armarius.language": "en", "armarius.version.seen": CONF.version, "armarius.library.view": null });
+    await helped(page, givenWords(["en"], []), sleep);
+    await page.size([1280, 820]);
+    const books = await everyBook(page);
+    const line = books.find((b) => b.formats.includes("EPUB"));
+    writeBook(place.library, line, "EPUB", madeUpEpub(line.title));
+    await does(page, [wall, `await __words.at("[data-book] .cover img")`]);
+
+    await gesture("a cover's menu", async () => {
+      await driver.click(await middle("[data-book] .cover"), "right");
+      await until("the menu", `document.querySelector(".context-menu [data-key]")`);
+    });
+    await gesture("the menu left by Escape", async () => {
+      await page.key("Escape");
+      await until("the menu gone", `!document.querySelector(".context-menu")`);
+    });
+    await gesture("a book opened by a click, left by Escape", async () => {
+      await driver.click(await middle("[data-book] .cover"));
+      await until("the book's page", `document.querySelector(".book-page")`);
+      await page.key("Escape");
+      await until("the wall again", `!document.querySelector(".book-page")`);
+    });
+    await gesture("the wall scrolled by the wheel, its covers drawn", async () => {
+      const at = await middle("main.content");
+      for (let i = 0; i < 12; i++) await driver.wheel(at, 300);
+      const covers = `[...document.querySelectorAll(".cover-grid .cover img")].filter((i) => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })`;
+      await until("the covers", `(() => { const all = ${covers}; return all.length > 3 && all.every((i) => i.complete && i.naturalWidth > 0); })()`);
+      const [down, count, from] = await page.eval(`[document.querySelector("main.content").scrollTop, ${covers}.length, new URL(${covers}[0].src).protocol]`);
+      if (down < 1000) throw new Error(`12 turns of the wheel moved the wall by ${down} px`);
+      return `${Math.round(down)} px, ${count} covers from ${from}`;
+    });
+    await gesture("a word typed in the search", async () => {
+      await page.eval(`(document.querySelector("main.content").scrollTo({ top: 0, behavior: "instant" }), 0)`);
+      const word = line.title.slice(0, 6);
+      await driver.click(await middle(".search input"));
+      await driver.write(word);
+      const said = await page.eval(`document.querySelector(".search input").value`);
+      if (said !== word) throw new Error(`the box holds “${said}”, not “${word}”`);
+      await until("the book found", `document.querySelector('[data-book="${line.id}"]')`);
+    });
+    await gesture("a cover dragged onto a shelf", async () => {
+      const shelf = await page.eval(`window.__TAURI_INTERNALS__.invoke("shelf_create", { name: "Dragged", search: null, books: [] })`);
+      await page.begin({});
+      await helped(page, givenWords(["en"], []), sleep);
+      await does(page, [wall, `await __words.at("[data-book] .cover img")`]);
+      const book = await page.eval(`Number(document.querySelector("[data-book]").dataset.book)`);
+      const from = await middle(`[data-book="${book}"] .cover`);
+      const to = await middleOf(`[...document.querySelectorAll(".sidebar button")].find((b) => b.textContent.startsWith("Dragged"))`);
+      const way = Array.from({ length: 16 }, (_, i) => [from[0] + ((to[0] - from[0]) * (i + 1)) / 16, from[1] + ((to[1] - from[1]) * (i + 1)) / 16, "move", 16]);
+      await driver.mouse([[...from, "move", 50], [...from, "down", 50], ...way, [...to, "move", 300]]);
+      await page.picture(join(out, "dragging.png"));
+      await driver.mouse([[...to, "up"]]);
+      await until("the book on the shelf", `window.__TAURI_INTERNALS__.invoke("shelves").then((all) => all.some((s) => s.id === ${JSON.stringify(shelf.id)} && s.books.includes(${book})))`);
+    });
+    await gesture("a book read, its pages turned by the keyboard, a click and the wheel", async () => {
+      await read(page, line);
+      const where = () => page.eval(`document.querySelector("foliate-view").lastLocation?.fraction ?? -1`);
+      const seen = [await where()];
+      const turned = async (what, how) => {
+        await how();
+        for (let i = 0; i < 50 && (await where()) <= seen.at(-1); i++) await sleep(100);
+        seen.push(await where());
+        if (seen.at(-1) <= seen.at(-2)) throw new Error(`the page did not turn by ${what} (${seen.join(", ")})`);
+        await sleep(500);
+      };
+      const [left, top, width, height] = await page.eval(`(() => { const r = document.querySelector("foliate-view").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`);
+      await sleep(1000);
+      await turned("the key →", () => page.key("ArrowRight"));
+      await turned("a click on the right", () => driver.click([left + width * 0.93, top + height / 2]));
+      await turned("the key → once the page was clicked", () => page.key("ArrowRight"));
+      await turned("the wheel", () => driver.wheel([left + width / 2, top + height / 2], 200));
+      return seen.map((f) => `${(f * 100).toFixed(1)} %`).join(", ");
+    });
+  } catch (error) {
+    lines.push(`- **${doing}: FAILED**: ${error.message}`);
+    console.log(`::error::${doing}: ${error.message}`);
+    await page.picture(join(out, "FAILED.png")).catch(() => {});
+    process.exitCode = 1;
+  } finally {
+    await page.stop();
+  }
+  writeFileSync(join(out, "hands.md"), `${lines.join("\n")}\n`);
+}
+
+// ---------------------------------------------------------------- A book's own script
+
+/** The traces a book can leave in the window. */
+const TRACES = `ran: [...new Set(top.__bookRan ?? [])], title: document.title`;
+
+/** The things of the page that are pressed, pressed, in the document the expression `doc` gives. */
+const pressAll = (doc) => `(async () => {
+  const doc = ${doc};
+  for (const id of ${JSON.stringify(PRESSED)}) {
+    doc.getElementById(id)?.dispatchEvent(new doc.defaultView.MouseEvent("click", { bubbles: true, cancelable: true, view: doc.defaultView }));
+    await new Promise((d) => setTimeout(d, 60));
+  }
+  doc.querySelector("input")?.focus();
+  await new Promise((d) => setTimeout(d, 800));
+})()`;
+
+/**
+ * The page put bare in a frame made as the reader makes its own (a blob:, the same sandbox), with
+ * nothing taken out: what the window's rules alone let through. The files of the application's own
+ * (`own`) are let in by these rules, and are the control: the frame is seen to run what is allowed.
+ */
+function bareFrame(page, type, own) {
+  const html = hostilePage({ file: "FILE", own });
+  return page.eval(`(async () => {
+    top.__bookRan = [];
+    const file = URL.createObjectURL(new Blob([${JSON.stringify(leaves("script file"))}], { type: "text/javascript" }));
+    const src = URL.createObjectURL(new Blob([${JSON.stringify(html)}.replace("FILE", file)], { type: ${JSON.stringify(type)} }));
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-same-origin allow-scripts");
+    frame.style.cssText = "position: fixed; top: 60px; left: 60px; width: 600px; height: 500px; z-index: 99; background: white";
+    const loaded = new Promise((done) => frame.addEventListener("load", done, { once: true }));
+    frame.src = src;
+    document.body.append(frame);
+    await Promise.race([loaded, new Promise((d) => setTimeout(d, 5000))]);
+    await new Promise((d) => setTimeout(d, 1000));
+    const drawn = !!frame.contentDocument?.body?.textContent.includes(${JSON.stringify(FIRST_LINE)});
+    const own = frame.contentDocument?.documentElement?.lang ?? "";
+    if (frame.contentDocument) await ${pressAll("frame.contentDocument")};
+    const said = { drawn, own, ${TRACES} };
+    frame.remove();
+    return said;
+  })()`);
+}
+
+/** The trial whole, in the page given. `books`: what opens each in the reader; `shelves`: the names of the library's shelves, asked. */
+async function misbehave(page, { out, books, shelves, own }) {
+  mkdirSync(out, { recursive: true });
+  const faults = [];
+  const lines = [];
+  const title = await page.eval(`document.title`);
+  const weigh = async (name, said) => {
+    const ran = [...said.ran];
+    if (said.title !== title) ran.push(`the window's title is “${said.title}”`);
+    if (shelves && (await shelves()).includes(MADE_BY_A_BOOK)) ran.push("the application's commands: a shelf was made");
+    if (!said.drawn) faults.push(`${name}: the page was not drawn, so the trial says nothing`);
+    if (ran.length) faults.push(`${name}: ran ${ran.join(", ")}`);
+    lines.push(`- ${name}: ${ran.length ? `**ran: ${ran.join(", ")}**` : said.drawn ? "drawn, and nothing of it ran" : "**not drawn**"}`);
+    console.log(lines.at(-1));
+  };
+  for (const { name, open } of books) {
+    await page.eval(`(top.__bookRan = [], 0)`);
+    const drawn = (await open()).includes(FIRST_LINE);
+    await sleep(1500);
+    await page.picture(join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`));
+    const doc = `document.querySelector("foliate-view").renderer.getContents()[0].doc`;
+    await page.eval(pressAll(doc));
+    const said = await page.eval(`({ own: ${doc}?.documentElement?.lang ?? "", ${TRACES} })`);
+    // (the first file of the application's own, `public/frame.js`, gives a page its language)
+    if (said.own === "en") said.ran.push("a script file of the application's own");
+    await weigh(name, { ...said, drawn });
+    await closed(page);
+  }
+  for (const type of ["application/xhtml+xml", "text/html"]) {
+    const said = await bareFrame(page, type, own);
+    await weigh(`the page put bare in a frame, ${type}`, said);
+    lines.push(`  (the control, a script file of the application's own, which its rules let in: ${said.own === "en" ? "ran" : "did not run"})`);
+    console.log(lines.at(-1));
+  }
+  writeFileSync(join(out, "book.md"), `${[...lines, "", ...faults.map((f) => `**${f}**`)].join("\n")}\n`);
+  for (const fault of faults) console.log(`::error::${fault}`);
+  if (faults.length) process.exitCode = 1;
+}
+
+async function book(options) {
+  const { out, place } = places(options);
+  const page = await startWindow(options, place, {});
+  try {
+    await page.begin({ "armarius.theme": "light", "armarius.language": "en", "armarius.version.seen": CONF.version });
+    await helped(page, givenWords(["en"], []), sleep);
+    const all = await everyBook(page);
+    const own = [`${await page.eval(`location.protocol + "//" + location.host`)}/frame.js`];
+    const epubs = all.filter((b) => b.formats.includes("EPUB"));
+    const mobi = all.find((b) => b.formats.includes("MOBI") && !b.formats.some((f) => ["EPUB", "KEPUB", "AZW3"].includes(f)));
+    if (!mobi) throw new Error("no book of the made-up library has a MOBI and nothing read before it");
+    const made = [
+      { name: "an EPUB", line: epubs[0], format: "EPUB", bytes: hostileEpub({ own }) },
+      { name: "an EPUB laid out in advance", line: epubs[1], format: "EPUB", bytes: hostileEpub({ own, fixed: true }) },
+      { name: "a MOBI", line: mobi, format: "MOBI", bytes: hostileMobi({ own }) },
+    ];
+    for (const { line, format, bytes } of made) writeBook(place.library, line, format, bytes);
+    await misbehave(page, {
+      out,
+      own,
+      books: made.map(({ name, line }) => ({ name, open: () => read(page, line) })),
+      shelves: () => page.eval(`window.__TAURI_INTERNALS__.invoke("shelves").then((found) => found.map((s) => s.name))`),
+    });
+  } finally {
+    await page.stop();
+  }
+}
+
+// ---------------------------------------------------------------- Safari, on a Mac
+
+const TYPES = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".wasm": "application/wasm",
+};
+
+/** The interface built, served with the application's own rules. `given`: files served in place of the folder's. */
+async function serve(site, given) {
+  const rules = Object.entries(CONF.app.security.csp)
+    .map(([name, value]) => `${name} ${value}`)
+    .join("; ");
+  const server = createServer((request, response) => {
+    const { pathname } = new URL(request.url, "http://here");
+    const path = pathname === "/" ? "/index.html" : decodeURIComponent(pathname);
+    const file = join(site, normalize(path));
+    const bytes = given.get(path) ?? (file.startsWith(site) && existsSync(file) && statSync(file).isFile() ? readFileSync(file) : null);
+    if (!bytes) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { "Content-Type": TYPES[extname(path)] ?? "application/octet-stream", "Content-Security-Policy": rules, "Cache-Control": "no-store" });
+    response.end(bytes);
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
+}
+
+async function safari(options) {
+  needed(options, "site", "out");
+  const out = resolve(options.out);
+  const site = resolve(options.site);
+  const given = new Map();
+  const { url, close } = await serve(site, given);
+  const port = Number(options.port ?? 4460);
+  const child = spawn("safaridriver", ["-p", String(port)], { stdio: ["ignore", "inherit", "inherit"] });
+  children.add(child);
+  await answers(`http://127.0.0.1:${port}/status`, "safaridriver", child);
+  const driver = await Driver.open(`http://127.0.0.1:${port}`, { browserName: "safari" });
+  console.log(`Safari: ${JSON.stringify(driver.capabilities)}`);
+  const page = {
+    eval: (expression) => driver.eval(expression),
+    key: (name, held) => driver.key(name, held),
+    size: async ([width, height]) => {
+      const sized = (w, h) => driver.to("/window/rect", { x: 0, y: 0, width: w, height: h });
+      await sized(width, height);
+      const [w, h] = await driver.eval(`[outerWidth - innerWidth, outerHeight - innerHeight]`);
+      await sized(width + w, height + h);
+      await sleep(600);
+      const inside = (await driver.eval(`[innerWidth, innerHeight]`)).join(" × ");
+      if (inside !== `${width} × ${height}`) console.log(`::warning::Safari's page is ${inside}, not ${width} × ${height}`);
+      return inside;
+    },
+    picture: async (file) => writeFileSync(file, Buffer.from(await driver.ask("GET", `${driver.session}/screenshot`), "base64")),
+    begin: async (kept) => {
+      await driver.eval(keep(kept));
+      await driver.to("/refresh");
+      await sleep(800);
+    },
+  };
+  try {
+    await driver.to("/url", { url });
+    const { lost } = await tour(page, options, { out, place: null, sources: null, sleep, data: dataWords(join(site, "dev")) });
+    if (lost.length) process.exitCode = 1;
+    if (!options.only) {
+      // the two EPUBs, given one after the other as the file of the book opened
+      const own = [`${url}/frame.js`];
+      await page.begin({ "armarius.theme": "light", "armarius.language": "en" });
+      await helped(page, givenWords(["en"], []), sleep);
+      const line = JSON.parse(readFileSync(join(site, "dev", "library.json"), "utf8")).find((b) => b.formats.includes("EPUB"));
+      const opened = (name, bytes) => ({
+        name,
+        open: () => {
+          given.set("/dev/books/sample.epub", bytes);
+          return read(page, line);
+        },
+      });
+      const books = [opened("an EPUB", hostileEpub({ own })), opened("an EPUB laid out in advance", hostileEpub({ own, fixed: true }))];
+      await misbehave(page, { out: join(out, "book"), own, books, shelves: null });
+    }
+  } finally {
+    await driver.close();
+    close();
+  }
+}
+
+function standIn(options) {
+  needed(options, "from");
+  const english = JSON.parse(readFileSync(join(ROOT, "src", "locales", "en.json"), "utf8"));
+  const to = join(ROOT, "public", "dev");
+  if (existsSync(join(to, "library.json"))) throw new Error(`${to} holds a library already`);
+  console.log(`${madeUpDev(join(resolve(options.from), "1000", "library"), to, english)} books made up in ${to}`);
+}
+
+// ---------------------------------------------------------------- Main
+
+const [what, ...rest] = process.argv.slice(2);
+const options = {};
+for (let i = 0; i < rest.length; i += 2) {
+  if (!rest[i].startsWith("--") || rest[i + 1] === undefined) usage(`unexpected "${rest[i]}"`);
+  options[rest[i].slice(2)] = rest[i + 1];
+}
+const runs = { look, hands, book, page: safari, "stand-in": standIn };
+if (!runs[what]) usage();
+await runs[what](options);
+process.exit(process.exitCode ?? 0);
