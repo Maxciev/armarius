@@ -1479,10 +1479,7 @@ export function reported(lines, { langs, sizes, states, seconds, never, lost, er
         ...group.slice(0, 6).map((l) => `  - ${l.lang}: “${l.text}” ${l.detail}`),
       ]),
     "",
-    `## Strings never seen on the way: ${never.length}`,
-    "",
-    ...never.map(([key, text]) => `- ${key}: ${text}`),
-    "",
+    ...(never.length ? [`## Strings never seen on the way: ${never.length}`, "", ...never.map(([key, text]) => `- ${key}: ${text}`), ""] : []),
     ...(lost.length ? ["## States not reached", "", ...lost.map((l) => `- ${l}`)] : []),
     "",
   ].join("\n");

@@ -1708,6 +1708,16 @@ Seventeen languages are offered and four were looked at.
 
 Done when: the run lists nothing in the 17 languages at both sizes, or each thing left is named with its reason; a test holds the list of the languages read; the pictures of Arabic, Hebrew, Japanese and Russian are in the pull request.
 
+**Done on 2026-12-21** (see the journal, "Every language looked at").
+- **The run** `window-run words` (`scripts/words.mjs`): in a browser on the made-up library, every state its presses reach; in the application's own window, 26 pages. **It lists nothing**: 222 states, 17 languages, both sizes.
+- **Not reached, and why**: two states (after "Install and restart" the page reloads; "Organize these books" after "Add books…"). 436 strings no state shows (failures, first times, plural forms) were said in the message box only.
+- **Put right in the styles**; no string reworded. German keeps the capitals of its nouns in the queue of a batch.
+- **Right to left**: titles in Latin letters on the right side and cut at their end, series and numbers read in their order, "What is new" in its card.
+- **Chinese, Japanese, Korean, Arabic, Hebrew**: the titles in the interface's typeface, no longer a `serif`.
+- **Settings › Language** marks 15 languages (`READ_BY_A_SPEAKER`, `src/languages.ts`); `languages.test.tsx` holds the list.
+- **The smaller change**: a list of fields too long takes two lines and is whole under the pointer; "What is new" stays in English where nobody wrote its lines.
+- **Pictures** in `D:/Armarius/work/s62/pictures/`. **Not done**: a speaker's reading, a Mac and Linux, a library with titles in Arabic or Hebrew.
+
 ### 63. Coming from calibre, said
 
 - `calibre.rs` lists the library's custom columns (their names, their kinds, how many books have a value), beside the series' ones it reads already.
