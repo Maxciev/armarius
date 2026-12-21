@@ -76,6 +76,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # (a run that fails is one of the window's, not of the build)
+          cache-on-failure: true
 
       - run: pnpm install --frozen-lockfile
 
@@ -154,6 +156,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          # (a run that fails is one of the window's, not of the build)
+          cache-on-failure: true
 
       - run: pnpm install --frozen-lockfile
 
