@@ -27,6 +27,8 @@ const begins = (name) => BEGINNINGS.find((b) => b.name === name).does;
 /** The pages that ask for what they show, waited for: their title comes first. */
 const CARDS = `await __words.at("[data-card]")`;
 const PANEL = `await __words.at("main.content .panel")`;
+/** The themes in small, whose materials come a moment later. */
+const SAMPLES = `await __words.at('.theme-sample > [style*="url("]')`;
 
 /** What is looked at: a name, what opens it, whether it is taller than the window (`tall`), and what it leaves behind to put back (`after`). */
 const STATES = [
@@ -55,7 +57,7 @@ const STATES = [
     tall: true,
   },
   { name: "reader", does: [...begins("reader"), PANEL], tall: true },
-  ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `settings-${n}`, does: [sign("settings"), part(n), PANEL], tall: true })),
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `settings-${n}`, does: [sign("settings"), part(n), PANEL, ...(n === 1 ? [SAMPLES] : [])], tall: true })),
 ];
 /** The book being read, opened last: its tab stays over the pages until it is closed. */
 const READING = ["reading", "reading-contents", "reading-look"];
