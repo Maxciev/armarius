@@ -1731,7 +1731,7 @@ The rules:
 | 74 | The guide (**done**, 2026-12-21) | `armarius-site`; Settings › About (one link) | 68 |
 | 75a | The taking in, and what the folder's page finds (**done**, 2026-12-21) | `folder/adopt.rs`, `folder/add.rs`, `folder/found.rs`, `AdoptResult.tsx`, `FolderFound.tsx` | 73 |
 | 75b | What a book and the page may ask, and the README's "Privacy" | `tauri.conf.json` (the rules), `src/reading.ts`, `src/sorting.ts`, `sorting/review.rs`, `hostile-books.mjs`, `webkit-run.mjs` (the hostile books), `README.md` ("Privacy") | 73 |
-| 75c | What counts as an e-reader, and the runs' guard | `device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderBooks.tsx`, `own-reader.mjs`, `guide.mjs`, `window-run.mjs` (the e-reader) | 73 |
+| 75c | What counts as an e-reader, and the runs' guard (**done**, 2026-12-21) | `device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderBooks.tsx`, `own-reader.mjs`, `guide.mjs`, `window-run.mjs` (the e-reader) | 73 |
 | 75d | Gestures, and taking them back (**done**, 2026-12-21) | `folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `bookActions.ts`, `dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `bookReader.test.tsx` | 73 |
 | 75e | What is published, and the keys (**done**, 2026-12-21) | `scripts/release.mjs`, `release.yml`, `vault.rs`, `settings.rs` | 73 |
 | 75f | What the pictures show | `src/styles/`, `HistoryKept.tsx` | 73 |
@@ -2168,6 +2168,17 @@ Touches `src-tauri/src/device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderB
 8. The file made and removed at a reader's root each time its books are read (`device/shelf.rs:401-409`): weighed. Kept if nothing else tells a reader that cannot be written; then 75b's "Privacy" already says nothing of it and need not.
 
 Done when: points 1 and 2 have their tests, failing on `main`; nothing was sent to, removed from or ejected on anything but a folder under `D:/Armarius/work/`.
+
+**Done on 2026-12-21** (see the journal, "What counts as an e-reader, and the runs' guard"), side by side with 75a, 75b, 75d, 75e and 75f.
+
+- **1, closed.** With `ARMARIUS_DEVICE_DIR` set, the folder is the only reader: neither the disks nor the MTP devices are listed (`plugged` in `device.rs`), nothing is offered apart, and "Eject" on it touches no disk (`device/eject.rs`, outside this session's list and in no other's: it asked Windows to eject the folder's drive). The test failed on `main`'s logic: the real Kobo was listed beside the run's folder. `guide.mjs` asks again before each press of "Send", "Add", "Remove" and the removal's "yes" (`readerAlone`, with its test).
+- **2, closed.** A disk of the computer is never a reader by its folders or its name; one with a family's folders is offered apart ("Use it as an e-reader"), then has no "Eject" and a "Stop using it"; the library's disk is never offered, removable or not; a removable Kindle is recognised as before. Its test failed on `main` (the disk was a Kindle). The review's trial made again in the window built for release (`subst Q:`, `devices`): no reader, the drive only offered, by its disk's name, nothing written on it. Linux's test in the workflow follows: its Kobo is a `loop` file, now offered, a reader once allowed. **The Mac**, read: every volume under `/Volumes` but the system's is taken as removable, so a second inner disk with a Kindle's folders is still a Kindle there; not changed without a Mac to try it. **For 75g**: `reader.other` says "probably a phone or a tablet" of such a disk; a sentence of its own, `reader.otherDisk`.
+- **3, dropped**: read wrong. "Remove" takes the rows shown only (`chosenRows`), and the question counts those; a test holds it.
+- **4, closed**: the report says to eject only a reader still there that can be ejected; test failing on `main`. The roadmap's "Seen by session 67", its last fault gone with 75d's, goes.
+- **5, closed**: each cause said (`staged`, a test), with "File error: …" until 75g writes `errors.readerRead` and `errors.computerWrite`.
+- **6 and 8, weighed, kept**: with point 1 no run meets a second reader, and a user who unplugs the reader chosen sees the one left, named in its heading; the file made and removed at a reader's root is the only way to know one that refuses writing, and since 1 and 2 only a reader the user plugs in is written to.
+- **7**: the thought was right, read in `durable.rs`: a file written on the reader is first named `….part`, which the run counted. It now waits for a steady count with none. **Twenty runs of that part in French passed** in the window built for release (51 to 57 s each, the same five files left each time), after one of `first,reader`, on `V:\Kobo`, a `subst` drive to `D:/Armarius/work/s75c/guide/`, taken away at the end.
+- **Nothing was sent to, removed from or ejected on anything but a folder under `D:/Armarius/work/s75c/`**; `H:` was absent at each start. Touched beyond the list: `device/eject.rs`, `src/types.ts` (`fixed`).
 
 #### 75d. Gestures, and taking them back
 
