@@ -457,6 +457,7 @@
         "cover": "A imagem uma única vez, estendida por todo o fundo; suas bordas podem ser cortadas."
       }
     },
+    "languageUnread": "Traduzido por uma máquina, ainda não lido por um falante.",
     "opening": "Página ao abrir",
     "openingWays": {
       "reading": "Início quando há um livro em leitura",

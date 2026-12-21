@@ -76,6 +76,14 @@ describe("the table's rows", () => {
     expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("25");
   });
 
+  it("reads each cell its own way: in Arabic, a Latin title too long loses its end, not its beginning", async () => {
+    await openTable(new Backend(madeUpBooks(3)));
+    const [title, author, series, number] = within(rows()[0]).getAllByRole("cell");
+    for (const cell of [title, author, series]) expect(cell.getAttribute("dir")).toBe("auto");
+    // (a number has no way of its own: it stays on the side of its column)
+    expect(number.getAttribute("dir")).toBeNull();
+  });
+
   it("draws only the rows near the screen, and the lines of a book changed in place", async () => {
     const { backend } = await openTable(new Backend(madeUpBooks(600)));
     expect(rows().length).toBeLessThan(200);

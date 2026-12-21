@@ -457,6 +457,7 @@
         "cover": "L’image une seule fois, étendue sur tout le fond ; ses bords peuvent être rognés."
       }
     },
+    "languageUnread": "Traduite par une machine, pas encore relue par une personne qui la parle.",
     "opening": "Page d’ouverture",
     "openingWays": {
       "reading": "Accueil quand un livre est en cours",
