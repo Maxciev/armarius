@@ -1603,6 +1603,92 @@ The four promises, and what each still asks:
 
 **Version 1.0 is published when**: the run passes whole in three themes and two sizes; every budget holds on Windows at 100,000 books, and at 10,000 in the workflow on the Mac and on Linux; on each of the three systems someone other than the maintainer has installed it, used it a week and updated it; five testers at least have written back, and each fault of theirs that loses, hides or misnames a book is closed with its test; seven days have passed on the last 0.9 with no such fault found; the guide is online; what was not tried is written where a user reads it (which e-readers, which languages, which systems).
 
+## Review of 2026-12-21, on version 0.9.2
+
+Session 73, the review before the freeze, on `main` at `dcbba9c` (version 0.9.2: built and measured by session 72, not tagged, not published; the last version published is 0.9.0). It changes this page and nothing else. Each finding says how it is known: **[tried]** was done in the window built for release, or asked of GitHub; **[read]** is a line this review read itself; **[reported]** was read by a reader of the code and not read again here; **[seen]** is in a picture this review opened; **[thought]** is a conclusion nothing has shown yet.
+
+- **Read**: this page's "Review of 2026-12-20" and every "Done on" from 59 to 74; the journal's "Version 0.9.2, built here"; the roadmap's "Seen by session 67"; the notes sessions 69, 72 and 74 left; the README's "Privacy". In the code: `tauri.conf.json`, `capabilities/default.json`, the commands of `lib.rs` that take a path and what each calls in `folder/`, `sorting/`, `reading.rs`, `device.rs` and `device/`; `net.rs`, `vault.rs`, `settings.rs`; `src/reading.ts`, `src/updates.ts`; `scripts/release.mjs`, `own-reader.mjs`, the e-reader's part of `guide.mjs` and `window-run.mjs`; the three workflows.
+- **The code since 0.8** (`v0.8.0..dcbba9c`) was read first by two readers that had written none of it, one for `src-tauri/`, one for `src/`. Every line cited below as **[read]** was then read again by this review; what was not is **[reported]**.
+- **Tried**, three times, in session 72's build of `69f4fb3` (`D:/Armarius/work/s72/Armarius-092.exe`), each on a library and a data folder made for it under `D:/Armarius/work/s73/`, driven through WebView2's debugging port: a book whose pages name pictures on the network, a local server standing for the network, and the commands given names and paths outside their folders; a folder of two books taken in while another program held one of them; a stand-in drive holding a `Documents` and a `System` folder. No e-reader was plugged in (`H:` absent, checked before each start). The three scripts and what each answered are kept in `D:/Armarius/work/s73/` (`scripts/`, `trial/`, `trial2/`, `trial3/`).
+- **Asked of GitHub** (`gh api`): the rules of `main`, the environment `release`, the tags.
+- **Looked at**: every picture of 0.9.2's runs, laid out as sheets (one page, its themes side by side). Windows: session 72's 535 pictures (light, dark, the light oak bookcase and The Grid, at 1,280 by 820 and 900 by 600, in French). Linux: the 349 of the workflow "Window" on `dcbba9c` (run 50894723599: light, dark and oak at both sizes, light also in German, the hostile books, the hands). Safari on a Mac: the 273 of the same run. Night City: the 132 of session 68's runs of 0.9.1, by one reader more. Six readers went through the Windows and Linux sheets and two through Safari's, each sheet opened; this review then opened itself the sheets behind each fault marked **[seen]** below. A fault only a reader saw says so.
+- **Not done**: no test was run and nothing was built. No book was sent to an e-reader, real or made up, and "Eject" was not pressed; MTP was read, not tried. A Mac and Linux were looked at only through the workflow's pictures and notes. The update was read (`updates.ts`, the key in `tauri.conf.json`), not tried: no download was checked against the key here. The advisories of the Rust and JavaScript packages were not gone through. The light terminal and Grimoire have no picture of a run: not looked at; Night City only in session 68's pictures of 0.9.1 (below). **No tester's list reached this review**: 0.9.2 is not published, and nothing they wrote of 0.9.0 was given here.
+- **To know of the trials**: each window started on this computer finds the maintainer's keys (part 1, fourth finding). The first two trials were started without the sources turned to a stand-in: Armarius may have asked armarius.app for an update, as any start does; their libraries had no series, so no source was asked.
+
+### Where version 0.9.2 leaves Armarius
+
+Sound where it was looked at hardest: of sixteen commands given a path or a name outside their folder, fifteen refused; the covers' address serves the thumbnails' folder and nothing else; the page cannot write to the network; the hostile books ran nothing on the two WebKit engines of the workflow; the two readers of the code since 0.8 found nothing that deletes a book without the question. What was found is at the edges: the first taking in when one file resists, what a book's own pages may ask of the network, what counts as an e-reader, and the one place where the publishing trusts a number typed by hand. Every finding of the first two parts has its session below (75a to 75e); the pictures add one session of styles and one of words (75f, 75g), most of it The Grid in a small window and WebKit's wider typeface.
+
+### 1. What the window is allowed
+
+| Finding | Where | Session |
+|---|---|---|
+| **A book being read asks the network for its pictures** **[tried]**: an EPUB's page naming pictures at an address had seven of them fetched while it was read: `img` (`src` and `srcset`), `picture`, an SVG `image`, a video's `poster`, an `input` of type image, a `style` attribute's background. No Referer was sent. Whoever made the book learns when it is opened and from which address. The README's "Privacy" says Armarius connects "only for what follows" and does not name this. Not fetched: style sheets, fonts, `@import`, frames, objects, sounds, a form, a refresh | `tauri.conf.json:29` (`img-src … https: http:`, which the reader's frames inherit); `src/reading.ts:147-204` (`cleanMarkup` takes out code and frames, not pictures' addresses) | 75b |
+| **What is signed as an update is not held to the tag** **[read]**: `publish` takes a run of "Release" by its number, checks that it is finished and named "Release", and never that it built the tag's commit. Windows' installer must carry the company's signature; the Mac's and Linux's files are signed with the update's key on the run's word alone. Step 3 of 0.9.2's steps takes "the last run" (`--limit 1`): a run started by hand on `main` in the meantime is the last. **[tried]** on GitHub: the environment `release` (the Azure and Apple secrets) asks for no reviewer and lets an administrator pass; no rule protects the tags `v*`; `main` asks for a pull request with no approval | `scripts/release.mjs:321-336`, `:416-441`; this page, section 72, step 3; `.github/workflows/release.yml:59-62` (`id-token: write` for every job), `:80`, `:173` | 75e; questions 2 |
+| **A plain disk holding `Documents` and `System` is offered as a Kindle** **[tried]**: a stand-in drive of the kind Windows calls fixed, with those two folders and one PDF, came back from `devices` as "Kindle", recognised by itself, its books' folder `documents`. Such a disk's documents are then the "reader's books", with "Remove from the e-reader" beside them. Nothing keeps the library's own disk out **[reported]** | `src-tauri/src/device.rs:82` (the two folders), `:320` (fixed disks listed), `:407` (recognised whether removable or not) | 75c |
+| **The keys of the maintainer are every window's on this computer** **[tried]**: a window started on an empty data folder, built under another identifier, answered that the Hardcover session, its account and the Google Books key were there. The store is named "Armarius", whatever the data folder. So session 72's pictures of Settings › Sources show the account's name (two readers; **never to be published**), a run that pressed "Sign out" or "Remove" there would remove the real key, and a run not turned to the stand-in asks the sources with it | `src-tauri/src/vault.rs:148`; `lib.rs:64-69` (`ARMARIUS_DATA_DIR` moves the data, not the keys) | 75e |
+| **The run's guard against a real e-reader holds at one moment** **[read]**: `ownReader` looks once, at the cover's menu. The guide's run then presses "Send", "Add" and "Remove from the e-reader" on the E-reader page with no second look, and that page falls back on the first reader found. With `ARMARIUS_DEVICE_DIR` set, the real disks are still listed beside the stand-in. This is the door session 68's first trial went through | `scripts/own-reader.mjs`; `scripts/guide.mjs:522`, `:540-583`; `scripts/window-run.mjs:2010`; `ReaderPage.tsx:205`; `device.rs:486-494` | 75c |
+| **A batch's name from the window is not held inside the data folder** **[tried]**: `sort_batch` given `../outside-batch` read `data/outside-batch/batch.json`; `set_choice` writes `choices.json` the same way. Only Armarius's own page can call it, and the file must be a batch: low, and closed in three lines as the bin's names are | `src-tauri/src/sorting/review.rs:149-155`, `:329`, `:359-367` | 75b |
+| **Addresses the README's "Privacy" does not name** **[read]**: `api.kobobooks.com`, asked for the latest firmware each time a Kobo's books are read (its model, its reseller's code, its version); `github.com`, the cover engine's download when asked for (its SHA-256 checked); the covers' hosts, when a cover is chosen; and, in the page itself, the pictures of the covers proposed, fetched from the sources' addresses | `device/shelf.rs:707-723`, `lib.rs:1447`; `folder/enhance.rs:82-99`, `:220-221`; `folder/apply.rs:26`, `:207`, `:235-241`; `CoverViewer.tsx:165`, `:245`, `SortBook.tsx:318`; `README.md:93-100` | 75b; question 5 |
+| A reader that is a disk is written to each time its page opens **[read]**: a file `.armarius-write-test-…` made and removed at its root, to know whether it can be written. Harmless, and unsaid; with the guard above it is why a run must never see a real reader | `device/shelf.rs:401-409`, `lib.rs:1450` | 75c, weighed there |
+| The workflow's actions are named by tag, not by commit, in the job that signs **[read]** | `.github/workflows/release.yml` | 75e |
+
+**Looked for and found sound.** **[tried]**: refused, each with its own reason and the files outside untouched: `sort_remove_batch`, `book_spare_cover`, `book_use_spare`, `book_delete_cover`, `book_file`, `library_take_away` (a relative and a whole path), `library_add_left`, `library_settle_conflict`, `library_bin_put_back`, `library_bin_empty`, `shelf_remove`, and the four e-reader commands given a folder that is no reader. The covers' address gave a picture of `thumbs/` and refused (403) a picture outside, the same through `thumbs/../..`, and `config.json`. The page's own `fetch` to the network was refused; the rules come as a header, not from the page. A book's summary holding a picture was shown without it and asked nothing. **[read]**: the commands that take any path are those behind a file dialog (`library_inspect`, `library_adopt`, `library_add`, `book_set_cover`, `book_attach`, `sort_open_batch`), by design; what the window may do is seven lines (`capabilities/default.json`); `ARMARIUS_SOURCES_AT` is honoured in the published build but only towards this computer and a port (`net.rs:142-158`), and who can set it already runs as the user: left; the update's address is one, its key is in the build, the download is checked by Tauri's own code; a theme's file gives colours, names from a list and bounded corners, no address and no style text **[reported]**.
+
+**What Linux and the Mac changed** **[read]**. The reader's frames allow scripts on WebKit alone (`src/vendor/foliate-js/paginator.js:1-4`, `fixed-layout.js:1-4`), which makes `cleanMarkup` the only wall there: the workflow's hostile books "drew, and nothing of them ran" on Linux and on Safari in run 50894723599, with a control that did run (read in the run's `book.md`). On Linux the system's programs are started by name with their arguments, no shell (`device/eject.rs:55-80`), the AppImage first setting the path aside (`lib.rs:2172-2185`); a session without a keyring keeps the keys in the settings' file and the page says so (one reader, `settings-4.png`). On the Mac the hardened runtime, no entitlement, the signature checked in the run (`release.yml:303-308`). None of the findings above is of one system only, but the Kindle's: the Mac takes every volume for removable (`device.rs:362-376`) **[reported]**.
+
+### 2. The code written since 0.8
+
+**What can lose, hide or misname a book.**
+
+| Finding | Where | Session |
+|---|---|---|
+| **A book that fails during the first taking in is shown nowhere and never taken in again** **[tried]**: of two loose books, one held open by another program; "1 book taken in, 1 failed" once. After the file was let go: the library has one book, the folder's page finds nothing, "Read the folder again" adds nothing, the folder is "an Armarius library, no file to take in", a second taking in says "kept 1, failed none". The file lies at the library's root for good; only "Add books…" by hand would take it | `folder/adopt.rs:297-300` (the mark "being taken in" is cleared though `failed` is not empty), `:613`, `:621`; `folder/found.rs:147-152`, `:511-514` (looks for copies in conflict, half-written files and folders without a card, not for loose books) | 75a |
+| A file dropped on a book being read is attached to the book whose page lies under it **[read]**, not tried: the page stays mounted under the reader and takes the drop by its rectangle alone. The question is asked only when a format is replaced | `App.tsx:510`; `BookPage.tsx:241-258`, `:276`; `src/dropOnto.ts:28-33` | 75d |
+| A second file of the same name and kind in a book taken in is skipped without a word, and counted as known **[read]** | `folder/adopt.rs:514-516`, `:544-546` | 75a |
+| A taking in resumed reports as failed the book whose move it has just completed **[read]**: the loose books are listed before the moves left half done are finished (0.8.0 listed them after) | `folder/adopt.rs:577-579`, `:639` | 75a |
+| An edit of several books made while another gesture on several runs is dropped, the dialog closed, nothing said **[read]** | `EditDialog.tsx:68-73`; `bookActions.ts:90`, `:146-150`; `App.tsx:274` | 75d |
+| A series' starting number 0 becomes 1 when several books are numbered **[read]** | `EditDialog.tsx:53` | 75d |
+| A batch taken back leaves the book's own cover twice and loses the shop's (session 67's) **[read]**: the old cover is kept in `history/` and copied to the reserve when the batch is written; taking back writes the first over the new and removes neither copy nor keeps what it covers. And a batch stops in its middle if a choice cannot be written after its book was | `folder/apply.rs:482-489`, `:602-606`, `:615`; `:652-668` | 75d |
+| "Remove from the e-reader" keeps ticked the rows a filter has hidden **[reported]** | `ReaderBooks.tsx:111-112`, `:146`, `:151-162` | 75c, to read first |
+| A key removed while the system's store refuses comes back at the next start **[read]**: the file is written without it, "done" is answered, the store still holds it | `settings.rs:134-136`, `:176-187`, `:198-206` | 75e |
+
+**What is said wrongly.**
+
+- Ctrl+Z on a removed book, the library opened through a `subst` drive (session 74's): the bin's path is the real one, the library's the letter's, compared as text; "it is no longer in the recycle bin", under the headline "they changed since" **[read]** (`folder/undo.rs:684-700`, `src/undo.ts:144-147`). 75d.
+- A reader unplugged in the middle of a sending (session 67's): the report is shown whatever became of the reader, and says to eject it **[read]** (`ReaderPage.tsx:237-243`, `:472`, `:754-761`). 75c.
+- "You no longer need the program you used to manage it" is said of a plain folder of books **[read]** (`AdoptResult.tsx:29`, `:34`; `en.json:1038`). 75a.
+- A book added from a reader that speaks MTP: any failure to read is "not found", and a failure to write on the computer is "could not be written on the e-reader" **[read]** (`device/shelf.rs:378-381`). 75c.
+- A cover that cannot go to the bin: "The book could not be moved to the recycle bin" **[read]** (`folder/edit.rs:551`, `:562`). 75g.
+- Settings › Sources: "Series with an announced book are checked every day" above a choice of every day, week, month or only on demand **[read]**, seen by two readers (`SettingsPage.tsx:817`, `en.json:262`). 75g.
+- In French: "Remettre le 1 livre comme avant" (`fr.json:693`); "Les plus grandes" for authors (`fr.json:112`, `AuthorsList.tsx:54`); "1 livre ajouté" followed by "ils sont… chacun rangé" (`fr.json:760`) **[read]**. In German: "keiner" for a series, a date and identifiers (`de.json:1241`); "Lektüre" for the reading of a folder (`de.json:1220-1224`) **[read]**. 75g.
+
+**Only untidy.** `safeSummary` drops `<br/>` (`src/sorting.ts:523-525`); two buttons of the folder's page have no kind (`FolderFound.tsx:210`, `:432`, session 69's); a test waits 50 ms where the page saves after 400, and fails under load (`bookReader.test.tsx:173`, `:182-185`, `BookReader.tsx:273`, session 69's); `save_with` judges three keys on one test (`settings.rs:159-163`); the German pictures of the Linux run are taken on a library the English run has used (a Kobo's mark, a book at 2 %); **[reported]**, to read before touching: `adopt.rs:463`, `:508`, `lib.rs:1917-1918`, `library.rs:525`, `names.rs:37-38`, `proposed.rs:150-152`, `Confirming.tsx:47`, `EditDialog.tsx:128`, `dragging.ts:85-87`.
+
+**Read and found sound** **[reported]**: Backspace and Delete always go through the question; a name is cut between letters, never inside one; a theme's file; the bin when the system has none; the mounts and the ejecting on Linux.
+
+### 3. The pictures
+
+The run passed whole where it ran: every step of session 72's eight runs on Windows, "not opened: none" on Linux and on Safari. What follows is what the pictures show, the worst first. W is Windows, L Linux, S Safari.
+
+| Finding | Where it shows | Session |
+|---|---|---|
+| **The Grid's dialogs are see-through** **[seen]**: the titles of the page behind read between the rows of "Make one of two", of the dialog of several books and of a tag's renaming | W, The Grid, both sizes: `gesture-merge-dialog`, `gesture-edit-dialog`, `gesture-tag-rename-dialog` | 75f |
+| **The Grid does not fit 900 by 600** **[seen]**: the table loses its "Formats" column with no way to it and dates lose their year; "Add books…" drops to a second row; the bar of the books chosen takes two rows; Settings' parts wrap. At 1,280 too "Group by" is a bare "…" and "Mark as read" leaves the bar (two readers) | W, The Grid: `library-table`, `library-wall`, `gesture-chosen`, `settings-*`, `gesture-grouped-*` | 75f; question 7 |
+| **A cover page made by calibre is stretched in the reader** **[seen]**, **[read]**: nearly square at 1,280, twice as wide as high at 900; the book's page asks for it (`preserveAspectRatio="none"`), as every book calibre converted does | W, all themes: `gesture-reading`; the run's book, `titlepage.xhtml` | 75b |
+| **At 600 high, one shelf in the menu and the column of icons no longer fits** **[seen]**: the logo is cut, an entry clipped, a scroll bar in the rail; light, dark and The Grid, the oak fits | W, 900 by 600, from `gesture-shelf` on | 75f |
+| **On WebKit the table's heads are cut** **[seen]**: "Series…" beside "Series", "Cycle …" beside "Cycle", "First publi…", and dates without their year, at 1,280; the wider typeface also breaks the review's table in German, pushes the shortcuts out of their column and wraps "Language and opening" when it is chosen (two readers) | L, all themes: `table`; `review-2`, `review-3`, `settings-6-2`, `settings-5` | 75f, 75g |
+| **On WebKit a heavy box rings each page's title**, the reader's title and its two panels **[seen]**: the ring meant for the keyboard (`02-base.css:282`, `pageFocus.ts`), drawn in every picture of the run. Whether a mouse's user sees it is not known: the run changes pages its own way | L, all themes: every page's first picture, `reading*`, the hostile books | 75f, tried there first |
+| The organizer's bar ("Skip", "Validate this book") floats above the panel's foot and rows show cut above and under it; in German at 900 by 600 it takes a fifth of the window **[seen]** | L: `review-2` to `review-5`; W: `gesture-organize-*` (two readers) | 75f |
+| A cover's menu is taller than a 600 window: it ends cut at "Choose all", "Remove…" out of sight behind a thin bar **[seen]** | W and L, 900 by 600: `library-cover-menu`, `wall-menu` | 75f |
+| Small things of one look (readers, not opened again here): the number of versions kept is the system's bare select (`HistoryKept.tsx:58`); the radio buttons of "Make one of two" are the system's blue on Windows; the dark swatches have no ring on a dark ground; in oak "chosen" and "read" are the same dark disc, and the small grey words on the wood are weak ("Back", a breadcrumb, a shelf's name to type, "Opened in … ms"); the field of the E-reader page has no frame in light and dark; "Sign out" sits 10 px under its sentence | W, both sizes | 75f |
+
+**On Safari** the same ring around each title, the reader's title and its panels **[seen]**, so it is WebKit's, on both systems; the table's heads fare better than on Linux (only "First publish…" and December's year are cut). Safari's pictures are the only ones of a folder with something to settle, and show there: "Keep both changes" and "Add it as a book" as flat grey squares among the dressed buttons (session 69's two, `FolderFound.tsx:210`, `:432`) and, at 900 by 600, the column "With both changes" squeezed to a word a line **[seen]**. Words (one reader each): "1 errors" (`en.json:243`, **[read]**); "recycle bin" in a Mac's window, 22 times in `en.json` and no other word for the Mac **[read]**; "⌘+A" where a Mac writes "⌘A". **Safari's pictures do not show everything**: in light the table's picture is the wall and the dialog of several books is not open; the review's page is caught before it has anything, in all three themes; some covers were not yet drawn (the dark Series at 900 by 600). The run says "not opened: none" all the same: its count is of pictures taken, not of pages shown.
+
+**Night City** has no picture of 0.9.2: looked at in session 68's runs of 0.9.1 (`D:/Armarius/work/s68/`, 62 pictures at 1,280 by 820 and 70 at 900 by 600; its styles, `21-neon.css`, have not changed since `292f696`). The run at 900 by 600 is of an earlier build of that day, the theme still under another name: what it shows is to be seen again. **[seen]**, on eight of the pictures: its dialogs are not see-through and its table keeps its six columns at 900 by 600, so those two faults are The Grid's alone; like The Grid, "Add books…" drops to a second row at 900, the bar of the books chosen takes two rows there, and a user's tags are written in capitals in the very dialog that renames one. One reader went through all 132 and adds: the capitals are everywhere a user's own words stand (a series' name as a page's title, an author's, a batch's title, the e-reader's name), in both dresses; "read" and "chosen" are the same yellow square; "Group by" is a bare "…" at 1,280 as soon as a filter is on; Settings' parts wrap at 900; the ground's stripes and traces run against the last caption and a book's author. All for 75f, with question 7.
+
+**Not faults.** The hostile books' two broken pictures are the pictures they name on purpose; "Hardcover could not be reached" in the organizer's pictures is the run's stand-in, which plays neither Hardcover nor Wikipedia; "EPUB 0 KB" is the made-up books' size.
+
 ## The sessions of version 1.0
 
 Written on 2026-12-20. **Each session is started by itself, on Opus 5.5, in its own branch**, with one sentence:
@@ -1641,12 +1727,20 @@ The rules:
 | 70 | Linux, what it lacks (**done**, 2026-12-21) | `src-tauri/` (the cover engine, the bin, the secure store, MTP), the bundle's files for Linux | L |
 | 71 | The Mac, measured and whole (**done**, 2026-12-21) | the workflow's job `macos`, `release.yml`, the bundle's files for macOS, the cover engine, the menu and the shortcuts | L |
 | 72 | Version 0.9.2 published, on three systems (**done**, 2026-12-21, but for the publishing: the maintainer's) | the version, the documents, `release.mjs`, `armarius-site` (the downloads) | 69 to 71 |
-| 73 | The review before the freeze (not Opus: the model that audits) | this page; nothing else | 72 |
+| 73 | The review before the freeze (not Opus: the model that audits) (**done**, 2026-12-21) | this page; nothing else | 72 |
 | 74 | The guide (**done**, 2026-12-21) | `armarius-site`; Settings › About (one link) | 68 |
-| 75 | What the testers found (as many sessions as there are lists: 75a, 75b…) | what each list names | each on a list given by the maintainer |
+| 75a | The taking in, and what the folder's page finds | `folder/adopt.rs`, `folder/add.rs`, `folder/found.rs`, `AdoptResult.tsx`, `FolderFound.tsx` | 73 |
+| 75b | What a book and the page may ask, and the README's "Privacy" | `tauri.conf.json` (the rules), `src/reading.ts`, `src/sorting.ts`, `sorting/review.rs`, `hostile-books.mjs`, `webkit-run.mjs` (the hostile books), `README.md` ("Privacy") | 73 |
+| 75c | What counts as an e-reader, and the runs' guard | `device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderBooks.tsx`, `own-reader.mjs`, `guide.mjs`, `window-run.mjs` (the e-reader) | 73 |
+| 75d | Gestures, and taking them back | `folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `bookActions.ts`, `dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `bookReader.test.tsx` | 73 |
+| 75e | What is published, and the keys | `scripts/release.mjs`, `release.yml`, `vault.rs`, `settings.rs` | 73 |
+| 75f | What the pictures show | `src/styles/`, `HistoryKept.tsx` | 73 |
+| 75g | The words | `src/locales/`, `AuthorsList.tsx`, `folder/edit.rs` | 75a to 75e |
+| 75h | Version 0.9.3 (as 72 was) | the version, the run, the documents | 75a to 75g, and the maintainer's word |
+| 75i… | What the testers found (one session a list) | what each list names | each on a list given by the maintainer |
 | 76 | Version 1.0 published | the version, the README, the roadmap, the documents | everything above, and "Version 1.0 is published when" |
 
-**The order**: 59, 60, 61, 63, 64, 65 and 66 can run side by side (they meet in the 17 languages and in the documents only); then T and W (they meet in `themes.ts` and `textures.ts`: the second merged takes `main` in), with 67 beside them; then 62; then 68. Then L alone; then 69, 70 and 71 (they meet in the workflow's files); then 72. 74 can be written any time after 68. 73 after 72; 75 whenever the maintainer has a list; 76 last.
+**The order**: 59, 60, 61, 63, 64, 65 and 66 can run side by side (they meet in the 17 languages and in the documents only); then T and W (they meet in `themes.ts` and `textures.ts`: the second merged takes `main` in), with 67 beside them; then 62; then 68. Then L alone; then 69, 70 and 71 (they meet in the workflow's files); then 72. 74 can be written any time after 68. 73 after 72. **Then 75a, 75b, 75c, 75d, 75e and 75f side by side**: no two touch the same file, and they meet in the documents only; 75g after 75a to 75e, whose words it writes; 75h after all seven, on the maintainer's word; a tester's list whenever the maintainer has one; 76 last.
 
 ### 59. The window's memory on a dense screen
 
@@ -2005,6 +2099,8 @@ Not a session of work: a review as this one, by the model that audits, on 0.9.2 
 
 It writes the faults' sessions (75) and the list of 1.0's notes. Nothing else changes.
 
+**Done on 2026-12-21**: "Review of 2026-12-21, on version 0.9.2", above the sessions. **Tried**, in session 72's build: a book being read fetched seven pictures from the network; a book that fails during the first taking in is never taken in again; a plain disk holding `Documents` and `System` is offered as a Kindle; a window on a data folder of its own finds the maintainer's keys; a batch's name leaves the data folder; fifteen other commands refused. **Read**: `publish` does not hold a run to its tag; the code since 0.8, by two readers and then again where it is cited. **Looked at**: the 1,157 pictures of 0.9.2's runs on three systems, and the 132 of session 68's of Night City. **Written**: seven sessions of faults (75a to 75g, six of them side by side), a version (75h), the notes of 1.0, what 76 waits for, ten questions. **Not done**: no test run, nothing built, no e-reader touched, no tester's list read; the journal and the roadmap are as they were, so the roadmap's "Seen by session 67" still stands, now with its sessions (75c, 75d).
+
 ### 74. The guide
 
 In `armarius-site`, in English and French, with pictures taken by the run. Its merge follows that repository's own way; the website is put online by the maintainer.
@@ -2018,13 +2114,185 @@ Done when: the pages are built by `node build.mjs` and read at 400 px wide and a
 
 **Done on 2026-12-21** (see the journal, "The guide"). **On the website**, in English and French: a page that lists the guide, the four pages, the page of what was tried and what was not, and a line for each of three systems under the download box (Linux: "not published yet"). **Each gesture was made in the window of 0.9.1** by a new run, `window-run guide`, in both languages, on 24 books made up for it; the thirty pictures, light and dark, come from there. The e-reader is a folder laid out like a Kobo: "Eject" was not pressed. Installing and uninstalling were tried with an installer under another name. **In the application**: Settings › About, "The guide", in 17 languages, with its test. **Found and told as it is**: Ctrl+Z does not take back a book organized, which has its own button; calibre, given the folder again, reads its own earlier details. **Left to the maintainer**: in `D:/Armarius/armarius-site`, `git pull`, `node build.mjs`, then the whole of `dist/` sent by SFTP, before a version that has the link is published.
 
-### 75. What the testers found
+### 75. What the review found, and what the testers find
 
-One session for each list the maintainer gives (75a, 75b…), ten points at most each. Each point: seen again first, on a library made for it; a test that fails on `main`; the fix; what was not tried. A point that asks for something new is not done: it goes to the roadmap, after 1.0.
+Written by session 73 on 2026-12-21, from "Review of 2026-12-21". Seven sessions of faults, 75a to 75g, each on Opus 5.5 in its own branch as the rules above say, started with:
+
+> Read in `docs/AUDIT.md` the sections "Review of 2026-12-21" and "75. What the review found, and what the testers find", then do session 75x, following the rules of "The sessions of version 1.0" and its "Done when".
+
+**No two of them touch the same file.** 75a to 75f can run side by side, all six at once. 75g waits for 75a to 75e: it is the only one that writes in `src/locales/`, and it takes the words they leave. 75a to 75e therefore **add no sentence**: a fix that needs new words uses a sentence that exists and names, in its "Done on", the one 75g is to write. They meet in this page, the journal and the roadmap, as every session does (the second merged takes `main` in), and nowhere else; one that finds it needs a file of another's says so in its "Done on" and leaves that point. 75h is a version and waits for all seven, and for the maintainer's word (question 1). A list from the testers is a session of its own, lettered after 75h, as written before: ten points at most, each seen again first on a library made for it, a test that fails on `main`, the fix, what was not tried; a point that asks for something new goes to the roadmap, after 1.0.
+
+In each, the points are in order, the worst first; a point marked **[thought]** or **[reported]** is tried or read before anything is built on it, and dropped with a line if it is wrong. The marks are the review's. No session plugs in, writes to or ejects a real e-reader; `H:` may be the maintainer's Kobo.
+
+#### 75a. The taking in, and what the folder's page finds
+
+Touches `src-tauri/src/folder/adopt.rs`, `folder/add.rs`, `folder/found.rs`, `AdoptResult.tsx`, `FolderFound.tsx`, and their tests.
+
+1. **A book that fails during the first taking in is taken in afterwards, and named until then** **[tried]**. Where: `adopt.rs:297-300`, `:613`, `:621`; `found.rs:147-152`. See it again: a folder of two EPUBs, one held open by another program (`[System.IO.File]::Open(…, 'None')`) while `library_adopt` runs; then let it go. Done: a Rust test with a file that refuses; the book is taken in at the next start or the next "Read the folder again" with no gesture of the user, and until then the folder's page names it; the trial above ends with two books.
+2. **A taking in resumed does not report as failed the book whose move it completed** **[read]**. Where: `adopt.rs:577-579`, `:639`. See it again: a card left with its `renaming`, the file still at its old place, then `library_adopt`. Done: a test; `failed` is empty and the book counted once.
+3. **A second file of the same name and kind is said, not skipped** **[read]**. Where: `adopt.rs:514-516`, `:544-546`. See it again: `Book.epub` and `book.EPUB` side by side in the folder taken in. Done: it is listed among what was left, with a sentence that exists, and is not counted as known; a test.
+4. "You no longer need the program you used to manage it" is said only of a calibre library **[read]**. Where: `AdoptResult.tsx:29`, `:34`. Done: a test of the component for a plain folder.
+5. "Keep both changes" and "Add it as a book" are buttons of a kind **[seen]** on Safari. Where: `FolderFound.tsx:210`, `:432`. Done: the class the others have; looked at in three themes.
+6. The column "With both changes" at 900 by 600 **[seen]** on Safari: a word a line. Where: `FolderFound.tsx`, the table of two cards. Done: looked at, at 900 by 600, with a card whose summary and rating both changed (the made-up state of `scripts/look.mjs`). If the fix is a style's, it is left to 75f with a line.
+7. **[reported]**, to read first: the count of books of a calibre taking in stopped half way (`adopt.rs:463`); an empty folder left behind (`adopt.rs:508`); `FolderFound.tsx:355-360`.
+
+Done when: points 1 to 3 have their tests, failing on `main`; the trial of point 1 was made again in the window built for release, on a library made for it.
+
+#### 75b. What a book and the page may ask, and the README's "Privacy"
+
+Touches `src-tauri/tauri.conf.json` (the rules), `src/reading.ts`, `src/sorting.ts`, `src-tauri/src/sorting/review.rs`, `scripts/hostile-books.mjs` (and `hostile.azw3`), the hostile books' part of `scripts/webkit-run.mjs`, `README.md` ("Privacy" alone), and their tests.
+
+1. **A book being read asks nothing of the network** **[tried]**. Where: `tauri.conf.json:29`; `reading.ts:147-204`. See it again: the review's book, seven ways (`img` `src` and `srcset`, `picture`, an SVG `image`, a video's `poster`, an `input` of type image, a `style` attribute), with a local server counting what arrives. Done: `cleanMarkup` takes those addresses out, in a `style` element too, with its tests; the hostile books carry the seven ways and the workflow's two WebKit engines say "asked nothing"; the trial made again in the window built for release (WebView2) counts none. A picture inside the book still shows.
+2. **The page's own rule for pictures names its hosts** **[read]**: `https:` and `http:` wide open today. Where: `tauri.conf.json:29`; the pictures the page itself fetches are the covers proposed (`CoverViewer.tsx:165`, `:245`, `SortBook.tsx:318`), from the hosts `folder/apply.rs:26` lists (read there, not changed). Done: `http:` is gone; `https:` is the list, or stays with the reason written beside it if a source's covers come from too many hosts; the covers proposed still show, looked at.
+3. **A batch's name is held inside the data folder** **[tried]**. Where: `sorting/review.rs:149-155`. See it again: `sort_batch` with `../x`. Done: refused as the bin's names are (`folder/bin.rs:253-262`); a test.
+4. **"Privacy" says every address** **[read]**. Where: `README.md:93-100`. Done: it names Kobo's own server (asked for the latest firmware when a Kobo's books are read: model, reseller's code, version; question 5), GitHub (the cover engine, when asked for), the covers' hosts, and that a book being read asks nothing.
+5. **A cover page made by calibre is shown whole** **[seen]**, **[read]**. Where: `reading.ts` (`cleanMarkup`); the page is an `svg` with `preserveAspectRatio="none"` around one `image`. See it again: any book calibre converted, at 900 by 600. Done: the cover keeps its proportions in the reader, at both sizes; a test of the markup.
+6. Kindle books (MOBI, AZW3) hold to points 1 and 5 **[thought]**: they go another way through foliate-js. Done: tried, and said.
+7. `safeSummary` keeps `<br/>` **[read]**. Where: `src/sorting.ts:523-525`. Done: a test.
+
+Done when: the workflow "Window" is green with the hostile books extended; "Privacy" was read against `git grep -n "https://" src-tauri/src` once more.
+
+#### 75c. What counts as an e-reader, and the runs' guard
+
+Touches `src-tauri/src/device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderBooks.tsx`, `scripts/own-reader.mjs`, `scripts/guide.mjs`, the e-reader's part of `scripts/window-run.mjs`, and their tests.
+
+1. **A run never sees a real e-reader** **[read]**. Where: `device.rs:486-494`. Done: with `ARMARIUS_DEVICE_DIR` set, `detect` gives that folder and nothing else; a test; `ownReader` stays, and is asked again before each press of "Send", "Add" and "Remove" in `guide.mjs:540-583`.
+2. **A disk of the computer is not taken for a Kindle** **[tried]**. Where: `device.rs:82`, `:320`, `:407`. See it again: `subst Q: <a folder holding Documents and System>`, then `devices`. Done: a fixed disk is a reader only on the user's word (the choice that exists for a reader not recognised), never by its folders alone, and never the disk the library is on **[reported]**; a Kindle that is a removable disk is still recognised; tests. The Mac, where every volume is removable **[reported]** (`device.rs:362-376`), is read and said.
+3. **"Remove from the e-reader" removes what is shown** **[reported]**. Where: `ReaderBooks.tsx:111-112`, `:146`, `:151-162`. See it again: tick all, type a filter, press Remove. Done: read first; if rows hidden by the filter stay ticked, they are unticked or counted in the question; a test.
+4. A reader unplugged in the middle of a sending: the report does not say to eject it **[read]**. Where: `ReaderPage.tsx:237-243`, `:472`, `:754-761`. Done: a test of the page with the reader gone before the answer.
+5. A book added from a reader that speaks MTP says the true cause **[read]**. Where: `device/shelf.rs:378-381`. Done: a test with a reading that fails and a writing on the computer that fails, each its own sentence among those that exist.
+6. The E-reader page shows no reader rather than the first found, when the one asked for is gone **[read]**. Where: `ReaderPage.tsx:205`. Done: weighed and said; a test if changed.
+7. The guide's run waits for a steady count of the reader's files (it stopped once on `armarius.json` being written; the journal, 2026-12-21) **[thought]**. Where: the e-reader's part of `guide.mjs`. Done: twenty runs of that part in French pass.
+8. The file made and removed at a reader's root each time its books are read (`device/shelf.rs:401-409`): weighed. Kept if nothing else tells a reader that cannot be written; then 75b's "Privacy" already says nothing of it and need not.
+
+Done when: points 1 and 2 have their tests, failing on `main`; nothing was sent to, removed from or ejected on anything but a folder under `D:/Armarius/work/`.
+
+#### 75d. Gestures, and taking them back
+
+Touches `src-tauri/src/folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `src/bookActions.ts`, `src/dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `src/bookReader.test.tsx`, and their tests.
+
+1. **A file dropped on a book being read is not attached to the book under it** **[read]**, not tried. Where: `App.tsx:510`; `BookPage.tsx:241-258`, `:276`; `dropOnto.ts:28-33`. See it again: open a book's page, press "Read", drop an EPUB of another book on the reader. Done: tried first; then the drop is an adding, as anywhere else; a test.
+2. **An edit of several books is never dropped in silence** **[read]**. Where: `EditDialog.tsx:68-73`; `bookActions.ts:90`, `:146-150`; `App.tsx:274`. See it again: a long gesture on several books (a thousand marked as read), then "Edit…" on five others and "Save" before the first ends. Done: it waits its turn or the dialog stays open and says so with a sentence that exists; a test.
+3. **A series' number can start at 0** for several books **[read]**. Where: `EditDialog.tsx:53`. Done: a test; a prequel numbered 0 stays 0.
+4. **A batch taken back leaves one cover, the one it had** **[read]** (session 67's). Where: `folder/apply.rs:482-489`, `:602-606`, `:615`. Done: a test: after writing and taking back, the book's folder holds its first cover once, and the cover the batch had put is in `history/`.
+5. A batch does not stop in its middle because a choice could not be written **[read]**. Where: `folder/apply.rs:652-668`. Done: the book written is counted, the failure said at the end; a test.
+6. Ctrl+Z on a removed book through a `subst` drive (session 74's) **[read]**. Where: `folder/undo.rs:684-700`; the headline, `src/undo.ts:144-147`. Done: the two paths are compared once made whole (`canonicalize`), and what is said is the true reason; a test where the system allows one, the trial of session 74 made again.
+7. The reader's test no longer races its own saving **[read]** (session 69's). Where: `bookReader.test.tsx:173`, `:182-185`; `BookReader.tsx:273`. Done: no real waiting in it; fifty runs under load pass.
+8. **[reported]**, to read first: `dragging.ts:85-87` with `Sidebar.tsx:101`, `:224`; `Confirming.tsx:47`; `EditDialog.tsx:128`; `SortPage.tsx` (`acceptCertain`); `sorting/proposed.rs:150-152`. Those in a file this session does not touch are left with a line.
+
+Done when: points 1 to 5 have their tests, failing on `main`.
+
+#### 75e. What is published, and the keys
+
+Touches `scripts/release.mjs` and its test, `.github/workflows/release.yml`, `src-tauri/src/vault.rs`, `src-tauri/src/settings.rs`, and their tests. It publishes nothing and asks no secret.
+
+1. **`publish` refuses a run that did not build the tag** **[read]**. Where: `release.mjs:321-336`. Done: the run's commit is the commit of `v<version>`, its event the tag's push, or it stops and says which differs; a test with a run of `main`. This page's step 3 of a publication becomes "the run of that tag", not "the last run" (in this session's "Done on").
+2. **The Mac's and Linux's files are not signed on the run's word alone** **[read]**. Where: `release.mjs:416-441`. Done: after point 1, weighed and written: what can be checked from Windows of a file built elsewhere (its digest against the run's own record, an attestation of where it was built), and what cannot. If it asks for a new piece, it goes to "What 1.0 leaves" with the reason.
+3. The job that signs names its actions by commit, and only the jobs that sign may ask for a token **[read]**. Where: `release.yml:59-62` and each `uses:`. Done: the workflow started by hand on the branch still builds the three systems.
+4. **A window given a data folder of its own has keys of its own** **[tried]**. Where: `vault.rs:148`; `lib.rs:64-69` is read, not changed. See it again: the review's third trial (`get_settings` on an empty data folder). Done: with `ARMARIUS_DATA_DIR` set the store's name is another; the trial says no key; the maintainer's own are untouched (their Armarius still signed in: theirs to look at, written in the "Done on").
+5. **A key removed stays removed** **[read]**. Where: `settings.rs:134-136`, `:176-187`, `:198-206`. Done: when the store refuses, the removal fails aloud or is remembered; a test with a store that refuses.
+6. `save_with` judges each key by itself **[read]**. Where: `settings.rs:159-163`. Done: a test.
+
+Done when: points 1, 4 and 5 have their tests, failing on `main`; `node --test scripts/release.test.mjs` passes.
+
+#### 75f. What the pictures show
+
+Touches `src/styles/` and, for one class, `src/components/HistoryKept.tsx`; nothing else. Each point is looked at before and after in the themes it names, at 1,280 by 820 and 900 by 600, by `window-run pages` on a copy of a made-up library; the WebKit points by the workflow "Window".
+
+1. **The Grid's dialogs are not see-through** **[seen]**. Where: `20-grid.css`, the dialogs. See it again: "Make one of two" over the wall.
+2. **The Grid at 900 by 600** **[seen]**: the table keeps every column (or scrolls sideways, the bar seen); in The Grid and Night City "Group by" keeps its name at 1,280, and **a user's own words keep their case** (a tag, a series, an author, a batch's title, an e-reader's name): capitals are for Armarius's words. The bars that wrap are the maintainer's to decide (question 7). Night City at 900 by 600 is looked at again first: its pictures are of an older build.
+3. **At 600 high the column of icons fits with a shelf in it** **[seen]**: no logo cut, no entry clipped. Where: `03-sidebar.css`.
+4. **On WebKit the table's heads are whole** **[seen]**, and "Language and opening" does not wrap when chosen; the shortcuts keep their column. Where: `05-wall.css`, `11-settings.css`.
+5. **The ring around a page's title on WebKit**: first tried, in the workflow, whether a page changed with the pointer draws it. If it does, the ring is drawn only after a key was pressed; a keyboard's user keeps it. Where: `02-base.css:282`.
+6. The organizer's bar sits at the panel's foot, nothing shown under it **[seen]**. Where: `08-sort.css`.
+7. A cover's menu taller than the window says there is more (its last row not cut through, or a fade) **[seen]**. Where: `04-controls.css`.
+8. One look: the select of the versions kept (`HistoryKept.tsx:58`); the radio buttons in the theme's colour on Windows; a ring around the dark swatches on a dark ground; "chosen" and "read" told apart in oak; the E-reader page's field framed in light and dark; "Sign out" on its sentence's line (readers; each looked at first).
+9. Oak: the small grey words on the wood, and a shelf's name to type, measured (4.5 to 1) on the picture, not on the colours alone.
+10. On Safari, the column of 75a's point 6 if it was left here.
+
+Done when: each point has its pictures, before and after, in the pull request, from a made-up library; `readable.test.ts` and `look.test.ts` pass.
+
+#### 75g. The words
+
+Touches `src/locales/` (the 17 languages), `AuthorsList.tsx`, `src-tauri/src/folder/edit.rs`, and their tests. Starts after 75a to 75e, and writes first the sentences their "Done on" name.
+
+1. Settings › Sources says how often the series are checked as the choice beside it says **[read]**. Where: `en.json:262`, `SettingsPage.tsx:817` (read, not changed).
+2. A cover that cannot go to the bin says so of the cover **[read]**. Where: `folder/edit.rs:551`, `:562`; a new sentence.
+3. On a Mac, "Trash", not "recycle bin" **[read]**: 22 sentences of `en.json` and their 16 translations. Done: one way for the three systems' words, tried in the workflow's Safari pictures.
+4. English: "1 errors" (`en.json:243`). French: "Remettre le 1 livre comme avant" (`fr.json:693`); "Les plus grandes" for authors (`fr.json:112`, `AuthorsList.tsx:54`); "1 livre ajouté" then "ils sont… chacun" (`fr.json:760`); "Améliorer les couvertures de ces livres" for one **[read]**.
+5. German: "keiner" for a series, a date, identifiers (`de.json:1241`); "Lektüre" for a folder read (`de.json:1220-1224`); "Lesegerät" beside "E-Reader" **[read]**, the last by one reader.
+6. A message that says the title twice ("AZW3 joint à « … »" under that title); "Annulé — Modifiés : 5 livres" (readers; read first, in English too).
+7. German on WebKit: "Eigenen Wert eingeben" on three lines, "Erstveröffentlichun" cut with no mark (one reader): shorter words, or left to 75f with a line.
+8. What 75a to 75e left.
+
+Done when: `words.test.mjs` passes; the run `words` lists nothing in the 17 languages at both sizes.
+
+#### 75h. Version 0.9.3
+
+On the maintainer's word (question 1), after 75a to 75g: as session 72 was. The version and its notes, in a user's words, from the list below; measured against 0.9.2 in one series; the run whole in three themes and two sizes; the workflow's three systems; the steps to publish, the build named by its tag. The seven days of "Version 1.0 is published when" are counted on it.
 
 ### 76. Version 1.0 published
 
 When "Version 1.0 is published when" holds, and on the maintainer's word. The README says what 1.0 is and on what it was tried; the roadmap's "Version 1.0" goes to the journal and "After 1.0" becomes "Now"; the budgets are measured one last time on the three systems; the notes say, beside what is new, what was not tried.
+
+### The notes of version 1.0
+
+For session 76, to check line by line against the journal before a word is published. In the words a user reads.
+
+**New since 0.9.0.**
+
+- Armarius for Linux (an AppImage, a package for Debian and Ubuntu) and, on a Mac, the menu in your language, ⌘ in the shortcuts, covers enlarged by Armarius's own engine.
+- Four themes ready made, six woods for the bookcase from photographs of real planks, one button from light to dark.
+- An e-reader's books in a table: add to the library those it lacks, remove several at once.
+- Coming from calibre: its custom columns named; "You no longer need…" said only then.
+- The 17 languages gone through page by page. The guide, in English and French. "What is new", shown once after an update; the licences.
+- Less memory on a dense screen; a click made just after scrolling no longer lost.
+- A book that could not be taken in the first time (a file another program held) is taken in the next, and named until then (75a).
+- **A book you read asks nothing of the internet**: pictures its pages name elsewhere are not fetched (75b). A cover page made by calibre is shown whole.
+- A disk of your computer is no longer taken for a Kindle (75c).
+- A series can start at number 0; an edit made while another runs is not lost; a batch taken back leaves the cover as it was (75d).
+- The Grid: its dialogs, its table in a small window (75f). On a Mac, the Trash by its name (75g).
+
+**What was not tried**, to say where a user reads it (the notes, the README, the guide's page):
+
+- **Linux and the Mac**: built, started and measured on GitHub's computers; on a computer of one's own, only what the testers write. The update from one version to the next was made on Windows alone.
+- **E-readers**: one Kobo by its cable; MTP on an Android phone. No Kindle, no Boox, no Nook, no Supernote, no PocketBook was plugged in; "Eject" was pressed on Windows alone.
+- **Languages**: those no speaker has read (Settings › Language and opening says which).
+- **Libraries**: made-up ones to 100,000 books, and one real one.
+- **Memory**: under 700 MB at rest; over it for a moment (759 MB measured) while a wall opens or scrolls in the light oak bookcase and in The Grid.
+- **Themes**: the light terminal and Grimoire were not gone through picture by picture as the others were.
+- **Safari**: the table in light, the dialog of several books and the review's page were not seen there.
+
+### What session 76 can do tonight, and what must wait
+
+**Tonight, with no one**: 75a to 75f, side by side; then 75g; then, if the maintainer says so, 75h. Of 76's own four pieces: **the budgets measured one last time on the three systems** need no one, and can be run the night 75g is merged (again on the build that is published, if it differs); **the notes** are drafted above and are final only when the testers' faults are in them; **the README's "what 1.0 is and on what it was tried"** waits for the testers, who are the "on what"; **the roadmap's "Version 1.0" gone to the journal** waits for the publication. So no session 76 is to be started tonight: it would write what the week can still change. **Waits for the maintainer's hands**: 0.9.2's seven steps (section 72), which put 0.9.2 and the guide online and call the testers. **Waits for others**: a week of use on each system, five who write back, seven days.
+
+"Version 1.0 is published when", line by line, on 2026-12-21:
+
+| Line | Today |
+|---|---|
+| the run passes whole in three themes and two sizes | **holds** for 0.9.2 (session 72's eight runs on Windows; the workflow on Linux and Safari), with the review's reserve on what Safari's pictures show; to run again on the build that is published |
+| every budget holds on Windows at 100,000 books, and at 10,000 in the workflow on the Mac and on Linux | **holds**, as session 72 measured (seventeen ceilings on each system), **but for the memory at its peak**: under 700 MB at rest, 759 for a moment in The Grid (question 3) |
+| on each of the three systems someone other than the maintainer has installed it, used it a week and updated it | **does not hold**: 0.9.2 is not published, and no one can have |
+| five testers at least have written back, each of their faults that loses, hides or misnames a book closed with its test | **cannot be known** here: no list was given to this review |
+| seven days have passed on the last 0.9 with no such fault found | **does not hold**: the last 0.9 is not published, and this review found such faults (75a's first three points, 75c's second, 75d's first); the days are counted from the version that closes them |
+| the guide is online | **cannot be known** from here; the website's folder on this computer is still at 0.9.0's commit, so most likely not yet (step 6 of section 72) |
+| what was not tried is written where a user reads it | **holds in part**: the guide's page and Settings › Language say it; the README and the notes are 76's, from the list above |
+
+### Questions left to the maintainer
+
+Each with what this review would choose.
+
+1. **0.9.2 tonight as it is, and the sessions 75 in a 0.9.3?** Yes: none of what was found is new in 0.9.2, the testers' week is the long wait, and the seven days are then counted on 0.9.3 (75h).
+2. **A reviewer on the environment `release`, and a rule on the tags `v*`?** Yes to both, in GitHub's settings: yourself as the reviewer the signing waits for, and tags `v*` made by an administrator alone. No session can set them.
+3. **Is the memory's budget "at rest" or "at every moment"?** At rest, thirty seconds after a gesture, written so in the roadmap, the peak said in the notes; and your real library's figure, which only you can read (point 2 of 0.9.2's list).
+4. **Does "Night City" stay?** No: it is the city of another's work. "Neon City", the theme's key unchanged so that nobody's choice is lost.
+5. **Armarius asks Kobo's server for the latest firmware each time a Kobo is read. Keep it?** Yes, and say it in "Privacy" (75b); no setting.
+6. **A book's pictures kept elsewhere on the internet: never fetched, or on a question?** Never, in 1.0; a few books lose a picture, and the question is something new, after 1.0.
+7. **The Grid in a small window: mend all, or say it wants a wider one?** Mend the lost column and the dialogs (75f); let its bars wrap, and say so in the notes.
+8. **The made-up book session 68's first trial wrote on your Kobo: is it still there?** Remove it yourself from the E-reader page; no session should.
+9. **The pictures taken on this computer show your Hardcover account's name** (Settings › Sources, session 72's and 69's folders). Publish none of them; after 75e a run has no key at all, which is what this review would choose over a trial account.
+10. **Who gives the testers' lists, and where?** One file a tester's list each under `docs/testers/`, yours to write or paste; a session takes one list.
 
 ### Three ways, weighed
 
@@ -2038,4 +2306,4 @@ The connector for an assistant (MCP) waits for 1.1 in all three: it is a new fie
 
 ### What 1.0 leaves to the versions after it
 
-So that no session takes them in: the connector for an assistant (1.1); a painted back with its relief, the uprights on every page, the title's place left to the user, what a cover shows under it, columns to reorder, fields of one's own (after 1.0, "everyday use, carried on"); a notification for a new volume, the affiliate programmes, "simulate" and one's own rules in "To organize", the covers' time left (carried over since 0.5, set after 1.0 by this review unless the maintainer says otherwise); one helper for the commands of `lib.rs` and the longest functions cut; a pen's drag; searching in a book, highlights, the place kept with the library (1.x).
+So that no session takes them in: the connector for an assistant (1.1); a painted back with its relief, the uprights on every page, the title's place left to the user, what a cover shows under it, columns to reorder, fields of one's own (after 1.0, "everyday use, carried on"); a notification for a new volume, the affiliate programmes, "simulate" and one's own rules in "To organize", the covers' time left (carried over since 0.5, set after 1.0 by this review unless the maintainer says otherwise); one helper for the commands of `lib.rs` and the longest functions cut; a pen's drag; searching in a book, highlights, the place kept with the library (1.x). **From the review of 2026-12-21**: a book's pictures kept elsewhere on the internet, fetched on the user's word; a proof of where the Mac's and Linux's files were built, checked before they are signed, if 75e finds it asks for a new piece; The Grid and Night City laid out again for a small window, beyond what 75f mends; the memory's peak in the graphics process (759 MB for a moment), which a bound on it did not move; every check box and radio button drawn by the theme; a book's file put by hand anywhere in the library's folder, found and offered **[thought]**.
