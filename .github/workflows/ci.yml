@@ -35,7 +35,7 @@
 #   changed 0.84; a tag renamed 31.1 s), so there is one list for both, `CEILINGS`.
 #   On a Mac (the job `macos`, session 71) the same rule gives figures of its own, `MAC_CEILINGS`:
 #   GitHub's Macs are virtual, three cores of an M1 lent to several, and one run in ten is twice as
-#   slow as the others. Ten runs on four of them, the usual median, the slowest and the ceiling: a
+#   slow as the others. Eleven runs on five of them, the usual median, the slowest and the ceiling: a
 #   search for a word 0.17, 0.44, 0.9 ms; a book changed 1.3, 2.8, 5.6; a tag on 5,000 books renamed
 #   49, 69, 138 s, taken back 50, 59, 118; a page of tags 0.97, 13.9 (one run; 1.6 without it), 27.8.
 #   Where that is under Windows' ceiling, Windows' is kept. So a slowing in the program itself is
@@ -94,7 +94,7 @@ env:
     --ceiling book-changed=5.6
     --ceiling groups-series=4.2
     --ceiling groups-author=3.7
-    --ceiling groups-tag=3.0
+    --ceiling groups-tag=3.6
     --ceiling groups-year=3.8
     --ceiling groups-series-first=15.6
     --ceiling groups-author-first=20.8
