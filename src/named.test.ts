@@ -18,14 +18,19 @@ function declarations(property: RegExp): string[] {
 
 /** The values of a declaration that are not named, nor one of the words or zeros allowed. */
 function unnamed(value: string, allowed: RegExp): string[] {
-  // var(--x) and calc(...) are taken out first: what is left is plain values
-  const rest = value.replace(/var\(--[a-z0-9-]+\)/g, " ").replace(/calc\([^)]*\)/g, " ");
+  // var(--x) and calc(...) are taken out first: what is left is plain values; of a named value a
+  // theme's dress may set, what is written beside it, var(--x, this), is looked at too
+  const rest = value
+    .replace(/var\(--[a-z0-9-]+\)/g, " ")
+    .replace(/var\(--[a-z0-9-]+,([^()]*)\)/g, "$1")
+    .replace(/calc\([^)]*\)/g, " ");
   return rest.split(/[\s/,]+/).filter((part) => part && !allowed.test(part));
 }
 
 describe("the named values of the stylesheet", () => {
   it("counts what is not named", () => {
     expect(unnamed(" 12px var(--space-4) calc(100% - 3px) 0", /^0$/)).toEqual(["12px"]);
+    expect(unnamed(" var(--control-radius, var(--radius-m)) var(--control-radius, 7px)", /^0$/)).toEqual(["7px"]);
   });
 
   it("has them at its head", () => {

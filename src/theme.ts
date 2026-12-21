@@ -138,10 +138,10 @@ function bringFaces(file: ThemeFile) {
   const missing = facesOf(file).filter((family) => !facesHere.has(family));
   if (!missing.length) return;
   for (const family of missing) facesHere.add(family);
-  void import("./readingPage").then(
-    ({ fontFaces }) => {
+  void Promise.all([import("./readingPage"), import("./displayFonts")]).then(
+    ([{ fontFaces }, { displayFaces }]) => {
       const style = document.createElement("style");
-      style.textContent = fontFaces(undefined, missing);
+      style.textContent = [fontFaces(undefined, missing), displayFaces(missing)].join("\n");
       document.head.append(style);
     },
     // (the titles keep the next typeface of their list; asked for again at the next theme)
@@ -149,9 +149,9 @@ function bringFaces(file: ThemeFile) {
   );
 }
 
-/** What the stylesheet draws for a theme's scene and marks (`styles/19-themes.css`), by name on <html>. */
+/** What the stylesheet draws for a theme's scene, marks (`styles/19-themes.css`) and dress (`styles/20-grid.css`), by name on <html>. */
 function markRoot(root: HTMLElement, file: ThemeFile | null) {
-  const marks = { scene: file?.scene?.kind, prompt: file?.marks?.prompt ? "on" : undefined, glow: file?.marks?.glow ? "on" : undefined };
+  const marks = { scene: file?.scene?.kind, prompt: file?.marks?.prompt ? "on" : undefined, glow: file?.marks?.glow ? "on" : undefined, dress: file?.dress };
   for (const [name, value] of Object.entries(marks)) {
     if (value) root.dataset[name] = value;
     else delete root.dataset[name];

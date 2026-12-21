@@ -39,6 +39,8 @@ import { useSeriesPage } from "./useSeriesPage";
 import { useNavigation } from "./useNavigation";
 import { usePageFocus } from "./pageFocus";
 import { useLook } from "./useLook";
+import { themeFile } from "./theme";
+import { ConsoleStrip } from "./components/ConsoleStrip";
 import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps } from "./components/LibraryPage";
 import { Sidebar } from "./components/Sidebar";
 import { BookLayer, ReadingLayer } from "./components/Layers";
@@ -162,6 +164,8 @@ function App() {
   const [palette, setPalette] = useState(false);
   // the theme and Settings › Design (see `useLook.ts`)
   const { theme, chooseTheme, design, chooseDesign, designContext } = useLook();
+  /** The file of the theme worn: what it asks of the window beside its colours. */
+  const worn = useMemo(() => themeFile(theme), [theme]);
 
   // the release watch (see `useWatch.ts`)
   const { releases, watchRunning, startWatch, releasesMap, missingCount } = useWatch(lib, events, fail);
@@ -291,6 +295,7 @@ function App() {
               />
 
               <div className="workspace">
+                {worn?.dress === "grid" ? <ConsoleStrip /> : null}
                 {lib && readingBooks.length ? (
                   <ReadingTabs lib={lib} books={readingBooks} active={readingBook ? readingKey(readingBook) : null} progress={readingProgress} onSelect={showTab} onClose={closeTab} />
                 ) : null}
@@ -522,6 +527,7 @@ function App() {
                           key={readingKey(book)}
                           book={book}
                           reading={reading}
+                          paper={worn?.paper}
                           closeTab={closeTab}
                           saveLook={saveLook}
                           savePlace={savePlace}
