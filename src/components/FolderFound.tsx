@@ -100,7 +100,8 @@ export function Value({ name, value }: { name: string; value: unknown }) {
   return text === null ? <span className="muted">{t("found.none")}</span> : <span className="found-value">{text}</span>;
 }
 
-function FileLine({ file }: { file: Seen }) {
+/** A file, by its name (or, `whole`, its path in the library), its size and its date. */
+function FileLine({ file, whole = false }: { file: Seen; whole?: boolean }) {
   const {
     t,
     i18n: { language },
@@ -109,7 +110,7 @@ function FileLine({ file }: { file: Seen }) {
   return (
     <>
       <span className="folder-inline-path" dir="ltr">
-        {nameOf(file.path)}
+        {whole ? file.path : nameOf(file.path)}
       </span>{" "}
       <span className="muted">{t("found.fileSeen", { size: fmtBytes(file.size), date })}</span>
     </>
@@ -207,7 +208,7 @@ function CardConflict({ conflict, busy, settle, labelledBy }: { conflict: Confli
         <button type="button" className="secondary" disabled={busy} onClick={() => settle("copy")}>
           {t("found.keepThat")}
         </button>
-        <button type="button" disabled={busy || unpicked.length > 0} aria-describedby={unpicked.length ? `${id}-needs` : undefined} onClick={() => settle("both", picks)}>
+        <button type="button" className="primary" disabled={busy || unpicked.length > 0} aria-describedby={unpicked.length ? `${id}-needs` : undefined} onClick={() => settle("both", picks)}>
           {t("found.keepBoth")}
         </button>
       </div>
@@ -265,6 +266,13 @@ function conflictTitle(c: Conflict): string {
   return i18n.t("found.other", { name: c.original.path });
 }
 
+/**
+ * What the last reading found, with what the last taking in left (`found::Found::left` on the
+ * Rust side): the files of the books it could not take in, where they are. An answer without it
+ * (the made-up one the browser shows) has none.
+ */
+type FoundHere = Found & { left?: Seen[] };
+
 /** What a half-written file was to become. */
 function becomesText(u: Unfinished): string {
   const book = u.becomes?.split("/").slice(0, 2).join("/") ?? "";
@@ -287,21 +295,23 @@ function becomesText(u: Unfinished): string {
  * What the last reading of the whole folder found that is no book, in "My library": the copies
  * a sync tool left after a conflict, the files a cut left half written, the books' folders an
  * adding cut before their card, the cards that cannot be read; and for each, what can be done.
- * Nothing is written, nor taken away, but by a button here.
+ * Nothing is written, nor taken away, but by a button here. First, the books a taking in could
+ * not take in (another program held their file): named until Armarius takes them in by itself,
+ * which the Rust side does when this is asked, as soon as their file can be read (session 75a).
  */
 export function FolderFound({ readings, onChanged, onBinned }: Props) {
   const {
     t,
     i18n: { language },
   } = useTranslation();
-  const [found, setFound] = useState<Found | null>(null);
+  const [found, setFound] = useState<FoundHere | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const ids = useId();
   const nf = new Intl.NumberFormat(language);
 
   const load = useCallback(() => {
-    invoke<Found>("library_found").then(setFound, (e) => sayFailed(i18n.t("found.notRead"), e));
+    invoke<FoundHere>("library_found").then(setFound, (e) => sayFailed(i18n.t("found.notRead"), e));
   }, []);
   useEffect(load, [load, readings]);
   // come from the line in the messages: shown, and the focus brought here
@@ -362,13 +372,27 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
     });
 
   if (!found) return null;
-  const nothing = !found.conflicts.length && !found.unfinished.length && !found.unreadable.length;
+  const left = found.left ?? [];
+  const nothing = !left.length && !found.conflicts.length && !found.unfinished.length && !found.unreadable.length;
   return (
     <section className="found" aria-labelledby="t-found">
       <h3 id="t-found" ref={heading} tabIndex={-1}>
         {t("found.title")}
       </h3>
       {nothing ? <p className="muted">{t("found.nothing")}</p> : null}
+
+      {left.length ? (
+        <>
+          <h4>{t("welcome.failed", { count: left.length, n: nf.format(left.length) })}</h4>
+          <ul className="folder-problems">
+            {left.map((f) => (
+              <li key={f.path}>
+                <FileLine file={f} whole />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
 
       {found.conflicts.length ? (
         <>
@@ -429,7 +453,7 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
                         {u.addable ? null : <p className="muted">{t("found.notAddable")}</p>}
                         <div className="folder-actions" role="group" aria-labelledby={headingId}>
                           {u.addable ? (
-                            <button type="button" disabled={busy !== null} onClick={() => void addLeft(u)}>
+                            <button type="button" className="primary" disabled={busy !== null} onClick={() => void addLeft(u)}>
                               {t("found.addIt")}
                             </button>
                           ) : null}
