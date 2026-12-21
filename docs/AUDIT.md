@@ -1570,7 +1570,7 @@ Made to cut the way from 0.9 to 1.0 into its sessions, on `main` at `bd422f2` (v
 | 82 places where an ESLint rule is turned off (72 on 2026-12-17) **[counted]**; no test takes a batch from the collecting to the writing; the run organizes no book and sends none to a reader | `src/`, `src-tauri/src/sorting/`, `window-run.mjs` | 67, 60 (**done**) |
 | **On WebKit the reader's frames allow scripts** (`allow-same-origin allow-scripts`, the engine's way round a WebKit fault), where WebView2's allow none **[seen]**. The window's rules (`script-src 'self'`) ought to stop a book's own script there, and nothing has tried it **[thought]**. It is to be tried, with a book made for it, before a Mac or a Linux version is called 1.0 | `src/vendor/foliate-js/paginator.js:4`, `fixed-layout.js:4`, `tauri.conf.json` | 69 |
 | The release workflow builds no Linux (*it does since session L*); `window-run` drives WebView2 only; the budgets run on Windows alone (*on Linux too since session L*); the Mac's job tests the Rust and measures nothing **[seen]** | `.github/workflows/`, `scripts/` | L, 69 to 71 |
-| The website is one page, in English and French: no guide, nothing for Linux, no word of which readers and systems were tried **[seen]** | `armarius-site` | 74 |
+| The website is one page, in English and French: no guide, nothing for Linux, no word of which readers and systems were tried **[seen]** | `armarius-site` | 74; **closed** (2026-12-21), once the maintainer has sent it |
 
 Looked for and found sound: the plurals of Russian, Ukrainian, Polish and Arabic (146 forms of "few" and "many" each, for the 146 of "one" and "other" English has); the Mac's Command key (`metaKey` read in fifteen places); what the window is allowed (seven permissions, no access to files or to a shell from the page).
 
@@ -1642,7 +1642,7 @@ The rules:
 | 71 | The Mac, measured and whole | the workflow's job `macos`, `release.yml`, the bundle's files for macOS, the cover engine | L |
 | 72 | Version 0.9.2 published, on three systems | the version, the documents, `release.mjs`, `armarius-site` (the downloads) | 69 to 71 |
 | 73 | The review before the freeze (not Opus: the model that audits) | this page; nothing else | 72 |
-| 74 | The guide | `armarius-site`; Settings › About (one link) | 68 |
+| 74 | The guide (**done**, 2026-12-21) | `armarius-site`; Settings › About (one link) | 68 |
 | 75 | What the testers found (as many sessions as there are lists: 75a, 75b…) | what each list names | each on a list given by the maintainer |
 | 76 | Version 1.0 published | the version, the README, the roadmap, the documents | everything above, and "Version 1.0 is published when" |
 
@@ -1973,6 +1973,8 @@ In `armarius-site`, in English and French, with pictures taken by the run. Its m
 - In the application, one link: Settings › About, "The guide".
 
 Done when: the pages are built by `node build.mjs` and read at 400 px wide and at 1,280; each gesture a page tells was made in 0.9.1 as it tells it.
+
+**Done on 2026-12-21** (see the journal, "The guide"). **On the website**, in English and French: a page that lists the guide, the four pages, the page of what was tried and what was not, and a line for each of three systems under the download box (Linux: "not published yet"). **Each gesture was made in the window of 0.9.1** by a new run, `window-run guide`, in both languages, on 24 books made up for it; the thirty pictures, light and dark, come from there. The e-reader is a folder laid out like a Kobo: "Eject" was not pressed. Installing and uninstalling were tried with an installer under another name. **In the application**: Settings › About, "The guide", in 17 languages, with its test. **Found and told as it is**: Ctrl+Z does not take back a book organized, which has its own button; calibre, given the folder again, reads its own earlier details. **Left to the maintainer**: in `D:/Armarius/armarius-site`, `git pull`, `node build.mjs`, then the whole of `dist/` sent by SFTP, before a version that has the link is published.
 
 ### 75. What the testers found
 

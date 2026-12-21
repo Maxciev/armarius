@@ -44,6 +44,7 @@ import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design
 import { READER_COLORS, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
 import { Shortcuts } from "./Shortcuts";
 import { Licences } from "./Licences";
+import { Guide } from "./Guide";
 
 interface Props {
   /** The part shown (Look when none is asked for). */
@@ -874,13 +875,14 @@ function LanguagePart() {
 
 // ---------------------------------------------------------------- About
 
-/** The updates, the keyboard shortcuts, a message to write, the journal of faults, the licences. */
+/** The updates, the guide, a message to write, the journal of faults, the keyboard shortcuts, the licences. */
 function AboutPart({ updates, openMs }: { updates: Updates; openMs: number | null }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   return (
     <>
       <UpdateSettings updates={updates} />
+      <Guide />
       <section className="panel settings" aria-labelledby="t-report">
         <h2 id="t-report">{t("settings.report")}</h2>
         <p className="muted">{t("settings.reportHint", { address: CONTACT })}</p>

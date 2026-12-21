@@ -260,6 +260,7 @@
     "remove": "Kaldır",
     "watch": "Yeni çıkanları denetle",
     "watchHint": "Duyurulmuş bir kitabı olan seriler, denetim kapalı değilse her gün denetlenir.",
+    "guide": "Kılavuz",
     "report": "Bir sorun mu, bir fikir mi?",
     "reportHint": "{{address}} adresine yazın: e-posta programınızda, Armarius sürümü yazılmış bir ileti açılır. Siz göndermedikçe hiçbir şey gönderilmez.",
     "reportWrite": "İleti yaz",
