@@ -9,9 +9,10 @@
 # same branch runs on its own beside it: the repository is public, so both cost nothing.
 # It builds no installer and signs nothing: that is the release workflow's work.
 #
-# The whole of it on Windows. On macOS, the Rust only (tests, clippy, examples), and only on a push
-# to `main` or when started by hand (see the job): the interface's checks say the same on every
-# system, and what WebKit draws is tried by hand. Linux joins with its build.
+# The whole of it on Windows. On macOS and on Linux, the Rust only (tests, clippy, examples), and
+# only on a push to `main` or when started by hand (see the jobs): the interface's checks say the
+# same on every system, and what WebKit draws is looked at apart (the release workflow keeps a
+# picture of the first page on Linux). The budgets are measured on Linux too, on the same pushes.
 #
 # The ceilings (docs/JOURNAL.md, "The budgets in the workflow", has the figures they come from):
 # - `budgets`: each at twice the slowest median of ten runs on GitHub's Windows runners, rounded
@@ -54,6 +55,28 @@ permissions:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+# The budgets' ceilings, for the jobs `budgets` (Windows) and `linux-budgets`: see "The ceilings"
+# above.
+env:
+  CEILINGS: >-
+    --ceiling search-word=0.7
+    --ceiling opening=0.5
+    --ceiling sent=10000
+    --ceiling book-changed=2.3
+    --ceiling groups-series=2.7
+    --ceiling groups-author=3.6
+    --ceiling groups-tag=2.8
+    --ceiling groups-year=2.8
+    --ceiling groups-series-first=14.2
+    --ceiling groups-author-first=17.7
+    --ceiling groups-tag-first=20.3
+    --ceiling groups-year-first=12.5
+    --ceiling tags-page=3.4
+    --ceiling tags-page-word=1.2
+    --ceiling tags-page-tag=4.6
+    --ceiling tag-renamed=81500
+    --ceiling tag-renamed-back=82300
 
 jobs:
   checks:
@@ -164,23 +187,7 @@ jobs:
         shell: bash
         run: >
           src-tauri/target/release/examples/measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
-          --ceiling search-word=0.7
-          --ceiling opening=0.5
-          --ceiling sent=10000
-          --ceiling book-changed=2.3
-          --ceiling groups-series=2.7
-          --ceiling groups-author=3.6
-          --ceiling groups-tag=2.8
-          --ceiling groups-year=2.8
-          --ceiling groups-series-first=14.2
-          --ceiling groups-author-first=17.7
-          --ceiling groups-tag-first=20.3
-          --ceiling groups-year-first=12.5
-          --ceiling tags-page=3.4
-          --ceiling tags-page-word=1.2
-          --ceiling tags-page-tag=4.6
-          --ceiling tag-renamed=81500
-          --ceiling tag-renamed-back=82300
+          $CEILINGS
           | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The same Rust on a Mac (Apple silicon): what is written for "not Windows" is compiled and
@@ -217,7 +224,8 @@ jobs:
         run: cargo check --examples
 
   # The same Rust on Linux (Ubuntu), as on the Mac: on a push to `main` and when started by hand.
-  # The packages are those Tauri asks for to build (https://tauri.app/start/prerequisites/).
+  # The packages are those Tauri asks for to build (https://tauri.app/start/prerequisites/). What
+  # these tests cannot reach on Linux is listed in docs/AUDIT.md, under session L.
   linux:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -227,6 +235,7 @@ jobs:
 
       - name: What Tauri needs to build on Linux
         run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
 
@@ -240,31 +249,27 @@ jobs:
 
       - name: Rust, tests
         working-directory: src-tauri
-        run: cargo test --lib --bins --no-fail-fast
+        run: cargo test --lib --bins
 
       - name: Rust, clippy
-        if: always()
         working-directory: src-tauri
         run: cargo clippy --lib --bins --tests -- -D warnings
 
       - name: Rust, examples
-        if: always()
         working-directory: src-tauri
         run: cargo check --examples
 
+  # The same budgets on Linux, under the same ceilings, at the same pushes as its tests.
   linux-budgets:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v5
 
       - name: What Tauri needs to build on Linux
         run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
 
@@ -285,4 +290,5 @@ jobs:
         shell: bash
         run: >
           src-tauri/target/release/examples/measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
+          $CEILINGS
           | tee -a "$GITHUB_STEP_SUMMARY"

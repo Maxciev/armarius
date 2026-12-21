@@ -1,5 +1,5 @@
-# Builds a release for Windows and for macOS, and code-signs both in the name of Alder'Hand,
-# Armarius's publisher: the Windows installer with Azure Artifact Signing, the Mac application
+# Builds a release for Windows, for macOS and for Linux, and code-signs the first two in the name of
+# Alder'Hand, Armarius's publisher: the Windows installer with Azure Artifact Signing, the Mac application
 # with Apple's Developer ID certificate, then notarized by Apple.
 #
 # Started by pushing a tag vX.Y.Z whose version is the one in src-tauri/tauri.conf.json (set by
@@ -7,14 +7,17 @@
 # "Armarius-signed" and the Mac application as "Armarius-macos", which
 # `node scripts/release.mjs publish X.Y.Z` downloads, signs for the updater (that key never
 # leaves the maintainer's computer) and lays out for armarius.app.
-# It can also be run by hand (Actions → Release → Run workflow), for both systems or one, to try
+# The two files for Linux are kept as "Armarius-linux", and a picture of the first page of each,
+# started on a screen made for it, as "Armarius-linux-first-page": a trial, which `publish` takes
+# only when asked (`--only linux`).
+# It can also be run by hand (Actions → Release → Run workflow), for all systems or one, to try
 # the build and signing on the version in tauri.conf.json, without publishing anything.
 # A release for Windows alone: its tag is named in the condition of the job "macos", which then
 # builds nothing, and `publish X.Y.Z --only windows` keeps the Mac application of the release
 # before on the website.
 #
-# Both jobs run in the GitHub environment "release" (allowed for the tags v* and the branch
-# main): nothing else can sign.
+# The jobs "windows" and "macos" run in the GitHub environment "release" (allowed for the tags v*
+# and the branch main): nothing else can sign. Those for Linux need nothing of it.
 #
 # Windows needs no password: Azure trusts the environment's token through a federated credential
 # of the Entra application armarius-github, which holds the role "Artifact Signing Certificate
@@ -336,6 +339,7 @@ jobs:
       # the AppImage, to open an address or a folder.
       - name: What Tauri needs to build on Linux
         run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev patchelf xdg-utils
 
@@ -402,6 +406,7 @@ jobs:
           head -2 /etc/os-release
           mkdir pictures
           chmod +x files/appimage/*.AppImage
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
           sudo apt-get update
           sudo apt-get install -y xvfb dbus imagemagick
 
