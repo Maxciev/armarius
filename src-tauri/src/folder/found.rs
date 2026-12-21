@@ -12,6 +12,11 @@
 //! "The bin" is the system's recycle bin, or the library's own where the disk has none (`bin`).
 //! Nothing here deletes for good, and nothing is written but by one of these gestures. Each takes
 //! a path the window had from `found`, and refuses one that is not of the kind it settles.
+//!
+//! First, the books a taking in could not take in (another program held their file): named,
+//! where they are, and taken in when this is asked, as soon as their files can be read, by the
+//! taking in's own way (`adopt::take_in_left`). The window asks this at each start: such a book
+//! comes by itself (session 75a of the audit).
 
 use super::bin::{self, Gone, Kind};
 use super::card::{self, CARD_FILE, COVER_FILE, Card, HISTORY_DIR, Open};
@@ -32,6 +37,9 @@ pub struct Found {
     pub unfinished: Vec<Unfinished>,
     /// Books' folders whose card cannot be read.
     pub unreadable: Vec<String>,
+    /// The files of the books a taking in could not take in, where they are, once those that
+    /// can be read now were taken in (`adopt::take_in_left`).
+    pub left: Vec<Seen>,
 }
 
 /// A file as the page shows it.
@@ -143,13 +151,16 @@ pub struct Unfinished {
 }
 
 /// What the last reading of the whole folder found that is no book, as it is now: what was
-/// settled, or went, since is left out.
+/// settled, or went, since is left out. Before it, the books a taking in left are taken in where
+/// they can be now, and those still left named (`adopt::take_in_left`).
 pub fn found(library: &Path, data: &Path) -> AppResult<Found> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let left = super::adopt::take_in_left(library, now).iter().filter_map(|file| seen(library, &file.path)).collect();
     let strays = index::strays_found(data)?;
     let conflicts = strays.conflicts.iter().filter_map(|path| conflict(library, path)).collect();
     let unfinished = strays.unfinished.iter().filter_map(|path| unfinished(library, path)).collect();
     let unreadable = strays.unreadable.into_iter().filter(|folder| library.join(folder).join(CARD_FILE).is_file() && Card::read(&library.join(folder)).is_err()).collect();
-    Ok(Found { conflicts, unfinished, unreadable })
+    Ok(Found { conflicts, unfinished, unreadable, left })
 }
 
 // ---------------------------------------------------------------- Paths
