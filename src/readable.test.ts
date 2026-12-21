@@ -1,6 +1,6 @@
 // Every word readable, in every theme: each pair of ink and ground the stylesheet uses is measured
 // in every theme there is (light and dark, with and without high contrast; each column of a
-// bookcase with each kind of back; the terminal; the five of `readyMade/`), and must reach 4.5 to 1, or 3 for what cannot be
+// bookcase with each kind of back; the terminal; the four of `readyMade/`), and must reach 4.5 to 1, or 3 for what cannot be
 // pressed yet. The flat colour under a texture is measured here; its grain, darkest and lightest, in
 // `grain.test.ts`.
 //

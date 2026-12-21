@@ -1,4 +1,4 @@
-// The five themes shipped beside light, dark and the terminal (session T): each is a file a theme is
+// The four themes shipped beside light, dark and the terminal (session T): each is a file a theme is
 // imported in, and does nothing an imported one could not; their scenes are drawn in colours the
 // words read on, and draw nothing from elsewhere.
 
@@ -34,9 +34,9 @@ const own = (more: object): ThemeFile => {
 /** The picture of a scene, as it is written in the layer. */
 const picture = (layer: string) => [...layer.matchAll(/url\("data:image\/svg\+xml,([^"]*)"\)/g)].map((m) => decodeURIComponent(m[1])).join("\n");
 
-describe("the five themes ready made", () => {
-  it("are five, each a file that would be imported as it is", () => {
-    expect(READY_MADE_ORDER).toEqual(["printout", "neon", "lines", "grimoire", "lamp"]);
+describe("the four themes ready made", () => {
+  it("are four, each a file that would be imported as it is", () => {
+    expect(READY_MADE_ORDER).toEqual(["printout", "neon", "lines", "grimoire"]);
     for (const id of READY_MADE_ORDER) {
       const theme = readyMade(id);
       const file = READY_MADE_FILES[id] as Record<string, Record<string, unknown> | unknown>;

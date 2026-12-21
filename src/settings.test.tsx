@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Settings, one part at a time (session 50 of the audit): every setting there was before is found
 // in its part, and nowhere else; the links of other pages open the part they are about; Look
-// opens on the three themes (session 57b), the five ready made (session T), "follow the system", the
+// opens on the three themes (session 57b), the four ready made (session T), "follow the system", the
 // bookcase composed under them, and one chosen is shown at once.
 import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
@@ -172,7 +172,7 @@ describe("Settings, one part at a time", () => {
     await waitFor(() => expect(shownPart()).toBe("Sources"));
   });
 
-  it("opens on the three themes, the five ready made, then following the system; the one chosen is shown at once", async () => {
+  it("opens on the three themes, the four ready made, then following the system; the one chosen is shown at once", async () => {
     const { user } = await open();
     await user.click(nav("Settings"));
     await screen.findByRole("navigation", { name: "Settings" });
@@ -181,15 +181,15 @@ describe("Settings, one part at a time", () => {
       within(looks)
         .getAllByRole("radio")
         .map((r) => r.textContent),
-    ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Printout", "Neon quarter", "The Grid", "Grimoire", "Under the lamp", "Follow the system"]);
+    ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Light terminal theme", "Night City", "The Grid", "Grimoire", "Follow the system"]);
     // (the five bookcases of session 50 are no longer one-click looks)
     for (const bookcase of ["Light oak", "Cream paper", "Walnut", "Steel", "English green leather"]) expect(within(looks).queryByRole("radio", { name: bookcase })).toBeNull();
     await user.click(within(looks).getByRole("radio", { name: "Terminal theme" }));
     expect(within(looks).getByRole("radio", { name: "Terminal theme" }).getAttribute("aria-checked")).toBe("true");
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("terminal"));
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    // one of the five: kept by its name, its colours and what its file adds on <html>
-    await user.click(within(looks).getByRole("radio", { name: "Neon quarter" }));
+    // one of the four: kept by its name, its colours and what its file adds on <html>
+    await user.click(within(looks).getByRole("radio", { name: "Night City" }));
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("neon"));
     expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "neon", theme: "dark", furniture: "light", scene: "traces", glow: "on", dress: "street" });
     // its column, light or dark by the button at its foot: kept, and the page's own colours as they were
@@ -214,6 +214,31 @@ describe("Settings, one part at a time", () => {
     expect(within(looks).getByRole("radio", { name: "Follow the system" }).getAttribute("aria-checked")).toBe("true");
     // the terminal is no longer under "Advanced", which holds the rest
     expect(screen.getAllByRole("radio", { name: "Terminal theme" })).toHaveLength(1);
+  });
+
+  it("has light and dark, and the two terminals, one button away at the column's foot (session 68)", async () => {
+    const { user } = await open();
+    await user.click(nav("Settings"));
+    const looks = await screen.findByRole("radiogroup", { name: "Look" });
+    const [chosen, kept] = [(name: string) => within(looks).getByRole("radio", { name }).getAttribute("aria-checked"), () => localStorage.getItem("armarius.theme")];
+    // the button names the theme it goes to; Settings and what is kept follow
+    for (const [from, to, id, back] of [
+      ["Light theme", "Dark theme", "dark", "light"],
+      ["Terminal theme", "Light terminal theme", "printout", "terminal"],
+    ]) {
+      await user.click(within(looks).getByRole("radio", { name: from }));
+      await user.click(await screen.findByRole("button", { name: to }));
+      expect([chosen(to), kept(), document.documentElement.getAttribute("data-theme")]).toEqual(["true", id, id === "dark" ? "dark" : "light"]);
+      await user.click(screen.getByRole("button", { name: from }));
+      expect([chosen(from), kept()]).toEqual(["true", back]);
+    }
+    // following the system (light here): to dark, which is then chosen
+    await user.click(within(looks).getByRole("radio", { name: "Follow the system" }));
+    await user.click(screen.getByRole("button", { name: "Dark theme" }));
+    expect(kept()).toBe("dark");
+    // a look that is one shade alone has no such button
+    await user.click(within(looks).getByRole("radio", { name: "Grimoire" }));
+    for (const name of ["Light theme", "Dark theme", "Terminal theme", "Light terminal theme", "Dark column"]) expect(screen.queryByRole("button", { name })).toBeNull();
   });
 });
 

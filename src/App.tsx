@@ -293,6 +293,8 @@ function App() {
                 onShelfMenu={openShelfMenu}
                 missingCount={missingCount}
                 under={{ lib, watch, onReadAgain: () => void rescan(), readBusy: rescanning || adoption.running || status === "loading" }}
+                theme={theme}
+                onTheme={chooseTheme}
               />
 
               <div className="workspace">

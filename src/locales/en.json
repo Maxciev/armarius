@@ -958,11 +958,10 @@
     "terminal": "Terminal theme",
     "darkColumn": "Dark column",
     "ready": {
-      "printout": "Printout",
-      "neon": "Neon quarter",
+      "printout": "Light terminal theme",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "Grimoire",
-      "lamp": "Under the lamp"
+      "grimoire": "Grimoire"
     }
   },
   "table": {

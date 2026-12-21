@@ -1076,11 +1076,10 @@
     "terminal": "Тема термінала",
     "darkColumn": "Темна колонка",
     "ready": {
-      "printout": "Роздруківка",
-      "neon": "Неоновий квартал",
+      "printout": "Світла тема термінала",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "Гримуар",
-      "lamp": "Під лампою"
+      "grimoire": "Гримуар"
     }
   },
   "table": {

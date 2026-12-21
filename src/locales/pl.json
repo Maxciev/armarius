@@ -1076,11 +1076,10 @@
     "terminal": "Motyw terminala",
     "darkColumn": "Ciemna kolumna",
     "ready": {
-      "printout": "Wydruk",
-      "neon": "Neonowa dzielnica",
+      "printout": "Jasny motyw terminala",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "Grymuar",
-      "lamp": "Pod lampą"
+      "grimoire": "Grymuar"
     }
   },
   "table": {

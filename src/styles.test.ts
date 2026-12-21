@@ -58,7 +58,7 @@ describe("the stylesheet's files", () => {
     for (const rule of painted) if (!/(?:^|[\s;])color\s*:/.test(rule.body)) expect(rule.selector).toContain('[data-drop="over"]');
   });
 
-  // (session 68: "3 alerts", amber, on Neon quarter's yellow)
+  // (session 68: "3 alerts", amber, on Night City's yellow)
   it("give the words of the book open in the queue the ink of its ground", () => {
     const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
     expect(text).toMatch(/\.queue-item\.active \.queue-status\s*\{\s*color:\s*inherit;/);
@@ -74,5 +74,12 @@ describe("the stylesheet's files", () => {
     const narrow = [...worn].filter((name) => new RegExp(`\\.${name}\\s*\\{[^}]*?padding: var\\(--space-12\\)`).test(text));
     // (the question before a removal draws its own band)
     expect(narrow.filter((name) => name !== "confirming").sort()).toEqual(listed.map((name) => name.slice(1)).sort());
+  });
+
+  // (session 68: the browser's own ring is black, and the dark themes' grounds nearly so)
+  it("draw the keyboard's place in a colour of the theme wherever the theme is dark", () => {
+    const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const root of ['\\[data-theme="dark"\\]', ":not\\(\\[data-theme\\]\\)"])
+      expect(text).toMatch(new RegExp(`:where\\(:root${root}\\) :focus-visible\\s*\\{\\s*outline: 2px solid var\\(--accent\\)`));
   });
 });

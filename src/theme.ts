@@ -25,7 +25,7 @@ import { wallpaperOfBack, wallpapersReady } from "./wallpapers";
 import { frameShown, keepFrame } from "./frame";
 import { isReadyMade, readyMade, type ReadyMade } from "./readyMade";
 
-/** Plain light or dark, the terminal, one of the five of `readyMade/`, a ready-made bookcase, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
+/** Plain light or dark, the terminal, one of the four of `readyMade/`, a ready-made bookcase, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
 export type Theme = "system" | "light" | "dark" | "terminal" | ReadyMade | BuiltInTheme | `compose:${string}` | `custom:${string}`;
 
 const KEY = "armarius.theme";
@@ -129,6 +129,11 @@ export function effectiveTheme(theme: Theme): "light" | "dark" {
   if (file) return file.dark ? "dark" : "light";
   return theme === "system" ? (systemIsDark() ? "dark" : "light") : theme === "dark" ? "dark" : "light";
 }
+
+/** Light and dark of one look: the button at the column's foot goes from one to the other. */
+const PAIRS: Partial<Record<Theme, Theme>> = { light: "dark", dark: "light", terminal: "printout", printout: "terminal" };
+/** The theme shown, in its other shade (none where a look has one alone). Following the system: the one the system does not show. */
+export const otherShade = (theme: Theme): Theme | null => PAIRS[theme === "system" ? effectiveTheme(theme) : theme] ?? null;
 
 const COLUMN_KEY = "armarius.darkColumn";
 let darkColumn: boolean | null = null;

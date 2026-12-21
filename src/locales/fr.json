@@ -1017,11 +1017,10 @@
     "terminal": "Thème terminal",
     "darkColumn": "Colonne sombre",
     "ready": {
-      "printout": "Listing",
-      "neon": "Quartier des néons",
+      "printout": "Thème terminal clair",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "Grimoire",
-      "lamp": "Sous la lampe"
+      "grimoire": "Grimoire"
     }
   },
   "table": {

@@ -12,7 +12,7 @@ import { BUILT_IN, BUILT_IN_ORDER, PRESETS, TERMINAL, themeTextures, type BuiltI
 
 /** The three themes, in the maintainer's order ("follow the system" comes after them, apart). */
 export const THEMES: Theme[] = ["light", "dark", "terminal"];
-/** Those of Settings › Look: the three, then the five of `readyMade/` (session T). The first minute keeps the three. */
+/** Those of Settings › Look: the three, then the four of `readyMade/` (session T). The first minute keeps the three. */
 export const ALL_THEMES: Theme[] = [...THEMES, ...READY_MADE_ORDER];
 
 /** The plain themes' sheet, desk and accent (`styles/01-values.css`, `02-base.css`), for their small picture. */

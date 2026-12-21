@@ -958,11 +958,10 @@
     "terminal": "Terminal-Design",
     "darkColumn": "Dunkle Seitenleiste",
     "ready": {
-      "printout": "Endlospapier",
-      "neon": "Neonviertel",
+      "printout": "Helles Terminal-Design",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "Zauberbuch",
-      "lamp": "Unter der Lampe"
+      "grimoire": "Zauberbuch"
     }
   },
   "table": {

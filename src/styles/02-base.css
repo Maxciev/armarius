@@ -52,6 +52,24 @@
   color-scheme: dark;
 }
 
+/* Where the keyboard is, in the dark themes: the browser's own ring is black there, on black. The accent's, and in the column its ink's. */
+:where(:root[data-theme="dark"]) :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(:root[data-theme="dark"] .sidebar) :focus-visible {
+  outline-color: var(--sidebar-ink);
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme])) :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  :where(:root:not([data-theme]) .sidebar) :focus-visible {
+    outline-color: var(--sidebar-ink);
+  }
+}
+
 * {
   box-sizing: border-box;
 }

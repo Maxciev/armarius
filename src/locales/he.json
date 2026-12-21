@@ -1027,11 +1027,10 @@
     "terminal": "ערכת נושא מסוף",
     "darkColumn": "עמודה כהה",
     "ready": {
-      "printout": "תדפיס",
-      "neon": "רובע הניאון",
+      "printout": "ערכת נושא מסוף בהירה",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "ספר כשפים",
-      "lamp": "מתחת למנורה"
+      "grimoire": "ספר כשפים"
     }
   },
   "table": {

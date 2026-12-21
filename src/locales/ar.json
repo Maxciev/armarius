@@ -1194,11 +1194,10 @@
     "terminal": "المظهر الطرفي",
     "darkColumn": "عمود داكن",
     "ready": {
-      "printout": "ورق الطابعة",
-      "neon": "حي النيون",
+      "printout": "المظهر الطرفي الفاتح",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "كتاب السحر",
-      "lamp": "تحت المصباح"
+      "grimoire": "كتاب السحر"
     }
   },
   "table": {

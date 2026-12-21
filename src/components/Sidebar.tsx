@@ -20,7 +20,8 @@ import { usePlugged } from "../plugged";
 import { SaidList } from "./Messages";
 import { useDismiss } from "../popover";
 import { RailContext, useMoreShown, useRail } from "../narrow";
-import { columnShown, turnColumn, watchColumn } from "../theme";
+import { columnShown, otherShade, turnColumn, watchColumn, type Theme } from "../theme";
+import { lookName } from "./Looks";
 
 /** The search box: a key draws it again, and nothing else (the question listens to the words, see `asking.ts`). */
 function SearchBox({ typed, searchRef, label, placeholder, onFocus }: { typed: Typed; searchRef: RefObject<HTMLInputElement | null>; label: string; placeholder: string; onFocus: () => void }) {
@@ -59,6 +60,18 @@ function ColumnShade() {
   );
 }
 
+/** In a theme that is light and dark (`theme.ts`, `PAIRS`): to the other, which the button names. */
+function ThemeShade({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
+  const { t } = useTranslation();
+  const other = otherShade(theme);
+  if (!other) return null;
+  return (
+    <button type="button" className="nav-item column-shade" aria-label={lookName(t, other)} title={lookName(t, other)} onClick={() => onTheme(other)}>
+      <NavIcon name="column" />
+    </button>
+  );
+}
+
 interface Props {
   lib: LibraryView | null;
   typed: Typed;
@@ -74,9 +87,11 @@ interface Props {
   onShelfMenu: (shelf: Shelf, at: Point) => void;
   missingCount: number;
   under: Parameters<typeof UnderWay>[0];
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
 }
 
-export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, bookCount, groupCounts, shelves, onShelfMenu, missingCount, under }: Props) {
+export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, bookCount, groupCounts, shelves, onShelfMenu, missingCount, under, theme, onTheme }: Props) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
   // books dragged from the wall or the table: the shelves made by hand and the reader plugged in take them
@@ -217,6 +232,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
           {/* settings sit at the bottom left, where people look for them */}
           <div className="settings-row">
             <NavEntry rail={rail} icon="settings" name={t("nav.settings")} className="nav-item settings-entry" active={page.kind === "settings"} onClick={() => setView({ kind: "settings" })} />
+            <ThemeShade theme={theme} onTheme={onTheme} />
             <ColumnShade />
           </div>
         </div>
