@@ -3,7 +3,7 @@
 // the same kind of file: named colours, a texture for the column and the page, the shelves'
 // colours. Base light and dark stay in the stylesheet (`styles/01-values.css`, `02-base.css`); a theme paints over them, on <html>.
 
-import { drawTexture, drawWallpaper, grainExtremes, WALLPAPER_GROUND, type WallpaperPattern } from "./textures";
+import { drawTexture, drawWallpaper, grainExtremes, WALLPAPER_GROUND, type WallpaperPattern, type Wood } from "./textures";
 import { SCENES, sceneColours, sceneLayer, type Scene, type SceneKind } from "./scenes";
 
 export type Texture = "none" | "wood" | "paper" | "brushed" | "leather" | "paint" | WallpaperPattern;
@@ -34,7 +34,7 @@ export interface ThemeFile {
   name: string;
   dark: boolean;
   colors: ThemeColors;
-  texture?: { sidebar?: Texture; sidebarGrain?: string; page?: Texture; pageGrain?: string; sidebarStrength?: number; pageStrength?: number };
+  texture?: { sidebar?: Texture; sidebarGrain?: string; page?: Texture; pageGrain?: string; sidebarStrength?: number; pageStrength?: number; wood?: Wood };
   shelf?: { top: string; front: string; edge: string };
   /** A bookcase: a shelf in the column's wood under each row of covers (whatever the Design setting). */
   bookcase?: boolean;
@@ -116,6 +116,12 @@ export type Furniture = "wood" | "metal" | "paper" | "screen" | "light";
 /** The furniture a theme file may name (a wooden bookcase is its "bookcase", as before): a printer's rule under each row, a line of light, or nothing. */
 const FILE_FURNITURE: Furniture[] = ["paper", "light", "screen"];
 
+/** The wood a theme is made of, whose grain is then drawn; an imported one's is oak. None: no wood in it. */
+export function woodOf(theme: ThemeFile): Wood | null {
+  const t = theme.texture;
+  return t?.sidebar === "wood" || t?.page === "wood" ? (t.wood ?? "oak") : null;
+}
+
 export const COLOR_KEYS: (keyof ThemeColors)[] = ["bg", "surface", "surface2", "sidebar", "sidebarInk", "ink", "muted", "line", "lineStrong", "accent", "accentInk"];
 const COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -188,7 +194,7 @@ export interface OwnWallpaper {
 }
 
 export const COLUMNS: Record<ColumnMaterial, { family: Furniture; base: string; grain: string; strength: number; accent: string; wire?: string }> = {
-  oak: { family: "wood", base: "#d8b98d", grain: "#8a5a2c", strength: 0.75, accent: "#2f5a3a" },
+  oak: { family: "wood", base: "#d8b98d", grain: "#8a5a2c", strength: 0.6, accent: "#2f5a3a" },
   birch: { family: "wood", base: "#e6dac4", grain: "#ad946c", strength: 0.6, accent: "#4f6b4b" },
   cherry: { family: "wood", base: "#d39a72", grain: "#743617", strength: 0.7, accent: "#1f5f63" },
   walnut: { family: "wood", base: "#3a2719", grain: "#120903", strength: 0.85, accent: "#c9a15a" },
@@ -270,7 +276,8 @@ export function composeTheme(column: ColumnMaterial, back: Back, name = `${colum
       sidebarStrength: col.strength,
       page: lining ? lining.page : material,
       pageGrain: lining ? lining.grain : col.grain,
-      pageStrength: lining ? lining.strength : col.family === "wood" ? 0.55 : col.strength * 0.8,
+      pageStrength: lining ? lining.strength : col.family === "wood" ? 0.42 : col.strength * 0.8,
+      ...(col.family === "wood" ? { wood: column as Wood } : {}),
     },
     shelf: { top: mix(col.base, "#ffffff", top), front: mix(col.base, "#ffffff", front), edge: mix(col.base, "#000000", 0.4) },
     bookcase: col.family === "wood",
@@ -452,9 +459,9 @@ const ON_GRAIN = 4.5;
  * white) would read at 4.5 on its grain, the cherry's column for one. Then the grain is softened
  * just enough, rather than leave its small words unreadable.
  */
-function drawnStrength(material: Exclude<Texture, "none" | WallpaperPattern>, base: string, grain: string, strength: number, page: boolean): number {
+function drawnStrength(material: Exclude<Texture, "none" | WallpaperPattern>, base: string, grain: string, strength: number, page: boolean, wood?: Wood): number {
   const reads = (s: number) => {
-    const grounds = [base, ...grainExtremes(material, base, grain, s, { seed: page ? 3 : 0 })];
+    const grounds = [base, ...grainExtremes(material, base, grain, s, { seed: page ? 3 : 0, wood })];
     return ["#000000", "#ffffff"].some((ink) => grounds.every((g) => contrast(ink, g) >= ON_GRAIN + 0.02));
   };
   let s = strength;
@@ -463,19 +470,24 @@ function drawnStrength(material: Exclude<Texture, "none" | WallpaperPattern>, ba
 }
 
 /** A texture as a CSS background layer, or "none". The page gets less of it than the column unless told. */
-export function textureImage(kind: Texture | undefined, base: string, grain: string, strength?: number, page = false, scale?: number): string {
+export function textureImage(kind: Texture | undefined, base: string, grain: string, strength?: number, page = false, scale?: number, wood?: Wood): string {
   if (!kind || kind === "none") return "none";
   if (PATTERNS.includes(kind)) return drawWallpaper(kind as WallpaperPattern, { scale });
   const material = kind as Exclude<Texture, "none" | WallpaperPattern>;
-  return drawTexture(material, base, grain, drawnStrength(material, base, grain, strength ?? (page ? STRENGTH[material] * 0.6 : STRENGTH[material]), page), { scale, seed: page ? 3 : 0 });
+  return drawTexture(material, base, grain, drawnStrength(material, base, grain, strength ?? (page ? STRENGTH[material] * 0.6 : STRENGTH[material]), page, wood), {
+    scale,
+    seed: page ? 3 : 0,
+    wood,
+    page,
+  });
 }
 
 /** A texture's darkest and lightest grain, as `textureImage` draws it (none for a flat colour or a wallpaper). */
-function grainOf(kind: Texture | undefined, base: string, grain: string, strength: number | undefined, page: boolean): string[] {
+function grainOf(kind: Texture | undefined, base: string, grain: string, strength: number | undefined, page: boolean, wood?: Wood): string[] {
   if (!kind || kind === "none" || PATTERNS.includes(kind)) return [];
   const material = kind as Exclude<Texture, "none" | WallpaperPattern>;
-  const drawn = drawnStrength(material, base, grain, strength ?? (page ? STRENGTH[material] * 0.6 : STRENGTH[material]), page);
-  return grainExtremes(material, base, grain, drawn, { seed: page ? 3 : 0 });
+  const drawn = drawnStrength(material, base, grain, strength ?? (page ? STRENGTH[material] * 0.6 : STRENGTH[material]), page, wood);
+  return grainExtremes(material, base, grain, drawn, { seed: page ? 3 : 0, wood });
 }
 
 const scenes = new Map<string, Scene>();
@@ -507,11 +519,12 @@ export function drawnScene(theme: ThemeFile): Scene | null {
 export function themeGrounds(theme: ThemeFile): { page: string[]; column: string[] } {
   const c = theme.colors;
   const t = theme.texture ?? {};
+  const wood = woodOf(theme) ?? undefined;
   const scene = drawnScene(theme);
   return {
     // (a scene: every colour it is drawn in)
-    page: scene ? [c.bg, ...sceneColours(scene, c.bg)] : theme.wallpaper ? [c.bg] : [c.bg, ...grainOf(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true)],
-    column: [c.sidebar, ...grainOf(t.sidebar, c.sidebar, t.sidebarGrain ?? c.line, t.sidebarStrength, false)],
+    page: scene ? [c.bg, ...sceneColours(scene, c.bg)] : theme.wallpaper ? [c.bg] : [c.bg, ...grainOf(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, wood)],
+    column: [c.sidebar, ...grainOf(t.sidebar, c.sidebar, t.sidebarGrain ?? c.line, t.sidebarStrength, false, wood)],
   };
 }
 
@@ -525,14 +538,15 @@ export function ownWallpaperLayer(wallpaper: { url: string; width: number; cover
 export function themeTextures(theme: ThemeFile, scale?: number): Record<string, string> {
   const c = theme.colors;
   const t = theme.texture ?? {};
+  const own = woodOf(theme) ?? undefined;
   const scene = drawnScene(theme);
   const out: Record<string, string> = {
-    "--sidebar-texture": textureImage(t.sidebar, c.sidebar, t.sidebarGrain ?? c.line, t.sidebarStrength, false, scale),
+    "--sidebar-texture": textureImage(t.sidebar, c.sidebar, t.sidebarGrain ?? c.line, t.sidebarStrength, false, scale, own),
     "--bg-texture": scene
       ? sceneLayer(scene, c.bg, scale !== undefined)
       : theme.wallpaper
         ? ownWallpaperLayer(theme.wallpaper)
-        : textureImage(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, scale),
+        : textureImage(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, scale, own),
   };
   // the shelves: a plank of the column's wood (the page's when the column is not wood), grain along it
   const wood = t.sidebar === "wood" ? t.sidebarGrain : t.page === "wood" ? t.pageGrain : undefined;
@@ -544,9 +558,10 @@ export function themeTextures(theme: ThemeFile, scale?: number): Record<string, 
     const grain = wood ?? t.sidebarGrain ?? c.line;
     const strength = wood ? 0.7 : 0.42;
     const url = (layer: string) => (layer === "none" ? "none" : layer.slice(0, layer.indexOf('")') + 2));
-    out["--plank"] = url(drawTexture(kind, theme.shelf.front, grain, strength, { along: "horizontal", scale }));
-    out["--plank-top"] = url(drawTexture(kind, theme.shelf.top, grain, strength * 0.85, { along: "horizontal", scale, seed: 3 }));
-    out["--side"] = url(drawTexture(kind, c.sidebar, grain, strength, { scale, seed: 5 }));
+    out["--plank"] = url(drawTexture(kind, theme.shelf.front, grain, strength, { along: "horizontal", scale, wood: own }));
+    out["--plank-top"] = url(drawTexture(kind, theme.shelf.top, grain, strength * 0.85, { along: "horizontal", scale, seed: 3, wood: own }));
+    // (a wooden one is the column's own first board: the same picture, not one more)
+    out["--side"] = own && t.sidebar === "wood" ? url(out["--sidebar-texture"]) : url(drawTexture(kind, c.sidebar, grain, strength, { scale, seed: 5, wood: own }));
   }
   return out;
 }

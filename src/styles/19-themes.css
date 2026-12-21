@@ -16,6 +16,7 @@
   inset-inline: 0;
   top: calc(var(--cover-height) + var(--shelf-under) + 10px);
   height: 2px;
+  padding: 0;
   clip-path: none;
   border-radius: var(--radius-pill);
   background: var(--accent);
