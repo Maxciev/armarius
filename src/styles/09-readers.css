@@ -541,6 +541,8 @@ button.compare-tile {
   margin: 0;
   padding: 0;
   display: grid;
+  /* (never wider than its box: a row out of sight keeps the width it had in a larger window) */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   max-height: 55vh;
   overflow: auto;

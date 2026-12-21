@@ -1562,7 +1562,7 @@ Made to cut the way from 0.9 to 1.0 into its sessions, on `main` at `bd422f2` (v
 | **The rating is set two ways** **[seen]**: five stars and a click on a book's page; six chips ("No rating", ★ to ★★★★★) on two lines in the dialog of several books | `EditDialog.tsx` | 61 |
 | **The scroll bar is the system's**, grey, with its arrows, in every theme: it cuts the sheet's rounded corner and stands pale on the wood **[seen]** | `src/styles/` | 61 |
 | The empty Missing books page says it twice ("Your series have not been checked yet." in the panel, "Not checked yet." under it); "Columns" and "Where this comes from" open by the browser's own triangle **[seen]** | `MissingPage`, `BookTable.tsx`, `BookPage.tsx` | 61 |
-| **Thirteen languages were not looked at** on the pages drawn since 0.8 (the "Not done" of sessions 49 to 57d): English and German were, by each session that drew, French by the run, Arabic once (55); Hebrew on no page at all; Chinese, Japanese, Korean, Arabic and Hebrew keep the system's typeface for the titles, not looked at either. Nothing says which of the 17 a speaker has read | `src/locales/`, `src/styles/` | 62 |
+| **Thirteen languages were not looked at** on the pages drawn since 0.8 (the "Not done" of sessions 49 to 57d): English and German were, by each session that drew, French by the run, Arabic once (55); Hebrew on no page at all; Chinese, Japanese, Korean, Arabic and Hebrew keep the system's typeface for the titles, not looked at either. Nothing says which of the 17 a speaker has read | `src/locales/`, `src/styles/` | 62 (**done**) |
 | calibre's custom columns other than a series are not read, and nothing says so to someone whose library has them **[seen]** | `src-tauri/src/calibre.rs:130-137`, the plan of the first opening | 63 (**done**) |
 | Nothing shows what an update brought once it is installed: the release's notes are in the banner that offers the update, folded, and nowhere after the new version has started **[seen]** | `UpdateNotice.tsx:79`, `src/updates.ts` | 64 |
 | **What is on an e-reader is counted, not shown** (the maintainer's first point of 2026-12-19): the books the library does not have are met one author at a time and removed one by one | `ReaderPage.tsx` (`strangers`, `removeFromReader`) | 65 (**done**) |
@@ -1627,7 +1627,7 @@ The rules:
 | 59 | The window's memory on a dense screen (**done**, 2026-12-21) | `BookCard.tsx`, `src/library.ts`, the sharp thumbnails (`library.rs`, `lib.rs`), `tauri.conf.json`, `window-run.mjs` (`memory`) | nothing |
 | 60 | The run, whole (**done**, 2026-12-20) | `scripts/window-run.mjs`; the application where a cause is its own | nothing |
 | 61 | One look, the bookcase included (**done**, 2026-12-20) | `src/styles/` (controls, the bookcase, the scroll bars), `themes.ts`, `GroupGrid.tsx`, `EditDialog.tsx`, the Missing books page | nothing |
-| 62 | Every language looked at | `src/locales/`, `src/styles/`, `window-run.mjs` (a run `words`), Settings › Language | 60, 61, 63, 64, 65, T |
+| 62 | Every language looked at (**done**, 2026-12-21) | `src/locales/`, `src/styles/`, `window-run.mjs` (a run `words`), Settings › Language | 60, 61, 63, 64, 65, T |
 | 63 | Coming from calibre, said | `calibre.rs`, `folder/adopt.rs` (the plan), `AdoptResult.tsx`, Settings › My library, `src/locales/` | nothing |
 | 64 | "What is new" (**done**, 2026-12-20) | `src/updates.ts`, `UpdateNotice.tsx`, a new `WhatIsNew.tsx`, Settings › About, `release.mjs`, `src/locales/` | nothing |
 | 65 | An e-reader's books, seen | `ReaderPage.tsx`, its styles, `src/selection.ts`, `device/` (what a reader holds), `src/locales/` | nothing |
@@ -1707,6 +1707,16 @@ Seventeen languages are offered and four were looked at.
 - **Said plainly**: Settings › Language marks a language no speaker has read yet ("translated by a machine, not yet read by a speaker"), from a list in the code that the maintainer shortens as readers come. English and French are read.
 
 Done when: the run lists nothing in the 17 languages at both sizes, or each thing left is named with its reason; a test holds the list of the languages read; the pictures of Arabic, Hebrew, Japanese and Russian are in the pull request.
+
+**Done on 2026-12-21** (see the journal, "Every language looked at").
+- **The run** `window-run words` (`scripts/words.mjs`): in a browser on the made-up library, every state its presses reach; in the application's own window, 26 pages. **It lists nothing**: 222 states, 17 languages, both sizes.
+- **Not reached, and why**: two states (after "Install and restart" the page reloads; "Organize these books" after "Add books…"). 436 strings no state shows (failures, first times, plural forms) were said in the message box only.
+- **Put right in the styles**; no string reworded. German keeps the capitals of its nouns in the queue of a batch.
+- **Right to left**: titles in Latin letters on the right side and cut at their end, series and numbers read in their order, "What is new" in its card.
+- **Chinese, Japanese, Korean, Arabic, Hebrew**: the titles in the interface's typeface, no longer a `serif`.
+- **Settings › Language** marks 15 languages (`READ_BY_A_SPEAKER`, `src/languages.ts`); `languages.test.tsx` holds the list.
+- **The smaller change**: a list of fields too long takes two lines and is whole under the pointer; "What is new" stays in English where nobody wrote its lines.
+- **Pictures** in `D:/Armarius/work/s62/pictures/`. **Not done**: a speaker's reading, a Mac and Linux, a library with titles in Arabic or Hebrew.
 
 ### 63. Coming from calibre, said
 
@@ -1818,6 +1828,17 @@ Done when: `grain.test.ts` passes on every wood as drawn; a test reads the bookc
 - **The figures**, light oak, release builds taken alternately, medians: at 100,000 books, the page's head 663 → 492 ms, the first cover 811 → 624, every cover of the first screen 811 → 637; at 1,000 books 707 → 491, 846 → 602, 858 → 608. The wall scrolled at 100,000: no frame over 50 ms late before or after, the longest 29 → 20 ms. The window's group at 1,000 books, at its highest of three runs: 587 → 566 MB, under its 700.
 - **Looked at** before and after, side by side: `D:/Armarius/work/sW/pictures/beside/` (61 pictures: five bookcases, and ebony and steel, on the wall, a book's page and Settings, 1× and 2×; 2,560 wide; the oak at 900 by 600, in German and in Arabic; light and dark, unchanged).
 - **Not done**: a Mac and Linux; a real 1× or very wide screen (drawn by the browser only); `window-run pages`; an imported theme, and "Under the lamp", cannot name their wood (drawn in oak); the figures again once session T was merged in.
+
+### G. The Grid, a theme that changes the whole window
+
+Asked for by the maintainer on 2026-12-21, after session T: a theme should give the feeling of another program, as the terminal does.
+
+**Done on 2026-12-21** (see the journal, "The Grid, a theme that changes the whole window").
+
+- "Lines of light" is now **The Grid** (the maintainer's name), drawn again on every surface: `src/styles/20-grid.css`, `src/circuit.ts`, two typefaces of its own.
+- **Added to the theme format**: `dress` (a whole dress for the window), `paper` (what books are read on until another is chosen), the scene `circuit`, the faces `michroma` and `oxanium`.
+- **The four kinds of buttons** still have one rule each; a dress changes them through named values.
+- **Not done**: the application's own window, a Mac and Linux, real covers. The main button has no edge under forced colours, in every theme: seen, left.
 
 ### 68. Version 0.9.1 published
 

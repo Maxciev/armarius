@@ -36,7 +36,7 @@ Written through, one writer per book, one identity per book, a bin where the dis
 ### Checked at every change
 
 - The workflow (`.github/workflows/ci.yml`) runs on every pull request merged with `main`: layout, lint, types, the tests of the interface and of the Rust, clippy, the window's first file (600 kB at most) and the budgets at 10,000 books. On a Mac at each push to `main` only.
-- Before each release, by hand, on Windows: `scripts/window-run.mjs time` (the budgets in the window) and `pages` (every page and every gesture, each with its picture, a book organized and one sent to an e-reader among them; it passed whole on a bookcase too, in session 60).
+- Before each release, by hand, on Windows: `scripts/window-run.mjs time` (the budgets in the window) and `pages` (every page and every gesture, each with its picture, a book organized and one sent to an e-reader among them; it passed whole on a bookcase too, in session 60). `words` when words or styles changed: every page, dialog and message in the 17 languages, in a browser over a dev server (the journal, "Every language looked at").
 - Left for after 1.0: one helper for what some sixty commands repeat in `lib.rs`; the longest functions cut (`arbitrate`, the AZW3 writer). They change nothing a user sees and could break what works.
 
 ### Fast at any size
@@ -92,11 +92,7 @@ This is way C of three the audit weighed ("Three ways, weighed"), chosen by the 
 
 ### Version 0.9.1: finished
 
-What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md); seven of them can run side by side.
-
-4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
-
-Then published (68), on the maintainer's word.
+What 0.9.0 left, where people look: the sessions 59 to 67, T and W of the [audit](AUDIT.md), done on 2026-12-20 and 21. To be published (68), on the maintainer's word.
 
 ### Version 0.9.2: three systems
 
@@ -119,7 +115,7 @@ None needs a session; most can begin today (the audit, "What only the maintainer
 
 - **Send the call for testers**, brought up to date. Everything else waits on it.
 - A Mac: 0.8.0 updated to 0.9.0, and the disk image on a Mac that never had Armarius.
-- To decide: the first reading's budget; the bookcase's titles under the cover or on a label; the names of the five themes (Printout, Neon quarter, Lines of light, Grimoire, Under the lamp: shown, theirs to change) and the bookcase's light, once W has shown it.
+- To decide: the first reading's budget; the bookcase's titles under the cover or on a label; the names of the four themes left (Printout, Neon quarter, Grimoire, Under the lamp: shown, theirs to change; The Grid is named) and the bookcase's light, once W has shown it.
 - Narrator on five pages, and Windows' contrast theme.
 - Done or said not done before 1.0: the power cut, a USB stick with "move", two computers and a sync tool, a real Kindle.
 - The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42); the website brought up to date with it.
@@ -129,8 +125,15 @@ None needs a session; most can begin today (the audit, "What only the maintainer
 Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
 
 1. **What is on the reader, seen**: in 0.9.1, session 65. It is an everyday gesture and it is drawn on the Library's table.
-2. **More themes ready made**: done on 2026-12-21 (session T): Printout, Neon quarter, Lines of light, Grimoire, Under the lamp.
+2. **More themes ready made**: done on 2026-12-21 (session T): Printout, Neon quarter, Lines of light, Grimoire, Under the lamp. The third was drawn again the same day, for the whole window, as The Grid.
 3. **A connector for an assistant (MCP)**, to organize books and to make a theme to measure: 1.1. It is a new field of work and a door into every command; its rules are those of "Every action is a tool" below.
+
+### Seen by session 67, to put right
+
+Two faults the tests of session 67 showed on 2026-12-21, set aside by the maintainer the same day. Neither loses a book. No session has them yet.
+
+- **A batch taken back leaves the book's own cover twice**: in place, and as a copy in the covers' reserve; the shop's cover is not kept (the audit, the "Done on" of session 67).
+- **A reader unplugged in the middle of a sending**: the banner still says to eject it before unplugging, when it is already gone.
 
 ### macOS and Linux
 
@@ -147,7 +150,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 - **Other people.** One person uses Armarius every day and one has a Mac. Some ten testers whose libraries are unlike the maintainer's (see "How the work is ordered", 3), five at least who have written back: each fault real use found so far, no reading and no test had found.
 - **The update seen working** by the updater itself: on Windows it was, from 0.8.0 to 0.9.0 (2026-12-20); on a Mac and on Linux it has not been.
-- **The 17 languages** read by someone who speaks them, or said not to have been, in Settings (62).
+- **The 17 languages** read by someone who speaks them: English and French are; Settings says of the fifteen others that no speaker has read them yet, until one has.
 - **Said where a user reads it**: which systems, which e-readers and which languages were tried, and which were not (74).
 - What "What only the maintainer can do" lists above, done or said as not done.
 

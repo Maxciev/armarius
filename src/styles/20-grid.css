@@ -35,6 +35,7 @@
   --control-radius: 9px;
   --control-case: uppercase;
   --control-tracking: 0.035em;
+  --grid-tracking: 0.08em;
   --control-size: var(--text-m);
   --chip-edge: color-mix(in srgb, var(--grid-edge) 75%, transparent);
   --chip-on-edge: var(--grid-hot);
@@ -55,6 +56,7 @@
 /* letters: capitals set wide for what names a page, a part, an entry; the scripts whose letters join, and those without capitals, are left as they are written */
 :root[data-dress="grid"]:is(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)) {
   --control-tracking: normal;
+  --grid-tracking: normal;
 }
 :root[data-dress="grid"] :is(h1, h2, h3, .brand span, .brand-button .nav-name, .series-name, .book-plain-title, .cover-missing) {
   font-weight: 400;
@@ -80,8 +82,8 @@
   ) {
   text-transform: uppercase;
 }
-:root[data-dress="grid"]:not(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)) :is(.nav-item, .settings-parts button, .theme-card-name, .book-part-head, .book-table-head .table-cell) {
-  letter-spacing: 0.08em;
+:root[data-dress="grid"] :is(.nav-item, .settings-parts button, .theme-card-name, .book-part-head, .book-table-head .table-cell) {
+  letter-spacing: var(--grid-tracking);
 }
 :root[data-dress="grid"] h1 {
   letter-spacing: normal;
