@@ -141,7 +141,8 @@ jobs:
 
   macos:
     if: github.event_name != 'pull_request'
-    runs-on: macos-latest
+    # (an Intel one: GitHub's Apple silicon ones have a virtual graphics card, on which Safari draws nothing or half)
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5

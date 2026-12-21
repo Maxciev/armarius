@@ -309,6 +309,18 @@ function tints(base: string, grain: string, strength: number): Float32Array {
   return out;
 }
 
+/**
+ * What a canvas holds, or null where the system refuses to give it back: Safari does on a Mac whose
+ * graphics card is a virtual one, and the page being drawn (Settings, for its samples) stopped there.
+ */
+function pixelsOf(context: CanvasRenderingContext2D, { width, height }: HTMLCanvasElement): ImageData | null {
+  try {
+    return context.getImageData(0, 0, width, height);
+  } catch {
+    return null;
+  }
+}
+
 /** A wood's file at one resolution, as pixels (RGBA). */
 interface Sheet {
   key: string;
@@ -331,7 +343,10 @@ function sheetOf(wood: Wood, image: HTMLImageElement, asked: number): Sheet | nu
   if (!context) return null;
   context.imageSmoothingQuality = "high";
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  sheet = { key, ratio, width: canvas.width, data: context.getImageData(0, 0, canvas.width, canvas.height).data };
+  // (refused: the wood is drawn without its file)
+  const pixels = pixelsOf(context, canvas);
+  if (!pixels) return null;
+  sheet = { key, ratio, width: canvas.width, data: pixels.data };
   setTimeout(() => (sheet = null), 0);
   return sheet;
 }
@@ -562,7 +577,7 @@ export function drawWallpaper(kind: WallpaperPattern, options: { scale?: number 
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(W * ratio);
   canvas.height = Math.round(H * ratio);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return "none";
   ctx.scale(ratio, ratio);
   const { random, fbm } = makeNoise(kind === "stripes" ? 11 : kind === "floral" ? 23 : 37);
@@ -730,21 +745,23 @@ export function drawWallpaper(kind: WallpaperPattern, options: { scale?: number 
     });
   }
 
-  // the paper: a little grain over all of it
-  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const data = image.data;
-  for (let y = 0; y < canvas.height; y++) {
-    for (let x = 0; x < canvas.width; x++) {
-      const u = x / canvas.width;
-      const v = y / canvas.height;
-      const g = (fbm(u, v, 140, 140, 2) - 0.5) * 22 + (fbm(u, v, 4, 4, 2) - 0.5) * 10;
-      const i = (y * canvas.width + x) * 4;
-      data[i] += g;
-      data[i + 1] += g;
-      data[i + 2] += g;
+  // the paper: a little grain over all of it (none where its pixels are refused)
+  const image = pixelsOf(ctx, canvas);
+  if (image) {
+    const data = image.data;
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const u = x / canvas.width;
+        const v = y / canvas.height;
+        const g = (fbm(u, v, 140, 140, 2) - 0.5) * 22 + (fbm(u, v, 4, 4, 2) - 0.5) * 10;
+        const i = (y * canvas.width + x) * 4;
+        data[i] += g;
+        data[i + 1] += g;
+        data[i + 2] += g;
+      }
     }
+    ctx.putImageData(image, 0, 0);
   }
-  ctx.putImageData(image, 0, 0);
   const css = `url("${canvas.toDataURL("image/jpeg", 0.9)}") 0 0 / ${W}px ${H}px`;
   cache.set(key, css);
   return css;
