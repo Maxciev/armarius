@@ -46,22 +46,14 @@ describe("a line written from the right", () => {
   it("sets the example of an empty field, and a title in Latin letters, on the page's side", () => {
     const rules = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
     expect(rules).toMatch(/\[dir="rtl"\] input\[dir="auto"\]:placeholder-shown \{\s*direction: rtl/);
-    expect(rules).toMatch(/:where\(span\[dir="auto"\], h1\[dir="auto"\], bdi,[^{]*\{\s*text-align: match-parent/);
+    expect(rules).toMatch(/:where\(span\[dir="auto"\], h1\[dir="auto"\], bdi,[^{]*\{\s*text-align: -webkit-match-parent/);
   });
 
   it("does not set the joined letters of Arabic apart, in any title", () => {
     const rules = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
     const apart = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /letter-spacing:\s*-?[\d.]*[1-9]/.test(body)).map(([, selector]) => selector.trim().replace(/\s+/g, " "));
     // each of these is a title or a table's head, which one rule puts right for Arabic
-    for (const selector of apart)
-      for (const one of selector.split(","))
-        expect(
-          one
-            .trim()
-            .split(/[\s>]+/)
-            .at(-1),
-          selector,
-        ).toMatch(/^(h1|h3|th)$/);
+    for (const selector of apart) for (const one of selector.split(",")) expect(/[^\s>]+$/.exec(one.trim())?.[0], selector).toMatch(/^(h1|h3|th)$/);
     expect(rules).toMatch(/:root:lang\(ar\) :is\(h1, h3, th\) \{\s*letter-spacing: normal/);
   });
 });

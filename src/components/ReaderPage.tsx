@@ -940,8 +940,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                         <input type="checkbox" checked={picked.has(book.id)} disabled={!ok || busy} {...listTicking.checkbox(book.id)} />
                         {thumb ? <img src={thumb} alt="" loading="lazy" /> : <span className="queue-noimg" aria-hidden="true" />}
                         <span className="queue-text">
-                          <span className="ellipsis queue-title">
-                            <bdi>{book.title}</bdi>
+                          <span className="ellipsis queue-title" dir="auto">
+                            {book.title}
                           </span>
                           <span className="ellipsis muted small">{formatNote(book)}</span>
                         </span>

@@ -270,6 +270,14 @@ export function lookAtWords(given) {
     for (const { text, element, lines, node } of texts) {
       const style = styleOf(element);
       const ours = !isData(text);
+      // a Latin title too long for its box loses its end, never its beginning
+      if (document.documentElement.dir === "rtl" && !RTL.test(text)) {
+        let block = element;
+        while (styleOf(block).display === "inline" && block.parentElement) block = block.parentElement;
+        const s = styleOf(block);
+        if (s.direction === "rtl" && s.textOverflow === "ellipsis" && block.scrollWidth > block.clientWidth + 1 && block.textContent.trim() === text)
+          say("side", element, text, "its beginning is cut, not its end");
+      }
       // (a book's title too long is the same in every language: said once, in English)
       if (!ours && lang !== "en") {
         // a title in Latin letters stays on the side the page is read from, among its other lines
@@ -352,7 +360,11 @@ export function lookAtWords(given) {
       if (ours) {
         if (ARABIC.test(text) && parseFloat(style.letterSpacing)) say("letters", element, text, `letter-spacing ${style.letterSpacing}`);
         if (NOT_SLANTED.test(text) && style.fontStyle !== "normal") say("letters", element, text, style.fontStyle);
-        if (document.documentElement.dir === "rtl" && RTL.test(text) && (style.textAlign === "left" || (style.direction === "ltr" && style.textAlign !== "center")))
+        if (
+          document.documentElement.dir === "rtl" &&
+          RTL.test(text) &&
+          ((style.textAlign === "left" && styleOf(element.parentElement).textAlign !== "end") || (style.direction === "ltr" && style.textAlign !== "center"))
+        )
           say("side", element, text, `${style.direction}, ${style.textAlign}`);
         if (lines.length > 1 && style.hyphens !== "auto") {
           for (const word of node.data.matchAll(/[\p{L}\p{M}]{4,}/gu)) {
@@ -415,7 +427,15 @@ export function lookAtWords(given) {
         if (field.tagName !== "SELECT" && !field.value && RTL.test(field.placeholder) && s.direction === "ltr") say("side", field, field.placeholder, "a placeholder set from the left");
         if (!text || (isData(text) && field.tagName !== "SELECT")) continue;
         const room = field.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (field.tagName === "SELECT" && s.appearance !== "none" ? 16 : 0);
-        const wide = inkOf(text, s).width;
+        // (a placeholder has a style of its own)
+        // (measured in the page: a canvas takes other letters than a page in Japanese does)
+        const as = field.tagName === "SELECT" || field.value ? s : getComputedStyle(field, "::placeholder");
+        const measure = document.createElement("span");
+        measure.style.cssText = `position: absolute; visibility: hidden; white-space: pre; font: ${as.font}`;
+        measure.textContent = text;
+        document.body.append(measure);
+        const wide = measure.getBoundingClientRect().width;
+        measure.remove();
         if (wide > room + 1.5 && s.textOverflow !== "ellipsis") say("cut", field, text, `${Math.round(wide - room)} px wider than its field`);
         else if (wide > room + 1.5) say("shortened", field, text, `${Math.round(wide - room)} px`);
       }
@@ -477,12 +497,12 @@ export function lookAtWords(given) {
     return true;
   };
   /** Each message of the interface (what failed, what was done) said as the page says it, and looked at. */
-  W.messages = async (lang) => {
+  W.messages = async (lang, more = []) => {
     const { say, sayFailed, forgetAll } = await import("/src/messages.ts");
     const i18n = (await import("/src/i18n.ts")).default;
     const found = [];
     const texts = [];
-    for (const key of given.keys.filter((k) => /^(errors|said|gesture)\./.test(k))) {
+    for (const key of [...given.keys.filter((k) => /^(errors|said|gesture)\./.test(k)), ...more]) {
       const one = key.replace(/_(one|other)$/, "");
       const names = [...String(i18n.getResource("en", "translation", key)).matchAll(/\{\{\s*(\w+)/g)].map((m) => m[1]);
       const values = Object.fromEntries(names.map((name) => [name, /^(count|n|done|total|left)$/.test(name) ? 12 : "Jauchèrdint Praunrâlais"]));
@@ -545,6 +565,7 @@ export const madeUpFaults = [
   { kind: "bare", lang: "en", html: `<p>{{count}} praunralais</p>` },
   { kind: "letters", lang: "ar", html: `<p style="letter-spacing: 1px">مكتبة</p>` },
   { kind: "side", lang: "ar", html: `<p style="direction: ltr">مكتبة</p>` },
+  { kind: "side", lang: "ar", html: `<p style="width: 60px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">Praunralais Jaucherdint</p>` },
   { kind: "side", lang: "ar", html: `<input dir="ltr" placeholder="مكتبة" />` },
 ];
 const NOTHING_WRONG = [
@@ -826,7 +847,8 @@ const press = (selector) => `(await __words.at(${JSON.stringify(selector)})).cli
 /** Opens a page of the menu's column by its sign. */
 const page = (name) => press(`.sidebar [data-page="${name}"]`);
 /** The first `count` of these pressed. */
-const several = (selector, count) => `await __words.at(${JSON.stringify(selector)}), [...document.querySelectorAll(${JSON.stringify(selector)})].slice(0, ${count}).forEach((e) => e.click())`;
+const several = (selector, count) => `await __words.at(${JSON.stringify(selector)});
+  for (let i = 0; i < ${count}; i++) { document.querySelectorAll(${JSON.stringify(selector)})[i]?.click(); await __words.frame(); }`;
 /** A file given to a field of the page, as its picker gives it. */
 const given = (selector, from) =>
   `await (async () => { const e = await __words.at(${JSON.stringify(selector)}); const blob = await (await fetch(${JSON.stringify(from)})).blob(); const all = new DataTransfer(); all.items.add(new File([blob], ${JSON.stringify(from.split("/").pop())}, { type: blob.type })); e.files = all.files; e.dispatchEvent(new Event("change", { bubbles: true })); })()`;
@@ -865,6 +887,7 @@ export const BEGINNINGS = [
   { name: "tags", does: [page("tags")] },
   { name: "tag-menu", does: [page("tags"), menuOf("main .series-card")] },
   { name: "shelves", does: [page("shelves")] },
+  { name: "shelf-menu", does: [page("shelves"), typed("main form input", "Praunrâlais"), press("main form button[type=submit], main form button"), menuOf("[data-book] .cover")] },
   { name: "shelf", does: [page("shelves"), typed("main form input", "Praunrâlais"), press("main form button[type=submit], main form button")] },
   { name: "missing", does: [page("missing")] },
   { name: "organize", does: [page("organize")] },
@@ -881,7 +904,7 @@ export const BEGINNINGS = [
       press(".reader-pick .folder-actions .link:last-of-type"),
       several(".reader-pick .reader-row input", 1),
       press("main .primary"),
-      press(`.sort-queue .queue-item:nth-of-type(${n})`),
+      press(`.sort-queue li:nth-of-type(${n}) .queue-item`),
     ],
   })),
   { name: "adopted", at: "?welcome", does: [press(".proposed-folder"), press(".folder-actions .primary")] },
@@ -912,10 +935,7 @@ export const BEGINNINGS = [
   { name: "settings-nothing-found", at: "?nothingfound", does: [page("settings"), part(3)] },
   { name: "palette", does: [wall, key("k", { ctrlKey: true })] },
   { name: "welcome", at: "?welcome" },
-  { name: "welcome-books", at: "?welcome&found=books" },
-  { name: "welcome-empty", at: "?welcome&found=empty" },
-  { name: "welcome-nothing", at: "?welcome&found=nothing" },
-  { name: "welcome-armarius", at: "?welcome&found=armarius" },
+  ...["books", "empty", "nothing", "armarius"].map((n) => ({ name: `welcome-${n}`, at: `?welcome&found=${n}`, does: [press(".proposed-folder")] })),
   { name: "empty", at: "?emptylib", does: [wall] },
   ...["home", "series", "authors", "tags", "shelves", "missing", "organize"].map((n) => ({ name: `empty-${n}`, at: "?emptylib", does: [page(n)] })),
   { name: "reading-folder", at: "?reading", soon: true },
@@ -1023,8 +1043,13 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
     const { targetId } = await link.send("Target.createTarget", { url: "about:blank", browserContextId, width: 1280, height: 820 });
     const { sessionId } = await link.send("Target.attachToTarget", { targetId, flatten: true });
     const page = new Page(link, sessionId);
+    // (closed with the worker, else the pages of a long run fill the computer's memory)
+    const close = () => link.send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
+    let whenLoaded = () => {};
     link.on((m) => {
-      if (m.sessionId === sessionId && m.method === "Runtime.exceptionThrown") errors.add(m.params.exceptionDetails.exception?.description?.slice(0, 300) ?? m.params.exceptionDetails.text);
+      if (m.sessionId !== sessionId) return;
+      if (m.method === "Page.loadEventFired") whenLoaded();
+      if (m.method === "Runtime.exceptionThrown") errors.add(m.params.exceptionDetails.exception?.description?.slice(0, 300) ?? m.params.exceptionDetails.text);
     });
     await page.send("Page.enable");
     await page.send("Runtime.enable");
@@ -1065,10 +1090,7 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
       await page.send("Page.navigate", { url: `${url}/favicon.svg` });
       await sleep(30);
       await page.eval(`(() => { localStorage.clear(); for (const [k, v] of Object.entries(${JSON.stringify(keeps)})) localStorage.setItem(k, v); })()`);
-      const loaded = new Promise((done) => {
-        const listener = (m) => m.sessionId === sessionId && m.method === "Page.loadEventFired" && done();
-        link.on(listener);
-      });
+      const loaded = new Promise((done) => (whenLoaded = done));
       await page.send("Page.navigate", { url: `${url}/${b.at ?? ""}` });
       await loaded;
       await page.eval(`(async () => {
@@ -1110,11 +1132,12 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
         const all = await page.eval(`(async () => {
           const i18n = (await import("/src/i18n.ts")).default;
           const all = [];
+          let most = 2500;
           await __words.frame();
           for (const lang of ${JSON.stringify(langs)}) {
             if (i18n.language !== lang) await i18n.changeLanguage(lang);
             // (the window asks the library's lines again: what shows a book is gone until they come)
-            await __words.still(40, 2500);
+            if (!(await __words.still(40, most))) most = 250;
             await __words.frame();
             let found = __words.look(lang);
             // (what is measured again once drawn, the head's buttons folded away, is given its time)
@@ -1138,6 +1161,8 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
           await page.eval(
             `(async () => { const i18n = (await import("/src/i18n.ts")).default; await i18n.changeLanguage(${JSON.stringify(lang)}); await __words.frame(); await __words.still(60, 800); })()`,
           );
+          // (a message keeps the language it was said in: it has its own look, below)
+          await page.eval(`document.querySelectorAll(".toast").forEach((e) => (e.style.visibility = "hidden")), 0`);
           await picture(lang, size, job.state);
         }
       }
@@ -1190,7 +1215,8 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
       if (job.messages) {
         // every message the interface can say, one after the other where messages are shown
         await open(job, job.fresh, job.size);
-        for (const f of await page.eval(`__words.messages(${JSON.stringify(job.fresh)})`)) findings.push({ ...f, lang: job.fresh, size: job.size.join("x"), state: job.state });
+        for (const f of await page.eval(`__words.messages(${JSON.stringify(job.fresh)}, ${JSON.stringify(unseen)})`))
+          findings.push({ ...f, lang: job.fresh, size: job.size.join("x"), state: job.state });
       } else if (job.fresh) {
         // (both sizes from one opening, unless the window made smaller closed what was open)
         let there = false;
@@ -1229,20 +1255,24 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
     for (;;) {
       const job = queue.shift();
       if (!job) {
-        if (!busy) return;
+        if (!busy) return close();
         await sleep(50);
         continue;
       }
       busy++;
       // (a page that never answers again is named, not waited for)
-      const limit = job.messages ? 180_000 : 45_000;
+      const limit = job.messages ? 180_000 : 90_000;
       try {
         let timer;
         const late = new Promise((_, no) => (timer = setTimeout(() => no(new Error(`no end after ${limit / 1000} s`)), limit)));
         await Promise.race([done(job), late]).finally(() => clearTimeout(timer));
       } catch (error) {
         lost.push(`${job.state}: ${error.message.slice(0, 200)}`);
-        if (error.message.startsWith("no end")) return (busy--, worker());
+        if (error.message.startsWith("no end")) {
+          busy--;
+          await close();
+          return worker();
+        }
       }
       busy--;
     }
@@ -1268,20 +1298,28 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
   ways = ways.filter((w) => !only || only.test(w.state));
   queue.push(...ways);
   await go("looking");
+  let unseen = [];
+  /** The strings of the English file that no state showed. */
+  const never = () => {
+    const spoken = [...seen].join("\n");
+    return flat(en).filter(([, text]) => {
+      const parts = pieces(text);
+      return parts.length && !parts.every((part) => spoken.includes(part));
+    });
+  };
   const write = () => {
     const lines = gathered(findings);
     const texts = [...seen];
-    const spoken = texts.join("\n");
-    const never = flat(en).filter(([, text]) => {
-      const parts = pieces(text);
-      return parts.length && !parts.every((p) => spoken.includes(p));
-    });
-    writeFileSync(join(out, "words.json"), JSON.stringify({ lines, never, texts, lost, errors: [...errors] }, null, 1));
-    const report = reported(lines, { langs, sizes, states, seconds: (Date.now() - started) / 1000, never, lost, errors: [...errors], said: again.size });
+    writeFileSync(join(out, "words.json"), JSON.stringify({ lines, never: never(), texts, lost, errors: [...errors] }, null, 1));
+    const report = reported(lines, { langs, sizes, states, seconds: (Date.now() - started) / 1000, never: never(), lost, errors: [...errors], said: again.size });
     writeFileSync(join(out, "words.md"), report);
     return report;
   };
   write();
+  // (what no state shows, a failure of the disk or of a source: said as a message is, in each language)
+  unseen = never()
+    .map(([key]) => key)
+    .filter((key) => !/^(errors|said|gesture)\./.test(key));
   if (options.again !== "no") {
     for (const job of again) for (const fresh of langs) queue.push({ ...job, fresh });
     if (!only || only.test("messages"))

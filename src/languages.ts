@@ -26,7 +26,7 @@ export const SUPPORTED: readonly string[] = LANGUAGES.map((l) => l.code);
 /**
  * The languages whose every string a speaker has read. The others were translated by a machine:
  * Settings › Language says so under the one chosen. A language read by a speaker is added here
- * (and in languages.test.ts), and its line goes.
+ * (and in languages.test.tsx), and its line goes.
  */
 export const READ_BY_A_SPEAKER: readonly string[] = ["en", "fr"];
 
