@@ -59,4 +59,12 @@
   :root[data-scene] :is(body, .book-layer) {
     background-image: none;
   }
+  /* the small pictures are of the looks, not of the system; the look worn is ringed */
+  .theme-sample {
+    forced-color-adjust: none;
+  }
+  .theme-card[aria-checked="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
 }

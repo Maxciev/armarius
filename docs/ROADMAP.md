@@ -97,7 +97,7 @@ What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md);
 
 4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
 6. **Under it**: the tests still missing (67).
-7. **More to look at**: five themes ready made, under names of Armarius's own (T); the woods drawn again, every shadow under one light (W).
+7. **More to look at**: the woods drawn again, every shadow under one light (W).
 
 Then published (68), on the maintainer's word.
 
@@ -122,7 +122,7 @@ None needs a session; most can begin today (the audit, "What only the maintainer
 
 - **Send the call for testers**, brought up to date. Everything else waits on it.
 - A Mac: 0.8.0 updated to 0.9.0, and the disk image on a Mac that never had Armarius.
-- To decide: the first reading's budget; the bookcase's titles under the cover or on a label; the names of the five themes and the bookcase's light, once T and W have shown them.
+- To decide: the first reading's budget; the bookcase's titles under the cover or on a label; the names of the five themes (Printout, Neon quarter, Lines of light, Grimoire, Under the lamp: shown, theirs to change) and the bookcase's light, once W has shown it.
 - Narrator on five pages, and Windows' contrast theme.
 - Done or said not done before 1.0: the power cut, a USB stick with "move", two computers and a sync tool, a real Kindle.
 - The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42); the website brought up to date with it.
@@ -132,7 +132,7 @@ None needs a session; most can begin today (the audit, "What only the maintainer
 Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
 
 1. **What is on the reader, seen**: in 0.9.1, session 65. It is an everyday gesture and it is drawn on the Library's table.
-2. **More themes ready made** (a light terminal, a neon city, a grid of light, a school of magic, a reading room): in 0.9.1, session T, under names of Armarius's own, the manners they come from being marks or institutions of others.
+2. **More themes ready made**: done on 2026-12-21 (session T): Printout, Neon quarter, Lines of light, Grimoire, Under the lamp.
 3. **A connector for an assistant (MCP)**, to organize books and to make a theme to measure: 1.1. It is a new field of work and a door into every command; its rules are those of "Every action is a tool" below.
 
 ### macOS and Linux
