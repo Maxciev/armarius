@@ -38,6 +38,7 @@ else
 fi
 "$program" > "$said" 2>&1 &
 window button "Install and restart" 90
+sleep 5 # (drawn after it is said)
 import -window root "$pictures/update-$kind.png"
 window press "Install and restart"
 

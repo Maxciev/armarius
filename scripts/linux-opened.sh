@@ -48,6 +48,7 @@ done
 echo "== Armarius is not running"
 xdg-open "$work/The First Lantern.epub" > "$said" 2>&1 &
 window button "Yes" 90
+sleep 5 # (drawn after it is said)
 import -window root "$pictures/opened-first.png"
 window press "Yes"
 window wait "The First Lantern"
@@ -57,9 +58,11 @@ echo "== Armarius is running"
 gio open "$work/The Second Lantern.epub"
 window button "Yes"
 [ "$(pgrep -cx Armarius)" = 1 ]
+sleep 3
 import -window root "$pictures/opened-second.png"
 window press "Yes"
 window wait "The Second Lantern"
-sleep 2
+window wait "2 books"
+sleep 5
 import -window root "$pictures/opened-both.png"
 find "$work/library" -name '*.epub' | sort
