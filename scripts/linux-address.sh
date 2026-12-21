@@ -35,7 +35,7 @@ window press "Get a key"
 for _ in $(seq 20); do [ -s "$work/given" ] && break; sleep 1; done
 echo "Opened: $(cat "$work/given")"
 grep -q "^https://" "$work/given"
-left=$(grep -E "\.mount_|^(APPDIR|APPIMAGE|LD_LIBRARY_PATH|GTK_PATH|GTK_EXE_PREFIX|GIO_MODULE_DIR|GDK_PIXBUF_MODULE_FILE|GSETTINGS_SCHEMA_DIR)=" "$work/environment" | cut -d= -f1 | xargs)
+left=$(grep -E "\.mount_|^(APPDIR|APPIMAGE|LD_LIBRARY_PATH|GTK_PATH|GTK_EXE_PREFIX|GIO_MODULE_DIR|GDK_PIXBUF_MODULE_FILE|GSETTINGS_SCHEMA_DIR)=" "$work/environment" | cut -d= -f1 | xargs || true)
 if [ -n "$left" ]; then
   echo "::error::what opens the address is given the AppImage's own: $left"
   exit 1

@@ -556,7 +556,7 @@ jobs:
   # libraries, not their desktops). Unpacked by itself: a container has no FUSE.
   linux-elsewhere:
     # What the AppImage leaves to the computer, by its tools' rule, and a bare container lacks where
-    # a desktop has it: the graphics driver, libgpg-error (GnuPG), libcom_err (Kerberos).
+    # a desktop has it: the graphics driver, libgpg-error (GnuPG), libcom_err (Kerberos), a typeface.
     needs: linux
     if: github.event_name == 'workflow_dispatch' && needs.linux.result == 'success'
     strategy:
@@ -574,7 +574,7 @@ jobs:
             install: dnf install -y xorg-x11-server-Xvfb xauth dbus-daemon ImageMagick procps-ng mesa-libEGL mesa-libGLES mesa-libGL mesa-dri-drivers
           - name: opensuse
             image: opensuse/tumbleweed
-            install: zypper --non-interactive install tar gzip xvfb-run xauth dbus-1-daemon ImageMagick procps libgpg-error0 libcom_err2 Mesa-libEGL1 Mesa-libGLESv2-2 Mesa-libGL1 Mesa-dri
+            install: zypper --non-interactive install tar gzip xvfb-run xauth dbus-1-daemon ImageMagick procps dejavu-fonts libgpg-error0 libcom_err2 Mesa-libEGL1 Mesa-libGLESv2-2 Mesa-libGL1 Mesa-dri
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
     timeout-minutes: 20
