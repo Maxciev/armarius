@@ -817,14 +817,17 @@ mod tests {
         let (send, events) = mpsc::channel::<notify::Result<Event>>();
         let mut watcher = RecommendedWatcher::new(send, config()).unwrap();
         watcher.watch(&library, RecursiveMode::Recursive).unwrap();
-        // (macOS may still tell of what was made just before)
-        while events.recv_timeout(Duration::from_millis(700)).is_ok() {}
         let card = library.join("Le Guin/Earthsea").join(CARD_FILE);
-        for _ in 0..3 {
+        let read = || {
             std::fs::read(&card).unwrap();
             assert_eq!(std::fs::read_dir(library.join("Le Guin")).unwrap().count(), 1);
             index::scan(&library, &data, |_, _| {}).unwrap();
-        }
+        };
+        // (macOS may still tell of what was made just before, and Windows writes the date of a
+        // folder just made when it is first read: once, and not at each reading)
+        read();
+        while events.recv_timeout(Duration::from_millis(700)).is_ok() {}
+        (0..3).for_each(|_| read());
         let heard: Vec<_> = std::iter::from_fn(|| events.recv_timeout(Duration::from_millis(700)).ok()).collect();
         let real = std::fs::canonicalize(&library).unwrap();
         let places: Vec<_> = heard.iter().flatten().flat_map(|e| &e.paths).filter_map(|p| place(&library, &data, p).or_else(|| place(&real, &data, p))).collect();
