@@ -1912,7 +1912,7 @@ Done when: the run's pictures are in the pull request's run for the three themes
 - **The run** (`window.yml`, `scripts/webkit-run.mjs`): on Linux the books above, a hand's gestures, and 336 pictures (three themes, both sizes, German too), looked at beside WebView2's. All of it passes.
 - **Put right in the styles**: boxes to tick, white when empty in a dark theme; the lists to choose from; the ring of the keyboard; an empty field's words; the search's cross.
 - **Left as they are**: the system's typeface, wider; rounded corners for cut ones in The Grid and Night City; the white knob of the place in a book.
-@@MACAUDIT@@
+- **The Mac**: a book's own script tried in Safari on GitHub's Mac, nothing of it runs; the pages opened there, their pictures not had (the driver's are blank). Seen instead in a newer WebKit, on this computer: sound.
 
 ### 70. Linux, what it lacks
 
