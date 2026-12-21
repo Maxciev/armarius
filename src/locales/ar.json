@@ -1668,6 +1668,28 @@
     "placeholder": "صفحة، إجراء، كتاب، سلسلة، مؤلف…",
     "none": "لا شيء يطابق."
   },
+  "macMenu": {
+    "about": "حول Armarius",
+    "settings": "الإعدادات…",
+    "services": "الخدمات",
+    "hide": "إخفاء Armarius",
+    "hideOthers": "إخفاء الآخرين",
+    "showAll": "إظهار الكل",
+    "quit": "إنهاء Armarius",
+    "edit": "تحرير",
+    "undo": "تراجع",
+    "redo": "إعادة",
+    "cut": "قص",
+    "copy": "نسخ",
+    "paste": "لصق",
+    "selectAll": "تحديد الكل",
+    "view": "عرض",
+    "fullScreen": "دخول ملء الشاشة",
+    "window": "نافذة",
+    "minimize": "تصغير",
+    "zoom": "تكبير/تصغير",
+    "close": "إغلاق النافذة"
+  },
   "shortcuts": {
     "title": "اختصارات لوحة المفاتيح",
     "groups": {

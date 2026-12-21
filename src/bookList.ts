@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { useLatest } from "./latest";
+import { onMac } from "./mac";
 import type { Book } from "./types";
 import { nextIndex } from "./keys";
 import { ranged, toggled, type Selection } from "./selection";
@@ -222,6 +223,8 @@ export function useBookList<R extends Numbered = Book>({ ids, box, cols, page, r
   const handlers = useMemo<ListHandlers<R>>(
     () => ({
       click: (book, e) => {
+        // (on a Mac, Ctrl and a click are the right click: the menu's)
+        if (e.ctrlKey && !e.metaKey && onMac()) return;
         const now = latest.current;
         // the round mark on a cover chooses it too, without a key held
         const mark = !!(e.target as HTMLElement).closest("[data-pick]");

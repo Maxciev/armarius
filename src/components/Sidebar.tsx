@@ -16,6 +16,7 @@ import { SearchTips } from "./FindControls";
 import { ShelvesNav } from "./Shelves";
 import { UnderWay } from "./UnderWay";
 import { dropProps, useDragged } from "../dragging";
+import { onMac } from "../mac";
 import { usePlugged } from "../plugged";
 import { SaidList } from "./Messages";
 import { useDismiss } from "../popover";
@@ -39,7 +40,7 @@ function SearchBox({ typed, searchRef, label, placeholder, onFocus }: { typed: T
         type="search"
         dir="auto"
         placeholder={placeholder}
-        aria-keyshortcuts="Control+F /"
+        aria-keyshortcuts={onMac() ? "Meta+F /" : "Control+F /"}
         value={words}
         onFocus={onFocus}
         onChange={(e) => typed.set(e.currentTarget.value, "typed")}

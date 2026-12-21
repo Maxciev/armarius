@@ -4,6 +4,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Book } from "../types";
 import type { Relocation, TocItem, View as FoliateView } from "../vendor/foliate-js/view.js";
 import { errorMessage } from "../library";
+import { onMac, wheelZooms } from "../mac";
 import { readAsPages } from "../pageBook";
 import { sayAgain, sayFailed } from "../messages";
 import { FONTS, FONT_FACES, MARGINS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, SPACINGS, guardBook, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
@@ -169,7 +170,7 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
   };
   const onWheel = (e: WheelEvent) => {
     // Ctrl and the wheel: larger or smaller letters, as a zoom (not for a comic's fixed pages)
-    if (e.ctrlKey) {
+    if (wheelZooms(e)) {
       e.preventDefault();
       const now = performance.now();
       if (fixed || Math.abs(e.deltaY) < 1 || now - wheeled.current < 120) return;
@@ -453,7 +454,7 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
               {wide ? t("reading.showMenu") : t("reading.hideMenu")}
             </button>
           )}
-          <button type="button" className="secondary" aria-pressed={!!full} aria-keyshortcuts="F11" title={`${t("reading.fullScreen")} (F11)`} onClick={toggleFull}>
+          <button type="button" className="secondary" aria-pressed={!!full} aria-keyshortcuts="F11" title={onMac() ? undefined : `${t("reading.fullScreen")} (F11)`} onClick={toggleFull}>
             {t("reading.fullScreen")}
           </button>
         </div>

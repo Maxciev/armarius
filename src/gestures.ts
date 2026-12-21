@@ -19,6 +19,7 @@ import { confirmFirst } from "./dialogs";
 import { sayWhereItWent } from "./libraryBin";
 import { NOTHING, allOf, among, toggled, type Selection } from "./selection";
 import { typing } from "./keys";
+import { onMac } from "./mac";
 import { layered } from "./popover";
 
 /**
@@ -306,7 +307,9 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
         return;
       }
       if (e.defaultPrevented || over || layered()) return;
-      if ((e.altKey && !ctrl && (e.key === "ArrowLeft" || e.key === "ArrowRight")) || e.key === "BrowserBack" || e.key === "BrowserForward") {
+      // (in a field of a Mac, ⌥ and an arrow go from word to word)
+      const words = onMac() && typing(e.target);
+      if ((e.altKey && !ctrl && !words && (e.key === "ArrowLeft" || e.key === "ArrowRight")) || e.key === "BrowserBack" || e.key === "BrowserForward") {
         e.preventDefault();
         now.travel(e.key === "ArrowLeft" || e.key === "BrowserBack" ? -1 : 1);
         return;
@@ -328,7 +331,7 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
       }
       if (ctrl && letter === "a") {
         if (now.chooseAll()) e.preventDefault();
-      } else if (e.key === "Delete" && !ctrl) now.remove(e.target);
+      } else if ((e.key === "Delete" || (e.key === "Backspace" && onMac())) && !ctrl) now.remove(e.target);
       else if (letter === "e" && !ctrl && !e.shiftKey) {
         e.preventDefault();
         now.edit(e.target);

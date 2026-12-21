@@ -1,6 +1,7 @@
 import i18n, { type BackendModule, type ResourceKey } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { SUPPORTED, matchLanguage } from "./languages";
+import { macWords, onMac } from "./mac";
 // English is in the window's own file: the words of every language that lacks one, and the
 // first language of most windows
 import en from "./locales/en.json";
@@ -12,6 +13,9 @@ export { LANGUAGES } from "./languages";
 // changes once its words are there: nothing shows a key in their place meanwhile.
 const others = import.meta.glob<{ default: ResourceKey }>(["./locales/*.json", "!./locales/en.json"]);
 
+/** The words as this system says them (⌘ and not Ctrl on a Mac). */
+const wordsHere = <T>(words: T): T => (onMac() ? macWords(words) : words);
+
 const languageFiles: BackendModule = {
   type: "backend",
   init() {},
@@ -20,7 +24,7 @@ const languageFiles: BackendModule = {
     // (a language with no file of its own has its words from English)
     if (!file) return done(null, {});
     file().then(
-      (words) => done(null, words.default),
+      (words) => done(null, wordsHere(words.default)),
       (error: unknown) => done(error instanceof Error ? error.message : String(error), null),
     );
   },
@@ -52,7 +56,7 @@ export const languageReady = i18n
   .use(languageFiles)
   .use(initReactI18next)
   .init({
-    resources: { en: { translation: en } },
+    resources: { en: { translation: wordsHere(en) } },
     // English is given above, the others are read by `languageFiles`
     partialBundledLanguages: true,
     // ("pt-BR" is one file: there is no "pt" to read)

@@ -1258,6 +1258,28 @@
     "placeholder": "ページ、操作、本、シリーズ、著者…",
     "none": "一致するものがありません。"
   },
+  "macMenu": {
+    "about": "Armariusについて",
+    "settings": "設定…",
+    "services": "サービス",
+    "hide": "Armariusを隠す",
+    "hideOthers": "ほかを隠す",
+    "showAll": "すべてを表示",
+    "quit": "Armariusを終了",
+    "edit": "編集",
+    "undo": "取り消す",
+    "redo": "やり直す",
+    "cut": "カット",
+    "copy": "コピー",
+    "paste": "ペースト",
+    "selectAll": "すべてを選択",
+    "view": "表示",
+    "fullScreen": "フルスクリーンにする",
+    "window": "ウインドウ",
+    "minimize": "しまう",
+    "zoom": "拡大／縮小",
+    "close": "ウインドウを閉じる"
+  },
   "shortcuts": {
     "title": "キーボードショートカット",
     "groups": {

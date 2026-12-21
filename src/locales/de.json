@@ -1340,6 +1340,28 @@
     "placeholder": "Eine Seite, eine Aktion, ein Buch, eine Reihe, ein Autor…",
     "none": "Nichts gefunden."
   },
+  "macMenu": {
+    "about": "Über Armarius",
+    "settings": "Einstellungen …",
+    "services": "Dienste",
+    "hide": "Armarius ausblenden",
+    "hideOthers": "Andere ausblenden",
+    "showAll": "Alle einblenden",
+    "quit": "Armarius beenden",
+    "edit": "Bearbeiten",
+    "undo": "Widerrufen",
+    "redo": "Wiederholen",
+    "cut": "Ausschneiden",
+    "copy": "Kopieren",
+    "paste": "Einsetzen",
+    "selectAll": "Alles auswählen",
+    "view": "Darstellung",
+    "fullScreen": "Vollbildmodus ein",
+    "window": "Fenster",
+    "minimize": "Im Dock ablegen",
+    "zoom": "Zoomen",
+    "close": "Fenster schließen"
+  },
   "shortcuts": {
     "title": "Tastenkürzel",
     "groups": {

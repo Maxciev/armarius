@@ -1258,6 +1258,28 @@
     "placeholder": "頁面、操作、書、系列、作者…",
     "none": "沒有符合的項目。"
   },
+  "macMenu": {
+    "about": "關於 Armarius",
+    "settings": "設定…",
+    "services": "服務",
+    "hide": "隱藏 Armarius",
+    "hideOthers": "隱藏其他",
+    "showAll": "顯示全部",
+    "quit": "結束 Armarius",
+    "edit": "編輯",
+    "undo": "還原",
+    "redo": "重做",
+    "cut": "剪下",
+    "copy": "拷貝",
+    "paste": "貼上",
+    "selectAll": "全選",
+    "view": "顯示方式",
+    "fullScreen": "進入全螢幕",
+    "window": "視窗",
+    "minimize": "縮到最小",
+    "zoom": "縮放",
+    "close": "關閉視窗"
+  },
   "shortcuts": {
     "title": "鍵盤快速鍵",
     "groups": {
