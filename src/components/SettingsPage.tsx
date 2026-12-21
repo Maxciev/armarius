@@ -17,7 +17,7 @@ import { OPENINGS, keepOpening, readOpening } from "../useHomePage";
 import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
 import { WallpaperImport } from "./WallpaperImport";
-import { LookGallery, ThemeSample } from "./Looks";
+import { ALL_THEMES, LookGallery, ThemeSample } from "./Looks";
 import {
   BUILT_IN_ORDER,
   COLUMN_ORDER,
@@ -143,7 +143,7 @@ function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme:
   return (
     <section className="panel settings" aria-labelledby="t-look">
       <h2 id="t-look">{t("settings.parts.look")}</h2>
-      <LookGallery theme={theme} onTheme={onTheme} labelledBy="t-look" />
+      <LookGallery looks={ALL_THEMES} theme={theme} onTheme={onTheme} labelledBy="t-look" />
       {/* (shown, not folded: the bookcases ready made of session 50 are composed here, light oak and the rest) */}
       <h3 id="t-compose" className="settings-sub">
         {t("settings.compose")}

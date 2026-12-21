@@ -1072,7 +1072,14 @@
     "toLight": "Jasny motyw",
     "toDark": "Ciemny motyw",
     "system": "Jak w systemie",
-    "terminal": "Motyw terminala"
+    "terminal": "Motyw terminala",
+    "ready": {
+      "printout": "Wydruk",
+      "neon": "Neonowa dzielnica",
+      "lines": "Linie światła",
+      "grimoire": "Grymuar",
+      "lamp": "Pod lampą"
+    }
   },
   "table": {
     "columns": "Kolumny",

@@ -1013,7 +1013,14 @@
     "toLight": "Thème clair",
     "toDark": "Thème sombre",
     "system": "Suivre le système",
-    "terminal": "Thème terminal"
+    "terminal": "Thème terminal",
+    "ready": {
+      "printout": "Listing",
+      "neon": "Quartier des néons",
+      "lines": "Lignes de lumière",
+      "grimoire": "Grimoire",
+      "lamp": "Sous la lampe"
+    }
   },
   "table": {
     "columns": "Colonnes",

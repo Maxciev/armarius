@@ -895,7 +895,14 @@
     "toLight": "浅色主题",
     "toDark": "深色主题",
     "system": "跟随系统",
-    "terminal": "终端主题"
+    "terminal": "终端主题",
+    "ready": {
+      "printout": "打印稿",
+      "neon": "霓虹街区",
+      "lines": "光之线",
+      "grimoire": "魔法书",
+      "lamp": "灯下"
+    }
   },
   "table": {
     "columns": "列",

@@ -1,0 +1,24 @@
+{
+  "armariusTheme": 1,
+  "name": "Grimoire",
+  "dark": true,
+  "colors": {
+    "bg": "#17132c",
+    "surface": "#efe3c8",
+    "surface2": "#e4d4b0",
+    "sidebar": "#2a1734",
+    "sidebarInk": "#f5e9cf",
+    "ink": "#f5ecd8",
+    "muted": "#d6c9a8",
+    "line": "#302a4b",
+    "lineStrong": "#65587f",
+    "accent": "#dfba62",
+    "accentInk": "#20160a",
+    "surfaceInk": "#2b1d10",
+    "surfaceAccent": "#1b665c"
+  },
+  "texture": { "sidebar": "leather", "sidebarGrain": "#0e0615" },
+  "furniture": "paper",
+  "scene": { "kind": "sky", "line": "#5a4a4c", "light": "#645234" },
+  "shape": { "radius": [2, 4, 6], "text": "system", "titles": "garamond" }
+}

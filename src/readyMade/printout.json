@@ -1,0 +1,22 @@
+{
+  "armariusTheme": 1,
+  "name": "Printout",
+  "dark": false,
+  "colors": {
+    "bg": "#fbfcf7",
+    "surface": "#eef3ea",
+    "surface2": "#dfe8da",
+    "sidebar": "#dde5d9",
+    "sidebarInk": "#142019",
+    "ink": "#142019",
+    "muted": "#46564b",
+    "line": "#cfdacb",
+    "lineStrong": "#93a698",
+    "accent": "#0a6539",
+    "accentInk": "#ffffff"
+  },
+  "furniture": "screen",
+  "scene": { "kind": "bars", "line": "#ebf4e7", "light": "#e2e9df" },
+  "marks": { "prompt": true },
+  "shape": { "radius": [0, 0, 0], "text": "mono", "titles": "mono" }
+}

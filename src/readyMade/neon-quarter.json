@@ -1,0 +1,22 @@
+{
+  "armariusTheme": 1,
+  "name": "Neon quarter",
+  "dark": true,
+  "colors": {
+    "bg": "#120c24",
+    "surface": "#1d1538",
+    "surface2": "#2a1f4d",
+    "sidebar": "#0b0718",
+    "sidebarInk": "#f6f0ff",
+    "ink": "#f6f0ff",
+    "muted": "#d0c5ec",
+    "line": "#33275a",
+    "lineStrong": "#65509f",
+    "accent": "#ff7ac0",
+    "accentInk": "#2a0519"
+  },
+  "furniture": "light",
+  "scene": { "kind": "skyline", "line": "#92266d", "light": "#1a5a66" },
+  "marks": { "glow": "#ff4fae" },
+  "shape": { "radius": [4, 10, 14], "text": "system", "titles": "hyperlegible" }
+}

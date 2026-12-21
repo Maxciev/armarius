@@ -1,0 +1,70 @@
+/* What a theme's file adds beside its colours (themes.ts): a scene behind the page, a line of light under the rows, a prompt round the page's title, the glow of its titles and covers. */
+
+/*
+ * Each is asked for by an attribute on <html> that says what the file says (theme.ts, `markRoot`),
+ * never by a theme's name: a theme someone else made has them as the five of `readyMade/` do. The
+ * buttons take nothing here: they are one look on every theme (04-controls.css).
+ */
+
+/* the column and the page told apart by a line where nothing else does (a theme without a texture) */
+:root:is([data-furniture="light"], [data-prompt]) .sidebar {
+  border-inline-end: 1px solid var(--line-strong);
+}
+
+/* furniture "light": under each row, in the place of a shelf, a line of light and its halo */
+:root[data-furniture="light"] .cover-grid.shelves .cover-row::before {
+  inset-inline: 0;
+  top: calc(var(--cover-height) + var(--shelf-under) + 10px);
+  height: 2px;
+  clip-path: none;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--glow, var(--accent)) 55%, transparent),
+    0 6px 26px color-mix(in srgb, var(--glow, var(--accent)) 30%, transparent);
+}
+:root[data-furniture="light"] .cover-grid.shelves .cover-row::after {
+  display: none;
+}
+
+/* the marks' glow: the page's title as a lit sign, a thin light round each cover */
+:root[data-glow] main h1 {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--glow) 55%, transparent);
+}
+:root[data-glow] .cover {
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 0 16px color-mix(in srgb, var(--glow) 20%, transparent);
+}
+
+/* the marks' prompt: a prompt before the page's title, a cursor after it (as the terminal's) */
+:root[data-prompt] main h1::before {
+  content: "> ";
+  color: var(--muted);
+}
+:root[data-prompt] main h1::after {
+  content: "\2588";
+  margin-inline-start: var(--space-3);
+  color: var(--accent);
+  animation: terminal-cursor 1.1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-prompt] main h1::after {
+    animation: none;
+  }
+}
+
+/* forced colours: the words stand on the system's own ground, without a drawing behind them */
+@media (forced-colors: active) {
+  :root[data-scene] :is(body, .book-layer) {
+    background-image: none;
+  }
+  /* the small pictures are of the looks, not of the system; the look worn is ringed */
+  .theme-sample {
+    forced-color-adjust: none;
+  }
+  .theme-card[aria-checked="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
