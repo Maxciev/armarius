@@ -248,6 +248,8 @@ export async function tour(page, options, { out, place, sources, sleep, data = n
       await begin(theme, lang);
       for (const size of sizes) {
         const said = await page.size(size);
+        // (the batch of the size before would still be open in a browser's stand-in)
+        if (!place && size !== sizes[0]) await begin(theme, lang);
         const folder = join(out, `${theme}-${size.join("x")}${lang === "en" ? "" : `-${lang}`}`);
         mkdirSync(folder, { recursive: true });
         console.log(`${folder}: ${said} CSS pixels, ${Math.round((Date.now() - seconds) / 1000)} s`);

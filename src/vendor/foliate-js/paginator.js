@@ -365,6 +365,8 @@ class View {
         }
     }
     expand() {
+        // Armarius: the book may have been closed since its typefaces were asked for (seen on WebKit)
+        if (!this.document) return
         const { documentElement } = this.document
         if (this.#column) {
             const side = this.#vertical ? 'height' : 'width'
