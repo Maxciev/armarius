@@ -1,0 +1,49 @@
+# TEMPORARY (session 69's trial): the scripts of window.yml on what an earlier run built.
+name: Window again
+on:
+  push:
+    branches: ["claude/v1-s69-**"]
+    paths: [".github/workflows/window-again.yml", "scripts/**"]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: window-again
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        what:
+          - "book"
+          - "hands"
+          - "look --themes light --langs en,de"
+          - "look --themes dark"
+          - "look --themes oak"
+          - "look --themes lines,neon --only ^(wall|book|settings-[125]|series-one|organize|edit-several|palette)$"
+          - "look --themes light --langs ar --only ^(wall|book|settings-5|edit-several|reader|reading)$"
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft*
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-0 webkitgtk-webdriver xvfb dbus xdotool imagemagick libxdo3 libayatana-appindicator3-1
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: gh run download 50841343272 -n built -D "$RUNNER_TEMP" && tar -xf "$RUNNER_TEMP/built.tar" -C "$RUNNER_TEMP" && sudo mv "$RUNNER_TEMP/tauri-driver" /usr/local/bin/
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - env:
+          WHAT: ${{ matrix.what }}
+        run: |
+          set -f
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/webkit-run.mjs $WHAT --app "$RUNNER_TEMP/Armarius" --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window/${{ strategy.job-index }}" --work "$RUNNER_TEMP/work"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: window-again-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/window
