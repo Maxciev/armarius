@@ -35,4 +35,13 @@ describe("the stylesheet's files", () => {
     expect(whileScrolling.some((rule) => /\.book-card:hover\b.*\.cover$/.test(rule.selector) && /transform\s*:\s*none/.test(rule.body))).toBe(true);
     expect(whileScrolling.some((rule) => /\.book-card:hover\b.*\.pick$/.test(rule.selector) && /opacity\s*:\s*0\b/.test(rule.body))).toBe(true);
   });
+
+  // (session 68: The Grid's light ran 70 % of the window from the start of the title's rule, out of
+  // the page, which showed a bar to scroll sideways for the second it lasted)
+  it("move nothing by a share of the window: what runs along a line ends with it", () => {
+    const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
+    const movements = [...text.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)/g)];
+    expect(movements.length).toBeGreaterThan(3);
+    for (const [, name, body] of movements) expect(body, name).not.toMatch(/(?:translate|transform|inset[\w-]*|left|right)\s*:[^;]*\d(?:vw|vi)\b/);
+  });
 });

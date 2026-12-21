@@ -288,7 +288,7 @@
   flex: 1 0 100%;
   margin-top: calc(-1 * var(--space-2));
 }
-/* the light that runs once along the rule as the page opens */
+/* the light that runs once along the rule as the page opens: to the rule's end and no farther (past it, the page had a bar to scroll sideways for as long as it ran), from right to left where the language is */
 :root[data-dress="grid"] .page-head {
   position: relative;
 }
@@ -313,11 +313,11 @@
 @keyframes grid-run {
   from {
     opacity: 1;
-    translate: 0 0;
+    inset-inline-start: 0;
   }
   to {
     opacity: 0;
-    translate: min(70vw, 1100px) 0;
+    inset-inline-start: calc(100% - 140px);
   }
 }
 @keyframes grid-light {
