@@ -29,6 +29,12 @@ importers:
       '@fontsource/literata':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/michroma':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/oxanium':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/source-serif-4':
         specifier: ^5.3.1
         version: 5.3.1
@@ -280,6 +286,12 @@ packages:
 
   '@fontsource/literata@5.3.0':
     resolution: {integrity: sha512-9JGMT5+YfBK49thoMq9ASaMRJErHT4V4QuMhAEwKHRLreOsIMP2xP6ZRLhPJ0e6YlET+kjWTJuN7LAxt9/gWGQ==}
+
+  '@fontsource/michroma@5.3.1':
+    resolution: {integrity: sha512-02TsooD/EBlsHUoYR2XUrr3oyAivHKzzOtf9oF1p6qAtjY6PbwlMzNZ1FysB6GO8Ze7DKu7UK4zrm+DUuLt3KQ==}
+
+  '@fontsource/oxanium@5.3.1':
+    resolution: {integrity: sha512-7//0RvfzRHXf5CS0nQ0R3Ccov1PYr3EhUyOIYBDmxlpXkFjdpnBJH+oh82TKmu3AUaGT+QUUxvJ/jJAUXvHqqg==}
 
   '@fontsource/source-serif-4@5.3.1':
     resolution: {integrity: sha512-cWcTCXjYYrgF9A67fThVir1VSc0lPEYmwQ6jA4pPt01s2MSCi/maINUcZoCzaqnU8fyUReDO97eGcBUkHgOeug==}
@@ -2162,6 +2174,10 @@ snapshots:
   '@fontsource/libre-caslon-text@5.3.0': {}
 
   '@fontsource/literata@5.3.0': {}
+
+  '@fontsource/michroma@5.3.1': {}
+
+  '@fontsource/oxanium@5.3.1': {}
 
   '@fontsource/source-serif-4@5.3.1': {}
 

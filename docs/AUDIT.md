@@ -1829,6 +1829,17 @@ Done when: `grain.test.ts` passes on every wood as drawn; a test reads the bookc
 - **Looked at** before and after, side by side: `D:/Armarius/work/sW/pictures/beside/` (61 pictures: five bookcases, and ebony and steel, on the wall, a book's page and Settings, 1× and 2×; 2,560 wide; the oak at 900 by 600, in German and in Arabic; light and dark, unchanged).
 - **Not done**: a Mac and Linux; a real 1× or very wide screen (drawn by the browser only); `window-run pages`; an imported theme, and "Under the lamp", cannot name their wood (drawn in oak); the figures again once session T was merged in.
 
+### G. The Grid, a theme that changes the whole window
+
+Asked for by the maintainer on 2026-12-21, after session T: a theme should give the feeling of another program, as the terminal does.
+
+**Done on 2026-12-21** (see the journal, "The Grid, a theme that changes the whole window").
+
+- "Lines of light" is now **The Grid** (the maintainer's name), drawn again on every surface: `src/styles/20-grid.css`, `src/circuit.ts`, two typefaces of its own.
+- **Added to the theme format**: `dress` (a whole dress for the window), `paper` (what books are read on until another is chosen), the scene `circuit`, the faces `michroma` and `oxanium`.
+- **The four kinds of buttons** still have one rule each; a dress changes them through named values.
+- **Not done**: the application's own window, a Mac and Linux, real covers. The main button has no edge under forced colours, in every theme: seen, left.
+
 ### 68. Version 0.9.1 published
 
 As session 57, each step on the maintainer's word: `window-run time`, `memory` and `pages` on the build to be published, against 0.9.0, `pages` in one of the five new themes too; the notes written once (session 64) and seen by an installed 0.9.0 that updates itself; the website's line. The list of what only the maintainer can try is written anew, ten lines at most. The call for testers is brought up to date if it has not been sent.

@@ -187,7 +187,7 @@ function bringFaces(file: ThemeFile) {
   );
 }
 
-/** What the stylesheet draws for a theme's scene and marks (`styles/19-themes.css`), by name on <html>. */
+/** What the stylesheet draws for a theme's scene, marks (`styles/19-themes.css`) and dress (`styles/20-grid.css`), by name on <html>. */
 function markRoot(root: HTMLElement, file: ThemeFile | null) {
   const marks = { scene: file?.scene?.kind, prompt: file?.marks?.prompt ? "on" : undefined, glow: file?.marks?.glow ? "on" : undefined, dress: file?.dress };
   for (const [name, value] of Object.entries(marks)) {

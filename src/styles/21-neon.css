@@ -613,6 +613,9 @@
 }
 
 /* (the letters of Arabic are joined: nothing this dress sets apart is set apart there) */
+:root[data-dress="street"]:is(:lang(ar)) {
+  --control-tracking: normal;
+}
 :root[data-dress="street"]:lang(ar) * {
   letter-spacing: normal !important;
 }

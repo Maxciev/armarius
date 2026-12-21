@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import { Confirming } from "./components/Confirming";
 import { confirmFirst, titleOf } from "./dialogs";
 import { answer, questionAsked } from "./testing/question";
-import { dayInFigures, shortVersion } from "./stamp";
+import "./i18n";
+import { sayingDay, sayingVersion } from "./consoleStrip";
 
 describe("a question before something is taken away", () => {
   it("is drawn with its words, and waits for the button pressed", async () => {
@@ -66,8 +67,8 @@ describe("a question before something is taken away", () => {
 
 describe("the version and the day over a page's title", () => {
   it("are short, in the order of the language", () => {
-    expect(["1.0.0", "0.9.1", "1.2.0"].map(shortVersion)).toEqual(["V1.0", "V0.9.1", "V1.2"]);
+    expect(["1.0.0", "0.9.1", "1.2.0"].map(sayingVersion)).toEqual(["V1.0", "V0.9.1", "V1.2"]);
     const day = new Date(2026, 11, 21);
-    expect(["fr", "de", "en", "ja", "ar", "he"].map((language) => dayInFigures(day, language))).toEqual(["21-12-2026", "21-12-2026", "12-21-2026", "2026-12-21", "21-12-2026", "21-12-2026"]);
+    expect(["fr", "de", "en", "ja", "ar", "he"].map((language) => sayingDay(day, language))).toEqual(["21-12-2026", "21-12-2026", "12-21-2026", "2026-12-21", "21-12-2026", "21-12-2026"]);
   });
 });

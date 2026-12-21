@@ -58,6 +58,15 @@ describe("a line written from the right", () => {
     // each of the others is a title or a table's head, which one rule puts right for Arabic
     for (const selector of apart.filter((one) => !dressed(one))) for (const one of selector.split(",")) expect(/[^\s>]+$/.exec(one.trim())?.[0], selector).toMatch(/^(h1|h3|th)$/);
     expect(rules).toMatch(/:root:lang\(ar\) :is\(h1, h3, th\) \{\s*letter-spacing: normal/);
+    // a theme's dress sets its letters apart through a named value, which it takes back for Arabic
+    const blocks = [...rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const named = blocks.flatMap(([, selector, body]) =>
+      [...body.matchAll(/(--[\w-]+-tracking):\s*([^;]+);/g)].filter(([, , value]) => value !== "normal").map(([, name]) => ({ name, dress: /\[data-dress="[\w-]+"\]/.exec(selector)?.[0] ?? "" })),
+    );
+    for (const { name, dress } of named) {
+      const back = blocks.some(([, selector, body]) => selector.includes(`${dress}:is(:lang(ar)`) && new RegExp(`${name}:\\s*normal`).test(body));
+      expect(back, `${name} ${dress}`).toBe(true);
+    }
   });
 });
 

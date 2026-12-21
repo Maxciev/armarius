@@ -3,16 +3,8 @@
 // shown. Kept as a value on <html>, `--stamp`, for the stylesheet to draw.
 
 import { invoke } from "@tauri-apps/api/core";
+import { sayingDay, sayingVersion } from "./consoleStrip";
 import i18n from "./i18n";
-
-/** A version as it is said: without the zero of a first number of three. */
-export const shortVersion = (version: string) => `V${version.replace(/^(\d+\.\d+)\.0$/, "$1")}`;
-
-/** The day in figures, dashes between them, in the language's order. */
-export function dayInFigures(day: Date, language: string): string {
-  const parts = new Intl.DateTimeFormat(language, { day: "2-digit", month: "2-digit", year: "numeric", numberingSystem: "latn", calendar: "gregory" }).formatToParts(day);
-  return parts.flatMap(({ type, value }) => (type === "day" || type === "month" || type === "year" ? [value] : [])).join("-");
-}
 
 let version: string | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -20,7 +12,7 @@ let begun = false;
 
 function write() {
   const now = new Date();
-  const said = [version && shortVersion(version), dayInFigures(now, i18n.language)].filter(Boolean).join(" // ");
+  const said = [version && sayingVersion(version), sayingDay(now, i18n.language)].filter(Boolean).join(" // ");
   document.documentElement.style.setProperty("--stamp", JSON.stringify(said));
   // (written again at midnight)
   clearTimeout(timer);

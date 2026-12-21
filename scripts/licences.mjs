@@ -84,6 +84,8 @@ export const APART = {
       "@fontsource/libre-baskerville",
       "@fontsource/libre-caslon-text",
       "@fontsource/literata",
+      "@fontsource/michroma",
+      "@fontsource/oxanium",
       "@fontsource/source-serif-4",
       "pdf.js, Liberation Sans",
     ],

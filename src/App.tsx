@@ -40,6 +40,7 @@ import { useNavigation } from "./useNavigation";
 import { usePageFocus } from "./pageFocus";
 import { useLook } from "./useLook";
 import { themeFile } from "./theme";
+import { ConsoleStrip } from "./components/ConsoleStrip";
 import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps } from "./components/LibraryPage";
 import { Sidebar } from "./components/Sidebar";
 import { Confirming } from "./components/Confirming";
@@ -295,6 +296,7 @@ function App() {
               />
 
               <div className="workspace">
+                {worn?.dress === "grid" ? <ConsoleStrip /> : null}
                 {lib && readingBooks.length ? (
                   <ReadingTabs lib={lib} books={readingBooks} active={readingBook ? readingKey(readingBook) : null} progress={readingProgress} onSelect={showTab} onClose={closeTab} />
                 ) : null}
