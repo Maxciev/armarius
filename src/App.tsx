@@ -52,6 +52,7 @@ import { EditBooks } from "./components/EditBooks";
 import { MergeBooks } from "./components/MergeBooks";
 import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
+import { useConnectorBridge } from "./connector";
 import { HomePage, MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, TagsPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
 import { FirstLook } from "./components/FirstLook";
 import { Beginning } from "./components/Beginning";
@@ -183,6 +184,8 @@ function App() {
   const { releases, watchRunning, startWatch, releasesMap, missingCount } = useWatch(lib, events, fail);
   // the settings, and the books of a series or of an author with what "Where to buy" needs (see `useShared.ts`)
   const { settings, setSettings } = useSettings();
+  // the connector for an assistant: who is there, what it asked, and what it asks of the window (see `connector.ts`)
+  useConnectorBridge(!!settings?.connector?.on);
   const { booksOfGroup, buyContext } = useGroupBooks(lines, i18n.language, settings?.preferredStore ?? null);
   // how many of each the sidebar and the library's head show: asked of the index
   const groupCounts = useGroupCounts(lib, events, i18n.language);
@@ -306,7 +309,13 @@ function App() {
                 shelves={shelves.list}
                 onShelfMenu={openShelfMenu}
                 missingCount={missingCount}
-                under={{ lib, watch, onReadAgain: () => void rescan(), readBusy: rescanning || adoption.running || status === "loading" }}
+                under={{
+                  lib,
+                  watch,
+                  onReadAgain: () => void rescan(),
+                  readBusy: rescanning || adoption.running || status === "loading",
+                  onAssistant: () => setView({ kind: "settings", part: "assistant" }),
+                }}
                 theme={theme}
                 onTheme={chooseTheme}
               />

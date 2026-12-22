@@ -364,6 +364,13 @@
   min-height: 6px;
   padding: 0;
 }
+/* an assistant connected: its dot alone */
+.sidebar.rail:not(.open) .work-assistant {
+  justify-content: center;
+}
+.sidebar.rail:not(.open) .work-assistant bdi {
+  display: none;
+}
 .under-way-open {
   position: absolute;
   inset: 0;

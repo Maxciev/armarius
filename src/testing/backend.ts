@@ -16,7 +16,8 @@
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
-import type { Book, LibraryView, MailAccount, ReaderDevice } from "../types";
+import type { Book, ConnectorSettings, ConnectorState, LibraryView, MailAccount, ReaderDevice } from "../types";
+import { CONNECTOR_OFF } from "../connector";
 import type { KnownReader } from "../readers";
 import type { BookChoice, ReviewBatch } from "../sorting";
 import { applied, unchanged, type Change } from "../editBooks";
@@ -162,6 +163,10 @@ export class Backend {
   /** The mail account books are sent from, and whether its password is kept: none unless a test gives one. */
   mail: MailAccount | null = null;
   hasMailPassword = false;
+  /** The connector for an assistant (docs/CONNECTOR.md): off, as it is until turned on. */
+  connector: ConnectorSettings = CONNECTOR_OFF;
+  /** Who is connected to it and what was asked today: nobody and nothing unless a test gives some. */
+  connected: Pick<ConnectorState, "hosts" | "calls"> = { hosts: [], calls: [] };
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
   /** The covers each book keeps in reserve (their names), none unless a test gives some. */
@@ -265,7 +270,23 @@ export class Backend {
           preferredStore: null,
           mail: this.mail,
           hasMailPassword: this.hasMailPassword,
+          connector: this.connector,
         };
+      // the connector for an assistant (docs/CONNECTOR.md, "Between the Rust and the window")
+      case "set_connector":
+        this.connector = args.connector as ConnectorSettings;
+        return this.ownAnswer("get_settings", {});
+      case "connector_state":
+        return { listening: this.connector.on, hosts: this.connector.on ? [...this.connected.hosts] : [], calls: [...this.connected.calls] } satisfies ConnectorState;
+      case "connector_host":
+        return {
+          command: "C:\\Armarius\\Armarius.exe",
+          args: ["--mcp"],
+          file: args.kind === "claudeDesktop" ? "C:\\Settings\\claude_desktop_config.json" : null,
+          text: `paste for ${String(args.kind)}`,
+        };
+      case "connector_answer":
+        return null;
       // books sent by mail (docs/MAIL.md): the password is kept, never given back
       case "set_mail_account":
         this.mail = args.account as MailAccount | null;

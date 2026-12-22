@@ -191,6 +191,55 @@ export interface Settings {
   mail: MailAccount | null;
   /** True when its password is saved: the password itself never comes back to the window. */
   hasMailPassword: boolean;
+  /** The connector for an assistant (docs/CONNECTOR.md): off until the user turns it on. */
+  connector: ConnectorSettings;
+}
+
+/** What an assistant may do, each its own switch. */
+export type ConnectorArea = "library" | "firstLines" | "organize" | "themes" | "layout";
+
+export interface ConnectorSettings {
+  on: boolean;
+  areas: Record<ConnectorArea, boolean>;
+}
+
+/** The connector now: whether it can be reached, who is connected, what was asked today. */
+export interface ConnectorState {
+  listening: boolean;
+  /** The assistants connected, by the name each gives itself. */
+  hosts: ConnectorHost[];
+  /** The day's calls, in the order they came. */
+  calls: ConnectorCall[];
+}
+
+export interface ConnectorHost {
+  name: string;
+  version: string;
+  /** When it connected (seconds since 1970). */
+  since: number;
+}
+
+export interface ConnectorCall {
+  /** When (seconds since 1970). */
+  at: number;
+  /** The tool's name ("books_find"). */
+  tool: string;
+  /** What it was about, as data and not a sentence: the words searched, a book's title, or nothing. */
+  summary: string;
+  /** How many books were read, or proposed for. */
+  books?: number;
+  /** The code of the refusal, when the call was refused. */
+  error?: string;
+}
+
+/** What to give an assistant so that it starts Armarius (`connector_host`). */
+export interface ConnectorLaunch {
+  command: string;
+  args: string[];
+  /** The assistant's own settings file, when its maker says where it is. */
+  file?: string | null;
+  /** What is pasted as it is: a line for a terminal, or a piece of that file. */
+  text: string;
 }
 
 /** The user's own mail account, as `set_mail_account` keeps it: its server, never its password. */

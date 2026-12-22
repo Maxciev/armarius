@@ -57,7 +57,7 @@ const STATES = [
     tall: true,
   },
   { name: "reader", does: [...begins("reader"), PANEL], tall: true },
-  ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `settings-${n}`, does: [sign("settings"), part(n), PANEL, ...(n === 1 ? [SAMPLES] : [])], tall: true })),
+  ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `settings-${n}`, does: [sign("settings"), part(n), PANEL, ...(n === 1 ? [SAMPLES] : [])], tall: true })),
 ];
 /** The book being read, opened last: its tab stays over the pages until it is closed. */
 const READING = ["reading", "reading-contents", "reading-look"];

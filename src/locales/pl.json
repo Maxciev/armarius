@@ -246,7 +246,12 @@
     "mailTooLargeNoLimit": "Ten plik jest za duży, aby wysłać go pocztą e-mail: wyślij go kablem.",
     "mailUnsure": "Serwer poczty odebrał całą wiadomość, ale jej nie potwierdził. Sprawdź na czytniku, zanim wyślesz książkę ponownie.",
     "mailSilent": "Serwer poczty przestał odpowiadać. Spróbuj ponownie za chwilę.",
-    "mailFailed": "Serwer poczty odrzucił wiadomość: {{detail}}"
+    "mailFailed": "Serwer poczty odrzucił wiadomość: {{detail}}",
+    "connectorOff": "Łącznik jest wyłączony: włącz go w Ustawienia › Asystent.",
+    "connectorAreaOff": "Asystentowi nie wolno tego robić: „{{detail}}” jest wyłączone w Ustawienia › Asystent.",
+    "connectorNoWindow": "Okno programu Armarius nie odpowiedziało asystentowi. Przenieś je na wierzch i poproś ponownie.",
+    "connectorTooMany": "Asystent poprosił o zbyt wiele książek naraz (najwyżej {{detail}}).",
+    "proposalRefused": "Propozycja asystenta nie została przyjęta: {{detail}}"
   },
   "missing": {
     "title": "Brakujące książki",
@@ -502,6 +507,7 @@
       "readers": "Czytniki",
       "sources": "Źródła",
       "language": "Język i start",
+      "assistant": "Asystent",
       "about": "O programie"
     },
     "advanced": "Zaawansowane"
@@ -994,6 +1000,64 @@
     "notSent": "Książki niewysłane pocztą e-mail: {{n}}.",
     "unsure": "Książka „{{title}}” mogła zostać wysłana pocztą e-mail.",
     "approval": "Amazon dostarcza tylko to, co przychodzi z zatwierdzonego przez Ciebie adresu."
+  },
+  "connector": {
+    "what": "Asystent, którego masz już na tym komputerze, na przykład Claude, może pracować z programem Armarius.",
+    "proposes": "On proponuje, Ty decydujesz: sam niczego nie zapisuje w Twojej bibliotece.",
+    "goes": "Jest wyłączony, dopóki go nie włączysz. To, co asystent czyta, trafia tam, gdzie Twoje rozmowy z nim: do jego producenta, chyba że działa wyłącznie na tym komputerze.",
+    "on": "Pozwól asystentowi pracować z programem Armarius",
+    "notListening": "Łącznik jest włączony, ale żaden asystent nie może się z nim połączyć. Wyłącz go i włącz ponownie.",
+    "may": "Co mu wolno",
+    "areas": {
+      "library": "Czytać bibliotekę",
+      "firstLines": "Czytać pierwsze wiersze książki",
+      "organize": "Porządkować książki",
+      "themes": "Tworzyć motywy",
+      "layout": "Rozmieszczać elementy okna"
+    },
+    "areaHints": {
+      "library": "To, co jest na karcie każdej książki: tytuł, autorzy, seria, etykiety, daty. Nigdy sam plik.",
+      "firstLines": "Aby sprawdzić, czy plik to właściwa książka. Te wiersze, najwyżej czterdzieści, trafiają do producenta asystenta.",
+      "organize": "Proponuje tytuły, autorów, serie i ich kolejność. Każdą propozycję przyjmujesz lub odrzucasz w „Do uporządkowania”.",
+      "themes": "Wypróbowuje motyw w tym oknie. Zachowujesz go lub nie.",
+      "layout": "Wypróbowuje inny układ kolumn, okładek i paneli. Zachowujesz wynik lub nie."
+    },
+    "connect": "Połącz asystenta",
+    "other": "Inny asystent",
+    "how": {
+      "file": "W {{name}} otwórz {{path}}: otworzy się plik. Wklej do niego to i zapisz. Jeśli plik wymienia już inne programy w „mcpServers”, dodaj obok nich tylko część „armarius”.",
+      "terminal": "Wklej ten wiersz do terminala i uruchom go, a potem uruchom {{name}} ponownie.",
+      "fields": "W {{name}} otwórz {{path}} i wypełnij formularz tak:",
+      "other": "Można połączyć każdego asystenta, który potrafi uruchomić program na tym komputerze („MCP”, przez „stdio”). Podaj mu to:",
+      "restart": "Następnie zamknij {{name}} całkowicie i otwórz ponownie.",
+      "thisFile": "Plik:",
+      "orFile": "Albo, bez formularza, dodaj to na końcu pliku:"
+    },
+    "fields": {
+      "name": "Nazwa",
+      "command": "Polecenie",
+      "args": "Argument"
+    },
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "asked": "O co pyta",
+    "connected": "Połączeni asystenci",
+    "nobody": "Żaden asystent nie jest połączony.",
+    "since": "połączenie o {{time}}",
+    "stop": "Wyłącz wszystko",
+    "today": "Zapytania z dzisiaj",
+    "tools": {
+      "library_overview": "Cała biblioteka",
+      "books_find": "Wyszukiwanie książek",
+      "book_get": "Karta książki",
+      "book_first_lines": "Pierwsze wiersze książki"
+    },
+    "refused": "Odmowa",
+    "nothing": "Na razie nic.",
+    "showAll": "Pokaż wszystkie ({{n}})",
+    "here": "Połączono: {{names}}",
+    "notRead": "Nie udało się odczytać zapytań asystenta.",
+    "launchNotRead": "Nie udało się ustalić, co podać temu asystentowi."
   },
   "readerBooks": {
     "title": "Na czytniku",

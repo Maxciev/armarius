@@ -3067,3 +3067,15 @@ Session M3 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the mail account
 - **Said by the maintainer that day**: into `main` now; the books an assistant settled accepted in one gesture of their own; a book's first lines given to the assistant, so that it can check the file is the right book (read by the main session as: the switch on once the connector is); a theme to measure as proposed; the websites' assistants left out.
 - **And what they added**: organizing may not go faster, it should come out better; a connector can set several sources against one another, above all for a large saga (Warhammer) whose order of reading is hard to establish. Read in the code after that: the card already has a cycle and a number in it, filled from ISFDB only and a book at a time; "Look for the series online" finds a saga's books in Wikidata and Hardcover and keeps no order. So two decisions more (a series worked as a whole; no address fetched for an assistant) and two sessions more (C15, C16), before the measure.
 - **How the sessions are run**: started by the main session one after the other as those they wait for are merged, each merged once its checks pass, on the maintainer's word of that evening. Left waiting for them: C9's pictures, and any run that spends with a real assistant.
+
+### The connector, in the window (2026-12-22)
+
+Session C2 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"): all a user sees of the connector, drawn against the contract while C1 builds the door. Nothing under `src-tauri/`.
+
+- **Built**: Settings › Assistant (`Assistant.tsx`), the store and the bridge's window side (`src/connector.ts`), one quiet line in the sidebar where the work under way is said, a dot alone in the narrow column. The part is after "Language and opening": `words.mjs` opens the parts by their place.
+- **Decided**: the areas are readable before the connector is on; two switches pressed quickly are both kept (the second is added to what the first asked, not to what is drawn); a call told while the state is being asked for is neither lost nor shown twice; the calls of the day before go at the first call after midnight.
+- **The contract** was silent on units, kinds and what an answer of the bridge looks like: written in CONNECTOR.md, "Changed while built", and sent to C1.
+- **Looked at**: `window-run words` on eight states of the part, 17 languages, two sizes, in light, dark and light oak: nothing cut, over, sideways or left in English. The pictures read by eye in English, German and Arabic. The made-up library was served from a folder of its own (Vite's `publicDir`), `public/dev/` untouched. `?connector`, `?connector=nobody` and `?connector=closed` in the address of `pnpm dev` show the three states.
+- **The runs**: `words.mjs` and `look.mjs` counted six parts of Settings: seven now, About being the last.
+- **Checked**: 895 tests (15 new), format, lint, types; the first file 516 kB (ceiling 600).
+- **Not tried**: the Rust side and its events; the application's own window; any real assistant, and the menus their makers' pages name; the words of fifteen languages by a speaker.

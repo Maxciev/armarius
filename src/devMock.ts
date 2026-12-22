@@ -3,7 +3,8 @@
 // public/dev/thumbs/. These files are never committed (see .gitignore).
 import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
-import type { Book, MailAccount } from "./types";
+import type { Book, ConnectorSettings, ConnectorState, MailAccount } from "./types";
+import { CONNECTOR_OFF } from "./connector";
 import { splitAuthors } from "./library";
 import {
   askedBytes,
@@ -282,6 +283,43 @@ export function installDevMock() {
     const view = await libraryView();
     return { ...shelf, books: findLocally((view?.books ?? []) as unknown as Book[], shelf.search.query, shelf.search.filters) };
   };
+  // the connector for an assistant (docs/CONNECTOR.md); ?connector in the address: on, an assistant
+  // connected and what it asked today; ?connector=nobody: on, and nobody yet; ?connector=closed: on,
+  // and its door did not open
+  const connectorAsked = new URLSearchParams(location.search).get("connector");
+  const connectorStarted = Math.floor(Date.now() / 1000) - 900;
+  const connectorCalls: ConnectorState["calls"] =
+    connectorAsked === ""
+      ? [
+          { at: connectorStarted + 4, tool: "library_overview", summary: "", books: 312 },
+          { at: connectorStarted + 31, tool: "books_find", summary: "The Salt Roads", books: 25 },
+          { at: connectorStarted + 40, tool: "books_find", summary: "The Salt Roads", books: 11 },
+          { at: connectorStarted + 95, tool: "book_get", summary: "The Lantern Keeper of the Northern Estuary", books: 1 },
+          { at: connectorStarted + 102, tool: "book_first_lines", summary: "The Lantern Keeper of the Northern Estuary", books: 1 },
+          { at: connectorStarted + 240, tool: "themes_list", summary: "", error: "connectorAreaOff" },
+        ]
+      : [];
+  const connectorNow = (): ConnectorState => ({
+    listening: settings.connector.on && connectorAsked !== "closed",
+    hosts: settings.connector.on && connectorAsked === "" ? [{ name: "Claude Desktop", version: "1.9.2", since: connectorStarted }] : [],
+    calls: connectorCalls,
+  });
+  const connectorLaunch = (kind: string) => {
+    const command = "C:\\Users\\someone\\AppData\\Local\\Armarius\\Armarius.exe";
+    const args = ["--mcp"];
+    const home = "C:\\Users\\someone";
+    const files: Record<string, string> = {
+      claudeDesktop: `${home}\\AppData\\Roaming\\Claude\\claude_desktop_config.json`,
+      codex: `${home}\\.codex\\config.toml`,
+      geminiCli: `${home}\\.gemini\\settings.json`,
+    };
+    const lines: Record<string, string> = {
+      claudeCode: `claude mcp add --scope user --transport stdio armarius -- "${command}" --mcp`,
+      geminiCli: `gemini mcp add --scope user armarius "${command}" -- --mcp`,
+      codex: `[mcp_servers.armarius]\ncommand = '${command}'\nargs = ["--mcp"]`,
+    };
+    return { command, args, file: files[kind] ?? null, text: lines[kind] ?? JSON.stringify({ mcpServers: { armarius: { command, args } } }, null, 2) };
+  };
   const settings = {
     keysInVault: true,
     hasGoogleBooksKey: false,
@@ -297,6 +335,7 @@ export function installDevMock() {
     preferredStore: null as string | null,
     mail: (mailReady ? { address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone@example.com" } : null) as MailAccount | null,
     hasMailPassword: mailReady,
+    connector: (connectorAsked === null ? CONNECTOR_OFF : { on: true, areas: { ...CONNECTOR_OFF.areas, organize: true } }) as ConnectorSettings,
   };
   let signInGivenUp: (() => void) | null = null;
   // what the last reading of the folder found, and the library's bin ("My library")
@@ -640,6 +679,16 @@ export function installDevMock() {
           readerAddresses.set(reader.key, address);
           return { ...reader, address, mailFormats: mailFormatsOf(profile) };
         }
+        case "set_connector":
+          settings.connector = args?.connector as ConnectorSettings;
+          emit("connector-state", connectorNow());
+          return { ...settings };
+        case "connector_state":
+          return connectorNow();
+        case "connector_host":
+          return connectorLaunch(String(args?.kind));
+        case "connector_answer":
+          return null;
         case "set_mail_account": {
           const { account, password } = args as { account: MailAccount | null; password: string | null };
           settings.mail = account;
