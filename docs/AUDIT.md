@@ -2552,7 +2552,7 @@ The rules:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| C1 | The door, in the Rust | `main.rs`, a new `src-tauri/src/connector/`, `settings.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
+| C1 | The door, in the Rust (**done**, 2026-12-23) | `main.rs`, a new `src-tauri/src/connector/`, `settings.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | C2 | The connector, in the window | `SettingsPage.tsx`, a new `Assistant.tsx`, `view.ts` (a part of Settings), a new `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | C4 | The engine takes an assistant's words | `sorting/review.rs`, `sorting/evidence.rs`, `sorting/mod.rs`, `folder/gather.rs`, `folder/apply.rs`, a new `folder/rules.rs`, `lib.rs` | nothing |
 | C3 | Joined, and tried with a client | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
@@ -2585,6 +2585,15 @@ Everything of CONNECTOR.md's decisions 1 to 4 and 9 to 11, and the library's fou
 - **The bridge's Rust side**: `connector-ask` sent, `connector_answer` waited for ten seconds, `connectorNoWindow` after.
 
 **Done when**: tests, with a client inside the test (as `outside_tests/` makes its servers), show each tool answering on a made-up library, in both revisions; a list read to its end by its cursor; each tool refused while its area or the connector is off; the door closed when the connector is turned off; a second user's call refused where the system lets a test show it; the relay, started as a program by the test, carrying a call to an Armarius of the test's and back, and starting one when none is open; nothing written in the library or the data folder by any tool (the folder's files compared before and after). `generate_handler!` has the commands. The licences' check and the examples build. CONNECTOR.md says what changed in the contract.
+
+**Done on 2026-12-23** (the journal, "The connector's door, in the Rust").
+
+- **The three [thought]**: all hold. The release's executable answers through pipes; `rmcp` 3.17.0 (held at that version) serves both revisions on a named pipe or a socket; its crates pass the licences' check. It adds 2.4 MB to the executable (47.6 to 50.0).
+- **Built**: `connector/` (the door, the server, the relay, the four tools, what to give each assistant), `set_connector`, `connector_state`, `connector_host`, `connector_answer`, and the bridge's Rust side.
+- **"Done when", all of it**, in tests with a client of their own; the relay is started by them as a program. "A second user" is this one with their identity put aside (Windows).
+- **The contract** holds, with additions (CONNECTOR.md, "Changed while built"): `total` in `books_find`, `message` in an error, codes, the event `connector-state`.
+- **The relay reads one setting** when it finds no door (is the connector on?), where this page said none: otherwise a connector turned off would open the window each time an assistant starts.
+- **For C3**: a client in `connector/tests.rs` shows the messages of both revisions. **For CR**: the relay starts Armarius through the desktop on Windows, and that was not tried (CONNECTOR.md, "Not tried").
 
 ### C2. The connector, in the window
 

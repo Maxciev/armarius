@@ -52,7 +52,8 @@ Read on 2026-12-22 on each maker's own pages, by a search the main session order
 - Each tool says what it does to the world (`readOnlyHint`, `destructiveHint`, `idempotentHint`, a `title`). Claude asks for a title and one of the first two on every tool; ChatGPT takes a tool without `readOnlyHint` for one that writes.
 - A result may hold a picture. A result may be structured (`structuredContent`, `outputSchema`).
 - A page drawn inside the conversation ("MCP Apps", an extension) is shown by Claude, ChatGPT and a few others. Not used in this version: the window is Armarius's own.
-- The Rust library is `rmcp` (the protocol's own, 3.17.0 that day): the standard input and output, and HTTP, for both revisions.
+- The Rust library is `rmcp` (the protocol's own, 3.17.0 that day): the standard input and output, and HTTP, for both revisions. Tried in C1: it answers both on the same door, a named pipe or a socket as well as the standard one, and shapes each answer as its revision asks (`resultType`, `ttlMs`, `cacheScope` for the new one).
+- Read again in C1 on 2026-12-22 (modelcontextprotocol.io, revision 2026-07-28: transports, versioning, `server/discover`, tools, cancellation; revision 2025-11-25: lifecycle): one message a line; a request of the new revision carries its version and what the client can do in `_meta`, its name there too when it gives one; a tool that fails answers a result with `isError`, a tool that does not exist an error of the protocol (-32602); a list of tools may be kept by the client for as long as it says.
 
 **Who reaches a program on the user's computer.**
 
@@ -150,10 +151,31 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 | `connectorTooMany` | more books than a call takes; `detail` is the most |
 | `proposalRefused` | a value the engine does not take; `detail` names the field and why |
 | `alreadyRunning` | the sources are being asked already |
+| `connectorBadArgument` | an argument missing, unknown, or not of its kind; a cursor given with other filters; `detail` says which |
+| `connectorTooLong` | a call that lasted 25 seconds, given up; `detail` is how long |
+| `connectorNotYet`, `connectorUnknownKind` | the window's answers to the bridge: a kind not built yet, a kind it does not know |
+| `connectorNoDoor`, `connectorNotYours` | the relay's own, on its error output: Armarius was started and opened no door; the door is another user's |
 
 ### Changed while built
 
-Nothing yet.
+**C1, the Rust side** (2026-12-23). The names and the shapes above hold; what was added or settled:
+
+- **`books_find`** answers `total` too, the number of books that answer. A page is twenty-five books, or fewer when their cards are long (20,000 characters at most): only `next` says there are more. `next` goes with the filters that gave it (`connectorBadArgument` otherwise), and goes on after the last book given, wherever it is by then. The books come by author; by the series' or the cycle's own order when one is asked for; the best answers first when words are. `text` is read as the window's search box reads it, its fields included.
+- **`ShortCard.index`** is absent when the card has no number. (The index, as calibre does, says 1: the card is asked.)
+- **`book_get`** names each field it gives: a field added to the card later is not given until a session adds it. Beside the checksums, what is left out is the calibre library it came from, where the reader is in the book, the cover's file (`hasCover` instead) and any field Armarius does not know. The summary is text, not HTML, 4,000 characters at most. A card too long for an answer loses what matters least, named in `leftOut`.
+- **`book_first_lines`** is refused by its own switch only. A book with no text to read answers no line, and a `note` that says why; that is no error. `languages` holds the ones the file declares, then the one its words are in.
+- **Every text from a card or a book** loses the characters that show nothing or turn the others round (they can hide words from the user that the assistant reads), and is cut.
+- **An error** is `{ code, detail, message }`: `message` is the line that says what to do. `detail` is given only when it is the connector's own; a path or the system's words stay in the journal of faults.
+- **No `outputSchema`**: a client that holds one checks an error's answer against it too, and it would double what a small model reads at each turn.
+- **The list of tools does not change** with the switches: the protocol asks that it be the same for all. A tool whose area is off says `connectorAreaOff`.
+- **`connector_state`**: `hosts[].since` and `calls[].at` are seconds since 1970; a call has `books` (how many were read) and `error` (a code) when there is one; its `summary` is what was searched or a title, never a sentence; the oldest first, those of the last 24 hours, 500 at most. An event `connector-state` holds the whole state each time an assistant comes or goes, or the door opens or closes. An assistant is listed from its first request on.
+- **`set_connector`** turned off closes the door before the settings are written. A door that cannot be opened does not make it fail: `listening` stays false, and the reason is in the journal of faults.
+- **`connector_answer(id, result)`** takes `{ ok }` or `{ error: { code, detail } }`.
+- **`connector_host(kind)`**: kinds `claudeDesktop`, `claudeCode`, `codex`, `geminiCli`, `lmStudio`, `jan`, `other`. `file` is null when the maker's page names none, or when a command writes it. When Armarius has a data folder of its own (`ARMARIUS_DATA_DIR`), the line has `--data-dir <folder>` too: the assistant would start the relay without that variable.
+- **The relay reads one setting after all**, and only when it finds no door: whether the connector is on. Otherwise a connector turned off would open Armarius's window each time an assistant starts, for nothing.
+- **How the relay starts Armarius**: with a data folder of its own, by itself, out of the assistant's group of programs and holding none of its pipes; without one, on Windows by the desktop (`explorer.exe`) and on the Mac by `open`. On Windows an assistant may be a packaged application (Claude Desktop is), whose programs write in a copy of the application folders that is theirs alone: an Armarius started straight from it would keep the user's settings and index there. That was seen on the maintainer's computer in what earlier sessions left, not tried.
+
+**For the sessions that add tools** (C5, C15, C8, C14): a list of `Tool` in a file of their own beside `connector/library.rs`, chained in `tools::all`; `run` is an ordinary function on a thread that may wait (25 seconds at most); `Shared::ask_window` is the bridge; an error's new code gets its line in `tools::advice`.
 
 ## What it will not do
 
@@ -179,4 +201,20 @@ Said with these answers: organizing may not go faster, and it should come out be
 
 ## Tried, and not tried
 
-Nothing is built yet. No session has Claude Desktop, ChatGPT or a model on the computer in its hands: what a session tries, it tries with a client of its own, and with the command lines found on the computer. Each real assistant is the maintainer's to try, and this page says so until they have.
+No session has Claude Desktop, ChatGPT or a model on the computer in its hands: what a session tries, it tries with a client of its own, and with the command lines found on the computer. Each real assistant is the maintainer's to try, and this page says so until they have.
+
+**Tried by C1** (2026-12-22 and 23, Windows 11), with a client that writes the protocol's messages itself:
+
+- the release's executable, built for the window, answers on its standard output when a program starts it with pipes, and says why it ends on its error output;
+- both revisions, on the same door, with the four tools; a list of sixty books read to its end; the relay starting Armarius (its first answer after 0.6 s, a library of sixty books read after 0.9 s) and finding one already open (20 ms); two assistants at once; an area, then the connector turned off from the window's own commands (the door closed in 33 ms, the relays ended with it); Armarius closed by its window; Armarius living on once the assistant is gone;
+- a caller who is not the user, refused by Windows: the same program with the user's identity put aside, not a second account;
+- what it adds to the executable: 2,379,776 bytes (47,643,136 before, 50,022,912 after); the list of the four tools is 2.9 KB.
+
+**Not tried**:
+
+- any real assistant;
+- the relay starting Armarius **without a data folder of its own**: by the desktop on Windows, by `open` on the Mac. That needs the data folder of the user's own Armarius, which no session may use, and a trial of the desktop's way alone was refused to the session. To try by hand: connector on, Armarius closed, the assistant opened;
+- the Mac at all; Linux beyond the workflow's tests (its socket, its mode, the caller's identity), so not an AppImage;
+- a second account of the computer, on any system;
+- a library of 100,000 books, or one on a network drive;
+- the lines given by `connector_host` in the assistants they are for.
