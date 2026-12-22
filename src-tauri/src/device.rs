@@ -251,7 +251,8 @@ pub struct Device {
     /// A disk of the computer, that cannot be unplugged: a reader only on the user's word (see
     /// `plugged`), and nothing to eject.
     pub fixed: bool,
-    /// What tells this disk from another: remembered with the family the user chose for it.
+    /// What tells this disk from another: remembered with the family the user chose for it. For a
+    /// disk of the computer, the place too (`place_key`): the word given is for that place alone.
     pub key: String,
     /// "Kobo Clara HD", "Kindle"…; the disk's own name for a reader that was not recognised.
     pub name: String,
@@ -512,9 +513,29 @@ pub fn detect(data: &Path) -> Vec<Device> {
     plugged(data, pretended().as_deref(), mounted, mtp_devices).0
 }
 
-/// What remembers a disk: the family the user gave it, or that it is used as a reader.
+/// What remembers a disk that can be unplugged: the family the user gave it. Its serial and name
+/// follow it from one letter or mount point to another.
 fn disk_key(disk: &Mounted) -> String {
     format!("{}-{}", disk.serial, disk.label)
+}
+
+/// What remembers a disk of the computer: that it is used as a reader, and the family the user
+/// gave it. Kept for the place the user pressed "Use it as an e-reader" for, and no wider: a
+/// `subst` letter shows a folder of a disk with that disk's serial and name, and so does a disk
+/// mounted at two places, so the serial and name alone made the whole disk a reader with the
+/// letter (session 75h). The place is the root as the system lists it (`Q:\`, a mount point) and
+/// the folder it shows (`D:\work\kindle` for a `subst` letter): another letter, or the same letter
+/// made again for another folder, is asked for again. A word given before 0.9.3 was kept by the
+/// serial and name alone, and allows nothing now: the place is offered again.
+fn place_key(disk: &Mounted) -> String {
+    use sha2::{Digest, Sha256};
+    let shown = fs::canonicalize(&disk.root).unwrap_or_else(|_| disk.root.clone());
+    let place = format!("{}\n{}", disk.root.display(), shown.display());
+    // (a letter's case is no difference on Windows)
+    let place = if cfg!(windows) { place.to_lowercase() } else { place };
+    let digest = Sha256::digest(place.as_bytes());
+    let short: String = digest.iter().take(6).map(|b| format!("{b:02x}")).collect();
+    format!("{}@{short}", disk_key(disk))
 }
 
 /// The readers plugged in, and apart the devices that may be one, offered to the user (see
@@ -523,8 +544,8 @@ fn disk_key(disk: &Mounted) -> String {
 ///
 /// A disk that can be unplugged is a reader, recognised or not. A disk of the computer is one only
 /// on the user's word: offered when it has a family's own folders (a reader the system takes for
-/// a fixed disk), used once the user says so (`allow`), never by its folders alone. The disk the
-/// library is on is neither, removable or not.
+/// a fixed disk), used once the user says so (`allow`) for that place alone (`place_key`), never
+/// by its folders alone. The disk the library is on is neither, removable or not.
 fn plugged(data: &Path, pretended: Option<&Path>, mounted: impl FnOnce() -> Vec<Mounted>, mtp: impl FnOnce(&Path) -> (Vec<Device>, Vec<Device>)) -> (Vec<Device>, Vec<Device>) {
     // (the settings file is enough here: no key is needed to look at a disk)
     let settings = settings::load_file(data);
@@ -541,17 +562,19 @@ fn plugged(data: &Path, pretended: Option<&Path>, mounted: impl FnOnce() -> Vec<
             readers.extend(inspect(disk, chosen(disk).as_deref()));
             continue;
         }
-        let used = settings.mtp_readers.contains(&disk_key(disk));
+        let key = place_key(disk);
+        let used = settings.mtp_readers.contains(&key);
         if !used && !PROFILES.iter().any(|p| p.marked(&Store::Disk(disk.root.clone()))) {
             continue;
         }
-        let Some(device) = inspect(&Mounted { removable: true, ..disk.clone() }, chosen(disk).as_deref()) else { continue };
+        let family = settings.reader_profiles.get(&key).cloned();
+        let Some(device) = inspect(&Mounted { removable: true, ..disk.clone() }, family.as_deref()) else { continue };
         if used {
-            readers.push(Device { fixed: true, ..device });
+            readers.push(Device { fixed: true, key, ..device });
         } else {
             // offered by the disk's own name, not the family its folders suggest
             let name = if disk.label.is_empty() { disk.root.display().to_string() } else { disk.label.clone() };
-            offered.push(Device { fixed: true, name, ..device });
+            offered.push(Device { fixed: true, key, name, ..device });
         }
     }
     let (more, others) = mtp(data);
@@ -1224,6 +1247,113 @@ mod tests {
         let (readers, offered) = plugged(&data, None, || vec![usb.clone(), kindle.clone(), fixed.clone()], nothing_plugged);
         let roots: Vec<&str> = readers.iter().chain(&offered).map(|d| d.name.as_str()).collect();
         assert_eq!(roots, ["Kindle", "DATA"], "the library's own disk was offered as a reader");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// The word "Use it as an e-reader" is for the place it was given to, and no wider. A `subst`
+    /// letter shows a folder of a disk with that disk's serial and name, and so does a disk mounted
+    /// at two places: pressing it for `Q:` (a folder of `D:` holding a Kindle's folders) made the
+    /// whole of `D:\` a reader too, its `Documents` taken for the reader's books (session 75h's
+    /// trial, in the window built for release).
+    #[test]
+    fn a_word_given_for_one_place_makes_no_other_a_reader() {
+        let tmp = std::env::temp_dir().join(format!("armarius-place-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let data = tmp.join("data");
+        fs::create_dir_all(&data).unwrap();
+        // the whole disk (`D:\`), with a `Documents` of files that are no books…
+        let whole = tmp.join("whole");
+        fs::create_dir_all(whole.join("Documents")).unwrap();
+        fs::write(whole.join("Documents/accounts.xlsx"), b"not a book").unwrap();
+        // …and a folder of it shown as a letter of its own (`Q:`), holding a Kindle's folders
+        let folder = whole.join("work").join("kindle");
+        for sub in ["documents", "system"] {
+            fs::create_dir_all(folder.join(sub)).unwrap();
+        }
+        // the two share the disk's serial and name, as a `subst` letter does
+        let (host, letter) = (disk(&whole, "SSD 2 To", false), disk(&folder, "SSD 2 To", false));
+        let both = || vec![host.clone(), letter.clone()];
+        let roots = |devices: &[Device]| devices.iter().map(|d| d.root.clone()).collect::<Vec<_>>();
+        let (at_whole, at_letter) = (whole.to_string_lossy().into_owned(), folder.to_string_lossy().into_owned());
+
+        let (readers, offered) = plugged(&data, None, both, nothing_plugged);
+        assert!(readers.is_empty(), "{readers:?}");
+        assert_eq!(roots(&offered), std::slice::from_ref(&at_letter), "only the place with a reader's folders is offered");
+        let key = offered[0].key.clone();
+
+        // pressed for the letter: the letter is a reader, the disk it points into is not
+        allow(&data, &key, true).unwrap();
+        let (readers, offered) = plugged(&data, None, both, nothing_plugged);
+        assert_eq!(roots(&readers), std::slice::from_ref(&at_letter), "the whole disk was made a reader by the word given for one folder of it");
+        assert!(!roots(&readers).contains(&at_whole));
+        assert!(offered.is_empty(), "{offered:?}");
+        assert!(readers.iter().all(|d| d.fixed && d.key == key));
+        assert_ne!(key, disk_key(&host), "the word is kept for the whole disk");
+        // the family chosen for the letter is the letter's alone
+        set_profile(&data, &key, "kobo").unwrap();
+        let (readers, _) = plugged(&data, None, both, nothing_plugged);
+        assert_eq!(roots(&readers), std::slice::from_ref(&at_letter));
+        // a place of the same disk mounted elsewhere is a place of its own, asked for again
+        let again = Mounted { root: tmp.join("whole").join(".").join("work").join("kindle"), ..letter.clone() };
+        let (readers, offered) = plugged(&data, None, || vec![again.clone()], nothing_plugged);
+        assert!(readers.is_empty() && offered.len() == 1, "{readers:?} {offered:?}");
+
+        // "No longer use it as an e-reader": given up, and offered again
+        allow(&data, &key, false).unwrap();
+        let (readers, offered) = plugged(&data, None, both, nothing_plugged);
+        assert!(readers.is_empty(), "{readers:?}");
+        assert_eq!(roots(&offered), std::slice::from_ref(&at_letter));
+
+        // a word given before 0.9.3's fix was kept for the whole disk (its serial and name), and
+        // said nothing of the place: it allows no place now, and the letter is asked for again
+        allow(&data, &disk_key(&host), true).unwrap();
+        let (readers, offered) = plugged(&data, None, both, nothing_plugged);
+        assert!(readers.is_empty(), "a word kept for the whole disk still made a reader: {readers:?}");
+        assert_eq!(roots(&offered), [at_letter]);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// The same through a real `subst` letter, as the system lists it: the letter has its disk's
+    /// serial and name, and the word given for it is the letter's alone. Only the drives' names and
+    /// numbers are read; the letter is a free one, never `H:` (an e-reader may be there), taken
+    /// away at the end.
+    #[cfg(windows)]
+    #[test]
+    fn a_subst_letter_is_a_place_of_its_own() {
+        struct Letter(String);
+        impl Drop for Letter {
+            fn drop(&mut self) {
+                let _ = std::process::Command::new("subst").arg(&self.0).arg("/d").status();
+            }
+        }
+        let tmp = std::env::temp_dir().join(format!("armarius-subst-place-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (data, folder) = (tmp.join("data"), tmp.join("kindle"));
+        for sub in ["documents", "system"] {
+            fs::create_dir_all(folder.join(sub)).unwrap();
+        }
+        let free = ('M'..='Z').rev().filter(|l| *l != 'H').map(|l| format!("{l}:")).find(|d| !Path::new(&format!("{d}\\")).exists());
+        let Some(letter) = free.filter(|d| std::process::Command::new("subst").arg(d).arg(&folder).status().is_ok_and(|s| s.success())).map(Letter) else {
+            eprintln!("no free letter for a subst drive: not tried");
+            return;
+        };
+        let host_root = fs::canonicalize(&folder).unwrap().components().next().map(|c| PathBuf::from(format!("{}\\", c.as_os_str().to_string_lossy().trim_start_matches(r"\\?\")))).unwrap();
+        let disks = mounted();
+        let at = |root: &Path| disks.iter().find(|d| d.root.to_string_lossy().eq_ignore_ascii_case(&root.to_string_lossy())).cloned();
+        let (Some(host), Some(through)) = (at(&host_root), at(&PathBuf::from(format!("{}\\", letter.0)))) else {
+            panic!("{} or {} not listed: {disks:?}", host_root.display(), letter.0);
+        };
+        assert_eq!((&through.serial, &through.label), (&host.serial, &host.label), "a subst letter has its disk's serial and name");
+        assert_ne!(place_key(&through), place_key(&host));
+        let pair = || vec![host.clone(), through.clone()];
+        let (_, offered) = plugged(&data, None, pair, nothing_plugged);
+        let mine: Vec<&Device> = offered.iter().filter(|d| d.root == through.root.to_string_lossy()).collect();
+        assert_eq!(mine.len(), 1, "{offered:?}");
+        allow(&data, &mine[0].key, true).unwrap();
+        let (readers, _) = plugged(&data, None, pair, nothing_plugged);
+        let roots: Vec<&str> = readers.iter().map(|d| d.root.as_str()).collect();
+        assert_eq!(roots, [through.root.to_string_lossy()], "the disk the letter points into was made a reader too");
+        drop(letter);
         let _ = fs::remove_dir_all(&tmp);
     }
 
