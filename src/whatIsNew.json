@@ -1,4 +1,26 @@
 {
+  "0.9.3": {
+    "en": [
+      "A book that could not be taken in the first time, because another program held its file, is taken in by itself as soon as it can be read, and named on the folder's page until then. A second file of the same name is said, no longer skipped without a word.",
+      "A book you read asks nothing of the internet: pictures its pages name elsewhere are not fetched. A cover page made by calibre keeps its proportions in the reader.",
+      "A disk of your computer is no longer taken for a Kindle: it is offered, and becomes an e-reader only if you say so. A book's file dropped on the reader is added to the library, no longer attached to the book being read.",
+      "Gestures: an edit of several books made while another runs waits its turn instead of being lost; a series can start at number 0; a batch of \"To organize\" taken back leaves the cover as it was; a key removed in Settings › Sources stays removed.",
+      "The Grid: its dialogs no longer let the page through, its table keeps every column in a small window, and your own words keep their case there and in Night City. On a Mac and on Linux the bin is called the Trash.",
+      "From 0.9.2, never published on its own: Armarius for Linux, as a trial (an AppImage, or a package for Debian and Ubuntu); on a Mac, the menu in your language, ⌘ in the shortcuts and covers enlarged by Armarius's own engine; scripts hidden in a Kindle book taken out; the guide, in English and French, from Settings › About.",
+      "From 0.9.1, never published on its own: four themes ready made (The Grid, Night City, a light terminal and Grimoire), six woods for the bookcase from photographs of real planks, and one button from light to dark.",
+      "Also from 0.9.1: an e-reader's books in a table, to add those the library lacks or remove several at once; calibre's custom columns named; the 17 languages gone through page by page; the question before a removal asked in Armarius's own window; less memory on a dense screen. What an update brings is shown once, here, and stays in Settings › About."
+    ],
+    "fr": [
+      "Un livre qui n'a pas pu être repris la première fois, parce qu'un autre programme tenait son fichier, est repris de lui-même dès qu'il peut être lu, et nommé d'ici là sur la page du dossier. Un second fichier du même nom est signalé, et non plus laissé de côté sans un mot.",
+      "Un livre que vous lisez ne demande rien à internet : les images que ses pages vont chercher ailleurs ne sont pas téléchargées. Une page de couverture faite par calibre garde ses proportions à la lecture.",
+      "Un disque de votre ordinateur n'est plus pris pour une Kindle : il est proposé, et ne devient une liseuse que si vous le dites. Le fichier d'un livre déposé pendant la lecture est ajouté à la bibliothèque, et non plus joint au livre qu'on lit.",
+      "Les gestes : une modification de plusieurs livres faite pendant qu'une autre tourne attend son tour au lieu d'être perdue ; une série peut commencer au numéro 0 ; un lot d'« À organiser » défait remet la couverture d'avant ; une clé retirée dans Paramètres › Sources le reste.",
+      "The Grid : ses fenêtres de dialogue ne laissent plus voir la page dessous, son tableau garde toutes ses colonnes dans une petite fenêtre, et vos propres mots y gardent leur casse, comme dans Night City. Sur un Mac et sous Linux, la corbeille s'appelle par son nom.",
+      "De la 0.9.2, jamais publiée seule : Armarius pour Linux, à l'essai (un AppImage, ou un paquet pour Debian et Ubuntu) ; sur un Mac, le menu dans votre langue, ⌘ dans les raccourcis et les couvertures agrandies par le moteur d'Armarius ; les scripts cachés dans un livre Kindle retirés ; le guide, en français et en anglais, depuis Paramètres › À propos.",
+      "De la 0.9.1, jamais publiée seule : quatre thèmes tout faits (The Grid, Night City, un terminal clair et Grimoire), six bois pour la bibliothèque tirés de photos de vraies planches, et un bouton du clair au sombre.",
+      "De la 0.9.1 aussi : les livres d'une liseuse dans un tableau, pour ajouter ceux qui manquent à la bibliothèque ou en retirer plusieurs d'un coup ; les colonnes personnalisées de calibre nommées ; les 17 langues parcourues page par page ; la question avant de retirer posée dans la fenêtre d'Armarius ; moins de mémoire sur un écran dense. Ce qu'apporte une mise à jour est montré une fois, ici, et reste dans Paramètres › À propos."
+    ]
+  },
   "0.9.2": {
     "en": [
       "Armarius for Linux, as a trial: one file that runs as it is (AppImage), or a package for Debian and Ubuntu. Nobody has tried it yet on a computer of their own: tell us how it goes on yours.",
