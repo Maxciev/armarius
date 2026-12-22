@@ -65,6 +65,10 @@
 :root[data-dress="grid"]:not(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)) .head-actions {
   --control-tracking: 0.01em;
 }
+/* (the table's heads too: "1re publication" was cut in its word at 900, the window having no hyphenation) */
+:root[data-dress="grid"]:not(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)) .book-table-head {
+  --grid-tracking: 0.04em;
+}
 :root[data-dress="grid"] :is(h1, h2, h3, .brand span, .brand-button .nav-name, .series-name, .book-plain-title, .cover-missing) {
   font-weight: 400;
   font-synthesis: none;

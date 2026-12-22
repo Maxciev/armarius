@@ -560,10 +560,9 @@ body.resizing-columns {
 }
 /* a head says its whole name, on a second line where its column is too narrow for it (session 75f:
    cut by WebKit's wider type, and by The Grid's capitals); a word longer than the column is broken
-   where the language allows, else anywhere */
+   where the engine knows the language's hyphens (Safari), else it keeps its "…" */
 .book-table-head .table-cell > .ellipsis {
   white-space: normal;
-  overflow-wrap: anywhere;
   hyphens: auto;
   line-height: 1.25;
 }
