@@ -6,7 +6,7 @@
 use armarius_lib::vault::{System, Vault};
 
 fn main() {
-    let store = System { service: "Armarius (store check)" };
+    let store = System { service: "Armarius (store check)".into() };
     let name = "throwaway";
     println!("before: {:?}", store.get(name));
     println!("write:  {:?}", store.set(name, "not a real key"));
