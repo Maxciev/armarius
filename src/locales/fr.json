@@ -226,6 +226,7 @@
     "mailNoAccount": "Aucun compte de messagerie n’est encore réglé : ajoutez le vôtre dans Paramètres › Liseuses.",
     "mailNoPassword": "Le mot de passe de votre compte de messagerie n’est pas enregistré : saisissez-le dans Paramètres › Liseuses.",
     "mailNoAddress": "Cette liseuse n’a pas d’adresse e-mail : indiquez-la dans Paramètres › Liseuses.",
+    "mailBadAddress": "Ce n’est pas une adresse e-mail : {{detail}}. Elle n’a pas été enregistrée.",
     "mailUnreachable": "Le serveur de messagerie est injoignable. Vérifiez votre connexion à Internet et le nom du serveur.",
     "mailNotSecure": "Le serveur de messagerie n’offre pas de connexion sûre, ou son certificat n’est pas valable : rien n’a été envoyé. Vérifiez le serveur et le port.",
     "mailRefused": "Votre messagerie a refusé cette adresse ou ce mot de passe. Beaucoup demandent un mot de passe créé pour une seule application.",

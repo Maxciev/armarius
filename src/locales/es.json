@@ -226,6 +226,7 @@
     "mailNoAccount": "Todavía no hay ninguna cuenta de correo: añada la suya en Ajustes › Lectores electrónicos.",
     "mailNoPassword": "La contraseña de su cuenta de correo no está guardada: escríbala en Ajustes › Lectores electrónicos.",
     "mailNoAddress": "Este lector electrónico no tiene dirección de correo: indíquela en Ajustes › Lectores electrónicos.",
+    "mailBadAddress": "Esto no es una dirección de correo: {{detail}}. No se guardó.",
     "mailUnreachable": "No se puede contactar con el servidor de correo. Compruebe su conexión a Internet y el nombre del servidor.",
     "mailNotSecure": "El servidor de correo no ofrece una conexión segura, o su certificado no es válido: no se envió nada. Compruebe el servidor y el puerto.",
     "mailRefused": "Su proveedor de correo rechazó esta dirección o esta contraseña. Muchos piden una contraseña creada para una sola aplicación.",

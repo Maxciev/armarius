@@ -226,6 +226,7 @@
     "mailNoAccount": "Ainda não há uma conta de e-mail: adicione a sua em Configurações › E-readers.",
     "mailNoPassword": "A senha da sua conta de e-mail não está salva: digite-a em Configurações › E-readers.",
     "mailNoAddress": "Este e-reader não tem endereço de e-mail: informe um em Configurações › E-readers.",
+    "mailBadAddress": "Isto não é um endereço de e-mail: {{detail}}. Ele não foi salvo.",
     "mailUnreachable": "Não foi possível alcançar o servidor de e-mail. Verifique sua conexão com a Internet e o nome do servidor.",
     "mailNotSecure": "O servidor de e-mail não oferece uma conexão segura, ou o certificado dele não é válido: nada foi enviado. Verifique o servidor e a porta.",
     "mailRefused": "Seu provedor de e-mail recusou este endereço ou esta senha. Muitos pedem uma senha criada para um só aplicativo.",

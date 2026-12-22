@@ -216,6 +216,7 @@
     "mailNoAccount": "No mail account is set up yet: add yours in Settings › E-readers.",
     "mailNoPassword": "The password of your mail account is not saved: type it in Settings › E-readers.",
     "mailNoAddress": "This e-reader has no mail address: give it one in Settings › E-readers.",
+    "mailBadAddress": "This is not a mail address: {{detail}}. It was not saved.",
     "mailUnreachable": "The mail server cannot be reached. Check your Internet connection and the server’s name.",
     "mailNotSecure": "The mail server offers no secure connection, or its certificate is not valid: nothing was sent. Check the server and the port.",
     "mailRefused": "Your mail provider refused this address or this password. Many want a password made for one application.",

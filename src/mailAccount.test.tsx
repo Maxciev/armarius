@@ -141,6 +141,18 @@ describe("a reader's address", () => {
     await waitFor(() => expect(backend.asked("reader_set_address")[1]).toEqual({ key: "kobo-1", address: null }));
   });
 
+  // (an address the window lets through and the Rust side does not: letters outside ASCII)
+  it("refused by the Rust side, is said in the same words, and what was typed stays there", async () => {
+    const backend = new Backend().answer("reader_set_address", (args) => {
+      throw { code: "mailBadAddress", detail: args.address };
+    });
+    const { user } = await open(backend);
+    const address = screen.getByRole<HTMLInputElement>("textbox", { name: "Mail address" });
+    await user.type(address, "adèle@example.com{Enter}");
+    await saying(/This is not a mail address: adèle@example\.com\. It was not saved\./);
+    expect(address.value).toBe("adèle@example.com");
+  });
+
   it("a reader never plugged in is added by its family, its name and its address, shown as what it is, and forgotten", async () => {
     const { user, backend } = await open();
     // (nothing about a Kindle while there is none)

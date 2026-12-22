@@ -226,6 +226,7 @@
     "mailNoAccount": "Nessun account di posta è ancora configurato: aggiungi il tuo in Impostazioni › E-reader.",
     "mailNoPassword": "La password del tuo account di posta non è salvata: scrivila in Impostazioni › E-reader.",
     "mailNoAddress": "Questo e-reader non ha un indirizzo e-mail: indicalo in Impostazioni › E-reader.",
+    "mailBadAddress": "Questo non è un indirizzo e-mail: {{detail}}. Non è stato salvato.",
     "mailUnreachable": "Il server di posta non è raggiungibile. Controlla la connessione a Internet e il nome del server.",
     "mailNotSecure": "Il server di posta non offre una connessione sicura, o il suo certificato non è valido: non è stato inviato nulla. Controlla il server e la porta.",
     "mailRefused": "Il tuo servizio di posta ha rifiutato questo indirizzo o questa password. Molti vogliono una password creata per una sola applicazione.",

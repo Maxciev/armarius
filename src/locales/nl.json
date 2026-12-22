@@ -216,6 +216,7 @@
     "mailNoAccount": "Er is nog geen e-mailaccount ingesteld: voeg het jouwe toe in Instellingen › E-readers.",
     "mailNoPassword": "Het wachtwoord van je e-mailaccount is niet bewaard: typ het in Instellingen › E-readers.",
     "mailNoAddress": "Deze e-reader heeft geen e-mailadres: geef er een op in Instellingen › E-readers.",
+    "mailBadAddress": "Dit is geen e-mailadres: {{detail}}. Het is niet bewaard.",
     "mailUnreachable": "De mailserver is niet bereikbaar. Controleer je internetverbinding en de naam van de server.",
     "mailNotSecure": "De mailserver biedt geen veilige verbinding, of zijn certificaat is niet geldig: er is niets verstuurd. Controleer de server en de poort.",
     "mailRefused": "Je e-mailprovider weigerde dit adres of dit wachtwoord. Veel providers willen een wachtwoord dat voor één toepassing is gemaakt.",

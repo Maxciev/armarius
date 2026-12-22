@@ -216,6 +216,7 @@
     "mailNoAccount": "Es ist noch kein E-Mail-Konto eingerichtet: Fügen Sie Ihres unter Einstellungen › E-Reader hinzu.",
     "mailNoPassword": "Das Passwort Ihres E-Mail-Kontos ist nicht gespeichert: Geben Sie es unter Einstellungen › E-Reader ein.",
     "mailNoAddress": "Dieser E-Reader hat keine E-Mail-Adresse: Tragen Sie sie unter Einstellungen › E-Reader ein.",
+    "mailBadAddress": "Das ist keine E-Mail-Adresse: {{detail}}. Sie wurde nicht gespeichert.",
     "mailUnreachable": "Der E-Mail-Server ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung und den Namen des Servers.",
     "mailNotSecure": "Der E-Mail-Server bietet keine sichere Verbindung, oder sein Zertifikat ist ungültig: Nichts wurde gesendet. Prüfen Sie Server und Port.",
     "mailRefused": "Ihr E-Mail-Anbieter hat diese Adresse oder dieses Passwort abgelehnt. Viele verlangen ein Passwort, das für eine einzelne Anwendung erstellt wurde.",

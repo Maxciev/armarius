@@ -216,6 +216,7 @@
     "mailNoAccount": "Henüz bir e-posta hesabı ayarlanmadı: hesabınızı Ayarlar › E-kitap okuyucular bölümünde ekleyin.",
     "mailNoPassword": "E-posta hesabınızın parolası kayıtlı değil: Ayarlar › E-kitap okuyucular bölümünde yazın.",
     "mailNoAddress": "Bu e-kitap okuyucunun e-posta adresi yok: Ayarlar › E-kitap okuyucular bölümünde bir adres yazın.",
+    "mailBadAddress": "Bu bir e-posta adresi değil: {{detail}}. Kaydedilmedi.",
     "mailUnreachable": "E-posta sunucusuna ulaşılamıyor. İnternet bağlantınızı ve sunucunun adını denetleyin.",
     "mailNotSecure": "E-posta sunucusu güvenli bir bağlantı sunmuyor veya sertifikası geçerli değil: hiçbir şey gönderilmedi. Sunucuyu ve bağlantı noktasını denetleyin.",
     "mailRefused": "E-posta sağlayıcınız bu adresi veya bu parolayı kabul etmedi. Birçoğu tek bir uygulama için oluşturulmuş bir parola ister.",

@@ -236,6 +236,7 @@
     "mailNoAccount": "Nie ustawiono jeszcze konta pocztowego: dodaj swoje w Ustawienia › Czytniki.",
     "mailNoPassword": "Hasło Twojego konta pocztowego nie jest zapisane: wpisz je w Ustawienia › Czytniki.",
     "mailNoAddress": "Ten czytnik nie ma adresu e-mail: podaj go w Ustawienia › Czytniki.",
+    "mailBadAddress": "To nie jest adres e-mail: {{detail}}. Nie został zapisany.",
     "mailUnreachable": "Serwer poczty jest nieosiągalny. Sprawdź połączenie z Internetem i nazwę serwera.",
     "mailNotSecure": "Serwer poczty nie oferuje bezpiecznego połączenia albo jego certyfikat jest nieważny: nic nie zostało wysłane. Sprawdź serwer i port.",
     "mailRefused": "Dostawca poczty odrzucił ten adres lub to hasło. Wielu wymaga hasła utworzonego dla jednej aplikacji.",
