@@ -47,7 +47,7 @@ fn main() {
     for id in ids.iter().filter_map(|i| i.parse::<i64>().ok()) {
         let Ok(Some(location)) = index::by_id(&data, id) else { continue };
         let Ok(card) = Card::read(&library.join(&location.folder)) else { continue };
-        let (current, file) = gather::describe(&library, id, &location.folder, &card);
+        let (current, file) = gather::describe(&library, id, &location.folder, &card, None);
         let started = Instant::now();
         let found = match &from {
             Some(folder) => match std::fs::read(folder.join(format!("{id}.json"))).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) {

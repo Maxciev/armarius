@@ -2185,9 +2185,95 @@ async fn sort_batch(app: AppHandle, id: String) -> AppResult<sorting::review::Re
     tauri::async_runtime::spawn_blocking(move || sorting::review::load(&data, &id).map(|batch| folder::apply::placed(&data, batch))).await.map_err(join_error)?
 }
 
+/// Records the user's choice for a book. `revision`: how many times the batch it was made on said the
+/// book had been decided again (`revisions`, 0 when it is not there); one decided again since is
+/// refused (`batchChanged`), so that nothing is validated unseen. Not given, it is not looked at.
 #[tauri::command]
-async fn sort_set_choice(app: AppHandle, id: String, book: i64, choice: sorting::review::BookChoice) -> AppResult<()> {
-    in_turn(data_dir(&app), move |data| sorting::review::set_choice(data, &id, book, choice)).await
+async fn sort_set_choice(app: AppHandle, id: String, book: i64, choice: sorting::review::BookChoice, revision: Option<u32>) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| sorting::review::set_choice_seen(data, &id, book, choice, revision)).await
+}
+
+/// Says to the window that an assistant's words changed a book of a batch it may be showing.
+fn say_batch_changed(app: &AppHandle, id: &str, book: i64) {
+    let _ = app.emit("sort-batch-changed", (id, book));
+}
+
+/// Decides books of a batch again with an assistant's words, each value checked, the user's own
+/// choices kept (`sorting::review::propose`). Each book has its own answer. Nothing is written in the
+/// library: the batch is still written by the user's "Write".
+#[tauri::command]
+async fn sort_propose(app: AppHandle, id: String, proposals: std::collections::BTreeMap<i64, sorting::proposal::Proposal>) -> AppResult<std::collections::BTreeMap<i64, sorting::review::Answer>> {
+    let emitter = app.clone();
+    in_turn(data_dir(&app), move |data| {
+        let rules = folder::rules::for_a_book(&library_folder(data)?)?;
+        let answers = sorting::review::propose(data, &id, &proposals, &rules)?;
+        for (book, answer) in &answers {
+            if matches!(answer, sorting::review::Answer::Kept { changed: true, .. }) {
+                say_batch_changed(&emitter, &id, *book);
+            }
+        }
+        Ok(answers)
+    })
+    .await
+}
+
+/// Asks the sources again about one book of a batch, under the name an assistant gives it, and
+/// decides it again. It takes its turn with `sort_collect` (`alreadyRunning`), is stopped by the same
+/// `cancel_sort_collect`, and says where it is by the same "sort-collect" events. Returns the book as
+/// it is proposed now.
+#[tauri::command]
+async fn sort_ask_again(app: AppHandle, state: State<'_, CollectState>, id: String, book: i64, guess: sorting::evidence::Guess) -> AppResult<sorting::Decision> {
+    let Some(running) = Running::start(&state.running) else {
+        return Err(AppError::new("alreadyRunning", ""));
+    };
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let cancel = state.cancel.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
+        let saved = settings::load_for_sources(&data);
+        let keys = (settings::hardcover_token(&saved), settings::google_books_key(&saved));
+        let progress = |title: &str| {
+            let _ = app.emit("sort-collect", (0, 1, title));
+        };
+        if folder::gather::ask_again(&library_folder(&data)?, &data, &id, book, &guess, keys, now_secs(), cancel, &progress)? {
+            say_batch_changed(&app, &id, book);
+        }
+        let batch = sorting::review::load(&data, &id)?.batch;
+        batch.books.into_iter().find(|d| d.id == book).ok_or_else(|| AppError::new("notFound", book))
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// The user's own rules for "To organize", kept with the library.
+#[tauri::command]
+async fn rules_get(app: AppHandle) -> AppResult<folder::rules::Rules> {
+    in_turn(data_dir(&app), |data| folder::rules::read(&library_folder(data)?)).await
+}
+
+/// The rules as the user has them now, in place of those there were; as they are kept.
+#[tauri::command]
+async fn rules_set(app: AppHandle, rules: folder::rules::Rules) -> AppResult<folder::rules::Rules> {
+    in_turn(data_dir(&app), move |data| folder::rules::set(&library_folder(data)?, &rules)).await
+}
+
+/// Rules an assistant proposes: they wait for the user's word, and nothing is written in the library.
+/// Returns all those that wait.
+#[tauri::command]
+async fn rules_propose(app: AppHandle, proposed: folder::rules::RulesProposed) -> AppResult<Vec<folder::rules::Waiting>> {
+    in_turn(data_dir(&app), move |data| folder::rules::propose(&library_folder(data)?, data, &proposed)).await
+}
+
+#[tauri::command]
+async fn rules_waiting(app: AppHandle) -> AppResult<Vec<folder::rules::Waiting>> {
+    in_turn(data_dir(&app), |data| folder::rules::waiting(&library_folder(data)?, data)).await
+}
+
+/// The user's word on a rule that waits: kept, or dropped.
+#[tauri::command]
+async fn rules_settle(app: AppHandle, id: String, keep: bool) -> AppResult<folder::rules::Rules> {
+    in_turn(data_dir(&app), move |data| folder::rules::settle(&library_folder(data)?, data, &id, keep)).await
 }
 
 #[tauri::command]
@@ -2202,9 +2288,16 @@ struct CollectState {
 }
 
 /// Asks the sources about books of the library and makes a batch of their answers, to review.
-/// Progress arrives as "sort-collect" events (done, total, title).
+/// Progress arrives as "sort-collect" events (done, total, title). `guesses`: who an assistant says
+/// some of these books are, by their numbers; the sources are asked under those names.
 #[tauri::command]
-async fn sort_collect(app: AppHandle, state: State<'_, CollectState>, name: String, books: Vec<i64>) -> AppResult<sorting::review::ReviewBatch> {
+async fn sort_collect(
+    app: AppHandle,
+    state: State<'_, CollectState>,
+    name: String,
+    books: Vec<i64>,
+    guesses: Option<HashMap<i64, sorting::evidence::Guess>>,
+) -> AppResult<sorting::review::ReviewBatch> {
     let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
     };
@@ -2216,7 +2309,7 @@ async fn sort_collect(app: AppHandle, state: State<'_, CollectState>, name: Stri
         let _running = running;
         let saved = settings::load_for_sources(&data);
         let keys = (settings::hardcover_token(&saved), settings::google_books_key(&saved));
-        folder::gather::run(&library_folder(&data)?, &data, &name, &books, keys, now_secs(), cancel, |done, total, title| {
+        folder::gather::run(&library_folder(&data)?, &data, &name, &books, &guesses.unwrap_or_default(), keys, now_secs(), cancel, |done, total, title| {
             let _ = emitter.emit("sort-collect", (done, total, title));
         })
         .map(|batch| folder::apply::placed(&data, batch))
@@ -2539,6 +2632,13 @@ pub fn run() {
             sort_open_batch,
             sort_batch,
             sort_set_choice,
+            sort_propose,
+            sort_ask_again,
+            rules_get,
+            rules_set,
+            rules_propose,
+            rules_waiting,
+            rules_settle,
             sort_remove_batch,
             sort_collect,
             cancel_sort_collect,

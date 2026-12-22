@@ -12,6 +12,7 @@ pub mod bnf;
 pub mod collect;
 pub mod evidence;
 pub mod legacy;
+pub mod proposal;
 pub mod review;
 pub mod tags;
 pub(crate) mod text;
@@ -38,6 +39,11 @@ impl Message {
     /// Free text written by the AI or the user (already in the user's language).
     pub fn text(text: &str) -> Self {
         Message::new("text").with("text", text)
+    }
+
+    /// A value an assistant proposed, with its reason in its own words.
+    pub fn assistant(reason: &str) -> Self {
+        Message::new("assistant").with("reason", reason)
     }
 
     pub fn with(mut self, key: &str, value: impl Into<Value>) -> Self {

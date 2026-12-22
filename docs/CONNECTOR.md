@@ -25,7 +25,7 @@ Read in the code on 2026-12-22 (`main` at `7be22bc`; the themes again at `9bed74
 - A book is "certain", and accepted with the others in one gesture, when every flag it has only says what the sources lacked (`SAID_ONLY`, `src/sorting.ts`). The flag `aiPlacement` exists and is not among them.
 - A saga has its place on the card already: beside the series and its number, a cycle and the book's number in it (`cycle`, `cycleIndex`), which the library can be put in order by. The engine fills it from ISFDB only (`saga`: the sagas a series is part of, the book's place and how many there are), so for science fiction, fantasy and horror, and one book at a time. `Current.timeline` (a book's place in a saga's order of reading, from a table made by hand) is the reference scripts', and `gather::describe` never sets it.
 - "Look for the series online" (`series_search.rs`) asks Wikidata and Hardcover for the works under a series', a universe's or a franchise's name, and finds the library's books among them. It keeps each work's titles and authors and nothing else: no number, no sub-series, no date. So the books of a saga are found, and their order is not.
-- **[thought]** `sort_apply` has no "already running" guard, and `apply_batch` writes a batch's choices outside the turn the small files take (`in_turn`): a choice saved at the same moment could be lost. The window makes it unlikely; a second caller would not.
+- `sort_apply` had no "already running" guard, and `apply_batch` wrote a batch's choices outside the turn the small files take (`in_turn`): a choice saved at the same moment was lost. Tried and closed by session C4.
 
 **Themes.**
 
@@ -163,6 +163,23 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 - **`set_connector`** takes the whole `{ on, areas }`. Turned off, the areas keep what was chosen. The first time: the library and the first lines on, the three others off.
 - **For C5, C8 and C14**: a new tool is said in words by a line of `connector.tools` in `src/locales/` and its name in `SAID_TOOLS` (`Assistant.tsx`); until then it is shown by its raw name. A new kind of the bridge is an entry of `KINDS` (`src/connector.ts`). The switches "Organize books", "Make themes" and "Arrange the window" are drawn already and open nothing until those sessions.
 
+**By C4** (2026-12-23), the engine and "To organize":
+
+- **`sort_propose(id, proposals: { book: Proposal }) → { book: { changed, decision } | { code, detail } }`**: one answer a book; what is refused of one changes nothing for the others. `book` is the number the book has in the batch, as everywhere in `sort_*` (`cards` gives each number's card). A `Proposal` is the whole of what the assistant says of that book: said again it replaces the one before, and an empty one takes it back. `changed` is false when the book is proposed as it was.
+- **What is checked**: a title of 300 characters at most, a name of 200, a tag of 60, 30 values in a list, a number from 0 to 99,999 that goes with a series (or a cycle), a day that exists, a language Armarius knows. `null` is taken for `series` (the book is in none) and for `cycle` when the book has none already; no other field takes it. A reason is asked for each field, but a number may go by its series' and a series by its number's. A reason longer than 600 characters is cut, not refused. `detail` is `"<field>: <why>"`, and `"book: …"` for a book already written, `"batch: …"` for a batch of the reference scripts: neither is decided again.
+- **What the assistant's words leave alone**: every choice of the user for the book (values typed, fields refused, cover, title), but for the word to write it: a book already accepted whose proposal changes goes back to "to review". The books keep their order in the list.
+- **The mark**: `Message { code: "assistant", params: { reason } }`. When a source had found the same value, that source stays, first, and the assistant's reason after it. The flag `aiPlacement` has `note` (the assistant's note, else its reasons) and, when it dropped alerts, `dropped: [code]`: the user sees which. It cannot be dropped. The window has no words for `assistant` until C6, and shows the code.
+- **A guess** is what the sources are asked by, in place of the card's title and authors. They then decide as for any book: a value no source replaced stays the assistant's, marked; one a source confirms has both. It never takes away a series the book has. A guess refused in `sort_collect` refuses the call before any source is asked, `detail` ending with `(book <number>)`. `kind` is one of `novel`, `short`, `junior`, `anthology`, `fanfic`, `script`.
+- **`sort_ask_again(id, book, guess) → Decision`** takes the same turn as `sort_collect` (`alreadyRunning`), says where it is by the same event, `sort-collect` `(0, 1, title)`, and is stopped by the same `cancel_sort_collect` (`cancelled`, the batch as it was). What had been proposed for the book still holds, on the new answers.
+- **`revisions: { book: n }`** in a batch: how many times a book was decided again; absent when none was. `sort_set_choice` takes an optional `revision`: a choice made on an older proposal is refused, `batchChanged`, so that nobody accepts what they have not seen. The window gives none today: C6 does.
+- **`alreadyRunning`** also when a batch is being written: by a second `sort_apply`, `sort_propose`, `sort_ask_again` or `sort_remove_batch`. The user's choices are still taken meanwhile.
+- **The rules**: `rules_set` returns them as they are kept (doubles and empty ones left out). A name that is both kept by a rule and sent elsewhere by another is refused (`proposalRefused`). `rules_propose({ seriesAliases?, tagsProtected?, reason? }) → [{ id, rule, reason, library }]` gives all those that wait; `rule` is `{ kind: "seriesAlias", from, to }` or `{ kind: "tagProtected", tag }`. **What waits is not in the library** but in the data folder (`rules-waiting.json`), since nothing an assistant says writes there; so it waits on the computer it was said on. A key of `rules.json` this version does not know is kept as it is: `sagas` can join it.
+- **What the rules do**: a series' other name is followed whoever gives it (a source, the card, the assistant), capitals and accents aside; the source shown is `userChoice` when the book's own series was renamed. The tags of a batch made in the application are only ever added to the book's, so "never replaced" changes one thing: they stay in the list an assistant proposes.
+
+| Code | When |
+|---|---|
+| `batchChanged` | the book was decided again since the proposal the choice was made on |
+
 ### Where each assistant takes it
 
 Read by C2 on 2026-12-22 on the makers' own pages; nothing of it was tried in the programs themselves. It is what Settings › Assistant says (`ASSISTANTS` in `Assistant.tsx`), the names of the menus in English as on those pages.
@@ -203,5 +220,7 @@ Said with these answers: organizing may not go faster, and it should come out be
 ## Tried, and not tried
 
 **The window (C2, 2026-12-22)**: tried by the tests and looked at in a browser, in light, dark and light oak, at the two sizes, the 17 languages looked at for a word cut or left in English. **Not tried**: the Rust side (the commands and the events are stood in for), the application's own window, any real assistant, and what each assistant's own page says to press.
+
+**The engine (C4), 2026-12-23**, on stand-in sources and a made-up library: a translated book no source knows searched under a guess, asked again under another, given its series and number with reasons, written by the user's gesture and taken back; a value refused; a rule proposed, kept, and followed by the next batch. Not tried: the real sources under a guess; the reference batches; the commands from the window.
 
 No session has Claude Desktop, ChatGPT or a model on the computer in its hands: what a session tries, it tries with a client of its own, and with the command lines found on the computer. Each real assistant is the maintainer's to try, and this page says so until they have.

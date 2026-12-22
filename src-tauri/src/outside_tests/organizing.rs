@@ -6,10 +6,16 @@
 
 use super::{jpeg, scratch};
 use crate::folder::card::{BookFile, CARD_FORMAT, COVER_FILE, Card, SeriesRef};
+use crate::folder::rules::{self, Rules};
 use crate::folder::{apply, gather, index};
 use crate::net::testing::stand_in_for_the_internet;
-use crate::sorting::review::{self, BookChoice};
-use std::collections::BTreeMap;
+use crate::sorting::evidence::Guess;
+use crate::sorting::proposal::Proposal;
+use crate::sorting::review::{self, Answer, BookChoice, OwnValues};
+use crate::sorting::{Decision, Message};
+use serde_json::json;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -166,7 +172,7 @@ fn a_batch_goes_from_the_sources_to_the_cards_and_back() {
     let _standing = stand_in_for_the_internet(&at);
     let steps = Mutex::new(Vec::new());
     let progress = |done: usize, total: usize, what: &str| steps.lock().unwrap().push((done, total, what.to_string()));
-    let batch = gather::run(&library, &data, "Two books", &[mort, phare], (None, None), NOW, Arc::new(AtomicBool::new(false)), progress).unwrap();
+    let batch = gather::run(&library, &data, "Two books", &[mort, phare], &Default::default(), (None, None), NOW, Arc::new(AtomicBool::new(false)), progress).unwrap();
     let steps = steps.into_inner().unwrap();
     assert_eq!((steps.first().unwrap().0, steps.last().unwrap().0, steps.last().unwrap().1), (0, 2, 2));
     assert!(steps.iter().any(|(_, _, what)| what == "Mort [4] · Apple Books") && steps.iter().any(|(_, _, what)| what == "Le phare des sables · BnF"), "{steps:?}");
@@ -259,6 +265,166 @@ fn a_batch_goes_from_the_sources_to_the_cards_and_back() {
 
     // nothing asked that the test did not foresee
     let unforeseen: Vec<String> = asked.lock().unwrap().iter().filter(|address| said(address, &[]).0 != 200).cloned().collect();
+    assert!(unforeseen.is_empty(), "{unforeseen:?}");
+    index::close(&data);
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// Session C4 of the audit: an assistant's words go where the engine's go. A translated edition no
+/// source knows is searched under the name an assistant gives it, asked about again under another,
+/// then given its series and number with reasons; the user's own choices stay, and only their
+/// "Write" writes. A rule kept with the library changes the next batch, and no card.
+#[test]
+fn an_assistants_words_go_through_the_engine_and_are_written_by_the_user_alone() {
+    let root = scratch("organizing-assistant");
+    let (library, data) = (root.join("library"), root.join("data"));
+    crate::folder::ensure_marker(&library, 0).unwrap();
+    for (folder, id, title, author, published) in
+        [("Inconnu/LIVRE_02", "card-bare", "LIVRE_02", "Inconnu", None), ("Anne Lestrade/Le phare des sables", "card-phare", "Le phare des sables", "Anne Lestrade", Some("1998-01-01"))]
+    {
+        let dir = library.join(folder);
+        fs::create_dir_all(&dir).unwrap();
+        let name = format!("{title} - {author}.epub");
+        fs::write(dir.join(&name), b"the book").unwrap();
+        let files = vec![BookFile { name, format: "EPUB".into(), size: 8, sha256: None, converted: None }];
+        let card = Card {
+            format: CARD_FORMAT,
+            id: id.into(),
+            title: title.into(),
+            authors: vec![author.into()],
+            languages: vec!["fra".into()],
+            published: published.map(String::from),
+            tags: vec!["Signed".into()],
+            files,
+            ..Default::default()
+        };
+        card.write(&dir).unwrap();
+    }
+    index::scan(&library, &data, |_, _| {}).unwrap();
+    let number = |card: &str| index::by_card_id(&data, card).unwrap().unwrap().id;
+    let (bare, phare) = (number("card-bare"), number("card-phare"));
+    let before = files(&library);
+    let (at, asked) = sources(jpeg(1000, 1500));
+    let _standing = stand_in_for_the_internet(&at);
+    let guess = |value: serde_json::Value| -> Guess { serde_json::from_value(value).unwrap() };
+    let collect =
+        |name: &str, books: &[i64], guesses: HashMap<i64, Guess>, now: i64| gather::run(&library, &data, name, books, &guesses, (None, None), now, Arc::new(AtomicBool::new(false)), |_, _, _| {});
+
+    // --- A guess the engine does not take: said by its field and its book, and no source is asked
+    let odd = guess(json!({ "title": "La marée de verre", "authors": ["Jeanne Corvin"], "pubdate": "soon" }));
+    let error = collect("Odd", &[bare], [(bare, odd)].into(), NOW).unwrap_err();
+    assert_eq!(error.code, "proposalRefused");
+    assert!(error.detail.starts_with("pubdate: ") && error.detail.ends_with(&format!("(book {bare})")), "{}", error.detail);
+    assert!(asked.lock().unwrap().is_empty() && review::list(&data).is_empty());
+
+    // --- A guess: the sources are asked under the name it gives, never under the file's
+    let first = guess(json!({ "title": "La marée de verre et de sel", "authors": ["Jeanne Corvin"], "note": "The title page reads so." }));
+    let batch = collect("Two books", &[bare, phare], [(bare, first)].into(), NOW).unwrap();
+    let requests = asked.lock().unwrap().join("\n");
+    assert!(requests.contains("ea.cgi?Jeanne%20Corvin") && requests.contains("mar%C3%A9e%20de%20verre%20et%20de%20sel"), "{requests}");
+    assert!(!requests.contains("LIVRE") && !requests.contains("Inconnu"), "{requests}");
+    let id = batch.id.clone();
+    let now_in = |id: &str, book: i64| review::load(&data, id).unwrap().batch.books.into_iter().find(|d| d.id == book).unwrap();
+    let flag = |d: &Decision| d.flags.iter().find(|f| f.code == "aiPlacement").map(|f| f.str("note").to_string());
+    let d = now_in(&id, bare);
+    assert_eq!((d.current.title.as_str(), d.proposed.title.as_str(), d.proposed.authors.join(" & ").as_str()), ("LIVRE_02", "La marée de verre et de sel", "Jeanne Corvin"));
+    // no source knows the book: it stays as the assistant said it, as its own, and is to look at
+    assert_eq!(
+        (d.sources["title"].as_slice(), d.sources["authors"].as_slice()),
+        ([Message::assistant("The title page reads so.")].as_slice(), [Message::assistant("The title page reads so.")].as_slice())
+    );
+    assert_eq!(
+        (flag(&d).as_deref(), d.flags.iter().map(|f| f.code.as_str()).collect::<Vec<_>>()),
+        (Some("The title page reads so."), vec!["noSummaryInLanguage", "noBetterCover", "noGenre", "aiPlacement"])
+    );
+    // the book it said nothing of is as the sources have it, with no word of an assistant
+    let p = now_in(&id, phare);
+    assert_eq!((p.proposed.series.as_deref(), p.proposed.series_index, flag(&p)), (Some("Les Gardiens du sel"), Some(2.0), None));
+
+    // --- Asked again under another title: the same book of the same batch, the other one untouched
+    let second = guess(json!({ "title": "La marée de verre", "authors": ["Jeanne Corvin"], "note": "The copyright page has the short title." }));
+    let stopped = gather::ask_again(&library, &data, &id, bare, &second, (None, None), NOW, Arc::new(AtomicBool::new(true)), &|_| {});
+    assert_eq!((stopped.unwrap_err().code, now_in(&id, bare)), ("cancelled", d.clone()));
+    let steps = RefCell::new(Vec::new());
+    assert!(gather::ask_again(&library, &data, &id, bare, &second, (None, None), NOW, Arc::new(AtomicBool::new(false)), &|step| steps.borrow_mut().push(step.to_string())).unwrap());
+    assert!(steps.borrow().iter().any(|step| step == "LIVRE_02 · BnF"), "{steps:?}");
+    let again = now_in(&id, bare);
+    assert_eq!((again.proposed.title.as_str(), flag(&again).as_deref()), ("La marée de verre", Some("The copyright page has the short title.")));
+    assert_eq!(now_in(&id, phare), p);
+
+    // --- The user has chosen: a date typed by hand, the languages refused, the book accepted
+    let typed = OwnValues { pubdate: Some("1981-05-02".into()), ..Default::default() };
+    review::set_choice(&data, &id, bare, BookChoice { status: "validated".into(), refused: vec!["languages".into()], own: typed.clone(), ..Default::default() }).unwrap();
+    let choice = || review::load(&data, &id).unwrap().choices[&bare].clone();
+
+    // --- A value refused says its field, and changes nothing; the other book of the call is answered
+    let said = |value: serde_json::Value| -> Proposal { serde_json::from_value(value).unwrap() };
+    let wrong = said(json!({ "proposed": { "series": "Les marées", "seriesIndex": "two" }, "reasons": { "series": "The cover." } }));
+    let dated = said(json!({ "proposed": { "pubdate": "1979-03" }, "reasons": { "pubdate": "Printed in March 1979, says the last page." } }));
+    let none = Rules::default();
+    let answers = review::propose(&data, &id, &[(bare, wrong), (phare, dated)].into(), &none).unwrap();
+    assert!(matches!(&answers[&bare], Answer::Refused { code: "proposalRefused", detail } if detail.starts_with("seriesIndex: ")), "{answers:?}");
+    assert!(matches!(&answers[&phare], Answer::Kept { changed: true, decision } if decision.proposed.pubdate.as_deref() == Some("1979-03-01")), "{answers:?}");
+    assert_eq!((now_in(&id, bare), choice().status.as_str()), (again, "validated"));
+
+    // --- Its series and its number, with reasons: taken, marked as the assistant's, to be accepted
+    // again; what the user chose for other fields is kept
+    let right = said(json!({
+        "proposed": { "series": "Les marées", "seriesIndex": 2 },
+        "reasons": { "series": "The publisher's page lists it in Les marées.", "seriesIndex": "The cover says: tome 2." },
+        "note": "A translation, which ISFDB does not have.",
+        "dropFlags": ["noGenre", "aiPlacement"],
+    }));
+    let answers = review::propose(&data, &id, &[(bare, right)].into(), &none).unwrap();
+    assert!(matches!(&answers[&bare], Answer::Kept { changed: true, .. }), "{answers:?}");
+    let d = now_in(&id, bare);
+    assert_eq!((d.proposed.title.as_str(), d.proposed.series.as_deref(), d.proposed.series_index), ("La marée de verre", Some("Les marées"), Some(2.0)));
+    assert_eq!(d.sources["series"], [Message::assistant("The publisher's page lists it in Les marées."), Message::assistant("The cover says: tome 2.")]);
+    assert_eq!(d.sources["seriesIndex"], [Message::assistant("The cover says: tome 2.")]);
+    assert_eq!((flag(&d).as_deref(), d.flags.iter().any(|f| f.code == "noGenre")), (Some("A translation, which ISFDB does not have."), false));
+    assert_eq!((choice().status.as_str(), choice().own, choice().refused), ("pending", typed, vec!["languages".to_string()]));
+    assert!(files(&library) == before, "an assistant's words wrote in the library");
+
+    // --- A rule proposed waits; kept, it is in the library's own folder, and nothing else changed:
+    // neither a card nor the batch there was
+    let proposed =
+        serde_json::from_value(json!({ "seriesAliases": { "Les Gardiens du sel": "Gardiens du sel" }, "tagsProtected": ["Signed"], "reason": "The books of the shelf say it so." })).unwrap();
+    let waiting = rules::propose(&library, &data, &proposed).unwrap();
+    assert!(files(&library) == before && waiting.len() == 2);
+    for rule in &waiting {
+        rules::settle(&library, &data, &rule.id, true).unwrap();
+    }
+    let mut with_rules = files(&library);
+    assert!(with_rules.remove(".armarius/rules.json").is_some() && with_rules == before, "a rule changed a card");
+    let p = now_in(&id, phare);
+    assert_eq!(p.proposed.series.as_deref(), Some("Les Gardiens du sel"));
+    // the next batch follows it, and still no card does
+    let next = collect("The next", &[phare], HashMap::new(), NOW + 60).unwrap();
+    let d = now_in(&next.id, phare);
+    assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, flag(&d)), (Some("Gardiens du sel"), Some(2.0), None));
+    let mut with_rules = files(&library);
+    assert!(with_rules.remove(".armarius/rules.json").is_some() && with_rules == before, "a batch made wrote in the library");
+
+    // --- Written by the user's own "Write": the card says what is the assistant's, and why
+    let accepted = BookChoice { status: "validated".into(), ..choice() };
+    let revision = review::load(&data, &id).unwrap().revisions[&bare];
+    assert_eq!(review::set_choice_seen(&data, &id, bare, accepted.clone(), Some(revision - 1)).unwrap_err().code, "batchChanged");
+    review::set_choice_seen(&data, &id, bare, accepted, Some(revision)).unwrap();
+    let written = apply::apply_batch(&library, &data, &id, NOW + 120, &apply::download_cover, |_, _| {}).unwrap();
+    assert_eq!((written.applied.iter().map(|w| w.book).collect::<Vec<_>>(), written.failed.len()), (vec![bare], 0));
+    let card = Card::read(&library.join(&written.applied[0].applied.folder)).unwrap();
+    assert_eq!((card.id.as_str(), card.title.as_str(), card.authors.join(" & ").as_str()), ("card-bare", "La marée de verre", "Jeanne Corvin"));
+    assert_eq!((card.series.clone(), card.published.as_deref()), (Some(SeriesRef { name: "Les marées".into(), index: Some(2.0) }), Some("1981-05-02")));
+    assert_eq!((card.sources["series"][0].clone(), card.sources["published"][0].code.as_str()), (Message::assistant("The publisher's page lists it in Les marées."), "manual"));
+    // (what is written keeps the proposal it was written from)
+    let late = said(json!({ "proposed": { "seriesIndex": 3 }, "reasons": { "seriesIndex": "No, 3." } }));
+    assert!(matches!(&review::propose(&data, &id, &[(bare, late)].into(), &none).unwrap()[&bare], Answer::Refused { code: "proposalRefused", detail } if detail.starts_with("book: ")));
+    // and it is taken back as any other
+    assert_eq!(apply::revert_in_batch(&library, &data, &id, bare).unwrap().title, "LIVRE_02");
+    let mut after = files(&library);
+    assert!(after.remove(".armarius/rules.json").is_some() && after == before, "taken back, the library is not as it was");
+
+    let unforeseen: Vec<String> = asked.lock().unwrap().iter().filter(|address| self::said(address, &[]).0 != 200).cloned().collect();
     assert!(unforeseen.is_empty(), "{unforeseen:?}");
     index::close(&data);
     let _ = fs::remove_dir_all(&root);
