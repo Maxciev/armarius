@@ -3077,5 +3077,5 @@ Session C2 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"):
 - **The contract** was silent on units, kinds and what an answer of the bridge looks like: written in CONNECTOR.md, "Changed while built", and sent to C1.
 - **Looked at**: `window-run words` on eight states of the part, 17 languages, two sizes, in light, dark and light oak: nothing cut, over, sideways or left in English. The pictures read by eye in English, German and Arabic. The made-up library was served from a folder of its own (Vite's `publicDir`), `public/dev/` untouched. `?connector`, `?connector=nobody` and `?connector=closed` in the address of `pnpm dev` show the three states.
 - **The runs**: `words.mjs` and `look.mjs` counted six parts of Settings: seven now, About being the last.
-- **Checked**: 895 tests (15 new), format, lint, types; the first file 516 kB (ceiling 600).
+- **Checked**: 895 tests (14 new), format, lint, types; the first file 516 kB (ceiling 600).
 - **Not tried**: the Rust side and its events; the application's own window; any real assistant, and the menus their makers' pages name; the words of fifteen languages by a speaker.
