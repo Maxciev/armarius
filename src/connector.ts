@@ -28,8 +28,10 @@ let heard: ConnectorCall[] | null = null;
 let asked = 0;
 const watchers = new Set<() => void>();
 
+/** Keeps `next`, less the calls of the day before: the Rust side keeps the last 24 hours, the window says today's. */
 function set(next: ConnectorState | null) {
-  state = next;
+  const dawn = new Date().setHours(0, 0, 0, 0) / 1000;
+  state = next && { ...next, calls: next.calls.filter((call) => call.at >= dawn) };
   for (const tell of watchers) tell();
 }
 
@@ -62,9 +64,7 @@ function told(next: ConnectorState) {
 function called(call: ConnectorCall) {
   heard?.push(call);
   const now = state ?? NOTHING;
-  // (a window left open past midnight shows the day's calls, as the Rust side keeps them)
-  const dawn = new Date().setHours(0, 0, 0, 0) / 1000;
-  set({ ...now, calls: [...now.calls.filter((one) => one.at >= dawn), call] });
+  set({ ...now, calls: [...now.calls, call] });
 }
 
 /** The connector was turned off: nobody is there any more. What was asked today stays, to be read. */

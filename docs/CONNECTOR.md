@@ -156,7 +156,7 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 **C2, the window** (2026-12-22): what the contract left unsaid, sent to C1 the same day and drawn against stand-ins. Where the Rust does otherwise, the Rust is right and C3 joins them.
 
 - **`connector_host`'s kinds**: `claudeDesktop`, `claudeCode`, `codex` (ChatGPT's desktop application and Codex, one settings file), `geminiCli`, `lmStudio`, `jan`, `other`. `text` is what is pasted, to the letter, never a sentence; `file` is the settings file's path where the maker says one; `command` and `args` are shown apart, for a program that has a form.
-- **Times** (`since`, `calls[].at`) are in seconds since 1970; the calls come in any order, the window puts the newest first.
+- **Times** (`since`, `calls[].at`) are in seconds since 1970; the calls come in any order, the window puts the newest first and shows those of the day alone, whatever the Rust keeps.
 - **A call's `summary` is data** (what was searched, a book's title), not a sentence: the window says the tool in the user's language. Two fields more, both optional: `books` (how many were given) and `error` (the code answered).
 - **One event more, `connector-state`**, with what `connector_state()` answers, when an assistant comes or goes and when the door opens or closes. Without it the window learns that an assistant left only when Settings › Assistant is opened again.
 - **`connector_answer(id, result)`**: `result` is `{ ok: value }` or `{ error: { code, detail } }`. Two codes, for the assistant and never shown in the window: `connectorUnknownKind` (`detail` is the kind) and `connectorNotYet` (`picture`, until C8). An answer that comes too late is let go, not an error.

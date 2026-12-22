@@ -194,6 +194,13 @@ describe("what an assistant asks", () => {
     expect(calls()).toEqual([expect.stringContaining("Bea"), expect.stringContaining("Ada")]);
   });
 
+  it("a call of the day before, still kept by the Rust side, is not among today's", async () => {
+    const yesterday = { at: today(0) - 86_400, tool: "book_get", summary: "Ada", books: 1 };
+    await openPart(on({ calls: [yesterday, { ...yesterday, at: today(1), summary: "Bea" }] }));
+    await screen.findByText("Bea");
+    expect(calls()).toEqual([expect.stringContaining("Bea")]);
+  });
+
   it("shows the last twenty, then all of them", async () => {
     const many = Array.from({ length: 23 }, (_, n) => ({ at: today(n), tool: "book_get", summary: `Book ${n}`, books: 1 }));
     const { user } = await openPart(on({ calls: many }));
