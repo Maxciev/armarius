@@ -121,7 +121,7 @@ Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
 
 1. **What is on the reader, seen**: in 0.9.1, session 65. It is an everyday gesture and it is drawn on the Library's table.
 2. **More themes ready made**: done on 2026-12-21 (session T): Printout, Neon quarter, Lines of light, Grimoire, Under the lamp. Two were drawn again the same day, each as a dress for the whole window: Lines of light, now The Grid, and Neon quarter, named Night City by the maintainer; Printout is now the light terminal, and Under the lamp is taken out (session 68).
-3. **A connector for an assistant (MCP)**, to organize books and to make a theme to measure: 1.1. It is a new field of work and a door into every command; its rules are those of "Every action is a tool" below.
+3. **A connector for an assistant (MCP)**, to organize books and to make a theme to measure: begun on 2026-12-22, on the maintainer's word (see "A connector for an assistant" below). It is a new field of work; it is not a door into every command: no tool of it writes the library.
 
 ### macOS and Linux
 
@@ -149,9 +149,21 @@ On the maintainer's word, from a tester's note (a Kindle his Mac does not see by
 - **M1**: the mail account and the sending, in the Rust. **M2**: the same in the window, written at the same time against one contract. **M3**: joined, tried in the window on a mail server of the computer's, and said in the README's "Privacy".
 - Left after them: a real account, a real Kindle and Amazon's answer, which only hands can try; sign-in without a password (OAuth: Outlook.com); the guide's page.
 
+## A connector for an assistant (started 2026-12-22)
+
+On the maintainer's word: an assistant the user already has (Claude first, then the others that run on the computer, then a model on the computer) works with Armarius through MCP. Off until turned on; it proposes, the user validates in the window; no tool writes the library. What it is, what was read of each assistant, the decisions and the tools are in [CONNECTOR.md](CONNECTOR.md); the sessions are in the [audit](AUDIT.md), "The sessions of the connector".
+
+- **The door** (C1 to C3, then CR, its review): `Armarius --mcp`, the switch in Settings, the library read. After it, Claude Desktop reads the library.
+- **"To organize"** (C4 to C7, C15, C16): the engine takes an assistant's guess before the sources and its words after them, marked as its own; the user's rules (a series' other names, tags kept) as settings, with or without an assistant; a large saga put in order as a whole, from what several sources list and what the assistant read, shown as one list and kept in one gesture; then measured on books whose right card is known, the engine alone beside the engine with an assistant. The maintainer's word: it may not go faster, it should come out better.
+- **A theme to measure** (C8, C9): the assistant tries a theme, sees the window wear it, tries again; then what a theme's file can say, grown, by the maintainer's eye.
+- **The other assistants** (C10 to C12): each one that runs on the computer said and tried; HTTP on the computer for those that start no program; a model on the computer.
+- **The layout** (C13, C14): what the window keeps of the user's setup under one description, saved and brought back as a file; then tried by an assistant.
+- Said by the maintainer on 2026-12-22 (CONNECTOR.md, "Said by the maintainer"): into `main` now; the books an assistant settled accepted by a gesture of their own; a book's first lines given to it; a theme to measure as proposed; the websites' assistants not built. Still theirs: C9's pictures, any run that spends with a real assistant, and each real assistant, which only hands can try.
+- Not built: an assistant that lives on a website (it asks for a public address); a model called by Armarius itself, with the user's key (weighed after this).
+
 ## After 1.0: everyday use, carried on
 
-Set after version 1.0 on 2026-12-06: none of this is needed for its four promises. Version 1.1 opens with the third point the maintainer noted on 2026-12-19: a connector for an assistant.
+Set after version 1.0 on 2026-12-06: none of this is needed for its four promises. The third point the maintainer noted on 2026-12-19, a connector for an assistant, was begun on 2026-12-22 (see above).
 
 ### Missing books, buying, organizing (carried over)
 
@@ -159,7 +171,7 @@ Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a sessio
 
 - A notification when a new volume appears; more sources for the watch.
 - Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
-- "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings, a whole cycle renumbered at once.
+- "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings (with the connector: sessions C4 and C6), a whole cycle renumbered at once (with the connector: sessions C15 and C16).
 - A converted copy made again when its source or the card changes.
 - Covers: an estimate of the time left, how many are worked on at once, one process for a whole batch, a smaller engine.
 
@@ -229,7 +241,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ## Later: opening up
 
-- **Every action is a tool**, used by the interface, by an assistant through MCP, or by an agent with the user's own key. An AI of the user's choice, on their computer or with their key, may propose what the sources leave bare, search by meaning, or say what to read next among the books owned. It proposes, the user validates; a book's text is never sent without the user's word.
+- **Every action is a tool**, used by the interface, by an assistant through MCP (begun on 2026-12-22 with what proposes and never writes: [CONNECTOR.md](CONNECTOR.md)), or by an agent with the user's own key. An AI of the user's choice, on their computer or with their key, may propose what the sources leave bare, search by meaning, or say what to read next among the books owned. It proposes, the user validates; a book's text is never sent without the user's word.
 - Audiobooks, and Audiobookshelf; public libraries (Libby, PNB).
 - A gallery of themes made by others.
 - Translations on Weblate, reviewed by native speakers.
@@ -241,9 +253,9 @@ Themes, the bookcase, wallpapers, the accent, the size of covers and of the inte
 - **The bookcase**: its light, from the upper left since session W, or from behind the reader (drawn once, to decide); a painted back with the relief and the sheen of paint; the two uprights kept on every page and the shelves on the Library page only, every width checked so that nothing runs over the wood. Perhaps, on the wooden shelves, the place of the title left to the user (noted by the maintainer, 2026-12-19): under the cover, before the board, as since session 53 (the handsomer, but the book seems to float above the shelf), or on a label on the front of the board (the book stands on the shelf, the title on one line).
 - **The accent**: colours that go with each leather and each paint.
 - **Light and dark**: the two plain themes made more elegant and more inviting.
-- **Themes**: a better prompt for "Make your own with your AI" (the themes it gives are not handsome yet), typefaces for the interface, seasonal themes offered and never forced, the application's icon matching the theme.
+- **Themes**: a better prompt for "Make your own with your AI" (the themes it gives are not handsome yet; with the connector, session C8), typefaces for the interface, seasonal themes offered and never forced, the application's icon matching the theme.
 - **Wallpapers**: the crop's frame with the keyboard; a wall photographed at an angle straightened.
-- **Layout**: what a cover shows under it (title, author, series, rating, progress, format); which entries the menu has and in what order; the blocks of the home page; a view for each shelf (wall or table, order, columns).
+- **Layout** (each a key of the one description of session C13, once it is there): what a cover shows under it (title, author, series, rating, progress, format); which entries the menu has and in what order; the blocks of the home page; a view for each shelf (wall or table, order, columns).
 - **Shortcuts** changed by the user.
 
 ## Sources by language

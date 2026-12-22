@@ -2498,3 +2498,215 @@ After M1 and M2 are both in `main`.
 - **What only hands can do**, listed for the maintainer and the testers in MAIL.md: a real account with a password made for one application, a real Kindle (the address approved, a book received, with its cover), a provider that refuses, a book over 18 MB through Gmail, a PocketBook.
 
 **Done when**: `window-run pages` passes with the new steps and its pictures are looked at; the README says what is sent; MAIL.md's list of what was not tried is whole. The guide (`armarius-site`) is another repository: one line left in the roadmap for it.
+
+## The sessions of the connector
+
+Written on 2026-12-22, on the maintainer's word of that day: the connector for an assistant (MCP), begun now. What is built, why, and the contract (the tools, and what crosses between the Rust and the window) is in [CONNECTOR.md](CONNECTOR.md). **Each session is started by itself, on Opus, in its own branch**, with one sentence:
+
+> Read `docs/CONNECTOR.md` and, in `docs/AUDIT.md`, the section "The sessions of the connector", then do session N, following its rules and its "Done when".
+
+A session reads that page, this section and the files it names, not the whole of this page nor of the journal.
+
+**What this does to version 1.0.** As the mail account: a new field of work and a setting more, in `main` now (the maintainer's word of 2026-12-22), off until turned on. Version 0.9.3 is tagged before any of it. No version holds it before session CR has reviewed the door; whether 1.0 does is the maintainer's to say when 76 is started.
+
+The rules:
+
+- **One branch, one pull request, merged by the session**, as for version 1.0: the work is committed, the pull request opened, `gh pr merge --auto --merge --match-head-commit <sha>` asked, then **the session waits for the workflow** (`gh pr checks <number> --watch`) and ends only when the pull request is merged. A check that fails is put right in the same session. No session ends on a pull request left open and red.
+- **No tool that writes the library**, in any session (CONNECTOR.md, decision 5). A session that finds it needs one stops and says so.
+- **No real assistant asked for, no key, no account.** A session tries the connector with a client of its own (`scripts/connector-run.mjs`, from C3 on) and with the command lines already on the computer; it installs none, and changes no assistant's settings file, the maintainer's Claude included. What only a real assistant shows is listed for the maintainer.
+- **A data folder and a library of its own.** Every trial runs with `ARMARIUS_DATA_DIR` set and a made-up library: never the maintainer's library, never the door of the Armarius they have open (the door's name comes from the data folder, as the secure store's does). Nothing is written on an e-reader that is plugged in: the maintainer's Kobo often is.
+- What is written brings its tests. Each tool has the test that shows it refused while its area is off.
+- A line marked **[thought]** in CONNECTOR.md is tried, or read on the maker's own page, before anything is built on it; CONNECTOR.md is then put right, with the page read and its date. The pages of the protocol and of each assistant are read again by the session that builds on them: they change by the week.
+- **A session that draws looks at what it drew**: light, dark and the light oak bookcase, at 1,280 by 820 and at 900 by 600, in English and in German, on a made-up library. **C9 shows its pictures to the maintainer and waits for their word before it merges.**
+- Words go into the 17 languages, by the rules the tests hold. A tool's name, its description and what it answers are in English only: an assistant reads them, not a user.
+- **Sessions written at the same time meet only in the contract and in the documents.** The Rust's session is right where the contract had to change, and writes the change in CONNECTOR.md, "Changed while built".
+- **"Faster" and "better" give the figure before and after**, in one series (C7's bench, once it exists).
+- The documents, at the end: a "Done on" of ten lines at most under the session here, the table's line, the journal's entry with what was not tried, CONNECTOR.md's "Tried, and not tried".
+- On the maintainer's computer a plain `cargo test` runs out of page file: `cargo test --lib --bins -j 6`, then `cargo build --examples -j 3`.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| C1 | The door, in the Rust | `main.rs`, a new `src-tauri/src/connector/`, `settings.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
+| C2 | The connector, in the window | `SettingsPage.tsx`, a new `Assistant.tsx`, `view.ts` (a part of Settings), a new `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
+| C4 | The engine takes an assistant's words | `sorting/review.rs`, `sorting/evidence.rs`, `sorting/mod.rs`, `folder/gather.rs`, `folder/apply.rs`, a new `folder/rules.rs`, `lib.rs` | nothing |
+| C3 | Joined, and tried with a client | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
+| CR | The door reviewed (not Opus: the model that audits) | this page; nothing else | C3 |
+| C5 | "To organize", as tools | `connector/` (the tools), `lib.rs` | C3 and C4 |
+| C6 | An assistant's words on the review screen, and the user's rules | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
+| C15 | A whole series, in the Rust and as tools | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
+| C16 | A saga's order, on the review screen | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
+| C7 | Measured | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
+| C8 | A theme tried, and seen | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
+| C9 | The dress as values | `themes.ts`, `src/styles/` (the two dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
+| C10 | Each assistant, said and tried | `Assistant.tsx`, `connector/` (`connector_host`), a bundle for Claude Desktop, `release.mjs`, `armarius-site` (the guide) | C7 and C8 |
+| C11 | HTTP on the computer | `connector/`, `settings.rs`, `Assistant.tsx` | CR |
+| C12 | A model on the computer | `connector-run.mjs`, the tools' words | C10 and C11 |
+| C13 | The window's settings, one description | a new file under `src/`, `design.ts`, `table.ts`, `useLibraryPage.ts`, `useHomePage.ts`, `theme.ts`, Settings › Look | C2 |
+| C14 | The layout, as tools | `connector/`, `src/connector.ts` | C13 and C8 |
+
+**The order**: C1, C2 and C4 side by side (C1 and C4 meet in `lib.rs`: the second merged takes `main` in); then C3; then CR, C5, C6 and C8 side by side (C5 and C8 meet in `connector/`, each in files of its own); then C15 and C16 side by side, against the contract; then C7. C9 on the maintainer's word; C10 and C11; then C12. C13 any time after C2, C14 last. **What the maintainer can try, and when**: after C3, Claude Desktop reads the library; after C6, it organizes a batch that the maintainer validates; after C16, it puts a large saga in order; after C7, the figures; after C8, a theme made in a conversation.
+
+### C1. The door, in the Rust
+
+Everything of CONNECTOR.md's decisions 1 to 4 and 9 to 11, and the library's four tools. Nothing under `src/`.
+
+- **First, three things tried, each a [thought]**: the release's executable, built for the window, answers on its standard output when a program starts it with pipes (as `--enhance-worker` does on its error output), on Windows; `rmcp` serves both revisions over a pipe that is not the standard one; its crates pass the licences' check (`scripts/licences.mjs`) and what they add to the executable is said, before and after. If `rmcp` fails one of the three, the session says so and writes the few messages the tools need by hand.
+- **The relay** (`Armarius --mcp`, in `main.rs` before `run()`): finds the door of the Armarius that is open for this data folder; starts Armarius if none is, and waits for the door; then carries bytes both ways and ends when either side does. It reads no settings, opens no library, and says in one line on its error output why it cannot go on (`connectorOff`).
+- **The door** (`connector/`): a named pipe on Windows, a socket file in the data folder elsewhere, for the same user only (the pipe's own rights; the file's mode, and the caller's identity asked of the system). Open only while `connector.on`; closed at once when it is turned off, the calls under way given up.
+- **The server**: `rmcp`, its version held, both revisions answered; the server's name, version and a few lines of instructions; every tool with its title and what it does to the world; an answer's size held (a page of twenty-five books; 20,000 characters at most).
+- **The settings** (`settings.rs`): `connector { on, areas }`, off; the library and a book's first lines on once it is turned on, the three other areas off; `set_connector`, `connector_state`, the event `connector-call`. The day's calls are kept in memory, not on the disk.
+- **The tools of the library**: `library_overview`, `books_find`, `book_get`, `book_first_lines`, by the card's own id. They read as the window's commands read (`folder::find`, `Card::read`), and nothing more: no path of the disk, no key, no reading's place.
+- **The bridge's Rust side**: `connector-ask` sent, `connector_answer` waited for ten seconds, `connectorNoWindow` after.
+
+**Done when**: tests, with a client inside the test (as `outside_tests/` makes its servers), show each tool answering on a made-up library, in both revisions; a list read to its end by its cursor; each tool refused while its area or the connector is off; the door closed when the connector is turned off; a second user's call refused where the system lets a test show it; the relay, started as a program by the test, carrying a call to an Armarius of the test's and back, and starting one when none is open; nothing written in the library or the data folder by any tool (the folder's files compared before and after). `generate_handler!` has the commands. The licences' check and the examples build. CONNECTOR.md says what changed in the contract.
+
+### C2. The connector, in the window
+
+Everything a user sees of the door, against the contract, with the commands stood in for (`devMock.ts`, `src/testing/backend.ts`). Nothing under `src-tauri/`.
+
+- **Settings gains a part, "Assistant"** (`SETTINGS_PARTS`): what the connector is in three lines (an assistant of yours, on this computer; it proposes, you validate; off until you turn it on); the switch; under it, each area with one line that says what the assistant may then read or propose, and for a book's first lines where they go.
+- **"Connect an assistant"**: for Claude Desktop first, then the others as a list, what to give each (`connector_host`): the line to copy, and where it goes, in words read on the maker's own page. No file of another program is written by Armarius in this session.
+- **What was asked**: the assistants connected now, and the day's calls, newest first, each in one line (`connector_state`, `connector-call`); a button that turns the connector off at once.
+- **The bridge's window side** (a new `src/connector.ts`): listens to `connector-ask`, answers by `connector_answer`; a kind it does not know is answered as such. No kind is built here but `picture`, answered "not yet".
+- While an assistant is connected, a quiet mark where the window already says what is under way, that leads to the part.
+- The words, in the 17 languages; the errors of the contract in plain words that say what to do.
+
+**Done when**: tests show the connector turned on and off, each area switched, the line to copy shown for each assistant, a call appearing as its event arrives, an unknown kind of the bridge answered. The pictures (the three looks, the two sizes, English and German) are in the pull request. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and the first file's ceiling pass.
+
+### C4. The engine takes an assistant's words
+
+The engine's two places for an assistant, opened to the batches made in the application; the user's rules kept. No tool, no connector: after this session a test can do what an assistant will. Nothing under `src/`.
+
+- **A guess before the sources**: `sort_collect` takes guesses by book and `gather::describe` sets them, so the sources are asked under the title and the author guessed. `sort_ask_again(id, book, guess)` asks them again for one book of a batch and decides it again.
+- **Words after the sources**: a batch keeps what was proposed for each book beside its choices (`overrides.json`, the scripts' own format), and `sort_propose(id, proposals)` decides those books again with them (`arbitrate` with the `Override`). What the user already chose for a book is kept. A value is checked before it is taken (a date is a date, a number a number, a language one the engine knows, a tag within a length): `proposalRefused` names the field.
+- **Marked**: a field an assistant proposed has a source of its own (`Message { code: "assistant", params: { reason } }`), and the book the flag `aiPlacement`; neither is dropped by the assistant's own `dropFlags`.
+- **The rules**, kept with the library (`<library>/.armarius/rules.json`, a new `folder/rules.rs`): series' other names (`series_aliases`) and the tags never replaced (`TagsConfig.protected`), read by every batch; `rules_get`, `rules_set`, and a rule proposed that waits (`rules_propose`, `rules_waiting`, `rules_settle`).
+- **[thought], tried first**: a choice saved while a batch is written can be lost, and a batch can be written twice at once (`sort_apply`). If so, both are closed here with the test that fails first.
+- An event `sort-batch-changed` `(id, book)`.
+
+**Done when**: `outside_tests/organizing.rs` gains a run where a book the sources leave bare (not in ISFDB, a translated edition) is given a guess, then proposed its series and number with reasons, and comes out with them, marked as the assistant's, the user's own choice for another field kept; a value refused says its field; a rule kept changes the next batch and no card until that batch is written; `examples/sort_check.rs` still gives the scripts' decisions on the reference batches, where the session has them. Nothing changes for a batch no assistant spoke to (the same bytes).
+
+### C3. Joined, and tried with a client
+
+After C1 and C2 are both in `main`.
+
+- **Joined**: the window's types beside the Rust's, field by field; CONNECTOR.md's "Changed while built" brought into the window.
+- **A client for the runs** (a new `scripts/connector-run.mjs`): it starts `Armarius --mcp` as an assistant would and speaks to it, in both revisions. `window-run pages` gains its steps: the connector turned on in Settings, a library read through it, the call shown in Settings, the connector turned off and the next call refused. Each with its picture.
+- **The protocol's own checks**, where its makers publish some (**[thought]**: an inspector, a suite of conformance): run, and what they say put right.
+- **Tried with the command lines that are on the computer** (Claude Code at least), given the connector by an argument of the command, never by a change of their settings: the library's size asked, twenty-five books listed, one card read.
+- **Said**: the README ("What works today"; "Privacy": what an assistant reads goes to its maker, and only while the connector is on; the line that planned the connector for version 2); the roadmap; CONNECTOR.md, "Tried, and not tried".
+- **What only hands can do**, listed for the maintainer in CONNECTOR.md: Claude Desktop given the line, the questions to ask it, what to look at in Settings meanwhile; the same on a Mac.
+
+**Done when**: `window-run pages` passes with the new steps and its pictures are looked at; the client's run passes on Windows, and on the Mac and Ubuntu in the workflow where the application is started there already; the README says what is read and by whom.
+
+### CR. The door reviewed
+
+Not Opus: the model that audits, as session 73. It changes this page only.
+
+What a caller that is not the user's assistant could do: another program of the same user, another user of the computer, a web page, a book or a source whose words try to steer the assistant. Each tool given what it should refuse (a path, a number out of range, a book of another library, a page of a million books), as session 73 did for the window's commands. What leaves the computer, and whether the README says all of it. What the relay does when two Armarius are open on two data folders. The findings, each with its session, in the manner of "Review of 2026-12-21".
+
+**Done when**: this page has the review and its sessions, and CONNECTOR.md's decisions are put right where the review found them wrong.
+
+### C5. "To organize", as tools
+
+The tools of CONNECTOR.md, "To organize", on C4's commands. Nothing under `src/`.
+
+- `organize_batches`, `organize_start` (fifty books at most, `connectorTooMany` beyond; `alreadyRunning`), `organize_status`, `organize_book`, `organize_propose` (several books a call), `organize_ask_again`, `rules_get`, `rules_propose`.
+- **`evidence`, cut to what decides**: for each source, what it answered that the engine weighs (titles, series and numbers, dates, the first lines of a summary), in 4,000 characters a book at most; a summary's text and anything a source wrote is marked as read, not said by Armarius.
+- No tool writes a batch into the library, validates a book in the user's place or takes one back: the three stay the window's.
+- The server's instructions gain the way through in six lines: find the books, start, wait, read each book that has a flag, propose with reasons, tell the user to look at "To organize".
+
+**Done when**: a test plays an assistant from end to end on the stand-in sources: fifty books started, their state asked until finished, the flagged ones read, twelve proposed in one call, one asked again under another title; the batch then holds the proposals, marked, and nothing is written in the library; each tool refused while "To organize" is off; no call of the run lasts ten seconds.
+
+### C6. An assistant's words on the review screen, and the user's rules
+
+Against C4's commands, stood in for. Nothing under `src-tauri/`.
+
+- **On the review screen**: a value an assistant proposed shows the assistant as its source, with its reason, where a source's name shows today; a book it spoke about has a mark in the list; the page takes a book's new state as `sort-batch-changed` arrives, the user's place and what they typed kept.
+- **Accepted in one gesture, apart** (the maintainer said yes on 2026-12-22): "Accept the N the assistant settled", beside "Accept the N certain", for the books whose only doubt is `aiPlacement`. `isCertain` is unchanged.
+- **The rules**, in Settings › My library: the series' other names and the tags never replaced, added, changed and removed by hand; the rules an assistant proposed wait there, each kept or dropped.
+- The words, in the 17 languages.
+
+**Done when**: tests show an assistant's value with its reason, the mark, a book changed under the user's eyes without losing what they typed, the gesture apart, a rule added by hand and one proposed then kept. The pictures are in the pull request.
+
+### C7. Measured
+
+- **The set**: the books whose right card is known. **[thought]**: the eleven batches of the reference scripts (473 books), with what each source answered and what the maintainer validated, which `examples/sort_check.rs` compares; where they are on the maintainer's disk is the journal's or the maintainer's to say. They are real books: nothing of them is committed.
+- **The bench** (a new `examples/organize_bench.rs`, and `connector-run.mjs bench`): each book decided from what the sources answered, by the engine alone and by the engine with an assistant's words, beside the card validated. The figures: fields right, by field; books right whole; flags left; books certain; for the assistant, calls, characters read and written, and seconds, a book.
+- **A saga in the set**: the sagas the reference batches hold, and one made up whose order is known. The figure: books at their right place in the saga, by the engine alone, by the lists agreed, and with an assistant.
+- **With an assistant, on the maintainer's word**: Claude Code started without its window, given the connector by an argument, on twenty books first. The session says what it is about to spend before it starts, and runs the whole set only on a yes.
+- **Then the tools' words put right from the figures**: a description the assistant misread, an answer too long, a field it never fills, one series of figures after the other.
+
+**Done when**: the journal has the two series side by side, on the same books; the roadmap has a line for what the connector is held to (proposed: more books right whole than the engine alone, no field worse, under 6,000 characters read a book); what the figures do not show is said.
+
+### C15. A whole series, in the Rust and as tools
+
+CONNECTOR.md's decisions 13 and 14: the maintainer's word of 2026-12-22, a large saga's order of reading put together from several sources. Nothing under `src/`.
+
+- **[thought], read first**: which source numbers the works of a saga. ISFDB's page of a series (a number a work, and the sub-series under it), Hardcover (a position in a series), Wikidata (a "series ordinal" few items have, a date of publication). What each gives is written in CONNECTOR.md before anything is built on it.
+- **The lists** (`series_search.rs`): each work keeps its place, its sub-series and its date where the source has them; ISFDB becomes a third source of lists, by the series' page the engine already reads, within its pause. A saga's lists are kept for the day in the data folder, so that the pages of `series_lists` cost one asking.
+- **An order's batch** (`sorting/review.rs`, `sort_order`): a batch made without asking the sources for each book, where only the series, the cycle and their numbers are proposed, each marked as the assistant's with its reason, each book with what every list says of its place. It is written and taken back as any batch is. **[thought], tried first**: a book decided from its card alone, with no source's answer, comes out with every other field as it was.
+- **Kept**: once such a batch is written, `Rules.sagas` holds the saga, which order it is and what was read. From then on the engine gives no book of that saga a number from a source (`isfdbSagaPlace`): a new book of it is left without a place, with a note that says the saga has an order of the user's.
+- **The tools**, under the area "To organize": `series_lists`, `series_propose`. The server's instructions gain the way through: read the lists, read what else you can, propose one order for the whole and say which it is.
+- No tool takes an address to fetch.
+
+**Done when**: a test plays an assistant on stand-in sources: a made-up saga of 120 works in three sub-series, three lists that differ on six places and one that numbers nothing; the lists read to their end by the cursor; one order proposed for the 80 books the library has; the batch holds each book's place before and after and what every list says; nothing is in the library until the window's own command writes the batch, then the cards have the cycle and its numbers, the rule is kept, and the next batch renumbers none of them; a number that is not one is refused by its field; `examples/sort_check.rs` gives what it gave; both tools refused while "To organize" is off.
+
+### C16. A saga's order, on the review screen
+
+Against C15's contract, stood in for. Nothing under `src-tauri/`.
+
+- **An order's batch opens as one list**, in the order proposed: each line the book, its sub-series, its place before and after, and a mark that says whether the lists agree; a line opened shows what each list says and the assistant's reason. "Only where they differ" keeps the lines to look at.
+- **Kept in one gesture**: "Keep this order" writes the whole of it (the same writing, the same "Take back"); before that a line's number is changed by hand, or a book left out.
+- **What the assistant read**, at the head of the list, as text: never a link Armarius opens.
+- **Settings › My library**: the sagas whose order is kept, each one forgotten by a button.
+- The words, in the 17 languages.
+
+**Done when**: tests show an order's batch drawn in order, a line where the lists differ opened, a number changed by hand, a book left out, the whole kept, a saga forgotten. The pictures are in the pull request: a saga of 80 books, in the three looks and the two sizes.
+
+### C8. A theme tried, and seen
+
+- **One text for the format**: what `readThemeFile` takes, written once, from which `theme_format`'s answer and the prompt of Settings are both made; a test holds that every key and every value of the validator is in it (the prompt names five textures of nine today).
+- **What makes a theme hold here**, in that text: which colours sit beside which, how far the column and the page differ, what the covers ask of the ground, the textures and the scenes that go with a mood; the four themes ready made as examples.
+- **A trial** (`theme.ts`): a theme worn without being kept nor chosen, the window given back as it was by `theme_drop`, by the bar's "Drop", or when the assistant goes. `theme_try` answers what the validator refused, with the figure (a contrast of 5.2 where 7 is asked), what it dropped and what it moved.
+- **The page that shows everything** (a new `Specimen.tsx`): wall, table, a dialog, a menu, the buttons in each state, a message, the reading's paper, on made-up books, so that a picture of it holds nothing of the user's library.
+- **The picture**: that page as a PNG of 1,280 by 820, taken by the application itself. On Windows first (**[thought]**: `PrintWindow`, already in `windows-sys`, as `window-run.mjs` does from outside); on the Mac and on Linux by the web view's own snapshot, or said not done: `theme_try` then answers without a picture, and says so.
+- `themes_list`, `theme_keep`, `theme_drop`.
+
+**Done when**: a test plays an assistant: the format asked, a theme tried and refused with its figures, tried again and taken, its picture a PNG of the right size that is not one colour, kept, and found among the user's themes; a trial dropped gives back the look there was; the pictures of the specimen page, in the three looks and the four themes ready made, are in the pull request.
+
+### C9. The dress as values
+
+What a theme's file can say, grown: the named values the two dresses already set (`--control-corner`, `--control-case`, `--control-radius`, `--chip-edge`, `--primary-glow` and the like) become keys of the file, each a closed list or a number within bounds; the two dresses become two sets of them, so that a file can make a third. A theme's file version 2; version 1 read as before. **The session shows the maintainer three themes made by an assistant through C8's tools, on the specimen page, and waits for their word.** No style sheet from a file, no address, no picture.
+
+**Done when**: The Grid and Neon City are drawn as before, to the pixel, from values; a theme of neither dress holds on every page of `window-run look`; the maintainer has said yes.
+
+### C10. Each assistant, said and tried
+
+For each line of CONNECTOR.md's table: the maker's page read again; what to give it, in Settings › Assistant and in the guide; a test that holds every tool's name, description and answer within the smallest limits read (a name, a result's size, a call's time). **For Claude Desktop, one file to open** (**[thought]**: a bundle `.mcpb` that names the Armarius installed, made by Armarius for this computer), or said why not. Tried by the session with each command line found on the computer; the others listed for the maintainer, each with what to ask and what to look at.
+
+**Done when**: CONNECTOR.md's table has no **[thought]** left that a page could settle, and "Tried, and not tried" names each assistant with who tried it.
+
+### C11. HTTP on the computer
+
+For the hosts that start no program (Open WebUI): the same server over HTTP, on `127.0.0.1` only, a port of the moment, a word of passage made for this computer and shown once in Settings, the caller's origin checked (a web page refused), off until turned on beside the connector's own switch. After CR, which says whether it should be built at all.
+
+**Done when**: tests show a call without the word, with a wrong one, from a web page's origin and from another address of the network each refused; the client's run passes over HTTP.
+
+### C12. A model on the computer
+
+The bench of C7 at a small scale with one or two models on the maintainer's computer (which, and by which program, read first), on the maintainer's word. What such a model needs that Claude does not: fewer fields, a book at a time, an error that says what to send instead. The tools' words put right where it costs Claude nothing.
+
+**Done when**: the journal has the figures beside C7's, and CONNECTOR.md says which models were tried and what they can be trusted with.
+
+### C13. The window's settings, one description
+
+What the window keeps of the user's look and layout (`armarius.design`, the table's columns, the library's view, order and groups, the page it opens on), read and checked through one description, each key with its kind and its bounds, where each module does it alone today. Nothing changes for a user but one thing: "My setup" saved as a file and brought back, in Settings › Look. What the roadmap's "Layout" adds later (what a cover shows, the menu's entries, the home page's blocks, shortcuts) is then a key more.
+
+**Done when**: every value a version before this one kept is read as it was (tests on what 0.9.3 leaves); a setup saved on one data folder and brought into another gives the same window.
+
+### C14. The layout, as tools
+
+`layout_get`, `layout_try` (a trial, with the picture and the bar of C8), `layout_keep`, `layout_drop`, on C13's description.
+
+**Done when**: a test plays an assistant that reads the layout, tries smaller covers and three columns less, sees the picture, and keeps it; a value out of bounds is refused with its bounds.
