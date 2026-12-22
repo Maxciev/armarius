@@ -1164,7 +1164,9 @@ mod tests {
     /// `System` was offered as a Kindle (session 73's trial, a `subst` drive), its documents then
     /// "the reader's books" with "Remove from the e-reader" beside them. It is offered apart, and
     /// used only on the user's word; the disk the library is on is never offered, removable or not;
-    /// a Kindle that can be unplugged is still recognised by itself.
+    /// a Kindle that can be unplugged is still recognised by itself. A Kindle's folders are
+    /// `documents` and `system`: the trial's `Documents` and `System` are the same folders only
+    /// where a name's capitals do not count (Windows, a Mac), not on Linux.
     #[test]
     fn a_disk_of_the_computer_is_not_taken_for_a_reader() {
         let tmp = std::env::temp_dir().join(format!("armarius-fixed-{}", std::process::id()));
@@ -1179,8 +1181,8 @@ mod tests {
             fs::create_dir_all(&root).unwrap();
             root
         };
-        let own = make("own", &["Documents", "System"]);
-        fs::write(own.join("Documents/report.pdf"), b"%PDF").unwrap();
+        let own = make("own", &["documents", "system"]);
+        fs::write(own.join("documents/report.pdf"), b"%PDF").unwrap();
         let fixed = disk(&own, "DATA", false);
         assert_eq!(inspect(&fixed, None), None, "a disk of the computer was taken for a reader by its folders");
         let (readers, offered) = plugged(&data, None, || vec![fixed.clone()], nothing_plugged);
@@ -1200,6 +1202,13 @@ mod tests {
         let plain = disk(&make("plain", &["Documents", "Books"]), "STORE", false);
         let (readers, offered) = plugged(&data, None, || vec![plain.clone()], nothing_plugged);
         assert!(readers.is_empty() && offered.is_empty());
+        // the trial's own disk: never used; offered where its folders are a Kindle's
+        let trial = disk(&make("trial", &["Documents", "System"]), "SSD 2 To", false);
+        let alike = trial.root.join("documents").is_dir() && trial.root.join("system").is_dir();
+        let (readers, offered) = plugged(&data, None, || vec![trial.clone()], nothing_plugged);
+        assert!(readers.is_empty(), "{readers:?}");
+        let names: Vec<&str> = offered.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, if alike { vec!["SSD 2 To"] } else { Vec::new() });
 
         // a Kindle that can be unplugged: recognised by itself, as before
         let kindle = disk(&make("kindle", &["documents", "system"]), "Kindle", true);
@@ -1208,7 +1217,7 @@ mod tests {
         assert_eq!(seen, [("kindle", "auto", false)]);
 
         // the disk the library is on, here a USB disk: never offered, whatever it holds
-        let usb = make("usb", &["Documents", "System", "Books"]);
+        let usb = make("usb", &["documents", "system", "Books"]);
         let config = crate::library::Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(usb.join("Books").to_string_lossy().into_owned()) };
         crate::library::write_config(&data, &config).unwrap();
         let usb = Mounted { serial: "5555AAAA".into(), ..disk(&usb, "USB", true) };
