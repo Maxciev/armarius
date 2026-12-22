@@ -12,8 +12,8 @@ import { mix } from "./themes";
 import { circuit } from "./circuit";
 import { traces } from "./traces";
 
-export type SceneKind = "bars" | "skyline" | "horizon" | "sky" | "arcade" | "circuit" | "traces";
-export const SCENES: SceneKind[] = ["bars", "skyline", "horizon", "sky", "arcade", "circuit", "traces"];
+export type SceneKind = "bars" | "skyline" | "horizon" | "sky" | "arcade" | "circuit" | "traces" | "pixels";
+export const SCENES: SceneKind[] = ["bars", "skyline", "horizon", "sky", "arcade", "circuit", "traces", "pixels"];
 
 /** What a theme file says of its scene: what is drawn, and its two colours (the ground is the page's). */
 export interface Scene {
@@ -258,6 +258,26 @@ function arcade(bg: string, line: string, light: string): string {
   return out;
 }
 
+/** Small squares on a grid, as a screen of few pixels: scattered, thicker toward the window's foot and its sides, a few of them lit. */
+function pixels(bg: string, line: string, light: string): string {
+  const random = numbers(73);
+  const step = 22;
+  const side = 11;
+  const faint = mix(bg, line, 0.55);
+  let out = "";
+  for (let y = 0; y < H; y += step) {
+    for (let x = 0; x < W; x += step) {
+      const down = y / H;
+      const out_ = Math.abs(x - W / 2) / (W / 2);
+      const [chance, shade] = [random(), random()];
+      if (chance >= 0.012 + 0.5 * down ** 5 + 0.08 * out_ ** 5) continue;
+      // (the lit ones are at the foot, where the field is thick)
+      out += rect(x + 5, y + 5, side, side, shade < 0.5 ? faint : shade < 0.93 - 0.2 * down ? line : light);
+    }
+  }
+  return out;
+}
+
 const svg = (width: number, height: number, body: string, how = "") =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"${how}>${body}</svg>`;
 const url = (picture: string) => `url("data:image/svg+xml,${encodeURIComponent(picture)}")`;
@@ -266,7 +286,7 @@ const url = (picture: string) => `url("data:image/svg+xml,${encodeURIComponent(p
 function pictures(scene: Scene, bg: string): string[] {
   const { kind, line, light } = scene;
   if (kind === "bars") return [svg(20, 32, holes(bg, line)), svg(64, 64, bars(bg, line))];
-  const draw = { skyline, horizon, sky, arcade, circuit, traces }[kind];
+  const draw = { skyline, horizon, sky, arcade, circuit, traces, pixels }[kind];
   return [svg(W, H, draw(bg, line, light), ` preserveAspectRatio="xMaxYMax slice"`)];
 }
 

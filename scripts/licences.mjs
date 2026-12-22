@@ -84,6 +84,7 @@ export const APART = {
       "@fontsource/chakra-petch",
       "@fontsource/crimson-pro",
       "@fontsource/eb-garamond",
+      "@fontsource/jetbrains-mono",
       "@fontsource/libre-baskerville",
       "@fontsource/libre-caslon-text",
       "@fontsource/literata",
