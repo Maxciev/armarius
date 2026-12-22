@@ -383,7 +383,7 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
 
       {left.length ? (
         <>
-          <h4>{t("welcome.failed", { count: left.length, n: nf.format(left.length) })}</h4>
+          <h4>{t("found.leftHead", { count: left.length, n: nf.format(left.length) })}</h4>
           <ul className="folder-problems">
             {left.map((f) => (
               <li key={f.path}>
@@ -391,6 +391,7 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
               </li>
             ))}
           </ul>
+          <p className="muted">{t("found.leftAlone")}</p>
         </>
       ) : null}
 

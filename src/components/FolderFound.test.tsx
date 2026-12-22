@@ -24,10 +24,12 @@ describe("the folder's page", () => {
       { path: "held.epub", size: 2048, modified: Date.UTC(2026, 11, 21, 10) },
       { path: "to read/later/Eric.azw3", size: 1024, modified: Date.UTC(2026, 11, 21, 10) },
     ]);
-    const head = await screen.findByRole("heading", { name: "2 books could not be taken in:" });
+    // (files, not books, with a heading of their own: it borrowed "could not be taken in" until 75g)
+    const head = await screen.findByRole("heading", { name: "2 files could not be taken in yet:" });
     const list = head.nextElementSibling as HTMLElement;
     expect(within(list).getByText("held.epub")).toBeTruthy();
     expect(within(list).getByText("to read/later/Eric.azw3")).toBeTruthy();
+    expect(list.nextElementSibling?.textContent).toBe("Armarius takes them in by itself as soon as it can.");
   });
 
   it("names none when none was left, and an older answer without the list is read as none", async () => {

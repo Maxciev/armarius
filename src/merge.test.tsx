@@ -85,7 +85,10 @@ describe("a file attached to a book", () => {
     await user.click(cover("Book 003"));
     const page = container.querySelector<HTMLElement>(".book-layer")!;
     await user.click(await within(page).findByRole("button", { name: "Attach a file…" }));
-    await waitFor(() => expect(said("PDF attached to “Book 003”")).toBe(true));
+    await waitFor(() => expect(said("PDF file attached")).toBe(true));
+    // the book's title is said once, over the sentence, and not again in it (session 75g)
+    const message = screen.getAllByRole("status").find((s) => s.textContent?.includes("PDF file attached"))!;
+    expect(message.textContent!.split("Book 003")).toHaveLength(2);
     expect(backend.books.find((b) => b.id === 3)?.formats).toEqual(["EPUB", "PDF"]);
 
     // an EPUB: the book has one; refused, nothing is replaced
@@ -97,7 +100,7 @@ describe("a file attached to a book", () => {
     // agreed: replaced
     await user.click(within(page).getByRole("button", { name: "Attach a file…" }));
     await answer(user, "Yes");
-    await waitFor(() => expect(said("EPUB replaced in “Book 003”")).toBe(true));
+    await waitFor(() => expect(said("EPUB file replaced; the earlier one is in the library’s bin")).toBe(true));
     expect(backend.asked("book_attach").map((a) => a.replace)).toEqual([false, false, false, true]);
   });
 

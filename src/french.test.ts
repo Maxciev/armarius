@@ -40,3 +40,38 @@ describe("the French window", () => {
     expect(valueText("languages", [])).toBeNull();
   });
 });
+
+// What session 73's review read in the French window, and session 75g wrote again
+describe("the French words the review read", () => {
+  beforeAll(() => i18n.changeLanguage("fr"));
+
+  it("says one book in the singular, and every gesture as it was", () => {
+    expect(i18n.t("sort.takeBack", { count: 1, n: "1" })).toBe("Remettre 1 livre comme avant");
+    expect(i18n.t("gesture.undone", { what: i18n.t("gesture.editMany", { books: "5 livres" }) })).toBe("Modifiés : 5 livres — annulé");
+    expect(i18n.t("enhance.batch")).toBe("Améliorer les couvertures");
+    expect(i18n.t("add.moved")).not.toMatch(/\bils\b/);
+  });
+
+  it("counts the series checked as labels, whatever the number", () => {
+    expect(i18n.t("watch.summary", { checked: 1, notFound: 0, errors: 1 })).toBe("Vérifiées : 1 · introuvables : 0 · en échec : 1");
+  });
+
+  it("does not say the title of a book again under that title", () => {
+    expect(i18n.t("attach.done", { format: "AZW3", title: "Mort" })).toBe("Fichier AZW3 joint");
+  });
+});
+
+describe("the German words the review read", () => {
+  beforeAll(() => i18n.changeLanguage("de"));
+
+  it("reads a folder with no “Lektüre”, and an empty field with no gender", () => {
+    expect([i18n.t("found.title"), i18n.t("found.said", { n: 2 })].join(" ")).not.toContain("Lektüre");
+    expect(i18n.t("found.none")).toBe("leer");
+  });
+
+  it("calls an e-reader one name, and its short words are short", () => {
+    const german = strings(JSON.parse(readFileSync(resolve(__dirname, "locales/de.json"), "utf8")) as Tree);
+    expect(german.filter(([, text]) => text.includes("Lesegerät")).map(([key]) => key)).toEqual([]);
+    expect([i18n.t("sort.ownType"), i18n.t("sort.fields.pubdate")]).toEqual(["Eigener Wert", "Erstausgabe"]);
+  });
+});

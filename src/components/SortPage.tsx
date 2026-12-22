@@ -355,6 +355,9 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const [error, setError] = useState<unknown>(null);
   const [applying, setApplying] = useState<{ done: number; total: number } | null>(null);
   const [outcome, setOutcome] = useState<BatchOutcome | null>(null);
+  // a book written whose choice could not be noted is not among those that could not be written
+  const notNoted = outcome?.failed.filter((f) => f.code === "choiceNotNoted") ?? [];
+  const notWritten = outcome?.failed.filter((f) => f.code !== "choiceNotNoted") ?? [];
   // the book whose choices were just saved: said under it until another is opened
   const [savedBook, setSavedBook] = useState<number | null>(null);
   const books = batch.batch.books;
@@ -659,18 +662,21 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
           </ul>
         </div>
       ) : null}
-      {outcome && outcome.failed.length ? (
-        <div className="banner banner-error" role="alert">
-          <p>{t("sort.applyFailed", { count: outcome.failed.length, n: nf.format(outcome.failed.length) })}</p>
-          <ul>
-            {outcome.failed.map((f) => (
-              <li key={f.book}>
-                <bdi>{f.title}</bdi> — {errorMessage(f)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {/* the books not written, then those written whose choice the batch could not note (session 75g) */}
+      {[notWritten, notNoted].map((failed, i) =>
+        failed.length ? (
+          <div key={i} className="banner banner-error" role="alert">
+            <p>{t(i ? "sort.notNoted" : "sort.applyFailed", { count: failed.length, n: nf.format(failed.length) })}</p>
+            <ul>
+              {failed.map((f) => (
+                <li key={f.book}>
+                  <bdi>{f.title}</bdi> — {errorMessage(f)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null,
+      )}
       {error ? (
         <p className="banner banner-error" role="alert">
           {errorMessage(error)}

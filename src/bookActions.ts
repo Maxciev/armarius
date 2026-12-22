@@ -89,7 +89,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
   const takeTurn = useCallback(async (): Promise<() => void> => {
     let said = false;
     while (running.current) {
-      if (!said) say(t("enhance.waiting"));
+      if (!said) say(t("gesture.waiting"));
       said = true;
       await running.current;
     }

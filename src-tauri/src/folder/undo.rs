@@ -490,7 +490,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
                     if let Some(author) = library.join(folder).parent() {
                         fs::create_dir_all(author)?;
                     }
-                    (bins.restore)(&library.join(folder)).map_err(|e| AppError::new("notInBin", e))?;
+                    (bins.restore)(&library.join(folder)).map_err(out_of_system_bin)?;
                     index::read_places(library, data, std::slice::from_ref(folder), &[])?
                 }
             };
@@ -592,7 +592,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
                 }
                 match entry {
                     Some(entry) => bin::take_out(library, entry, &at).map_err(|e| AppError::new("notInBin", e))?,
-                    None => (bins.restore)(&at).map_err(|e| AppError::new("notInBin", e))?,
+                    None => (bins.restore)(&at).map_err(out_of_system_bin)?,
                 }
                 None
             } else {
@@ -713,6 +713,26 @@ fn same_place(a: &Path, b: &Path) -> bool {
     same(a, b) || same(&whole(a), &whole(b))
 }
 
+/// What the system's bin answers when it gives nothing back, each said in the user's language by
+/// `out_of_system_bin` (they were said in English in every language, under "notInBin": session
+/// 75g of the audit).
+pub const NOT_IN_SYSTEM_BIN: &str = "it is no longer in the recycle bin";
+pub const SYSTEM_BIN_CLOSED: &str = "this system lets no program take a folder out of its bin";
+const PLACE_TAKEN: &str = " is taken";
+
+/// The error of a folder the system's bin did not give back: one of the answers above, with its
+/// own sentence, or the system's own words.
+fn out_of_system_bin(error: String) -> AppError {
+    match error.as_str() {
+        NOT_IN_SYSTEM_BIN => AppError::new("notInSystemBin", error),
+        SYSTEM_BIN_CLOSED => AppError::new("systemBinClosed", error),
+        _ => match error.strip_suffix(PLACE_TAKEN) {
+            Some(place) => AppError::new("binPlaceTaken", place),
+            None => AppError::new("notInBin", error),
+        },
+    }
+}
+
 /// Puts back from the system's recycle bin the folder that was at `path` (the newest of that
 /// name). Where the system lets nothing be put back by a program (macOS), an error.
 pub fn from_system_bin(path: &Path) -> Result<(), String> {
@@ -720,14 +740,14 @@ pub fn from_system_bin(path: &Path) -> Result<(), String> {
     {
         let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else { return Err(format!("{} has no name", path.display())) };
         if path.exists() {
-            return Err(format!("{} is taken", path.display()));
+            return Err(format!("{}{PLACE_TAKEN}", path.display()));
         }
         let item = trash::os_limited::list()
             .map_err(|e| e.to_string())?
             .into_iter()
             .filter(|item| item.name == name && same_place(&item.original_parent, parent))
             .max_by_key(|item| item.time_deleted)
-            .ok_or_else(|| "it is no longer in the recycle bin".to_string())?;
+            .ok_or_else(|| NOT_IN_SYSTEM_BIN.to_string())?;
         trash::os_limited::restore_all([item]).map_err(|e| {
             // (on Linux the crate makes the folder before it moves the book into its place: left
             // there, it would take the book's name from the next try. Only an empty one goes.)
@@ -738,7 +758,7 @@ pub fn from_system_bin(path: &Path) -> Result<(), String> {
     #[cfg(not(any(windows, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
     {
         let _ = path;
-        Err("this system lets no program take a folder out of its bin".into())
+        Err(SYSTEM_BIN_CLOSED.into())
     }
 }
 
@@ -1097,6 +1117,30 @@ mod tests {
         let turned = turn(&place.library, &place.data, None, true, 2_000_000_000, &cancel, &progress, &bins).unwrap();
         assert_eq!(turned.count, 1);
         assert_eq!(turned.changed[0].title, "Mort 0");
+    }
+
+    /// Session 75g of the audit: what the system's bin answers is said in the user's language,
+    /// each answer by its own sentence (the three were "It could not be taken out of the bin" and
+    /// the English of this file).
+    #[test]
+    fn what_the_systems_bin_answers_has_its_own_sentence() {
+        for (answer, code) in [(NOT_IN_SYSTEM_BIN, "notInSystemBin"), (SYSTEM_BIN_CLOSED, "systemBinClosed")] {
+            let (place, ids) = library(code, 1);
+            let elsewhere = place.tmp.join("system-bin");
+            fs::create_dir_all(&elsewhere).unwrap();
+            let take = |dir: &Path| fs::rename(dir, elsewhere.join("book")).map_err(|e| e.to_string());
+            let restore = |_: &Path| Err(answer.to_string());
+            let bins = Bins { take: &take, restore: &restore };
+            let mut ways = Vec::new();
+            edit::remove_noted(&place.library, &place.data, ids[0], bins.take, &mut ways).unwrap();
+            record(&place.data, &place.library, what(Kind::Remove, 1), ways, 1_795_429_800).unwrap();
+            let (cancel, progress) = quiet();
+            let turned = turn(&place.library, &place.data, None, true, 2_000_000_000, &cancel, &progress, &bins).unwrap();
+            assert_eq!((turned.count, turned.left[0].error.code), (0, code));
+        }
+        let taken = out_of_system_bin(format!("{}{PLACE_TAKEN}", Path::new("Author").join("Title").display()));
+        assert_eq!((taken.code, taken.detail), ("binPlaceTaken", Path::new("Author").join("Title").display().to_string()));
+        assert_eq!(out_of_system_bin("Access is denied. (os error 5)".into()).code, "notInBin");
     }
 
     #[test]

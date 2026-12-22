@@ -128,7 +128,8 @@ describe("Ctrl+Z", () => {
       changed: [],
       gone: [],
       shelves: false,
-      left: [{ title: "Book 007", error: { code: "notInBin", detail: "it is no longer in the recycle bin" } }],
+      // (what the Rust side sends since session 75g: the bin's answer by name, said in the user's words)
+      left: [{ title: "Book 007", error: { code: "notInSystemBin", detail: "it is no longer in the recycle bin" } }],
       kept: false,
       stopped: false,
     }));
@@ -136,7 +137,7 @@ describe("Ctrl+Z", () => {
     await user.keyboard("{Control>}z{/Control}");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("This could not be undone");
-    expect(alert.textContent).toContain("“Book 007” (It could not be taken out of the bin (it is no longer in the recycle bin).)");
+    expect(alert.textContent).toContain("“Book 007” (It is no longer in the recycle bin.)");
     expect(alert.textContent).not.toContain("changed since");
   });
 

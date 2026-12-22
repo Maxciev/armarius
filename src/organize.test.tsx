@@ -132,6 +132,32 @@ describe("organizing fifty books", () => {
     expect(await screen.findByRole("button", { name: "Accept the 50 certain books" })).toBeTruthy();
   });
 
+  // (session 75g of the audit: a book written whose choice the batch could not note was listed
+  // among the books "that could not be written", which it was)
+  it("says apart the books written whose choice the batch could not note", async () => {
+    const backend = new Backend(madeUpBooks(60));
+    const user = await openPage(backend);
+    await user.click(await screen.findByRole("button", { name: "Organize…" }));
+    await waitFor(() => expect(ticked()).toHaveLength(50));
+    await user.click(screen.getByRole("button", { name: "Search the sources for 50 books" }));
+    await user.click(await screen.findByRole("button", { name: "Accept the 50 certain books" }));
+    await waitFor(() => expect(backend.asked("sort_set_choice")).toHaveLength(50));
+    backend.answer("sort_apply", () => ({
+      applied: [{ book: 1, fields: ["title"], cover: false, folder: "Author/Book 001" }],
+      failed: [
+        { book: 1, title: "Book 001", code: "choiceNotNoted", detail: "choices.json: access denied" },
+        { book: 2, title: "Book 002", code: "bookNotInLibrary", detail: "Book 002" },
+      ],
+    }));
+    await user.click(screen.getAllByRole("button", { name: "Write 50 validated books" })[0]);
+    const notNoted = (await screen.findByText("1 book was written into your library, but the batch still shows it as validated:")).closest(".banner") as HTMLElement;
+    expect(notNoted.textContent).toContain("Book 001 — Written, but not noted in the batch: choices.json: access denied");
+    expect(notNoted.textContent).not.toContain("Book 002");
+    const notWritten = screen.getByText("1 book could not be written and stays validated:").closest(".banner") as HTMLElement;
+    expect(notWritten.textContent).toContain("Book 002");
+    expect(notWritten.textContent).not.toContain("Book 001");
+  });
+
   it("accepts only the certain; the doubtful are seen one by one, the keyboard going from one to the next", async () => {
     const backend = new Backend(madeUpBooks(5));
     backend.answer("sort_collect", (args) => {

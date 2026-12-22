@@ -698,7 +698,7 @@ describe("what happened, in one list", () => {
     backend.answer("library_add", () => ({ added: [1, 2], duplicates: [], failed: [], ignored: 0, moved: 2, left: [], books: backend.books.slice(0, 2) }));
     const { user, container } = await open(backend);
     await user.click(screen.getByRole("button", { name: "Add books…" }));
-    await waitFor(() => expect(container.querySelector(".toast .said-text")?.textContent).toMatch(/^2 books added to your library\. The original files are no longer where they were/));
+    await waitFor(() => expect(container.querySelector(".toast .said-text")?.textContent).toMatch(/^2 books added to your library\. Each original file is now in your library/));
     // no banner at the head of the page
     expect(container.querySelector(".add-result")).toBeNull();
     // "Organize these books", from the message: the two asked about in "To organize", at once
@@ -825,7 +825,7 @@ describe("what is being done, in one place", () => {
       .map((item) => item.querySelector(".said-text")?.textContent);
     expect(said).toEqual([
       "24 books in the folder. Added: 1, changed: 2, removed: 0.",
-      "3 books added to your library. The original files are no longer where they were: they are now in your library, each in its place. A copy stays in the computer’s recycle bin, when the disk has one.",
+      "3 books added to your library. Each original file is now in your library, in its place, and no longer where it was. A copy stays in the computer’s recycle bin, when the disk has one.",
     ]);
   });
 
@@ -948,7 +948,7 @@ describe("what is being done, in one place", () => {
     expect(said.textContent).toMatch(/New books in your series: 3/);
     // a series that could not be checked is said with them
     await act(() => backend.emit("releases", { kind: "done", summary: { ...summary, errors: 2 } }));
-    expect(await screen.findByText("5 checked · 1 not found · 2 errors")).toBeTruthy();
+    expect(await screen.findByText("5 checked · 1 not found · 2 failed")).toBeTruthy();
   });
 
   it("the folder: nothing said while it is watched; when it is not, why, with “Read the folder again” beside it", async () => {
@@ -1137,6 +1137,8 @@ describe("each page asks its own question (session 26)", () => {
     // (a series' page asks its own books, by their numbers)
     expect(backend.asked("library_ask").some((args) => (args.question as { filters: { series?: string } }).filters.series === "The Salt Roads")).toBe(true);
     await user.click(nav("Authors"));
+    // (the authors' order by size is theirs: it was the series' "Largest", "Les plus grandes" in French; 75g)
+    expect(screen.getByRole("radio", { name: "Most books" })).toBeTruthy();
     await user.click(await screen.findByRole("button", { name: /^Ada Lark/ }));
     expect(heading()).toBe("Ada Lark");
     expect(backend.asked("library_ask").some((args) => (args.question as { filters: { author?: string }; order: string }).filters.author === "Ada Lark")).toBe(true);

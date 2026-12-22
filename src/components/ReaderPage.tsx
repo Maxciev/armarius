@@ -724,7 +724,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
         ))}
         {others.map((o) => (
           <p key={o.key} className="muted">
-            {t("reader.other", { name: o.name })}{" "}
+            {t(o.fixed ? "reader.otherDisk" : "reader.other", { name: o.name })}{" "}
             <button type="button" className="link small" onClick={() => allow(o.key, true)} disabled={busy}>
               {t("reader.useAsReader")}
             </button>

@@ -7,12 +7,16 @@ function fileName(path: string): string {
   return path.split(/[\\/]/).pop() || path;
 }
 
+/** The reasons the taking in gives by name, said in the user's language (`folder/adopt.rs`); the others are the system's words. */
+const REASONS = new Map([["sameName", "welcome.sameName"]]);
+
 function Problems({ items, files }: { items: BookProblem[]; files?: boolean }) {
+  const { t } = useTranslation();
   return (
     <ul>
       {items.slice(0, 100).map((p, i) => (
         <li key={i}>
-          <bdi>{files ? fileName(p.title) : p.title}</bdi> — <span dir="ltr">{p.detail}</span>
+          <bdi>{files ? fileName(p.title) : p.title}</bdi> — {REASONS.has(p.detail) ? t(REASONS.get(p.detail)!) : <span dir="ltr">{p.detail}</span>}
         </li>
       ))}
     </ul>
@@ -53,6 +57,8 @@ export function AdoptResult({ report, onClose, onOrganize }: { report: AdoptRepo
         <>
           <p>{count("welcome.failed", report.failed.length)}</p>
           <Problems items={report.failed} files={report.kind === "books"} />
+          {/* (a folder of loose books: what was left is taken in at the next start, `take_in_left`) */}
+          {report.kind === "books" ? <p>{t("found.leftAlone")}</p> : null}
         </>
       ) : null}
       {report.missingFiles.length ? (

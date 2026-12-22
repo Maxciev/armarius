@@ -627,6 +627,10 @@ fn card_loose_book(
     }
 }
 
+/// Why a file of a book was left where it was: the book has a file of the name it would take
+/// (`welcome.sameName` in the window's words, `AdoptResult.tsx`).
+pub const SAME_NAME: &str = "sameName";
+
 /// Writes the card of a loose book in its folder (`dir`), from its files not yet in the library
 /// (`fresh`), and moves them there when the book is `moved`. Returns its title.
 #[allow(clippy::too_many_arguments)]
@@ -647,8 +651,9 @@ fn write_loose_book(
         let name = if moved { format!("{stem}.{extension}") } else { file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() };
         if card.files.iter().any(|f| f.name == name) {
             // a second file of the book that would take the same name (`Book.epub` beside
-            // `book.EPUB`, where the disk tells capitals from small letters): left where it was
-            left.push(problem(file, format!("{name}: the book has a file of this name already")));
+            // `book.EPUB`, where the disk tells capitals from small letters): left where it was,
+            // with a reason the window says in the user's language (`SAME_NAME`, session 75g)
+            left.push(problem(file, SAME_NAME.into()));
             continue;
         }
         if moved {
@@ -1283,6 +1288,7 @@ mod tests {
         assert!(second.is_file(), "left where it was");
         assert_eq!(report.failed.len(), 1, "{:?}", report.failed);
         assert!(report.failed[0].title.ends_with("book.EPUB"), "{:?}", report.failed);
+        assert_eq!(report.failed[0].detail, SAME_NAME);
         assert!(report.duplicates.is_empty(), "{:?}", report.duplicates);
         // the book has one file, and its copy elsewhere is a book of its own
         assert_eq!(Card::read(&library.join("Terry Pratchett/Mort")).unwrap().files.len(), 1);

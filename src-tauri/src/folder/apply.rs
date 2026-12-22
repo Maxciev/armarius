@@ -668,8 +668,9 @@ where
                 choice.history = Some(applied.stamp.clone().or(choice.history.take().filter(|s| !s.is_empty())).unwrap_or_default());
                 // (the book is written whatever comes of its choice: it stays "validated" if the
                 // choice cannot be noted, and writing the batch again finds nothing new in it)
+                // (said apart from the books not written: "choiceNotNoted", session 75g)
                 if let Err(e) = review::set_choice(data, batch_id, d.id, choice) {
-                    outcome.failed.push(Failure { book: d.id, title: d.proposed.title.clone(), code: e.code, detail: e.detail });
+                    outcome.failed.push(Failure { book: d.id, title: d.proposed.title.clone(), code: "choiceNotNoted", detail: e.detail });
                 }
                 outcome.applied.push(Written { book: d.id, applied });
             }
@@ -1268,7 +1269,7 @@ mod tests {
         assert_eq!(Card::read(&lib.join("Ann Author/Alpha, the First")).unwrap().title, "Alpha, the First");
         // what could not be noted is said, book by book, once all were done
         assert_eq!(outcome.failed.iter().map(|f| (f.book, f.title.as_str())).collect::<Vec<_>>(), vec![(7, "Mort"), (alpha, "Alpha, the First")]);
-        assert!(outcome.failed.iter().all(|f| !f.detail.is_empty()));
+        assert!(outcome.failed.iter().all(|f| !f.detail.is_empty() && f.code == "choiceNotNoted"));
         assert_eq!(told, vec![(0, 2), (1, 2), (2, 2)]);
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);

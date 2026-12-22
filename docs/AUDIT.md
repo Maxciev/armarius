@@ -1735,7 +1735,7 @@ The rules:
 | 75d | Gestures, and taking them back (**done**, 2026-12-21) | `folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `bookActions.ts`, `dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `bookReader.test.tsx` | 73 |
 | 75e | What is published, and the keys (**done**, 2026-12-21) | `scripts/release.mjs`, `release.yml`, `vault.rs`, `settings.rs` | 73 |
 | 75f | What the pictures show (**done**, 2026-12-22) | `src/styles/`, `HistoryKept.tsx` | 73 |
-| 75g | The words | `src/locales/`, `AuthorsList.tsx`, `folder/edit.rs` | 75a to 75e |
+| 75g | The words (**done**, 2026-12-22) | `src/locales/`, `AuthorsList.tsx`, `folder/edit.rs` | 75a to 75e |
 | 75h | Version 0.9.3 (as 72 was) | the version, the run, the documents | 75a to 75g, and the maintainer's word |
 | 75i… | What the testers found (one session a list) | what each list names | each on a list given by the maintainer |
 | 76 | Version 1.0 published | the version, the README, the roadmap, the documents | everything above, and "Version 1.0 is published when" |
@@ -2277,6 +2277,14 @@ Touches `src/locales/` (the 17 languages), `AuthorsList.tsx`, `src-tauri/src/fol
 8. What 75a to 75e left.
 
 Done when: `words.test.mjs` passes; the run `words` lists nothing in the 17 languages at both sizes.
+
+**Done on 2026-12-22** (the journal, "The words"), after 75a to 75e, beside 75f. Twelve sentences new, in the 17 languages; no line of help, no setting.
+
+- **8, first**: 75a's heading of the files left (`found.leftHead`, files not books), the line that Armarius takes them in by itself (`found.leftAlone`, on the folder's page and under a folder's failed books, not a calibre library's), the reason `sameName` (`adopt.rs` sends the name, the window says it); 75c's `reader.otherDisk`, `errors.readerRead` and `errors.computerWrite` (`staged` sends them); 75d's `gesture.waiting`, the books written whose choice was not noted (`choiceNotNoted`, a banner of their own, `sort.notNoted`) and the system bin's answers (`notInSystemBin`, `systemBinClosed`, a place taken as `binPlaceTaken`, in `undo.rs`). Each with the test of its place.
+- **1** "as often as chosen here, and those with a book announced every day, unless “Only when I ask”" (the code does so, `releases::is_due`). **2** `coverTrashFailed`, a Rust test. **3** `systemWords.ts`: one table of what Windows's word becomes on a Mac and on Linux, language by language, applied to the sentences whose English says "recycle bin" alone (the library's own bin keeps its name); `systemWords.test.ts` holds the 17 on the three systems.
+- **4** "1 failed"; French "Remettre 1 livre", the authors' "Le plus de livres" (`series.mostBooks`), "Chaque fichier d’origine…", "Améliorer les couvertures". **5** German: "Durchsicht", "leer", "E-Reader" only. **6** a file attached no longer names the title said above it (17 languages); "Modifiés : 5 livres — annulé" (French alone: English reads as it is). **7** "Eigener Wert", "Erstausgabe".
+- **Checked**: `cargo test` (491), `pnpm test` (835), `words.test.mjs`, typecheck, lint, format, clippy, the examples. The run `words`, pressing everything, listed two pages a few pixels too wide at 900 just after a gesture (Dutch, German), not seen again: looked at once more, nothing listed in the 17 languages at both sizes. The workflow's pictures: "Trash" on Linux and in Safari ("Send to the Trash", Settings › My library); German says "Durchsicht".
+- **Left to 75f** (merged first, which mended the shortcuts' column and "Language and opening" on WebKit): "Eigener Wert" on two lines in the review's narrow last column (Linux's pictures; "Erstausgabe" whole), the column's width. **Not tried**: a real Mac's or Linux's bin (each system's word is written as known here, not read on one); an MTP reader; the application's window. The fifteen languages other than English and French are machine-translated, and no speaker has read what this session wrote.
 
 #### 75h. Version 0.9.3
 

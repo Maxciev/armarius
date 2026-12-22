@@ -51,7 +51,7 @@ export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollR
             {t("series.name")}
           </button>
           <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => setOrder("size")}>
-            {t("series.largest")}
+            {t("series.mostBooks")}
           </button>
         </div>
       </header>

@@ -264,6 +264,17 @@ describe("books sent from the E-reader page", () => {
     await waitFor(() => expect(backend.asked("device_allow")).toEqual([{ key: "1234ABCD-DATA", allowed: false }]));
   });
 
+  it("a disk of the computer with an e-reader's folders is said to be a disk, not a phone (session 75g)", async () => {
+    const backend = library();
+    backend.answer("devices_other", () => [
+      { ...KOBO, root: "Q:\\", key: "disk-q", name: "Data", profile: "kindle", recognised: "none", fixed: true },
+      { ...KOBO, root: "", transport: "mtp", key: "phone", name: "Pixel 8", profile: "generic", recognised: "none" },
+    ]);
+    await openPage(backend);
+    expect(await screen.findByText(/“Data” is a disk of this computer, but it holds an e-reader’s folders\./)).toBeTruthy();
+    expect(screen.getByText(/“Pixel 8” is plugged in, but nothing says it is an e-reader: probably a phone or a tablet\./)).toBeTruthy();
+  });
+
   it("a reader gone before the first book: the sending is said not to have worked, nothing is counted as sent", async () => {
     const { backend, ended } = await sendThree(() => Promise.reject({ code: "readerGone", detail: "E:\\" }));
     backend.plugged = [];
