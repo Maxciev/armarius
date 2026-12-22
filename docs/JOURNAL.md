@@ -3012,3 +3012,17 @@ Session 75i of the audit ([AUDIT.md](AUDIT.md), "75i"): the fault session 75h fo
 - **Written**: [MAIL.md](MAIL.md) (what it is, the decisions, the contract between the Rust and the window), three sessions in the audit (M1 and M2 at the same time, M3 after them), the roadmap's section.
 - **Not done, not tried**: nothing is built. No session has a mail account: all of it will be tried on a server on the computer, and a real account with a real Kindle is left to the maintainer and the testers.
 - **What it does to 1.0**: a new field of work and a setting more go into `main` while "nothing new is drawn" stands for 1.0. 0.9.3 is tagged before it; whether 1.0 holds it is the maintainer's to say.
+
+### Books sent by mail: the window (2026-12-22)
+
+Session M2 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the mail account"), in `src/` alone, written against the contract of [MAIL.md](MAIL.md) while M1 wrote the Rust side.
+
+- **Read first**: thirteen providers' help pages, and Amazon's on the approved addresses. The table, with each page, and what was not read are in MAIL.md. The list of the window is `src/mailProviders.ts`: the provider is found from the address typed, and an address of none of them opens the fields of a server typed by hand.
+- **The account** (`components/ByMail.tsx`, Settings › E-readers): saved, then tried at once. While the server answers the form is away; refused, it comes back with what was typed but for the password, which is saved and never shown. The password saved is kept only for the same server and the same user name.
+- **The readers**: an address under each one's name, saved when the field is left, refused in words when it is not one (the contract has no error for it); a reader added by hand, which can be forgotten there. On the E-reader page such a reader shows its address and the number of books sent, not a day it was seen.
+- **Sending** (`sending.ts`): a reader plugged in goes by the cable, even if it has an address; the others that have one follow, marked "By mail". A file's own menu offers every reader that takes its format by mail, plugged in or not. A sending by mail has a line of its own under way, so one by the cable can run beside it. A second one by mail is refused before anything is asked. The errors of the account lead to it by a button.
+- **One change to the cable's sending**: once books have gone, what each reader holds is read again, so the dot shows at once.
+- **The contract, what it leaves unsaid** (kept to as written; for M3): whether `reader_forget` forgets a reader added by hand (the window calls it); what `mail_plans` says of a file chosen by hand that a family does not take; no error for an address that is not one; whether `check_mail_account` tries the sender's address alone or the whole way (the window says "a message left … for itself"); that a `SendReport` stopped by a refusal of the account gives one error for the whole or the same for each book (the window says it once in both cases).
+- **Looked at**: every new thing in light, dark and light oak, at the two sizes, in English and German, on a made-up library of 24 books with drawn covers. The bar of the books chosen is one line at 1,280 in the 17 languages; at 900 it takes two in German with a reader written to by mail.
+- **Checked**: 871 tests, format, lint, types, the first file 510 kB (ceiling 600).
+- **Not tried**: the application's window with the Rust side; any real server, account or Kindle; the links once signed in; the words of fifteen languages by a speaker.

@@ -2456,7 +2456,7 @@ The rules:
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | M1 | The mail account and the sending, in the Rust | a new `src-tauri/src/mail.rs`, `settings.rs`, `device.rs` (what a family takes by mail), `device/shelf.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
-| M2 | The mail account and the sending, in the window | `SettingsPage.tsx` (E-readers), `sending.ts`, `bookActions.ts`, `menus.ts`, `BookPage.tsx`, `ReaderPage.tsx`, `readers.ts`, `types.ts`, `underWay.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
+| M2 | The mail account and the sending, in the window (**done**, 2026-12-22) | `SettingsPage.tsx` (E-readers), `sending.ts`, `bookActions.ts`, `menus.ts`, `BookPage.tsx`, `ReaderPage.tsx`, `readers.ts`, `types.ts`, `underWay.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | M3 | Joined, tried in the window, and said | `scripts/` (a mail server for the runs, `window-run.mjs`), what M1 and M2 left apart, `README.md`, the documents | M1 and M2 |
 
 ### M1. The mail account and the sending, in the Rust
@@ -2486,6 +2486,14 @@ Everything a user sees, against the contract, with the commands stood in for (`d
 - The words, in the 17 languages; the errors of the contract each in plain words that say what to do.
 
 **Done when**: tests show the account saved and tried, a password never shown back, each error said; an address given to a reader and a reader added; a book sent by mail from each of the four places and one file from its menu, with the question asked when a conversion is needed; a sending stopped; nothing by mail offered while no reader has an address. The pictures (the three looks, the two sizes, English and German) are in the pull request, from a made-up library and a made-up address. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and the first file's ceiling pass.
+
+**Done on 2026-12-22** (the journal, "Books sent by mail: the window"), against stand-ins of the commands, never the Rust side.
+
+- **The providers** read on their own pages (MAIL.md, "The mail providers"): thirteen, Outlook.com among them as not possible; SFR not read, so left to "Another provider". GMX and WEB.DE want a switch turned on in the mailbox first, which the window does not say.
+- **Settings › E-readers**: "By mail" (the account found by its address, saved, tried, its password never shown back), an address on each reader's lines, "Add an e-reader by hand…".
+- **"Send to…"** lists the readers that have an address after those plugged in, from the four places; a file's menu sends that file; one line under way with its Stop; "sent", and once, Amazon's approved addresses.
+- **The contract** kept as it is written. What it leaves unsaid is in the pull request and the journal, for M3.
+- **Not tried**: the commands themselves, a real server, a real Kindle.
 
 ### M3. Joined, tried in the window, and said
 
