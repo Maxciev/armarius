@@ -2553,7 +2553,7 @@ The rules:
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | C1 | The door, in the Rust | `main.rs`, a new `src-tauri/src/connector/`, `settings.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
-| C2 | The connector, in the window | `SettingsPage.tsx`, a new `Assistant.tsx`, `view.ts` (a part of Settings), a new `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
+| C2 | The connector, in the window (**done**, 2026-12-22) | `SettingsPage.tsx`, a new `Assistant.tsx`, `view.ts` (a part of Settings), a new `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | C4 | The engine takes an assistant's words (**done**, 2026-12-23) | `sorting/review.rs`, `sorting/evidence.rs`, `sorting/mod.rs`, `folder/gather.rs`, `folder/apply.rs`, a new `folder/rules.rs`, `lib.rs` | nothing |
 | C3 | Joined, and tried with a client | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
 | CR | The door reviewed (not Opus: the model that audits) | this page; nothing else | C3 |
@@ -2598,6 +2598,14 @@ Everything a user sees of the door, against the contract, with the commands stoo
 - The words, in the 17 languages; the errors of the contract in plain words that say what to do.
 
 **Done when**: tests show the connector turned on and off, each area switched, the line to copy shown for each assistant, a call appearing as its event arrives, an unknown kind of the bridge answered. The pictures (the three looks, the two sizes, English and German) are in the pull request. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and the first file's ceiling pass.
+
+**Done on 2026-12-22** (the journal, "The connector, in the window"), against stand-ins of the commands, never the Rust side.
+
+- Settings › Assistant, all that is listed above; the areas are shown, greyed, before the connector is on, so that they are read first. Turned off, what was asked today stays to be read.
+- Seven ways to connect, each read on its maker's page (CONNECTOR.md, "Where each assistant takes it"); Grok's command line, never read there, is under "Another assistant".
+- The contract said more exactly, and one event more, `connector-state` (CONNECTOR.md, "Changed while built").
+- Left: three of the five switches open nothing until C5, C8 and C14. A release before them would show them all the same: whoever makes it decides whether to hide them.
+- Not tried: the Rust, the application's window, a real assistant, the words by a speaker of each language.
 
 ### C4. The engine takes an assistant's words
 

@@ -216,7 +216,12 @@
     "mailTooLargeNoLimit": "此檔案太大，無法透過郵件傳送：請用傳輸線傳送。",
     "mailUnsure": "郵件伺服器已收到整封郵件，但沒有確認。再次傳送此書之前，請先查看電子書閱讀器。",
     "mailSilent": "郵件伺服器已停止回應。請稍後再試。",
-    "mailFailed": "郵件伺服器拒絕了此郵件：{{detail}}"
+    "mailFailed": "郵件伺服器拒絕了此郵件：{{detail}}",
+    "connectorOff": "連線已關閉：請在「設定 › 助理」中開啟。",
+    "connectorAreaOff": "不允許助理這樣做：「{{detail}}」已在「設定 › 助理」中關閉。",
+    "connectorNoWindow": "Armarius 的視窗沒有回應助理。請把視窗切換到前景，然後重試。",
+    "connectorTooMany": "助理一次請求的書太多（最多 {{detail}} 本）。",
+    "proposalRefused": "助理的建議未被採納：{{detail}}"
   },
   "missing": {
     "title": "缺少的書",
@@ -472,6 +477,7 @@
       "readers": "電子書閱讀器",
       "sources": "來源",
       "language": "語言與啟動",
+      "assistant": "助理",
       "about": "關於"
     },
     "advanced": "進階"
@@ -844,6 +850,64 @@
     "notSent": "未透過郵件傳送的書：{{n}}",
     "unsure": "《{{title}}》可能已透過郵件傳送。",
     "approval": "Amazon 只投遞來自您已核准地址的內容。"
+  },
+  "connector": {
+    "what": "您這台電腦上已有的助理（例如 Claude）可以與 Armarius 搭配工作。",
+    "proposes": "它提出建議，由您決定：它自己不會在您的書庫中寫入任何內容。",
+    "goes": "在您開啟之前，它是關閉的。助理讀到的內容會送往您與它對話的去處：除非它只在這台電腦上執行，否則就是它的開發商。",
+    "on": "允許助理與 Armarius 搭配工作",
+    "notListening": "連線已開啟，但沒有助理能夠連上。請先關閉，再重新開啟。",
+    "may": "它可以做什麼",
+    "areas": {
+      "library": "讀取書庫",
+      "firstLines": "讀取書的開頭幾行",
+      "organize": "整理書籍",
+      "themes": "製作主題",
+      "layout": "布置視窗"
+    },
+    "areaHints": {
+      "library": "每本書的卡片上的內容：書名、作者、系列、標籤、日期。絕不包括檔案本身。",
+      "firstLines": "用來核對檔案是不是正確的書。這些內容最多四十行，會傳送給助理的開發商。",
+      "organize": "它會建議書名、作者、系列及其順序。您在「待整理」中逐項接受或拒絕。",
+      "themes": "它在此視窗中試用一個主題。是否保留由您決定。",
+      "layout": "它試著以另一種方式排列欄位、封面和面板。是否保留結果由您決定。"
+    },
+    "connect": "連接助理",
+    "other": "其他助理",
+    "how": {
+      "file": "在 {{name}} 中開啟 {{path}}：會開啟一個檔案。把這段內容貼進去並儲存。如果檔案的「mcpServers」下已列有其他程式，只需在它們旁邊加上「armarius」部分。",
+      "terminal": "把這一行貼到終端機中執行，然後重新啟動 {{name}}。",
+      "fields": "在 {{name}} 中開啟 {{path}}，並這樣填寫表單：",
+      "other": "凡是能啟動這台電腦上的程式的助理（「MCP」，透過「stdio」）都可以連接。請填入以下內容：",
+      "restart": "然後完全結束 {{name}}，再重新開啟。",
+      "thisFile": "檔案：",
+      "orFile": "或者不用表單，把以下內容加到檔案末尾："
+    },
+    "fields": {
+      "name": "名稱",
+      "command": "指令",
+      "args": "參數"
+    },
+    "copy": "複製",
+    "copied": "已複製",
+    "asked": "它的請求",
+    "connected": "已連接的助理",
+    "nobody": "沒有已連接的助理。",
+    "since": "{{time}} 連接",
+    "stop": "全部關閉",
+    "today": "今天的請求",
+    "tools": {
+      "library_overview": "整個書庫",
+      "books_find": "搜尋書籍",
+      "book_get": "一本書的卡片",
+      "book_first_lines": "一本書的開頭幾行"
+    },
+    "refused": "已拒絕",
+    "nothing": "尚無。",
+    "showAll": "全部顯示（{{n}}）",
+    "here": "已連接：{{names}}",
+    "notRead": "無法讀取助理的請求。",
+    "launchNotRead": "無法得出應當提供給此助理的內容。"
   },
   "readerBooks": {
     "title": "電子書閱讀器上的書",

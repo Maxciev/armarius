@@ -42,6 +42,7 @@ import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 import { CONTACT, reportProblem } from "../report";
 import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design } from "../design";
 import { READER_COLORS, addedByHand, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
+import { AssistantPart } from "./Assistant";
 import { AddReader, AddressField, KindleNote, MailAccountPart } from "./ByMail";
 import { Shortcuts } from "./Shortcuts";
 import { Licences } from "./Licences";
@@ -116,6 +117,9 @@ export function SettingsPage({
       break;
     case "language":
       shown = <LanguagePart />;
+      break;
+    case "assistant":
+      shown = <AssistantPart settings={settings} onChange={onChange} />;
       break;
     case "about":
       shown = <AboutPart updates={updates} openMs={lib ? openMs : null} />;

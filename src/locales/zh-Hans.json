@@ -216,7 +216,12 @@
     "mailTooLargeNoLimit": "此文件太大，无法通过邮件发送：请用数据线发送。",
     "mailUnsure": "邮件服务器已收到整封邮件，但没有确认。再次发送此书之前，请先查看电子书阅读器。",
     "mailSilent": "邮件服务器已停止响应。请稍后再试。",
-    "mailFailed": "邮件服务器拒绝了此邮件：{{detail}}"
+    "mailFailed": "邮件服务器拒绝了此邮件：{{detail}}",
+    "connectorOff": "连接已关闭：请在“设置 › 助手”中开启。",
+    "connectorAreaOff": "不允许助手这样做：“{{detail}}”已在“设置 › 助手”中关闭。",
+    "connectorNoWindow": "Armarius 的窗口没有回应助手。请把窗口切换到前台，然后重试。",
+    "connectorTooMany": "助手一次请求的书太多（最多 {{detail}} 本）。",
+    "proposalRefused": "助手的建议未被采纳：{{detail}}"
   },
   "missing": {
     "title": "缺失的书",
@@ -472,6 +477,7 @@
       "readers": "电子书阅读器",
       "sources": "来源",
       "language": "语言与启动",
+      "assistant": "助手",
       "about": "关于"
     },
     "advanced": "高级"
@@ -844,6 +850,64 @@
     "notSent": "未通过邮件发送的书：{{n}}",
     "unsure": "《{{title}}》可能已通过邮件发送。",
     "approval": "Amazon 只投递来自您已认可地址的内容。"
+  },
+  "connector": {
+    "what": "您这台电脑上已有的助手（例如 Claude）可以与 Armarius 配合工作。",
+    "proposes": "它提出建议，由您决定：它自己不会在您的书库中写入任何内容。",
+    "goes": "在您开启之前，它是关闭的。助手读到的内容会去往您与它对话的去处：除非它只在这台电脑上运行，否则就是它的开发商。",
+    "on": "允许助手与 Armarius 配合工作",
+    "notListening": "连接已开启，但没有助手能够连上。请先关闭，再重新开启。",
+    "may": "它可以做什么",
+    "areas": {
+      "library": "读取书库",
+      "firstLines": "读取书的开头几行",
+      "organize": "整理书籍",
+      "themes": "制作主题",
+      "layout": "布置窗口"
+    },
+    "areaHints": {
+      "library": "每本书的卡片上的内容：书名、作者、系列、标签、日期。绝不包括文件本身。",
+      "firstLines": "用来核对文件是不是正确的书。这些内容最多四十行，会发送给助手的开发商。",
+      "organize": "它会建议书名、作者、系列及其顺序。您在“待整理”中逐条接受或拒绝。",
+      "themes": "它在此窗口中试用一个主题。是否保留由您决定。",
+      "layout": "它试着以另一种方式排列列、封面和面板。是否保留结果由您决定。"
+    },
+    "connect": "连接助手",
+    "other": "其他助手",
+    "how": {
+      "file": "在 {{name}} 中打开 {{path}}：会打开一个文件。把这段内容粘贴进去并保存。如果文件的“mcpServers”下已列有其他程序，只需在它们旁边加上“armarius”部分。",
+      "terminal": "把这一行粘贴到终端中运行，然后重新启动 {{name}}。",
+      "fields": "在 {{name}} 中打开 {{path}}，并这样填写表单：",
+      "other": "凡是能启动这台电脑上的程序的助手（“MCP”，通过“stdio”）都可以连接。请填入以下内容：",
+      "restart": "然后完全退出 {{name}}，再重新打开。",
+      "thisFile": "文件：",
+      "orFile": "或者不用表单，把以下内容加到文件末尾："
+    },
+    "fields": {
+      "name": "名称",
+      "command": "命令",
+      "args": "参数"
+    },
+    "copy": "复制",
+    "copied": "已复制",
+    "asked": "它的请求",
+    "connected": "已连接的助手",
+    "nobody": "没有已连接的助手。",
+    "since": "{{time}} 连接",
+    "stop": "全部关闭",
+    "today": "今天的请求",
+    "tools": {
+      "library_overview": "整个书库",
+      "books_find": "搜索书籍",
+      "book_get": "一本书的卡片",
+      "book_first_lines": "一本书的开头几行"
+    },
+    "refused": "已拒绝",
+    "nothing": "暂无。",
+    "showAll": "全部显示（{{n}}）",
+    "here": "已连接：{{names}}",
+    "notRead": "无法读取助手的请求。",
+    "launchNotRead": "无法得出应当提供给此助手的内容。"
   },
   "readerBooks": {
     "title": "电子书阅读器上的书",
