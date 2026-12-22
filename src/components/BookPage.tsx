@@ -4,7 +4,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { BOOK_EXTENSIONS, type AttachDone, type Book, type BookDetails, type BookEdit, type BookFile, type Gone, type LibraryView, type OwnCovers, type ReaderDevice } from "../types";
+import { BOOK_EXTENSIONS, type AttachDone, type Book, type BookDetails, type BookEdit, type BookFile, type Gone, type LibraryView, type OwnCovers } from "../types";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { CoverSharpen } from "./CoverSharpen";
 import { ContextMenu, type Menu, type MenuItem } from "./ContextMenu";
@@ -18,6 +18,8 @@ import { takeDrops } from "../dropOnto";
 import { sayPut, type Shelves } from "../finding";
 import { NameForm } from "./Shelves";
 import { usePlugged } from "../plugged";
+import type { KnownReader } from "../readers";
+import { sendItems, sendLabel, sendTargets, type SendTarget } from "../sending";
 import { PAGE_FORMATS, useConvert } from "../useConvert";
 import { useBooksAsked } from "../asking";
 import { useLinesOf, type LineSource } from "../lines";
@@ -109,8 +111,10 @@ interface Props {
   onOpenTag?: (name: string) => void;
   /** Opens the page of another book (a volume of the same series). */
   onOpenBook?: (id: number) => void;
-  /** Sends the book to an e-reader plugged in. */
-  onSend?: (reader: ReaderDevice) => void;
+  /** The e-readers the library knows: those that have an address are sent to by mail. */
+  readers?: readonly KnownReader[];
+  /** Sends the book to an e-reader plugged in, or by mail (`format`: the one file chosen by hand). */
+  onSend?: (to: SendTarget, format?: string) => void;
   /** Where the lines of the other volumes of the series come from, and what tells when they change. */
   lines?: LineSource;
   events?: LibraryEvents;
@@ -152,6 +156,9 @@ function toForm(d: BookDetails): Form {
   };
 }
 
+/** No reader known. */
+const NO_READERS: readonly KnownReader[] = [];
+
 /** No file: what a page not read yet converts. */
 const NO_FILES: readonly BookFile[] = [];
 
@@ -186,7 +193,26 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
   };
 }
 
-export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged, onSaved, onRemoved, onSort, onRead, readAt, shelves, onOpenTag, onOpenBook, onSend, lines, events }: Props) {
+export function BookPage({
+  lib,
+  id,
+  onBack,
+  onOpenSeries,
+  onOpenShelf,
+  onChanged,
+  onSaved,
+  onRemoved,
+  onSort,
+  onRead,
+  readAt,
+  shelves,
+  onOpenTag,
+  onOpenBook,
+  readers = NO_READERS,
+  onSend,
+  lines,
+  events,
+}: Props) {
   const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -344,7 +370,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   // a long summary, unfolded
   const [wholeSummary, setWholeSummary] = useState(false);
   // (looked for while the page is shown: plugging a reader in is enough for "Send to")
-  const readers = usePlugged(true);
+  const targets = sendTargets(usePlugged(true), readers);
   const convert = useConvert(id, details?.book.title ?? "", details?.files ?? NO_FILES, () => void reload());
 
   /** Runs a change, then shows the book as it is now. */
@@ -527,7 +553,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     return items;
   };
 
-  /** A file's menu: where it lies, and what it can be converted into. */
+  /** A file's menu: where it lies, what it can be converted into, the readers it can be sent to by mail. */
   const fileMenu = (f: BookFile): MenuItem[] => {
     const sep = details.folder.includes("\\") ? "\\" : "/";
     const items: MenuItem[] = [{ key: "show", label: t("book.showFile"), onSelect: () => void revealItemInDir(`${details.folder}${sep}${f.name}`).catch(setError) }];
@@ -550,6 +576,14 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
           onSelect: () => void convert.run(from, to),
         }),
       );
+    // (this file and no other: to each reader that takes its format by mail, plugged in or not)
+    if (onSend)
+      readers
+        .filter((reader) => reader.address && reader.mailFormats?.includes(f.format))
+        .forEach((reader, i) => {
+          const to: SendTarget = { by: "mail", reader };
+          items.push({ key: `mail-${reader.key}`, label: sendLabel(to), separated: i === 0, onSelect: () => onSend(to, f.format) });
+        });
     return items;
   };
 
@@ -649,18 +683,14 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
             <button type="button" className="secondary" onClick={setRead} disabled={busy}>
               {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
             </button>
-            {readers.length && onSend ? (
+            {targets.length && onSend ? (
               <button
                 type="button"
                 className="secondary"
-                aria-haspopup={readers.length > 1 ? "menu" : undefined}
-                onClick={(e) =>
-                  readers.length === 1
-                    ? onSend(readers[0])
-                    : setMenu({ at: under(e), title: t("menu.sendTo", { name: "…" }), items: readers.map((r) => ({ key: r.root, label: r.name || t("reader.title"), onSelect: () => onSend(r) })) })
-                }
+                aria-haspopup={targets.length > 1 ? "menu" : undefined}
+                onClick={(e) => (targets.length === 1 ? onSend(targets[0]) : setMenu({ at: under(e), title: t("menu.sendTo", { name: "…" }), items: sendItems(targets, (to) => onSend(to)) }))}
               >
-                {t("menu.sendTo", { name: readers.length === 1 ? readers[0].name || t("reader.title") : "…" })}
+                {targets.length === 1 ? sendLabel(targets[0]) : t("menu.sendTo", { name: "…" })}
               </button>
             ) : null}
             {naming && shelves ? (

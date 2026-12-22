@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
 import { errorMessage, fmtBytes, normalize, thumbUrl } from "../library";
-import { heldCount, readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
+import { addedByHand, heldCount, readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
 import type { Filters } from "../finding";
 import { WALL_ORDERS, askIndex } from "../asking";
@@ -750,7 +750,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                     <bdi>{readerLabel(r)}</bdi>
                   </strong>
                   <br />
-                  <span className="muted small">{count("reader.knownLine", r.books.length, { date: fmtDate(r.seenAt) })}</span>
+                  {/* (never plugged in: where its books are sent, and no day it was seen) */}
+                  <span className="muted small">
+                    {addedByHand(r) ? count("mail.knownLine", r.books.length, { address: r.address ?? "" }) : count("reader.knownLine", r.books.length, { date: fmtDate(r.seenAt) })}
+                  </span>
                 </span>
                 <button type="button" className="link small" onClick={() => forget(r.key)}>
                   {t("reader.forget")}

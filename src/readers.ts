@@ -13,6 +13,17 @@ export interface KnownReader {
   color?: string | null;
   /** Whose it is: a first name, or none. */
   owner?: string | null;
+  /** The address books are sent to by mail ("…@kindle.com"), or none. */
+  address?: string | null;
+  /** What it takes by mail, best first; empty while it has no address. */
+  mailFormats?: string[];
+}
+
+/** How the key of a reader added by hand begins: one never plugged in, sent to by mail only. */
+const BY_HAND = "mail:";
+
+export function addedByHand(reader: Pick<KnownReader, "key">): boolean {
+  return reader.key.startsWith(BY_HAND);
 }
 
 /** One book found on an e-reader. */

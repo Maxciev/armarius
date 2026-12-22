@@ -41,7 +41,8 @@ import { drawTexture, drawWallpaper } from "../textures";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 import { CONTACT, reportProblem } from "../report";
 import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design } from "../design";
-import { READER_COLORS, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
+import { READER_COLORS, addedByHand, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
+import { AddReader, AddressField, KindleNote, MailAccountPart } from "./ByMail";
 import { Shortcuts } from "./Shortcuts";
 import { Licences } from "./Licences";
 import { Guide } from "./Guide";
@@ -103,7 +104,12 @@ export function SettingsPage({
       shown = <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} />;
       break;
     case "readers":
-      shown = <ReadersPart readers={readers} onReadersChanged={onReadersChanged} />;
+      shown = (
+        <>
+          <ReadersPart readers={readers} onReadersChanged={onReadersChanged} />
+          <MailAccountPart settings={settings} onChange={onChange} />
+        </>
+      );
       break;
     case "sources":
       shown = <SourcesPart settings={settings} onChange={onChange} />;
@@ -472,7 +478,10 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
 
 // ---------------------------------------------------------------- E-readers
 
-/** Each e-reader the library knows: whose it is, and the colour of the dot it puts on the covers it holds. */
+/**
+ * Each e-reader the library knows: whose it is, the address it takes books at by mail, and the
+ * colour of the dot it puts on the covers it holds. One never plugged in is added by hand.
+ */
 function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; onReadersChanged: () => void }) {
   const { t } = useTranslation();
   const notSaved = (e: unknown) => sayFailed(t("said.settingNotSaved"), e);
@@ -497,6 +506,26 @@ function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; on
     }
   };
 
+  /** Where books are sent to it by mail, or nowhere (null): saved when the field is left. */
+  const setReaderAddress = async (key: string, address: string | null) => {
+    try {
+      await invoke("reader_set_address", { key, address });
+      onReadersChanged();
+    } catch (e) {
+      notSaved(e);
+    }
+  };
+  const forget = async (key: string) => {
+    try {
+      await invoke("reader_forget", { key });
+      onReadersChanged();
+    } catch (e) {
+      notSaved(e);
+    }
+  };
+  // the family of the reader being added, while one is
+  const [adding, setAdding] = useState<string | null>(null);
+
   return (
     <section className="panel settings" aria-labelledby="t-reader-colors">
       <h2 id="t-reader-colors">{t("settings.readerColors")}</h2>
@@ -517,6 +546,14 @@ function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; on
                   <bdi id={nameId}>{reader.name || t("reader.familyOther")}</bdi>
                   <OwnerField owner={reader.owner ?? ""} onSave={(owner) => setReaderOwner(reader.key, owner)} />
                 </span>
+                <div className="key-form">
+                  <AddressField reader={reader} onSave={(address) => setReaderAddress(reader.key, address)} />
+                  {addedByHand(reader) ? (
+                    <button type="button" className="link small" onClick={() => forget(reader.key)}>
+                      {t("reader.forget")}
+                    </button>
+                  ) : null}
+                </div>
                 <div className="swatches" role="radiogroup" aria-labelledby={nameId}>
                   {READER_COLORS.map((color, i) => (
                     <button
@@ -541,6 +578,8 @@ function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; on
           })}
         </ul>
       )}
+      {adding === "kindle" || readers.some((r) => r.profile === "kindle") ? <KindleNote /> : null}
+      <AddReader onAdded={onReadersChanged} onFamily={setAdding} />
     </section>
   );
 }
