@@ -105,7 +105,8 @@ Built, measured and tried on 2026-12-21 (session 72), with all that 0.9.1 held, 
 
 None needs a session; most can begin today (the audit, "What only the maintainer can do").
 
-- **Publish 0.9.2**, by the seven steps of the audit ("72"): the tag, the update signed, the website sent with its guide.
+- **Publish 0.9.2**, by the seven steps of the audit ("72"): the tag, the update signed, the website sent with its guide. Step 3 takes the run of that tag, not the last run (75e).
+- **In GitHub's settings, before the tag**: yourself as the reviewer of the environment `release`, and a rule that lets only you make a tag `v*` (the audit, "Questions left to the maintainer", 2, where each box is named).
 - **Send the call for testers**, once 0.9.2 is there: its text is in the journal, "Version 0.9.2, built here". Everything else waits on it.
 - A Mac: 0.9.0 updated to 0.9.2, and the disk image on a Mac that never had Armarius. A computer with Linux: either file.
 - To decide: the first reading's budget; the bookcase's titles under the cover or on a label. (Decided on 2026-12-21: the themes are The Grid, Night City, the light terminal and Grimoire, the reading room taken out; the bookcase's light stays at the upper left.)
