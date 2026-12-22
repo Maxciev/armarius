@@ -43,6 +43,7 @@ import { usePageFocus } from "./pageFocus";
 import { useLook } from "./useLook";
 import { themeFile } from "./theme";
 import { ConsoleStrip } from "./components/ConsoleStrip";
+import { TileBar } from "./components/TileBar";
 import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps } from "./components/LibraryPage";
 import { Sidebar } from "./components/Sidebar";
 import { Confirming } from "./components/Confirming";
@@ -292,6 +293,7 @@ function App() {
         <ReaderDots.Provider value={readerDots}>
           <BuyContext.Provider value={buyContext}>
             <div className={readingBook && readingWide ? "app reading-wide" : "app"}>
+              {worn?.dress === "tiles" ? <TileBar /> : null}
               <Sidebar
                 lib={lib}
                 typed={typed}
