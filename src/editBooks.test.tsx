@@ -203,7 +203,7 @@ describe("the dialog of the books chosen", () => {
     await user.click(within(dialog()).getByRole("button", { name: "Change 5 books" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // said, and not written yet: the first gesture is not over
-    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent?.includes("Waiting for its turn…"))).toBe(true));
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent?.includes("Waiting for what is under way to end…"))).toBe(true));
     expect(backend.asked("books_edit")).toEqual([]);
     await act(release);
     await waitFor(() => expect(backend.asked("books_edit")).toHaveLength(1));

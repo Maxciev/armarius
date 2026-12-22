@@ -33,7 +33,8 @@ describe("the release watch's state", () => {
   it("says the last check and what it counted", () => {
     draw({ units: {}, lastRun: { startedAt: 1_700_000_000, finishedAt: 1_700_000_060, checked: 4, notFound: 1, errors: 0, cancelled: false } });
     expect(screen.getByText(/^Last check: /)).toBeTruthy();
-    expect(screen.getByText("4 checked · 1 not found · 0 errors")).toBeTruthy();
+    // ("1 errors" until session 75g: a count said as a label, right for one as for many)
+    expect(screen.getByText("4 checked · 1 not found · 0 failed")).toBeTruthy();
   });
 
   it("without a last check kept, says when the series were last checked, and counts nothing", () => {

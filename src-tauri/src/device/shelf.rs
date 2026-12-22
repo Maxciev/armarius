@@ -397,14 +397,14 @@ pub fn add_books<F: Fn(usize, usize)>(library: &Path, data: &Path, device: &Devi
 /// A file of a reader that is not a disk, read from it (`read`) and put at `copy` on the computer.
 /// Each failure is said for what it is: the reader that stopped answering, a file the reader did
 /// not give, a file the computer could not write (once all three were "not found" or "could not be
-/// written on the e-reader").
+/// written on the e-reader"; then "File error", until session 75g wrote their sentences).
 fn staged(read: impl FnOnce() -> Result<Vec<u8>, String>, copy: &Path) -> AppResult<PathBuf> {
-    let bytes = read().map_err(|e| if e == super::mtp::STALLED { AppError::new("readerStalled", e) } else { AppError::io(e) })?;
+    let bytes = read().map_err(|e| if e == super::mtp::STALLED { AppError::new("readerStalled", e) } else { AppError::new("readerRead", e) })?;
     let written = match copy.parent() {
         Some(folder) => fs::create_dir_all(folder).and_then(|_| fs::write(copy, bytes)),
         None => fs::write(copy, bytes),
     };
-    written.map_err(|e| AppError::io(format!("{}: {e}", copy.display())))?;
+    written.map_err(|e| AppError::new("computerWrite", format!("{}: {e}", copy.display())))?;
     Ok(copy.to_path_buf())
 }
 
@@ -787,14 +787,14 @@ mod tests {
         fs::create_dir_all(&tmp).unwrap();
         let copy = tmp.join("0").join("Mort.epub");
         let refused = staged(|| Err("Mort.epub: the device answered 0x2009".into()), &copy).unwrap_err();
-        assert_eq!((refused.code, refused.detail.as_str()), ("io", "Mort.epub: the device answered 0x2009"));
+        assert_eq!((refused.code, refused.detail.as_str()), ("readerRead", "Mort.epub: the device answered 0x2009"));
         assert_eq!(staged(|| Err(super::super::mtp::STALLED.into()), &copy).unwrap_err().code, "readerStalled");
         assert!(!copy.exists());
         // the computer's side: a file stands where the folder of the copy should be
         fs::write(tmp.join("1"), b"in the way").unwrap();
         let blocked = tmp.join("1").join("Mort.epub");
         let unwritten = staged(|| Ok(b"the book".to_vec()), &blocked).unwrap_err();
-        assert_eq!(unwritten.code, "io");
+        assert_eq!(unwritten.code, "computerWrite");
         assert!(unwritten.detail.starts_with(&blocked.display().to_string()), "{}", unwritten.detail);
         // and the copy made
         assert_eq!(staged(|| Ok(b"the book".to_vec()), &copy).unwrap(), copy);

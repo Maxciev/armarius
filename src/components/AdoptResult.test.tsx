@@ -42,5 +42,20 @@ describe("what a taking in says at its end", () => {
     render(<AdoptResult report={report("books", { books: 1, moved: 1, failed })} onClose={() => {}} onOrganize={() => {}} />);
     expect(screen.getByText("1 book could not be taken in:")).toBeTruthy();
     expect(screen.getByText("held.epub")).toBeTruthy();
+    // and that it is taken in by itself (session 75g of the audit)
+    expect(screen.getByText("Armarius takes them in by itself as soon as it can.")).toBeTruthy();
+  });
+
+  it("says in the user's words why a second file of a book was left (session 75g of the audit)", () => {
+    const failed = [{ book: 0, title: "D:\\Books\\b\\book.EPUB", detail: "sameName" }];
+    render(<AdoptResult report={report("books", { books: 1, moved: 1, failed })} onClose={() => {}} onOrganize={() => {}} />);
+    expect(screen.getByText("book.EPUB").parentElement?.textContent).toBe("book.EPUB — the book has a file of this name already");
+  });
+
+  it("does not say a calibre library's failed books are taken in by themselves", () => {
+    const failed = [{ book: 3, title: "Mort", detail: "database is locked" }];
+    render(<AdoptResult report={report("calibre", { failed })} onClose={() => {}} onOrganize={() => {}} />);
+    expect(screen.getByText(/database is locked/)).toBeTruthy();
+    expect(screen.queryByText(/takes them in by itself/)).toBeNull();
   });
 });

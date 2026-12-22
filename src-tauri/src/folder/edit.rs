@@ -548,7 +548,7 @@ pub fn delete_cover_noted(library: &Path, data: &Path, id: i64, spare: Option<&s
     let gone = match spare {
         Some(name) => {
             let path = spare_file(&dir, name)?;
-            let (gone, entry) = bin::away_noted(library, &path, None, bin::Kind::File, &title, system).map_err(|e| AppError::new("trashFailed", e))?;
+            let (gone, entry) = bin::away_noted(library, &path, None, bin::Kind::File, &title, system).map_err(|e| AppError::new("coverTrashFailed", e))?;
             noted.push(Way::Spare { id, book: open.card.id.clone(), title, name: name.to_string(), entry });
             gone
         }
@@ -559,7 +559,8 @@ pub fn delete_cover_noted(library: &Path, data: &Path, id: i64, spare: Option<&s
             }
             // the card and its cover kept first: Ctrl+Z puts them back from there
             let kept = open.keep(now, true)?;
-            let (gone, _) = bin::away_noted(library, &path, None, bin::Kind::File, &title, system).map_err(|e| AppError::new("trashFailed", e))?;
+            // (said of the cover, not of the book: session 75g of the audit)
+            let (gone, _) = bin::away_noted(library, &path, None, bin::Kind::File, &title, system).map_err(|e| AppError::new("coverTrashFailed", e))?;
             open.write(|card| {
                 card.cover = None;
                 card.changed.insert("cover".into(), card::iso(now));
@@ -1102,6 +1103,22 @@ mod tests {
         assert_eq!(card.sources["cover"][0].code, "manual");
         assert!(card.tags.contains(&"Kept by the first".to_string()));
         crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_cover_no_bin_takes_is_said_of_the_cover() {
+        // (until session 75g of the audit: "The book could not be moved to the recycle bin")
+        let (tmp, library, data, id) = library("cover-bin");
+        let dir = PathBuf::from(details(&library, &data, id).unwrap().folder);
+        assert!(dir.join(COVER_FILE).is_file());
+        // neither bin takes it (the library's cannot be made)
+        let refuses = |_: &Path| Err("this disk has no recycle bin".to_string());
+        fs::create_dir_all(library.join(".armarius")).unwrap();
+        fs::write(bin::dir(&library), b"in the way").unwrap();
+        let error = delete_cover_noted(&library, &data, id, None, 1, &refuses, &mut Vec::new()).unwrap_err();
+        assert_eq!(error.code, "coverTrashFailed");
+        assert!(dir.join(COVER_FILE).is_file());
         let _ = fs::remove_dir_all(&tmp);
     }
 
