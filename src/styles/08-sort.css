@@ -607,7 +607,9 @@
 }
 .sort-actions {
   position: sticky;
-  bottom: 0;
+  /* at the page's foot: a sticky box keeps clear of its scroller's padding, the page's 56 px under
+     its last line, where the rows showed under the bar (session 75f) */
+  bottom: calc(-1 * var(--space-28));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
