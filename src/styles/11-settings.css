@@ -25,7 +25,8 @@
 /* Settings: the list of its parts at the side, one part shown beside it */
 .settings-layout {
   display: grid;
-  grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
+  /* (14rem: "Language and opening", set in bold when chosen, kept to one line in WebKit's wider type, session 75f) */
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
   gap: var(--space-12);
   align-items: start;
 }
@@ -148,7 +149,8 @@
   padding: 0;
   border-radius: var(--radius-round);
   border: 2px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  /* (a ring the ink's, half: a dark swatch on a dark ground had none to be seen, session 75f) */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 50%, transparent);
   cursor: pointer;
 }
 .swatch[aria-checked="true"] {

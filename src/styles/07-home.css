@@ -96,7 +96,13 @@
 .key-form {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-5);
+}
+/* (the account's sentence and "Sign out" on one line: the sentence's margins put the button 10 px
+   under it, session 75f) */
+.key-form > p {
+  margin-block: 0;
 }
 
 .key-form input {
