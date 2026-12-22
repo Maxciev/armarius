@@ -34,6 +34,10 @@ mimalloc = { version = "0.1.52", default-features = false }
 rayon = "1.12.0"
 tauri-plugin-dialog = "2"
 ureq = { version = "3.5.2", features = ["json"] }
+# a book sent by mail (SMTP), on the TLS `ureq` already brings: rustls with ring, the same roots
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "rustls-tls"] }
+# (named here to tell a certificate refused from a call cut short: see `mail.rs`)
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 strsim = "0.11.1"
 unicode-normalization = "0.1.26"
 regex = "1.13.2"
@@ -87,3 +91,5 @@ windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Securit
 tauri = { version = "2", features = ["protocol-asset", "test"] }
 # a device made from a folder, for the tests of readers that speak MTP
 mtp-rs = { version = "0.38", features = ["virtual-device"] }
+# a certificate made for the tests' own mail server
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
