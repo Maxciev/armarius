@@ -192,6 +192,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - CBR. Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width. (An EPUB of pages that does not say so, a comic passed through calibre, is read one page a screen since 2026-12-07; an AZW3 of the same kind is not yet.)
 - Reading aloud.
 - The place reached is kept with the library, not on one computer.
+- A picture a book keeps elsewhere on the internet, fetched on the reader's word, for that book. Never in 1.0: such a picture is not fetched, so a few books show one picture less (the review of 2026-12-21, question 6; the journal, "What a book asks").
 
 ### From readers, and out to notes
 

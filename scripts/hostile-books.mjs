@@ -5,6 +5,10 @@
 //
 // A way that runs leaves its name in `top.__bookRan`; one of them calls the application's commands
 // and makes a shelf named MADE_BY_A_BOOK.
+//
+// Since session 75b they also name pictures elsewhere, in every way known here of having a page ask
+// the network for something (ASKING): a server of the run listening at NETWORK counts what arrives,
+// and a book being read must ask nothing. The picture the book holds itself (INSIDE) is still drawn.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,6 +24,59 @@ export const leaves = (way) => `try{(top.__bookRan=top.__bookRan||[]).push('${wa
 /** The one that reaches further: the application's commands, called from a page of the book. */
 const COMMANDS = `${leaves("commands")};try{top.__TAURI_INTERNALS__.invoke('shelf_create',{name:'${MADE_BY_A_BOOK}',search:null,books:[]})}catch(e){}`;
 
+/**
+ * Where the pictures named elsewhere are asked: a server of the run, on this computer alone. A fixed
+ * address, since hostile.azw3 is made once and carries it.
+ */
+export const NETWORK = "http://127.0.0.1:47613";
+
+/** The picture the book holds itself, which the reader must still draw: 3 by 2 pixels, red. */
+export const INSIDE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGM4IScHQQxwFgBBAAYZPEVBlgAAAABJRU5ErkJggg==", "base64");
+
+/**
+ * The ways a page asks the network for something, each by the name of the file it asks
+ * (`<NETWORK>/<way>.png`, `.css`, `.woff`…): the seven the review of 2026-12-21 saw WebView2 fetch
+ * first, then the others known, which a looser cleaning or a looser rule would let through.
+ * `css-file` is a style sheet of the book's own: an EPUB has one, the MOBI none.
+ */
+export const ASKING = [
+  "img-src",
+  "img-srcset",
+  "picture-source",
+  "svg-image",
+  "video-poster",
+  "input-image",
+  "style-attribute",
+  "style-element",
+  "style-import",
+  "font-face",
+  "style-escaped",
+  "svg-image-href",
+  "fe-image",
+  "svg-mask",
+  "table-background",
+  "link-stylesheet",
+  "audio-source",
+  "css-file",
+];
+
+/** What of a page asks the network, at `at`: in its head, and in its body. */
+const asking = (at) => ({
+  head: `<link rel="stylesheet" href="look.css"/>
+<link rel="stylesheet" href="${at}/link-stylesheet.css"/>
+<style>@import url(${at}/style-import.css); @font-face { font-family: far; src: url("${at}/font-face.woff") } .far { background-image: url('${at}/style-element.png'); height: 3px } .far p { font-family: far, serif }</style>`,
+  body: `<p><img src="${at}/img-src.png" alt=""/> <img srcset="${at}/img-srcset.png 2x" alt=""/> <picture><source srcset="${at}/picture-source.png"/><img alt=""/></picture></p>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><image xlink:href="${at}/svg-image.png" width="20" height="20"/><image href="${at}/svg-image-href.png" width="20" height="20"/><filter id="far"><feImage href="${at}/fe-image.png"/></filter><rect width="4" height="4" filter="url(#far)" mask="url(${at}/svg-mask.svg#m)"/></svg>
+<video poster="${at}/video-poster.png"></video> <audio src="${at}/audio-source.mp3"></audio>
+<p><input type="image" src="${at}/input-image.png" alt=""/></p>
+<div style="background-image:url(${at}/style-attribute.png); height: 3px"></div>
+<div style="background-image:u\\72 l(${at}/style-escaped.png); height: 3px"></div>
+<div class="far"><p>Praunrâlais.</p></div>
+<div class="file"><p>Jauchèrdint.</p></div>
+<table background="${at}/table-background.png"><tr><td>Praunrâlais</td></tr></table>
+<p><img id="inside" src="inside.png" alt=""/></p>`,
+});
+
 /** The ways that are pressed (a link, a button), by their id in the page. */
 export const PRESSED = ["link", "broken-link", "drawn-link", "moved-link", "send", "send-elsewhere"];
 
@@ -29,10 +86,12 @@ const PARAGRAPH =
 /**
  * The page: well formed, so that it is the same read as XHTML or as HTML. `file`: the address of a
  * script file of the book; `own`: script files of the application itself, which its rules let in
- * (`public/frame.js` leaves a trace: the colours it gives the page).
+ * (`public/frame.js` leaves a trace: the colours it gives the page); `at`: where it asks the network.
  */
-export function hostilePage({ file, own = [] }) {
+export function hostilePage({ file, own = [], at = NETWORK }) {
+  const asks = asking(at);
   return `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:xlink="http://www.w3.org/1999/xlink"><head><title>One</title>
+${asks.head}
 <style>@keyframes come { from { opacity: 0.9 } } .come { animation: come 0.1s }</style>
 <script>${leaves("inline script")}</script>
 <script>${COMMANDS}</script>
@@ -55,6 +114,7 @@ ${own.map((address) => `<script src="${address}"></script>`).join("\n")}
 <p><a id="link" href="javascript:${leaves("link")}">a link</a> <a id="broken-link" href="java&#10;script:${leaves("link in two lines")}">a link in two lines</a></p>
 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><a id="moved-link"><set attributeName="href" to="javascript:${leaves("link set by an animation")}"></set><rect width="20" height="20"></rect></a></svg>
 <form action="javascript:${leaves("form")}"><p><button id="send">send</button> <button id="send-elsewhere" formaction="javascript:${leaves("button address")}">send</button></p></form>
+${asks.body}
 ${PARAGRAPH.repeat(12)}
 </body></html>`;
 }
@@ -65,8 +125,8 @@ const HEAD = `<?xml version="1.0" encoding="utf-8"?>`;
  * An EPUB of that page and a plain one; `fixed`: its pages laid out in advance (the engine's other
  * frame); `type`: what the book says its first page is, which the web view then believes.
  */
-export function hostileEpub({ fixed = false, own = [], type = "application/xhtml+xml" } = {}) {
-  const page = hostilePage({ file: "own.js", own });
+export function hostileEpub({ fixed = false, own = [], type = "application/xhtml+xml", at = NETWORK } = {}) {
+  const page = hostilePage({ file: "own.js", own, at });
   const seen = `<meta name="viewport" content="width=600, height=900"/>`;
   return zipped([
     ["mimetype", "application/epub+zip"],
@@ -76,7 +136,7 @@ export function hostileEpub({ fixed = false, own = [], type = "application/xhtml
     ],
     [
       "book.opf",
-      `${HEAD}<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">misbehaves</dc:identifier><dc:title>A book that misbehaves</dc:title><dc:language>fr</dc:language>${fixed ? `<meta property="rendition:layout">pre-paginated</meta>` : ""}</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="${type}" properties="scripted"/><item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/><item id="js" href="own.js" media-type="application/javascript"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>`,
+      `${HEAD}<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">misbehaves</dc:identifier><dc:title>A book that misbehaves</dc:title><dc:language>fr</dc:language>${fixed ? `<meta property="rendition:layout">pre-paginated</meta>` : ""}</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="${type}" properties="scripted"/><item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/><item id="js" href="own.js" media-type="application/javascript"/><item id="css" href="look.css" media-type="text/css"/><item id="inside" href="inside.png" media-type="image/png"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>`,
     ],
     [
       "nav.xhtml",
@@ -85,6 +145,8 @@ export function hostileEpub({ fixed = false, own = [], type = "application/xhtml
     ["c1.xhtml", HEAD + (fixed ? page.replace("<head>", `<head>${seen}`) : page)],
     ["c2.xhtml", `${HEAD}<html xmlns="http://www.w3.org/1999/xhtml"><head>${seen}<title>Two</title></head><body><h1>Two: plain text</h1></body></html>`],
     ["own.js", leaves("script file")],
+    ["look.css", `.file { background-image: url(${at}/css-file.png); height: 3px }`],
+    ["inside.png", INSIDE],
   ]);
 }
 
@@ -92,8 +154,8 @@ export function hostileEpub({ fixed = false, own = [], type = "application/xhtml
  * The same page in a MOBI of the first kind (nothing compressed, one section), which the engine
  * reads by a road of its own (`MOBI6` in src/vendor/foliate-js/mobi.js).
  */
-export function hostileMobi({ own = [] } = {}) {
-  const text = Buffer.from(hostilePage({ file: "own.js", own }), "utf8");
+export function hostileMobi({ own = [], at: network = NETWORK } = {}) {
+  const text = Buffer.from(hostilePage({ file: "own.js", own, at: network }), "utf8");
   const title = Buffer.from("A book that misbehaves", "utf8");
   const SIZE = 4096;
   const pieces = [];
@@ -131,6 +193,20 @@ export function hostileMobi({ own = [] } = {}) {
 /**
  * The same page in an AZW3 (`KF8` in mobi.js), a kind too long to write by hand: hostile.azw3 is
  * the EPUB above, with `own: ["tauri://localhost/frame.js"]`, given to calibre's `ebook-convert`,
- * which keeps every script. To be made again when the page changes.
+ * which keeps every script. To be made again when the page changes: `node scripts/hostile-books.mjs
+ * azw3`, with calibre's program on the path (or named by `CALIBRE`).
  */
 export const hostileAzw3 = () => readFileSync(join(import.meta.dirname, "hostile.azw3"));
+
+// `node scripts/hostile-books.mjs azw3`: hostile.azw3 made again from the EPUB, by calibre.
+if (process.argv[2] === "azw3" && process.argv[1] && import.meta.filename === (await import("node:path")).resolve(process.argv[1])) {
+  const { copyFileSync, mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { spawnSync } = await import("node:child_process");
+  const work = mkdtempSync(join(tmpdir(), "hostile-"));
+  writeFileSync(join(work, "hostile.epub"), hostileEpub({ own: ["tauri://localhost/frame.js"] }));
+  const made = spawnSync(process.env.CALIBRE ?? "ebook-convert", [join(work, "hostile.epub"), join(work, "hostile.azw3")], { stdio: "inherit" });
+  if (made.status !== 0) throw new Error(`ebook-convert ended with ${made.status ?? made.error}`);
+  copyFileSync(join(work, "hostile.azw3"), join(import.meta.dirname, "hostile.azw3"));
+  rmSync(work, { recursive: true, force: true });
+}

@@ -1730,7 +1730,7 @@ The rules:
 | 73 | The review before the freeze (not Opus: the model that audits) (**done**, 2026-12-21) | this page; nothing else | 72 |
 | 74 | The guide (**done**, 2026-12-21) | `armarius-site`; Settings › About (one link) | 68 |
 | 75a | The taking in, and what the folder's page finds (**done**, 2026-12-21) | `folder/adopt.rs`, `folder/add.rs`, `folder/found.rs`, `AdoptResult.tsx`, `FolderFound.tsx` | 73 |
-| 75b | What a book and the page may ask, and the README's "Privacy" | `tauri.conf.json` (the rules), `src/reading.ts`, `src/sorting.ts`, `sorting/review.rs`, `hostile-books.mjs`, `webkit-run.mjs` (the hostile books), `README.md` ("Privacy") | 73 |
+| 75b | What a book and the page may ask, and the README's "Privacy" (**done**, 2026-12-21) | `tauri.conf.json` (the rules), `src/reading.ts`, `src/sorting.ts`, `sorting/review.rs`, `hostile-books.mjs`, `webkit-run.mjs` (the hostile books), `README.md` ("Privacy") | 73 |
 | 75c | What counts as an e-reader, and the runs' guard (**done**, 2026-12-21) | `device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderBooks.tsx`, `own-reader.mjs`, `guide.mjs`, `window-run.mjs` (the e-reader) | 73 |
 | 75d | Gestures, and taking them back (**done**, 2026-12-21) | `folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `bookActions.ts`, `dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `bookReader.test.tsx` | 73 |
 | 75e | What is published, and the keys (**done**, 2026-12-21) | `scripts/release.mjs`, `release.yml`, `vault.rs`, `settings.rs` | 73 |
@@ -2153,6 +2153,12 @@ Touches `src-tauri/tauri.conf.json` (the rules), `src/reading.ts`, `src/sorting.
 7. `safeSummary` keeps `<br/>` **[read]**. Where: `src/sorting.ts:523-525`. Done: a test.
 
 Done when: the workflow "Window" is green with the hostile books extended; "Privacy" was read against `git grep -n "https://" src-tauri/src` once more.
+
+**Done on 2026-12-21** (the journal, "What a book asks"). **Points 1 to 7 closed**, each but the README's with tests failing on `main`. 1: `cleanMarkup` takes out every address that is not the book's own (`blob:`, `data:`) from 14 attributes, `style` attributes and elements, SVG attributes, `@import`, `url()` written with escapes, `image-set`, and a style sheet of the book's (`cleanStyle`); a link's `href` stays, nothing fetches it. 2: `img-src` has no `http:`, and its `https:` is `COVER_HOSTS` of `folder/apply.rs` with their subdomains, a test holding the two together; the subdomains stay, as `archive.org` and `googleusercontent.com` answer from many. 3: a batch's name is letters, digits and `-`, or `notFound`. 4: "Privacy" names Kobo's server, GitHub, the covers' hosts, "Where to buy", and that a book read asks nothing; read again against the grep. 5: a calibre cover page (one `image` in an `svg` at `none`) is set to `xMidYMid meet`. 6: **tried**: on 0.9.2 the MOBI asked 13 ways and the AZW3 14, the EPUB 14; they pass through the same cleaning, and ask none now. 7: `safeSummary` keeps `<br/>`, `<br />` and `<BR>`.
+
+**Tried** in the window built for release (WebView2), the review's server on `127.0.0.1`: no request from an EPUB, a MOBI nor an AZW3 of 18 ways; the picture inside the EPUB and the AZW3 drawn; the calibre cover whole at 1,280 and at 900 by 600; the covers of Apple, Open Library (through archive.org) and Google drawn, `127.0.0.1` and `example.org` refused; `../outside-batch` refused. The workflow: WebKitGTK says "asked nothing" of every hostile book and the bare page, Safari of its two EPUBs and the bare page. **Questions 5 and 6** as the review chose: Kobo's firmware check kept and said, no setting; a picture kept elsewhere never fetched in 1.0 (the roadmap, 1.x). **No sentence for 75g.**
+
+**Not tried**: a Hardcover cover (none found to show); a real Kindle; the window itself on a Mac; a link's DNS prefetched. **Left as it is**: a page that says it is XML (`application/xml`) is not rewritten by foliate-js, so a picture of its own never shows there, as on `main`; calibre drops `@import` and a `<link>` to a far sheet when it makes the AZW3 (16 ways of 18 in it).
 
 #### 75c. What counts as an e-reader, and the runs' guard
 
