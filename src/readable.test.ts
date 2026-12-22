@@ -363,6 +363,8 @@ const NO_WORDS: Record<string, string> = {
   ':root[data-dress="tiles"] .page-head::after': "the rule drawn under a page's head",
   ':root[data-dress="tiles"] :is(.panel:not(.confirming) > h2, .settings-sub, .book-part-head)::after': "the rule drawn from a title to the box's edge",
   ".palette-layer": "the shade behind the palette: the words are on the palette",
+  ".connector-dot": "the dot of an assistant connected: its name is beside it",
+  ".settings .connector-dot": "the dot of an assistant connected: its name is beside it",
   ".reader-dot-initial": "a letter on the e-reader's own colour, chosen in Settings, white with a shadow (session 50)",
   ".reading-turn:hover, .reading-turn:focus-visible": "the arrow at the edge of the book's page, on the book's own paper",
   '.hang-preview[aria-busy="true"]': "a picture being drawn",

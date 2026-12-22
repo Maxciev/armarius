@@ -226,7 +226,12 @@
     "mailTooLargeNoLimit": "This file is too large to be sent by mail: send it with the cable.",
     "mailUnsure": "The mail server took the whole message but did not confirm it. Look on the e-reader before sending the book again.",
     "mailSilent": "The mail server stopped answering. Try again in a moment.",
-    "mailFailed": "The mail server refused the message: {{detail}}"
+    "mailFailed": "The mail server refused the message: {{detail}}",
+    "connectorOff": "The connector is off: turn it on in Settings › Assistant.",
+    "connectorAreaOff": "The assistant may not do this: “{{detail}}” is off in Settings › Assistant.",
+    "connectorNoWindow": "Armarius’s window did not answer the assistant. Bring it to the front, then ask again.",
+    "connectorTooMany": "The assistant asked for too many books at once (at most {{detail}}).",
+    "proposalRefused": "What the assistant proposed was not taken: {{detail}}"
   },
   "missing": {
     "title": "Missing books",
@@ -482,6 +487,7 @@
       "readers": "E-readers",
       "sources": "Sources",
       "language": "Language and opening",
+      "assistant": "Assistant",
       "about": "About"
     },
     "advanced": "Advanced"
@@ -894,6 +900,64 @@
     "notSent": "Books not sent by mail: {{n}}.",
     "unsure": "“{{title}}” may have been sent by mail.",
     "approval": "Amazon delivers only what comes from an address you approved."
+  },
+  "connector": {
+    "what": "An assistant you already have on this computer, such as Claude, can work with Armarius.",
+    "proposes": "It proposes, you decide: it writes nothing in your library itself.",
+    "goes": "It is off until you turn it on. What the assistant reads goes where your conversations with it go: to its maker, unless it runs on this computer alone.",
+    "on": "Let an assistant work with Armarius",
+    "notListening": "The connector is on, but no assistant can reach it. Turn it off, then on again.",
+    "may": "What it may do",
+    "areas": {
+      "library": "Read the library",
+      "firstLines": "Read a book’s first lines",
+      "organize": "Organize books",
+      "themes": "Make themes",
+      "layout": "Arrange the window"
+    },
+    "areaHints": {
+      "library": "What each book’s card says: title, authors, series, tags, dates. Never the file itself.",
+      "firstLines": "So that it can check that the file is the right book. These lines, forty at most, go to the assistant’s maker.",
+      "organize": "It proposes titles, authors, series and their order. You accept or refuse each one in “To organize”.",
+      "themes": "It tries a theme in this window. You keep it or not.",
+      "layout": "It tries the columns, the covers and the panels arranged another way. You keep the result or not."
+    },
+    "connect": "Connect an assistant",
+    "other": "Another assistant",
+    "how": {
+      "file": "In {{name}}, open {{path}}: a file opens. Paste this into it and save. If the file already lists other programs under “mcpServers”, add only the “armarius” part beside them.",
+      "terminal": "Paste this line into a terminal and run it, then start {{name}} again.",
+      "fields": "In {{name}}, open {{path}}, and fill in the form with this:",
+      "other": "Any assistant that can start a program on this computer (“MCP”, by “stdio”) can be connected. Give it this:",
+      "restart": "Then quit {{name}} completely, and open it again.",
+      "thisFile": "The file:",
+      "orFile": "Or, without the form, add this at the end of the file:"
+    },
+    "fields": {
+      "name": "Name",
+      "command": "Command",
+      "args": "Argument"
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "asked": "What it asks",
+    "connected": "Assistants connected",
+    "nobody": "No assistant is connected.",
+    "since": "connected at {{time}}",
+    "stop": "Turn everything off",
+    "today": "Asked today",
+    "tools": {
+      "library_overview": "The library as a whole",
+      "books_find": "Books searched for",
+      "book_get": "A book’s card",
+      "book_first_lines": "A book’s first lines"
+    },
+    "refused": "Refused",
+    "nothing": "Nothing yet.",
+    "showAll": "Show all {{n}}",
+    "here": "Connected: {{names}}",
+    "notRead": "What the assistant asked could not be read.",
+    "launchNotRead": "What to give this assistant could not be worked out."
   },
   "readerBooks": {
     "title": "On the e-reader",

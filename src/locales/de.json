@@ -226,7 +226,12 @@
     "mailTooLargeNoLimit": "Diese Datei ist zu groß für den Versand per E-Mail: Senden Sie sie per Kabel.",
     "mailUnsure": "Der E-Mail-Server hat die ganze Nachricht erhalten, aber nicht bestätigt. Sehen Sie auf dem E-Reader nach, bevor Sie das Buch erneut senden.",
     "mailSilent": "Der E-Mail-Server antwortet nicht mehr. Versuchen Sie es gleich noch einmal.",
-    "mailFailed": "Der E-Mail-Server hat die Nachricht abgelehnt: {{detail}}"
+    "mailFailed": "Der E-Mail-Server hat die Nachricht abgelehnt: {{detail}}",
+    "connectorOff": "Die Verbindung ist aus: Schalten Sie sie unter Einstellungen › Assistent ein.",
+    "connectorAreaOff": "Der Assistent darf das nicht: „{{detail}}“ ist unter Einstellungen › Assistent ausgeschaltet.",
+    "connectorNoWindow": "Das Fenster von Armarius hat dem Assistenten nicht geantwortet. Holen Sie es in den Vordergrund und fragen Sie noch einmal.",
+    "connectorTooMany": "Der Assistent hat zu viele Bücher auf einmal verlangt (höchstens {{detail}}).",
+    "proposalRefused": "Der Vorschlag des Assistenten wurde nicht übernommen: {{detail}}"
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -482,6 +487,7 @@
       "readers": "E-Reader",
       "sources": "Quellen",
       "language": "Sprache und Start",
+      "assistant": "Assistent",
       "about": "Über Armarius"
     },
     "advanced": "Erweitert"
@@ -894,6 +900,64 @@
     "notSent": "Nicht per E-Mail gesendete Bücher: {{n}}.",
     "unsure": "„{{title}}“ wurde möglicherweise per E-Mail gesendet.",
     "approval": "Amazon stellt nur zu, was von einer Adresse kommt, die Sie genehmigt haben."
+  },
+  "connector": {
+    "what": "Ein Assistent, den Sie auf diesem Computer schon haben, etwa Claude, kann mit Armarius arbeiten.",
+    "proposes": "Er schlägt vor, Sie entscheiden: Er schreibt selbst nichts in Ihre Bibliothek.",
+    "goes": "Er ist aus, bis Sie ihn einschalten. Was der Assistent liest, geht dorthin, wohin Ihre Gespräche mit ihm gehen: an seinen Hersteller, außer er läuft nur auf diesem Computer.",
+    "on": "Einen Assistenten mit Armarius arbeiten lassen",
+    "notListening": "Die Verbindung ist eingeschaltet, aber kein Assistent kann sie erreichen. Schalten Sie sie aus und wieder ein.",
+    "may": "Was er darf",
+    "areas": {
+      "library": "Die Bibliothek lesen",
+      "firstLines": "Die ersten Zeilen eines Buches lesen",
+      "organize": "Bücher ordnen",
+      "themes": "Themen erstellen",
+      "layout": "Das Fenster anordnen"
+    },
+    "areaHints": {
+      "library": "Was auf der Karte jedes Buches steht: Titel, Autoren, Reihe, Schlagwörter, Daten. Nie die Datei selbst.",
+      "firstLines": "Damit er prüfen kann, ob die Datei das richtige Buch ist. Diese Zeilen, höchstens vierzig, gehen an den Hersteller des Assistenten.",
+      "organize": "Er schlägt Titel, Autoren, Reihen und ihre Reihenfolge vor. Sie nehmen jeden Vorschlag unter „Zu ordnen“ an oder lehnen ihn ab.",
+      "themes": "Er probiert ein Thema in diesem Fenster aus. Sie behalten es oder nicht.",
+      "layout": "Er probiert eine andere Anordnung der Spalten, Cover und Bereiche aus. Sie behalten das Ergebnis oder nicht."
+    },
+    "connect": "Einen Assistenten verbinden",
+    "other": "Ein anderer Assistent",
+    "how": {
+      "file": "Öffnen Sie in {{name}} {{path}}: Eine Datei wird geöffnet. Fügen Sie dies ein und speichern Sie. Nennt die Datei unter „mcpServers“ schon andere Programme, fügen Sie nur den Teil „armarius“ daneben ein.",
+      "terminal": "Fügen Sie diese Zeile in ein Terminal ein und führen Sie sie aus, dann starten Sie {{name}} neu.",
+      "fields": "Öffnen Sie in {{name}} {{path}} und füllen Sie das Formular so aus:",
+      "other": "Jeder Assistent, der ein Programm auf diesem Computer starten kann („MCP“, über „stdio“), lässt sich verbinden. Geben Sie ihm dies:",
+      "restart": "Beenden Sie dann {{name}} vollständig und öffnen Sie es wieder.",
+      "thisFile": "Die Datei:",
+      "orFile": "Oder fügen Sie, ohne das Formular, dies am Ende der Datei hinzu:"
+    },
+    "fields": {
+      "name": "Name",
+      "command": "Befehl",
+      "args": "Argument"
+    },
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "asked": "Was er abfragt",
+    "connected": "Verbundene Assistenten",
+    "nobody": "Kein Assistent ist verbunden.",
+    "since": "verbunden um {{time}}",
+    "stop": "Alles ausschalten",
+    "today": "Heute abgefragt",
+    "tools": {
+      "library_overview": "Die Bibliothek als Ganzes",
+      "books_find": "Büchersuche",
+      "book_get": "Die Karte eines Buches",
+      "book_first_lines": "Die ersten Zeilen eines Buches"
+    },
+    "refused": "Abgelehnt",
+    "nothing": "Noch nichts.",
+    "showAll": "Alle {{n}} anzeigen",
+    "here": "Verbunden: {{names}}",
+    "notRead": "Was der Assistent abgefragt hat, konnte nicht gelesen werden.",
+    "launchNotRead": "Was dieser Assistent braucht, konnte nicht ermittelt werden."
   },
   "readerBooks": {
     "title": "Auf dem E-Reader",

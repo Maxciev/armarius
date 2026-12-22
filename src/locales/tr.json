@@ -226,7 +226,12 @@
     "mailTooLargeNoLimit": "Bu dosya e-postayla gönderilemeyecek kadar büyük: kabloyla gönderin.",
     "mailUnsure": "E-posta sunucusu iletinin tamamını aldı ama onaylamadı. Kitabı yeniden göndermeden önce e-kitap okuyucuya bakın.",
     "mailSilent": "E-posta sunucusu yanıt vermiyor. Birazdan yeniden deneyin.",
-    "mailFailed": "E-posta sunucusu iletiyi reddetti: {{detail}}"
+    "mailFailed": "E-posta sunucusu iletiyi reddetti: {{detail}}",
+    "connectorOff": "Bağlantı kapalı: Ayarlar › Asistan bölümünde açın.",
+    "connectorAreaOff": "Asistan bunu yapamaz: “{{detail}}”, Ayarlar › Asistan bölümünde kapalı.",
+    "connectorNoWindow": "Armarius penceresi asistana yanıt vermedi. Pencereyi öne getirip yeniden isteyin.",
+    "connectorTooMany": "Asistan bir seferde çok fazla kitap istedi (en çok {{detail}}).",
+    "proposalRefused": "Asistanın önerisi alınmadı: {{detail}}"
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -482,6 +487,7 @@
       "readers": "E-kitap okuyucular",
       "sources": "Kaynaklar",
       "language": "Dil ve açılış",
+      "assistant": "Asistan",
       "about": "Hakkında"
     },
     "advanced": "Gelişmiş"
@@ -894,6 +900,64 @@
     "notSent": "E-postayla gönderilmeyen kitaplar: {{n}}.",
     "unsure": "“{{title}}” e-postayla gönderilmiş olabilir.",
     "approval": "Amazon yalnızca onayladığınız bir adresten geleni teslim eder."
+  },
+  "connector": {
+    "what": "Bu bilgisayarda zaten bulunan bir asistan, örneğin Claude, Armarius ile çalışabilir.",
+    "proposes": "O önerir, siz karar verirsiniz: kitaplığınıza kendisi hiçbir şey yazmaz.",
+    "goes": "Siz açana kadar kapalıdır. Asistanın okudukları, onunla konuşmalarınızın gittiği yere gider: yalnızca bu bilgisayarda çalışmıyorsa, üreticisine.",
+    "on": "Bir asistanın Armarius ile çalışmasına izin ver",
+    "notListening": "Bağlantı açık, ama hiçbir asistan ona ulaşamıyor. Kapatıp yeniden açın.",
+    "may": "Neler yapabilir",
+    "areas": {
+      "library": "Kitaplığı okumak",
+      "firstLines": "Bir kitabın ilk satırlarını okumak",
+      "organize": "Kitapları düzenlemek",
+      "themes": "Tema yapmak",
+      "layout": "Pencereyi yerleştirmek"
+    },
+    "areaHints": {
+      "library": "Her kitabın kartında yazanlar: başlık, yazarlar, seri, etiketler, tarihler. Dosyanın kendisi asla.",
+      "firstLines": "Dosyanın doğru kitap olup olmadığını denetlemek için. En çok kırk olan bu satırlar asistanın üreticisine gider.",
+      "organize": "Başlık, yazar, seri ve sıra önerir. Her öneriyi “Düzenlenecekler” sayfasında kabul eder ya da geri çevirirsiniz.",
+      "themes": "Bu pencerede bir tema dener. Tutup tutmamak size kalır.",
+      "layout": "Sütunların, kapakların ve bölmelerin başka bir yerleşimini dener. Sonucu tutup tutmamak size kalır."
+    },
+    "connect": "Bir asistan bağla",
+    "other": "Başka bir asistan",
+    "how": {
+      "file": "{{name}} içinde {{path}} yolunu açın: bir dosya açılır. Bunu içine yapıştırıp kaydedin. Dosyada “mcpServers” altında başka programlar varsa, yanlarına yalnızca “armarius” bölümünü ekleyin.",
+      "terminal": "Bu satırı bir terminale yapıştırıp çalıştırın, sonra {{name}} programını yeniden başlatın.",
+      "fields": "{{name}} içinde {{path}} yolunu açın ve formu şöyle doldurun:",
+      "other": "Bu bilgisayarda bir program başlatabilen her asistan (“stdio” üzerinden “MCP”) bağlanabilir. Ona şunu verin:",
+      "restart": "Sonra {{name}} programından tamamen çıkın ve yeniden açın.",
+      "thisFile": "Dosya:",
+      "orFile": "Ya da form olmadan, dosyanın sonuna şunu ekleyin:"
+    },
+    "fields": {
+      "name": "Ad",
+      "command": "Komut",
+      "args": "Argüman"
+    },
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "asked": "Neler soruyor",
+    "connected": "Bağlı asistanlar",
+    "nobody": "Bağlı asistan yok.",
+    "since": "bağlanma saati: {{time}}",
+    "stop": "Hepsini kapat",
+    "today": "Bugün sorulanlar",
+    "tools": {
+      "library_overview": "Kitaplığın tamamı",
+      "books_find": "Kitap araması",
+      "book_get": "Bir kitabın kartı",
+      "book_first_lines": "Bir kitabın ilk satırları"
+    },
+    "refused": "Geri çevrildi",
+    "nothing": "Henüz bir şey yok.",
+    "showAll": "Tümünü göster ({{n}})",
+    "here": "Bağlı: {{names}}",
+    "notRead": "Asistanın sordukları okunamadı.",
+    "launchNotRead": "Bu asistana ne verileceği belirlenemedi."
   },
   "readerBooks": {
     "title": "E-kitap okuyucuda",
