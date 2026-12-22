@@ -143,6 +143,16 @@ export async function guide(options, tools) {
       await page.click(at[0], at[1], modifiers, button);
       await sleep(250);
     };
+    /** "Edit" on a book's page, pressed until its form is open: the button waits, disabled, while the page is still busy. */
+    const edit = async () => {
+      for (let i = 0; i < 40; i++) {
+        await until(`(() => { const b = document.querySelector(".book-edit"); return b && !b.disabled; })()`, "no Edit to press");
+        await press(".book-edit", null);
+        if (await page.eval(`!!document.querySelector(".book-form input")`)) return;
+        await sleep(250);
+      }
+      throw new Error("Edit opened no form");
+    };
     /** The picture `name` of what `selectors` find (their box, `pad` around), light and dark. */
     const picture = async (name, selectors, { pad = 14, tall = Infinity } = {}) => {
       await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
@@ -214,7 +224,7 @@ export async function guide(options, tools) {
       await sizeWindow(s, page, [1180, 800]);
       await page.eval(`(${helpers.toString()})(), 0`);
       await sleep(600);
-      await run({ page, until, press, picture, willChoose, books, named, nav, part, menu, quiet, undo, s });
+      await run({ page, until, press, edit, picture, willChoose, books, named, nav, part, menu, quiet, undo, s });
       if (s.errors.length) note(`errors in the page: ${s.errors.join(" | ")}`);
     } catch (e) {
       const { data: seen } = await page.send("Page.captureScreenshot", { format: "png" }).catch(() => ({ data: "" }));
@@ -451,7 +461,7 @@ export async function guide(options, tools) {
         );
       });
       await session(dataC, { CALIBRE_CONFIG_DIRECTORY: settings }, async (w) => {
-        const { page, until, press, picture } = w;
+        const { page, until, press, edit, picture } = w;
         await until(`document.querySelector(".sidebar .settings-entry")`, "no menu");
         await w.part("library");
         await until(`document.querySelector(".settings.folder .folder-path")`, "no part of the library");
@@ -462,7 +472,7 @@ export async function guide(options, tools) {
         await until(`document.querySelector(".cover-grid .book-card")`, "no wall");
         const book = await w.named(mine[14].title);
         await page.clickOn(`[data-book="${book.id}"] .cover`);
-        await press(".book-edit", null);
+        await edit();
         const to = lang === "fr" ? "L’Observatoire muet" : "The Silent Observatory";
         await page.eval(`(() => { const i = [...document.querySelectorAll(".book-form input")].find((i) => i.value === ${JSON.stringify(book.title)}); i.focus(); i.select(); })()`);
         await page.send("Input.insertText", { text: to });
@@ -618,7 +628,7 @@ export async function guide(options, tools) {
       writeFileSync(settings, JSON.stringify({ ...JSON.parse(readFileSync(settings, "utf8")), libraryFolder: library }, null, 2));
       let folder;
       await session(data, {}, async (w) => {
-        const { page, until, press, picture } = w;
+        const { page, until, press, edit, picture } = w;
         await until(`document.querySelector(".sidebar .settings-entry")`, "no menu");
         await w.nav("nav.library");
         await until(`document.querySelector(".cover-grid .book-card")`, "no wall");
@@ -626,7 +636,7 @@ export async function guide(options, tools) {
         // a book edited by hand: its earlier card kept; undone from its page
         const orchard = await w.named(mine[12].title);
         await page.clickOn(`[data-book="${orchard.id}"] .cover`);
-        await press(".book-edit", null);
+        await edit();
         await page.eval(`(() => { const i = [...document.querySelectorAll(".book-form input")].find((i) => i.value === ${JSON.stringify(mine[12].tags.join(", "))}); i.focus(); i.select(); })()`);
         await page.send("Input.insertText", { text: `${mine[12].tags.join(", ")}, ${lang === "fr" ? "Automne" : "Autumn"}` });
         await press(".book-form button", "book.save");
