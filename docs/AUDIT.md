@@ -2,7 +2,7 @@
 
 What is solid, what is weak and what is wrong in Armarius, and the work that follows from it. The order of the work is in the [roadmap](ROADMAP.md); what was done and why is in the [journal](JOURNAL.md).
 
-First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08"). A review of version 0.8.0 followed on 2026-12-17, with the sessions of versions 0.8.1 and 0.9. The latest review is of version 0.9.0, on 2026-12-20, with the sessions of version 1.0; both are at the end of this page, and **a session that starts reads that part alone**.
+First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08"). A review of version 0.8.0 followed on 2026-12-17, with the sessions of versions 0.8.1 and 0.9. The latest review is of version 0.9.0, on 2026-12-20, with the sessions of version 1.0; both are at the end of this page, and **a session that starts reads that part alone**. The sessions of the mail account, written on 2026-12-22, come after them, with [MAIL.md](MAIL.md).
 
 ## How this was checked
 
@@ -2430,3 +2430,71 @@ The connector for an assistant (MCP) waits for 1.1 in all three: it is a new fie
 ### What 1.0 leaves to the versions after it
 
 So that no session takes them in: the connector for an assistant (1.1); a painted back with its relief, the uprights on every page, the title's place left to the user, what a cover shows under it, columns to reorder, fields of one's own (after 1.0, "everyday use, carried on"); a notification for a new volume, the affiliate programmes, "simulate" and one's own rules in "To organize", the covers' time left (carried over since 0.5, set after 1.0 by this review unless the maintainer says otherwise); one helper for the commands of `lib.rs` and the longest functions cut; a pen's drag; searching in a book, highlights, the place kept with the library (1.x). **From the review of 2026-12-21**: a book's pictures kept elsewhere on the internet, fetched on the user's word; a proof of where the Mac's and Linux's files were built, checked before they are signed (75e found it asks for a new piece: an attestation made in the jobs `macos` and `linux`, which then ask for a token too, and checked by `gh attestation verify` in `publish`; it can be tried only on a tag's run, and after 75e's point 1 it adds the files' own digests to what is already held, the run of the tag and its commit); The Grid and Night City laid out again for a small window, beyond what 75f mends; the memory's peak in the graphics process (759 MB for a moment), which a bound on it did not move; every check box and radio button drawn by the theme; a book's file put by hand anywhere in the library's folder, found and offered **[thought]**.
+
+## The sessions of the mail account
+
+Written on 2026-12-22, on the maintainer's word of that day: books sent by mail, from the user's own mail account, built now and not in version 2. What is built, and the contract between the Rust and the window, is in [MAIL.md](MAIL.md). **Each session is started by itself, on Opus, in its own branch**, with one sentence:
+
+> Read `docs/MAIL.md` and, in `docs/AUDIT.md`, the section "The sessions of the mail account", then do session N, following its rules and its "Done when".
+
+A session reads that page, this section and the files it names, not the whole of this page nor of the journal.
+
+**What this does to version 1.0.** "From here nothing new is drawn" was written for 1.0, and this is a new field of work with a setting more: it goes into `main` on the maintainer's word. Version 0.9.3 is tagged on the merge of pull request 155, made before any of this, and does not hold it. Whether 1.0 holds it or is cut before it is the maintainer's to say when 76 is started.
+
+The rules:
+
+- **One branch, one pull request, merged by the session**, as for version 1.0: the work is committed, the pull request opened, `gh pr merge --auto --merge --match-head-commit <sha>` asked, then **the session waits for the workflow** (`gh pr checks <number> --watch`) and ends only when the pull request is merged. A check that fails is put right in the same session. No session ends on a pull request left open and red.
+- **No real message, no real account, no real password.** No session has a mail account, and none asks for one. Every trial goes to a server on the computer (`ARMARIUS_MAIL_AT`, decision 8 of MAIL.md). Nothing is written on an e-reader that is plugged in: the maintainer's Kobo often is.
+- What is written brings its tests.
+- A line marked **[thought]** in MAIL.md is read on the maker's or the provider's own page before anything is built on it; MAIL.md is then put right, with the page read.
+- **M1 writes nothing under `src/`, M2 nothing under `src-tauri/`.** They are written at the same time and meet only in the contract and in the documents. M1 is right where the contract had to change, and writes the change in MAIL.md.
+- **A session that draws looks at what it drew**: light, dark and the light oak bookcase, at 1,280 by 820 and at 900 by 600, in English and in German, on a made-up library.
+- Words go into the 17 languages, by the rules the tests hold (`locales.test.ts`, `french.test.ts`).
+- The documents, at the end: a "Done on" of ten lines at most under the session here, the table's line, the journal's entry with what was not tried, MAIL.md's "Tried, and not tried". Two pull requests open at once meet in these documents: the second merged takes `main` in and keeps both sides.
+- On the maintainer's computer a plain `cargo test` runs out of page file: `cargo test --lib --bins -j 6`, then `cargo build --examples -j 3`.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| M1 | The mail account and the sending, in the Rust | a new `src-tauri/src/mail.rs`, `settings.rs`, `device.rs` (what a family takes by mail), `device/shelf.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
+| M2 | The mail account and the sending, in the window | `SettingsPage.tsx` (E-readers), `sending.ts`, `bookActions.ts`, `menus.ts`, `BookPage.tsx`, `ReaderPage.tsx`, `readers.ts`, `types.ts`, `underWay.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
+| M3 | Joined, tried in the window, and said | `scripts/` (a mail server for the runs, `window-run.mjs`), what M1 and M2 left apart, `README.md`, the documents | M1 and M2 |
+
+### M1. The mail account and the sending, in the Rust
+
+Everything of MAIL.md's contract that is a command, an event or an error, and nothing under `src/`.
+
+- **The account** (`settings.rs`, as the other keys are kept: `Secret`, the secure store, the file where there is none, `PublicSettings` never holding the password). `set_mail_account`, `check_mail_account`.
+- **The carrier** (a new `mail.rs`): one message with one file attached, sent over SMTP. A crate does the protocol (`lettre` is the one looked at: its blocking transport, without its default features), **on the TLS already in `Cargo.lock`** (`rustls` with `ring`, the roots `ureq` uses): no `native-tls`, no OpenSSL, and no second library of ciphers beside `ring`. The licences' check passes (`scripts/licences.mjs`). Port 465 and port 587; a certificate refused and a server without TLS are `mailNotSecure`; no call waits longer than the server stays silent (45 s, as for MTP). A file's name with accents or Chinese in it arrives whole.
+- **The errors of the contract**, each from what the server said (535 is `mailRefused`, 552 or an announced size passed is `mailTooLarge`, and so on), with the server's own line in `detail` where the code is `mailFailed`.
+- **A reader's address** (`device/shelf.rs`: `Remembered`, `KnownReader`, kept when the reader is read again, as the owner and the colour are): `reader_set_address`, `reader_add` (a key that starts with `mail:`; such a reader is never looked for on a disk).
+- **What a family takes by mail** (beside `PROFILES` in `device.rs`): for a Kindle, EPUB first, then PDF, TXT, RTF and HTML, 50 MB; for the others their own formats, until PocketBook's page is read.
+- **The sending** (`mail_plans`, `mail_send`, `cancel_mail_send`): the file chosen as `send_book` chooses it, with the formats taken by mail; the converter asked as `send_converting` asks it; an EPUB sent with the card's details written in (`embed::write_copy`); the size checked before the server is called; `shelf::remember_sent` and the gesture noted as for the cable; `alreadyRunning` for a second sending.
+- **`ARMARIUS_MAIL_AT`**, as `ARMARIUS_SOURCES_AT` is done in `net.rs`: an address of this computer only.
+
+**Done when**: tests, on a server on the computer (as `net.rs` and `outside_tests/network.rs` make theirs), show a message arriving with the file whole (the same bytes once decoded), its name, its sender and its recipient; each error of the contract told from what the server answers; a server gone silent given up; a password never in `settings.json` while the store holds it, never in `PublicSettings`; a reader's address kept across a reading; a Kindle sent the EPUB and not the AZW3, and a book that has only an AZW3 converted first; a file over the limit refused before any call; `ARMARIUS_MAIL_AT` refused for an address that is not this computer's. The commands are in `generate_handler!`. MAIL.md says what changed in the contract, if anything did.
+
+### M2. The mail account and the sending, in the window
+
+Everything a user sees, against the contract, with the commands stood in for (`devMock.ts`, `src/testing/backend.ts`), and nothing under `src-tauri/`.
+
+- **First, the providers read**: each line of MAIL.md's "The mail providers" on the provider's own page (the server, the port, the kind of password, where it is made), and MAIL.md put right. A table of them in the window (a new file under `src/`), "another" among them for a server typed by hand.
+- **Settings › E-readers, "By mail"**: the account (the provider chosen, the address, the password; saved, then tried with `check_mail_account`, and the answer said in plain words); where the password is kept, in the words the other keys use; for a provider that wants a password made for one application, a line and the link to where it is made; Outlook.com and Hotmail said not possible yet. No new part in Settings (`SETTINGS_PARTS` as it is).
+- **A reader's address**, on its line in Settings › E-readers, saved as the owner is; and **a reader added by hand** (its name, its family, its address). For a Kindle, one line: the address is under "Send to Kindle" in the Kindle's settings, and the mail account's address must be among the approved ones at Amazon, with the link.
+- **Sending**: wherever "Send to…" lists the readers plugged in (`bookMenu`, the selection's bar, the book's page, the library's page), the readers that have an address and are not plugged in follow, marked as by mail; one or several books; `mail_plans`, the questions the cable asks (`conversionsAsked`), `mail_send`; what is under way shown where a sending by the cable is, with its Stop; the result said in Messages. "Sent", never "on the reader"; once, where the approved addresses are set. With no account yet, the gesture leads to Settings › E-readers.
+- **One file chosen by hand**: on the book's page, a file's menu gains "Send by mail to…" for each reader that takes that format by mail (`mailFormats`).
+- The reader's page and the list of known readers show a reader that has only an address as what it is.
+- The words, in the 17 languages; the errors of the contract each in plain words that say what to do.
+
+**Done when**: tests show the account saved and tried, a password never shown back, each error said; an address given to a reader and a reader added; a book sent by mail from each of the four places and one file from its menu, with the question asked when a conversion is needed; a sending stopped; nothing by mail offered while no reader has an address. The pictures (the three looks, the two sizes, English and German) are in the pull request, from a made-up library and a made-up address. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and the first file's ceiling pass.
+
+### M3. Joined, tried in the window, and said
+
+After M1 and M2 are both in `main`.
+
+- **Joined**: the window's types beside the Rust's, field by field, and MAIL.md's "Changed while built" brought into the window. Anything the two left apart is put right here.
+- **A mail server for the runs** (a new script, as `sources-stand-in.mjs` stands for the sources): it takes a message and keeps it. `window-run pages` gains its steps, with `ARMARIUS_MAIL_AT`: the account saved and tried, a reader added with an address, a book sent by mail, the message received holding the file whole; one file sent from its menu; a book converted first. Each with its picture.
+- **The words looked at** (`window-run words`) on what M2 drew, in the 17 languages.
+- **Said**: the README ("What works today", and "Privacy": what leaves the computer, to whom, when, and that the line "Armarius sends nothing itself" is still true of a message to us); the roadmap ("Without the cable" loses what is done); `CONVERSION.md` ("Later"); MAIL.md, "Tried, and not tried".
+- **What only hands can do**, listed for the maintainer and the testers in MAIL.md: a real account with a password made for one application, a real Kindle (the address approved, a book received, with its cover), a provider that refuses, a book over 18 MB through Gmail, a PocketBook.
+
+**Done when**: `window-run pages` passes with the new steps and its pictures are looked at; the README says what is sent; MAIL.md's list of what was not tried is whole. The guide (`armarius-site`) is another repository: one line left in the roadmap for it.
