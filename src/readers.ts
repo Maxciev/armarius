@@ -7,12 +7,24 @@ export interface KnownReader {
   key: string;
   name: string;
   profile: string;
+  /** When it was last plugged in; empty for one added by hand. */
   seenAt: string;
   books: number[];
   /** The colour its owner chose for its mark ("#rrggbb"), or none: the app gives one. */
   color?: string | null;
   /** Whose it is: a first name, or none. */
   owner?: string | null;
+  /** The address books are sent to by mail ("…@kindle.com"), or none. */
+  address?: string | null;
+  /** What it takes by mail, best first; empty while it has no address. */
+  mailFormats?: string[];
+}
+
+/** How the key of a reader added by hand begins: one never plugged in, sent to by mail only. */
+const BY_HAND = "mail:";
+
+export function addedByHand(reader: Pick<KnownReader, "key">): boolean {
+  return reader.key.startsWith(BY_HAND);
 }
 
 /** One book found on an e-reader. */

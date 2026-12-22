@@ -1,0 +1,24 @@
+{
+  "armariusTheme": 1,
+  "name": "Omarchy",
+  "dark": true,
+  "colors": {
+    "bg": "#1a1b26",
+    "surface": "#1f2230",
+    "surface2": "#292e42",
+    "sidebar": "#16161e",
+    "sidebarInk": "#c0caf5",
+    "ink": "#c0caf5",
+    "muted": "#a9b1d6",
+    "line": "#24283b",
+    "lineStrong": "#414868",
+    "accent": "#9ece6a",
+    "accentInk": "#1a1b26"
+  },
+  "furniture": "light",
+  "scene": { "kind": "pixels", "line": "#33412b", "light": "#39482e" },
+  "marks": { "glow": "#7aa2f7" },
+  "shape": { "radius": [0, 0, 0], "text": "jetbrains", "titles": "jetbrains" },
+  "dress": "tiles",
+  "paper": "night"
+}

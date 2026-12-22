@@ -1,11 +1,11 @@
 //! User settings, stored in the data folder (never in the library, never synced).
 //!
-//! The user's keys (Hardcover, Google Books) are not in that file: they live in the system's
-//! secure store (`vault`), which encrypts them with the user's session. A key an earlier version
-//! saved in the file moves there the first time the settings are read. Only a system without a
-//! secure store keeps them in the file.
+//! The user's keys (Hardcover, Google Books, the password of the mail account) are not in that
+//! file: they live in the system's secure store (`vault`), which encrypts them with the user's
+//! session. A key an earlier version saved in the file moves there the first time the settings are
+//! read. Only a system without a secure store keeps them in the file.
 
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::hardcover_auth::{self, Session};
 use crate::vault::{self, Vault};
 use serde::{Deserialize, Serialize};
@@ -36,6 +36,31 @@ impl WatchFrequency {
     }
 }
 
+/// How the mail account's server is spoken to: always over TLS (docs/MAIL.md, decision 2).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum MailSecurity {
+    /// TLS from the first byte (port 465).
+    Tls,
+    /// TLS asked for once the server has answered, and before anything else (port 587).
+    Starttls,
+}
+
+/// The user's own mail account, which books are sent from. Its password is a key like the others,
+/// kept apart (`Settings::mail_password`).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MailAccount {
+    /// The address the messages leave from.
+    pub address: String,
+    /// The account's server for sending ("smtp.example.org") and its port.
+    pub host: String,
+    pub port: u16,
+    pub security: MailSecurity,
+    /// The name to sign in with; the address, when it is left empty.
+    pub username: String,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -48,6 +73,11 @@ pub struct Settings {
     /// mostly refuses to answer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub google_books_key: Option<String>,
+    /// The mail account books are sent from, and its password, kept where the keys are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mail: Option<MailAccount>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mail_password: Option<String>,
     #[serde(default)]
     pub watch_frequency: WatchFrequency,
     /// Store listed first in "Where to buy" (kobo, apple, amazon, google, fnac, bookshop).
@@ -87,6 +117,9 @@ pub struct PublicSettings {
     pub hardcover_account: Option<String>,
     /// True when Hardcover no longer renews the connection: the reader has to sign in again.
     pub hardcover_sign_in_ended: bool,
+    /// The mail account books are sent from, and whether its password is saved: never the password.
+    pub mail: Option<MailAccount>,
+    pub has_mail_password: bool,
     pub watch_frequency: WatchFrequency,
     pub preferred_store: Option<String>,
 }
@@ -99,12 +132,25 @@ fn path(data: &Path) -> PathBuf {
 const HARDCOVER: &str = "hardcover";
 const GOOGLE_BOOKS: &str = "google-books";
 const HARDCOVER_SESSION: &str = "hardcover-session";
+const MAIL_PASSWORD: &str = "mail-password";
 
 /// One of the user's keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Secret {
     Hardcover,
     GoogleBooks,
+    MailPassword,
+}
+
+impl Secret {
+    /// The name it is kept under in the secure store.
+    fn name(self) -> &'static str {
+        match self {
+            Secret::Hardcover => HARDCOVER,
+            Secret::GoogleBooks => GOOGLE_BOOKS,
+            Secret::MailPassword => MAIL_PASSWORD,
+        }
+    }
 }
 
 /// The settings as the file holds them: everything but the keys (unless the system has no
@@ -130,7 +176,7 @@ pub fn load_with(data: &Path, vault: &dyn Vault) -> Settings {
     let before = settings.removed_keys.len();
     settings.removed_keys.retain(|name| vault.remove(name).is_err());
     let mut moved = settings.removed_keys.len() != before;
-    for (name, field) in [(HARDCOVER, &mut settings.hardcover_token), (GOOGLE_BOOKS, &mut settings.google_books_key)] {
+    for (name, field) in [(HARDCOVER, &mut settings.hardcover_token), (GOOGLE_BOOKS, &mut settings.google_books_key), (MAIL_PASSWORD, &mut settings.mail_password)] {
         if settings.removed_keys.contains(name) {
             continue; // and never taken back from it
         }
@@ -181,7 +227,7 @@ pub fn save(data: &Path, settings: &Settings) -> AppResult<()> {
 pub fn save_with(data: &Path, settings: &Settings, vault: &dyn Vault) -> AppResult<()> {
     let mut out = settings.clone();
     let kept = |name: &str| vault.get(name).ok().flatten();
-    for (name, field) in [(HARDCOVER, &mut out.hardcover_token), (GOOGLE_BOOKS, &mut out.google_books_key)] {
+    for (name, field) in [(HARDCOVER, &mut out.hardcover_token), (GOOGLE_BOOKS, &mut out.google_books_key), (MAIL_PASSWORD, &mut out.mail_password)] {
         if field.as_deref().is_some_and(|value| kept(name).as_deref() == Some(value.trim())) {
             *field = None;
         }
@@ -200,7 +246,7 @@ pub fn set_secret(data: &Path, secret: Secret, value: Option<String>) -> AppResu
 
 pub fn set_secret_with(data: &Path, secret: Secret, value: Option<String>, vault: &dyn Vault) -> AppResult<Settings> {
     let value = value.map(|v| if secret == Secret::Hardcover { bare_token(&v) } else { v.trim().to_string() }).filter(|v| !v.is_empty());
-    let name = if secret == Secret::Hardcover { HARDCOVER } else { GOOGLE_BOOKS };
+    let name = secret.name();
     let stored = match &value {
         Some(value) => vault.set(name, value),
         None => vault.remove(name),
@@ -210,9 +256,40 @@ pub fn set_secret_with(data: &Path, secret: Secret, value: Option<String>, vault
     match secret {
         Secret::Hardcover => settings.hardcover_token = value,
         Secret::GoogleBooks => settings.google_books_key = value,
+        Secret::MailPassword => settings.mail_password = value,
     }
     save_with(data, &settings, vault)?;
     Ok(settings)
+}
+
+/// Saves the mail account books are sent from, or removes it with its password (no account).
+/// `password`: None keeps the one saved. Returns the settings as they now are.
+pub fn set_mail_account(data: &Path, account: Option<MailAccount>, password: Option<String>) -> AppResult<Settings> {
+    set_mail_account_with(data, account, password, vault::keys().as_ref())
+}
+
+pub fn set_mail_account_with(data: &Path, account: Option<MailAccount>, password: Option<String>, vault: &dyn Vault) -> AppResult<Settings> {
+    // (looked at before anything is written)
+    let account = account.map(tidy_account).transpose()?;
+    if account.is_none() || password.is_some() {
+        set_secret_with(data, Secret::MailPassword, password.filter(|_| account.is_some()), vault)?;
+    }
+    let mut settings = load_with(data, vault);
+    settings.mail = account;
+    save_with(data, &settings, vault)?;
+    Ok(settings)
+}
+
+/// The account without the spaces typed around its parts; refused when its address is not one, or
+/// when its server has no name.
+fn tidy_account(account: MailAccount) -> AppResult<MailAccount> {
+    let address = crate::mail::address(&account.address)?;
+    let host = account.host.trim().to_string();
+    if host.is_empty() || host.contains(|c: char| c.is_whitespace() || c.is_control() || c == '/') || account.port == 0 {
+        return Err(AppError::new("mailBadAddress", format!("{host}:{}", account.port)));
+    }
+    let username = Some(account.username.trim()).filter(|name| !name.is_empty()).unwrap_or(&address).to_string();
+    Ok(MailAccount { address, host, username, ..account })
 }
 
 /// Saves the reader's connection to Hardcover (or forgets it, with nothing): in the secure
@@ -294,6 +371,8 @@ pub fn public(settings: &Settings) -> PublicSettings {
         hardcover_signed_in: signed_in,
         hardcover_account: session.filter(|_| signed_in).and_then(|s| s.username.clone()),
         hardcover_sign_in_ended: session.is_some_and(|_| !signed_in),
+        mail: settings.mail.clone(),
+        has_mail_password: settings.mail_password.as_deref().is_some_and(|password| !password.trim().is_empty()),
         watch_frequency: settings.watch_frequency,
         preferred_store: settings.preferred_store.clone(),
     }
@@ -452,6 +531,49 @@ mod tests {
         assert_eq!(settings.hardcover_token.as_deref(), Some("hc-key-2"));
         assert_eq!(load_with(&data, &store).hardcover_token.as_deref(), Some("hc-key-2"));
         assert!(!fs::read_to_string(path(&data)).unwrap().contains("hc-key"));
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn a_mail_password_is_never_in_the_file_while_the_store_holds_it_nor_shown() {
+        let data = folder("mail");
+        let vault = Memory::default();
+        let account = MailAccount { address: " ada@example.org ".into(), host: " smtp.example.org ".into(), port: 465, security: MailSecurity::Tls, username: "  ".into() };
+        let settings = set_mail_account_with(&data, Some(account), Some("made-up-word".into()), &vault).unwrap();
+        // the spaces typed around are gone, and no name to sign in with is the address
+        let kept = MailAccount { address: "ada@example.org".into(), host: "smtp.example.org".into(), port: 465, security: MailSecurity::Tls, username: "ada@example.org".into() };
+        assert_eq!((settings.mail.as_ref(), settings.mail_password.as_deref()), (Some(&kept), Some("made-up-word")));
+        assert_eq!(vault.get(MAIL_PASSWORD).unwrap().as_deref(), Some("made-up-word"));
+        let file = || fs::read_to_string(path(&data)).unwrap();
+        assert!(file().contains("smtp.example.org") && !file().contains("made-up-word"), "{}", file());
+        // the window sees the account, and only that there is a password
+        let shown = serde_json::to_value(public(&settings)).unwrap();
+        assert_eq!(shown["mail"], serde_json::json!({ "address": "ada@example.org", "host": "smtp.example.org", "port": 465, "security": "tls", "username": "ada@example.org" }));
+        assert_eq!(shown["hasMailPassword"], true);
+        assert!(!shown.to_string().contains("made-up-word"));
+
+        // saved again without a password: the one kept stays, through any other saving too
+        let moved = MailAccount { port: 587, security: MailSecurity::Starttls, ..kept.clone() };
+        let settings = set_mail_account_with(&data, Some(moved.clone()), None, &vault).unwrap();
+        assert_eq!((settings.mail.as_ref(), settings.mail_password.as_deref()), (Some(&moved), Some("made-up-word")));
+        save_with(&data, &load_with(&data, &vault), &vault).unwrap();
+        assert!(file().contains("starttls") && !file().contains("made-up-word"));
+
+        // what is not an address, or not a server, is refused and changes nothing
+        for wrong in [MailAccount { address: "ada".into(), ..kept.clone() }, MailAccount { host: " ".into(), ..kept.clone() }, MailAccount { port: 0, ..kept.clone() }] {
+            assert_eq!(set_mail_account_with(&data, Some(wrong), Some("other".into()), &vault).unwrap_err().code, "mailBadAddress");
+        }
+        assert_eq!(load_with(&data, &vault).mail_password.as_deref(), Some("made-up-word"));
+
+        // the account removed takes its password with it
+        let settings = set_mail_account_with(&data, None, None, &vault).unwrap();
+        assert_eq!((settings.mail.clone(), settings.mail_password.clone(), vault.get(MAIL_PASSWORD).unwrap()), (None, None, None));
+        assert_eq!(serde_json::to_value(public(&settings)).unwrap()["hasMailPassword"], false);
+
+        // a system without a store keeps it in the file, like the keys
+        set_mail_account_with(&data, Some(kept), Some("made-up-word".into()), &Unavailable).unwrap();
+        assert!(file().contains("made-up-word"));
+        assert_eq!(load_with(&data, &Unavailable).mail_password.as_deref(), Some("made-up-word"));
         let _ = fs::remove_dir_all(&data);
     }
 

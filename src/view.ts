@@ -20,8 +20,8 @@ export type View =
   | { kind: "missing" }
   | { kind: "sort" }
   | { kind: "reader" }
-  /** Settings, one part at a time (Look when none is asked for). */
-  | { kind: "settings"; part?: SettingsPart }
+  /** Settings, one part at a time (Look when none is asked for); `at`: what of the part is brought in sight. */
+  | { kind: "settings"; part?: SettingsPart; at?: "mail" }
   | { kind: "book"; id: number; back: View };
 
 /** The parts of Settings, in the order of its list. */

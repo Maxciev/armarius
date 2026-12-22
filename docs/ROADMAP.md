@@ -142,12 +142,14 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 - **Said where a user reads it**: which systems, which e-readers and which languages were tried, and which were not (74).
 - What "What only the maintainer can do" lists above, done or said as not done.
 
-## Books sent by mail (started 2026-12-22)
+## Books sent by mail (done 2026-12-22, a real account left to try)
 
 On the maintainer's word, from a tester's note (a Kindle his Mac does not see by USB), and before 1.0 is published: what it is and what was decided is in [MAIL.md](MAIL.md); the sessions are in the [audit](AUDIT.md), "The sessions of the mail account".
 
-- **M1**: the mail account and the sending, in the Rust. **M2**: the same in the window, written at the same time against one contract. **M3**: joined, tried in the window on a mail server of the computer's, and said in the README's "Privacy".
-- Left after them: a real account, a real Kindle and Amazon's answer, which only hands can try; sign-in without a password (OAuth: Outlook.com); the guide's page.
+- Done: **M1**, the mail account and the sending, in the Rust; **M2**, the same in the window; **M3**, the two joined, tried in the application's own window on a mail server of the computer's, and said in the README.
+- Left to try, by hand: a real account, a real Kindle and Amazon's answer (the list is in MAIL.md, "What only hands can do").
+- Left to decide: GMX's and WEB.DE's own switch, Proton's Bridge (MAIL.md, "Left for the maintainer"); later, sign-in without a password (OAuth: Outlook.com).
+- Left to write: the guide's page on sending by mail, in the website's repository (`armarius-site`).
 
 ## A connector for an assistant (started 2026-12-22)
 
@@ -235,7 +237,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 - **Sync that merges.** One journal per device for status, rating and progress; two versions of a card merged field by field. Then WebDAV, S3-compatible storage and SFTP, with rclone as an optional engine.
 - **On the home network.** An OPDS catalogue any reading app can browse, and the library read in a browser.
-- **Without the cable.** Each family its own way: a Kobo's Dropbox or Google Drive folder; PocketBook's and Vivlio's cloud; the OPDS catalogue for Boox and KOReader. (By mail, from the user's own mail account, to a Kindle's or a PocketBook's address: started on 2026-12-22, see "Books sent by mail" above.) To study: KOReader's own progress sync, and Kobo's sync as other libraries answer it.
+- **Without the cable.** Each family its own way: a Kobo's Dropbox or Google Drive folder; PocketBook's and Vivlio's cloud; the OPDS catalogue for Boox and KOReader. (By mail, from the user's own mail account, to a Kindle's or a PocketBook's address: done on 2026-12-22, see "Books sent by mail" above.) To study: KOReader's own progress sync, and Kobo's sync as other libraries answer it.
 - **Phones and tablets.** The same application on Android and iOS, reading on the e-ink paper of the desktop reader; a KOReader plugin for e-ink readers.
 - **A family.** Each person their own reading, ratings and shelves in the same library (each reader already has its owner and its colour).
 

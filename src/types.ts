@@ -187,6 +187,20 @@ export interface Settings {
   keysInVault: boolean;
   watchFrequency: WatchFrequency;
   preferredStore: string | null;
+  /** The mail account books are sent from, or none (docs/MAIL.md, "The contract"). */
+  mail: MailAccount | null;
+  /** True when its password is saved: the password itself never comes back to the window. */
+  hasMailPassword: boolean;
+}
+
+/** The user's own mail account, as `set_mail_account` keeps it: its server, never its password. */
+export interface MailAccount {
+  address: string;
+  host: string;
+  port: number;
+  /** "tls": from the first byte (port 465); "starttls": asked for once connected (port 587). */
+  security: "tls" | "starttls";
+  username: string;
 }
 
 export interface Offer {

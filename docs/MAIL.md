@@ -32,12 +32,34 @@ Read on 2026-12-22. A line marked **[thought]** was not read on the maker's own 
 
 ## The mail providers
 
-**[thought]**, all of it, until read on each provider's own page by session M2:
+**Read on 2026-12-22** by session M2, each on the provider's own help page, signed in nowhere. The window's list is [`src/mailProviders.ts`](../src/mailProviders.ts); a provider that is not in it is "Another provider", its server typed by hand.
 
-- Gmail, iCloud, Yahoo, Fastmail: a password made for one application ("app password"), which asks for two-step sign-in on the account. Gmail lets a message be 25 MB at most, attachment encoded: a file of some 18 MB.
-- Outlook.com and Hotmail: sign-in by password over SMTP ended in September 2024 (OAuth alone). **Not possible** in this first version, and said so on screen.
-- Orange, Free, SFR, La Poste, GMX, web.de and the like: the account's own password.
-- Proton: through its Bridge on the computer only.
+| Provider | Server, port | Signs in with | Largest message | Page read |
+|---|---|---|---|---|
+| Gmail | `smtp.gmail.com`, 465 TLS (or 587) | whole address, app password (needs two-step sign-in) | 25 MB | [app passwords](https://support.google.com/accounts/answer/185833), [server](https://developers.google.com/workspace/gmail/imap/imap-smtp), [size](https://support.google.com/mail/answer/6584) |
+| iCloud Mail | `smtp.mail.me.com`, 587 | whole address, app-specific password (needs two-factor) | 20 MB | [server](https://support.apple.com/en-us/102525), [password](https://support.apple.com/en-us/102654), [size](https://support.apple.com/en-us/102198) |
+| Yahoo Mail | `smtp.mail.yahoo.com`, 465 or 587 | whole address, app password ("aren't available for all accounts") | 25 MB | [server](https://help.yahoo.com/kb/SLN4075.html), [password](https://help.yahoo.com/kb/SLN15241.html), [size](https://help.yahoo.com/kb/SLN5673.html) |
+| AOL | `smtp.aol.com`, 465 | app password (not for every account) | not looked for | [password](https://help.aol.com/articles/create-and-manage-app-password) |
+| Fastmail | `smtp.fastmail.com`, 465 (or 587) | the sign-up address, app password only; the Basic plan has no SMTP | 70 MB | [server](https://www.fastmail.com/help/articles/1500000278342/server-names-and-ports/) |
+| Orange | `smtp.orange.fr`, 465 | whole address, a password made for mail programs ("recommandé") | 25 MB | [settings and password](https://assistance.orange.fr/) |
+| Free | `smtp.free.fr`, 587 or 465 | whole address, the mailbox's password | not said | [settings](https://assistance.free.fr/articles/609) |
+| La Poste | `smtp.laposte.net`, 587 | the part before the @, the mailbox's password (said by its older page only) | 10 MB | [settings](https://aide.laposte.net/contents/comment-parametrer-un-logiciel-de-messagerie-pour-envoyer-et-recevoir-mes-courriers-electroniques) |
+| GMX | `mail.gmx.net` (gmx.net, gmx.de) or `mail.gmx.com` (gmx.com, gmx.fr), 587 or 465 | the address, the account's password; an app password once two-factor is on | 20 MB free (net), 50 MB (com) | [net](https://hilfe.gmx.net/pop-imap/imap/imap-serverdaten.html), [com](https://support.gmx.com/pop-imap/imap/server.html) |
+| WEB.DE | `smtp.web.de`, 587 or 465 | as GMX | 20 MB free | [settings](https://hilfe.web.de/pop-imap/imap/imap-serverdaten.html) |
+| T-Online | `securesmtp.t-online.de`, 465 or 587 | a password set apart for mail programs | not looked for | [password](https://www.telekom.de/hilfe/apps-dienste/e-mail/programm-passwort-verwalten) |
+| Libero | `smtp.libero.it`, 465 | whole address, the account's password | not looked for | [settings](https://aiuto.libero.it/articolo/mail/configurare-libero-mail-con-client-di-posta-imap-e-smtp/) |
+| Outlook.com, Hotmail, Live, MSN | `smtp-mail.outlook.com`, 587 | OAuth alone since 2024-09-16: **not possible** in this version, and said so on screen | not read | [settings](https://support.microsoft.com/en-us/outlook/pop-imap-and-smtp-settings-for-outlook-com) |
+
+What the pages change to what was thought:
+
+- **GMX and WEB.DE take no mail from a program until "POP3/IMAP" is turned on** in the mailbox's own settings, sending included, and it turns itself off again after long disuse. A right password is refused before that. The window does not say it: see "Left for the maintainer".
+- **An attachment grows by a third** in a message: 25 MB is a file of some 18 MB, La Poste's 10 MB one of some 7.
+- **Microsoft's pages disagree**: sign-in by password "no longer available" on one, app passwords "for smart devices" still on another. Not tried.
+- **Proton** is not in the list. Its Bridge is a server on the computer (`127.0.0.1`, port 1025) with **a certificate of its own**, which decision 2 refuses unless the system trusts it, and it is for paid plans: see "Left for the maintainer". An address on one's own domain can have an SMTP token (`smtp.protonmail.ch`, 587), typed by hand.
+- **SFR and Posteo were not read** (their sites take no automated reading), so they are not in the list.
+- **[thought]** AOL's and T-Online's user name is the whole address: found in search results, not on the page itself.
+
+At Amazon the approved addresses are under "Manage Your Content and Devices", "Preferences", "Personal Document Settings"; up to 15 of them. No link leads straight there: the window opens the one Amazon's help page on that list gives (`/mn/dcw/myx.html#/home/settings/payment`), at the shop of the language shown. **[thought]** Where it lands once signed in, and that each country's shop has it. **[thought]** Where a Kindle shows its own address ("Send to Kindle" in its settings): only Amazon's older guides say it; that page of Amazon's lists it too.
 
 ## Decisions
 
@@ -50,7 +72,7 @@ Taken by the main session on 2026-12-22; the maintainer chose the mail account i
 5. **One message a book.** The attachment bears the name the file would have on the reader; the subject is the book's title; the text is one line.
 6. **Too large is said before it is sent**, where it can be known: the family's limit (50 MB for a Kindle) and the limit the mail server announces.
 7. **What was sent is remembered** on the reader like a book sent by the cable, so the book shows that reader's dot.
-8. **No real message in a trial.** With `ARMARIUS_MAIL_AT` set to an address of this computer (`127.0.0.1:<port>`), every message goes there, in clear and without sign-in, in place of the account's server: tests and runs use a server of their own. Any other address is not taken.
+8. **No real message in a trial.** With `ARMARIUS_MAIL_AT` set to an address of this computer (`127.0.0.1:<port>`), every message goes there, in clear and without sign-in, in place of the account's server: tests and runs use a server of their own. Any other address is not taken. `scripts/mail-stand-in.mjs` is such a server, for the runs and by hand (`node scripts/mail-stand-in.mjs --keep <folder>`).
 
 Left out of this version: OAuth (Outlook.com, a Google account without an app password); several accounts; several books in one message; anything read back from the mailbox.
 
@@ -103,7 +125,8 @@ KnownReader gains  address: string | null,  mailFormats: string[]
 | `mailRefused` | the sign-in is refused |
 | `mailSenderRefused`, `mailRecipientRefused` | the server refuses the address the message leaves from, or the reader's |
 | `mailTooLarge` | over the family's limit or the server's; `detail` is the limit in bytes when it is known |
-| `mailSilent` | the server stopped answering |
+| `mailSilent` | the server stopped answering before it had the whole message |
+| `mailUnsure` | the server had the whole message and said neither yes nor no: it may have left (added by M3) |
 | `mailFailed` | anything else; `detail` is the server's own line |
 | `alreadyRunning` | a sending by mail is under way |
 
@@ -111,8 +134,59 @@ In a `SendReport`, a book not sent is in `failed` with its code, or in `noFormat
 
 ### Changed while built
 
-Nothing yet.
+By M1, on 2026-12-22. The commands, the events and the shapes are as written above; what follows is what the window has to know besides.
+
+- **One code more, `mailBadAddress`**: `set_mail_account`, `reader_set_address` and `reader_add` refuse what is not one address alone ("Ada <ada@example.org>", two addresses, letters outside ASCII), `detail` being what was typed. `set_mail_account` gives it too for a server without a name or a port of 0, `detail` being `host:port`. Nothing is saved then. `reader_set_address` with an empty text removes the address, as `null` does.
+- **An empty `username` becomes the address**, and comes back so in `PublicSettings`.
+- **A reader added by hand** has an empty `seenAt`: it was never plugged in. Without a name it takes its family's, or its address in a family that has none; a family Armarius does not know becomes "generic".
+- **`books` of a `KnownReader` holds the books sent by mail too.** They are kept apart in the reader's file (`mailed`): a reader plugged in and read again says nothing of them, and would otherwise make the library forget them. The date it was last seen does not move with a sending by mail.
+- **`mailTooLarge`**: `detail` is a number of bytes to compare with **the file**: the family's limit, or the largest file that fits in the message the server takes (about 73 % of the limit it announces). When the server refuses without having announced one, `detail` is its line, which is not a number.
+- **A fault of the server or of the account stops the sending**: after `mailUnreachable`, `mailNotSecure`, `mailRefused`, `mailSilent`, `mailSenderRefused` or `mailRecipientRefused`, the books left are not tried and are each in `failed` with the same code and detail. `mailTooLarge` and `mailFailed` go on with the next book.
+- **What stops `mail_send` whole** (an error, no report): `mailNoAccount`, `mailNoPassword`, `mailNoAddress`, `alreadyRunning`. `check_mail_account` gives any code of the sending but `mailNoAddress`.
+- **`format` given**: that file goes as it is, never converted. One the book lacks, or the reader does not take by mail, is in `mail_plans` as impossible (`noSource`, `noTarget`) and in the report's `noFormat`.
+- **`detail` of a refusal is the server's line**, its code first (`535 5.7.8 …`), for every code and not for `mailFailed` alone.
+- **A sending by the cable and one by mail may run together**; `alreadyRunning` is for two by mail.
+- **`ARMARIUS_MAIL_AT` set to anything but an address of this computer and a port sends nothing at all** (`mailUnreachable`, `detail` says why): falling back on the account's server would send a real message from a trial written wrong. An account and a password (made up) are still asked for.
+- **The text of the message is in English** in every language: one line, the title, the first author, "Sent by Armarius."; the check's message as well.
+
+By M3, the same day, once the two were joined:
+
+- **One code more, `mailUnsure`**, and the slow server settled. The 45 seconds of silence hold for every answer but one: once the whole message is given, the server has the **ten minutes** the standard allows it (RFC 5321, 4.5.3.2.6), for a server that looks at a large file before it says yes was told as silent, and the book sent again came twice. When those ten minutes pass, or the call is cut after the message was given, nobody can say whether it left: the book is in `failed` with `mailUnsure`, the window does not count it among those not sent, and says it apart ("may have been sent by mail… look on the e-reader before sending the book again"). It stops the sending, as the server's other faults do, but the books left, which were not tried, come back with `mailSilent`.
+- **Stop, while the server takes the message**: the wait ends within a second, once the first 45 seconds are over; the book is `mailUnsure`. Before that the Stop waits for the answer, as it does everywhere else.
+- **The check of the account** never waits those ten minutes: a server that takes the short message and says nothing is `mailSilent` after 45 seconds.
+
+## Left for the maintainer
+
+Nothing on the screen was changed for these; the words of the errors do not name them either.
+
+- **GMX and WEB.DE refuse a right password** until "POP3/IMAP" is turned on in the mailbox's own settings (and it turns itself off after long disuse). The window then says that the address or the password was refused. To decide: a line under the form for these two, in the 17 languages, with the link to the page read.
+- **Proton's Bridge has a certificate of its own**, which decision 2 refuses (`mailNotSecure`) unless the user has the system trust it. To decide: leave it so and say it in the guide, or take a certificate nobody vouches for from this computer's own address (`127.0.0.1`) alone.
 
 ## Tried, and not tried
 
-Nothing is built yet. No session has a mail account: what is tried goes to a server on the computer. A real account, a real Kindle and Amazon's answer are the maintainer's and the testers' to try, and this page says so until they have.
+No session has a mail account: what is tried goes to a server on the computer. A real account, a real Kindle and Amazon's answer are the maintainer's and the testers' to try, and this page says so until they have.
+
+**The Rust (M1, 2026-12-22)**, in its tests, on a mail server they start on 127.0.0.1 (`src-tauri/src/mail/tests.rs`): TLS from the first byte and STARTTLS, with a certificate made for the test; the file whole, its name in Chinese and with accents; every code of the table; a server silent, or hanging up, at each step; a certificate nobody vouches for, or made for another server; no password sent before TLS; a limit announced; two books in one call; a call the server ended between two; a Kindle's EPUB, and an AZW3 converted first.
+
+Not tried, for the Rust:
+
+- **Any real provider**, so whether each says its refusals with the codes expected; a sign-in other than PLAIN and LOGIN (none is written).
+- **How Amazon reads a name in Chinese**: it leaves in the standard's form (RFC 2231), which some old servers do not read.
+- **The computer's own name for itself**: the server is told `[127.0.0.1]`, so as not to send the computer's name; a provider that refuses it was not met.
+- **The 45 seconds and the ten minutes, counted whole**: the tests use half a second, and a server that answers after a second and a half. After the greeting and after STARTTLS the crate may wait twice, 90 seconds at worst.
+
+**The window (session M2, 2026-12-22)**, against stand-ins of the commands (`src/testing/backend.ts`, `src/devMock.ts`), never the Rust side: tried by tests (`mailAccount.test.tsx`, `mailSending.test.tsx`, `mailProviders.test.ts`) and looked at in a browser, in light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German; the bar of the books chosen measured at 1,280 in the 17 languages with a reader written to by mail (one line in each). `?mail` in the address of `pnpm dev` shows it with an account and two Kindles, `?mail=one` with one, `?mailrefused` a sign-in refused.
+
+**Joined (session M3, 2026-12-22)**: the application built for release, on Windows, on a copy of a made-up library of 1,000 books, with a mail server of the run's (`scripts/mail-stand-in.mjs`, through `ARMARIUS_MAIL_AT`): `node scripts/window-run.mjs pages`, its steps `mail-…`, in the dark theme at 1,280 by 820 and in the light one at 900 by 600, in French, each picture looked at. The account typed, saved and tried, its password in the system's store and nowhere else; a Kindle added by hand; an EPUB sent from its cover's menu and received whole; a book that has only an FB2 converted first, once asked; a PDF sent from its own menu, the same byte for byte, though the book has an EPUB; two books sent and stopped after the first; a message taken whole and never confirmed; the Kindle on the E-reader page; the account removed, its password with it. The words M2 drew were looked at in the 17 languages, at both sizes, and nothing is left listed; the bar of the books chosen is one line at 900 wide in each.
+
+**Not tried in the window**: a sign-in and TLS (`ARMARIUS_MAIL_AT` has neither: they are tried in the Rust's tests alone); a Mac and Linux; the links to the providers' pages and to Amazon's, once signed in; the words by a speaker of each language.
+
+### What only hands can do
+
+With a real account and a real reader, which no session has. For each, what to look at:
+
+1. **A real account with an app password** (Gmail or iCloud, say): set up in Settings › E-readers, "Try" says it works, and the message arrives in one's own mailbox.
+2. **A real Kindle, the account's address approved at Amazon**: an EPUB sent, how long it takes, its title, its author and its cover on the Kindle; one with an accent or a Chinese title in its name. Then the address not approved: what Amazon writes, and to whom.
+3. **A provider that refuses**: a wrong password, the account's own password where an app password is wanted, GMX or WEB.DE with "POP3/IMAP" off. The words shown should fit what happened.
+4. **A book over 18 MB through Gmail** (25 MB once in a message): Armarius should say it is too large, and send nothing.
+5. **A PocketBook**, by its Send-to-PocketBook address: whether the book arrives, and what is asked of a sender it does not know.

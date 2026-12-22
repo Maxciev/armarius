@@ -14,7 +14,7 @@ Written on 2026-12-22, on the maintainer's word of that day. It is the third poi
 
 ## What is there today
 
-Read in the code on 2026-12-22 (`main` at `7be22bc`).
+Read in the code on 2026-12-22 (`main` at `7be22bc`; the themes again at `9bed743`, with the theme Omarchy in).
 
 **"To organize".**
 
@@ -29,8 +29,8 @@ Read in the code on 2026-12-22 (`main` at `7be22bc`).
 
 **Themes.**
 
-- A theme is a file of closed lists (`ThemeFile`, `readThemeFile` in `src/themes.ts`): eleven colours as `#rrggbb`, contrasts held (7 for the text, 4.5 for the muted text and the accent's own, 3 for the accent on the page), nine textures, two dresses (`grid`, `street`), seven scenes, nine typefaces, three papers. No address, no picture, no style sheet. The four themes ready made are such files and nothing more (`readyMade.test.ts` holds it).
-- So a file chooses among pieces made by hand: each dress is some 650 lines of style sheet a file switches on and cannot change. That is the distance between "a theme to measure" and what a file can say today.
+- A theme is a file of closed lists (`ThemeFile`, `readThemeFile` in `src/themes.ts`): eleven colours as `#rrggbb`, contrasts held (7 for the text, 4.5 for the muted text and the accent's own, 3 for the accent on the page), nine textures, three dresses (`grid`, `street`, `tiles`), eight scenes, ten typefaces, three papers. No address, no picture, no style sheet. The five themes ready made are such files and nothing more (`readyMade.test.ts` holds it).
+- So a file chooses among pieces made by hand: a dress is 370 to 690 lines of style sheet that a file switches on and cannot change. That is the distance between "a theme to measure" and what a file can say today.
 - The prompt of "Make your own with your AI" (`themePrompt`) names five of the nine textures, and neither strength; the validator takes them all.
 - Themes, and everything of the window's look and layout, are kept by the window alone (`localStorage`: `armarius.theme`, `armarius.customThemes`, `armarius.design`, `armarius.table.*`, `armarius.library.*`…), each key read and checked by its own module. The Rust knows nothing of them, and no command applies a theme.
 - A picture of the window is taken today from outside only (`scripts/look.mjs`, over the DevTools port, or `PrintWindow`).

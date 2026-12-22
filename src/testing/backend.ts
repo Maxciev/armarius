@@ -16,7 +16,7 @@
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
-import type { Book, LibraryView, ReaderDevice } from "../types";
+import type { Book, LibraryView, MailAccount, ReaderDevice } from "../types";
 import type { KnownReader } from "../readers";
 import type { BookChoice, ReviewBatch } from "../sorting";
 import { applied, unchanged, type Change } from "../editBooks";
@@ -47,6 +47,9 @@ type Answer = (args: Record<string, unknown>) => unknown;
 export const WHOLE_LIBRARY = ["library_find", "library_books"];
 
 /** The stand-ins put in place since the last `takeInstalled`: a test file checks none was asked for every book. */
+/** What a Kindle takes by mail, as the Rust side says it (held to it by `questions.test.ts`). */
+export const BY_MAIL = ["EPUB", "PDF", "TXT", "RTF", "HTML"];
+
 const installed: Backend[] = [];
 export function takeInstalled(): Backend[] {
   return installed.splice(0);
@@ -156,6 +159,9 @@ export class Backend {
   readers: KnownReader[] = [];
   /** The e-readers plugged in (`devices`), none unless a test plugs one in. */
   plugged: ReaderDevice[] = [];
+  /** The mail account books are sent from, and whether its password is kept: none unless a test gives one. */
+  mail: MailAccount | null = null;
+  hasMailPassword = false;
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
   /** The covers each book keeps in reserve (their names), none unless a test gives some. */
@@ -221,6 +227,19 @@ export class Backend {
     return book;
   }
 
+  private reader(key: unknown): KnownReader {
+    const reader = this.readers.find((r) => r.key === key);
+    if (!reader) throw { code: "notFound", detail: String(key) };
+    return reader;
+  }
+
+  /** Changes what is kept of one reader. */
+  private changeReader(key: unknown, change: Partial<KnownReader>): null {
+    const changed = { ...this.reader(key), ...change };
+    this.readers = this.readers.map((r) => (r.key === key ? changed : r));
+    return null;
+  }
+
   private ownAnswer(cmd: string, args: Record<string, unknown>): unknown {
     switch (cmd) {
       case "get_library":
@@ -244,7 +263,44 @@ export class Backend {
           hardcoverSignInEnded: false,
           watchFrequency: "weekly",
           preferredStore: null,
+          mail: this.mail,
+          hasMailPassword: this.hasMailPassword,
         };
+      // books sent by mail (docs/MAIL.md): the password is kept, never given back
+      case "set_mail_account":
+        this.mail = args.account as MailAccount | null;
+        this.hasMailPassword = !!this.mail && (!!args.password || this.hasMailPassword);
+        return this.ownAnswer("get_settings", {});
+      case "check_mail_account":
+        if (!this.mail) throw { code: "mailNoAccount", detail: "" };
+        return null;
+      case "mail_plans":
+        return [];
+      case "mail_send": {
+        const books = (args.books as number[]) ?? [];
+        return { sent: books, bytes: books.length * 1e6, noFormat: [], converted: [], failed: [], cancelled: false };
+      }
+      case "reader_set_address": {
+        const address = args.address as string | null;
+        return this.changeReader(args.key, { address, mailFormats: address ? BY_MAIL : [] });
+      }
+      case "reader_add": {
+        const reader: KnownReader = {
+          key: `mail:${this.readers.length + 1}`,
+          name: String(args.name),
+          profile: String(args.profile),
+          // (never plugged in)
+          seenAt: "",
+          books: [],
+          address: String(args.address),
+          mailFormats: BY_MAIL,
+        };
+        this.readers = [...this.readers, reader];
+        return reader;
+      }
+      case "reader_forget":
+        this.readers = this.readers.filter((r) => r.key !== args.key);
+        return null;
       case "readers_known":
         return [...this.readers];
       case "devices":

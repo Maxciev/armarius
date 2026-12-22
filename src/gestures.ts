@@ -12,6 +12,8 @@ import type { Point } from "./bookList";
 import { CONVERTIBLE, type useBookActions } from "./bookActions";
 import { offerBooks, takeDrops } from "./dragging";
 import { pluggedSoon } from "./plugged";
+import type { KnownReader } from "./readers";
+import { sendTargets } from "./sending";
 import { say } from "./messages";
 import { underWay } from "./underWay";
 import { bookMenu, groupMenu, shelfMenu, type BookMenuActions } from "./menus";
@@ -55,6 +57,8 @@ export function useChoosing(listed: readonly number[] | null, page: object, edit
 
 interface MenuOptions {
   editable: boolean;
+  /** The e-readers the library knows: those that have an address are sent to by mail. */
+  readers: readonly KnownReader[];
   shelves: Shelves;
   /** The shelf whose page is shown, if any. */
   userShelf: Shelf | undefined;
@@ -82,6 +86,7 @@ interface MenuOptions {
 /** The menus of a right click: on a book (or on the books chosen), a series, an author. */
 export function useBookMenus({
   editable,
+  readers: known,
   shelves,
   userShelf,
   booksOfGroup,
@@ -162,7 +167,8 @@ export function useBookMenus({
   /** The menu of a book; of all the books chosen when it is one of them. */
   const openBookMenu = async (book: Book, at: Point, choosable = true) => {
     const chosen = choosable && selection.ids.has(book.id);
-    const [books, readers] = await Promise.all([chosen ? chosenBooks() : Promise.resolve([book]), pluggedSoon()]);
+    const [books, plugged] = await Promise.all([chosen ? chosenBooks() : Promise.resolve([book]), pluggedSoon()]);
+    const targets = sendTargets(plugged, known);
     setMenu({
       at,
       title: books.length === 1 ? books[0].title : t("count.books", { count: books.length }),
@@ -174,13 +180,13 @@ export function useBookMenus({
           shelve: editable ? (all) => openShelvesMenu(all, at) : undefined,
           convert: editable ? (all) => openConvertMenu(all, at) : undefined,
           converting: underWay("converting"),
-          send: readers.length
+          send: targets.length
             ? {
-                readers,
-                run: (all, reader) =>
+                targets,
+                run: (all, to) =>
                   void actions.send(
                     all.map((b) => b.id),
-                    reader,
+                    to,
                   ),
               }
             : undefined,
@@ -211,7 +217,7 @@ export function useBookMenus({
         }
         void shelves.put(shelf.id, ids, true).then((done) => done && sayPut(done, ids, true));
       },
-      onReader: (reader, ids) => void drops.current.actions.send(ids, reader),
+      onReader: (device, ids) => void drops.current.actions.send(ids, { by: "cable", device }),
       onShelves: (ids, at) => {
         if (drops.current.editable)
           drops.current.openShelvesMenu(

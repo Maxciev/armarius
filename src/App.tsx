@@ -43,6 +43,7 @@ import { usePageFocus } from "./pageFocus";
 import { useLook } from "./useLook";
 import { themeFile } from "./theme";
 import { ConsoleStrip } from "./components/ConsoleStrip";
+import { TileBar } from "./components/TileBar";
 import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps } from "./components/LibraryPage";
 import { Sidebar } from "./components/Sidebar";
 import { Confirming } from "./components/Confirming";
@@ -199,7 +200,8 @@ function App() {
   );
 
   // ---- Everyday gestures: several books chosen (`useLibraryPage.ts`), the right click, the keyboard.
-  const actions = useBookActions({ changed: changeBooks, dropped: dropBooks, say, fail });
+  const toMailAccount = useCallback(() => setView({ kind: "settings", part: "readers", at: "mail" }), [setView]);
+  const actions = useBookActions({ changed: changeBooks, dropped: dropBooks, say, fail, settings, toMailAccount, sent: loadReaders });
   // what a gesture taken back by Ctrl+Z changed (see `undo.ts`)
   const reloadShelves = shelves.reload;
   useTakingBack(useMemo(() => ({ changed: (books: Book[]) => changeBooks(books, true), dropped: dropBooks, shelves: reloadShelves }), [changeBooks, dropBooks, reloadShelves]));
@@ -224,6 +226,7 @@ function App() {
   };
   const { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu, openShelfMenu } = useBookMenus({
     editable,
+    readers,
     shelves,
     userShelf,
     booksOfGroup,
@@ -290,6 +293,7 @@ function App() {
         <ReaderDots.Provider value={readerDots}>
           <BuyContext.Provider value={buyContext}>
             <div className={readingBook && readingWide ? "app reading-wide" : "app"}>
+              {worn?.dress === "tiles" ? <TileBar /> : null}
               <Sidebar
                 lib={lib}
                 typed={typed}
@@ -521,7 +525,8 @@ function App() {
                       readBook={readBook}
                       shelves={shelves}
                       library={library}
-                      send={(ids, reader) => void actions.send(ids, reader)}
+                      readers={readers}
+                      send={(ids, to, format) => void actions.send(ids, to, format)}
                       lines={lines}
                       events={events}
                       readAt={(() => {
@@ -531,7 +536,7 @@ function App() {
                     />
                   ) : null}
                   {listed && chosenCount && view.kind !== "book" && !readingBook ? (
-                    <ChoiceBar library={library} actions={actions} openBookMenu={openBookMenu} shelves={shelves} organize={organize} />
+                    <ChoiceBar library={library} actions={actions} openBookMenu={openBookMenu} shelves={shelves} readers={readers} organize={organize} />
                   ) : null}
                   <SaidNow first={whatIsNew.shown && updates.info ? <WhatIsNewCard version={updates.info.version} onClose={whatIsNew.close} /> : null} />
                   {lib && reading

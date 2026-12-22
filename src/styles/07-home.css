@@ -119,6 +119,17 @@
   margin-top: 0;
 }
 
+/* The mail account, and a reader added by hand (Settings › E-readers): two fields a line. */
+.mail-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-6) var(--space-8);
+  align-items: start;
+}
+.mail-wide {
+  grid-column: 1 / -1;
+}
+
 /* Right-to-left languages (Arabic, Hebrew): the layout mirrors itself through logical
    properties; only the tilt of stacked covers needs flipping. */
 [dir="rtl"] {

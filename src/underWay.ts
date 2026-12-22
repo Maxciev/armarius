@@ -35,6 +35,16 @@ export type Work =
       converting: { title: string; to: string; percent: number } | null;
       startedAt: number;
     }
+  /** Books sent by mail to a reader's address (beside a sending by the cable, which is another work). */
+  | {
+      kind: "mailing";
+      reader: string;
+      done: number;
+      total: number;
+      title: string;
+      converting: { title: string; to: string; percent: number } | null;
+      startedAt: number;
+    }
   /** A book converted into another format; or several chosen, one after the other (`done` of `total` before the one named). */
   | { kind: "converting"; title: string; to: string; percent: number; done?: number; total?: number }
   /** The same change written into several books chosen (see `editBooks.ts`). */

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Settings, one part at a time (session 50 of the audit): every setting there was before is found
 // in its part, and nowhere else; the links of other pages open the part they are about; Look
-// opens on the three themes (session 57b), the four ready made (session T), "follow the system", the
+// opens on the three themes (session 57b), the five ready made (session T, and Omarchy since), "follow the system", the
 // bookcase composed under them, and one chosen is shown at once.
 import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
@@ -72,6 +72,9 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
   "E-readers": [
     { name: "a reader's colour", find: () => screen.queryByRole("radiogroup", { name: "Kobo Clara" }) },
     { name: "whose reader it is", find: () => screen.queryByRole("textbox", { name: "Whose?" }) },
+    { name: "a reader's mail address", find: () => screen.queryByRole("textbox", { name: "Mail address" }) },
+    { name: "a reader added by hand", find: () => screen.queryByRole("button", { name: "Add an e-reader by hand…" }) },
+    { name: "the mail account", find: () => screen.queryByRole("region", { name: "By mail" }) },
   ],
   Sources: [
     { name: "Hardcover", find: () => screen.queryByRole("button", { name: "Sign in to Hardcover" }) },
@@ -190,7 +193,7 @@ describe("Settings, one part at a time", () => {
     await waitFor(() => expect(shownPart()).toBe("Sources"));
   });
 
-  it("opens on the three themes, the four ready made, then following the system; the one chosen is shown at once", async () => {
+  it("opens on the three themes, the five ready made, then following the system; the one chosen is shown at once", async () => {
     const { user } = await open();
     await user.click(nav("Settings"));
     await screen.findByRole("navigation", { name: "Settings" });
@@ -199,14 +202,14 @@ describe("Settings, one part at a time", () => {
       within(looks)
         .getAllByRole("radio")
         .map((r) => r.textContent),
-    ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Light terminal theme", "Neon City", "The Grid", "Grimoire", "Follow the system"]);
+    ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Light terminal theme", "Neon City", "The Grid", "Omarchy", "Grimoire", "Follow the system"]);
     // (the five bookcases of session 50 are no longer one-click looks)
     for (const bookcase of ["Light oak", "Cream paper", "Walnut", "Steel", "English green leather"]) expect(within(looks).queryByRole("radio", { name: bookcase })).toBeNull();
     await user.click(within(looks).getByRole("radio", { name: "Terminal theme" }));
     expect(within(looks).getByRole("radio", { name: "Terminal theme" }).getAttribute("aria-checked")).toBe("true");
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("terminal"));
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    // one of the four: kept by its name, its colours and what its file adds on <html>
+    // one of the five: kept by its name, its colours and what its file adds on <html>
     await user.click(within(looks).getByRole("radio", { name: "Neon City" }));
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("neon"));
     expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "neon", theme: "dark", furniture: "light", scene: "traces", glow: "on", dress: "street" });
@@ -222,9 +225,15 @@ describe("Settings, one part at a time", () => {
     expect(localStorage.getItem("armarius.darkColumn")).toBe("on");
     await user.click(shade);
     expect([column(), localStorage.getItem("armarius.darkColumn")]).toEqual([loud, null]);
+    // the tiled desktop: its bar over the window, the day and the time in it, for as long as it is worn
+    await user.click(within(looks).getByRole("radio", { name: "Omarchy" }));
+    await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("tiles"));
+    expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "tiles", theme: "dark", scene: "pixels", dress: "tiles" });
+    expect(document.querySelector(".tile-bar time")?.textContent).toMatch(/\d:\d\d/);
     // and nothing of it left on the next
     await user.click(within(looks).getByRole("radio", { name: "Light theme" }));
-    for (const name of ["skin", "furniture", "scene", "glow", "prompt"]) expect(document.documentElement.dataset[name], name).toBeUndefined();
+    for (const name of ["skin", "furniture", "scene", "glow", "prompt", "dress"]) expect(document.documentElement.dataset[name], name).toBeUndefined();
+    expect(document.querySelector(".tile-bar")).toBeNull();
     await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("light"));
     await user.click(within(looks).getByRole("radio", { name: "Follow the system" }));
     // ("follow the system" is kept as no theme at all)

@@ -18,16 +18,16 @@ function typingOutside(at: Element | null, page: Element | null): boolean {
 /**
  * Gives the focus to what `find` finds, once it is there and no longer waiting for its words
  * (`aria-busy`), for `WAIT` at most; never once the user has put the focus elsewhere or pressed
- * a key or the pointer. Returns what stops it.
+ * a key or the pointer. `bring`: the page scrolls to it. Returns what stops it.
  */
-export function focusWhenThere(find: () => HTMLElement | null, wait = WAIT): () => void {
+export function focusWhenThere(find: () => HTMLElement | null, wait = WAIT, bring = false): () => void {
   let done = false;
   const ready = () => {
     const element = find();
     if (!element || element.closest('[aria-busy="true"]')) return false;
     // (a title is no control: it takes the focus without being a stop of Tab)
     if (!element.matches("button, input, select, textarea, a[href], [tabindex]")) element.tabIndex = -1;
-    element.focus({ preventScroll: true });
+    element.focus({ preventScroll: !bring });
     return true;
   };
   const stop = () => {
@@ -95,6 +95,8 @@ export function usePageFocus(view: View, reading: { key: string; id: number } | 
       setTimeout(() => delete card.dataset.back, 1000);
       return;
     }
+    // (a gesture that lacked something led here: what is to be set up is brought in sight)
+    if (view.kind === "settings" && view.at) return focusWhenThere(() => scrollRef.current?.querySelector<HTMLElement>(`#t-${view.at}`) ?? null, WAIT, true);
     return focusWhenThere(() => headOf(view, scrollRef));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the view is read when its key changes: the same page drawn again moves nothing
   }, [key, readingKey, scrollRef]);

@@ -2455,9 +2455,9 @@ The rules:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| M1 | The mail account and the sending, in the Rust | a new `src-tauri/src/mail.rs`, `settings.rs`, `device.rs` (what a family takes by mail), `device/shelf.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
-| M2 | The mail account and the sending, in the window | `SettingsPage.tsx` (E-readers), `sending.ts`, `bookActions.ts`, `menus.ts`, `BookPage.tsx`, `ReaderPage.tsx`, `readers.ts`, `types.ts`, `underWay.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
-| M3 | Joined, tried in the window, and said | `scripts/` (a mail server for the runs, `window-run.mjs`), what M1 and M2 left apart, `README.md`, the documents | M1 and M2 |
+| M1 | The mail account and the sending, in the Rust (**done**, 2026-12-22) | a new `src-tauri/src/mail.rs`, `settings.rs`, `device.rs` (what a family takes by mail), `device/shelf.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
+| M2 | The mail account and the sending, in the window (**done**, 2026-12-22) | `SettingsPage.tsx` (E-readers), `sending.ts`, `bookActions.ts`, `menus.ts`, `BookPage.tsx`, `ReaderPage.tsx`, `readers.ts`, `types.ts`, `underWay.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
+| M3 | Joined, tried in the window, and said (**done**, 2026-12-22) | `scripts/` (a mail server for the runs, `window-run.mjs`), what M1 and M2 left apart, `README.md`, the documents | M1 and M2 |
 
 ### M1. The mail account and the sending, in the Rust
 
@@ -2473,6 +2473,15 @@ Everything of MAIL.md's contract that is a command, an event or an error, and no
 
 **Done when**: tests, on a server on the computer (as `net.rs` and `outside_tests/network.rs` make theirs), show a message arriving with the file whole (the same bytes once decoded), its name, its sender and its recipient; each error of the contract told from what the server answers; a server gone silent given up; a password never in `settings.json` while the store holds it, never in `PublicSettings`; a reader's address kept across a reading; a Kindle sent the EPUB and not the AZW3, and a book that has only an AZW3 converted first; a file over the limit refused before any call; `ARMARIUS_MAIL_AT` refused for an address that is not this computer's. The commands are in `generate_handler!`. MAIL.md says what changed in the contract, if anything did.
 
+**Done on 2026-12-22** (the journal, "The mail account and the sending, in the Rust").
+
+- **Built**: `mail.rs` on `lettre` 0.11.26 (its connection, driven step by step so that each refusal is told for the step it was met at), on the `rustls` and `ring` already there; the account and its password (`settings.rs`); a reader's address and readers added by hand (`shelf.rs`); what each family takes by mail (`by_mail`, `device.rs`); the seven commands. The conversion before a sending is one function for the cable and the mail (`make_ready`).
+- **"Done when", all of it**, in tests on a server they start on 127.0.0.1, in TLS, STARTTLS and clear.
+- **The contract** holds, with additions (MAIL.md, "Changed while built"): `mailBadAddress`; the books left after a fault of the account are in `failed` with its code; `mailTooLarge`'s number is a file's size; a wrong `ARMARIUS_MAIL_AT` sends nothing.
+- **For M3**: the window's words for `mailBadAddress`; a server that says EHLO without `AUTH` is enough with `ARMARIUS_MAIL_AT`; an account and a made-up password are still asked for.
+- **Licences**: 0BSD (`quoted_printable`) added to the list of those that go with the GPL, where the FSF has it.
+- **Not tried**: a real account, provider or reader; the commands from the window; the 45 seconds whole.
+
 ### M2. The mail account and the sending, in the window
 
 Everything a user sees, against the contract, with the commands stood in for (`devMock.ts`, `src/testing/backend.ts`), and nothing under `src-tauri/`.
@@ -2487,6 +2496,14 @@ Everything a user sees, against the contract, with the commands stood in for (`d
 
 **Done when**: tests show the account saved and tried, a password never shown back, each error said; an address given to a reader and a reader added; a book sent by mail from each of the four places and one file from its menu, with the question asked when a conversion is needed; a sending stopped; nothing by mail offered while no reader has an address. The pictures (the three looks, the two sizes, English and German) are in the pull request, from a made-up library and a made-up address. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and the first file's ceiling pass.
 
+**Done on 2026-12-22** (the journal, "Books sent by mail: the window"), against stand-ins of the commands, never the Rust side.
+
+- **The providers** read on their own pages (MAIL.md, "The mail providers"): thirteen, Outlook.com among them as not possible; SFR not read, so left to "Another provider". GMX and WEB.DE want a switch turned on in the mailbox first, which the window does not say.
+- **Settings › E-readers**: "By mail" (the account found by its address, saved, tried, its password never shown back), an address on each reader's lines, "Add an e-reader by hand…".
+- **"Send to…"** lists the readers that have an address after those plugged in, from the four places; a file's menu sends that file; one line under way with its Stop; "sent", and once, Amazon's approved addresses.
+- **The contract** kept as it is written. What it leaves unsaid is in the pull request and the journal, for M3.
+- **Not tried**: the commands themselves, a real server, a real Kindle.
+
 ### M3. Joined, tried in the window, and said
 
 After M1 and M2 are both in `main`.
@@ -2498,6 +2515,15 @@ After M1 and M2 are both in `main`.
 - **What only hands can do**, listed for the maintainer and the testers in MAIL.md: a real account with a password made for one application, a real Kindle (the address approved, a book received, with its cover), a provider that refuses, a book over 18 MB through Gmail, a PocketBook.
 
 **Done when**: `window-run pages` passes with the new steps and its pictures are looked at; the README says what is sent; MAIL.md's list of what was not tried is whole. The guide (`armarius-site`) is another repository: one line left in the roadmap for it.
+
+**Done on 2026-12-22** (the journal, "Books sent by mail, joined and tried").
+
+- **Joined**: the two fitted, field by field. What differed was in the stand-ins alone (a Kindle's formats by mail, the empty `seenAt` of a reader added by hand); `src/testing/questions.json` holds the readers' address and formats, and a test compares them.
+- **A slow server**: ten minutes for the answer to the whole message, as the standard asks; past them, a new code, `mailUnsure`, and the book said apart as one that may have left (MAIL.md, "Changed while built").
+- **`window-run pages`** has nine steps by mail on `scripts/mail-stand-in.mjs`; all pass, at two sizes, and each picture was looked at. Two older steps are skipped: `tag-renamed` (known on `main`) and `rename` ("every folder is already named" though twelve are numbered: seen here, not of this session, not looked into).
+- **The words**: twelve states more in `words.mjs`, nothing left listed in the 17 languages. The bar of the books chosen is one line at 900 wide in each: the reader's name leaves its button when there is no room.
+- **Said**: README, roadmap, CONVERSION.md, MAIL.md.
+- **For the maintainer**: GMX's and WEB.DE's switch, Proton's Bridge, and the list of what only hands can do, all in MAIL.md; the guide's page, in `armarius-site`.
 
 ## The sessions of the connector
 
@@ -2537,7 +2563,7 @@ The rules:
 | C16 | A saga's order, on the review screen | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
 | C7 | Measured | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
 | C8 | A theme tried, and seen | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
-| C9 | The dress as values | `themes.ts`, `src/styles/` (the two dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
+| C9 | The dress as values | `themes.ts`, `src/styles/` (the three dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
 | C10 | Each assistant, said and tried | `Assistant.tsx`, `connector/` (`connector_host`), a bundle for Claude Desktop, `release.mjs`, `armarius-site` (the guide) | C7 and C8 |
 | C11 | HTTP on the computer | `connector/`, `settings.rs`, `Assistant.tsx` | CR |
 | C12 | A model on the computer | `connector-run.mjs`, the tools' words | C10 and C11 |
@@ -2667,19 +2693,19 @@ Against C15's contract, stood in for. Nothing under `src-tauri/`.
 ### C8. A theme tried, and seen
 
 - **One text for the format**: what `readThemeFile` takes, written once, from which `theme_format`'s answer and the prompt of Settings are both made; a test holds that every key and every value of the validator is in it (the prompt names five textures of nine today).
-- **What makes a theme hold here**, in that text: which colours sit beside which, how far the column and the page differ, what the covers ask of the ground, the textures and the scenes that go with a mood; the four themes ready made as examples.
+- **What makes a theme hold here**, in that text: which colours sit beside which, how far the column and the page differ, what the covers ask of the ground, the textures and the scenes that go with a mood; the five themes ready made as examples.
 - **A trial** (`theme.ts`): a theme worn without being kept nor chosen, the window given back as it was by `theme_drop`, by the bar's "Drop", or when the assistant goes. `theme_try` answers what the validator refused, with the figure (a contrast of 5.2 where 7 is asked), what it dropped and what it moved.
 - **The page that shows everything** (a new `Specimen.tsx`): wall, table, a dialog, a menu, the buttons in each state, a message, the reading's paper, on made-up books, so that a picture of it holds nothing of the user's library.
 - **The picture**: that page as a PNG of 1,280 by 820, taken by the application itself. On Windows first (**[thought]**: `PrintWindow`, already in `windows-sys`, as `window-run.mjs` does from outside); on the Mac and on Linux by the web view's own snapshot, or said not done: `theme_try` then answers without a picture, and says so.
 - `themes_list`, `theme_keep`, `theme_drop`.
 
-**Done when**: a test plays an assistant: the format asked, a theme tried and refused with its figures, tried again and taken, its picture a PNG of the right size that is not one colour, kept, and found among the user's themes; a trial dropped gives back the look there was; the pictures of the specimen page, in the three looks and the four themes ready made, are in the pull request.
+**Done when**: a test plays an assistant: the format asked, a theme tried and refused with its figures, tried again and taken, its picture a PNG of the right size that is not one colour, kept, and found among the user's themes; a trial dropped gives back the look there was; the pictures of the specimen page, in the three looks and the five themes ready made, are in the pull request.
 
 ### C9. The dress as values
 
-What a theme's file can say, grown: the named values the two dresses already set (`--control-corner`, `--control-case`, `--control-radius`, `--chip-edge`, `--primary-glow` and the like) become keys of the file, each a closed list or a number within bounds; the two dresses become two sets of them, so that a file can make a third. A theme's file version 2; version 1 read as before. **The session shows the maintainer three themes made by an assistant through C8's tools, on the specimen page, and waits for their word.** No style sheet from a file, no address, no picture.
+What a theme's file can say, grown: the named values the three dresses already set (`--control-corner`, `--control-case`, `--control-radius`, `--chip-edge`, `--primary-glow` and the like) become keys of the file, each a closed list or a number within bounds; the three dresses become three sets of them, so that a file can make a fourth. A theme's file version 2; version 1 read as before. **The session shows the maintainer three themes made by an assistant through C8's tools, on the specimen page, and waits for their word.** No style sheet from a file, no address, no picture.
 
-**Done when**: The Grid and Neon City are drawn as before, to the pixel, from values; a theme of neither dress holds on every page of `window-run look`; the maintainer has said yes.
+**Done when**: The Grid, Neon City and Omarchy are drawn as before, to the pixel, from values; a theme of none of their dresses holds on every page of `window-run look`; the maintainer has said yes.
 
 ### C10. Each assistant, said and tried
 

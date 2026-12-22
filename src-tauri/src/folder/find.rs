@@ -4254,7 +4254,12 @@ mod tests {
         let (tmp, library, data) = grouped_library("stand-ins");
         with_readers(&library, &data);
         let books = index::load(&data).unwrap();
-        let readers = crate::device::shelf::known(&library, &data);
+        // (a Kindle written to by mail: the file holds what the window is sent of such a reader, and the
+        // stand-ins' list of what it takes is checked against it)
+        let mut kindle = crate::device::shelf::remembered(&library, "kindle").unwrap();
+        (kindle.profile, kindle.address) = ("kindle".into(), Some("someone@kindle.com".into()));
+        fs::write(library.join(crate::device::shelf::READERS_DIR).join("kindle.json"), serde_json::to_vec(&kindle).unwrap()).unwrap();
+        let readers = serde_json::to_value(crate::device::shelf::known(&library, &data)).unwrap();
         let id = |title: &str| books.iter().find(|b| b.title == title).unwrap().id;
         let filters = |text: &str| -> Filters { serde_json::from_str(text).unwrap() };
         let mut questions: Vec<Question> = Vec::new();

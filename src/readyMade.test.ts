@@ -1,4 +1,4 @@
-// The four themes shipped beside light, dark and the terminal (session T): each is a file a theme is
+// The five themes shipped beside light, dark and the terminal (session T, and "tiles" since): each is a file a theme is
 // imported in, and does nothing an imported one could not; their scenes are drawn in colours the
 // words read on, and draw nothing from elsewhere.
 
@@ -34,9 +34,9 @@ const own = (more: object): ThemeFile => {
 /** The picture of a scene, as it is written in the layer. */
 const picture = (layer: string) => [...layer.matchAll(/url\("data:image\/svg\+xml,([^"]*)"\)/g)].map((m) => decodeURIComponent(m[1])).join("\n");
 
-describe("the four themes ready made", () => {
-  it("are four, each a file that would be imported as it is", () => {
-    expect(READY_MADE_ORDER).toEqual(["printout", "neon", "lines", "grimoire"]);
+describe("the five themes ready made", () => {
+  it("are five, each a file that would be imported as it is", () => {
+    expect(READY_MADE_ORDER).toEqual(["printout", "neon", "lines", "tiles", "grimoire"]);
     for (const id of READY_MADE_ORDER) {
       const theme = readyMade(id);
       const file = READY_MADE_FILES[id] as Record<string, Record<string, unknown> | unknown>;
@@ -45,6 +45,7 @@ describe("the four themes ready made", () => {
         if (file[key]) expect(theme[key], `${id} ${key}`).toMatchObject(file[key] as object);
       }
       if (file.furniture) expect(theme.furniture, id).toBe(file.furniture);
+      for (const key of ["dress", "paper"] as const) if (file[key]) expect(theme[key], `${id} ${key}`).toBe(file[key]);
       expect(theme.dark, id).toBe(file.dark);
       expect(theme.name, id).toBe(file.name);
     }
@@ -155,6 +156,7 @@ describe("what the format gained for them", () => {
   it("is told to one's own AI", () => {
     const prompt = themePrompt("x");
     for (const kind of SCENES) expect(prompt, kind).toContain(`"${kind}"`);
-    for (const word of ["surfaceAccent", "furniture", "marks", "prompt", "glow", "garamond", "caslon", "hyperlegible", "chakra", "street", "darkColumn", "paper"]) expect(prompt, word).toContain(word);
+    for (const word of ["surfaceAccent", "furniture", "marks", "prompt", "glow", "garamond", "caslon", "hyperlegible", "chakra", "jetbrains", "street", "tiles", "darkColumn", "paper"])
+      expect(prompt, word).toContain(word);
   });
 });

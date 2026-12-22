@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { invoke } from "@tauri-apps/api/core";
 import made from "./testing/questions.json";
-import { Backend } from "./testing/backend";
+import { Backend, BY_MAIL } from "./testing/backend";
 import {
   askedBytes,
   askLocally,
@@ -51,6 +51,14 @@ describe("the stand-ins answer as the index", () => {
     expect(authors.length).toBe(28);
     expect(lines.length).toBe(3);
     expect(grouped.length).toBe(20);
+  });
+
+  // (the Rust side's own answer: a Kindle written to by mail, and a reader that has no address)
+  it("a reader has every field the window reads, and takes by mail what the stand-ins say", () => {
+    const [kindle, kobo] = ["kindle", "kobo"].map((key) => readers.find((r) => r.key === key));
+    expect(kindle).toMatchObject({ address: "someone@kindle.com", mailFormats: BY_MAIL });
+    expect(kobo).toMatchObject({ address: null, mailFormats: [] });
+    for (const reader of readers) expect(Object.keys(reader).sort()).toEqual(["address", "books", "color", "key", "mailFormats", "name", "owner", "profile", "seenAt"]);
   });
 
   it("the books of a list, in order", () => {
