@@ -20,7 +20,7 @@
 //! without the reader.
 
 use super::store::{self, Store};
-use super::{Device, kindle, koreader, manifest_on};
+use super::{Device, by_mail, kindle, koreader, manifest_on, profile};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -612,7 +612,19 @@ pub struct Remembered {
     pub color: Option<String>,
     /// Whose it is: a first name, shown with the reader's name ("Léa's Kobo").
     pub owner: Option<String>,
+    /// Its mail address ("…@kindle.com"), when books are sent to it by mail.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
+    /// The books of the library sent to it by mail (their identity). Kept apart from `books`: a
+    /// reader plugged in says nothing of them (a Kindle keeps them under names of its own), and
+    /// its list must not make the library forget them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mailed: Vec<String>,
 }
+
+/// How the key of a reader added by hand begins: one never plugged in, sent to by mail only. No
+/// disk nor device has such a key.
+pub const BY_MAIL: &str = "mail:";
 
 fn remembered_path(library: &Path, key: &str) -> PathBuf {
     let safe: String = key.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
@@ -626,13 +638,12 @@ pub fn remember(library: &Path, data: &Path, device: &Device, books: &[ReaderBoo
     held.sort();
     held.dedup();
     let path = remembered_path(library, &device.key);
-    // the colour and the owner chosen for it stay
+    // the colour, the owner and the address given to it stay, and what was sent to it by mail
     let earlier = fs::read(&path).ok().and_then(|bytes| serde_json::from_slice::<Remembered>(&bytes).ok()).unwrap_or_default();
-    let (color, owner) = (earlier.color, earlier.owner);
     fs::create_dir_all(path.parent().expect("readers folder"))?;
     write_json(
         &path,
-        &Remembered { key: device.key.clone(), name: device.name.clone(), profile: device.profile.clone(), firmware: device.firmware.clone(), seen_at: card::iso(now), books: held, color, owner },
+        &Remembered { key: device.key.clone(), name: device.name.clone(), profile: device.profile.clone(), firmware: device.firmware.clone(), seen_at: card::iso(now), books: held, ..earlier },
     )
 }
 
@@ -653,7 +664,24 @@ pub fn remember_sent(library: &Path, data: &Path, device: &Device, sent: &[i64],
     write_json(&path, &known)
 }
 
-/// A reader the library knows, with the books it held when last seen (index ids).
+/// The reader of this key, as the library remembers it.
+pub fn remembered(library: &Path, key: &str) -> AppResult<Remembered> {
+    serde_json::from_slice(&fs::read(remembered_path(library, key))?).map_err(AppError::io)
+}
+
+/// Adds books just sent by mail to what the library remembers of this reader. (When it was last
+/// plugged in does not change.)
+pub fn remember_mailed(library: &Path, data: &Path, key: &str, sent: &[i64]) -> AppResult<()> {
+    let mut known = remembered(library, key)?;
+    let uuid_of: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
+    known.mailed.extend(sent.iter().filter_map(|id| uuid_of.get(id).cloned()));
+    known.mailed.sort();
+    known.mailed.dedup();
+    write_json(&remembered_path(library, key), &known)
+}
+
+/// A reader the library knows, with the books it held when last seen and those sent to it by mail
+/// (index ids).
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct KnownReader {
@@ -664,6 +692,31 @@ pub struct KnownReader {
     pub books: Vec<i64>,
     pub color: Option<String>,
     pub owner: Option<String>,
+    pub address: Option<String>,
+    /// What it takes by mail, best first; nothing while it has no address.
+    pub mail_formats: Vec<&'static str>,
+}
+
+impl Remembered {
+    /// The reader as the window is told of it; `ids`: the books of the library, by identity.
+    fn known(self, ids: &HashMap<String, i64>) -> KnownReader {
+        let mut books: Vec<i64> = self.books.iter().chain(&self.mailed).filter_map(|uuid| ids.get(uuid).copied()).collect();
+        books.sort_unstable();
+        books.dedup();
+        let address = self.address.filter(|a| !a.trim().is_empty());
+        let mail_formats = if address.is_some() { by_mail(&self.profile).formats.to_vec() } else { Vec::new() };
+        KnownReader {
+            key: self.key,
+            name: self.name,
+            profile: self.profile,
+            seen_at: self.seen_at,
+            books,
+            color: self.color.filter(|c| is_color(c)),
+            owner: self.owner.filter(|o| !o.trim().is_empty()),
+            address,
+            mail_formats,
+        }
+    }
 }
 
 /// Every reader this library was ever sent to or seen with, by name.
@@ -675,11 +728,7 @@ pub fn known(library: &Path, data: &Path) -> Vec<KnownReader> {
         .flatten()
         .filter_map(|entry| serde_json::from_slice::<Remembered>(&fs::read(entry.path()).ok()?).ok())
         .filter(|r| !r.key.is_empty())
-        .map(|r| {
-            let mut books: Vec<i64> = r.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect();
-            books.sort_unstable();
-            KnownReader { key: r.key, name: r.name, profile: r.profile, seen_at: r.seen_at, books, color: r.color.filter(|c| is_color(c)), owner: r.owner.filter(|o| !o.trim().is_empty()) }
-        })
+        .map(|r| r.known(&ids))
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name).then(a.key.cmp(&b.key)));
     out
@@ -692,19 +741,42 @@ fn is_color(text: &str) -> bool {
 
 /// Gives a reader the colour of its mark on the covers (None: back to the one the app gives).
 pub fn set_color(library: &Path, key: &str, color: Option<&str>) -> AppResult<()> {
-    let path = remembered_path(library, key);
-    let mut known: Remembered = serde_json::from_slice(&fs::read(&path)?).map_err(AppError::io)?;
+    let mut known = remembered(library, key)?;
     known.color = color.filter(|c| is_color(c)).map(str::to_lowercase);
-    write_json(&path, &known)
+    write_json(&remembered_path(library, key), &known)
 }
 
 /// Says whose reader it is (a first name; empty: nobody's in particular).
 pub fn set_owner(library: &Path, key: &str, owner: &str) -> AppResult<()> {
-    let path = remembered_path(library, key);
-    let mut known: Remembered = serde_json::from_slice(&fs::read(&path)?).map_err(AppError::io)?;
-    let owner: String = owner.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(40).collect();
+    let mut known = remembered(library, key)?;
+    let owner = tidy(owner);
     known.owner = (!owner.is_empty()).then_some(owner);
-    write_json(&path, &known)
+    write_json(&remembered_path(library, key), &known)
+}
+
+/// A name typed by hand: its spaces tidied, forty characters at most.
+fn tidy(name: &str) -> String {
+    name.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(40).collect()
+}
+
+/// Gives a reader the address books are sent to by mail (None, or nothing written: none).
+pub fn set_address(library: &Path, key: &str, address: Option<&str>) -> AppResult<()> {
+    let mut known = remembered(library, key)?;
+    known.address = address.filter(|a| !a.trim().is_empty()).map(crate::mail::address).transpose()?;
+    write_json(&remembered_path(library, key), &known)
+}
+
+/// Adds a reader that was never plugged in, known by its address alone. Its name is its family's
+/// when none is given; a family Armarius does not know is "another reader".
+pub fn add_by_mail(library: &Path, name: &str, family: &str, address: &str) -> AppResult<KnownReader> {
+    let family = profile(family).unwrap_or_else(|| profile(super::GENERIC).expect("generic profile"));
+    let address = crate::mail::address(address)?;
+    let name = Some(tidy(name)).filter(|n| !n.is_empty()).unwrap_or_else(|| if family.name.is_empty() { address.clone() } else { family.name.to_string() });
+    let reader = Remembered { key: format!("{BY_MAIL}{}", uuid::Uuid::new_v4()), name, profile: family.id.to_string(), address: Some(address), ..Default::default() };
+    let path = remembered_path(library, &reader.key);
+    fs::create_dir_all(path.parent().expect("readers folder"))?;
+    write_json(&path, &reader)?;
+    Ok(reader.known(&HashMap::new()))
 }
 
 /// Makes the library forget a reader (one that was sold, say).
@@ -867,6 +939,38 @@ mod tests {
         assert_eq!(known(&library, &data)[0].owner.as_deref(), Some("Léa Marie"));
         set_owner(&library, "kobo-1", "   ").unwrap();
         assert_eq!(known(&library, &data)[0].owner, None);
+        fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn a_reader_added_by_hand_is_known_by_its_address() {
+        let tmp = std::env::temp_dir().join(format!("armarius-reader-by-mail-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        fs::create_dir_all(&library).unwrap();
+        fs::create_dir_all(&data).unwrap();
+        let added = add_by_mail(&library, "  Ada's   Kindle ", "kindle", " ada_1@kindle.com ").unwrap();
+        assert!(added.key.starts_with(BY_MAIL), "{}", added.key);
+        assert_eq!((added.name.as_str(), added.profile.as_str(), added.address.as_deref(), added.seen_at.as_str()), ("Ada's Kindle", "kindle", Some("ada_1@kindle.com"), ""));
+        assert_eq!(added.mail_formats, ["EPUB", "PDF", "TXT", "RTF", "HTML"]);
+        assert_eq!(known(&library, &data), vec![added.clone()]);
+        // it is a reader like the others: an owner, a colour
+        set_owner(&library, &added.key, "Ada").unwrap();
+        set_color(&library, &added.key, Some("#102030")).unwrap();
+        let seen = known(&library, &data).remove(0);
+        assert_eq!((seen.owner.as_deref(), seen.color.as_deref(), seen.address.as_deref()), (Some("Ada"), Some("#102030"), Some("ada_1@kindle.com")));
+        // what is not an address is refused, and what was there stays
+        for wrong in ["ada", "ada@", "ada@kindle.com\r\nRCPT TO:<b@example.org>", "Ada <ada@kindle.com>"] {
+            assert_eq!(set_address(&library, &added.key, Some(wrong)).unwrap_err().code, "mailBadAddress", "{wrong}");
+        }
+        assert_eq!(add_by_mail(&library, "Other", "kindle", "nowhere").unwrap_err().code, "mailBadAddress");
+        assert_eq!(known(&library, &data).len(), 1);
+        // no address: nothing is taken by mail
+        set_address(&library, &added.key, Some("  ")).unwrap();
+        let seen = known(&library, &data).remove(0);
+        assert_eq!((seen.address, seen.mail_formats), (None, Vec::<&str>::new()));
+        forget(&library, &added.key).unwrap();
+        assert!(known(&library, &data).is_empty());
         fs::remove_dir_all(&tmp).ok();
     }
 }

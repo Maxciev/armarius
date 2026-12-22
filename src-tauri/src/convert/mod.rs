@@ -275,7 +275,7 @@ pub(crate) mod tests {
     }
 
     /// The same book under another title: another file, not a copy of the first.
-    fn titled_epub(path: &Path, title: &str) {
+    pub(crate) fn titled_epub(path: &Path, title: &str) {
         let opf = MORT_OPF
             .replace("<dc:title>Mort</dc:title>", &format!("<dc:title>{title}</dc:title>"))
             .replace(

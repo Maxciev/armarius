@@ -4254,7 +4254,12 @@ mod tests {
         let (tmp, library, data) = grouped_library("stand-ins");
         with_readers(&library, &data);
         let books = index::load(&data).unwrap();
-        let readers = crate::device::shelf::known(&library, &data);
+        // (a reader's address and what it takes by mail are no answer of the index: left out of the
+        // file)
+        let mut readers = serde_json::to_value(crate::device::shelf::known(&library, &data)).unwrap();
+        for reader in readers.as_array_mut().unwrap().iter_mut().filter_map(|reader| reader.as_object_mut()) {
+            assert_eq!((reader.remove("address"), reader.remove("mailFormats")), (Some(serde_json::Value::Null), Some(serde_json::json!([]))));
+        }
         let id = |title: &str| books.iter().find(|b| b.title == title).unwrap().id;
         let filters = |text: &str| -> Filters { serde_json::from_str(text).unwrap() };
         let mut questions: Vec<Question> = Vec::new();

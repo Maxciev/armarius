@@ -2455,7 +2455,7 @@ The rules:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| M1 | The mail account and the sending, in the Rust | a new `src-tauri/src/mail.rs`, `settings.rs`, `device.rs` (what a family takes by mail), `device/shelf.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
+| M1 | The mail account and the sending, in the Rust (**done**, 2026-12-22) | a new `src-tauri/src/mail.rs`, `settings.rs`, `device.rs` (what a family takes by mail), `device/shelf.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | M2 | The mail account and the sending, in the window | `SettingsPage.tsx` (E-readers), `sending.ts`, `bookActions.ts`, `menus.ts`, `BookPage.tsx`, `ReaderPage.tsx`, `readers.ts`, `types.ts`, `underWay.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | M3 | Joined, tried in the window, and said | `scripts/` (a mail server for the runs, `window-run.mjs`), what M1 and M2 left apart, `README.md`, the documents | M1 and M2 |
 
@@ -2472,6 +2472,15 @@ Everything of MAIL.md's contract that is a command, an event or an error, and no
 - **`ARMARIUS_MAIL_AT`**, as `ARMARIUS_SOURCES_AT` is done in `net.rs`: an address of this computer only.
 
 **Done when**: tests, on a server on the computer (as `net.rs` and `outside_tests/network.rs` make theirs), show a message arriving with the file whole (the same bytes once decoded), its name, its sender and its recipient; each error of the contract told from what the server answers; a server gone silent given up; a password never in `settings.json` while the store holds it, never in `PublicSettings`; a reader's address kept across a reading; a Kindle sent the EPUB and not the AZW3, and a book that has only an AZW3 converted first; a file over the limit refused before any call; `ARMARIUS_MAIL_AT` refused for an address that is not this computer's. The commands are in `generate_handler!`. MAIL.md says what changed in the contract, if anything did.
+
+**Done on 2026-12-22** (the journal, "The mail account and the sending, in the Rust").
+
+- **Built**: `mail.rs` on `lettre` 0.11.26 (its connection, driven step by step so that each refusal is told for the step it was met at), on the `rustls` and `ring` already there; the account and its password (`settings.rs`); a reader's address and readers added by hand (`shelf.rs`); what each family takes by mail (`by_mail`, `device.rs`); the seven commands. The conversion before a sending is one function for the cable and the mail (`make_ready`).
+- **"Done when", all of it**, in tests on a server they start on 127.0.0.1, in TLS, STARTTLS and clear.
+- **The contract** holds, with additions (MAIL.md, "Changed while built"): `mailBadAddress`; the books left after a fault of the account are in `failed` with its code; `mailTooLarge`'s number is a file's size; a wrong `ARMARIUS_MAIL_AT` sends nothing.
+- **For M3**: the window's words for `mailBadAddress`; a server that says EHLO without `AUTH` is enough with `ARMARIUS_MAIL_AT`; an account and a made-up password are still asked for.
+- **Licences**: 0BSD (`quoted_printable`) added to the list of those that go with the GPL, where the FSF has it.
+- **Not tried**: a real account, provider or reader; the commands from the window; the 45 seconds whole.
 
 ### M2. The mail account and the sending, in the window
 
