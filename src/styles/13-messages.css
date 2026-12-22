@@ -290,6 +290,27 @@
   height: 6px;
   accent-color: var(--sidebar-accent, var(--accent));
 }
+/* an assistant connected (`connector.ts`): one quiet line, which opens Settings › Assistant */
+.work-assistant {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.work-assistant:hover {
+  color: var(--ink);
+}
+.work-assistant bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 /* the folder, when it is not as it should be: a coloured line */
 .work-folder {
   display: flex;

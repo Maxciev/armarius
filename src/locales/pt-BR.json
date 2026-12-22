@@ -236,7 +236,12 @@
     "mailTooLargeNoLimit": "Este arquivo é grande demais para ser enviado por e-mail: envie-o pelo cabo.",
     "mailUnsure": "O servidor de e-mail recebeu a mensagem inteira, mas não a confirmou. Veja no e-reader antes de enviar o livro de novo.",
     "mailSilent": "O servidor de e-mail parou de responder. Tente de novo daqui a pouco.",
-    "mailFailed": "O servidor de e-mail recusou a mensagem: {{detail}}"
+    "mailFailed": "O servidor de e-mail recusou a mensagem: {{detail}}",
+    "connectorOff": "O conector está desativado: ative-o em Configurações › Assistente.",
+    "connectorAreaOff": "O assistente não pode fazer isso: “{{detail}}” está desativado em Configurações › Assistente.",
+    "connectorNoWindow": "A janela do Armarius não respondeu ao assistente. Traga-a para a frente e peça de novo.",
+    "connectorTooMany": "O assistente pediu livros demais de uma vez (no máximo {{detail}}).",
+    "proposalRefused": "O que o assistente propôs não foi aceito: {{detail}}"
   },
   "missing": {
     "title": "Livros que faltam",
@@ -492,6 +497,7 @@
       "readers": "E-readers",
       "sources": "Fontes",
       "language": "Idioma e abertura",
+      "assistant": "Assistente",
       "about": "Sobre"
     },
     "advanced": "Avançado"
@@ -944,6 +950,64 @@
     "notSent": "Livros não enviados por e-mail: {{n}}.",
     "unsure": "“{{title}}” pode ter sido enviado por e-mail.",
     "approval": "A Amazon só entrega o que vem de um endereço que você aprovou."
+  },
+  "connector": {
+    "what": "Um assistente que você já tem neste computador, como o Claude, pode trabalhar com o Armarius.",
+    "proposes": "Ele propõe, você decide: ele não escreve nada sozinho na sua biblioteca.",
+    "goes": "Fica desativado até você ativar. O que o assistente lê vai para onde vão suas conversas com ele: para o fabricante dele, a menos que funcione só neste computador.",
+    "on": "Deixar um assistente trabalhar com o Armarius",
+    "notListening": "O conector está ativado, mas nenhum assistente consegue alcançá-lo. Desative e ative de novo.",
+    "may": "O que ele pode fazer",
+    "areas": {
+      "library": "Ler a biblioteca",
+      "firstLines": "Ler as primeiras linhas de um livro",
+      "organize": "Organizar livros",
+      "themes": "Criar temas",
+      "layout": "Arrumar a janela"
+    },
+    "areaHints": {
+      "library": "O que diz a ficha de cada livro: título, autores, série, etiquetas, datas. Nunca o próprio arquivo.",
+      "firstLines": "Para conferir se o arquivo é o livro certo. Essas linhas, no máximo quarenta, vão para o fabricante do assistente.",
+      "organize": "Ele propõe títulos, autores, séries e a ordem deles. Você aceita ou recusa cada proposta em “Para organizar”.",
+      "themes": "Ele experimenta um tema nesta janela. Você fica com ele ou não.",
+      "layout": "Ele experimenta outra disposição das colunas, das capas e dos painéis. Você fica com o resultado ou não."
+    },
+    "connect": "Conectar um assistente",
+    "other": "Outro assistente",
+    "how": {
+      "file": "No {{name}}, abra {{path}}: um arquivo se abre. Cole isto nele e salve. Se o arquivo já lista outros programas em “mcpServers”, acrescente só a parte “armarius” ao lado deles.",
+      "terminal": "Cole esta linha em um terminal e execute, depois inicie o {{name}} de novo.",
+      "fields": "No {{name}}, abra {{path}} e preencha o formulário com isto:",
+      "other": "Qualquer assistente capaz de iniciar um programa neste computador (“MCP”, por “stdio”) pode ser conectado. Dê isto a ele:",
+      "restart": "Depois, feche o {{name}} por completo e abra de novo.",
+      "thisFile": "O arquivo:",
+      "orFile": "Ou, sem o formulário, acrescente isto no fim do arquivo:"
+    },
+    "fields": {
+      "name": "Nome",
+      "command": "Comando",
+      "args": "Argumento"
+    },
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "asked": "O que ele consulta",
+    "connected": "Assistentes conectados",
+    "nobody": "Nenhum assistente está conectado.",
+    "since": "conectado às {{time}}",
+    "stop": "Desativar tudo",
+    "today": "Consultado hoje",
+    "tools": {
+      "library_overview": "A biblioteca como um todo",
+      "books_find": "Busca de livros",
+      "book_get": "A ficha de um livro",
+      "book_first_lines": "As primeiras linhas de um livro"
+    },
+    "refused": "Recusado",
+    "nothing": "Nada por enquanto.",
+    "showAll": "Mostrar tudo ({{n}})",
+    "here": "Conectado: {{names}}",
+    "notRead": "Não foi possível ler o que o assistente consultou.",
+    "launchNotRead": "Não foi possível determinar o que dar a este assistente."
   },
   "readerBooks": {
     "title": "No e-reader",

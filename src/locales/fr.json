@@ -236,7 +236,12 @@
     "mailTooLargeNoLimit": "Ce fichier est trop gros pour partir par e-mail : envoyez-le par le câble.",
     "mailUnsure": "Le serveur de messagerie a reçu le message entier, mais ne l’a pas confirmé. Regardez sur la liseuse avant de renvoyer le livre.",
     "mailSilent": "Le serveur de messagerie ne répond plus. Réessayez dans un instant.",
-    "mailFailed": "Le serveur de messagerie a refusé le message : {{detail}}"
+    "mailFailed": "Le serveur de messagerie a refusé le message : {{detail}}",
+    "connectorOff": "Le connecteur est désactivé : activez-le dans Paramètres › Assistant.",
+    "connectorAreaOff": "L’assistant n’a pas le droit de faire cela : « {{detail}} » est désactivé dans Paramètres › Assistant.",
+    "connectorNoWindow": "La fenêtre d’Armarius n’a pas répondu à l’assistant. Mettez-la au premier plan, puis demandez de nouveau.",
+    "connectorTooMany": "L’assistant a demandé trop de livres à la fois (au plus {{detail}}).",
+    "proposalRefused": "Ce que l’assistant a proposé n’a pas été retenu : {{detail}}"
   },
   "missing": {
     "title": "Livres manquants",
@@ -492,6 +497,7 @@
       "readers": "Liseuses",
       "sources": "Sources",
       "language": "Langue et ouverture",
+      "assistant": "Assistant",
       "about": "À propos"
     },
     "advanced": "Avancé"
@@ -944,6 +950,64 @@
     "notSent": "Livres non envoyés par e-mail : {{n}}.",
     "unsure": "« {{title}} » est peut-être parti par e-mail.",
     "approval": "Amazon ne transmet que ce qui vient d’une adresse que vous avez approuvée."
+  },
+  "connector": {
+    "what": "Un assistant que vous avez déjà sur cet ordinateur, comme Claude, peut travailler avec Armarius.",
+    "proposes": "Il propose, vous décidez : il n’écrit rien lui-même dans votre bibliothèque.",
+    "goes": "Il est désactivé tant que vous ne l’activez pas. Ce que l’assistant lit va là où vont vos conversations avec lui : chez son éditeur, sauf s’il tourne uniquement sur cet ordinateur.",
+    "on": "Laisser un assistant travailler avec Armarius",
+    "notListening": "Le connecteur est activé, mais aucun assistant ne peut l’atteindre. Désactivez-le, puis activez-le de nouveau.",
+    "may": "Ce qu’il peut faire",
+    "areas": {
+      "library": "Lire la bibliothèque",
+      "firstLines": "Lire les premières lignes d’un livre",
+      "organize": "Organiser des livres",
+      "themes": "Faire des thèmes",
+      "layout": "Disposer la fenêtre"
+    },
+    "areaHints": {
+      "library": "Ce que dit la fiche de chaque livre : titre, auteurs, série, étiquettes, dates. Jamais le fichier lui-même.",
+      "firstLines": "Pour vérifier que le fichier est bien le bon livre. Ces lignes, quarante au plus, partent chez l’éditeur de l’assistant.",
+      "organize": "Il propose des titres, des auteurs, des séries et leur ordre. Vous acceptez ou refusez chaque proposition dans « À organiser ».",
+      "themes": "Il essaie un thème dans cette fenêtre. Vous le gardez ou non.",
+      "layout": "Il essaie une autre disposition des colonnes, des couvertures et des panneaux. Vous gardez le résultat ou non."
+    },
+    "connect": "Connecter un assistant",
+    "other": "Un autre assistant",
+    "how": {
+      "file": "Dans {{name}}, ouvrez {{path}} : un fichier s’ouvre. Collez-y ceci et enregistrez. Si le fichier cite déjà d’autres programmes sous « mcpServers », ajoutez seulement la partie « armarius » à côté d’eux.",
+      "terminal": "Collez cette ligne dans un terminal et lancez-la, puis redémarrez {{name}}.",
+      "fields": "Dans {{name}}, ouvrez {{path}} et remplissez le formulaire avec ceci :",
+      "other": "Tout assistant capable de lancer un programme de cet ordinateur (« MCP », par « stdio ») peut être connecté. Donnez-lui ceci :",
+      "restart": "Quittez ensuite complètement {{name}}, puis rouvrez-le.",
+      "thisFile": "Le fichier :",
+      "orFile": "Ou, sans le formulaire, ajoutez ceci à la fin du fichier :"
+    },
+    "fields": {
+      "name": "Nom",
+      "command": "Commande",
+      "args": "Argument"
+    },
+    "copy": "Copier",
+    "copied": "Copié",
+    "asked": "Ce qu’il demande",
+    "connected": "Assistants connectés",
+    "nobody": "Aucun assistant n’est connecté.",
+    "since": "connecté à {{time}}",
+    "stop": "Tout désactiver",
+    "today": "Demandé aujourd’hui",
+    "tools": {
+      "library_overview": "La bibliothèque dans son ensemble",
+      "books_find": "Recherche de livres",
+      "book_get": "La fiche d’un livre",
+      "book_first_lines": "Les premières lignes d’un livre"
+    },
+    "refused": "Refusé",
+    "nothing": "Rien pour l’instant.",
+    "showAll": "Tout afficher ({{n}})",
+    "here": "Connecté : {{names}}",
+    "notRead": "Ce que l’assistant a demandé n’a pas pu être lu.",
+    "launchNotRead": "Ce qu’il faut donner à cet assistant n’a pas pu être établi."
   },
   "readerBooks": {
     "title": "Sur la liseuse",

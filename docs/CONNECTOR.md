@@ -153,7 +153,30 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 
 ### Changed while built
 
-Nothing yet.
+**C2, the window** (2026-12-22): what the contract left unsaid, sent to C1 the same day and drawn against stand-ins. Where the Rust does otherwise, the Rust is right and C3 joins them.
+
+- **`connector_host`'s kinds**: `claudeDesktop`, `claudeCode`, `codex` (ChatGPT's desktop application and Codex, one settings file), `geminiCli`, `lmStudio`, `jan`, `other`. `text` is what is pasted, to the letter, never a sentence; `file` is the settings file's path where the maker says one; `command` and `args` are shown apart, for a program that has a form.
+- **Times** (`since`, `calls[].at`) are in seconds since 1970; the calls come in any order, the window puts the newest first and shows those of the day alone, whatever the Rust keeps.
+- **A call's `summary` is data** (what was searched, a book's title), not a sentence: the window says the tool in the user's language. Two fields more, both optional: `books` (how many were given) and `error` (the code answered).
+- **One event more, `connector-state`**, with what `connector_state()` answers, when an assistant comes or goes and when the door opens or closes. Without it the window learns that an assistant left only when Settings › Assistant is opened again.
+- **`connector_answer(id, result)`**: `result` is `{ ok: value }` or `{ error: { code, detail } }`. Two codes, for the assistant and never shown in the window: `connectorUnknownKind` (`detail` is the kind) and `connectorNotYet` (`picture`, until C8). An answer that comes too late is let go, not an error.
+- **`set_connector`** takes the whole `{ on, areas }`. Turned off, the areas keep what was chosen. The first time: the library and the first lines on, the three others off.
+- **For C5, C8 and C14**: a new tool is said in words by a line of `connector.tools` in `src/locales/` and its name in `SAID_TOOLS` (`Assistant.tsx`); until then it is shown by its raw name. A new kind of the bridge is an entry of `KINDS` (`src/connector.ts`). The switches "Organize books", "Make themes" and "Arrange the window" are drawn already and open nothing until those sessions.
+
+### Where each assistant takes it
+
+Read by C2 on 2026-12-22 on the makers' own pages; nothing of it was tried in the programs themselves. It is what Settings › Assistant says (`ASSISTANTS` in `Assistant.tsx`), the names of the menus in English as on those pages.
+
+| Assistant | What is done there | Page |
+|---|---|---|
+| Claude Desktop | Settings › Developer › Edit Config opens `claude_desktop_config.json` (Windows: `%APPDATA%\Claude\`; the Mac: `~/Library/Application Support/Claude/`): the JSON pasted there; quit completely, opened again | [modelcontextprotocol.io](https://modelcontextprotocol.io/docs/develop/connect-local-servers) |
+| Claude Code | `claude mcp add --scope user … -- <command> --mcp` in a terminal | [code.claude.com](https://code.claude.com/docs/en/mcp) |
+| ChatGPT, Codex | Settings › MCP servers › Add server › STDIO, a form; or a table `[mcp_servers.armarius]` in `~/.codex/config.toml` | [learn.chatgpt.com](https://learn.chatgpt.com/docs/extend/mcp) |
+| Gemini CLI | `gemini mcp add -s user …` in a terminal | [geminicli.com](https://geminicli.com/docs/tools/mcp-server/) |
+| LM Studio | the tab Program › Install › Edit mcp.json: the JSON pasted there | [lmstudio.ai](https://lmstudio.ai/docs/app/mcp) |
+| Jan | Settings › MCP Servers › +, a form | [jan.ai](https://www.jan.ai/docs/desktop/mcp) |
+
+Grok's command line stays **[thought]**: it is not listed by name; "Another assistant" gives the command and its argument.
 
 ## What it will not do
 
@@ -179,4 +202,6 @@ Said with these answers: organizing may not go faster, and it should come out be
 
 ## Tried, and not tried
 
-Nothing is built yet. No session has Claude Desktop, ChatGPT or a model on the computer in its hands: what a session tries, it tries with a client of its own, and with the command lines found on the computer. Each real assistant is the maintainer's to try, and this page says so until they have.
+**The window (C2, 2026-12-22)**: tried by the tests and looked at in a browser, in light, dark and light oak, at the two sizes, the 17 languages looked at for a word cut or left in English. **Not tried**: the Rust side (the commands and the events are stood in for), the application's own window, any real assistant, and what each assistant's own page says to press.
+
+No session has Claude Desktop, ChatGPT or a model on the computer in its hands: what a session tries, it tries with a client of its own, and with the command lines found on the computer. Each real assistant is the maintainer's to try, and this page says so until they have.

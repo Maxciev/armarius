@@ -87,6 +87,10 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "the language", find: () => screen.queryByRole("combobox", { name: "Language" }) },
     { name: "the opening page", find: () => screen.queryByRole("radiogroup", { name: "Opening page" }) },
   ],
+  Assistant: [
+    { name: "the connector", find: () => screen.queryByRole("checkbox", { name: "Let an assistant work with Armarius" }) },
+    { name: "what it may do", find: () => screen.queryByRole("list", { name: "What it may do" }) },
+  ],
   About: [
     { name: "the updates", find: () => screen.queryByRole("heading", { name: "Updates" }) },
     { name: "the guide", find: () => screen.queryByRole("button", { name: "The guide armarius.app/guide" }) },

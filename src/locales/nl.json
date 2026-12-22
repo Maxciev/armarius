@@ -226,7 +226,12 @@
     "mailTooLargeNoLimit": "Dit bestand is te groot om per e-mail te versturen: stuur het via de kabel.",
     "mailUnsure": "De mailserver heeft het hele bericht ontvangen, maar niet bevestigd. Kijk op de e-reader voordat je het boek opnieuw verstuurt.",
     "mailSilent": "De mailserver reageert niet meer. Probeer het zo nog eens.",
-    "mailFailed": "De mailserver weigerde het bericht: {{detail}}"
+    "mailFailed": "De mailserver weigerde het bericht: {{detail}}",
+    "connectorOff": "De verbinding staat uit: zet haar aan in Instellingen › Assistent.",
+    "connectorAreaOff": "De assistent mag dit niet: ‘{{detail}}’ staat uit in Instellingen › Assistent.",
+    "connectorNoWindow": "Het venster van Armarius gaf de assistent geen antwoord. Haal het naar voren en vraag het opnieuw.",
+    "connectorTooMany": "De assistent vroeg te veel boeken tegelijk (hooguit {{detail}}).",
+    "proposalRefused": "Wat de assistent voorstelde, is niet overgenomen: {{detail}}"
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -482,6 +487,7 @@
       "readers": "E-readers",
       "sources": "Bronnen",
       "language": "Taal en opstarten",
+      "assistant": "Assistent",
       "about": "Over"
     },
     "advanced": "Geavanceerd"
@@ -894,6 +900,64 @@
     "notSent": "Boeken niet per e-mail verstuurd: {{n}}.",
     "unsure": "‘{{title}}’ is mogelijk per e-mail verstuurd.",
     "approval": "Amazon bezorgt alleen wat van een door jou goedgekeurd adres komt."
+  },
+  "connector": {
+    "what": "Een assistent die je al op deze computer hebt, zoals Claude, kan met Armarius werken.",
+    "proposes": "Hij stelt voor, jij beslist: zelf schrijft hij niets in je bibliotheek.",
+    "goes": "Hij staat uit tot je hem aanzet. Wat de assistent leest, gaat waar je gesprekken met hem heen gaan: naar de maker, tenzij hij alleen op deze computer draait.",
+    "on": "Een assistent met Armarius laten werken",
+    "notListening": "De verbinding staat aan, maar geen assistent kan haar bereiken. Zet haar uit en weer aan.",
+    "may": "Wat hij mag",
+    "areas": {
+      "library": "De bibliotheek lezen",
+      "firstLines": "De eerste regels van een boek lezen",
+      "organize": "Boeken ordenen",
+      "themes": "Thema’s maken",
+      "layout": "Het venster indelen"
+    },
+    "areaHints": {
+      "library": "Wat er op de kaart van elk boek staat: titel, auteurs, reeks, labels, datums. Nooit het bestand zelf.",
+      "firstLines": "Om na te gaan of het bestand het juiste boek is. Deze regels, hooguit veertig, gaan naar de maker van de assistent.",
+      "organize": "Hij stelt titels, auteurs, reeksen en hun volgorde voor. Jij aanvaardt of weigert elk voorstel in ‘Te ordenen’.",
+      "themes": "Hij probeert een thema in dit venster. Jij houdt het of niet.",
+      "layout": "Hij probeert een andere indeling van de kolommen, de omslagen en de panelen. Jij houdt het resultaat of niet."
+    },
+    "connect": "Een assistent verbinden",
+    "other": "Een andere assistent",
+    "how": {
+      "file": "Open in {{name}} {{path}}: er gaat een bestand open. Plak dit erin en sla op. Noemt het bestand al andere programma’s onder ‘mcpServers’, voeg dan alleen het deel ‘armarius’ ernaast toe.",
+      "terminal": "Plak deze regel in een terminal en voer hem uit, en start daarna {{name}} opnieuw.",
+      "fields": "Open in {{name}} {{path}} en vul het formulier zo in:",
+      "other": "Elke assistent die een programma op deze computer kan starten (‘MCP’, via ‘stdio’) kan worden verbonden. Geef hem dit:",
+      "restart": "Sluit daarna {{name}} helemaal af en open het opnieuw.",
+      "thisFile": "Het bestand:",
+      "orFile": "Of voeg dit, zonder het formulier, toe aan het eind van het bestand:"
+    },
+    "fields": {
+      "name": "Naam",
+      "command": "Opdracht",
+      "args": "Argument"
+    },
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "asked": "Wat hij opvraagt",
+    "connected": "Verbonden assistenten",
+    "nobody": "Er is geen assistent verbonden.",
+    "since": "verbonden om {{time}}",
+    "stop": "Alles uitzetten",
+    "today": "Vandaag opgevraagd",
+    "tools": {
+      "library_overview": "De bibliotheek als geheel",
+      "books_find": "Boeken gezocht",
+      "book_get": "De kaart van een boek",
+      "book_first_lines": "De eerste regels van een boek"
+    },
+    "refused": "Geweigerd",
+    "nothing": "Nog niets.",
+    "showAll": "Alle {{n}} tonen",
+    "here": "Verbonden: {{names}}",
+    "notRead": "Wat de assistent heeft opgevraagd, kon niet worden gelezen.",
+    "launchNotRead": "Wat deze assistent nodig heeft, kon niet worden bepaald."
   },
   "readerBooks": {
     "title": "Op de e-reader",

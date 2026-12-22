@@ -17,6 +17,7 @@ import { cleanup } from "@testing-library/react";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { forgetAll } from "../messages";
 import { forgetJobs } from "../underWay";
+import { forgetConnector } from "../connector";
 import { forgetPlugged } from "../plugged";
 import { dragEnded } from "../dragging";
 
@@ -111,5 +112,6 @@ afterEach(async () => {
   forgetAll();
   forgetJobs();
   forgetPlugged();
+  forgetConnector();
   dragEnded();
 });

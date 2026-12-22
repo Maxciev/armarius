@@ -227,7 +227,14 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
           </ul>
         </div>
         {/* (in the narrow column what is under way is its bars alone: a click shows the rest) */}
-        <UnderWay {...under} onShowAll={rail ? () => setOpened(true) : undefined} />
+        <UnderWay
+          {...under}
+          onAssistant={() => {
+            close();
+            under.onAssistant();
+          }}
+          onShowAll={rail ? () => setOpened(true) : undefined}
+        />
         <div className="sidebar-bottom">
           <SaidList actions={faultActions(t)} />
           {/* settings sit at the bottom left, where people look for them */}

@@ -240,6 +240,8 @@ export function errorMessage(error: unknown): string {
     const { code, detail } = error as { code: string; detail?: string };
     // (the limit comes in bytes, when the mail server or the reader's maker says one)
     if (code === "mailTooLarge") return Number(detail) > 0 ? i18n.t("errors.mailTooLarge", { detail: fmtBytes(Number(detail)) }) : i18n.t("errors.mailTooLargeNoLimit");
+    // (the area an assistant was refused comes by its code)
+    if (code === "connectorAreaOff") return i18n.t("errors.connectorAreaOff", { detail: i18n.t(`connector.areas.${detail}`, { defaultValue: detail ?? "" }) });
     return i18n.t(`errors.${code}`, { detail: detail ?? "", defaultValue: `${code}: ${detail ?? ""}` });
   }
   return i18n.t("errors.internal", { detail: String(error) });

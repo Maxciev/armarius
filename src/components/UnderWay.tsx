@@ -3,6 +3,7 @@
 // Under them, the library folder, only when there is something to say of it (out of reach, its
 // reading failed, not watched), with "Read the folder again" beside it. A folder watched as it
 // should be says nothing here: "Read the folder again" is then in the palette and in Settings.
+// An assistant connected (`connector.ts`) is one quiet line, which opens Settings › Assistant.
 
 import { useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -13,6 +14,7 @@ import { errorMessage, fmtDuration } from "../library";
 import { enhancing, stopEnhancing, useEnhanceLine, type EnhanceLine } from "../enhancing";
 import { say, sayFailed } from "../messages";
 import { stopJob, useJobs, type Job, type Work } from "../underWay";
+import { useConnector } from "../connector";
 import { adoptionLabel } from "./LibraryChooser";
 
 /** One line as it is drawn: what it is, what it is about, where it is, how far (0 to 1). */
@@ -168,6 +170,8 @@ interface Props {
   onReadAgain: () => void;
   /** Reading the folder again cannot be asked now (the folder is being read or taken in). */
   readBusy: boolean;
+  /** Opens Settings › Assistant. */
+  onAssistant: () => void;
   /** In the narrow menu, where only the bars are drawn: shows the whole column (see `narrow.ts`). */
   onShowAll?: () => void;
 }
@@ -177,7 +181,7 @@ interface Props {
  * Stop where it can be stopped. Read out when a work begins or ends (not at each step: the bars
  * and the steps are not live), and when the folder's state changes.
  */
-export function UnderWay({ lib, watch, onReadAgain, readBusy, onShowAll }: Props) {
+export function UnderWay({ lib, watch, onReadAgain, readBusy, onAssistant, onShowAll }: Props) {
   const { t, i18n } = useTranslation();
   const jobs = useJobs();
   const covers = useEnhanceLine();
@@ -191,14 +195,16 @@ export function UnderWay({ lib, watch, onReadAgain, readBusy, onShowAll }: Props
   }));
   if (enhancing(covers)) lines.push(coversLine(t, i18n.language, covers));
   const folder = lib ? folderState(t, lib, watch) : null;
+  const assistants = [...new Set(useConnector()?.hosts.map((host) => host.name))];
+  const here = assistants.length ? t("connector.here", { names: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(assistants) }) : "";
   // what is read out when a work begins or ends: the works by their names, not their steps (the
   // folder's state is read out by its own line, and how a work ended by the list of messages)
   const told = lines.length ? `${t("work.title")}: ${lines.map((l) => l.what).join(", ")}` : "";
 
-  if (!lib && !lines.length) return null;
+  if (!lib && !lines.length && !here) return null;
   // (with nothing to say the place stays, for what will be read out in it, but draws nothing)
   return (
-    <section className={lines.length || folder ? "under-way" : "under-way under-way-quiet"} aria-label={t("work.title")}>
+    <section className={lines.length || folder || here ? "under-way" : "under-way under-way-quiet"} aria-label={t("work.title")}>
       <p className="sr-only" aria-live="polite">
         {told}
       </p>
@@ -246,9 +252,15 @@ export function UnderWay({ lib, watch, onReadAgain, readBusy, onShowAll }: Props
           </button>
         </div>
       ) : null}
-      {onShowAll && (lines.length || folder) ? (
+      {here ? (
+        <button type="button" className="work-assistant" onClick={onAssistant}>
+          <span className="connector-dot" aria-hidden="true" />
+          <bdi>{here}</bdi>
+        </button>
+      ) : null}
+      {onShowAll && (lines.length || folder || here) ? (
         // (the narrow column draws the bars alone: a click on them shows what they are)
-        <button type="button" className="under-way-open" aria-label={told || folder?.text} title={told || folder?.text} onClick={onShowAll} />
+        <button type="button" className="under-way-open" aria-label={told || folder?.text || here} title={told || folder?.text || here} onClick={onShowAll} />
       ) : null}
     </section>
   );
