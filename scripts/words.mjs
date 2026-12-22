@@ -942,6 +942,33 @@ export const BEGINNINGS = [
   },
   { name: "settings-hardcover", at: "?hardcover-key", does: [page("settings"), part(4)] },
   { name: "settings-nothing-found", at: "?nothingfound", does: [page("settings"), part(3)] },
+  // books sent by mail (docs/MAIL.md): the account to set up, saved, refused; a Kindle written to by
+  // mail in a cover's menu, the bar of the books chosen, a file's menu, and on the reader's page
+  { name: "mail-app-password", does: [page("settings"), part(3), typed('.mail-form input[type="email"]', "someone@gmail.com")] },
+  { name: "mail-not-possible", does: [page("settings"), part(3), typed('.mail-form input[type="email"]', "someone@outlook.com")] },
+  {
+    name: "mail-by-hand",
+    does: [
+      page("settings"),
+      part(3),
+      typed('.mail-form input[type="email"]', "someone@example.com"),
+      `document.querySelector('.mail-form input[type="email"]').dispatchEvent(new FocusEvent("focusout", { bubbles: true }))`,
+    ],
+  },
+  { name: "mail-set-up", at: "?mail", does: [page("settings"), part(3)] },
+  { name: "mail-change", at: "?mail", does: [page("settings"), part(3), press('[aria-labelledby="t-mail"] .key-form button:nth-of-type(2)')] },
+  { name: "mail-add-reader", at: "?mail", does: [page("settings"), part(3), press('[aria-labelledby="t-reader-colors"] > .key-form button')] },
+  { name: "mail-refused", at: "?mail&mailrefused", does: [page("settings"), part(3), press('[aria-labelledby="t-mail"] .key-form button'), `await __words.at(".toast")`] },
+  { name: "mail-menu", at: "?mail=one&noreader", does: [wall, menuOf("[data-book] .cover")] },
+  { name: "mail-chosen", at: "?mail=one&noreader", does: [wall, ticked] },
+  {
+    name: "mail-under-way",
+    at: "?mail=one&noreader&mailslow",
+    // (the book is sent once: the line under way stays from one language to the next)
+    does: [wall, `if (!document.querySelector(".work-stop")) { ${menuOf("[data-book] .cover")}; ${press('.context-menu [data-key^="send-"]')}; await __words.at(".work-stop"); }`],
+  },
+  { name: "mail-file", at: "?mail=one&noreader", does: [wall, press("[data-book]"), press(".book-file .book-more")] },
+  { name: "mail-reader", at: "?mail&noreader", does: [page("reader")] },
   { name: "palette", does: [wall, key("k", { ctrlKey: true })] },
   { name: "welcome", at: "?welcome" },
   ...["books", "empty", "nothing", "armarius"].map((n) => ({ name: `welcome-${n}`, at: `?welcome&found=${n}`, does: [press(".proposed-folder")] })),

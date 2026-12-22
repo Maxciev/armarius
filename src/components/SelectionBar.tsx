@@ -41,7 +41,9 @@ function above(e: { currentTarget: HTMLElement }): Point {
  * "Convert to…", the right click's other actions) is in "⋯"; "Send to …" is there while a reader
  * is plugged in or has an address. "Organize…" is a button of its own (the maintainer's point 5 on 0.8.0). Where the
  * line is still too long (Russian and Ukrainian with a reader plugged in, a narrow window), "Mark
- * as read" goes into "⋯" as well, which lists it.
+ * as read" goes into "⋯" as well, which lists it; and where that is not enough (a reader written to
+ * by mail, in a narrow window), the reader's name leaves its button, which says "Send to …" and
+ * lists it, as it does when there are several. Last, its buttons stand closer (Russian at 900 wide).
  */
 export function SelectionBar({ count, busy, onRead, onEdit, onOrganize, onRemove, readers, onSend, onStop, shelves, onMore, onClear }: Props) {
   const { t, i18n } = useTranslation();
@@ -49,18 +51,19 @@ export function SelectionBar({ count, busy, onRead, onEdit, onOrganize, onRemove
   // (looked for while the bar is shown: plugging a reader in is enough)
   const targets = sendTargets(usePlugged(true), readers);
   const [menu, setMenu] = useState<Menu | null>(null);
-  const only = targets.length === 1 ? targets[0] : null;
-  // the bar took two lines: "Mark as read" is left to "⋯" (for as long as the bar is shown)
+  // the bar took two lines: once, "Mark as read" is left to "⋯"; twice, the one reader's name to the
+  // menu of "Send to …"; three times, the buttons stand closer (for as long as the bar is shown)
   const bar = useRef<HTMLDivElement>(null);
-  const [crowded, setCrowded] = useState(false);
+  const [crowded, setCrowded] = useState(0);
+  const only = targets.length === 1 && crowded < 2 ? targets[0] : null;
   useLayoutEffect(() => {
     const first = bar.current?.querySelector<HTMLElement>(".selection-count");
     const last = bar.current?.querySelector<HTMLElement>(":scope > .toast-close");
-    if (!crowded && first && last && last.offsetTop >= first.offsetTop + Math.max(first.offsetHeight, last.offsetHeight)) setCrowded(true);
+    if (crowded < 3 && first && last && last.offsetTop >= first.offsetTop + Math.max(first.offsetHeight, last.offsetHeight)) setCrowded(crowded + 1);
     // (measured again when what the line holds changes: the count, the work under way, a reader plugged in)
   }, [crowded, count, busy, targets.length, i18n.language]);
   return (
-    <div className="selection-bar" role="toolbar" aria-label={t("selection.label")} ref={bar}>
+    <div className="selection-bar" data-tight={crowded > 2 || undefined} role="toolbar" aria-label={t("selection.label")} ref={bar}>
       <strong className="selection-count" role="status">
         {busy ? t("selection.working", { done: nf.format(busy.done), total: nf.format(busy.total) }) : t("selection.count", { count, n: nf.format(count) })}
       </strong>

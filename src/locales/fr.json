@@ -234,6 +234,7 @@
     "mailRecipientRefused": "Le serveur de messagerie refuse l’adresse de la liseuse. Vérifiez-la dans Paramètres › Liseuses.",
     "mailTooLarge": "Ce fichier est trop gros pour partir par e-mail ({{detail}} au plus) : envoyez-le par le câble.",
     "mailTooLargeNoLimit": "Ce fichier est trop gros pour partir par e-mail : envoyez-le par le câble.",
+    "mailUnsure": "Le serveur de messagerie a reçu le message entier, mais ne l’a pas confirmé. Regardez sur la liseuse avant de renvoyer le livre.",
     "mailSilent": "Le serveur de messagerie ne répond plus. Réessayez dans un instant.",
     "mailFailed": "Le serveur de messagerie a refusé le message : {{detail}}"
   },
@@ -941,6 +942,7 @@
     "sent_other": "{{n}} livres envoyés par e-mail ({{size}}).",
     "cancelled": "Arrêté. Les livres déjà envoyés par e-mail ne peuvent pas être rappelés.",
     "notSent": "Livres non envoyés par e-mail : {{n}}.",
+    "unsure": "« {{title}} » est peut-être parti par e-mail.",
     "approval": "Amazon ne transmet que ce qui vient d’une adresse que vous avez approuvée."
   },
   "readerBooks": {

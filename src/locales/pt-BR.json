@@ -234,6 +234,7 @@
     "mailRecipientRefused": "O servidor de e-mail recusa o endereço do e-reader. Verifique-o em Configurações › E-readers.",
     "mailTooLarge": "Este arquivo é grande demais para ser enviado por e-mail (no máximo {{detail}}): envie-o pelo cabo.",
     "mailTooLargeNoLimit": "Este arquivo é grande demais para ser enviado por e-mail: envie-o pelo cabo.",
+    "mailUnsure": "O servidor de e-mail recebeu a mensagem inteira, mas não a confirmou. Veja no e-reader antes de enviar o livro de novo.",
     "mailSilent": "O servidor de e-mail parou de responder. Tente de novo daqui a pouco.",
     "mailFailed": "O servidor de e-mail recusou a mensagem: {{detail}}"
   },
@@ -941,6 +942,7 @@
     "sent_other": "{{n}} livros enviados por e-mail ({{size}}).",
     "cancelled": "Parado. Os livros já enviados por e-mail não podem ser chamados de volta.",
     "notSent": "Livros não enviados por e-mail: {{n}}.",
+    "unsure": "“{{title}}” pode ter sido enviado por e-mail.",
     "approval": "A Amazon só entrega o que vem de um endereço que você aprovou."
   },
   "readerBooks": {

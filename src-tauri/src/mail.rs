@@ -29,6 +29,7 @@ use lettre::transport::smtp::client::{SmtpConnection, TlsParameters};
 use lettre::transport::smtp::commands::{Data, Ehlo, Mail, Rcpt};
 use lettre::transport::smtp::extension::{ClientId, MailParameter};
 use lettre::transport::smtp::response::Severity;
+use std::cell::Cell;
 use std::error::Error as _;
 use std::fs;
 use std::net::{Ipv4Addr, SocketAddr, ToSocketAddrs};
@@ -42,6 +43,12 @@ mod tests;
 
 /// A server that says nothing for this long is given up, as a reader that speaks MTP is.
 const SILENCE: Duration = Duration::from_secs(45);
+/// How long a server may take to answer once it has the whole message: the ten minutes the standard
+/// asks for (RFC 5321, 4.5.3.2.6), so that a message it took is not sent a second time. A large file
+/// is still leaving the computer in part of them, and may be looked at for viruses in the others.
+const TAKING: Duration = Duration::from_secs(600);
+/// How often a sending stopped by the user is looked at during that wait.
+const LOOK: Duration = Duration::from_secs(1);
 /// How long the goodbye may take, once there is nothing more to learn from the server.
 const GOODBYE: Duration = Duration::from_secs(5);
 /// A call left without a word for longer than this (a book was being converted) is made again.
@@ -91,6 +98,8 @@ struct Server {
     username: String,
     password: String,
     silence: Duration,
+    /// How long it may take to answer a book's whole message (`TAKING`).
+    taking: Duration,
     /// The certificate of a test's own server.
     #[cfg(test)]
     trusted: Option<lettre::transport::smtp::client::Certificate>,
@@ -190,6 +199,12 @@ fn hung_up(conn: SmtpConnection, error: &SmtpError, step: Step) -> AppError {
         goodbye(conn);
     }
     told(error, step)
+}
+
+/// Whether an error says only that nothing came in the time given: the call is still open.
+fn waited_in_vain(error: &SmtpError) -> bool {
+    let io = error.source().and_then(|e| e.downcast_ref::<std::io::Error>());
+    io.is_some_and(|io| matches!(io.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock))
 }
 
 /// What an error met at `step` is told as.
@@ -337,6 +352,7 @@ impl Carrier {
             username: account.username.clone(),
             password,
             silence: SILENCE,
+            taking: TAKING,
             #[cfg(test)]
             trusted: None,
         };
@@ -357,8 +373,10 @@ impl Carrier {
         self.server.call()
     }
 
-    /// Sends one message. When this returns without an error, the server has taken it.
-    fn deliver(&mut self, letter: Letter) -> AppResult<()> {
+    /// Sends one message. When this returns without an error, the server has taken it; with
+    /// `mailUnsure`, it was given the whole of it and did not say, within `taking` or before
+    /// `cancel`, whether it took it. Any other error: it did not.
+    fn deliver(&mut self, letter: Letter, taking: Duration, cancel: &AtomicBool) -> AppResult<()> {
         let to = letter.to.clone();
         let file = letter.file.as_ref().map_or(0, |f| f.bytes.len() as u64);
         let message = compose(&self.from, letter)?;
@@ -389,9 +407,25 @@ impl Carrier {
             Ok(answer) => return Err(out_of_step(answer.code().to_string())),
             Err(e) => return Err(too_large(hung_up(call.conn, &e, Step::Message))),
         }
-        match call.conn.message_iter(message.chunks(1 << 16)) {
+        // (noted once every part of the message is written: only its end is left to send)
+        let given = Cell::new(false);
+        let parts = message.chunks(1 << 16).chain(std::iter::from_fn(|| {
+            given.set(true);
+            None
+        }));
+        let mut answer = call.conn.message_iter(parts);
+        let since = Instant::now();
+        while given.get() && answer.as_ref().is_err_and(waited_in_vain) && since.elapsed() < taking && !cancel.load(Ordering::Relaxed) {
+            if call.conn.set_timeout(Some(LOOK.min(taking))).is_err() {
+                break;
+            }
+            answer = call.conn.read_response();
+        }
+        match answer {
             Ok(answer) if answer.code().severity == Severity::PositiveCompletion => {}
             Ok(answer) => return Err(out_of_step(answer.code().to_string())),
+            // the server has the whole message and refused nothing: it may be on its way
+            Err(e) if given.get() && e.status().is_none() => return Err(AppError::new("mailUnsure", told(&e, Step::Message).detail)),
             Err(e) => return Err(too_large(hung_up(call.conn, &e, Step::Message))),
         }
         call.heard = Instant::now();
@@ -407,7 +441,9 @@ impl Carrier {
             text: "Armarius sent this message to check your mail account. Books can now be sent to your e-reader by mail.".into(),
             file: None,
         };
-        self.deliver(letter)
+        // (sent twice, it does no harm: it is waited for no longer than any other answer)
+        let taken = self.deliver(letter, Duration::ZERO, &AtomicBool::new(false));
+        taken.map_err(|e| if e.code == "mailUnsure" { AppError::new("mailSilent", e.detail) } else { e })
     }
 }
 
@@ -435,7 +471,7 @@ pub fn plan(family: &str, formats: &[String], chosen: Option<&str>) -> Plan {
 
 /// The faults that every other book of the same sending would meet too: the rest is not tried (a
 /// server gone silent would be waited for at each book).
-const FOR_ALL: [&str; 6] = ["mailUnreachable", "mailNotSecure", "mailRefused", "mailSenderRefused", "mailRecipientRefused", "mailSilent"];
+const FOR_ALL: [&str; 7] = ["mailUnreachable", "mailNotSecure", "mailRefused", "mailSenderRefused", "mailRecipientRefused", "mailSilent", "mailUnsure"];
 
 /// Sends books of the library (index ids) to a reader by mail, one message a book, converting
 /// first those that have nothing the reader takes by mail, as far as `allowed` goes. `chosen`: the
@@ -459,6 +495,7 @@ where
 {
     let to = to_address(reader)?;
     let taken = by_mail(&reader.profile);
+    let taking = carrier.server.taking;
     let mut report = SendReport::default();
     for (n, id) in books.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
@@ -490,7 +527,7 @@ where
         let sent = attachment(&dir, &card, &wanted, &taken).and_then(|file| {
             let bytes = file.bytes.len() as u64;
             let author = card.authors.first().map(|a| format!(", {a}")).unwrap_or_default();
-            carrier.deliver(Letter { to: to.clone(), subject: card.title.clone(), text: format!("{}{author}. Sent by Armarius.", card.title), file: Some(file) }).map(|()| bytes)
+            carrier.deliver(Letter { to: to.clone(), subject: card.title.clone(), text: format!("{}{author}. Sent by Armarius.", card.title), file: Some(file) }, taking, cancel).map(|()| bytes)
         });
         match sent {
             Ok(bytes) => {
@@ -500,10 +537,15 @@ where
             Err(e) if e.code == "noReaderFormat" => report.no_format.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail }),
             Err(e) => {
                 report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail.clone() });
+                if e.code == "mailUnsure" && cancel.load(Ordering::Relaxed) {
+                    report.cancelled = true;
+                    break;
+                }
                 if FOR_ALL.contains(&e.code) {
-                    // each book not sent is said, with why
+                    // each book not sent is said, with why: of this one alone it is not known
+                    let code = if e.code == "mailUnsure" { "mailSilent" } else { e.code };
                     let rest = index::books(data, &books[n + 1..])?;
-                    report.failed.extend(rest.into_iter().map(|b| Problem { book: b.id, title: b.title, code: e.code, detail: e.detail.clone() }));
+                    report.failed.extend(rest.into_iter().map(|b| Problem { book: b.id, title: b.title, code, detail: e.detail.clone() }));
                     break;
                 }
             }

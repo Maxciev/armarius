@@ -234,6 +234,7 @@
     "mailRecipientRefused": "Il server di posta rifiuta l’indirizzo dell’e-reader. Controllalo in Impostazioni › E-reader.",
     "mailTooLarge": "Questo file è troppo grande per l’invio per e-mail (al massimo {{detail}}): invialo con il cavo.",
     "mailTooLargeNoLimit": "Questo file è troppo grande per l’invio per e-mail: invialo con il cavo.",
+    "mailUnsure": "Il server di posta ha ricevuto tutto il messaggio, ma non lo ha confermato. Guarda sull’e-reader prima di inviare di nuovo il libro.",
     "mailSilent": "Il server di posta non risponde più. Riprova tra un momento.",
     "mailFailed": "Il server di posta ha rifiutato il messaggio: {{detail}}"
   },
@@ -941,6 +942,7 @@
     "sent_other": "{{n}} libri inviati per e-mail ({{size}}).",
     "cancelled": "Interrotto. I libri già inviati per e-mail non si possono richiamare.",
     "notSent": "Libri non inviati per e-mail: {{n}}.",
+    "unsure": "«{{title}}» potrebbe essere stato inviato per e-mail.",
     "approval": "Amazon consegna solo ciò che arriva da un indirizzo che hai approvato."
   },
   "readerBooks": {

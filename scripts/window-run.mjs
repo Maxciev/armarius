@@ -90,7 +90,15 @@
 //         that date written, then for the book as it was;
 //       - a book sent to an e-reader: a folder of the copy standing for a Kobo (ARMARIUS_DEVICE_DIR,
 //         its folder ".kobo"), the book sent from its cover's menu, its file looked for there, then
-//         the E-reader page.
+//         the E-reader page;
+//       - books sent by mail (docs/MAIL.md): every message goes to a mail server of the run on this
+//         computer (Armarius started with ARMARIUS_MAIL_AT), from a made-up account to a made-up
+//         address, never to a provider. The account typed, saved and tried in Settings › E-readers;
+//         a Kindle added by hand with its address; the book added sent from its cover's menu, the
+//         message received holding its file whole; a book that has only an FB2 converted first; its
+//         PDF alone sent from that file's own menu; two books sent and stopped after the first; a
+//         book whose sending the server never confirms, said apart; then the account removed (its
+//         made-up password leaves the system's store). These steps write on no e-reader.
 //       What the program asks of the sources goes to that server for the whole run; the check for
 //       an update (the updater plugin, its own client) still asks armarius.app.
 //       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
@@ -211,6 +219,7 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { guide } from "./guide.mjs";
 import { lookInWebView2 } from "./look.mjs";
+import { epubDifferences, mailStandIn } from "./mail-stand-in.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
@@ -1352,7 +1361,9 @@ async function pages(options) {
   const sources = await sourcesStandIn();
   const reader = join(out, "reader");
   mkdirSync(join(reader, ".kobo"), { recursive: true });
-  const place = { data: copy.data, webview: copy.webview, env: { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: reader } };
+  // and a mail server of the run, which takes every message Armarius sends
+  const mail = await mailStandIn();
+  const place = { data: copy.data, webview: copy.webview, env: { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: reader, ARMARIUS_MAIL_AT: mail.at } };
   const s = await start(app, place, port);
   const { page } = s;
   await untilLoaded(page);
@@ -2031,10 +2042,289 @@ ConvertTo-Json -Compress @($out)`;
       .join(", ")}`;
   });
 
+  // ---- Books sent by mail (docs/MAIL.md, session M3), to the run's own mail server
+
+  const FROM = "someone@example.com";
+  const TO = "someone@kindle.com";
+  const PASSWORD = "a-made-up-password";
+  const clearSaid = () => page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+  /** Waits for a message at the foot of the page that begins with `key`'s words; gives it. */
+  const saidThat = async (key, timeout = 30_000) => {
+    const toast = `${W}.find(".said-place .toast", ${JSON.stringify(words.like(key).slice(1))})`;
+    if (!(await until(`!!(${toast})`, timeout))) throw new Error(`no message “${words.text(key)}” (shown: ${JSON.stringify(await page.eval(`${W}.toasts()`))})`);
+    return page.eval(`${toast}.innerText.replace(/\\s+/g, " ").trim()`);
+  };
+  /** Waits for the server to have `count` messages. */
+  const received = async (count, timeout = 60_000) => {
+    const waited = Date.now();
+    while (mail.messages.length < count && Date.now() - waited < timeout) {
+      await answerDialogs();
+      await sleep(200);
+    }
+    if (mail.messages.length !== count) throw new Error(`the mail server has ${mail.messages.length} messages, not ${count} (said: ${JSON.stringify(await page.eval(`${W}.toasts()`))})`);
+    return mail.messages.at(-1);
+  };
+  /** What is typed in a field, in place of what it held. */
+  const fill = async (selector, text) => {
+    if (!(await page.clickOn(selector))) throw new Error(`no field ${selector}`);
+    await page.key("a", { modifiers: ctrl, commands: ["selectAll"] });
+    await typeText(text);
+  };
+  const toMailSettings = async () => {
+    await page.key("Escape");
+    await toLibrary();
+    await clearSaid();
+    await page.clickOn(".sidebar .settings-entry");
+    if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
+    await press(".settings-parts button", "settings.parts.readers");
+    if (!(await until(`document.querySelector("#t-mail")`))) throw new Error("Settings › E-readers has no part “By mail”");
+  };
+  /** A book's file as the library holds it. */
+  const keptFile = async (id, format) => {
+    const details = await page.eval(`${W}.invoke("book_details", { id: ${id} })`);
+    const file = details.files.find((f) => f.format === format);
+    if (!file) throw new Error(`the book has no ${format}: ${details.files.map((f) => f.format).join(", ")}`);
+    return readFileSync(join(details.folder, file.name));
+  };
+  /** What must hold of a message that carried a book to the Kindle. */
+  const addressed = (message, title) => {
+    if (message.from !== FROM || message.to.join() !== TO || message.subject !== title) throw new Error(`the message is not the one asked: ${message.from} → ${message.to}: “${message.subject}”`);
+    if (!message.file) throw new Error("the message carries no file");
+  };
+  /** An EPUB that left holds every page of the library's: its card's details alone may differ. */
+  const wholeEpub = async (message, id) => {
+    if (!/\.epub$/.test(message.file.name)) throw new Error(`the file attached is ${message.file.name}, not an EPUB`);
+    const differ = epubDifferences(await keptFile(id, "EPUB"), message.file.bytes);
+    const pages = differ.filter((name) => !/\.opf$|\.(jpe?g|png)$|cover|toc|nav/i.test(name));
+    if (pages.length) throw new Error(`the EPUB received is not the library's: ${pages.join(", ")} differ`);
+    return `${Math.round(message.file.bytes.length / 1024)} kB${differ.length ? `, the card's details written in (${differ.join(", ")})` : ", as the library has it"}`;
+  };
+  /** The key of the Kindle written to by mail, and its entry in a cover's menu: that one is pressed, no other. */
+  let kindle = null;
+  const byMail = () => `send-${kindle}`;
+  /** A file dropped on the wall: the number of the book it makes. */
+  const dropped = async (file) => {
+    const newest = `${W}.invoke("library_ask", { question: { query: "", filters: {}, order: "added", descending: true, relevance: false } }).then((bytes) => [...new Uint32Array(bytes, 12, new DataView(bytes).getUint32(4, true))])`;
+    const held = new Set(await page.eval(newest));
+    const at = await page.eval(`${W}.at(document.querySelector("main.content"))`);
+    await page.eval(`${W}.drop([${JSON.stringify(file)}], ${at[0]}, ${at[1]})`);
+    if (!(await until(`${W}.count().then((n) => n === ${held.size + 1})`, 60_000))) throw new Error(`${basename(file)} dropped on the wall made no book`);
+    return (await page.eval(newest)).find((id) => !held.has(id));
+  };
+
+  await step("mail-account", "a mail account typed, saved and tried (Settings › E-readers)", async () => {
+    await toMailSettings();
+    const part = 'section[aria-labelledby="t-mail"]';
+    await fill(`${part} input[type="email"]`, FROM);
+    // (left, the field of an address of no provider known asks for its server)
+    await page.eval(`(document.activeElement.blur(), 0)`);
+    if (!(await until(`document.querySelector('${part} input[placeholder="smtp.example.com"]')`, 5000))) throw new Error("no field for the server of a provider that is not in the list");
+    await fill(`${part} input[placeholder="smtp.example.com"]`, "smtp.example.com");
+    await fill(`${part} input[type="password"]`, PASSWORD);
+    await picture("mail-account-typed");
+    await press(`${part} button[type="submit"]`);
+    const message = await received(1);
+    await saidThat("mail.works");
+    await picture("mail-account-tried");
+    if (message.from !== FROM || message.to.join() !== FROM || message.file) throw new Error(`the check is not a message from the account to itself: ${message.from} → ${message.to}`);
+    const settings = await page.eval(`${W}.invoke("get_settings")`);
+    const account = { address: FROM, host: "smtp.example.com", port: 465, security: "tls", username: FROM };
+    if (JSON.stringify(settings.mail, Object.keys(account)) !== JSON.stringify(account) || settings.hasMailPassword !== true) throw new Error(`the account kept is ${JSON.stringify(settings.mail)}`);
+    if (JSON.stringify(settings).includes(PASSWORD)) throw new Error("the password came back to the window");
+    const written = filesIn(copy.data).filter((file) => /\.json$/.test(file) && readFileSync(file, "utf8").includes(PASSWORD));
+    if (settings.keysInVault && written.length) throw new Error(`the password is written in ${written.join(", ")}`);
+    return `“${message.subject}” to itself; the password ${settings.keysInVault ? "in the system's store alone" : "in the settings' file (no store)"}`;
+  });
+
+  await step("mail-reader", "a Kindle added by hand, with its address", async () => {
+    await press("main.content button", "mail.addReader");
+    const form = 'form.mail-form:has(input[placeholder="someone@kindle.com"])';
+    await fill(`${form} input[type="text"]`, "Kindle Scribe");
+    await fill(`${form} input[type="email"]`, TO);
+    await picture("mail-reader-typed");
+    await press(`${form} button[type="submit"]`);
+    if (!(await until(`${W}.invoke("readers_known").then((rs) => rs.some((r) => r.address === ${JSON.stringify(TO)}))`)))
+      throw new Error(`no reader with that address: ${JSON.stringify(await page.eval(`${W}.toasts()`))}`);
+    const known = (await page.eval(`${W}.invoke("readers_known")`)).find((r) => r.address === TO);
+    kindle = known.key;
+    if (!known.key.startsWith("mail:") || known.name !== "Kindle Scribe" || known.profile !== "kindle" || known.mailFormats[0] !== "EPUB")
+      throw new Error(`the reader kept is ${JSON.stringify(known)}`);
+    await until(`!document.querySelector(${JSON.stringify(form)})`, 5000);
+    await page.eval(`(document.querySelector(".reader-colors li:last-child").scrollIntoView({ block: "center" }), 0)`);
+    await picture("mail-reader-added");
+    return `it takes ${known.mailFormats.join(", ")}`;
+  });
+
+  await step("mail-send", "the book added sent by mail, from its cover's menu", async () => {
+    if (!added) throw new Error("no book was added by the run (the step add)");
+    await toLibrary();
+    await clearSaid();
+    const before = mail.messages.length;
+    await page.eval(`(document.querySelector('[data-book="${added.id}"] .cover').scrollIntoView({ block: "nearest" }), 0)`);
+    await sleep(700);
+    await page.clickOn(`[data-book="${added.id}"] .cover`, 0, "right");
+    if (!(await until(`document.querySelector('.context-menu [data-key="${byMail()}"]')`, 5000))) throw new Error("the cover's menu does not offer the Kindle");
+    await picture("mail-send-menu");
+    // (the server takes its time: the line under way is seen, with its Stop)
+    mail.wait = 5000;
+    await press(`.context-menu [data-key="${byMail()}"]`);
+    // (in a narrow window the column shows the bar alone, its words and its Stop once pressed)
+    const line = `!!document.querySelector(".under-way .work-stop") && new RegExp(${JSON.stringify(words.like("work.mailing"))}).test(document.querySelector(".under-way .work-what").textContent.trim())`;
+    const shown = await until(line, 4000);
+    await picture("mail-under-way");
+    mail.wait = 0;
+    const message = await received(before + 1);
+    if (!shown) throw new Error("nothing was shown under way while the book was sent");
+    const title = (await page.eval(`${W}.lines([${added.id}])`))[0].title;
+    addressed(message, title);
+    const told = await saidThat("mail.sent_one");
+    await picture("mail-sent");
+    if (!(await until(`${W}.invoke("readers_known").then((rs) => rs.find((r) => r.key === ${JSON.stringify(kindle)}).books.includes(${added.id}))`)))
+      throw new Error("the library does not remember the book sent to that reader");
+    if (!(await until(`document.querySelector('[data-book="${added.id}"] .reader-dot, [data-book="${added.id}"] [class*="dot"]')`, 10_000)))
+      throw new Error("the book's cover shows no dot for that reader");
+    return `${message.file.name}, ${await wholeEpub(message, added.id)}; said: “${told}”`;
+  });
+
+  // A book of the run's own, that has nothing a Kindle takes by mail (its card comes from its name)
+  const LETTERS = "The Lamp by the Harbour";
+  const fb2 = join(inbox, `${LETTERS} - Ada Example.fb2`);
+  writeFileSync(
+    fb2,
+    `<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><genre>prose</genre><author><first-name>Ada</first-name><last-name>Example</last-name></author><book-title>${LETTERS}</book-title><lang>en</lang></title-info></description><body>${[1, 2, 3].map((n) => `<section><title><p>Chapter ${n}</p></title>${"<p>The lamp was lit every evening, and the boats came in one after the other.</p>".repeat(40)}</section>`).join("")}</body></FictionBook>`,
+  );
+  let lamp = null;
+  await step("mail-convert", "a book that has only an FB2 sent by mail: converted first, once asked", async () => {
+    await toLibrary();
+    await clearSaid();
+    lamp = await dropped(fb2);
+    const has = await page.eval(`${W}.lines([${lamp}]).then((l) => l[0].formats)`);
+    if (has.join() !== "FB2") throw new Error(`the book has ${has.join(", ")}, not an FB2 alone`);
+    if (!(await until(`document.querySelector('[data-book="${lamp}"] .cover')`))) throw new Error("the wall does not show the book");
+    const before = mail.messages.length;
+    await coverMenu(lamp, byMail());
+    if (!(await until(`document.querySelector(".confirming")`, 1900))) throw new Error("no question before the conversion");
+    await picture("mail-convert-asked");
+    const message = await received(before + 1, 180_000);
+    addressed(message, LETTERS);
+    await saidThat("mail.sent_one");
+    await picture("mail-converted-sent");
+    const now = await page.eval(`${W}.lines([${lamp}]).then((l) => l[0].formats)`);
+    if (!now.includes("EPUB")) throw new Error(`the library did not keep the EPUB made: ${now.join(", ")}`);
+    return `FB2 → ${message.file.name}, ${await wholeEpub(message, lamp)}`;
+  });
+
+  const pdf = join(inbox, "lamp.pdf");
+  writeFileSync(
+    pdf,
+    "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 420 595]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+  );
+  await step("mail-one-file", "one file sent by mail from its own menu, on the book's page", async () => {
+    if (!lamp) throw new Error("the book of the step mail-convert is needed");
+    await toLibrary();
+    await clearSaid();
+    await page.clickOn(`[data-book="${lamp}"] .cover`);
+    if (!(await until(`document.querySelector(".book-page")`))) throw new Error("the book's page was not drawn");
+    await sleep(800);
+    const at = await page.eval(`${W}.at(document.querySelector(".book-page .book-main"))`);
+    await page.eval(`${W}.drop([${JSON.stringify(pdf)}], ${at[0]}, ${at[1]})`);
+    const more = (format) =>
+      `(() => { const row = [...document.querySelectorAll(".book-page .book-file")].find((r) => r.querySelector(".book-file-format")?.textContent.trim() === "${format}"); const b = row?.querySelector(".book-more"); return b ? ${W}.at(b) : null; })()`;
+    if (!(await until(more("PDF"), 30_000))) throw new Error("the PDF was not attached");
+    await clearSaid();
+    const offered = async (format) => {
+      const at = await page.eval(more(format));
+      await page.click(at[0], at[1]);
+      await sleep(400);
+      return page.eval(`[...document.querySelectorAll(".context-menu [data-key^='mail-']")].map((b) => b.dataset.key)`);
+    };
+    // (a Kindle takes no FB2 by mail: that file's menu does not offer it)
+    if ((await offered("FB2")).length) throw new Error("the FB2 is offered to a Kindle by mail");
+    await page.key("Escape");
+    if (!(await page.eval(`!!document.querySelector(".book-page")`))) throw new Error("Escape closed the page with the menu");
+    if ((await offered("PDF")).join() !== `mail-${kindle}`) throw new Error("the PDF's menu does not offer the Kindle");
+    await picture("mail-one-file-menu");
+    const before = mail.messages.length;
+    await press(`.context-menu [data-key="mail-${kindle}"]`);
+    const message = await received(before + 1);
+    addressed(message, LETTERS);
+    await saidThat("mail.sent_one");
+    await picture("mail-one-file-sent");
+    if (!/\.pdf$/.test(message.file.name) || !message.file.bytes.equals(await keptFile(lamp, "PDF")))
+      throw new Error(`the file received is not the PDF, byte for byte: ${message.file.name}, ${message.file.bytes.length} bytes`);
+    return `${message.file.name}, the same ${message.file.bytes.length} bytes, though the book has an EPUB`;
+  });
+
+  await step("mail-stop", "two books chosen sent by mail, stopped after the first", async () => {
+    await page.key("Escape");
+    await toLibrary();
+    await clearSaid();
+    const before = mail.messages.length;
+    await page.clickOn(`[data-book="${lamp}"] .cover`, ctrl);
+    await page.clickOn(`[data-book="${added.id}"] .cover`, ctrl);
+    if (!(await until(`document.querySelector(".selection-bar .selection-count")?.textContent.includes("2")`))) throw new Error("the bar of the books chosen does not say 2");
+    await picture("mail-chosen");
+    // (one place to send to: the button sends; several: it opens their list)
+    await press(".selection-bar button", null, { words: `${words.like("menu.sendTo")}|${words.like("menu.mailTo")}` });
+    if (await until(`document.querySelector(".context-menu")`, 1500)) {
+      await picture("mail-chosen-places");
+      mail.wait = 6000;
+      await press(`.context-menu [data-key="${kindle}"]`);
+    } else mail.wait = 6000;
+    const stop = `document.querySelector(".under-way .work-stop")`;
+    if (!(await until(`!!(${stop})`, 3500))) throw new Error("no Stop beside the sending under way");
+    if (!(await page.eval(`!!${stop}.offsetWidth`))) {
+      await page.clickOn(".under-way-open");
+      if (!(await until(`!!${stop}?.offsetWidth`, 1500))) throw new Error("the narrow column does not open on what is under way");
+      await sleep(300);
+      await picture("mail-under-way-opened");
+    }
+    const at = await page.eval(`${W}.at(${stop})`);
+    await page.click(at[0], at[1]);
+    await saidThat("mail.cancelled");
+    mail.wait = 0;
+    await sleep(1500);
+    await picture("mail-stopped");
+    if (mail.messages.length !== before + 1) throw new Error(`${mail.messages.length - before} books left, not the first alone`);
+    await page.key("Escape");
+    return `“${mail.messages.at(-1).subject}” left, the other did not`;
+  });
+
+  await step("mail-unsure", "a message the server takes whole and never confirms: said apart", async () => {
+    await toLibrary();
+    await clearSaid();
+    const before = mail.messages.length;
+    mail.next = "hang up";
+    await coverMenu(added.id, byMail());
+    const told = await saidThat("mail.unsure");
+    await picture("mail-unsure");
+    if (mail.messages.length !== before || mail.unanswered.length !== 1) throw new Error("the server was not given the message once, or it was sent again");
+    return `said: “${told}”`;
+  });
+
+  await step("mail-reader-page", "the E-reader page once the folder is unplugged: the Kindle and its books", async () => {
+    renameSync(reader, `${reader}-unplugged`);
+    await nav("nav.reader");
+    const known = await until(`document.querySelector(".reader-known")?.textContent.includes(${JSON.stringify(TO)})`, 20_000);
+    await picture("mail-reader-page");
+    if (known) return page.eval(`[...document.querySelectorAll(".reader-known li")].find((li) => li.textContent.includes(${JSON.stringify(TO)})).innerText.replace(/\\s+/g, " ").trim()`);
+    throw new Error("the page does not list the Kindle");
+  });
+
+  await step("mail-removed", "the mail account removed", async () => {
+    await toMailSettings();
+    await press('section[aria-labelledby="t-mail"] button', "settings.remove");
+    if (!(await until(`${W}.invoke("get_settings").then((s) => s.mail === null && s.hasMailPassword === false)`))) throw new Error("the account is still kept");
+    await picture("mail-removed");
+  });
+  // (whatever failed before: the made-up password does not stay in the system's store)
+  await page.eval(`${W}.invoke("set_mail_account", { account: null, password: null }).then(() => 0)`).catch(() => {});
+
   // ---- What the run saw, written beside the pictures
   const toasts = await page.eval(`${W}.toasts()`).catch(() => []);
   await stop(s);
   sources.close();
+  mail.close();
   const report = [
     `# window-run pages, ${new Date().toISOString()}`,
     "",

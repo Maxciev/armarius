@@ -224,6 +224,7 @@
     "mailRecipientRefused": "De mailserver weigert het adres van de e-reader. Controleer het in Instellingen › E-readers.",
     "mailTooLarge": "Dit bestand is te groot om per e-mail te versturen (hoogstens {{detail}}): stuur het via de kabel.",
     "mailTooLargeNoLimit": "Dit bestand is te groot om per e-mail te versturen: stuur het via de kabel.",
+    "mailUnsure": "De mailserver heeft het hele bericht ontvangen, maar niet bevestigd. Kijk op de e-reader voordat je het boek opnieuw verstuurt.",
     "mailSilent": "De mailserver reageert niet meer. Probeer het zo nog eens.",
     "mailFailed": "De mailserver weigerde het bericht: {{detail}}"
   },
@@ -891,6 +892,7 @@
     "sent_other": "{{n}} boeken per e-mail verstuurd ({{size}}).",
     "cancelled": "Gestopt. Boeken die al per e-mail verstuurd zijn, kunnen niet worden teruggehaald.",
     "notSent": "Boeken niet per e-mail verstuurd: {{n}}.",
+    "unsure": "‘{{title}}’ is mogelijk per e-mail verstuurd.",
     "approval": "Amazon bezorgt alleen wat van een door jou goedgekeurd adres komt."
   },
   "readerBooks": {

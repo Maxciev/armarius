@@ -5815,23 +5815,33 @@
   "now": 1795000000000,
   "readers": [
     {
+      "address": "someone@kindle.com",
       "books": [
         2
       ],
       "color": null,
       "key": "kindle",
+      "mailFormats": [
+        "EPUB",
+        "PDF",
+        "TXT",
+        "RTF",
+        "HTML"
+      ],
       "name": "kindle",
       "owner": null,
-      "profile": "",
+      "profile": "kindle",
       "seenAt": ""
     },
     {
+      "address": null,
       "books": [
         4,
         11
       ],
       "color": null,
       "key": "kobo",
+      "mailFormats": [],
       "name": "kobo",
       "owner": null,
       "profile": "",
