@@ -6,14 +6,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
-import type { Book, BookDetails, MergeDone, MergePicks, ReaderDevice } from "./types";
+import type { Book, BookDetails, MergeDone, MergePicks, Settings } from "./types";
 import { confirmFirst } from "./dialogs";
 import { enhanceMany } from "./components/EnhanceBar";
 import { errorMessage } from "./library";
 import { sayWhereItWent } from "./libraryBin";
 import { say as sayInList, sayFailed } from "./messages";
 import { readerLabel } from "./readers";
-import { sendChosen } from "./sending";
+import { sendByMail, sendChosen, type SendTarget } from "./sending";
 import { sayDone, sayWhat } from "./undo";
 import { doing, over } from "./underWay";
 import type { Change } from "./editBooks";
@@ -44,6 +44,12 @@ interface Options {
   /** Says what was done. */
   say: (message: string) => void;
   fail: (error: unknown) => void;
+  /** The settings, for the mail account (null until they are read). */
+  settings: Settings | null;
+  /** Leads to where the mail account is set up. */
+  toMailAccount: () => void;
+  /** Books were sent: what each reader holds is read again (their dots). */
+  sent: () => void;
 }
 
 export interface Progress {
@@ -74,8 +80,10 @@ interface EachDone {
   stopped: boolean;
 }
 
-export function useBookActions({ changed, dropped, say, fail }: Options) {
+export function useBookActions({ changed, dropped, say, fail, settings, toMailAccount, sent }: Options) {
   const { t, i18n } = useTranslation();
+  // what the mail account lacks, if anything: nothing is said to be lacking until the settings are read
+  const lacking = !settings ? null : !settings.mail ? "mailNoAccount" : !settings.hasMailPassword ? "mailNoPassword" : null;
   const [busy, setBusy] = useState<Progress | null>(null);
   // the gesture on several books that runs now, if one does: it ends when this does
   const running = useRef<Promise<void> | null>(null);
@@ -284,12 +292,20 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
       },
 
       /**
-       * Sends the books to a reader plugged in, converting first what it cannot open once the user
-       * said so: under "under way", with its Stop. Not a gesture Ctrl+Z takes back.
+       * Sends the books to a reader plugged in, or by mail to one that has an address, converting
+       * first what it cannot open once the user said so: under "under way", with its Stop. Not a
+       * gesture Ctrl+Z takes back. `format`: the one file chosen by hand, by mail. With no mail
+       * account yet, it leads to where it is set up.
        */
-      async send(ids: number[], reader: ReaderDevice) {
-        const sent = await sendChosen(reader, readerLabel({ name: reader.name }, t("reader.title")), ids);
-        return sent?.sent.length ?? 0;
+      async send(ids: number[], to: SendTarget, format: string | null = null) {
+        if (to.by === "mail" && lacking) {
+          say(t(`errors.${lacking}`));
+          toMailAccount();
+          return 0;
+        }
+        const report = to.by === "mail" ? await sendByMail(to.reader, ids, toMailAccount, format) : await sendChosen(to.device, readerLabel({ name: to.device.name }, t("reader.title")), ids);
+        if (report?.sent.length) sent();
+        return report?.sent.length ?? 0;
       },
 
       /** Stops the books being marked, removed or edited, after the one being done. */
@@ -332,7 +348,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         }
       },
     };
-  }, [busy, toEach, takeTurn, t, i18n.language, say, fail, changed, dropped]);
+  }, [busy, toEach, takeTurn, t, i18n.language, say, fail, changed, dropped, lacking, toMailAccount, sent]);
 }
 
 export type BookActions = ReturnType<typeof useBookActions>;

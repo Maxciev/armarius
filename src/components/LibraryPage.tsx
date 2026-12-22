@@ -525,12 +525,13 @@ interface ChoiceProps {
   actions: ReturnType<typeof useBookActions>;
   openBookMenu: (book: Book, at: Point) => void;
   shelves: Shelves;
+  readers: readonly KnownReader[];
   /** Asks the sources about the books chosen: "To organize" opens on their batch. */
   organize: (books: Book[]) => void;
 }
 
 /** The books chosen on a wall or in a table: what is done to all of them at once. */
-export function ChoiceBar({ library: { chosenCount, chosenBooks, editable, selection, setSelection }, actions, openBookMenu, shelves, organize }: ChoiceProps) {
+export function ChoiceBar({ library: { chosenCount, chosenBooks, editable, selection, setSelection }, actions, openBookMenu, shelves, readers, organize }: ChoiceProps) {
   return (
     <SelectionBar
       count={chosenCount}
@@ -539,11 +540,12 @@ export function ChoiceBar({ library: { chosenCount, chosenBooks, editable, selec
       onEdit={() => void chosenBooks().then(editBooks)}
       onOrganize={editable ? () => void chosenBooks().then((books) => books.length && organize(books)) : undefined}
       onRemove={() => void chosenBooks().then((books) => actions.remove(books))}
-      onSend={(reader) =>
+      readers={readers}
+      onSend={(to) =>
         void chosenBooks().then((books) =>
           actions.send(
             books.map((b) => b.id),
-            reader,
+            to,
           ),
         )
       }

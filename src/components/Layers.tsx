@@ -10,7 +10,8 @@ import { sayDone } from "../undo";
 import type { useLibrary } from "../useLibrary";
 import type { useReadingTabs } from "../useReadingTabs";
 import type { View } from "../view";
-import type { ReaderDevice } from "../types";
+import type { KnownReader } from "../readers";
+import type { SendTarget } from "../sending";
 import type { LineSource } from "../lines";
 import type { LibraryEvents } from "../libraryEvents";
 import { useTagOpening, type TagOpening } from "../useTagsPage";
@@ -37,14 +38,16 @@ interface BookLayerProps {
   readAt: number | undefined;
   /** What a tag opened sets on the Library page. */
   library: TagOpening;
-  /** Sends books to an e-reader plugged in. */
-  send: (ids: number[], reader: ReaderDevice) => void;
+  /** The e-readers the library knows: those that have an address are sent to by mail. */
+  readers: readonly KnownReader[];
+  /** Sends books to an e-reader plugged in, or by mail (`format`: the one file chosen by hand). */
+  send: (ids: number[], to: SendTarget, format?: string) => void;
   lines: LineSource;
   events: LibraryEvents;
 }
 
 /** A book's page, over the page it was opened from. */
-export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, dropBooks, startSort, readBook, shelves, readAt, library, send, lines, events }: BookLayerProps) {
+export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, dropBooks, startSort, readBook, shelves, readAt, library, readers, send, lines, events }: BookLayerProps) {
   const { t } = useTranslation();
   const openTag = useTagOpening(library, setView);
   // the page grows from the cover pressed (see "The movement" in 02-base.css)
@@ -84,7 +87,8 @@ export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, 
           onOpenTag={openTag}
           // (another volume of the series: "back" still leads where this page was opened from)
           onOpenBook={(id) => setView({ kind: "book", id, back: view.back })}
-          onSend={(reader) => send([view.id], reader)}
+          readers={readers}
+          onSend={(to, format) => send([view.id], to, format)}
           lines={lines}
           events={events}
           onRemoved={(title) => {

@@ -69,7 +69,8 @@ function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | 
       return { what: t("work.adopting"), step: adoptionLabel(t, language, work.progress), part: work.progress ? part(work.progress.done, work.progress.total) : undefined };
     case "releases":
       return { what: t("work.releases"), about: work.current || undefined, step: work.total ? of(work.done, work.total) : undefined, part: part(work.done, work.total) };
-    case "sending": {
+    case "sending":
+    case "mailing": {
       const at = nf.format(Math.min(work.done + 1, work.total));
       const total = nf.format(work.total);
       // how long is left at the pace so far: a guess, drawn again at each book sent
@@ -78,7 +79,7 @@ function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | 
         ? t("reader.converting", { done: at, total, title: work.converting.title, format: work.converting.to, percent: Math.round(work.converting.percent) })
         : t("reader.sending", { done: at, total, title: work.title || "…" });
       return {
-        what: t(work.refresh ? "work.updating" : "work.sending"),
+        what: t(work.kind === "mailing" ? "work.mailing" : work.refresh ? "work.updating" : "work.sending"),
         about: work.reader,
         step: left !== null && left >= 5 ? `${step} · ${t("reader.timeLeft", { duration: fmtDuration(left) })}` : step,
         part: part(work.done, work.total),

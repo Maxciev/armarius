@@ -72,6 +72,9 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
   "E-readers": [
     { name: "a reader's colour", find: () => screen.queryByRole("radiogroup", { name: "Kobo Clara" }) },
     { name: "whose reader it is", find: () => screen.queryByRole("textbox", { name: "Whose?" }) },
+    { name: "a reader's mail address", find: () => screen.queryByRole("textbox", { name: "Mail address" }) },
+    { name: "a reader added by hand", find: () => screen.queryByRole("button", { name: "Add an e-reader by hand…" }) },
+    { name: "the mail account", find: () => screen.queryByRole("region", { name: "By mail" }) },
   ],
   Sources: [
     { name: "Hardcover", find: () => screen.queryByRole("button", { name: "Sign in to Hardcover" }) },

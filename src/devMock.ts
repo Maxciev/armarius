@@ -3,7 +3,7 @@
 // public/dev/thumbs/. These files are never committed (see .gitignore).
 import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
-import type { Book } from "./types";
+import type { Book, MailAccount } from "./types";
 import { splitAuthors } from "./library";
 import {
   askedBytes,
@@ -242,6 +242,22 @@ export function installDevMock() {
   };
   /** What the window is sent of the library: how many books it has, not the books (session 26). */
   const sentView = (view: Awaited<ReturnType<typeof libraryView>>) => (view ? { ...view, books: view.books.length } : null);
+  // books sent by mail (docs/MAIL.md): the readers added by hand, the address of each; ?mail in the
+  // address: an account saved, a Kindle that has an address and one added by hand (?mail=one: the
+  // first alone)
+  const mailReady = new URLSearchParams(location.search).has("mail");
+  const readersForgotten = new Set<string>(new URLSearchParams(location.search).get("mail") === "one" ? ["mail:1"] : []);
+  const readerAddresses = new Map<string, string>(
+    mailReady
+      ? [
+          ["C3-Kindle", "someone@kindle.com"],
+          ["mail:1", "someone.else@kindle.com"],
+        ]
+      : [],
+  );
+  const handAdded: KnownReader[] = mailReady ? [{ key: "mail:1", name: "Kindle Scribe", profile: "kindle", seenAt: "2026-12-22T10:00:00Z", books: [] }] : [];
+  const mailFormatsOf = (profile: string) => (profile === "kindle" ? ["EPUB", "PDF", "DOCX", "RTF", "TXT"] : (readerProfiles.find((p) => p.id === profile)?.formats ?? []));
+  let mailStopped = false;
   // the e-readers this library knows, and what each held when last seen
   const knownReaders = async (): Promise<KnownReader[]> => {
     const books = (await readerShelf()).flatMap((b) => (b.book === null ? [] : [b.book]));
@@ -249,7 +265,14 @@ export function installDevMock() {
       { key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", seenAt: "2026-11-23T20:47:04Z", books },
       { key: "C3-Kindle", name: "Kindle", profile: "kindle", seenAt: "2026-08-02T10:00:00Z", books: books.filter((_, n) => n % 5 === 0) },
     ];
-    return libraryFolder ? known.map((r) => ({ ...r, color: readerColors.get(r.key) ?? null, owner: readerOwners.get(r.key) ?? null })) : [];
+    return libraryFolder
+      ? [...known, ...handAdded]
+          .filter((r) => !readersForgotten.has(r.key))
+          .map((r) => {
+            const address = readerAddresses.get(r.key) ?? null;
+            return { ...r, color: readerColors.get(r.key) ?? null, owner: readerOwners.get(r.key) ?? null, address, mailFormats: address ? mailFormatsOf(r.profile) : [] };
+          })
+      : [];
   };
   // the shelves made in this page; a smart one holds what its search finds now
   const keptShelves: Shelf[] = [];
@@ -272,6 +295,8 @@ export function installDevMock() {
     hardcoverSignInEnded: false,
     watchFrequency: "weekly",
     preferredStore: null as string | null,
+    mail: (mailReady ? { address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone@example.com" } : null) as MailAccount | null,
+    hasMailPassword: mailReady,
   };
   let signInGivenUp: (() => void) | null = null;
   // what the last reading of the folder found, and the library's bin ("My library")
@@ -600,6 +625,55 @@ export function installDevMock() {
           return null;
         }
         case "reader_forget":
+          readersForgotten.add(String(args?.key));
+          return null;
+        case "reader_set_address": {
+          const { key, address } = args as { key: string; address: string | null };
+          if (address) readerAddresses.set(key, address);
+          else readerAddresses.delete(key);
+          return null;
+        }
+        case "reader_add": {
+          const { name, profile, address } = args as { name: string; profile: string; address: string };
+          const reader: KnownReader = { key: `mail:${handAdded.length + 1}`, name, profile, seenAt: "2026-12-22T10:00:00Z", books: [] };
+          handAdded.push(reader);
+          readerAddresses.set(reader.key, address);
+          return { ...reader, address, mailFormats: mailFormatsOf(profile) };
+        }
+        case "set_mail_account": {
+          const { account, password } = args as { account: MailAccount | null; password: string | null };
+          settings.mail = account;
+          settings.hasMailPassword = !!account && (!!password || settings.hasMailPassword);
+          return { ...settings };
+        }
+        // ?mailrefused in the address: the provider refuses the sign-in
+        case "check_mail_account":
+          await new Promise((done) => setTimeout(done, 1200));
+          if (new URLSearchParams(location.search).has("mailrefused")) throw { code: "mailRefused", detail: "" };
+          return null;
+        // (a book that has no EPUB is asked about, as a Kindle by mail wants one)
+        case "mail_plans": {
+          const lines = linesLocally(((await libraryView())?.books ?? []) as unknown as Book[], await knownReaders(), (args?.books as number[]) ?? []);
+          return args?.format
+            ? []
+            : lines
+                .filter((b) => b.formats.length && !formatsOf(b).includes("EPUB"))
+                .map((b) => ({ book: b.id, title: b.title, kind: "convert", from: b.formats[0], to: "EPUB", why: b.formats[0] === "PDF" ? "pages" : "unreadable" }));
+        }
+        case "mail_send": {
+          mailStopped = false;
+          const lines = linesLocally(((await libraryView())?.books ?? []) as unknown as Book[], await knownReaders(), (args?.books as number[]) ?? []);
+          const gone: number[] = [];
+          for (const [at, line] of lines.entries()) {
+            if (mailStopped) break;
+            emit("mail-send", [at, lines.length, line.title]);
+            await new Promise((done) => setTimeout(done, 2500));
+            gone.push(line.id);
+          }
+          return { sent: gone, bytes: gone.length * 1.4e6, noFormat: [], converted: [], failed: [], cancelled: mailStopped && gone.length < lines.length };
+        }
+        case "cancel_mail_send":
+          mailStopped = true;
           return null;
         case "device_eject":
           await new Promise((done) => setTimeout(done, 700));
