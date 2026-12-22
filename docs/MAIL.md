@@ -133,11 +133,34 @@ In a `SendReport`, a book not sent is in `failed` with its code, or in `noFormat
 
 ### Changed while built
 
-Nothing yet.
+By M1, on 2026-12-22. The commands, the events and the shapes are as written above; what follows is what the window has to know besides.
+
+- **One code more, `mailBadAddress`**: `set_mail_account`, `reader_set_address` and `reader_add` refuse what is not one address alone ("Ada <ada@example.org>", two addresses, letters outside ASCII), `detail` being what was typed. `set_mail_account` gives it too for a server without a name or a port of 0, `detail` being `host:port`. Nothing is saved then. `reader_set_address` with an empty text removes the address, as `null` does.
+- **An empty `username` becomes the address**, and comes back so in `PublicSettings`.
+- **A reader added by hand** has an empty `seenAt`: it was never plugged in. Without a name it takes its family's, or its address in a family that has none; a family Armarius does not know becomes "generic".
+- **`books` of a `KnownReader` holds the books sent by mail too.** They are kept apart in the reader's file (`mailed`): a reader plugged in and read again says nothing of them, and would otherwise make the library forget them. The date it was last seen does not move with a sending by mail.
+- **`mailTooLarge`**: `detail` is a number of bytes to compare with **the file**: the family's limit, or the largest file that fits in the message the server takes (about 73 % of the limit it announces). When the server refuses without having announced one, `detail` is its line, which is not a number.
+- **A fault of the server or of the account stops the sending**: after `mailUnreachable`, `mailNotSecure`, `mailRefused`, `mailSilent`, `mailSenderRefused` or `mailRecipientRefused`, the books left are not tried and are each in `failed` with the same code and detail. `mailTooLarge` and `mailFailed` go on with the next book.
+- **What stops `mail_send` whole** (an error, no report): `mailNoAccount`, `mailNoPassword`, `mailNoAddress`, `alreadyRunning`. `check_mail_account` gives any code of the sending but `mailNoAddress`.
+- **`format` given**: that file goes as it is, never converted. One the book lacks, or the reader does not take by mail, is in `mail_plans` as impossible (`noSource`, `noTarget`) and in the report's `noFormat`.
+- **`detail` of a refusal is the server's line**, its code first (`535 5.7.8 …`), for every code and not for `mailFailed` alone.
+- **A sending by the cable and one by mail may run together**; `alreadyRunning` is for two by mail.
+- **`ARMARIUS_MAIL_AT` set to anything but an address of this computer and a port sends nothing at all** (`mailUnreachable`, `detail` says why): falling back on the account's server would send a real message from a trial written wrong. An account and a password (made up) are still asked for.
+- **The text of the message is in English** in every language: one line, the title, the first author, "Sent by Armarius."; the check's message as well.
 
 ## Tried, and not tried
 
 No session has a mail account: what is tried goes to a server on the computer. A real account, a real Kindle and Amazon's answer are the maintainer's and the testers' to try, and this page says so until they have.
+
+**The Rust (M1, 2026-12-22)**, in its tests, on a mail server they start on 127.0.0.1 (`src-tauri/src/mail/tests.rs`): TLS from the first byte and STARTTLS, with a certificate made for the test; the file whole, its name in Chinese and with accents; every code of the table; a server silent, or hanging up, at each step; a certificate nobody vouches for, or made for another server; no password sent before TLS; a limit announced; two books in one call; a call the server ended between two; a Kindle's EPUB, and an AZW3 converted first.
+
+Not tried, for the Rust:
+
+- **Any real provider**, so whether each says its refusals with the codes expected; a sign-in other than PLAIN and LOGIN (none is written).
+- **How Amazon reads a name in Chinese**: it leaves in the standard's form (RFC 2231), which some old servers do not read.
+- **The computer's own name for itself**: the server is told `[127.0.0.1]`, so as not to send the computer's name; a provider that refuses it was not met.
+- **The 45 seconds, counted whole**: the tests use half a second. They hold for the answer to the whole message too, where the standard would wait ten minutes: a server that takes longer to accept a large file is told as `mailSilent` though the message may have left, and sending it again would send it twice. After the greeting and after STARTTLS the crate may wait twice, 90 seconds at worst.
+- **`mail_send` from the window**, its events and its stopping: M3.
 
 **The window (session M2, 2026-12-22)**, against stand-ins of the commands (`src/testing/backend.ts`, `src/devMock.ts`), never the Rust side: tried by tests (`mailAccount.test.tsx`, `mailSending.test.tsx`, `mailProviders.test.ts`) and looked at in a browser, in light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German; the bar of the books chosen measured at 1,280 in the 17 languages with a reader written to by mail (one line in each). `?mail` in the address of `pnpm dev` shows it with an account and two Kindles, `?mail=one` with one, `?mailrefused` a sign-in refused.
 

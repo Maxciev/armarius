@@ -157,6 +157,26 @@ pub fn profile(id: &str) -> Option<&'static Profile> {
     PROFILES.iter().find(|p| p.id == id)
 }
 
+/// What a family takes by mail, at the address its maker gives the reader (docs/MAIL.md, "What is
+/// known of each family").
+pub struct ByMail {
+    /// Best first.
+    pub formats: &'static [&'static str],
+    /// The largest file taken, in bytes, when the maker says it.
+    pub limit: Option<u64>,
+}
+
+/// A Kindle takes by mail what it does not open by the cable, and the other way round: Amazon
+/// converts the EPUB, and refuses the Kindle's own files. The other families: their own formats,
+/// until their maker's page is read.
+pub fn by_mail(family: &str) -> ByMail {
+    match profile(family) {
+        Some(p) if p.id == "kindle" => ByMail { formats: &["EPUB", "PDF", "TXT", "RTF", "HTML"], limit: Some(50 << 20) },
+        Some(p) => ByMail { formats: p.formats, limit: None },
+        None => ByMail { formats: profile(GENERIC).expect("generic profile").formats, limit: None },
+    }
+}
+
 /// The folder `relative` of the reader as it is really spelled there ("books" for "Books" on a
 /// reader that writes it so), or None when the reader has no such folder.
 fn existing(store: &Store, relative: &str) -> Option<String> {
@@ -928,6 +948,72 @@ pub struct Converting {
     pub pages: bool,
 }
 
+/// What came of making a book ready to be sent (`make_ready`).
+pub(crate) enum Ready {
+    /// It can go: the format to send, when the plan names one or one was just made.
+    Go(Option<String>),
+    /// It cannot, and the report says why.
+    Left,
+    /// The user stopped while it was converted.
+    Stopped,
+}
+
+/// Converts a book first when its plan asks for it, as far as `allowed` goes; the file made stays
+/// in the library and joins `card`'s. `converting`: see `send_converting`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn make_ready(
+    library: &Path,
+    data: &Path,
+    id: i64,
+    card: &mut Card,
+    plan: convert::plan::Plan,
+    allowed: Converting,
+    now: i64,
+    cancel: &AtomicBool,
+    report: &mut SendReport,
+    converting: &dyn Fn(&str, &str, f32),
+) -> Ready {
+    let (from, to, why, instead) = match plan {
+        convert::plan::Plan::Send { format } => return Ready::Go(Some(format)),
+        convert::plan::Plan::Impossible { .. } => return Ready::Go(None),
+        convert::plan::Plan::Convert { from, to, why, instead } => (from, to, why, instead),
+    };
+    let wanted = match why {
+        convert::plan::Why::Better => allowed.better,
+        convert::plan::Why::Pages => allowed.pages,
+        convert::plan::Why::Unreadable | convert::plan::Why::Poor => allowed.needed,
+    };
+    if !wanted {
+        return Ready::Go(None);
+    }
+    let made = match convert::convert(library, data, id, Some(&from), &to, now, cancel, &|p| converting(&card.title, &to, p)) {
+        // a PDF of pictures of pages, with no text to flow: its pictures as a comic, on a reader
+        // that opens one
+        Err(e) if e.code == "convertPdfNoText" && instead.is_some() => {
+            let instead = instead.unwrap_or_default();
+            convert::convert(library, data, id, Some(&from), &instead, now, cancel, &|p| converting(&card.title, &instead, p))
+        }
+        made => made,
+    };
+    match made {
+        Ok(done) => {
+            report.converted.push(id);
+            let format = done.file.format.clone();
+            card.files.push(done.file);
+            Ready::Go(Some(format))
+        }
+        Err(e) if e.code == "cancelled" => Ready::Stopped,
+        // a book its reader opens well enough is sent as it is, without a word
+        Err(_) if why == convert::plan::Why::Better => Ready::Go(None),
+        Err(e) => {
+            report.failed.push(Problem { book: id, title: card.title.clone(), code: e.code, detail: e.detail });
+            // a book the reader opens poorly, or a PDF that gave no flowing copy (a scan), is still
+            // sent as it is
+            if why == convert::plan::Why::Unreadable { Ready::Left } else { Ready::Go(None) }
+        }
+    }
+}
+
 /// Sends books of the library to a reader, converting first the books the reader cannot open,
 /// opens poorly, or opens better in its own format (`convert::plan`), as far as `allowed` goes;
 /// the converted file stays in the library. `converting` is told the book's title, the format
@@ -973,51 +1059,16 @@ where
         let dir = library.join(&location.folder);
         let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.clone()).collect();
         let kept = kept_format(device, &manifest, &elsewhere, &card.id);
+        let plan = convert::plan::plan(&device.profile, &device.formats, &formats, kept.as_deref());
         // the format to send: the one the plan names, or the one just made
-        let mut prefer: Option<String> = None;
-        match convert::plan::plan(&device.profile, &device.formats, &formats, kept.as_deref()) {
-            convert::plan::Plan::Send { format } => prefer = Some(format),
-            convert::plan::Plan::Convert { from, to, why, instead } => {
-                let wanted = match why {
-                    convert::plan::Why::Better => allowed.better,
-                    convert::plan::Why::Pages => allowed.pages,
-                    convert::plan::Why::Unreadable | convert::plan::Why::Poor => allowed.needed,
-                };
-                if wanted {
-                    let made = match convert::convert(library, data, *id, Some(&from), &to, now, cancel, &|p| converting(&card.title, &to, p)) {
-                        // a PDF of pictures of pages, with no text to flow: its pictures as a comic,
-                        // on a reader that opens one
-                        Err(e) if e.code == "convertPdfNoText" && instead.is_some() => {
-                            let instead = instead.unwrap_or_default();
-                            convert::convert(library, data, *id, Some(&from), &instead, now, cancel, &|p| converting(&card.title, &instead, p))
-                        }
-                        made => made,
-                    };
-                    match made {
-                        Ok(done) => {
-                            report.converted.push(*id);
-                            prefer = Some(done.file.format.clone());
-                            card.files.push(done.file);
-                        }
-                        Err(e) if e.code == "cancelled" => {
-                            report.cancelled = true;
-                            break;
-                        }
-                        // a book its reader opens well enough is sent as it is, without a word
-                        Err(_) if why == convert::plan::Why::Better => {}
-                        Err(e) => {
-                            report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail });
-                            // a book the reader opens poorly, or a PDF that gave no flowing copy (a
-                            // scan), is still sent as it is
-                            if why == convert::plan::Why::Unreadable {
-                                continue;
-                            }
-                        }
-                    }
-                }
+        let prefer = match make_ready(library, data, *id, &mut card, plan, allowed, now, cancel, &mut report, converting) {
+            Ready::Go(prefer) => prefer,
+            Ready::Left => continue,
+            Ready::Stopped => {
+                report.cancelled = true;
+                break;
             }
-            convert::plan::Plan::Impossible { .. } => {}
-        }
+        };
         match send_book(library, device, &store, &location.folder, &card, &mut manifest, elsewhere.get(&card.id), prefer.as_deref(), now, cancel) {
             Ok(copied) => {
                 report.sent.push(*id);

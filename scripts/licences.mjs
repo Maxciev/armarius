@@ -54,6 +54,7 @@ export const GPL_COMPATIBLE = new Set([
   "BSD-2-Clause",
   "BSD-3-Clause",
   "ISC",
+  "0BSD",
   "Zlib",
   "Unlicense",
   "CC0-1.0",

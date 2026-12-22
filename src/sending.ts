@@ -175,10 +175,15 @@ function toTellApproval(reader: KnownReader): boolean {
 /** How many books not sent are named one by one; the others are counted. */
 const NAMED = 10;
 
-/** Why books were not sent: the reason alone when it is the same for all that were asked, else each book with its own. */
+/**
+ * Why books were not sent: the reason alone when it is the same for all that were asked, else the
+ * books by their reason (a fault of the server or of the account leaves all those after it with it).
+ */
 function whyNotSent(problems: readonly SendProblem[], asked: number): unknown {
   if (problems.length === asked && new Set(problems.map(errorMessage)).size === 1) return problems[0];
-  const named = problems.slice(0, NAMED).map((p) => `“${p.title}” (${errorMessage(p)})`);
+  const byReason = new Map<string, string[]>();
+  for (const p of problems.slice(0, NAMED)) byReason.set(errorMessage(p), [...(byReason.get(errorMessage(p)) ?? []), `“${p.title}”`]);
+  const named = [...byReason].map(([reason, titles]) => `${titles.join(", ")} (${reason})`);
   return { code: "booksFailed", detail: named.join("; ") + (problems.length > NAMED ? ` … (+${problems.length - NAMED})` : "") };
 }
 
@@ -197,8 +202,12 @@ export async function sendByMail(reader: KnownReader, ids: number[], toAccount: 
   if (!ids.length) return null;
   const t = i18n.t.bind(i18n);
   const about = readerLabel(reader, t("reader.title"));
-  const failed = (text: string, error: unknown) =>
-    sayFailed(text, error, { about, next: OF_THE_ACCOUNT.includes(codeOf(error)) ? { label: `${t("settings.title")} › ${t("settings.parts.readers")}`, run: toAccount } : undefined });
+  // (`causes`: the errors behind the one said, any of which may be the account's)
+  const failed = (text: string, error: unknown, causes: readonly unknown[] = [error]) =>
+    sayFailed(text, error, {
+      about,
+      next: causes.some((cause) => OF_THE_ACCOUNT.includes(codeOf(cause))) ? { label: `${t("settings.title")} › ${t("settings.parts.readers")}`, run: toAccount } : undefined,
+    });
   // (the line of the sending under way must not be taken by this one, which the Rust side refuses)
   const free = () => {
     if (!underWay("mailing")) return true;
@@ -233,7 +242,7 @@ export async function sendByMail(reader: KnownReader, ids: number[], toAccount: 
     }
     if (report.cancelled) say(t("mail.cancelled"), { about });
     const notSent = [...report.failed, ...report.noFormat];
-    if (notSent.length) failed(t("mail.notSent", { n: new Intl.NumberFormat(i18n.language).format(notSent.length) }), whyNotSent(notSent, ids.length));
+    if (notSent.length) failed(t("mail.notSent", { n: new Intl.NumberFormat(i18n.language).format(notSent.length) }), whyNotSent(notSent, ids.length), notSent);
     return report;
   } catch (e) {
     failed(t("mail.failed"), e);

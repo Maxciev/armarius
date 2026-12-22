@@ -265,6 +265,18 @@ describe("a sending by mail under way, and how it ended", () => {
     expect(message.textContent).toMatch(/Book 002.*at most 50 MB.*Book 003.*too large to be sent by mail: send it with the cable/);
   });
 
+  // (the Rust side stops at a fault of the account: the books left all come back with it)
+  it("stopped halfway by the mail account, says why once for all the books left, and leads to the account", async () => {
+    const left = [2, 3].map((book) => ({ book, title: `Book 00${book}`, code: "mailRefused", detail: "535 5.7.8 refused" }));
+    const { user } = await open(library().answer("mail_send", () => report([1], { failed: left })));
+    await choose(user, "Book 001", "Book 002", "Book 003");
+    await user.click(await within(bar()).findByRole("button", { name: TO_ADA }));
+    const message = await saying(/Books not sent by mail: 2\./);
+    expect(message.textContent).toMatch(/“Book 002”, “Book 003” \(/);
+    expect(message.textContent?.match(/refused this address or this password/g)).toHaveLength(1);
+    expect(within(message).getByRole("button", { name: "Settings › E-readers" })).toBeTruthy();
+  });
+
   it.each([
     ["mailUnreachable", "", /The mail server cannot be reached\. Check your Internet connection/, true],
     ["mailNotSecure", "", /offers no secure connection.*nothing was sent/, true],

@@ -38,6 +38,7 @@ pub mod faults;
 pub mod folder;
 pub mod hardcover_auth;
 pub mod library;
+pub mod mail;
 pub mod migrate;
 #[cfg(any(target_os = "linux", test))]
 pub mod mounts;
@@ -1666,6 +1667,121 @@ fn cancel_device_send(state: State<'_, SendState>) {
     state.cancel.store(true, Ordering::SeqCst);
 }
 
+// ---------------------------------------------------------------- Books sent by mail
+
+/// Saves the mail account books are sent from, or removes it with its password (no account).
+/// Without a password, the one saved stays. It never goes back to the window.
+#[tauri::command]
+async fn set_mail_account(app: AppHandle, account: Option<settings::MailAccount>, password: Option<String>) -> AppResult<settings::PublicSettings> {
+    in_turn(data_dir(&app), move |data| Ok(settings::public(&settings::set_mail_account(data, account, password)?))).await
+}
+
+/// Sends a short message from the mail account to its own address.
+#[tauri::command]
+async fn check_mail_account(app: AppHandle) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || mail::Carrier::of(&settings::load(&data))?.check()).await.map_err(join_error)?
+}
+
+/// Gives a reader the address books are sent to by mail (None, or an empty one: none).
+#[tauri::command]
+async fn reader_set_address(app: AppHandle, key: String, address: Option<String>) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| device::shelf::set_address(&library_folder(data)?, &key, address.as_deref())).await
+}
+
+/// Adds a reader that was never plugged in, sent to by mail only.
+#[tauri::command]
+async fn reader_add(app: AppHandle, name: String, profile: String, address: String) -> AppResult<device::shelf::KnownReader> {
+    in_turn(data_dir(&app), move |data| device::shelf::add_by_mail(&library_folder(data)?, &name, &profile, &address)).await
+}
+
+/// For these books, what sending them to this reader by mail takes, as `convert_plans` says it for
+/// the cable: only the books that need converting, or that cannot be sent at all, are listed.
+/// `format`: the one file chosen by hand.
+#[tauri::command]
+async fn mail_plans(app: AppHandle, reader: String, books: Vec<i64>, format: Option<String>) -> AppResult<Vec<Planned>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let reader = device::shelf::remembered(&library_folder(&data)?, &reader)?;
+        Ok(folder::index::books(&data, &books)?
+            .into_iter()
+            .map(|b| Planned { book: b.id, plan: mail::plan(&reader.profile, &b.formats, format.as_deref()), title: b.title })
+            .filter(|planned| !matches!(planned.plan, convert::plan::Plan::Send { .. }))
+            .collect())
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// A sending by mail under way; one by the cable may run beside it.
+#[derive(Default)]
+struct MailState {
+    running: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+/// Sends books to a reader by mail, one message a book. Progress arrives as "mail-send" events
+/// (done, total, title), a conversion's as "mail-convert" (title, format made, percent). `convert`
+/// and `convert_pages`: see `device_send`. `format`: the one file chosen by hand.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+async fn mail_send(
+    app: AppHandle,
+    state: State<'_, MailState>,
+    reader: String,
+    books: Vec<i64>,
+    convert: Option<bool>,
+    convert_pages: Option<bool>,
+    format: Option<String>,
+) -> AppResult<device::SendReport> {
+    let Some(running) = Running::start(&state.running) else {
+        return Err(AppError::new("alreadyRunning", ""));
+    };
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let cancel = state.cancel.clone();
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
+        let library = library_folder(&data)?;
+        let reader = device::shelf::remembered(&library, &reader)?;
+        let mut carrier = mail::Carrier::of(&settings::load(&data))?;
+        let report = mail::send(
+            &library,
+            &data,
+            &reader,
+            &mut carrier,
+            &books,
+            format.as_deref(),
+            device::Converting { better: true, needed: convert == Some(true), pages: convert_pages == Some(true) },
+            now_secs(),
+            &cancel,
+            |done, total, title| {
+                let _ = emitter.emit("mail-send", (done, total, title));
+            },
+            &|title, to, percent| {
+                let _ = emitter.emit("mail-convert", (title, to, percent));
+            },
+        )?;
+        if !report.sent.is_empty() {
+            // the library remembers what was sent to this reader
+            let _ = device::shelf::remember_mailed(&library, &data, &reader.key, &report.sent);
+            // (not taken back: the journal says so when Ctrl+Z reaches it)
+            note_gesture(&data, &library, folder::undo::Kind::Sent, report.sent.len(), "", vec![]);
+        }
+        Ok(report)
+    })
+    .await
+    .map_err(join_error);
+    result?
+}
+
+/// Stops a sending by mail before its next book.
+#[tauri::command]
+fn cancel_mail_send(state: State<'_, MailState>) {
+    state.cancel.store(true, Ordering::SeqCst);
+}
+
 // ---------------------------------------------------------------- Converting books
 
 #[derive(Default)]
@@ -2275,6 +2391,7 @@ pub fn run() {
         .manage(FolderWatch::default())
         .manage(ResultsKept::default())
         .manage(SendState::default())
+        .manage(MailState::default())
         .manage(ConvertState::default())
         .manage(CollectState::default())
         .manage(AdoptState::default())
@@ -2390,6 +2507,13 @@ pub fn run() {
             reader_forget,
             reader_set_color,
             reader_set_owner,
+            reader_set_address,
+            reader_add,
+            set_mail_account,
+            check_mail_account,
+            mail_plans,
+            mail_send,
+            cancel_mail_send,
             book_set_read,
             cancel_device_send,
             convert_plans,
@@ -2454,6 +2578,17 @@ mod tests {
     use std::future::Future;
     use std::sync::mpsc;
     use std::task::{Context, Poll, Waker};
+
+    #[test]
+    fn a_second_sending_by_mail_is_refused_while_the_first_runs() {
+        let state = MailState::default();
+        let first = Running::start(&state.running);
+        assert!(first.is_some() && Running::start(&state.running).is_none());
+        // one by the cable is another matter
+        assert!(Running::start(&SendState::default().running).is_some());
+        drop(first);
+        assert!(Running::start(&state.running).is_some());
+    }
 
     /// The variables as AppImage's tools set them (its `AppRun`), the computer's own put after.
     #[test]
