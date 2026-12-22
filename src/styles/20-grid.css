@@ -58,6 +58,17 @@
   --control-tracking: normal;
   --grid-tracking: normal;
 }
+/* the Library's head line drawn closer, its capitals less apart: "Group by" keeps its name at 1,280 (session 75f; `headLine.ts` folds it only when the line has no room) */
+:root[data-dress="grid"] .head-actions {
+  column-gap: var(--space-4);
+}
+:root[data-dress="grid"]:not(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)) .head-actions {
+  --control-tracking: 0.01em;
+}
+/* (the table's heads too: "1re publication" was cut in its word at 900, the window having no hyphenation) */
+:root[data-dress="grid"]:not(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)) .book-table-head {
+  --grid-tracking: 0.04em;
+}
 :root[data-dress="grid"] :is(h1, h2, h3, .brand span, .brand-button .nav-name, .series-name, .book-plain-title, .cover-missing) {
   font-weight: 400;
   font-synthesis: none;
@@ -67,12 +78,12 @@
 }
 :root[data-dress="grid"]
   :is(
-    .page-head h1,
+    .page-head h1:not([dir="auto"]),
     .settings h1,
     .brand span,
     .brand-button .nav-name,
     .nav-item,
-    .panel:not(.confirming) > h2,
+    .panel:not(.confirming) > h2:not(#merge-books-title, #edit-books-title, #rename-tag-title),
     .settings-parts button,
     .theme-card-name,
     .book-part-head,
@@ -84,6 +95,11 @@
 }
 :root[data-dress="grid"] :is(.nav-item, .settings-parts button, .theme-card-name, .book-part-head, .book-table-head .table-cell) {
   letter-spacing: var(--grid-tracking);
+}
+/* a user's own words keep their case, capitals are for Armarius's (session 75f): they are the words set apart for the reading's direction, `bdi` and `dir="auto"` (a name, a series, a tag, a batch, an e-reader). The dialogs whose title names a book or a tag keep it as it is written, as the question does */
+:root[data-dress="grid"] :is(bdi, [dir="auto"]) {
+  text-transform: none;
+  letter-spacing: normal;
 }
 :root[data-dress="grid"] h1 {
   letter-spacing: normal;
@@ -154,6 +170,12 @@
 :root[data-dress="grid"] .app:not(.reading-wide) :is(.book-layer, .reading-layer) {
   border-radius: var(--grid-cut);
   corner-shape: bevel;
+}
+/* (a narrow window: the page's margins inside its frame narrower, so that the table keeps every column it shows elsewhere, session 75f; it had 723 px where its six need 724) */
+@media (max-width: 1000px) {
+  :root[data-dress="grid"] .app:not(.reading-wide) main.content {
+    padding-inline: var(--space-12);
+  }
 }
 @media (max-height: 720px) {
   :root[data-dress="grid"] .console-strip {
@@ -423,6 +445,10 @@
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   box-shadow: var(--grid-frame);
 }
+/* a dialog over the page is whole: the page's words do not read through it (session 75f) */
+:root[data-dress="grid"] .veil > .panel {
+  background: var(--surface);
+}
 /* a panel's title is its band: the title at the start, a drawn mark at the end. It is drawn over the panel's own padding, as wide as it is (wider, a dialog had a bar to scroll sideways) */
 :root[data-dress="grid"] :is(.edit-books, .merge-books, .rename-tag, .hang) {
   --panel-pad: var(--space-12);
@@ -501,6 +527,10 @@
 :root[data-dress="grid"] :is(.theme-card, .theme-sample) {
   border-radius: var(--radius-m);
   corner-shape: bevel;
+}
+/* the table's lines a size smaller: its fixed columns are as wide as the system's type needs, and this dress's is wider (a date lost its year, session 75f) */
+:root[data-dress="grid"] .book-table-row {
+  font-size: var(--text-m);
 }
 :root[data-dress="grid"] .theme-card[aria-checked="true"] {
   border-color: var(--grid-hot);

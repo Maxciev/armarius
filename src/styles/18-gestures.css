@@ -119,7 +119,14 @@
   padding: var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-l);
-  background: var(--surface);
+  /* taller than the window, it says there is more: a shade at the edge its rows go on past, which
+     its own ground, scrolled with the rows, covers once there is nothing more (session 75f) */
+  background:
+    linear-gradient(var(--surface) 40%, transparent) top / 100% 40px no-repeat local,
+    linear-gradient(transparent, var(--surface) 60%) bottom / 100% 40px no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--ink) 28%, transparent), transparent) top / 100% 18px no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--ink) 28%, transparent)) bottom / 100% 18px no-repeat scroll,
+    var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow);
   text-shadow: none;
@@ -285,9 +292,9 @@ kbd.menu-keys {
   gap: var(--space-6);
 }
 .shortcuts dt {
-  flex: none;
-  min-width: 8.5rem;
-  white-space: nowrap;
+  /* (one width for every line, the keys on two lines where they need more: WebKit's wider type
+     pushed "Redo what was undone" out of its column, session 75f) */
+  flex: 0 0 9rem;
 }
 .shortcuts dd {
   margin: 0;

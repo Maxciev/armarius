@@ -43,6 +43,27 @@
     linear-gradient(currentcolor, currentcolor) 46px 0 / 1px 100%, linear-gradient(currentcolor, currentcolor) 49px 0 / 3px 100%;
 }
 
+/* a user's own words keep their case, capitals are for Armarius's (session 75f): they are the words set apart for the reading's direction, `bdi` and `dir="auto"` (a name, a series, a tag, a batch, an e-reader) */
+:root[data-dress="street"] :is(bdi, [dir="auto"], .page-head h1[dir="auto"]) {
+  text-transform: none;
+}
+/* (the dialogs whose title names a book or a tag keep it as it is written, as the question does) */
+:root[data-dress="street"] :is(#merge-books-title, #edit-books-title, #rename-tag-title) {
+  text-transform: none;
+  letter-spacing: normal;
+}
+/* the Library's head line drawn closer, its capitals less apart: "Group by" keeps its name at 1,280 (session 75f; `headLine.ts` folds it only when the line has no room) */
+:root[data-dress="street"] .head-actions {
+  column-gap: var(--space-4);
+}
+:root[data-dress="street"]:not(:lang(ar)) .head-actions {
+  --control-tracking: 0.01em;
+}
+/* the table's lines a size smaller: its fixed columns are as wide as the system's type needs, and this dress's is wider ("septembre 2025" lost its year at 900, session 75f) */
+:root[data-dress="street"] .book-table-row {
+  font-size: var(--text-m);
+}
+
 @media not (forced-colors: active) {
   /* what failed and what takes away: the one red there is; what went well, in the blue */
   :root[data-dress="street"] body {

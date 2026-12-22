@@ -126,7 +126,7 @@ Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
 
 - macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 or a later one on a Mac. The budgets are measured there too, and the release workflow starts the application on another Mac: the cover engine, "Open with", the menu and its keys (71). Left: the ten things only a Mac in someone's hands can show (the [journal](JOURNAL.md), "The Mac, measured and whole").
 - Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. The cover engine, "Open with", the update and the bin are tried there too (70). Nobody has started it on a computer of their own: what only a person can try is in the audit, under "70"; it goes out as a trial with 0.9.2. ARM computers: not built.
-- The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69, done). Nobody has looked at it on a computer of their own.
+- The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69, done); what the review of 2026-12-21 still saw there (the table's heads, a chosen part of Settings, the shortcuts, a column on Safari) put right in 75f. Nobody has looked at it on a computer of their own.
 - To try on each, by someone who uses it: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, an update from one version to the next.
 
 ### To try in the application's window

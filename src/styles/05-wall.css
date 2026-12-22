@@ -387,7 +387,9 @@
   margin-top: var(--space-4);
 }
 
-.language select {
+/* (and the number of versions kept, Settings › My library: it was the system's bare list, session 75f) */
+.language select,
+.history-kept select {
   font: inherit;
   color: var(--ink);
   background: var(--surface);

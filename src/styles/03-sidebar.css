@@ -242,9 +242,10 @@
     padding-block-start: var(--space-8);
     gap: var(--space-6);
   }
+  /* (30 pixels: with a shelf in the menu, the column of signs fits at 600 without a bar, session 75f) */
   .nav-item {
-    min-height: 34px;
-    padding-block: var(--space-3);
+    min-height: 30px;
+    padding-block: var(--space-2);
   }
   .nav-separator {
     margin-block: var(--space-2);

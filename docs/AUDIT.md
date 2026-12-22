@@ -1734,7 +1734,7 @@ The rules:
 | 75c | What counts as an e-reader, and the runs' guard (**done**, 2026-12-21) | `device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderBooks.tsx`, `own-reader.mjs`, `guide.mjs`, `window-run.mjs` (the e-reader) | 73 |
 | 75d | Gestures, and taking them back (**done**, 2026-12-21) | `folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `bookActions.ts`, `dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `bookReader.test.tsx` | 73 |
 | 75e | What is published, and the keys (**done**, 2026-12-21) | `scripts/release.mjs`, `release.yml`, `vault.rs`, `settings.rs` | 73 |
-| 75f | What the pictures show | `src/styles/`, `HistoryKept.tsx` | 73 |
+| 75f | What the pictures show (**done**, 2026-12-22) | `src/styles/`, `HistoryKept.tsx` | 73 |
 | 75g | The words (**done**, 2026-12-22) | `src/locales/`, `AuthorsList.tsx`, `folder/edit.rs` | 75a to 75e |
 | 75h | Version 0.9.3 (as 72 was) | the version, the run, the documents | 75a to 75g, and the maintainer's word |
 | 75i… | What the testers found (one session a list) | what each list names | each on a list given by the maintainer |
@@ -2253,6 +2253,16 @@ Touches `src/styles/` and, for one class, `src/components/HistoryKept.tsx`; noth
 
 Done when: each point has its pictures, before and after, in the pull request, from a made-up library; `readable.test.ts` and `look.test.ts` pass.
 
+**Done on 2026-12-22** (the journal, "What the pictures show"), in `src/styles/` alone: `HistoryKept.tsx` needed no class. Before and after by `window-run pages` on copies of the made-up library, ten themes and sizes each (pull request 149); the WebKit points by the workflow "Window" (runs 50936298048, a trial branch, and 50947655593).
+1. **Closed**: The Grid's dialogs have the panel's ground.
+2. **Closed**: The Grid's table keeps every column at 900 (its rows a size smaller, as Night City's, whose dates were cut too); a head breaks between words, never inside one, and keeps its "…" when one word is longer than its column; "Group by" keeps its name at 1,280 in The Grid (French) and Night City; a user's words keep their case (`bdi`, `dir="auto"`, the three dialogs whose title names a book or a tag). **Left**: the bars that wrap at 900 (question 7: the chosen books' bar on two rows); at 1,280 that bar still puts "Mark as read" in its "⋯", its own folding.
+3. **Closed**: at 720 high or less, the column's entries are lower; with a shelf, nothing cut at 600. 4. **Closed** on WebKitGTK and Safari: heads whole, "Language and opening" on one line in bold (a wider column of parts), the shortcuts' keys a column of 9rem. Its rows' dates are still cut at 900 on WebKit ("November 2…"): left.
+5. **Dropped**, nothing changed: tried on WebKitGTK and Safari, a page changed with the pointer draws no ring, by keys Safari draws it; the review's ring came from the run's own way of changing pages.
+6. **Closed** (seen on the browser's stand-in: the batch's review is not in `window-run pages`): bar to panel's foot 0 px in five themes, 10 to 56 before. 7. **Closed**, in `18-gestures.css`, where the menu is (not `04-controls.css`): a fade at its foot.
+8. **Closed**: the select, the radios (`accent-color`), the swatches' ring, oak's "read" a light disc, the E-reader field's border. "Sign out" looked at on the stand-in only: no picture of Settings › Sources anywhere.
+9. **Closed**, measured on the pictures: the small words 5.1 to 5.4:1; placeholders took the system grey (1.71:1 on the shelf's field, 3.51 on the search), now the theme's (5.42, 9.57). 10. **Closed**: "this one's" on its radio's line on Safari.
+**For 75g**: German's "Erstveröffentlichung" is longer than its column at 900 and shows "Erstveröffentl…" (its point 7). No sentence added. Not tried: Linux and Mac pictures of the themes other than light, dark and oak; Night City's ground stripes under captions.
+
 #### 75g. The words
 
 Touches `src/locales/` (the 17 languages), `AuthorsList.tsx`, `src-tauri/src/folder/edit.rs`, and their tests. Starts after 75a to 75e, and writes first the sentences their "Done on" name.
@@ -2274,7 +2284,7 @@ Done when: `words.test.mjs` passes; the run `words` lists nothing in the 17 lang
 - **1** "as often as chosen here, and those with a book announced every day, unless “Only when I ask”" (the code does so, `releases::is_due`). **2** `coverTrashFailed`, a Rust test. **3** `systemWords.ts`: one table of what Windows's word becomes on a Mac and on Linux, language by language, applied to the sentences whose English says "recycle bin" alone (the library's own bin keeps its name); `systemWords.test.ts` holds the 17 on the three systems.
 - **4** "1 failed"; French "Remettre 1 livre", the authors' "Le plus de livres" (`series.mostBooks`), "Chaque fichier d’origine…", "Améliorer les couvertures". **5** German: "Durchsicht", "leer", "E-Reader" only. **6** a file attached no longer names the title said above it (17 languages); "Modifiés : 5 livres — annulé" (French alone: English reads as it is). **7** "Eigener Wert", "Erstausgabe".
 - **Checked**: `cargo test` (491), `pnpm test` (835), `words.test.mjs`, typecheck, lint, format, clippy, the examples. The run `words`, pressing everything, listed two pages a few pixels too wide at 900 just after a gesture (Dutch, German), not seen again: looked at once more, nothing listed in the 17 languages at both sizes. The workflow's pictures: "Trash" on Linux and in Safari ("Send to the Trash", Settings › My library); German says "Durchsicht".
-- **Left to 75f**: on WebKit (Linux's pictures), "Eigener Wert" still on two lines in the review's narrow last column, "Erstausgabe" whole; the shortcuts out of their column and "Language and opening" wrapped are the type's width, not the words'. **Not tried**: a real Mac's or Linux's bin (each system's word is written as known here, not read on one); an MTP reader; the application's window. The fifteen languages other than English and French are machine-translated, and no speaker has read what this session wrote.
+- **Left to 75f** (merged first, which mended the shortcuts' column and "Language and opening" on WebKit): "Eigener Wert" on two lines in the review's narrow last column (Linux's pictures; "Erstausgabe" whole), the column's width. **Not tried**: a real Mac's or Linux's bin (each system's word is written as known here, not read on one); an MTP reader; the application's window. The fifteen languages other than English and French are machine-translated, and no speaker has read what this session wrote.
 
 #### 75h. Version 0.9.3
 

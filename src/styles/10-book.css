@@ -558,6 +558,14 @@ body.resizing-columns {
   text-align: start;
   cursor: pointer;
 }
+/* a head says its whole name, on a second line where its column is too narrow for it (session 75f:
+   cut by WebKit's wider type, and by The Grid's capitals); a word longer than the column is broken
+   where the engine knows the language's hyphens (Safari), else it keeps its "…" */
+.book-table-head .table-cell > .ellipsis {
+  white-space: normal;
+  hyphens: auto;
+  line-height: 1.25;
+}
 .book-table-head .table-cell:hover,
 .table-head-cell[aria-sort="ascending"] .table-cell,
 .table-head-cell[aria-sort="descending"] .table-cell {
