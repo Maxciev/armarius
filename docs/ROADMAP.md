@@ -106,7 +106,7 @@ Built, measured and tried on 2026-12-22 (session 75h), with all that 0.9.1 and 0
 
 None needs a session; most can begin today (the audit, "What only the maintainer can do").
 
-- **Publish 0.9.3**, by the steps of the audit ("75h"): the tag, the update signed, the website sent with its guide. 0.9.1 and 0.9.2 are not published on their own: 0.9.3 holds them. The run is the tag's, not the last run (75e).
+- **Publish 0.9.3**, by the steps of the audit ("75h"): the tag, the update signed, the website sent with its guide. 0.9.1 and 0.9.2 are not published on their own: 0.9.3 holds them. The run is the tag's, not the last run (75e). The commit tagged is yours to choose: `e3e86b8`, as 75h measured it, or 75i's merge commit, the same with the fault 75h found put right (the audit, "Which commit to tag").
 - **In GitHub's settings, before the tag**: yourself as the reviewer of the environment `release`, and a rule that lets only you make a tag `v*` (the audit, "Questions left to the maintainer", 2, where each box is named).
 - **Send the call for testers**, once 0.9.3 is there: its text is in the journal, "Version 0.9.2, built here", with 0.9.3 for 0.9.2. Everything else waits on it.
 - A Mac: 0.9.0 updated to 0.9.3, and the disk image on a Mac that never had Armarius. A computer with Linux: either file.

@@ -1737,10 +1737,11 @@ The rules:
 | 75f | What the pictures show (**done**, 2026-12-22) | `src/styles/`, `HistoryKept.tsx` | 73 |
 | 75g | The words (**done**, 2026-12-22) | `src/locales/`, `AuthorsList.tsx`, `folder/edit.rs` | 75a to 75e |
 | 75h | Version 0.9.3 (as 72 was) (**done**, 2026-12-22, but for the publishing: the maintainer's) | the version, the run, the documents | 75a to 75g, and the maintainer's word |
-| 75i… | What the testers found (one session a list) | what each list names | each on a list given by the maintainer |
+| 75i | "Use it as an e-reader" for one place alone (75h's fault) (**done**, 2026-12-22) | `device.rs` | 75h |
+| 75j… | What the testers found (one session a list) | what each list names | each on a list given by the maintainer |
 | 76 | Version 1.0 published | the version, the README, the roadmap, the documents | everything above, and "Version 1.0 is published when" |
 
-**The order**: 59, 60, 61, 63, 64, 65 and 66 can run side by side (they meet in the 17 languages and in the documents only); then T and W (they meet in `themes.ts` and `textures.ts`: the second merged takes `main` in), with 67 beside them; then 62; then 68. Then L alone; then 69, 70 and 71 (they meet in the workflow's files); then 72. 74 can be written any time after 68. 73 after 72. **Then 75a, 75b, 75c, 75d, 75e and 75f side by side**: no two touch the same file, and they meet in the documents only; 75g after 75a to 75e, whose words it writes; 75h after all seven, on the maintainer's word; a tester's list whenever the maintainer has one; 76 last.
+**The order**: 59, 60, 61, 63, 64, 65 and 66 can run side by side (they meet in the 17 languages and in the documents only); then T and W (they meet in `themes.ts` and `textures.ts`: the second merged takes `main` in), with 67 beside them; then 62; then 68. Then L alone; then 69, 70 and 71 (they meet in the workflow's files); then 72. 74 can be written any time after 68. 73 after 72. **Then 75a, 75b, 75c, 75d, 75e and 75f side by side**: no two touch the same file, and they meet in the documents only; 75g after 75a to 75e, whose words it writes; 75h after all seven, on the maintainer's word; 75i after 75h, the fault 75h found; a tester's list whenever the maintainer has one; 76 last.
 
 ### 59. The window's memory on a dense screen
 
@@ -2120,7 +2121,7 @@ Written by session 73 on 2026-12-21, from "Review of 2026-12-21". Seven sessions
 
 > Read in `docs/AUDIT.md` the sections "Review of 2026-12-21" and "75. What the review found, and what the testers find", then do session 75x, following the rules of "The sessions of version 1.0" and its "Done when".
 
-**No two of them touch the same file.** 75a to 75f can run side by side, all six at once. 75g waits for 75a to 75e: it is the only one that writes in `src/locales/`, and it takes the words they leave. 75a to 75e therefore **add no sentence**: a fix that needs new words uses a sentence that exists and names, in its "Done on", the one 75g is to write. They meet in this page, the journal and the roadmap, as every session does (the second merged takes `main` in), and nowhere else; one that finds it needs a file of another's says so in its "Done on" and leaves that point. 75h is a version and waits for all seven, and for the maintainer's word (question 1). A list from the testers is a session of its own, lettered after 75h, as written before: ten points at most, each seen again first on a library made for it, a test that fails on `main`, the fix, what was not tried; a point that asks for something new goes to the roadmap, after 1.0.
+**No two of them touch the same file.** 75a to 75f can run side by side, all six at once. 75g waits for 75a to 75e: it is the only one that writes in `src/locales/`, and it takes the words they leave. 75a to 75e therefore **add no sentence**: a fix that needs new words uses a sentence that exists and names, in its "Done on", the one 75g is to write. They meet in this page, the journal and the roadmap, as every session does (the second merged takes `main` in), and nowhere else; one that finds it needs a file of another's says so in its "Done on" and leaves that point. 75h is a version and waits for all seven, and for the maintainer's word (question 1). 75i puts right the fault 75h found in the window. A list from the testers is a session of its own, lettered after 75i (75j, 75k…), as written before: ten points at most, each seen again first on a library made for it, a test that fails on `main`, the fix, what was not tried; a point that asks for something new goes to the roadmap, after 1.0.
 
 In each, the points are in order, the worst first; a point marked **[thought]** or **[reported]** is tried or read before anything is built on it, and dropped with a line if it is wrong. The marks are the review's. No session plugs in, writes to or ejects a real e-reader; `H:` may be the maintainer's Kobo.
 
@@ -2311,6 +2312,12 @@ On the maintainer's word (question 1), after 75a to 75g: as session 72 was. The 
 6. The same without `-Check`: it asks for the update key's password, runs `release.mjs publish 0.9.3 --run <run>` from the tag (the three systems), then `node build.mjs`. Send the whole of `D:\Armarius\armarius-site\dist` with FileZilla: from then on 0.9.0 offers the update, and the guide is online.
 7. Look: armarius.app shows 0.9.3 and Linux's two files, each downloads; an installed 0.9.0 updates itself, "What is new in Armarius 0.9.3" once. Then the call for testers (the journal, "Version 0.9.2, built here", with 0.9.3 for 0.9.2).
 
+**Which commit to tag: the maintainer's choice** (written by 75i, 2026-12-22). Step 3 names `e3e86b8`. Since 75i a second commit is as much 0.9.3; one only is tagged, and steps 1, 3 and 4 then name it.
+
+- **`e3e86b8`**, as 75h measured and tried it, **with 75h's fault**: "Use it as an e-reader" pressed for a `subst` letter (or for a disk reached by two letters) makes the whole disk a reader too, shown first, its `Documents` taken for the reader's books. Rare: only who makes a letter of a folder holding an e-reader's folders and presses it meets it; nothing is written nor deleted without a gesture, but "Remove from the e-reader" stands beside files that are not a reader's. It costs nothing more to publish; the next version's notes carry 75i's line ("The notes of version 1.0").
+- **The merge commit of 75i's pull request**: the same 0.9.3 (its number and its notes unchanged, the fault never published: no published version had "Use it as an e-reader" for a disk of the computer), with the fix. It differs from `e3e86b8` by `device.rs` alone, and the documents. Measured by 75h but for that change: the seventeen ceilings of the CI, on Windows on the pull request and on the three systems on `main` after the merge; `window-run pages` is not run again, since it gives a folder as the reader (`ARMARIUS_DEVICE_DIR`), which never reaches the code changed. The installer to try is then the one of the release workflow 75i started by hand on that commit, not 75h's (its result, and the installer's place, follow in the next commit of the documents).
+- **75i would choose the second**, if that run is green: the fault is in a gesture 0.9.3 brings, and a tester who tries it on a `subst` letter would write it back as a fault of 0.9.3; the price is to try another installer (step 1) and name another commit (steps 3, 4).
+
 **What only the maintainer can try** (in French beside the installer):
 
 1. The installer over the 0.9.1 on trial: "What is new in Armarius 0.9.3" once, in French, its eight lines read; the same books, nothing read again.
@@ -2323,6 +2330,21 @@ On the maintainer's word (question 1), after 75a to 75g: as session 72 was. The 
 8. To decide: whether the name "Night City" stays (question 4).
 9. Once published, a Mac: the journal's ten points ("The Mac, measured and whole"), the update from 0.9.0 to 0.9.3.
 10. Once published, a computer with Linux: either file installed, a library opened, a book read, an e-reader plugged in and ejected.
+
+#### 75i. "Use it as an e-reader" for one place alone
+
+The fault 75h found in the window and left (75h's "Done on", and 75c's point 2, whose hole it is). Touches `src-tauri/src/device.rs`, and its tests.
+
+1. **The word "Use it as an e-reader" given for one drive makes no other drive a reader** **[tried]** by 75h. Where: `device.rs`, `disk_key` and `plugged` (a disk of the computer allowed is remembered by its volume's serial and name, which a `subst` letter shares with the disk it points into). See it again: 75h's trial, `subst Q:` to a folder holding a Kindle's folders, pressed; `D:\` is then listed as a reader. Done: a test that fails on `main` (two roots sharing one volume, one allowed: the other is not a reader), on the three systems; the word kept for the place pressed and no wider; a place allowed before is still allowed or asked again, said which; "No longer use it as an e-reader" still gives it up; the library's disk never offered; a removable Kindle still recognised; the trial made again in a window built for release; a disk mounted twice read and said.
+
+**Done on 2026-12-22** (the journal, "One place, not the whole disk"), after `e3e86b8`; 0.9.3's number and notes unchanged, nothing tagged nor published.
+
+- **Closed.** A disk of the computer allowed is kept for its place (`place_key`): the root as listed and the folder it shows, after the serial and name. A disk that can be unplugged keeps its key. The test (two roots of one volume, one allowed) **failed on `main`**, both readers; it runs on the three systems, and on Windows a second goes through a real `subst` letter (never `H:`, taken away).
+- **A word given before** (serial and name alone) **is asked again**: it named no place; it allows nothing now and the place is offered again. Only unpublished builds had it.
+- **Still holds**, tested: "No longer use it as an e-reader" gives it up; the library's disk never offered; a removable Kindle recognised by itself; the family chosen is the place's alone.
+- **The trial again**, in this branch's window built for release (`D:/Armarius/work/s75i/tools/trial-place.mjs`, guarded to press nothing more if any other reader came): `Q:`, a `subst` of `D:/Armarius/work/s75i/trial/disk`, pressed: **`Q:\` alone a reader** (a Kindle, no Eject), `D:\` neither listed nor offered; given up, offered again; nothing written in the folder nor at `D:\`'s root; `Q:` taken away. `H:` absent.
+- **A disk mounted twice**, read: Windows lists drives by letter, so a folder mount is not listed and two letters are two places; Linux gives each mount point, two places. Not tried on a real disk (a virtual one needs an administrator).
+- **Not tried**: a Mac (there every volume but the system's own, `/`, is taken as one that can be unplugged: 75c's point 2); Linux but in the workflow; a word given before, in the window (in the tests only). No sentence added.
 
 ### 76. Version 1.0 published
 
@@ -2346,6 +2368,8 @@ For session 76, to check line by line against the journal before a word is publi
 - A series can start at number 0; an edit made while another runs is not lost; a batch taken back leaves the cover as it was (75d).
 - The Grid: its dialogs, its table in a small window (75f). On a Mac, the Trash by its name (75g).
 
+**If 0.9.3 is tagged on `e3e86b8`** (section 75h, the maintainer's choice), the notes of the version after it say, among what is put right: "A folder of your disk given a drive letter of its own (`subst`) and used as an e-reader no longer makes the whole disk one (75i)." Tagged on 75i's merge commit, nothing: the fault was never published, and the line of 75c above holds.
+
 **What was not tried**, to say where a user reads it (the notes, the README, the guide's page):
 
 - **Linux and the Mac**: built, started and measured on GitHub's computers; on a computer of one's own, only what the testers write. The update from one version to the next was made on Windows alone.
@@ -2358,7 +2382,7 @@ For session 76, to check line by line against the journal before a word is publi
 
 ### What session 76 can do tonight, and what must wait
 
-*Brought up to date by session 75h, on 2026-12-22.* **Done with no one**: 75a to 75g, then 75h (0.9.3 built, measured and merged; not published). **Can be done tonight, by a session of its own**: the fault 75h found in the window, a `subst` letter allowed as an e-reader making its whole disk one (section 75h); it changes the code, so the build published would then be one with it, measured again as 75h did, or it waits for after 0.9.3. Of 76's own four pieces: **the budgets measured one last time on the three systems** were measured on 0.9.3 by 75h (Windows at 100,000 books against 0.9.2; the Mac and Linux at 10,000 in the workflow), and are to be measured again only if the build published differs from `e3e86b8`; **the notes** are drafted above and are final only when the testers' faults are in them; **the README's "what 1.0 is and on what it was tried"** waits for the testers, who are the "on what"; **the roadmap's "Version 1.0" gone to the journal** waits for the publication. So no session 76 is to be started yet: it would write what the week can still change. **Waits for the maintainer's hands**: GitHub's two settings of question 2, then 0.9.3's steps (section 75h), which put 0.9.3 and the guide online, and the call for testers. **Waits for others**: a week of use on each system, five who write back, seven days counted from 0.9.3's publication.
+*Brought up to date by session 75i, on 2026-12-22.* **Done with no one**: 75a to 75g, then 75h (0.9.3 built, measured and merged; not published), then 75i (the fault 75h found, a `subst` letter allowed as an e-reader making its whole disk one, put right after `e3e86b8`). **Left to the maintainer before the tag**: which commit is 0.9.3, `e3e86b8` or 75i's merge commit (section 75h, "Which commit to tag"). **Nothing else can be done tonight by a session**: every finding of the review has its session, done. Of 76's own four pieces: **the budgets measured one last time on the three systems** were measured on 0.9.3 by 75h (Windows at 100,000 books against 0.9.2; the Mac and Linux at 10,000 in the workflow); on 75i's merge commit the CI's ceilings were measured again on the three systems, and 75i adds to each listing of the disks only one path made whole and one digest for each disk of the computer; **the notes** are drafted above and are final only when the testers' faults are in them; **the README's "what 1.0 is and on what it was tried"** waits for the testers, who are the "on what"; **the roadmap's "Version 1.0" gone to the journal** waits for the publication. So no session 76 is to be started yet: it would write what the week can still change. **Waits for the maintainer's hands**: GitHub's two settings of question 2, then 0.9.3's steps (section 75h), which put 0.9.3 and the guide online, and the call for testers. **Waits for others**: a week of use on each system, five who write back, seven days counted from 0.9.3's publication.
 
 "Version 1.0 is published when", line by line, on 2026-12-22:
 
