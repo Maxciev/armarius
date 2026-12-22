@@ -389,7 +389,7 @@ pub struct CoverSearch {
 pub fn search_covers(library: &Path, data: &Path, id: i64, net: &Net, asking: &dyn Fn(&str)) -> AppResult<CoverSearch> {
     let location = located(data, id)?;
     let card = Card::read(&library.join(&location.folder))?;
-    let (current, _) = super::gather::describe(library, id, &location.folder, &card);
+    let (current, _) = super::gather::describe(library, id, &location.folder, &card, None);
     let found = collect_covers(net, &current, asking);
     if net.cancelled() {
         return Err(AppError::new("cancelled", ""));

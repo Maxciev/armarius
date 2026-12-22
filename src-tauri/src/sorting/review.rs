@@ -5,13 +5,18 @@
 //! the choices are kept in Armarius's data folder (`sorting/<id>/`); the batch's own folder is
 //! only read. Nothing here writes to a library: `folder::apply` does, for validated books.
 
-use super::evidence::{Evidence, read_overrides};
-use super::{Batch, SortConfig, TagsConfig, arbitrate_batch};
+use super::evidence::{Evidence, Override, read_overrides};
+use super::proposal::{self, Proposal};
+use super::{Batch, Decision, SortConfig, TagsConfig, arbitrate, arbitrate_batch};
 use crate::error::{AppError, AppResult};
+use crate::folder::lock;
+use crate::folder::rules::Rules;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use serde_json::{Map, Value};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 /// What the user decided for one book.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -119,6 +124,11 @@ pub struct ReviewBatch {
     /// How long asking the sources took, book by book.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub timings: BTreeMap<i64, Timing>,
+    /// How many times a book was decided again since the batch was made, by an assistant's words or
+    /// by the sources asked again. A choice made on an earlier proposal than the one the batch holds
+    /// is told by it (`set_choice`). A book decided once is not in it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub revisions: BTreeMap<i64, u32>,
 }
 
 /// How long the sources took for one book: in all, and source by source, in seconds.
@@ -162,6 +172,50 @@ fn batch_file(data: &Path, id: &str) -> AppResult<PathBuf> {
 
 fn choices_file(data: &Path, id: &str) -> AppResult<PathBuf> {
     Ok(batch_dir(data, id)?.join("choices.json"))
+}
+
+/// The decisions taken book by book on top of the engine's rules: here, an assistant's words. None
+/// for a batch no assistant spoke to.
+fn overrides_file(data: &Path, id: &str) -> AppResult<PathBuf> {
+    Ok(batch_dir(data, id)?.join("overrides.json"))
+}
+
+/// One at a time on a batch: what reads its proposals or its choices, changes them and writes them
+/// back does all three in its turn, so that none writes over what another just wrote.
+fn turn(data: &Path, id: &str) -> lock::Held {
+    lock::hold([lock::batch(data, id)])
+}
+
+/// The batches being written into the library, by their locks' names.
+static WRITING: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+/// A batch being written into the library, for as long as this lives. It is not written a second
+/// time meanwhile, nor removed, and nothing it proposes changes; the user's choices still do.
+#[must_use = "the batch can be written again as soon as this is dropped"]
+pub struct Writing(String);
+
+impl Drop for Writing {
+    fn drop(&mut self) {
+        WRITING.lock().unwrap_or_else(PoisonError::into_inner).remove(&self.0);
+    }
+}
+
+/// Starts writing a batch: the batch as it is then, and the mark that it is being written.
+pub fn start_writing(data: &Path, id: &str) -> AppResult<(Writing, ReviewBatch)> {
+    let _turn = turn(data, id);
+    let batch = load(data, id)?;
+    let name = lock::batch(data, id);
+    if !WRITING.lock().unwrap_or_else(PoisonError::into_inner).insert(name.clone()) {
+        return Err(AppError::new("alreadyRunning", id));
+    }
+    Ok((Writing(name), batch))
+}
+
+fn not_being_written(data: &Path, id: &str) -> AppResult<()> {
+    match WRITING.lock().unwrap_or_else(PoisonError::into_inner).contains(&lock::batch(data, id)) {
+        true => Err(AppError::new("alreadyRunning", id)),
+        false => Ok(()),
+    }
 }
 
 fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
@@ -283,9 +337,21 @@ pub(crate) fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> 
     out
 }
 
+/// What the engine follows for a batch made in the application at `made`: the user's rules, the
+/// library's. Tags found in the sources are proposed in addition to the book's own, never in their
+/// place.
+fn own_config(rules: &Rules, made: i64) -> SortConfig {
+    let today = crate::folder::card::iso(made)[..10].to_string();
+    SortConfig {
+        tags: Some(TagsConfig { replace: false, protected: rules.tags_protected.clone() }),
+        series_aliases: rules.series_aliases.clone().into_iter().collect(),
+        own_rules: true,
+        today: Some(today),
+    }
+}
+
 /// Makes the batch of what the sources answered for books of the library (`cand_dir`).
-/// Tags found in the sources are proposed in addition to the book's own, never in their place.
-pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResult<ReviewBatch> {
+pub fn create_collected(data: &Path, id: &str, name: &str, now: i64, rules: &Rules) -> AppResult<ReviewBatch> {
     let mut evidence: Vec<Evidence> = Vec::new();
     let mut warnings: Vec<super::Message> = Vec::new();
     let mut timings: BTreeMap<i64, Timing> = BTreeMap::new();
@@ -316,9 +382,7 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResul
         return Err(AppError::new("nothingCollected", name));
     }
     evidence.sort_by_key(|e| e.id);
-    let today = crate::folder::card::iso(now)[..10].to_string();
-    let config = SortConfig { tags: Some(TagsConfig { replace: false, protected: Vec::new() }), own_rules: true, today: Some(today), ..Default::default() };
-    let batch = arbitrate_batch(&evidence, &Default::default(), &config);
+    let batch = arbitrate_batch(&evidence, &Default::default(), &own_config(rules, now));
     let review = ReviewBatch {
         id: id.to_string(),
         name: name.to_string(),
@@ -331,9 +395,169 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResul
         in_library: None,
         warnings,
         timings,
+        revisions: BTreeMap::new(),
     };
     write_json(&batch_file(data, id)?, &review)?;
     Ok(review)
+}
+
+// ---------------------------------------------------------------- Decided again
+
+/// What came of an assistant's words about one book.
+#[derive(Serialize, Clone, Debug)]
+#[serde(untagged)]
+pub enum Answer {
+    /// The book as the engine now proposes it; `changed` when that is not what it proposed before.
+    Kept { changed: bool, decision: Box<Decision> },
+    /// Nothing of what was said of this book was taken.
+    Refused { code: &'static str, detail: String },
+}
+
+/// A batch whose books can be decided again: made in the application, and not being written.
+fn to_decide_again(data: &Path, id: &str) -> AppResult<ReviewBatch> {
+    not_being_written(data, id)?;
+    let batch = load(data, id)?;
+    match batch.library_ids {
+        true => Ok(batch),
+        false => Err(AppError::new("proposalRefused", "batch: made by the reference scripts, not in Armarius")),
+    }
+}
+
+/// A book of the batch whose proposal can still change: one already written keeps the proposal it
+/// was written from.
+fn still_to_write(batch: &ReviewBatch, book: i64) -> AppResult<()> {
+    if !batch.batch.books.iter().any(|d| d.id == book) {
+        return Err(AppError::new("notFound", book));
+    }
+    match batch.choices.get(&book).is_some_and(|c| c.status == "applied") {
+        true => Err(AppError::new("proposalRefused", "book: already written into the library")),
+        false => Ok(()),
+    }
+}
+
+fn evidence_of(data: &Path, id: &str, book: i64) -> AppResult<Evidence> {
+    let path = cand_dir(data, id).join(format!("{book}.json"));
+    serde_json::from_slice(&fs::read(&path)?).map_err(|e| AppError::new("badBatchFile", format!("{}: {e}", path.display())))
+}
+
+fn all_overrides(data: &Path, id: &str) -> AppResult<Map<String, Value>> {
+    let path = overrides_file(data, id)?;
+    match fs::read(&path) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| AppError::new("badBatchFile", format!("{}: {e}", path.display()))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Map::new()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Puts a book's new proposal in the batch, in the place of the one there was: the list does not
+/// move under the user's eyes. What the user chose stays (a cover the new answers no longer hold is
+/// kept for it), but for the word to write the book: said of another proposal, it is asked again.
+/// Says whether the proposal is another one.
+fn put_in_place(batch: &mut ReviewBatch, mut decision: Decision) -> bool {
+    let book = decision.id;
+    let Some(at) = batch.batch.books.iter_mut().find(|d| d.id == book) else { return false };
+    if let Some(choice) = batch.choices.get(&book) {
+        let chosen = at.covers.iter().filter(|c| choice.cover.as_ref() == Some(&c.key) || choice.reserve.contains(&c.key));
+        let missing: Vec<_> = chosen.filter(|c| !decision.covers.iter().any(|d| d.key == c.key)).cloned().collect();
+        decision.covers.extend(missing);
+    }
+    // (as they are written: a field the batch's file does not hold is not a change)
+    if serde_json::to_value(&*at).ok() == serde_json::to_value(&decision).ok() {
+        return false;
+    }
+    if decision.proposed.has_cycle {
+        batch.batch.cycle_column.get_or_insert_with(|| "#cycle".into());
+    }
+    *at = decision;
+    *batch.revisions.entry(book).or_default() += 1;
+    if let Some(choice) = batch.choices.get_mut(&book).filter(|c| c.status == "validated") {
+        choice.status = "pending".into();
+    }
+    true
+}
+
+/// Writes a batch whose books were decided again. The choices first: cut between the two, a book
+/// asks again for the user's word on a proposal they have seen, never the other way round.
+fn write_decided(data: &Path, id: &str, batch: ReviewBatch, chosen_before: &BTreeMap<i64, BookChoice>, overrides: Option<&Map<String, Value>>) -> AppResult<()> {
+    if batch.choices != *chosen_before {
+        write_json(&choices_file(data, id)?, &batch.choices)?;
+    }
+    if let Some(overrides) = overrides {
+        write_json(&overrides_file(data, id)?, overrides)?;
+    }
+    write_json(&batch_file(data, id)?, &ReviewBatch { choices: BTreeMap::new(), ..batch })
+}
+
+/// Decides books of a batch again with an assistant's words on top of what the sources answered,
+/// which are not asked again. Each book has its own answer: what is refused of one changes nothing
+/// for the others. What was said before of the same book is replaced by what is said now, and
+/// taken back when nothing is.
+pub fn propose(data: &Path, id: &str, proposals: &BTreeMap<i64, Proposal>, rules: &Rules) -> AppResult<BTreeMap<i64, Answer>> {
+    let _turn = turn(data, id);
+    let mut batch = to_decide_again(data, id)?;
+    let chosen_before = batch.choices.clone();
+    let mut overrides = all_overrides(data, id)?;
+    let said_before = overrides.clone();
+    let config = own_config(rules, batch.opened_at);
+    let mut answers = BTreeMap::new();
+    for (book, proposal) in proposals {
+        let mut decide = || -> AppResult<Answer> {
+            still_to_write(&batch, *book)?;
+            let evidence = evidence_of(data, id, *book)?;
+            let alone = arbitrate(&evidence, &Override::default(), &config);
+            let decision = if proposal.is_empty() {
+                overrides.remove(&book.to_string());
+                alone
+            } else {
+                let kept = proposal::checked(proposal, &evidence.current, &alone.proposed)?;
+                let said: Override = serde_json::from_value(kept.clone()).map_err(|e| AppError::new("internal", e))?;
+                overrides.insert(book.to_string(), kept);
+                arbitrate(&evidence, &said, &config)
+            };
+            let changed = put_in_place(&mut batch, decision);
+            let decision = batch.batch.books.iter().find(|d| d.id == *book).cloned().unwrap_or_default();
+            Ok(Answer::Kept { changed, decision: Box::new(decision) })
+        };
+        answers.insert(*book, decide().unwrap_or_else(|e| Answer::Refused { code: e.code, detail: e.detail }));
+    }
+    let changed = answers.values().any(|a| matches!(a, Answer::Kept { changed: true, .. }));
+    if changed || overrides != said_before {
+        write_decided(data, id, batch, &chosen_before, (overrides != said_before).then_some(&overrides))?;
+    }
+    Ok(answers)
+}
+
+/// The batch and the book, when the sources can be asked again about it.
+pub fn to_ask_again(data: &Path, id: &str, book: i64) -> AppResult<ReviewBatch> {
+    let _turn = turn(data, id);
+    let batch = to_decide_again(data, id)?;
+    still_to_write(&batch, book)?;
+    Ok(batch)
+}
+
+/// The sources were asked again about one book: `found` takes the place of what they had answered,
+/// and the book is decided again, with what an assistant had said of it. Says whether the proposal
+/// changed. The batch may have been written while the sources answered: it is looked at again.
+pub fn answered_again(data: &Path, id: &str, book: i64, found: &Value, rules: &Rules) -> AppResult<bool> {
+    let _turn = turn(data, id);
+    let mut batch = to_decide_again(data, id)?;
+    still_to_write(&batch, book)?;
+    let chosen_before = batch.choices.clone();
+    let evidence: Evidence = serde_json::from_value(found.clone()).map_err(|e| AppError::new("internal", e))?;
+    let said = read_overrides(Value::Object(all_overrides(data, id)?)).remove(&book).unwrap_or_default();
+    let decision = arbitrate(&evidence, &said, &own_config(rules, batch.opened_at));
+    write_json(&cand_dir(data, id).join(format!("{book}.json")), found)?;
+    for warning in source_warnings(found) {
+        if !batch.warnings.contains(&warning) {
+            batch.warnings.push(warning);
+        }
+    }
+    if let Ok(timing) = serde_json::from_value::<Timing>(found["timing"].clone()) {
+        batch.timings.insert(book, timing);
+    }
+    let changed = put_in_place(&mut batch, decision);
+    write_decided(data, id, batch, &chosen_before, None)?;
+    Ok(changed)
 }
 
 pub fn load(data: &Path, id: &str) -> AppResult<ReviewBatch> {
@@ -365,15 +589,56 @@ pub fn list(data: &Path) -> Vec<BatchSummary> {
     out
 }
 
-/// Records the user's choice for one book.
-pub fn set_choice(data: &Path, id: &str, book: i64, choice: BookChoice) -> AppResult<()> {
-    let b = load(data, id)?;
-    if !b.batch.books.iter().any(|d| d.id == book) {
+/// The user's choices as they are now. A file that cannot be read is an error, never "no choice
+/// made": the next one saved would write over them all. (One that is no JSON holds none.)
+fn choices_now(data: &Path, id: &str) -> AppResult<BTreeMap<i64, BookChoice>> {
+    match fs::read(choices_file(data, id)?) {
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_default()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// The user's choice for one book as it is now; None when they made none.
+pub fn choice_now(data: &Path, id: &str, book: i64) -> AppResult<Option<BookChoice>> {
+    Ok(choices_now(data, id)?.remove(&book))
+}
+
+/// Changes the choice of one book, from what it is at that moment.
+pub fn change_choice(data: &Path, id: &str, book: i64, change: impl FnOnce(&mut BookChoice)) -> AppResult<()> {
+    let _turn = turn(data, id);
+    let batch = load(data, id)?;
+    if !batch.batch.books.iter().any(|d| d.id == book) {
         return Err(AppError::new("notFound", book));
     }
-    let mut choices = b.choices;
-    choices.insert(book, choice);
+    let mut choices = choices_now(data, id)?;
+    change(choices.entry(book).or_default());
     write_json(&choices_file(data, id)?, &choices)
+}
+
+/// Records the user's choice for one book.
+pub fn set_choice(data: &Path, id: &str, book: i64, choice: BookChoice) -> AppResult<()> {
+    change_choice(data, id, book, |kept| {
+        // (written into the library since the choice was read: what takes the writing back stays)
+        let written = (kept.applied_at, kept.history.take());
+        *kept = choice;
+        if kept.applied_at.is_none() && kept.history.is_none() {
+            (kept.applied_at, kept.history) = written;
+        }
+    })
+}
+
+/// Records the user's choice for one book, made on the proposal `revision` (how many times the
+/// batch said the book was decided again): refused (`batchChanged`) when it was decided again
+/// since, so that no one validates what they have not seen.
+pub fn set_choice_seen(data: &Path, id: &str, book: i64, choice: BookChoice, revision: Option<u32>) -> AppResult<()> {
+    let _turn = turn(data, id);
+    if let Some(seen) = revision
+        && load(data, id)?.revisions.get(&book).copied().unwrap_or(0) != seen
+    {
+        return Err(AppError::new("batchChanged", book));
+    }
+    set_choice(data, id, book, choice)
 }
 
 /// The number a batch gives the book whose card has this id; none when the batch does not hold
@@ -390,21 +655,22 @@ pub fn number_in(data: &Path, id: &str, card: Option<&str>, number: i64) -> Opti
 /// The book's cover was just made from the cover chosen in this batch (found online, then
 /// enlarged): the choice becomes "the book's own cover", so that writing the batch leaves it.
 pub fn keep_current_cover(data: &Path, id: &str, book: i64) -> AppResult<()> {
-    let b = load(data, id)?;
-    let mut choice = b.choices.get(&book).cloned().unwrap_or_default();
-    if choice.status == "applied" {
-        return Ok(());
-    }
-    if choice.status.is_empty() {
-        choice.status = "pending".into();
-    }
-    choice.cover = Some("current".into());
-    set_choice(data, id, book, choice)
+    change_choice(data, id, book, |choice| {
+        if choice.status == "applied" {
+            return;
+        }
+        if choice.status.is_empty() {
+            choice.status = "pending".into();
+        }
+        choice.cover = Some("current".into());
+    })
 }
 
 /// Forgets a batch (its proposals and choices); the batch's own folder is untouched.
 pub fn remove(data: &Path, id: &str) -> AppResult<()> {
     let dir = batch_dir(data, id)?;
+    let _turn = turn(data, id);
+    not_being_written(data, id)?;
     if dir.exists() {
         fs::remove_dir_all(dir)?;
     }
@@ -414,6 +680,7 @@ pub fn remove(data: &Path, id: &str) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn opens_a_batch_and_keeps_choices() {
@@ -470,6 +737,155 @@ mod tests {
         // the cards are kept with the batch; where its books are now is worked out each time
         let kept = load(&data, "noted").unwrap();
         assert_eq!((kept.cards.get(&7).map(String::as_str), kept.in_library), (Some("card-mort"), None));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// Session C4 of the audit, the [thought] tried first: `set_choice` reads the choices, puts one
+    /// in and writes them all, and the batch being written did so outside the turn the window's
+    /// commands take: of two saved at the same moment, one was lost.
+    #[test]
+    fn choices_saved_at_the_same_moment_are_all_kept() {
+        let tmp = std::env::temp_dir().join(format!("armarius-review-at-once-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let data = tmp.join("data");
+        let books: Vec<_> = (1..=80).map(|id| crate::sorting::Decision { id, ..Default::default() }).collect();
+        write_json(&batch_file(&data, "many").unwrap(), &ReviewBatch { id: "many".into(), batch: Batch { books, ..Default::default() }, ..Default::default() }).unwrap();
+        std::thread::scope(|scope| {
+            for from in 0..4 {
+                let data = &data;
+                scope.spawn(move || {
+                    for n in 0..20 {
+                        set_choice(data, "many", from * 20 + n + 1, BookChoice { status: "validated".into(), ..Default::default() }).unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(load(&data, "many").unwrap().choices.len(), 80);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A batch made in the application of three books the sources answered about, the last by no source.
+    fn collected(name: &str) -> (PathBuf, PathBuf) {
+        let tmp = std::env::temp_dir().join(format!("armarius-review-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let data = tmp.join("data");
+        fs::create_dir_all(cand_dir(&data, "mine")).unwrap();
+        for (id, title, year) in [(1, "Mort", "1987"), (2, "Sourcery", "1988"), (3, "Pyramids", "")] {
+            let isfdb = json!([{ "title": title, "authors": ["Terry Pratchett"], "date": format!("{year}-11-00"), "type": "NOVEL", "series": "Discworld", "series_number": (id + 3).to_string(), "series_count": 41 }]);
+            let apple = json!([{ "store": "us", "trackId": id, "art_base": "https://a/x", "dims": [1400, 2100] }]);
+            let found = json!({
+                "id": id, "card": format!("card-{id}"), "isfdb": if year.is_empty() { json!([]) } else { isfdb }, "apple": apple,
+                "current": { "id": id, "title": format!("{title} [{id}]"), "authors": ["Terry Pratchett"], "languages": ["eng"], "comments_len": 500, "path": format!("P/{title}") },
+            });
+            fs::write(cand_dir(&data, "mine").join(format!("{id}.json")), found.to_string()).unwrap();
+        }
+        create_collected(&data, "mine", "Mine", 1_795_429_800, &Rules::default()).unwrap();
+        (tmp, data)
+    }
+
+    fn proposal(value: Value) -> Proposal {
+        serde_json::from_value(value).unwrap()
+    }
+
+    fn series(number: f64) -> Proposal {
+        proposal(json!({ "proposed": { "series": "Discworld", "seriesIndex": number }, "reasons": { "series": "The list of the author's site." } }))
+    }
+
+    #[test]
+    fn an_assistants_words_change_the_book_they_speak_of_and_can_be_taken_back() {
+        let (tmp, data) = collected("propose");
+        let none = Rules::default();
+        let file = |name: &str| fs::read(root(&data).join("mine").join(name)).ok();
+        let made = file("batch.json").unwrap();
+        // no assistant spoke: nothing in the batch says one could have
+        assert!(!String::from_utf8_lossy(&made).contains("revisions") && file("overrides.json").is_none());
+        let order = |b: &ReviewBatch| b.batch.books.iter().map(|d| d.id).collect::<Vec<_>>();
+        let first = load(&data, "mine").unwrap();
+        let validated = BookChoice { status: "validated".into(), cover: Some("current".into()), refused: vec!["tags".into()], ..Default::default() };
+        for book in [1, 2, 3] {
+            set_choice(&data, "mine", book, validated.clone()).unwrap();
+        }
+
+        let answers = propose(&data, "mine", &[(3, series(7.0)), (9, series(1.0))].into(), &none).unwrap();
+        assert!(matches!(&answers[&3], Answer::Kept { changed: true, decision } if decision.proposed.series_index == Some(7.0)));
+        assert!(matches!(&answers[&9], Answer::Refused { code: "notFound", .. }));
+        let after = load(&data, "mine").unwrap();
+        // the list does not move, the other books neither; the book is to be accepted again
+        assert_eq!((order(&after), &after.batch.books[..2], &after.revisions), (order(&first), &first.batch.books[..2], &BTreeMap::from([(3, 1)])));
+        assert_eq!((&after.choices[&1], &after.choices[&3]), (&validated, &BookChoice { status: "pending".into(), ..validated.clone() }));
+
+        // said again, it is no change, and what the user accepted since stays accepted
+        set_choice(&data, "mine", 3, validated.clone()).unwrap();
+        assert!(matches!(&propose(&data, "mine", &[(3, series(7.0))].into(), &none).unwrap()[&3], Answer::Kept { changed: false, .. }));
+        assert_eq!(load(&data, "mine").unwrap().choices[&3], validated);
+        // refused, nothing changes: what it had said before still holds
+        assert!(matches!(&propose(&data, "mine", &[(3, series(-1.0))].into(), &none).unwrap()[&3], Answer::Refused { code: "proposalRefused", .. }));
+        assert_eq!(load(&data, "mine").unwrap().batch, after.batch);
+        // said otherwise, the whole of what it had said is replaced; and taken back, the book is the
+        // sources' again, to the last byte of the batch but for how often it was decided
+        propose(&data, "mine", &[(3, proposal(json!({ "proposed": { "pubdate": "1989" }, "reasons": { "pubdate": "The copyright page." } })))].into(), &none).unwrap();
+        let other = load(&data, "mine").unwrap().batch.books[2].proposed.clone();
+        assert_eq!((other.series, other.pubdate.as_deref()), (None, Some("1989-01-01")));
+        propose(&data, "mine", &[(3, Proposal::default())].into(), &none).unwrap();
+        let back = ReviewBatch { choices: BTreeMap::new(), revisions: BTreeMap::new(), ..load(&data, "mine").unwrap() };
+        assert!(serde_json::to_vec(&back).unwrap() == made, "taken back, the batch is not as it was made");
+        assert_eq!(file("overrides.json").unwrap(), b"{}");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_book_written_or_being_written_is_not_decided_again() {
+        let (tmp, data) = collected("written");
+        let none = Rules::default();
+        set_choice(&data, "mine", 1, BookChoice { status: "applied".into(), applied_at: Some(5), history: Some("entry".into()), ..Default::default() }).unwrap();
+        let answers = propose(&data, "mine", &[(1, series(9.0)), (2, series(9.0))].into(), &none).unwrap();
+        assert!(matches!(&answers[&1], Answer::Refused { code: "proposalRefused", detail } if detail.starts_with("book: ")));
+        assert!(matches!(&answers[&2], Answer::Kept { changed: true, .. }));
+        assert_eq!(to_ask_again(&data, "mine", 1).unwrap_err().code, "proposalRefused");
+        // a choice sent back by a window that did not see it written keeps what takes it back
+        set_choice(&data, "mine", 1, BookChoice { status: "pending".into(), ..Default::default() }).unwrap();
+        let kept = load(&data, "mine").unwrap().choices[&1].clone();
+        assert_eq!((kept.status.as_str(), kept.applied_at, kept.history.as_deref()), ("pending", Some(5), Some("entry")));
+
+        let (writing, _) = start_writing(&data, "mine").unwrap();
+        let busy = "alreadyRunning";
+        assert_eq!(start_writing(&data, "mine").map(|_| ()).unwrap_err().code, busy);
+        assert_eq!(propose(&data, "mine", &[(2, series(8.0))].into(), &none).unwrap_err().code, busy);
+        assert_eq!(answered_again(&data, "mine", 2, &json!({ "id": 2 }), &none).unwrap_err().code, busy);
+        assert_eq!(remove(&data, "mine").unwrap_err().code, busy);
+        set_choice(&data, "mine", 2, BookChoice { status: "skipped".into(), ..Default::default() }).unwrap();
+        drop(writing);
+        assert!(propose(&data, "mine", &[(2, series(8.0))].into(), &none).is_ok());
+
+        // the reference scripts' batches are the scripts'
+        let folder = tmp.join("work-scripts");
+        fs::create_dir_all(folder.join("cand")).unwrap();
+        fs::write(folder.join("cand/1.json"), r#"{"id": 1, "current": {"id": 1, "title": "Mort"}}"#).unwrap();
+        let scripts = open_scripts_batch(&data, &folder, 1).unwrap().id;
+        assert_eq!(propose(&data, &scripts, &[(1, series(1.0))].into(), &none).unwrap_err().code, "proposalRefused");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn new_answers_take_the_place_of_the_old_and_the_cover_chosen_stays() {
+        let (tmp, data) = collected("again");
+        let none = Rules::default();
+        propose(&data, "mine", &[(3, series(7.0))].into(), &none).unwrap();
+        set_choice(&data, "mine", 3, BookChoice { status: "validated".into(), cover: Some("apple:us:3".into()), ..Default::default() }).unwrap();
+        let found = json!({
+            "id": 3, "current": { "id": 3, "title": "Pyramids [3]", "authors": ["Terry Pratchett"], "languages": ["eng"], "comments_len": 500, "path": "P/Pyramids", "guess": { "title": "Pyramids: The Book of Going Forth", "authors": ["Terry Pratchett"] } },
+            "gbooks": { "error": "HTTP 403: refused" }, "timing": { "seconds": 2.5, "sources": [["ISFDB", 2.5]] },
+        });
+        assert!(answered_again(&data, "mine", 3, &found, &none).unwrap());
+        let batch = load(&data, "mine").unwrap();
+        let d = batch.batch.books.iter().find(|d| d.id == 3).unwrap();
+        // what the assistant had said of it still holds, on the new answers
+        assert_eq!((d.proposed.title.as_str(), d.proposed.series_index), ("Pyramids: The Book of Going Forth", Some(7.0)));
+        assert_eq!(
+            (d.covers.iter().map(|c| c.key.as_str()).collect::<Vec<_>>(), batch.choices[&3].cover.as_deref(), batch.choices[&3].status.as_str()),
+            (vec!["apple:us:3"], Some("apple:us:3"), "pending")
+        );
+        assert_eq!((batch.timings[&3].seconds, batch.warnings.len(), batch.revisions[&3]), (2.5, 1, 2));
         let _ = fs::remove_dir_all(&tmp);
     }
 

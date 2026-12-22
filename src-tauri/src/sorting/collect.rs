@@ -1316,10 +1316,13 @@ pub fn check_google_key(key: &str) -> Result<(), String> {
 }
 
 /// Asks every source about one book. `current` describes the book as the library has it (the
-/// script's `books.json` entry); `file` is the book's file to read, when there is one.
+/// script's `books.json` entry); `file` is the book's file to read, when there is one. A book an
+/// assistant said the name of (`guess`) is searched under that name, not under its card's.
 pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: Option<&Path>, asking: &dyn Fn(&str)) -> Value {
-    let title = current["title"].as_str().unwrap_or("");
-    let listed: Vec<String> = current["authors"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
+    let guess = &current["guess"];
+    let title = guess["title"].as_str().filter(|t| !t.is_empty()).or(current["title"].as_str()).unwrap_or("");
+    let listed: Vec<String> =
+        guess["authors"].as_array().filter(|a| !a.is_empty()).or(current["authors"].as_array()).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
     let authors = search_authors(&listed);
     let variants = search_titles(title);
     let author_last = last_name(&authors);

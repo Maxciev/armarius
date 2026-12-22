@@ -1,0 +1,343 @@
+//! An assistant's words about a book of a batch, checked before the engine takes them: a date is a
+//! date, a number a number, a language one the engine knows, a text of a length. What it says before
+//! the sources are asked is a `Guess`; what it says after them, a `Proposal`, kept beside the batch
+//! as the reference scripts keep their decisions (`overrides.json`, see `evidence::Override`).
+//!
+//! A value the engine does not take refuses the whole of what was said of that book, by the error
+//! `proposalRefused`, whose detail names the field first ("pubdate: …"). Nothing is taken in part:
+//! the assistant is told, and says it again.
+
+use super::Proposed;
+use super::evidence::{Current, Guess};
+use crate::bookfile;
+use crate::error::{AppError, AppResult};
+use crate::folder::edit;
+use serde::Deserialize;
+use serde_json::{Map, Value, json};
+use std::collections::HashMap;
+
+const TITLE: usize = 300;
+const NAME: usize = 200;
+const TAG: usize = 60;
+/// The most authors, tags, languages or flags in one list.
+const LIST: usize = 30;
+/// A reason or a note is cut there: what is longer is not read on a review screen.
+const REASON: usize = 600;
+const HIGHEST: f64 = 99_999.0;
+const KINDS: [&str; 6] = ["novel", "short", "junior", "anthology", "fanfic", "script"];
+
+/// What an assistant proposes for one book, once it has read what the sources answered. It is the
+/// whole of what it says of that book: said again, it takes the place of what was said before, and
+/// an empty one takes it back.
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Proposal {
+    /// Field → value: title, authors, series, seriesIndex, cycle, cycleIndex, pubdate, tags,
+    /// languages. `null` for a series: the book is in none.
+    pub proposed: Map<String, Value>,
+    /// Field → why, in the assistant's own words. One is asked for every field proposed; a number
+    /// may go by its series' reason, and a series by its number's.
+    pub reasons: HashMap<String, String>,
+    pub note: Option<String>,
+    /// Alerts it has an answer to, by their codes. The one that says an assistant spoke stays.
+    pub drop_flags: Vec<String>,
+}
+
+impl Proposal {
+    pub fn is_empty(&self) -> bool {
+        self.proposed.is_empty() && self.drop_flags.is_empty() && self.note.as_deref().is_none_or(|n| n.trim().is_empty())
+    }
+}
+
+fn refused(field: &str, why: impl std::fmt::Display) -> AppError {
+    AppError::new("proposalRefused", format!("{field}: {why}"))
+}
+
+/// One line of text: no control character, none that turns the way a line is written, no space
+/// more than one.
+pub(crate) fn plain(text: &str) -> String {
+    let turns = |c: char| matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let kept: String = text.chars().filter(|c| !turns(*c)).map(|c| if c.is_control() { ' ' } else { c }).collect();
+    edit::tidy_text(&kept)
+}
+
+/// A reason, in one line and of a length.
+pub(crate) fn reason(text: &str) -> String {
+    let text = plain(text);
+    if text.chars().count() <= REASON { text } else { format!("{}…", super::text::head(&text, REASON - 1).trim_end()) }
+}
+
+fn shown(value: &str) -> String {
+    super::text::head(&plain(value), 40).to_string()
+}
+
+fn text(field: &str, value: &str, most: usize) -> AppResult<String> {
+    let value = plain(value);
+    match value.chars().count() {
+        0 => Err(refused(field, "empty")),
+        n if n > most => Err(refused(field, format!("{n} characters, {most} at most"))),
+        _ => Ok(value),
+    }
+}
+
+fn texts(field: &str, values: &[String], most: usize) -> AppResult<Vec<String>> {
+    if values.len() > LIST {
+        return Err(refused(field, format!("{} values, {LIST} at most", values.len())));
+    }
+    let mut out: Vec<String> = Vec::new();
+    for value in values {
+        let value = text(field, value, most)?;
+        if !out.contains(&value) {
+            out.push(value);
+        }
+    }
+    Ok(out)
+}
+
+fn number(field: &str, value: f64) -> AppResult<f64> {
+    if value.is_finite() && (0.0..=HIGHEST).contains(&value) { Ok(value) } else { Err(refused(field, format!("{value} is not a number from 0 to {HIGHEST}"))) }
+}
+
+/// "1987", "1987-11" or "1987-11-12" → a day there is in the calendar, whole.
+fn date(field: &str, value: &str) -> AppResult<String> {
+    let bad = || refused(field, format!("\"{}\" is not a date (1987, 1987-11 or 1987-11-12)", shown(value)));
+    let date = edit::tidy_date(&Some(value.to_string())).ok().flatten().ok_or_else(bad)?;
+    let part = |from: usize, to: usize| date[from..to].parse::<u32>().unwrap_or(0);
+    let (year, month, day) = (part(0, 4), part(5, 7), part(8, 10));
+    let leap = year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
+    let days = match month {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    if day <= days { Ok(date) } else { Err(bad()) }
+}
+
+/// A language as the cards hold it ("fr", "fre" → "fra"), one Armarius knows.
+fn language(field: &str, value: &str) -> AppResult<String> {
+    let known = bookfile::language_code(value).filter(|code| bookfile::language_short(code).is_some());
+    known.ok_or_else(|| refused(field, format!("\"{}\" is not the code of a language known here (eng, fra…)", shown(value))))
+}
+
+fn none(s: &Option<String>) -> bool {
+    s.as_deref().is_none_or(|s| s.trim().is_empty())
+}
+
+/// A guess, checked, and its texts made plain. A title and an author are asked for: they are what
+/// the sources are searched by.
+pub fn checked_guess(guess: &Guess, current: &Current) -> AppResult<Guess> {
+    let authors = texts("authors", &guess.authors, NAME)?;
+    if authors.is_empty() {
+        return Err(refused("authors", "empty"));
+    }
+    let name = |field: &str, value: &Option<String>| value.as_deref().filter(|v| !v.trim().is_empty()).map(|v| text(field, v, NAME)).transpose();
+    let (series, cycle) = (name("series", &guess.series)?, name("cycle", &guess.cycle)?);
+    let series_index = guess.series_index.map(|n| number("seriesIndex", n)).transpose()?;
+    let cycle_index = guess.cycle_index.map(|n| number("cycleIndex", n)).transpose()?;
+    if series_index.is_some() && series.is_none() && none(&current.series) {
+        return Err(refused("seriesIndex", "a number without its series"));
+    }
+    if cycle_index.is_some() && cycle.is_none() && none(&current.cycle) {
+        return Err(refused("cycleIndex", "a number without its cycle"));
+    }
+    if !guess.kind.is_empty() && !KINDS.contains(&guess.kind.as_str()) {
+        return Err(refused("kind", format!("one of {}", KINDS.join(", "))));
+    }
+    Ok(Guess {
+        title: text("title", &guess.title, TITLE)?,
+        authors,
+        series,
+        series_index,
+        cycle,
+        cycle_index,
+        kind: guess.kind.clone(),
+        note: guess.note.as_deref().map(reason).filter(|n| !n.is_empty()),
+        pubdate: guess.pubdate.as_deref().filter(|d| !d.trim().is_empty()).map(|d| date("pubdate", d)).transpose()?,
+        tags: texts("tags", &guess.tags, TAG)?,
+    })
+}
+
+/// A field an assistant proposes, the name it has in the scripts' file, and the field whose reason
+/// may stand for its own.
+const FIELDS: [(&str, &str, Option<&str>); 9] = [
+    ("title", "title", None),
+    ("authors", "authors", None),
+    ("series", "series", Some("seriesIndex")),
+    ("seriesIndex", "series_index", Some("series")),
+    ("cycle", "cycle", Some("cycleIndex")),
+    ("cycleIndex", "cycle_index", Some("cycle")),
+    ("pubdate", "pubdate", None),
+    ("tags", "tags", None),
+    ("languages", "languages", None),
+];
+
+/// The value of one field, checked, as the scripts' file holds it.
+fn checked_value(field: &str, value: &Value, current: &Current) -> AppResult<Value> {
+    let string = || value.as_str().ok_or_else(|| refused(field, "a text is asked for"));
+    let list = |most: usize| -> AppResult<Vec<String>> {
+        let values: Option<Vec<String>> = value.as_array().and_then(|a| a.iter().map(|v| v.as_str().map(String::from)).collect());
+        texts(field, &values.ok_or_else(|| refused(field, "a list of texts is asked for"))?, most)
+    };
+    let filled = |values: Vec<String>| if values.is_empty() { Err(refused(field, "empty")) } else { Ok(json!(values)) };
+    match field {
+        "title" => Ok(json!(text(field, string()?, TITLE)?)),
+        "authors" => filled(list(NAME)?),
+        "series" if value.is_null() => Ok(Value::Null),
+        // (writing a batch leaves the cycle of a book that has one: only the user takes it away)
+        "cycle" if value.is_null() && none(&current.cycle) => Ok(Value::Null),
+        "cycle" if value.is_null() => Err(refused(field, "the book has one, which only the user takes away")),
+        "series" | "cycle" => Ok(json!(text(field, string()?, NAME)?)),
+        "seriesIndex" | "cycleIndex" => Ok(json!(number(field, value.as_f64().ok_or_else(|| refused(field, "a number is asked for"))?)?)),
+        "pubdate" => Ok(json!(date(field, string()?)?)),
+        "tags" => Ok(json!(list(TAG)?)),
+        _ => {
+            let mut codes: Vec<String> = Vec::new();
+            for code in list(TAG)? {
+                let code = language(field, &code)?;
+                if !codes.contains(&code) {
+                    codes.push(code);
+                }
+            }
+            filled(codes)
+        }
+    }
+}
+
+/// A proposal, checked, as the batch keeps it (an entry of `overrides.json`). `engine` is what the
+/// engine proposes without it: a number alone goes with the series it found.
+pub fn checked(proposal: &Proposal, current: &Current, engine: &Proposed) -> AppResult<Value> {
+    let mut proposed = Map::new();
+    let mut sources = Map::new();
+    for (field, value) in &proposal.proposed {
+        let Some((_, name, stand_in)) = FIELDS.iter().find(|(known, _, _)| known == field) else {
+            return Err(refused(&shown(field), "not a field an assistant proposes"));
+        };
+        let kept = checked_value(field, value, current)?;
+        let why = [Some(field.as_str()), *stand_in].into_iter().flatten().filter_map(|k| proposal.reasons.get(k)).map(|r| reason(r)).find(|r| !r.is_empty());
+        sources.insert(name.to_string(), json!(why.ok_or_else(|| refused(field, "a reason is asked for (reasons)"))?));
+        proposed.insert(name.to_string(), kept);
+    }
+    // a number goes with a name: the one proposed, else the one the engine found, else the book's
+    let named = |field: &str, found: bool| proposed.get(field).map_or(found, |v| !v.is_null());
+    if proposed.contains_key("series_index") && !named("series", !none(&engine.series)) {
+        return Err(refused("seriesIndex", "a number without its series"));
+    }
+    if proposed.contains_key("cycle_index") && !named("cycle", !none(&engine.cycle) || !none(&current.cycle)) {
+        return Err(refused("cycleIndex", "a number without its cycle"));
+    }
+    if proposal.drop_flags.len() > LIST {
+        return Err(refused("dropFlags", format!("{LIST} at most")));
+    }
+    if let Some(odd) = proposal.drop_flags.iter().find(|code| code.is_empty() || code.len() > TAG || !code.chars().all(|c| c.is_ascii_alphanumeric())) {
+        return Err(refused("dropFlags", format!("\"{}\" is not a flag's code", shown(odd))));
+    }
+    let notes: Vec<String> = proposal.note.as_deref().map(reason).filter(|n| !n.is_empty()).into_iter().collect();
+    Ok(json!({ "assistant": true, "proposed": proposed, "sources": sources, "notes": notes, "drop_flags": proposal.drop_flags }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn said(proposed: Value) -> Proposal {
+        let reasons = FIELDS.iter().map(|(field, _, _)| (field.to_string(), format!("why {field}"))).collect();
+        Proposal { proposed: proposed.as_object().unwrap().clone(), reasons, ..Default::default() }
+    }
+
+    fn detail(proposal: &Proposal, current: &Current, engine: &Proposed) -> String {
+        let error = checked(proposal, current, engine).unwrap_err();
+        assert_eq!(error.code, "proposalRefused");
+        error.detail
+    }
+
+    #[test]
+    fn a_value_the_engine_does_not_take_is_refused_by_its_field() {
+        let (current, engine) = (Current::default(), Proposed::default());
+        for (value, field) in [
+            (json!({ "title": "  " }), "title"),
+            (json!({ "title": 4 }), "title"),
+            (json!({ "title": null }), "title"),
+            (json!({ "title": "x".repeat(301) }), "title"),
+            (json!({ "authors": "Terry Pratchett" }), "authors"),
+            (json!({ "authors": [] }), "authors"),
+            (json!({ "authors": ["Terry Pratchett", 3] }), "authors"),
+            (json!({ "series": ["Discworld"] }), "series"),
+            (json!({ "series": "Discworld", "seriesIndex": "4" }), "seriesIndex"),
+            (json!({ "series": "Discworld", "seriesIndex": -1 }), "seriesIndex"),
+            (json!({ "series": "Discworld", "seriesIndex": 1e9 }), "seriesIndex"),
+            (json!({ "seriesIndex": 4 }), "seriesIndex"),
+            (json!({ "series": null, "seriesIndex": 4 }), "seriesIndex"),
+            (json!({ "cycleIndex": 4 }), "cycleIndex"),
+            (json!({ "pubdate": "soon" }), "pubdate"),
+            (json!({ "pubdate": 1987 }), "pubdate"),
+            (json!({ "pubdate": "1987-13" }), "pubdate"),
+            (json!({ "pubdate": "1987-02-29" }), "pubdate"),
+            (json!({ "pubdate": null }), "pubdate"),
+            (json!({ "tags": ["x".repeat(61)] }), "tags"),
+            (json!({ "tags": vec!["Fantasy"; 31] }), "tags"),
+            (json!({ "languages": ["klingon"] }), "languages"),
+            (json!({ "languages": ["xqz"] }), "languages"),
+            (json!({ "languages": [] }), "languages"),
+            (json!({ "publisher": "Gollancz" }), "publisher"),
+            (json!({ "commentsHtml": "<b>x</b>" }), "commentsHtml"),
+        ] {
+            let detail = detail(&said(value.clone()), &current, &engine);
+            assert!(detail.starts_with(&format!("{field}: ")), "{value}: {detail}");
+        }
+        // a reason for each field; a number goes by its series' reason
+        let only = HashMap::from([("series".to_string(), "the title page says so".to_string())]);
+        let silent = Proposal { reasons: only.clone(), ..said(json!({ "title": "Mort" })) };
+        assert!(detail(&silent, &current, &engine).starts_with("title: "));
+        let by_series = Proposal { reasons: only, ..said(json!({ "series": "Discworld", "seriesIndex": 4 })) };
+        assert_eq!(checked(&by_series, &current, &engine).unwrap()["sources"], json!({ "series": "the title page says so", "series_index": "the title page says so" }));
+        let odd = Proposal { drop_flags: vec!["not a code".into()], ..Default::default() };
+        assert!(detail(&odd, &current, &engine).starts_with("dropFlags: "));
+        // the cycle a book has is not taken away by a proposal, which writing it would not do
+        let has = Current { cycle: Some("Death".into()), ..Default::default() };
+        assert!(detail(&said(json!({ "cycle": null })), &has, &engine).starts_with("cycle: "));
+        assert!(checked(&said(json!({ "cycle": null })), &current, &engine).is_ok());
+        assert!(checked(&said(json!({ "cycleIndex": 4 })), &has, &engine).is_ok());
+        assert!(checked(&said(json!({ "pubdate": "2000-02-29" })), &current, &engine).is_ok());
+    }
+
+    #[test]
+    fn a_value_taken_is_made_plain_and_kept_as_the_scripts_keep_theirs() {
+        let reasons = [("title", "x".repeat(2_000)), ("pubdate", "a".into()), ("languages", "b".into()), ("series", "c".into())];
+        let proposal = Proposal {
+            note: Some("  From the\u{202e} copyright\npage. ".into()),
+            drop_flags: vec!["notInIsfdb".into()],
+            reasons: reasons.into_iter().map(|(field, why)| (field.to_string(), why)).collect(),
+            ..said(json!({ "title": "  Le  phare\tdes sables ", "pubdate": "1979-02", "languages": ["fre", "fr", "en-US"], "series": null }))
+        };
+        let kept = checked(&proposal, &Current::default(), &Proposed::default()).unwrap();
+        assert_eq!(kept["proposed"], json!({ "title": "Le phare des sables", "pubdate": "1979-02-01", "languages": ["fra", "eng"], "series": null }));
+        assert_eq!((&kept["assistant"], &kept["notes"], &kept["drop_flags"]), (&json!(true), &json!(["From the copyright page."]), &json!(["notInIsfdb"])));
+        assert_eq!(kept["sources"]["title"].as_str().unwrap().chars().count(), REASON);
+        // read back as the engine reads the scripts' decisions
+        let read = super::super::evidence::read_overrides(json!({ "7": kept }));
+        assert!(read[&7].assistant && read[&7].proposed["series"].is_null());
+    }
+
+    #[test]
+    fn a_guess_is_checked_as_a_proposal_is() {
+        let guess: Guess = serde_json::from_value(json!({ "title": " Mort ", "authors": ["Terry Pratchett"], "series": "Discworld", "seriesIndex": 4, "kind": "novel", "pubdate": "1987" })).unwrap();
+        let kept = checked_guess(&guess, &Current::default()).unwrap();
+        assert_eq!((kept.title.as_str(), kept.series_index, kept.pubdate.as_deref()), ("Mort", Some(4.0), Some("1987-01-01")));
+        // written for the engine as the scripts write it
+        assert_eq!(serde_json::to_value(&kept).unwrap()["series_index"], json!(4.0));
+        for (bad, field) in [
+            (Guess { title: " ".into(), ..guess.clone() }, "title"),
+            (Guess { authors: vec![], ..guess.clone() }, "authors"),
+            (Guess { series: None, ..guess.clone() }, "seriesIndex"),
+            (Guess { cycle_index: Some(2.0), ..guess.clone() }, "cycleIndex"),
+            (Guess { series_index: Some(f64::NAN), ..guess.clone() }, "seriesIndex"),
+            (Guess { pubdate: Some("soon".into()), ..guess.clone() }, "pubdate"),
+            (Guess { kind: "poem".into(), ..guess.clone() }, "kind"),
+            (Guess { tags: vec!["x".repeat(61)], ..guess.clone() }, "tags"),
+        ] {
+            let error = checked_guess(&bad, &Current::default()).unwrap_err();
+            assert_eq!((error.code, error.detail.split(':').next()), ("proposalRefused", Some(field)), "{}", error.detail);
+        }
+    }
+}
