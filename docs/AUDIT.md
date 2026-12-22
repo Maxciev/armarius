@@ -2457,7 +2457,7 @@ The rules:
 |---|---|---|---|
 | M1 | The mail account and the sending, in the Rust (**done**, 2026-12-22) | a new `src-tauri/src/mail.rs`, `settings.rs`, `device.rs` (what a family takes by mail), `device/shelf.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | M2 | The mail account and the sending, in the window (**done**, 2026-12-22) | `SettingsPage.tsx` (E-readers), `sending.ts`, `bookActions.ts`, `menus.ts`, `BookPage.tsx`, `ReaderPage.tsx`, `readers.ts`, `types.ts`, `underWay.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
-| M3 | Joined, tried in the window, and said | `scripts/` (a mail server for the runs, `window-run.mjs`), what M1 and M2 left apart, `README.md`, the documents | M1 and M2 |
+| M3 | Joined, tried in the window, and said (**done**, 2026-12-22) | `scripts/` (a mail server for the runs, `window-run.mjs`), what M1 and M2 left apart, `README.md`, the documents | M1 and M2 |
 
 ### M1. The mail account and the sending, in the Rust
 
@@ -2515,3 +2515,12 @@ After M1 and M2 are both in `main`.
 - **What only hands can do**, listed for the maintainer and the testers in MAIL.md: a real account with a password made for one application, a real Kindle (the address approved, a book received, with its cover), a provider that refuses, a book over 18 MB through Gmail, a PocketBook.
 
 **Done when**: `window-run pages` passes with the new steps and its pictures are looked at; the README says what is sent; MAIL.md's list of what was not tried is whole. The guide (`armarius-site`) is another repository: one line left in the roadmap for it.
+
+**Done on 2026-12-22** (the journal, "Books sent by mail, joined and tried").
+
+- **Joined**: the two fitted, field by field. What differed was in the stand-ins alone (a Kindle's formats by mail, the empty `seenAt` of a reader added by hand); `src/testing/questions.json` holds the readers' address and formats, and a test compares them.
+- **A slow server**: ten minutes for the answer to the whole message, as the standard asks; past them, a new code, `mailUnsure`, and the book said apart as one that may have left (MAIL.md, "Changed while built").
+- **`window-run pages`** has nine steps by mail on `scripts/mail-stand-in.mjs`; all pass, at two sizes, and each picture was looked at. Two older steps are skipped: `tag-renamed` (known on `main`) and `rename` ("every folder is already named" though twelve are numbered: seen here, not of this session, not looked into).
+- **The words**: twelve states more in `words.mjs`, nothing left listed in the 17 languages. The bar of the books chosen is one line at 900 wide in each: the reader's name leaves its button when there is no room.
+- **Said**: README, roadmap, CONVERSION.md, MAIL.md.
+- **For the maintainer**: GMX's and WEB.DE's switch, Proton's Bridge, and the list of what only hands can do, all in MAIL.md; the guide's page, in `armarius-site`.

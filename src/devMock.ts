@@ -255,8 +255,8 @@ export function installDevMock() {
         ]
       : [],
   );
-  const handAdded: KnownReader[] = mailReady ? [{ key: "mail:1", name: "Kindle Scribe", profile: "kindle", seenAt: "2026-12-22T10:00:00Z", books: [] }] : [];
-  const mailFormatsOf = (profile: string) => (profile === "kindle" ? ["EPUB", "PDF", "DOCX", "RTF", "TXT"] : (readerProfiles.find((p) => p.id === profile)?.formats ?? []));
+  const handAdded: KnownReader[] = mailReady ? [{ key: "mail:1", name: "Kindle Scribe", profile: "kindle", seenAt: "", books: [] }] : [];
+  const mailFormatsOf = (profile: string) => (profile === "kindle" ? ["EPUB", "PDF", "TXT", "RTF", "HTML"] : (readerProfiles.find((p) => p.id === profile)?.formats ?? []));
   let mailStopped = false;
   // the e-readers this library knows, and what each held when last seen
   const knownReaders = async (): Promise<KnownReader[]> => {
@@ -635,7 +635,7 @@ export function installDevMock() {
         }
         case "reader_add": {
           const { name, profile, address } = args as { name: string; profile: string; address: string };
-          const reader: KnownReader = { key: `mail:${handAdded.length + 1}`, name, profile, seenAt: "2026-12-22T10:00:00Z", books: [] };
+          const reader: KnownReader = { key: `mail:${handAdded.length + 1}`, name, profile, seenAt: "", books: [] };
           handAdded.push(reader);
           readerAddresses.set(reader.key, address);
           return { ...reader, address, mailFormats: mailFormatsOf(profile) };
@@ -667,7 +667,8 @@ export function installDevMock() {
           for (const [at, line] of lines.entries()) {
             if (mailStopped) break;
             emit("mail-send", [at, lines.length, line.title]);
-            await new Promise((done) => setTimeout(done, 2500));
+            // (?mailslow in the address: a server that takes its time, for the line under way to be looked at)
+            await new Promise((done) => setTimeout(done, new URLSearchParams(location.search).has("mailslow") ? 3_600_000 : 2500));
             gone.push(line.id);
           }
           return { sent: gone, bytes: gone.length * 1.4e6, noFormat: [], converted: [], failed: [], cancelled: mailStopped && gone.length < lines.length };

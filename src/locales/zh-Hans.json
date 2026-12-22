@@ -214,6 +214,7 @@
     "mailRecipientRefused": "邮件服务器拒绝了电子书阅读器的地址。请在“设置 › 电子书阅读器”中检查。",
     "mailTooLarge": "此文件太大，无法通过邮件发送（最多 {{detail}}）：请用数据线发送。",
     "mailTooLargeNoLimit": "此文件太大，无法通过邮件发送：请用数据线发送。",
+    "mailUnsure": "邮件服务器已收到整封邮件，但没有确认。再次发送此书之前，请先查看电子书阅读器。",
     "mailSilent": "邮件服务器已停止响应。请稍后再试。",
     "mailFailed": "邮件服务器拒绝了此邮件：{{detail}}"
   },
@@ -841,6 +842,7 @@
     "sent_other": "已通过邮件发送 {{n}} 本书（{{size}}）。",
     "cancelled": "已停止。已通过邮件发出的书无法撤回。",
     "notSent": "未通过邮件发送的书：{{n}}",
+    "unsure": "《{{title}}》可能已通过邮件发送。",
     "approval": "Amazon 只投递来自您已认可地址的内容。"
   },
   "readerBooks": {

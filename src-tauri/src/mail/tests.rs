@@ -43,6 +43,8 @@ enum Speaks {
 const SILENT: &str = "";
 /// The server hangs up in place of answering.
 const HANGS_UP: &str = "-";
+/// The server answers as usual, but only after a second and a half.
+const LATE: &str = "+";
 
 struct Fake {
     port: u16,
@@ -107,6 +109,10 @@ fn answers<S: Read + Write>(stream: S, manner: &Manner, heard: &Mutex<Heard>, gr
         let answer = manner.answers.iter().find(|(when, _)| *when == at).map_or(usual, |(_, answer)| *answer);
         match answer {
             HANGS_UP => false,
+            LATE => {
+                std::thread::sleep(Duration::from_millis(1500));
+                stream.get_mut().write_all(format!("{usual}\r\n").as_bytes()).and_then(|()| stream.get_mut().flush()).is_ok()
+            }
             SILENT => {
                 let _ = std::io::copy(stream, &mut std::io::sink());
                 false
@@ -179,6 +185,7 @@ impl Fake {
             username: "ada".into(),
             password: "made-up-word".into(),
             silence: Duration::from_secs(20),
+            taking: Duration::from_secs(20),
             trusted: Some(self.certificate.clone()),
         };
         Carrier { server, from: "ada@example.org".parse().unwrap(), call: None }
@@ -193,6 +200,13 @@ impl Fake {
     fn counts(&self) -> (usize, usize) {
         let heard = self.heard();
         (heard.calls, heard.letters.len())
+    }
+}
+
+impl Carrier {
+    /// A message given as a book's is, by a user who does not stop it.
+    fn give(&mut self, letter: Letter) -> AppResult<()> {
+        self.deliver(letter, self.server.taking, &AtomicBool::new(false))
     }
 }
 
@@ -321,7 +335,7 @@ fn a_message_arrives_with_the_file_whole_its_name_its_sender_and_its_recipient()
             let mut letter = letter(sent.clone());
             letter.subject = title.into();
             letter.file.as_mut().unwrap().name = name.into();
-            carrier.deliver(letter).unwrap();
+            carrier.give(letter).unwrap();
             let opened = open(server.heard().letters.last().unwrap());
             assert_eq!((header(&opened.headers, "from"), header(&opened.headers, "to")), ("ada@example.org", "ada_1@kindle.com"));
             assert_eq!(words(header(&opened.headers, "subject")), title);
@@ -381,7 +395,7 @@ fn no_password_travels_unless_the_call_is_secure() {
         if !trusted {
             carrier.server.trusted = None;
         }
-        let e = carrier.deliver(letter(bytes(100))).unwrap_err();
+        let e = carrier.give(letter(bytes(100))).unwrap_err();
         assert_eq!(e.code, "mailNotSecure", "{what}: {e:?}");
         let heard = server.heard();
         assert_eq!((heard.count("AUTH"), heard.count("MAIL"), heard.letters.len()), (0, 0, 0), "{what}");
@@ -412,15 +426,15 @@ fn each_refusal_is_told_for_what_it_is() {
     ] {
         // (it says no size, so that its own line is the detail)
         let server = starts(Manner { offers: vec!["AUTH PLAIN"], answers: vec![(at, answer)], ..Manner::default() });
-        let e = server.carrier(TLS).deliver(letter(bytes(100))).unwrap_err();
+        let e = server.carrier(TLS).give(letter(bytes(100))).unwrap_err();
         assert_eq!((e.code, e.detail.as_str()), (code, answer), "{at}");
     }
     // a server that takes no password
     let server = starts(Manner { offers: vec!["AUTH XOAUTH2"], ..Manner::default() });
-    assert_eq!(server.carrier(TLS).deliver(letter(bytes(100))).unwrap_err().code, "mailRefused");
+    assert_eq!(server.carrier(TLS).give(letter(bytes(100))).unwrap_err().code, "mailRefused");
     // an answer to something else is not taken for a message sent
     let server = starts(Manner { answers: vec![("DATA", "250 2.0.0 OK")], ..Manner::default() });
-    assert_eq!(server.carrier(TLS).deliver(letter(bytes(100))).unwrap_err().code, "mailFailed");
+    assert_eq!(server.carrier(TLS).give(letter(bytes(100))).unwrap_err().code, "mailFailed");
 }
 
 #[test]
@@ -445,31 +459,60 @@ fn a_server_gone_silent_is_given_up() {
                 let server = starts(Manner { speaks, answers: vec![(at, answer)], ..Manner::default() });
                 let mut carrier = server.carrier(way);
                 carrier.server.silence = Duration::from_millis(500);
+                carrier.server.taking = Duration::from_millis(700);
                 let began = Instant::now();
-                let e = carrier.deliver(letter(bytes(100))).unwrap_err();
-                assert_eq!(e.code, "mailSilent", "{at}: {e:?}");
+                let e = carrier.give(letter(bytes(100))).unwrap_err();
+                // (once it has the whole message, it may have taken it)
+                assert_eq!(e.code, if at == "." { "mailUnsure" } else { "mailSilent" }, "{at}: {e:?}");
                 assert!(began.elapsed() < Duration::from_secs(4), "{at}: {:?}", began.elapsed());
             }
         }
     }
 }
 
+/// A server slower than `silence` to take a large file is waited for: given up, the book would be
+/// sent a second time.
+#[test]
+fn a_server_slow_to_take_the_whole_message_is_waited_for() {
+    for (speaks, way) in [(Speaks::Tls, TLS), (Speaks::Starttls, STARTTLS)] {
+        let server = starts(Manner { speaks, answers: vec![(".", LATE)], ..Manner::default() });
+        let mut carrier = server.carrier(way);
+        carrier.server.silence = Duration::from_millis(300);
+        carrier.give(letter(bytes(300_000))).unwrap();
+        // the call is still good for the next book
+        carrier.give(letter(bytes(100))).unwrap();
+        assert_eq!(server.counts(), (1, 2));
+    }
+    // a server late before it has the message is given up, as it was: nothing left
+    let server = starts(Manner { answers: vec![("DATA", LATE)], ..Manner::default() });
+    let mut carrier = server.carrier(TLS);
+    carrier.server.silence = Duration::from_millis(300);
+    assert_eq!(carrier.give(letter(bytes(100))).unwrap_err().code, "mailSilent");
+    // and the check of the account does not wait longer than for any other answer
+    let server = starts(Manner { answers: vec![(".", SILENT)], ..Manner::default() });
+    let mut carrier = server.carrier(TLS);
+    carrier.server.silence = Duration::from_millis(300);
+    let began = Instant::now();
+    assert_eq!(carrier.check().unwrap_err().code, "mailSilent");
+    assert!(began.elapsed() < Duration::from_secs(3), "{:?}", began.elapsed());
+}
+
 #[test]
 fn a_message_larger_than_the_server_takes_is_not_offered() {
     let server = starts(Manner { offers: vec!["SIZE 100000", "AUTH PLAIN"], ..Manner::default() });
     let mut carrier = server.carrier(TLS);
-    let e = carrier.deliver(letter(bytes(100_000))).unwrap_err();
+    let e = carrier.give(letter(bytes(100_000))).unwrap_err();
     assert_eq!(e.code, "mailTooLarge");
     assert_eq!(server.heard().count("MAIL"), 0);
     // what is said is the largest file that goes, and it does
     let largest: usize = e.detail.parse().unwrap();
     assert!((70_000..74_000).contains(&largest), "{largest}");
-    carrier.deliver(letter(bytes(largest))).unwrap();
-    assert_eq!(carrier.deliver(letter(bytes(largest + 200))).unwrap_err().code, "mailTooLarge");
+    carrier.give(letter(bytes(largest))).unwrap();
+    assert_eq!(carrier.give(letter(bytes(largest + 200))).unwrap_err().code, "mailTooLarge");
     assert_eq!(server.counts(), (1, 1));
     // no limit said, or none at all
     for offers in [vec!["AUTH PLAIN"], vec!["SIZE 0", "AUTH PLAIN"], vec!["SIZE", "AUTH PLAIN"]] {
-        starts(Manner { offers, ..Manner::default() }).carrier(TLS).deliver(letter(bytes(100_000))).unwrap();
+        starts(Manner { offers, ..Manner::default() }).carrier(TLS).give(letter(bytes(100_000))).unwrap();
     }
 }
 
@@ -477,8 +520,8 @@ fn a_message_larger_than_the_server_takes_is_not_offered() {
 fn a_call_the_server_ended_between_two_books_is_made_again() {
     let server = starts(Manner { answers: vec![("NOOP", "421 4.4.2 Idle for too long")], ..Manner::default() });
     let mut carrier = server.carrier(TLS);
-    carrier.deliver(letter(bytes(100))).unwrap();
-    carrier.deliver(letter(bytes(100))).unwrap();
+    carrier.give(letter(bytes(100))).unwrap();
+    carrier.give(letter(bytes(100))).unwrap();
     assert_eq!(server.counts(), (2, 2));
 }
 
@@ -694,6 +737,49 @@ fn a_sending_stopped_goes_no_further_than_its_book() {
     let report = send(&shelf.library, &shelf.data, &shelf.kindle(), &mut server.carrier(TLS), &books, None, CONVERTED, NOW, &cancel, progress, &|_, _, _| {}).unwrap();
     assert_eq!((report.sent, report.cancelled, server.counts().1), (vec![books[0]], true, 1));
     assert_eq!(told.lock().unwrap()[0], (0, 2, "Mort".to_string()));
+}
+
+/// The one book the server was given whole may have left; those after it did not.
+#[test]
+fn a_book_that_may_have_left_is_told_apart_from_those_that_did_not() {
+    let shelf = Shelf::new("unsure");
+    let books = [shelf.epub("Mort"), shelf.epub("Sourcery"), shelf.epub("Pyramids")];
+    let server = starts(Manner { answers: vec![(".", SILENT)], ..Manner::default() });
+    let mut carrier = server.carrier(TLS);
+    (carrier.server.silence, carrier.server.taking) = (Duration::from_millis(300), Duration::from_millis(500));
+    let report = shelf.send(&mut carrier, &books, None, CONVERTED);
+    assert_eq!((report.sent.len(), report.cancelled, server.counts()), (0, false, (1, 1)));
+    let mut told: Vec<(i64, &str)> = report.failed.iter().map(|p| (p.book, p.code)).collect();
+    assert_eq!(told.remove(0), (books[0], "mailUnsure"));
+    told.sort_unstable();
+    let mut after = vec![(books[1], "mailSilent"), (books[2], "mailSilent")];
+    after.sort_unstable();
+    assert_eq!(told, after);
+}
+
+/// "Stop" pressed while the server takes its time over a message: it is not waited for to the end.
+#[test]
+fn a_sending_stopped_while_the_server_takes_the_message_ends_there() {
+    let shelf = Shelf::new("stopped-late");
+    let books = [shelf.epub("Mort"), shelf.epub("Sourcery")];
+    let server = starts(Manner { answers: vec![(".", SILENT)], ..Manner::default() });
+    let mut carrier = server.carrier(TLS);
+    (carrier.server.silence, carrier.server.taking) = (Duration::from_millis(300), Duration::from_secs(60));
+    let cancel = AtomicBool::new(false);
+    let began = Instant::now();
+    let report = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            // (once the message is with the server)
+            while server.counts().1 == 0 && began.elapsed() < Duration::from_secs(20) {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            cancel.store(true, Ordering::Relaxed);
+        });
+        send(&shelf.library, &shelf.data, &shelf.kindle(), &mut carrier, &books, None, CONVERTED, NOW, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap()
+    });
+    assert!(began.elapsed() < Duration::from_secs(25), "{:?}", began.elapsed());
+    let told: Vec<(i64, &str)> = report.failed.iter().map(|p| (p.book, p.code)).collect();
+    assert_eq!((report.cancelled, told, server.counts().1), (true, vec![(books[0], "mailUnsure")], 1));
 }
 
 #[test]

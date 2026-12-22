@@ -234,6 +234,7 @@
     "mailRecipientRefused": "El servidor de correo rechaza la dirección del lector electrónico. Compruébela en Ajustes › Lectores electrónicos.",
     "mailTooLarge": "Este archivo es demasiado grande para enviarlo por correo (como máximo {{detail}}): envíelo por el cable.",
     "mailTooLargeNoLimit": "Este archivo es demasiado grande para enviarlo por correo: envíelo por el cable.",
+    "mailUnsure": "El servidor de correo recibió el mensaje entero, pero no lo confirmó. Mire en el lector electrónico antes de volver a enviar el libro.",
     "mailSilent": "El servidor de correo dejó de responder. Inténtelo de nuevo dentro de un momento.",
     "mailFailed": "El servidor de correo rechazó el mensaje: {{detail}}"
   },
@@ -941,6 +942,7 @@
     "sent_other": "{{n}} libros enviados por correo ({{size}}).",
     "cancelled": "Detenido. Los libros ya enviados por correo no se pueden recuperar.",
     "notSent": "Libros no enviados por correo: {{n}}.",
+    "unsure": "Puede que «{{title}}» se haya enviado por correo.",
     "approval": "Amazon solo entrega lo que viene de una dirección que usted haya aprobado."
   },
   "readerBooks": {

@@ -202,7 +202,8 @@ function AccountForm({
             <span>{t(provider?.appPassword ? "mail.appPassword" : "mail.password")}</span>
             <input
               type="password"
-              dir="ltr"
+              // (empty, it says a sentence in the window's language)
+              dir={password ? "ltr" : undefined}
               autoComplete="off"
               spellCheck={false}
               placeholder={keeps ? t("mail.keep") : undefined}

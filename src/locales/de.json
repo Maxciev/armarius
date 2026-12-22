@@ -224,6 +224,7 @@
     "mailRecipientRefused": "Der E-Mail-Server lehnt die Adresse des E-Readers ab. Prüfen Sie sie unter Einstellungen › E-Reader.",
     "mailTooLarge": "Diese Datei ist zu groß für den Versand per E-Mail (höchstens {{detail}}): Senden Sie sie per Kabel.",
     "mailTooLargeNoLimit": "Diese Datei ist zu groß für den Versand per E-Mail: Senden Sie sie per Kabel.",
+    "mailUnsure": "Der E-Mail-Server hat die ganze Nachricht erhalten, aber nicht bestätigt. Sehen Sie auf dem E-Reader nach, bevor Sie das Buch erneut senden.",
     "mailSilent": "Der E-Mail-Server antwortet nicht mehr. Versuchen Sie es gleich noch einmal.",
     "mailFailed": "Der E-Mail-Server hat die Nachricht abgelehnt: {{detail}}"
   },
@@ -891,6 +892,7 @@
     "sent_other": "{{n}} Bücher per E-Mail gesendet ({{size}}).",
     "cancelled": "Angehalten. Bereits per E-Mail gesendete Bücher lassen sich nicht zurückholen.",
     "notSent": "Nicht per E-Mail gesendete Bücher: {{n}}.",
+    "unsure": "„{{title}}“ wurde möglicherweise per E-Mail gesendet.",
     "approval": "Amazon stellt nur zu, was von einer Adresse kommt, die Sie genehmigt haben."
   },
   "readerBooks": {

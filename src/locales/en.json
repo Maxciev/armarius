@@ -224,6 +224,7 @@
     "mailRecipientRefused": "The mail server refuses the e-reader’s address. Check it in Settings › E-readers.",
     "mailTooLarge": "This file is too large to be sent by mail (at most {{detail}}): send it with the cable.",
     "mailTooLargeNoLimit": "This file is too large to be sent by mail: send it with the cable.",
+    "mailUnsure": "The mail server took the whole message but did not confirm it. Look on the e-reader before sending the book again.",
     "mailSilent": "The mail server stopped answering. Try again in a moment.",
     "mailFailed": "The mail server refused the message: {{detail}}"
   },
@@ -891,6 +892,7 @@
     "sent_other": "{{n}} books sent by mail ({{size}}).",
     "cancelled": "Stopped. The books already sent by mail cannot be called back.",
     "notSent": "Books not sent by mail: {{n}}.",
+    "unsure": "“{{title}}” may have been sent by mail.",
     "approval": "Amazon delivers only what comes from an address you approved."
   },
   "readerBooks": {

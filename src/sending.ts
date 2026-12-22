@@ -241,8 +241,12 @@ export async function sendByMail(reader: KnownReader, ids: number[], toAccount: 
       else say(left, { about });
     }
     if (report.cancelled) say(t("mail.cancelled"), { about });
-    const notSent = [...report.failed, ...report.noFormat];
+    // (one the server was given whole without a word after may have left: it is not among those not
+    // sent, and it is said last, the message left on the page, for it is not to be sent again at once)
+    const unsure = report.failed.filter((p) => p.code === "mailUnsure");
+    const notSent = [...report.failed.filter((p) => p.code !== "mailUnsure"), ...report.noFormat];
     if (notSent.length) failed(t("mail.notSent", { n: new Intl.NumberFormat(i18n.language).format(notSent.length) }), whyNotSent(notSent, ids.length), notSent);
+    for (const p of unsure) failed(t("mail.unsure", { title: p.title }), p);
     return report;
   } catch (e) {
     failed(t("mail.failed"), e);

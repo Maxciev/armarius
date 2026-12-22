@@ -214,6 +214,7 @@
     "mailRecipientRefused": "郵件伺服器拒絕了電子書閱讀器的地址。請在「設定 › 電子書閱讀器」中檢查。",
     "mailTooLarge": "此檔案太大，無法透過郵件傳送（最多 {{detail}}）：請用傳輸線傳送。",
     "mailTooLargeNoLimit": "此檔案太大，無法透過郵件傳送：請用傳輸線傳送。",
+    "mailUnsure": "郵件伺服器已收到整封郵件，但沒有確認。再次傳送此書之前，請先查看電子書閱讀器。",
     "mailSilent": "郵件伺服器已停止回應。請稍後再試。",
     "mailFailed": "郵件伺服器拒絕了此郵件：{{detail}}"
   },
@@ -841,6 +842,7 @@
     "sent_other": "已透過郵件傳送 {{n}} 本書（{{size}}）。",
     "cancelled": "已停止。已透過郵件寄出的書無法收回。",
     "notSent": "未透過郵件傳送的書：{{n}}",
+    "unsure": "《{{title}}》可能已透過郵件傳送。",
     "approval": "Amazon 只投遞來自您已核准地址的內容。"
   },
   "readerBooks": {

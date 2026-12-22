@@ -47,6 +47,9 @@ type Answer = (args: Record<string, unknown>) => unknown;
 export const WHOLE_LIBRARY = ["library_find", "library_books"];
 
 /** The stand-ins put in place since the last `takeInstalled`: a test file checks none was asked for every book. */
+/** What a Kindle takes by mail, as the Rust side says it (held to it by `questions.test.ts`). */
+export const BY_MAIL = ["EPUB", "PDF", "TXT", "RTF", "HTML"];
+
 const installed: Backend[] = [];
 export function takeInstalled(): Backend[] {
   return installed.splice(0);
@@ -279,17 +282,18 @@ export class Backend {
       }
       case "reader_set_address": {
         const address = args.address as string | null;
-        return this.changeReader(args.key, { address, mailFormats: address ? ["EPUB", "PDF"] : [] });
+        return this.changeReader(args.key, { address, mailFormats: address ? BY_MAIL : [] });
       }
       case "reader_add": {
         const reader: KnownReader = {
           key: `mail:${this.readers.length + 1}`,
           name: String(args.name),
           profile: String(args.profile),
-          seenAt: "2026-12-22T10:00:00Z",
+          // (never plugged in)
+          seenAt: "",
           books: [],
           address: String(args.address),
-          mailFormats: ["EPUB", "PDF"],
+          mailFormats: BY_MAIL,
         };
         this.readers = [...this.readers, reader];
         return reader;

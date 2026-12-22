@@ -224,6 +224,7 @@
     "mailRecipientRefused": "E-posta sunucusu e-kitap okuyucunun adresini reddediyor. Ayarlar › E-kitap okuyucular bölümünde denetleyin.",
     "mailTooLarge": "Bu dosya e-postayla gönderilemeyecek kadar büyük (en fazla {{detail}}): kabloyla gönderin.",
     "mailTooLargeNoLimit": "Bu dosya e-postayla gönderilemeyecek kadar büyük: kabloyla gönderin.",
+    "mailUnsure": "E-posta sunucusu iletinin tamamını aldı ama onaylamadı. Kitabı yeniden göndermeden önce e-kitap okuyucuya bakın.",
     "mailSilent": "E-posta sunucusu yanıt vermiyor. Birazdan yeniden deneyin.",
     "mailFailed": "E-posta sunucusu iletiyi reddetti: {{detail}}"
   },
@@ -891,6 +892,7 @@
     "sent_other": "{{n}} kitap e-postayla gönderildi ({{size}}).",
     "cancelled": "Durduruldu. E-postayla daha önce gönderilen kitaplar geri çağrılamaz.",
     "notSent": "E-postayla gönderilmeyen kitaplar: {{n}}.",
+    "unsure": "“{{title}}” e-postayla gönderilmiş olabilir.",
     "approval": "Amazon yalnızca onayladığınız bir adresten geleni teslim eder."
   },
   "readerBooks": {

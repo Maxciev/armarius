@@ -193,6 +193,30 @@ describe("books sent by mail", () => {
     await user.click(items[1]);
     await waitFor(() => expect(books(backend)).toEqual([[1, 2]]));
   });
+
+  // (jsdom lays nothing out: the bar's last button is said to be on a second line while these words are there)
+  it("in a bar too narrow for the reader's name, says “Send to …” and lists the one reader", async () => {
+    const measured = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetTop")!;
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.matches(".selection-bar > .toast-close") && /Mark as read|Send by mail to/.test(this.parentElement!.textContent ?? "") ? 5000 : 0;
+      },
+    });
+    try {
+      const { backend, user } = await open();
+      await choose(user, "Book 001", "Book 002");
+      const send = await within(bar()).findByRole("button", { name: "Send to …" });
+      expect(within(bar()).queryByRole("button", { name: "Mark as read" })).toBeNull();
+      await user.click(send);
+      const items = within(await screen.findByRole("menu")).getAllByRole("menuitem");
+      expect(items.map((i) => i.textContent)).toEqual(["Ada’s KindleBy mail"]);
+      await user.click(items[0]);
+      await waitFor(() => expect(books(backend)).toEqual([[1, 2]]));
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, "offsetTop", measured);
+    }
+  });
 });
 
 describe("a sending by mail under way, and how it ended", () => {
@@ -275,6 +299,24 @@ describe("a sending by mail under way, and how it ended", () => {
     expect(message.textContent).toMatch(/“Book 002”, “Book 003” \(/);
     expect(message.textContent?.match(/refused this address or this password/g)).toHaveLength(1);
     expect(within(message).getByRole("button", { name: "Settings › E-readers" })).toBeTruthy();
+  });
+
+  // (the server had the whole message and said nothing: sent again, the book would come twice)
+  it("does not count as not sent a book that may have left, and says it apart, the last", async () => {
+    const failed = [
+      { book: 2, title: "Book 002", code: "mailUnsure", detail: "timed out" },
+      { book: 3, title: "Book 003", code: "mailSilent", detail: "timed out" },
+    ];
+    const { user } = await open(library().answer("mail_send", () => report([1], { failed })));
+    await choose(user, "Book 001", "Book 002", "Book 003");
+    await user.click(await within(bar()).findByRole("button", { name: TO_ADA }));
+    const message = await saying(/“Book 002” may have been sent by mail\./);
+    expect(message.textContent).toMatch(/took the whole message but did not confirm it\. Look on the e-reader before sending the book again\./);
+    expect(message.textContent).not.toMatch(/not sent|Book 003/);
+    await user.click(screen.getByRole("button", { name: /^Messages/ }));
+    const list = document.body.textContent ?? "";
+    expect(list).toMatch(/Books not sent by mail: 1\./);
+    expect(list).toMatch(/Book 003” \(The mail server stopped answering/);
   });
 
   it.each([

@@ -7,6 +7,7 @@ export interface KnownReader {
   key: string;
   name: string;
   profile: string;
+  /** When it was last plugged in; empty for one added by hand. */
   seenAt: string;
   books: number[];
   /** The colour its owner chose for its mark ("#rrggbb"), or none: the app gives one. */
