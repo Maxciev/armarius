@@ -5,9 +5,9 @@
       "A book you read asks nothing of the internet: pictures its pages name elsewhere are not fetched. A cover page made by calibre keeps its proportions in the reader.",
       "A disk of your computer is no longer taken for a Kindle: it is offered, and becomes an e-reader only if you say so. A book's file dropped on the reader is added to the library, no longer attached to the book being read.",
       "Gestures: an edit of several books made while another runs waits its turn instead of being lost; a series can start at number 0; a batch of \"To organize\" taken back leaves the cover as it was; a key removed in Settings › Sources stays removed.",
-      "The Grid: its dialogs no longer let the page through, its table keeps every column in a small window, and your own words keep their case there and in Night City. On a Mac and on Linux the bin is called the Trash.",
+      "The Grid: its dialogs no longer let the page through, its table keeps every column in a small window, and your own words keep their case there and in Neon City. On a Mac and on Linux the bin is called the Trash.",
       "From 0.9.2, never published on its own: Armarius for Linux, as a trial (an AppImage, or a package for Debian and Ubuntu); on a Mac, the menu in your language, ⌘ in the shortcuts and covers enlarged by Armarius's own engine; scripts hidden in a Kindle book taken out; the guide, in English and French, from Settings › About.",
-      "From 0.9.1, never published on its own: four themes ready made (The Grid, Night City, a light terminal and Grimoire), six woods for the bookcase from photographs of real planks, and one button from light to dark.",
+      "From 0.9.1, never published on its own: four themes ready made (The Grid, Neon City, a light terminal and Grimoire), six woods for the bookcase from photographs of real planks, and one button from light to dark.",
       "Also from 0.9.1: an e-reader's books in a table, to add those the library lacks or remove several at once; calibre's custom columns named; the 17 languages gone through page by page; the question before a removal asked in Armarius's own window; less memory on a dense screen. What an update brings is shown once, here, and stays in Settings › About."
     ],
     "fr": [
@@ -15,9 +15,9 @@
       "Un livre que vous lisez ne demande rien à internet : les images que ses pages vont chercher ailleurs ne sont pas téléchargées. Une page de couverture faite par calibre garde ses proportions à la lecture.",
       "Un disque de votre ordinateur n'est plus pris pour une Kindle : il est proposé, et ne devient une liseuse que si vous le dites. Le fichier d'un livre déposé pendant la lecture est ajouté à la bibliothèque, et non plus joint au livre qu'on lit.",
       "Les gestes : une modification de plusieurs livres faite pendant qu'une autre tourne attend son tour au lieu d'être perdue ; une série peut commencer au numéro 0 ; un lot d'« À organiser » défait remet la couverture d'avant ; une clé retirée dans Paramètres › Sources le reste.",
-      "The Grid : ses fenêtres de dialogue ne laissent plus voir la page dessous, son tableau garde toutes ses colonnes dans une petite fenêtre, et vos propres mots y gardent leur casse, comme dans Night City. Sur un Mac et sous Linux, la corbeille s'appelle par son nom.",
+      "The Grid : ses fenêtres de dialogue ne laissent plus voir la page dessous, son tableau garde toutes ses colonnes dans une petite fenêtre, et vos propres mots y gardent leur casse, comme dans Neon City. Sur un Mac et sous Linux, la corbeille s'appelle par son nom.",
       "De la 0.9.2, jamais publiée seule : Armarius pour Linux, à l'essai (un AppImage, ou un paquet pour Debian et Ubuntu) ; sur un Mac, le menu dans votre langue, ⌘ dans les raccourcis et les couvertures agrandies par le moteur d'Armarius ; les scripts cachés dans un livre Kindle retirés ; le guide, en français et en anglais, depuis Paramètres › À propos.",
-      "De la 0.9.1, jamais publiée seule : quatre thèmes tout faits (The Grid, Night City, un terminal clair et Grimoire), six bois pour la bibliothèque tirés de photos de vraies planches, et un bouton du clair au sombre.",
+      "De la 0.9.1, jamais publiée seule : quatre thèmes tout faits (The Grid, Neon City, un terminal clair et Grimoire), six bois pour la bibliothèque tirés de photos de vraies planches, et un bouton du clair au sombre.",
       "De la 0.9.1 aussi : les livres d'une liseuse dans un tableau, pour ajouter ceux qui manquent à la bibliothèque ou en retirer plusieurs d'un coup ; les colonnes personnalisées de calibre nommées ; les 17 langues parcourues page par page ; la question avant de retirer posée dans la fenêtre d'Armarius ; moins de mémoire sur un écran dense. Ce qu'apporte une mise à jour est montré une fois, ici, et reste dans Paramètres › À propos."
     ]
   },
@@ -27,7 +27,7 @@
       "On a Mac: the menu in your language, ⌘ in the shortcuts, and covers enlarged by Armarius's own engine, as on Windows.",
       "Reading a Kindle book (MOBI, AZW3): any script hidden in its pages is taken out before they are shown, as for an EPUB.",
       "The guide, in English and French: your first library, coming from calibre, an e-reader, what the folder holds, and what nobody has tried yet. Settings › About opens it.",
-      "From 0.9.1, never published on its own: four themes ready made (The Grid and Night City, which change the whole window, a light terminal and Grimoire), six woods for the bookcase made from photographs of real planks, and one button, at the foot of the menu, from light to dark and back.",
+      "From 0.9.1, never published on its own: four themes ready made (The Grid and Neon City, which change the whole window, a light terminal and Grimoire), six woods for the bookcase made from photographs of real planks, and one button, at the foot of the menu, from light to dark and back.",
       "Also from 0.9.1: an e-reader's books, all shown in a table. Add to the library the ones it does not have, or remove several from the e-reader at once.",
       "Also from 0.9.1: calibre's custom columns, which are not taken in, are named; the 17 languages gone through page by page; before something is taken away for good, the question is asked in Armarius's own window, with Cancel ready.",
       "Also from 0.9.1: less memory held on a dense screen, and a click made just after scrolling no longer lost. What an update brings is shown once, here, and stays in Settings › About."
@@ -37,7 +37,7 @@
       "Sur un Mac : le menu dans votre langue, ⌘ dans les raccourcis, et les couvertures agrandies par le moteur d'Armarius, comme sous Windows.",
       "Lire un livre Kindle (MOBI, AZW3) : tout script caché dans ses pages est retiré avant qu'elles soient montrées, comme pour un EPUB.",
       "Le guide, en français et en anglais : votre première bibliothèque, venir de calibre, une liseuse, ce que contient le dossier, et ce que personne n'a encore essayé. Paramètres › À propos l'ouvre.",
-      "De la 0.9.1, jamais publiée seule : quatre thèmes tout faits (The Grid et Night City, qui changent toute la fenêtre, un terminal clair et Grimoire), six bois pour la bibliothèque tirés de photos de vraies planches, et un bouton, au pied du menu, du clair au sombre et retour.",
+      "De la 0.9.1, jamais publiée seule : quatre thèmes tout faits (The Grid et Neon City, qui changent toute la fenêtre, un terminal clair et Grimoire), six bois pour la bibliothèque tirés de photos de vraies planches, et un bouton, au pied du menu, du clair au sombre et retour.",
       "De la 0.9.1 aussi : les livres d'une liseuse, tous montrés dans un tableau. Ajoutez à la bibliothèque ceux qu'elle n'a pas, ou retirez-en plusieurs de la liseuse d'un coup.",
       "De la 0.9.1 aussi : les colonnes personnalisées de calibre, qui ne sont pas reprises, sont nommées ; les 17 langues parcourues page par page ; avant de retirer quelque chose pour de bon, la question est posée dans la fenêtre d'Armarius, « Annuler » déjà prêt.",
       "De la 0.9.1 aussi : moins de mémoire tenue sur un écran dense, et un clic fait juste après un défilement n'est plus perdu. Ce qu'apporte une mise à jour est montré une fois, ici, et reste dans Paramètres › À propos."
@@ -45,7 +45,7 @@
   },
   "0.9.1": {
     "en": [
-      "Four themes ready made, in Settings › Look: The Grid and Night City, which change the whole window, a light terminal and Grimoire. At the foot of the menu, one button goes from light to dark and back.",
+      "Four themes ready made, in Settings › Look: The Grid and Neon City, which change the whole window, a light terminal and Grimoire. At the foot of the menu, one button goes from light to dark and back.",
       "The bookcases: six woods made from photographs of real planks, ten different shelves for each, under one light; the buttons and a book's page as clear there as in the plain themes.",
       "An e-reader's books, all shown in a table: add to the library the ones it does not have, or remove several from the e-reader at once.",
       "Coming from calibre: Armarius names the custom columns it does not take in. They stay, untouched, in calibre's own file.",
@@ -55,7 +55,7 @@
       "What an update brings is shown once, here, and stays in Settings › About, beside the licences of everything Armarius ships with."
     ],
     "fr": [
-      "Quatre thèmes tout faits, dans Paramètres › Apparence : The Grid et Night City, qui changent toute la fenêtre, un terminal clair et Grimoire. Au pied du menu, un bouton passe du clair au sombre et retour.",
+      "Quatre thèmes tout faits, dans Paramètres › Apparence : The Grid et Neon City, qui changent toute la fenêtre, un terminal clair et Grimoire. Au pied du menu, un bouton passe du clair au sombre et retour.",
       "Les bibliothèques en bois : six bois tirés de photos de vraies planches, dix étagères différentes pour chacun, sous une seule lumière ; les boutons et la page d'un livre y sont aussi clairs que dans les thèmes simples.",
       "Les livres d'une liseuse, tous montrés dans un tableau : ajoutez à la bibliothèque ceux qu'elle n'a pas, ou retirez-en plusieurs de la liseuse d'un coup.",
       "En venant de calibre : Armarius nomme les colonnes personnalisées qu'il ne reprend pas. Elles restent, intactes, dans le fichier de calibre.",

@@ -58,7 +58,7 @@ describe("the stylesheet's files", () => {
     for (const rule of painted) if (!/(?:^|[\s;])color\s*:/.test(rule.body)) expect(rule.selector).toContain('[data-drop="over"]');
   });
 
-  // (session 68: "3 alerts", amber, on Night City's yellow)
+  // (session 68: "3 alerts", amber, on Night City's yellow, the theme since named Neon City)
   it("give the words of the book open in the queue the ink of its ground", () => {
     const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
     expect(text).toMatch(/\.queue-item\.active \.queue-status\s*\{\s*color:\s*inherit;/);
