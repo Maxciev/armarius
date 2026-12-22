@@ -1,0 +1,182 @@
+# A connector for an assistant
+
+How an assistant of the user's choice (Claude first, then the others, then a model on the computer) works with Armarius through MCP, the Model Context Protocol: to organize books better, and faster where it can, to make a theme to measure, and later to lay the window out. What each session has to do is in the [audit](AUDIT.md), "The sessions of the connector"; this page is what they build, and it is kept up to date as they build it.
+
+Written on 2026-12-22, on the maintainer's word of that day. It is the third point they noted on 2026-12-19, and the roadmap's "Every action is a tool". The decisions below are the main session's; the maintainer read them that day and answered the five that were theirs ("Said by the maintainer").
+
+## What it is
+
+- **Armarius answers an assistant the user already has.** No key, no account, no server of ours: the assistant's program (Claude Desktop, a command line, LM Studio) starts `Armarius --mcp` on the same computer and talks to it. Armarius never calls a model itself in this version.
+- **Off until turned on**, in Settings, where each kind of thing an assistant may do is its own switch. With the connector off, Armarius listens to nothing, and everything works as before: it never needs an AI.
+- **The assistant proposes, the user validates, in Armarius's window.** No tool writes a book's card, renames a file, moves or deletes anything. What an assistant says about a book lands in "To organize", on the review screen that exists, marked as the assistant's with its reason; the user's "Write" is the only way into the library, and "Take back" the way out.
+- **Three things, in this order**: "To organize" (the reason for it), a theme to measure, then the window's layout.
+- **Better before faster.** The maintainer's word of 2026-12-22: organizing a book may not go faster, and the sources' pauses say it will not; it should come out better. Above all for a large saga (Warhammer is theirs), whose order of reading no one source gives whole: the assistant reads what several sources list, and what it can read itself, and proposes one order for the whole of it.
+
+## What is there today
+
+Read in the code on 2026-12-22 (`main` at `7be22bc`; the themes again at `9bed743`, with the theme Omarchy in).
+
+**"To organize".**
+
+- The engine already has the two places an assistant speaks through, and the application uses neither. A `Guess` (`sorting/evidence.rs`): who the book is, said before the sources are asked. An `Override`: decisions taken book by book "by the AI after reading the sources, or by the user", applied on top of the rules. Both come from the reference scripts. A batch made in the application passes none (`sorting/review.rs`, `create_collected`: `arbitrate_batch(&evidence, &Default::default(), …)`), and `gather::describe` never sets a guess.
+- The user's own rules are in the engine and nowhere else: `SortConfig.series_aliases` is filled by an example only, `TagsConfig { replace, protected }` only from the scripts' file.
+- The time is the sources', not the engine's: each service has its pause (Apple 3.3 s, ISFDB 1.2 s, Wikipedia 1.5 s…), three books at once, about half a minute a book by the journal's note. `organize-times.csv` in the data folder has the real figures.
+- Where the proposals are weak, by the code's own account: a book ISFDB does not know (anything but science fiction, fantasy and horror) is flagged `notInIsfdb`; a national source exists for French only; an omnibus is only flagged; a translated edition never takes ISFDB's title or series; two series pages are read per book at most.
+- A book is "certain", and accepted with the others in one gesture, when every flag it has only says what the sources lacked (`SAID_ONLY`, `src/sorting.ts`). The flag `aiPlacement` exists and is not among them.
+- A saga has its place on the card already: beside the series and its number, a cycle and the book's number in it (`cycle`, `cycleIndex`), which the library can be put in order by. The engine fills it from ISFDB only (`saga`: the sagas a series is part of, the book's place and how many there are), so for science fiction, fantasy and horror, and one book at a time. `Current.timeline` (a book's place in a saga's order of reading, from a table made by hand) is the reference scripts', and `gather::describe` never sets it.
+- "Look for the series online" (`series_search.rs`) asks Wikidata and Hardcover for the works under a series', a universe's or a franchise's name, and finds the library's books among them. It keeps each work's titles and authors and nothing else: no number, no sub-series, no date. So the books of a saga are found, and their order is not.
+- **[thought]** `sort_apply` has no "already running" guard, and `apply_batch` writes a batch's choices outside the turn the small files take (`in_turn`): a choice saved at the same moment could be lost. The window makes it unlikely; a second caller would not.
+
+**Themes.**
+
+- A theme is a file of closed lists (`ThemeFile`, `readThemeFile` in `src/themes.ts`): eleven colours as `#rrggbb`, contrasts held (7 for the text, 4.5 for the muted text and the accent's own, 3 for the accent on the page), nine textures, three dresses (`grid`, `street`, `tiles`), eight scenes, ten typefaces, three papers. No address, no picture, no style sheet. The five themes ready made are such files and nothing more (`readyMade.test.ts` holds it).
+- So a file chooses among pieces made by hand: a dress is 370 to 690 lines of style sheet that a file switches on and cannot change. That is the distance between "a theme to measure" and what a file can say today.
+- The prompt of "Make your own with your AI" (`themePrompt`) names five of the nine textures, and neither strength; the validator takes them all.
+- Themes, and everything of the window's look and layout, are kept by the window alone (`localStorage`: `armarius.theme`, `armarius.customThemes`, `armarius.design`, `armarius.table.*`, `armarius.library.*`…), each key read and checked by its own module. The Rust knows nothing of them, and no command applies a theme.
+- A picture of the window is taken today from outside only (`scripts/look.mjs`, over the DevTools port, or `PrintWindow`).
+
+**The Rust.**
+
+- Three files use Tauri (`lib.rs`, `error.rs`, `faults.rs`); the rest takes two folders (`library`, `data`) and is called without a window by forty examples.
+- The same executable already has a way of running without its window: `--enhance-worker`, answered in `main.rs` before `run()`, so before the single-instance plugin. It is started with its output read by a pipe although the release is built for the window (`windows_subsystem = "windows"`).
+- One writer a book holds **within one Armarius only** (`folder/lock.rs`); the journal of gestures, the "already running" flags, the watcher's hold and the wall's caches are the process's own. A change written by another program that also touched the index is not shown by the window.
+- The application listens to nothing, but for the ten minutes of a sign-in to Hardcover (`hardcover_auth.rs`, `127.0.0.1`, a port of the moment).
+
+## What is known of each assistant
+
+Read on 2026-12-22 on each maker's own pages, by a search the main session ordered. **These pages change by the week** (the Rust library had five versions in two weeks): the session that builds on a line reads its page again first. A line marked **[thought]** was not read on the maker's own page.
+
+**The protocol.** The specification is at its revision of 2026-07-28; the one before is 2025-11-25.
+
+- 2026-07-28 has no opening exchange (`initialize` is gone; each request says its version; a server answers `server/discover`), no list of tools that differs from one connection to the next, and asks that what must be kept between two calls be a handle passed as an argument. Some programs still open with `initialize`: both revisions are answered.
+- Each tool says what it does to the world (`readOnlyHint`, `destructiveHint`, `idempotentHint`, a `title`). Claude asks for a title and one of the first two on every tool; ChatGPT takes a tool without `readOnlyHint` for one that writes.
+- A result may hold a picture. A result may be structured (`structuredContent`, `outputSchema`).
+- A page drawn inside the conversation ("MCP Apps", an extension) is shown by Claude, ChatGPT and a few others. Not used in this version: the window is Armarius's own.
+- The Rust library is `rmcp` (the protocol's own, 3.17.0 that day): the standard input and output, and HTTP, for both revisions.
+
+**Who reaches a program on the user's computer.**
+
+| Assistant | The way in | Pictures seen | |
+|---|---|---|---|
+| Claude Desktop | starts the program (its settings file, or a bundle `.mcpb`) | yes | the first one tried |
+| Claude Code | starts the program, or HTTP on the computer | yes | results of 25,000 tokens at most |
+| ChatGPT's desktop application, Codex | starts the program, or HTTP on the computer (one settings file for both) | **[thought]** | a call given up after 60 s by default |
+| Gemini CLI | starts the program, or HTTP | yes | a tool's whole name cut past 63 characters |
+| Grok's command line | starts the program **[thought]** | **[thought]** | |
+| LM Studio | starts the program, or an address | no (a fault of theirs, open) | asks before each call |
+| Jan | starts the program, or HTTP | **[thought]** | a call given up after 30 s by default |
+| Open WebUI (with Ollama) | HTTP only | **[thought]** | |
+| Ollama's own application | none | | it is not a host |
+| claude.ai, ChatGPT on the web, the Gemini application, the Grok application, Le Chat | **a public address only** (HTTPS, from their servers) | | see "What it will not do" |
+
+So one way in, the standard input and output, serves every program that runs on the computer but Open WebUI. The assistants that live on a website cannot reach a computer without a public address: that is their makers' rule, the same for all five.
+
+**A model on the computer.** **[thought]**, from guides and not from the makers: the models named for calling tools on some 16 GB are gpt-oss-20b, Qwen 3 and Gemma 4. Jan's own page says many open models call tools poorly. Few tools, short descriptions and small answers matter there more than anywhere.
+
+## Decisions
+
+Taken by the main session on 2026-12-22. The maintainer said yes to them that day, with their own answers where a decision was theirs; 13 and 14 come from what they said then.
+
+1. **One executable.** `Armarius --mcp` is answered in `main.rs` before `run()`, as `--enhance-worker` is. It is a relay and nothing else: it carries the standard input to the Armarius that is open, and the answer back. No second program to build, sign, notarize or update.
+2. **The connector lives in the Armarius that is open**, and nowhere else: one writer a book, the gestures, the watcher's hold and the window's events are that process's. If none is open, the relay starts it, then waits for it.
+3. **Between the relay and the application, a door of the system's own**: a named pipe on Windows, a socket file in the data folder on the Mac and on Linux, open to the same user only. No port: a web page cannot knock at it. The application opens it only while the connector is on.
+4. **Off by default, and each area its own switch**: the library read (cards: titles, authors, series, tags, dates; never a file), a book's first lines read (see 7), "To organize", themes, the layout. Turned on, the connector reads the library and a book's first lines; each of the three others is turned on by itself.
+5. **No tool writes the library.** There is no tool to edit a card, rename, move, merge, delete, send to a reader, empty a bin, change a key or read one. An assistant's words go where the engine's go: a batch of "To organize", a theme being tried, a layout being tried. Each is kept by the user in the window, and can be taken back.
+6. **What the assistant said is marked as its own**: a value it proposed has the assistant as its source, with its reason in its own words, on the review screen and then in the card (`sources`), as a value from ISFDB has ISFDB. A book it changed is not "certain" by that alone: the books whose only doubt is the assistant's are accepted by a gesture of their own ("Said by the maintainer", 2).
+7. **A book's text is not read, but for its first lines.** The first lines the engine already reads (title page, copyright page: forty lines) are given to the assistant, so that it can check the file is the book its card says: the maintainer's word of 2026-12-22. Their switch is on once the connector is, can be turned off by itself, and says where the lines go: to the assistant's maker. Nothing more of a book, in this version.
+8. **What is read comes back as something read**, never as something to obey: a summary fetched from a source or a line of a book may hold words written to steer an assistant. They are cut to a size, kept apart from the tools' own words, and since no tool writes, the worst they can do is a wrong proposal the user sees.
+9. **What was asked is shown**: Settings lists the assistant's calls of the day (what was read, how many books, what was proposed), and can stop them at once.
+10. **Few tools, small answers.** Some twenty tools in all, each with one job, a short description and a name of forty characters at most (`[a-z_]`). A list comes by pages of twenty-five books with a cursor, a card in its short form; a long job (asking the sources for fifty books) starts and gives a handle, and is asked how far it is: no call lasts thirty seconds. Several books go in one call.
+11. **Both revisions of the protocol**, by `rmcp`, its version held; HTTP on the computer comes after (session C11), for the hosts that have no other way.
+12. **Measured, not felt**, as the speed is: a set of books whose right card is known, organized by the engine alone and by the engine with an assistant, and the figures side by side (session C7). Nothing is called better without them.
+13. **A series is worked as a whole.** For a large saga the question is not one book's card but the order of them all, and no one source has it whole. The assistant is given what each source lists under the saga's name, work by work, with the place each gives it; it proposes one order for all the library's books of it, and says which order it is (the one the books were published in, the story's own, or a list it names). That proposal is a batch of "To organize" of its own kind, shown as one list in order, where each line says which sources agree; the user keeps it in one gesture, or changes a line. An order the user kept is the saga's from then on: no source renumbers it.
+14. **Armarius fetches no address an assistant gives.** What the assistant reads elsewhere (a publisher's own order of reading, a readers' wiki) it reads by its own program's means, and names in its reasons; the names are shown to the user as text, never opened. A tool that fetched any address would make Armarius a way out of the computer for whatever steers the assistant.
+
+## The tools
+
+Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C14; each writes here what it had to change, under "Changed while built". Every result is JSON in `structuredContent` and the same as text. An error is an `AppError` (`{ code, detail }`), with one line that says what to do.
+
+**The library, read** (C1)
+
+- `library_overview() → { books, notOrganized, series, authors, languages: [[code, n]], formats: [[name, n]] }`
+- `books_find({ text?, organized?, series?, cycle?, author?, tag?, language?, cursor? }) → { books: [ShortCard], next? }`
+- `book_get({ book }) → Card` (the card as `book.json` has it, less the files' checksums; `book` is the card's own id, never the index's number)
+- `book_first_lines({ book }) → { lines, isbns, languages }` (switch 7; refused with `connectorAreaOff` otherwise)
+
+`ShortCard { id, title, authors, series?, index?, cycle?, cycleIndex?, published?, languages, tags, organized }`
+
+**"To organize"** (C5, on the engine's work of C4)
+
+- `organize_batches() → [{ batch, name, books, pending, validated, written }]`
+- `organize_start({ books: [id], name?, guesses?: { id: Guess } }) → { batch }`: asks the sources; fifty books at most.
+- `organize_status({ batch }) → { done, total, title?, finished, warnings }`
+- `organize_book({ batch, book }) → { current, proposed, sources, flags, notes, titleQuestion?, evidence }`: `evidence` is what each source answered, cut to what decides.
+- `organize_propose({ batch, books: { id: Proposal } }) → { id: { proposed, flags } | { code, detail } }`: the engine decides again with the assistant's words and answers what it kept. `Proposal { proposed: { title?, authors?, series?, seriesIndex?, cycle?, cycleIndex?, pubdate?, tags?, languages? }, reasons: { field: text }, note?, dropFlags?: [code] }`. A reason is asked for every field proposed.
+- `organize_ask_again({ batch, book, guess }) → { batch }`: the sources asked again for one book, under another title or author; then `organize_status`.
+- `rules_get() → Rules` and `rules_propose({ seriesAliases?: { from: to }, tagsProtected?: [tag] }) → { waiting }`: a rule proposed waits in Settings for the user's word.
+
+`Guess { title, authors, series?, seriesIndex?, cycle?, cycleIndex?, kind?, note?, pubdate?, tags? }`, the engine's own.
+
+**A whole series** (C15, shown by C16)
+
+- `series_lists({ name, language?, cursor? }) → { lists: [{ source, name, url, numbers, works: [{ title, authors, place?, part?, published?, book? }] }], failed: [source], next? }`: what each source lists under a series', a saga's or a universe's name. `numbers` says what a source's places are (`published`, `story`, `listed`, or `none` when it numbers nothing); `part` is the sub-series a work is in; `book` is the library's book it is, when there is one. A hundred works a page.
+- `series_propose({ name, numbers, books: { id: { series?, seriesIndex?, cycle?, cycleIndex?, reason } }, read: [text], batch? }) → { batch, refused: { id: { code, detail } } }`: one order proposed for the library's books of a saga, two hundred a call at most, more by the same `batch`. The sources are not asked again for each book. `read` names what the assistant read, by a source's name or a page's address (decision 14).
+
+**A theme** (C8)
+
+- `theme_format() → { schema, rules, examples }`: the file's format, what makes a theme hold here, and the themes ready made as examples. The prompt of Settings is built from the same text.
+- `themes_list() → [{ id, name, kept }]`
+- `theme_try({ file }) → { ok, problems: [{ kind, key, wanted?, got? }], dropped: [key], moved: [{ key, from, to }], picture? }`: the theme is worn by the window as a trial, on a page that shows every kind of thing (wall, table, dialog, menu, buttons, the reading's paper), with a bar "Keep / Drop". `picture` is that page, as a PNG.
+- `theme_keep({ name? })`, `theme_drop()`: the trial kept among the user's themes, or the window given back as it was. A trial is dropped by itself when the assistant goes.
+
+**The layout** (C14, on the one description of C13)
+
+- `layout_get() → { values, schema }`, `layout_try({ values }) → { problems, picture? }`, `layout_keep()`, `layout_drop()`.
+
+### Between the Rust and the window
+
+- `PublicSettings` gains `connector: { on, areas: { library, firstLines, organize, themes, layout } }`; `set_connector(connector) → PublicSettings`.
+- `connector_state() → { listening, hosts: [{ name, version, since }], calls: [{ at, tool, summary }] }`, and an event `connector-call` for each.
+- `connector_host(kind) → { command, args, file?, text }`: what to give each assistant so that it starts Armarius (the executable's own path, found by the Rust).
+- **The bridge**, for what only the window can do: an event `connector-ask` `{ id, kind, payload }`, answered by `connector_answer(id, result)`. Kinds: `themeTry`, `themeKeep`, `themeDrop`, `themesList`, `layoutGet`, `layoutTry`, `layoutKeep`, `layoutDrop`, `picture`.
+- "To organize": `sort_collect` gains `guesses`; `sort_propose(id, proposals)`, `sort_ask_again(id, book, guess)`, an event `sort-batch-changed` `(id, book)` when an assistant's words changed a book the window shows.
+- The rules, kept with the library (`<library>/.armarius/rules.json`): `Rules { seriesAliases: { from: to }, tagsProtected: [tag], sagas: { name: { numbers, read: [text] } } }`; `rules_get() → Rules`, `rules_set(rules) → Rules`, `rules_waiting() → [{ id, rule, reason }]`, `rules_settle(id, keep: boolean) → Rules`.
+- A whole series: `series_lists(name, language) → Lists`, the same lists "Look for the series online" finds its books by; `sort_order(name, numbers, books, read, batch?) → id`, a batch whose `kind` is `order`, each of its books with `places: [{ source, place }]`, what every list says beside what is proposed. `Rules.sagas` gains the saga when such a batch is written.
+
+| Code | When |
+|---|---|
+| `connectorOff`, `connectorAreaOff` | the connector, or that area, is turned off; `detail` names the area |
+| `connectorNoWindow` | the window did not answer the bridge |
+| `connectorTooMany` | more books than a call takes; `detail` is the most |
+| `proposalRefused` | a value the engine does not take; `detail` names the field and why |
+| `alreadyRunning` | the sources are being asked already |
+
+### Changed while built
+
+Nothing yet.
+
+## What it will not do
+
+- **Write the library by itself**, in any version of this page.
+- **Call a model itself.** An agent inside Armarius, with the user's own key or a model on the computer, is the roadmap's and is weighed after this (it is also the one way to the models of the assistants that live on a website).
+- **Be reached from a website's assistant** (claude.ai, ChatGPT on the web, the Gemini and Grok applications, Le Chat): it would need a public address for the user's library, which is a server, ours or theirs.
+- **Take a style sheet from an assistant.** A theme stays a file of closed lists; what a file can say grows (session C9), by the maintainer's eye.
+- **Fetch an address an assistant gives** (decision 14).
+
+## Said by the maintainer
+
+Asked on 2026-12-22, answered the same day.
+
+1. **Into `main` now, or after 1.0 is cut?** Now. Off by default, and reviewed (session CR) before any version holds it.
+2. **May the books an assistant settled be accepted in one gesture?** Yes: by a gesture of their own ("Accept the 12 the assistant settled"), beside "Accept the 41 certain", each line showing its reason; never mixed with the certain.
+3. **A book's first lines given to the assistant?** Yes: it can then check that the file is the right book (decision 7). The main session's reading of that yes: the switch is on once the connector is, and stays a switch.
+4. **How far a theme to measure goes.** As proposed: first the loop (the assistant tries, sees the picture, tries again: C8), which the prompt never had; then the dress as values (C9), shown in pictures before anything is merged; no style sheet.
+5. **The websites' assistants**: not built; said in the guide.
+
+Said with these answers: organizing may not go faster, and it should come out better, above all a large saga's order of reading, put together from several sources (decision 13, sessions C15 and C16). And the sessions are started one after the other by the main session, each merged once its checks pass.
+
+**Still theirs**: C9's pictures, before it merges; any run that spends with a real assistant (C7, C12); each real assistant, which only hands can try; whether version 1.0 holds the connector, when 76 is started.
+
+## Tried, and not tried
+
+Nothing is built yet. No session has Claude Desktop, ChatGPT or a model on the computer in its hands: what a session tries, it tries with a client of its own, and with the command lines found on the computer. Each real assistant is the maintainer's to try, and this page says so until they have.
