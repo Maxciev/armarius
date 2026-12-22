@@ -61,6 +61,38 @@ pub struct MailAccount {
     pub username: String,
 }
 
+/// The connector for an assistant (docs/CONNECTOR.md): off until the user turns it on.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ConnectorSettings {
+    pub on: bool,
+    pub areas: ConnectorAreas,
+}
+
+/// What an assistant may do while the connector is on, each its own switch.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ConnectorAreas {
+    /// Read the books' cards.
+    pub library: bool,
+    /// Read a book's first lines (title page, copyright page).
+    pub first_lines: bool,
+    /// Propose in "To organize".
+    pub organize: bool,
+    /// Try a theme.
+    pub themes: bool,
+    /// Try a layout of the window.
+    pub layout: bool,
+}
+
+/// Turned on, the connector reads the library and a book's first lines, and nothing more until
+/// the user says so.
+impl Default for ConnectorAreas {
+    fn default() -> Self {
+        ConnectorAreas { library: true, first_lines: true, organize: false, themes: false, layout: false }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -94,6 +126,8 @@ pub struct Settings {
     /// never taken from the store again, and removed from it as soon as it answers.
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub removed_keys: std::collections::BTreeSet<String>,
+    #[serde(default)]
+    pub connector: ConnectorSettings,
 }
 
 /// What the interface may see: never the key itself.
@@ -122,6 +156,7 @@ pub struct PublicSettings {
     pub has_mail_password: bool,
     pub watch_frequency: WatchFrequency,
     pub preferred_store: Option<String>,
+    pub connector: ConnectorSettings,
 }
 
 fn path(data: &Path) -> PathBuf {
@@ -375,6 +410,7 @@ pub fn public(settings: &Settings) -> PublicSettings {
         has_mail_password: settings.mail_password.as_deref().is_some_and(|password| !password.trim().is_empty()),
         watch_frequency: settings.watch_frequency,
         preferred_store: settings.preferred_store.clone(),
+        connector: settings.connector.clone(),
     }
 }
 
@@ -601,6 +637,20 @@ mod tests {
         assert_eq!(load_with(&data, &store).google_books_key.as_deref(), Some("g-key"));
         assert_eq!(store.get(GOOGLE_BOOKS).unwrap().as_deref(), Some("g-key"));
         assert!(!fs::read_to_string(path(&data)).unwrap().contains("g-key"));
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn the_connector_is_off_until_it_is_turned_on_and_reads_only_then() {
+        let data = folder("connector");
+        let off = serde_json::json!({ "on": false, "areas": { "library": true, "firstLines": true, "organize": false, "themes": false, "layout": false } });
+        let shown = || serde_json::to_value(public(&load_file(&data))).unwrap()["connector"].clone();
+        // no settings, those of an earlier version, and a file that says half of it
+        assert_eq!(shown(), off);
+        fs::write(path(&data), r#"{"watchFrequency": "daily"}"#).unwrap();
+        assert_eq!(shown(), off);
+        fs::write(path(&data), r#"{"connector": {"on": true, "areas": {"firstLines": false}}}"#).unwrap();
+        assert_eq!(shown(), serde_json::json!({ "on": true, "areas": { "library": true, "firstLines": false, "organize": false, "themes": false, "layout": false } }));
         let _ = fs::remove_dir_all(&data);
     }
 

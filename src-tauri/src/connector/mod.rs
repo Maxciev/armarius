@@ -1,0 +1,382 @@
+//! The connector for an assistant (docs/CONNECTOR.md): an assistant the user already has starts
+//! `Armarius --mcp`, a relay (`relay`) that carries its words to the Armarius that is open,
+//! through a door of the system's own (`door`), where a server of the Model Context Protocol
+//! (`server`) answers with a few tools (`tools`, `library`).
+//!
+//! Off until the user turns it on: with it off nothing listens. No tool writes the library.
+//!
+//! Nothing here knows of the window: what it has to be told goes through `Told`, which `lib.rs`
+//! turns into events, and what only the window can do is asked of it by `Shared::ask_window`.
+
+pub mod door;
+pub mod hosts;
+mod library;
+pub mod relay;
+mod server;
+#[cfg(test)]
+mod tests;
+mod tools;
+
+use crate::error::{AppError, AppResult};
+use crate::faults;
+use crate::settings::ConnectorSettings;
+use serde::Serialize;
+use serde_json::{Map, Value};
+use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, mpsc};
+use std::time::Duration;
+use tokio_util::sync::CancellationToken;
+
+/// How long the window has to answer what is asked of it.
+const WINDOW_ANSWERS: Duration = Duration::from_secs(10);
+/// How long the door may take to close: it does in a few milliseconds.
+const DOOR_CLOSES: Duration = Duration::from_secs(3);
+/// The calls are kept for a day, in memory only, and no more than so many.
+const KEPT_FOR: i64 = 24 * 3600;
+const KEPT: usize = 500;
+
+/// What an assistant may do, each its own switch in Settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Area {
+    Library,
+    FirstLines,
+    Organize,
+    Themes,
+    Layout,
+}
+
+impl Area {
+    /// The name of its switch, as the window and the errors say it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Area::Library => "library",
+            Area::FirstLines => "firstLines",
+            Area::Organize => "organize",
+            Area::Themes => "themes",
+            Area::Layout => "layout",
+        }
+    }
+
+    fn is_on(self, settings: &ConnectorSettings) -> bool {
+        match self {
+            Area::Library => settings.areas.library,
+            Area::FirstLines => settings.areas.first_lines,
+            Area::Organize => settings.areas.organize,
+            Area::Themes => settings.areas.themes,
+            Area::Layout => settings.areas.layout,
+        }
+    }
+}
+
+/// An assistant connected now.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Host {
+    pub name: String,
+    pub version: String,
+    /// Seconds since 1970.
+    pub since: i64,
+}
+
+/// One call of a tool, as Settings lists it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Call {
+    /// Seconds since 1970.
+    pub at: i64,
+    pub tool: String,
+    /// What it was about, in the library's own words (what was searched, a book's title); empty
+    /// when there is nothing to say.
+    pub summary: String,
+    /// How many books were read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub books: Option<usize>,
+    /// The code of the error it was answered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectorState {
+    pub listening: bool,
+    pub hosts: Vec<Host>,
+    /// The day's, the oldest first.
+    pub calls: Vec<Call>,
+}
+
+/// What the window is told.
+#[derive(Clone, Debug)]
+pub enum Told {
+    /// An assistant came or went, the door opened or closed.
+    State(ConnectorState),
+    Call(Call),
+    /// Something only the window can do, to be answered by `Connector::answer` under this number.
+    Ask {
+        id: u64,
+        kind: String,
+        payload: Value,
+    },
+}
+
+/// What a tool answers.
+pub struct Answer {
+    pub value: Value,
+    /// See `Call`.
+    pub summary: String,
+    pub books: Option<usize>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What the server and its tools share.
+pub struct Shared {
+    pub data: PathBuf,
+    settings: RwLock<ConnectorSettings>,
+    listening: AtomicBool,
+    /// The assistants connected, by the number of their connection.
+    hosts: Mutex<Vec<(u64, Host)>>,
+    calls: Mutex<VecDeque<Call>>,
+    /// What the window was asked and has not answered.
+    asked: Mutex<HashMap<u64, mpsc::Sender<Value>>>,
+    numbers: AtomicU64,
+    tell: Box<dyn Fn(Told) + Send + Sync>,
+}
+
+impl Shared {
+    fn next_number(&self) -> u64 {
+        self.numbers.fetch_add(1, Ordering::Relaxed) + 1
+    }
+
+    /// Whether this area may be used now: `connectorOff`, `connectorAreaOff` (its name).
+    fn allowed(&self, area: Area) -> AppResult<()> {
+        let settings = self.settings.read().unwrap_or_else(PoisonError::into_inner);
+        if !settings.on {
+            return Err(AppError::new("connectorOff", ""));
+        }
+        if !area.is_on(&settings) {
+            return Err(AppError::new("connectorAreaOff", area.name()));
+        }
+        Ok(())
+    }
+
+    /// Runs a tool, when its area is on; what it read is not given when the area was turned off
+    /// meanwhile.
+    fn run(&self, tool: &tools::Tool, arguments: Map<String, Value>) -> AppResult<Answer> {
+        self.allowed(tool.area)?;
+        let answer = (tool.run)(self, &tool.arguments(arguments)?)?;
+        self.allowed(tool.area)?;
+        Ok(answer)
+    }
+
+    /// Keeps the call for Settings, and says it.
+    fn note(&self, tool: &str, answer: Result<&Answer, &AppError>) {
+        let (summary, books, error) = match answer {
+            Ok(answer) => (answer.summary.clone(), answer.books, None),
+            Err(error) => (String::new(), None, Some(error.code.to_string())),
+        };
+        let call = Call { at: crate::now_secs(), tool: tool.to_string(), summary, books, error };
+        {
+            let mut calls = lock(&self.calls);
+            calls.push_back(call.clone());
+            forget_old(&mut calls, call.at);
+        }
+        (self.tell)(Told::Call(call));
+    }
+
+    /// The assistant at the other end of a connection, once it said who it is.
+    fn seen(&self, connection: u64, name: &str, version: &str) {
+        {
+            let mut hosts = lock(&self.hosts);
+            match hosts.iter_mut().find(|(number, _)| *number == connection) {
+                Some((_, host)) if host.name == name && host.version == version => return,
+                Some((_, host)) => (host.name, host.version) = (name.into(), version.into()),
+                None => hosts.push((connection, Host { name: name.into(), version: version.into(), since: crate::now_secs() })),
+            }
+        }
+        self.tell_state();
+    }
+
+    fn gone(&self, connection: u64) {
+        let left = {
+            let mut hosts = lock(&self.hosts);
+            let before = hosts.len();
+            hosts.retain(|(number, _)| *number != connection);
+            hosts.len() != before
+        };
+        if left {
+            self.tell_state();
+        }
+    }
+
+    fn state(&self) -> ConnectorState {
+        let mut calls = lock(&self.calls);
+        forget_old(&mut calls, crate::now_secs());
+        let calls = calls.iter().cloned().collect();
+        ConnectorState { listening: self.listening.load(Ordering::SeqCst), hosts: lock(&self.hosts).iter().map(|(_, host)| host.clone()).collect(), calls }
+    }
+
+    fn tell_state(&self) {
+        (self.tell)(Told::State(self.state()));
+    }
+
+    /// Asks the window for what only it can do, and waits for its answer: `connectorNoWindow`
+    /// when it gives none in ten seconds. Called by a tool, on the thread it runs on.
+    pub fn ask_window(&self, kind: &str, payload: Value) -> AppResult<Value> {
+        self.ask_window_for(kind, payload, WINDOW_ANSWERS)
+    }
+
+    fn ask_window_for(&self, kind: &str, payload: Value, wait: Duration) -> AppResult<Value> {
+        let (answer, answered) = mpsc::channel();
+        let id = self.next_number();
+        lock(&self.asked).insert(id, answer);
+        (self.tell)(Told::Ask { id, kind: kind.to_string(), payload });
+        let result = answered.recv_timeout(wait);
+        lock(&self.asked).remove(&id);
+        let mut result = result.map_err(|_| AppError::new("connectorNoWindow", kind))?;
+        if let Some(value) = result.get_mut("ok") {
+            return Ok(value.take());
+        }
+        let text = |key: &str| result["error"][key].as_str().unwrap_or_default().to_string();
+        let (code, detail) = (text("code"), text("detail"));
+        // (the codes of an error are the Rust's own: one it does not know is said in the detail)
+        Err(match code.as_str() {
+            "connectorNotYet" => AppError::new("connectorNotYet", detail),
+            "connectorUnknownKind" => AppError::new("connectorUnknownKind", detail),
+            _ => AppError::new("internal", format!("the window: {code} {detail}")),
+        })
+    }
+}
+
+fn forget_old(calls: &mut VecDeque<Call>, now: i64) {
+    while calls.len() > KEPT || calls.front().is_some_and(|call| call.at < now - KEPT_FOR) {
+        calls.pop_front();
+    }
+}
+
+/// The door while it is open. Its own few threads, so that closing it leaves nothing behind and a
+/// long call takes none of the application's.
+struct Open {
+    runtime: tokio::runtime::Runtime,
+    closing: CancellationToken,
+    /// Answers once nobody can knock any more.
+    closed: mpsc::Receiver<()>,
+}
+
+impl Open {
+    /// Closes the door at once; the calls under way are given up (what a tool is reading is read
+    /// to its end, and answered to nobody).
+    fn close(self) {
+        self.closing.cancel();
+        if self.closed.recv_timeout(DOOR_CLOSES).is_err() {
+            faults::note("connector", "the door was slow to close");
+        }
+        self.runtime.shutdown_background();
+    }
+}
+
+/// The connector of one data folder. `lib.rs` keeps one for the application.
+pub struct Connector {
+    shared: Arc<Shared>,
+    open: Mutex<Option<Open>>,
+}
+
+impl Connector {
+    /// A connector turned off, that tells `tell` what the window has to know.
+    pub fn new(data: &Path, tell: impl Fn(Told) + Send + Sync + 'static) -> Connector {
+        let shared = Shared {
+            data: data.to_path_buf(),
+            settings: RwLock::default(),
+            listening: AtomicBool::new(false),
+            hosts: Mutex::default(),
+            calls: Mutex::default(),
+            asked: Mutex::default(),
+            numbers: AtomicU64::new(0),
+            tell: Box::new(tell),
+        };
+        Connector { shared: Arc::new(shared), open: Mutex::new(None) }
+    }
+
+    /// Takes the settings as they now are: opens the door, or closes it. An area turned on or off
+    /// counts from the next call. A door that cannot be opened is written in the journal of
+    /// faults, and the state says that nothing listens.
+    pub fn follow(&self, settings: &ConnectorSettings) {
+        *self.shared.settings.write().unwrap_or_else(PoisonError::into_inner) = settings.clone();
+        let mut open = lock(&self.open);
+        if settings.on == open.is_some() {
+            return;
+        }
+        if let Some(open) = open.take() {
+            open.close();
+            self.shared.listening.store(false, Ordering::SeqCst);
+            lock(&self.shared.hosts).clear();
+        } else {
+            match self.listen() {
+                Ok(opened) => {
+                    *open = Some(opened);
+                    self.shared.listening.store(true, Ordering::SeqCst);
+                }
+                Err(error) => faults::note("connector", &format!("the door could not be opened: {error}")),
+            }
+        }
+        drop(open);
+        self.shared.tell_state();
+    }
+
+    fn listen(&self) -> std::io::Result<Open> {
+        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).max_blocking_threads(4).thread_name("connector").enable_all().build()?;
+        let name = door::Name::of(&self.shared.data);
+        let mut listener = {
+            let _within = runtime.enter();
+            door::Listener::open(&name)?
+        };
+        let closing = CancellationToken::new();
+        let (says_closed, closed) = mpsc::channel();
+        let (shared, stop) = (self.shared.clone(), closing.clone());
+        runtime.spawn(async move {
+            loop {
+                let visitor = tokio::select! {
+                    _ = stop.cancelled() => break,
+                    visitor = listener.accept() => visitor,
+                };
+                match visitor {
+                    Ok(visitor) => drop(tokio::spawn(server::serve(shared.clone(), visitor, stop.child_token()))),
+                    Err(error) => {
+                        faults::note("connector", &format!("the door: {error}"));
+                        tokio::time::sleep(Duration::from_millis(500)).await;
+                    }
+                }
+            }
+            drop(listener);
+            while door::is_there(&name) {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            let _ = says_closed.send(());
+        });
+        Ok(Open { runtime, closing, closed })
+    }
+
+    pub fn state(&self) -> ConnectorState {
+        self.shared.state()
+    }
+
+    /// The window's answer to what it was asked (`Told::Ask`): `{ "ok": … }`, or
+    /// `{ "error": { "code", "detail" } }`. One that comes too late is dropped.
+    pub fn answer(&self, id: u64, result: Value) {
+        if let Some(waiting) = lock(&self.shared.asked).remove(&id) {
+            let _ = waiting.send(result);
+        }
+    }
+}
+
+impl Drop for Connector {
+    fn drop(&mut self) {
+        if let Some(open) = lock(&self.open).take() {
+            open.close();
+        }
+    }
+}

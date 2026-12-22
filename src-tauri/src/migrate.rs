@@ -14,7 +14,7 @@ pub const OLD_IDENTIFIER: &str = "io.github.maxciev.librarian";
 pub const IDENTIFIER: &str = "app.armarius";
 
 /// The system folders Tauri puts the data folders in (`app_data_dir`, `app_local_data_dir`).
-fn system_folders() -> Vec<PathBuf> {
+pub(crate) fn system_folders() -> Vec<PathBuf> {
     let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
     let mut out: Vec<PathBuf> = Vec::new();
     #[cfg(windows)]

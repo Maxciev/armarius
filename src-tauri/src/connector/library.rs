@@ -1,0 +1,452 @@
+//! The four tools that read the library: what it holds, its books by pages, a book's card, a
+//! book's first lines. They read as the window's commands read (the index, then the card), and
+//! give nothing of the disk (no folder, no path), no key, and not where the reader is in a book.
+//! A book is named by its card's own id, which holds whatever becomes of the index.
+//!
+//! Nothing is written: the index is not put in another order for a question (`Question::language`
+//! is left out), and one that is not ready is waited for, never made here.
+
+use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, text, tidy, tidy_lines, truth};
+use super::{Answer, Area, Shared};
+use crate::calibre::Book;
+use crate::error::{AppError, AppResult};
+use crate::folder::card::Card;
+use crate::folder::find::{self, Filters, GroupQuestion, Question};
+use crate::folder::index;
+use crate::sorting::collect::file_excerpt;
+use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+/// Books a page.
+const PAGE: usize = 25;
+/// How long a call waits for an index being made ready (an opening after an update).
+const INDEX_READY: Duration = Duration::from_secs(10);
+/// The most of a book's summary, of a title or a name, and of the items of a list.
+const SUMMARY: usize = 4_000;
+const TITLE: usize = 300;
+const NAME: usize = 150;
+const ITEMS: usize = 40;
+/// The first lines of a book: decision 7 of docs/CONNECTOR.md, not to be raised here.
+const FIRST_LINES: usize = 40;
+const FIRST_LINES_LONG: usize = 2_500;
+
+pub static TOOLS: [Tool; 4] = [
+    Tool {
+        name: "library_overview",
+        title: "What the library holds",
+        description: "Counts of the user's e-book library: books, books not yet organized, series, authors, books per language and per format.",
+        area: Area::Library,
+        effect: Effect::READS,
+        takes: || json!({}),
+        required: &[],
+        run: overview,
+    },
+    Tool {
+        name: "books_find",
+        title: "Find books",
+        description: "Lists books of the library, 25 a page, in short form (id, title, authors, series and number, cycle and number, date, languages, tags). \
+                      All filters given must hold; with none, every book. When `next` is in the answer, there are more: call again with the same filters and `cursor` set to it.",
+        area: Area::Library,
+        effect: Effect::READS,
+        takes: || {
+            json!({
+                "text": { "type": "string", "description": "Words searched in titles, authors, series, tags and summaries" },
+                "organized": { "type": "boolean", "description": "false: only books the user has not organized yet" },
+                "series": { "type": "string", "description": "Exact name of a series" },
+                "cycle": { "type": "string", "description": "Exact name of a cycle (a saga above the series)" },
+                "author": { "type": "string", "description": "Name of an author" },
+                "tag": { "type": "string", "description": "Exact name of a tag" },
+                "language": { "type": "string", "description": "Language code, such as en or fr; und for none" },
+                "cursor": { "type": "string", "description": "`next` of the page before" }
+            })
+        },
+        required: &[],
+        run: books_find,
+    },
+    Tool {
+        name: "book_get",
+        title: "Read a book's card",
+        description: "Everything the library knows of one book: title, authors, series, cycle, tags, languages, dates, publisher, identifiers, summary, files, and where each value came from.",
+        area: Area::Library,
+        effect: Effect::READS,
+        takes: book_argument,
+        required: &["book"],
+        run: book_get,
+    },
+    Tool {
+        name: "book_first_lines",
+        title: "Read a book's first lines",
+        description: "The first lines of a book's file (title page, copyright page: 40 lines at most), with the ISBNs and languages found in it. \
+                      Use it to check that the file is the book its card says.",
+        area: Area::FirstLines,
+        effect: Effect::READS,
+        takes: book_argument,
+        required: &["book"],
+        run: book_first_lines,
+    },
+];
+
+fn book_argument() -> Value {
+    json!({ "book": { "type": "string", "description": "The book's `id`, as books_find gives it" } })
+}
+
+// ---------------------------------------------------------------- The library, ready to be read
+
+/// Asks the index once it is ready, waiting for it a little: `searchNotReady` when it is still
+/// not. One that is not there, or that an earlier version left, is not opened: opening it would
+/// make it, and that is the application's to do.
+fn of_the_index<T>(data: &Path, wait: Duration, ask: impl Fn() -> AppResult<T>) -> AppResult<T> {
+    let until = Instant::now() + wait;
+    loop {
+        let ready = index::index_path(data).is_file() && !index::of_an_earlier_version(data) && !index::stale(data);
+        let answer = if ready { ask() } else { Err(AppError::new("searchNotReady", "")) };
+        match answer {
+            Err(error) if error.code == "searchNotReady" && Instant::now() < until => std::thread::sleep(Duration::from_millis(200)),
+            answer => return answer,
+        }
+    }
+}
+
+fn overview(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
+    let data = &shared.data;
+    crate::library_folder(data)?;
+    let (facets, series, authors) = of_the_index(data, INDEX_READY, || {
+        let all = GroupQuestion { order: "name".into(), count: Some(1), ..Default::default() };
+        let now = crate::now_secs();
+        Ok((find::facets(data)?, find::series_list(data, None, &all, now)?.total, find::author_list(data, None, &all, now)?.total))
+    })?;
+    let counts = |counts: &[find::Count]| -> Vec<Value> { counts.iter().take(100).map(|count| json!([tidy(&count.value, NAME), count.books])).collect() };
+    let value = json!({
+        "books": facets.books, "notOrganized": facets.books.saturating_sub(facets.organized), "series": series, "authors": authors,
+        "languages": counts(&facets.languages), "formats": counts(&facets.formats),
+    });
+    Ok(Answer { value, summary: String::new(), books: Some(facets.books) })
+}
+
+// ---------------------------------------------------------------- A list by pages
+
+fn books_find(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+    let data = &shared.data;
+    let library = crate::library_folder(data)?;
+    let (question, about) = question(given)?;
+    let after = text(given, "cursor")?.map(|cursor| Place::read(cursor, &question)).transpose()?;
+    let (ids, books) = of_the_index(data, INDEX_READY, || {
+        let ids = find::ask(data, None, &question, crate::now_secs())?.ids;
+        let from = after.as_ref().map_or(0, |place| place.next_in(&ids));
+        let page: Vec<i64> = ids.iter().skip(from).take(PAGE).copied().collect();
+        let mut found: HashMap<i64, Book> = index::books(data, &page)?.into_iter().map(|book| (book.id, book)).collect();
+        // (a book gone from the index between the two questions is not in the page)
+        let books: Vec<(usize, Book)> = page.iter().enumerate().filter_map(|(i, id)| Some((from + i, found.remove(id)?))).collect();
+        Ok((ids, books))
+    })?;
+    let mut page: Vec<Value> = Vec::new();
+    // (room for what surrounds the books: the count and the cursor)
+    let mut room = LONGEST_ANSWER - 200;
+    let mut last = None;
+    for (at, book) in &books {
+        let short = short_card(&library, book);
+        let long = length(&short) + 1;
+        if long > room && !page.is_empty() {
+            break;
+        }
+        room = room.saturating_sub(long);
+        page.push(short);
+        last = Some((*at, book.id));
+    }
+    let given = page.len();
+    let mut value = json!({ "books": page, "total": ids.len() });
+    if let Some((at, book)) = last.filter(|(at, _)| at + 1 < ids.len()) {
+        value["next"] = Place { at, book }.write(&question).into();
+    }
+    Ok(Answer { value, summary: about, books: Some(given) })
+}
+
+/// The question put to the index, and what it is about, as Settings shows it.
+fn question(given: &Map<String, Value>) -> AppResult<(Question, String)> {
+    let owned = |name: &str| -> AppResult<Option<String>> { Ok(text(given, name)?.map(String::from)) };
+    let words = owned("text")?.unwrap_or_default();
+    let language = match text(given, "language")? {
+        Some(raw) if raw.eq_ignore_ascii_case(find::NO_LANGUAGE) => Some(find::NO_LANGUAGE.to_string()),
+        Some(raw) => Some(find::language_key(raw).ok_or_else(|| bad("`language` is a code such as en or fr, or und"))?),
+        None => None,
+    };
+    let filters = Filters {
+        organized: truth(given, "organized")?,
+        series: owned("series")?,
+        cycle: owned("cycle")?,
+        author: owned("author")?,
+        tags: owned("tag")?.into_iter().collect(),
+        languages: language.into_iter().collect(),
+        ..Default::default()
+    };
+    let about = [
+        Some(words.clone()).filter(|words| !words.is_empty()),
+        filters.series.clone(),
+        filters.cycle.clone(),
+        filters.author.clone(),
+        filters.tags.first().cloned(),
+        filters.languages.first().cloned(),
+    ];
+    let about = about.into_iter().flatten().collect::<Vec<_>>().join(", ");
+    // a saga in its order, a series in its own, and the rest as a shelf is: by author, then series
+    let order = if filters.cycle.is_some() {
+        "cycle"
+    } else if filters.series.is_some() {
+        "series"
+    } else {
+        "author"
+    };
+    let relevance = !words.is_empty();
+    Ok((Question { query: words, filters, order: order.into(), relevance, ..Default::default() }, tidy(&about, NAME)))
+}
+
+/// Where a page ended: the book's place in the list and its number. The next one starts after that
+/// book wherever it is by then, so that a book added or removed meanwhile makes none seen twice,
+/// nor left out; at the same place when the book itself is gone.
+struct Place {
+    at: usize,
+    book: i64,
+}
+
+impl Place {
+    fn write(&self, question: &Question) -> String {
+        format!("{:x}.{:x}.{}", self.at, self.book, mark(question))
+    }
+
+    fn read(cursor: &str, question: &Question) -> AppResult<Place> {
+        let mut parts = cursor.split('.');
+        let mut number = || i64::from_str_radix(parts.next().unwrap_or_default(), 16).ok().filter(|n| *n >= 0);
+        let (Some(at), Some(book)) = (number(), number()) else { return Err(bad("`cursor` is not one that books_find gave")) };
+        if parts.next() != Some(mark(question).as_str()) || parts.next().is_some() {
+            return Err(bad("`cursor` goes with the filters of the call that gave it: pass the same ones"));
+        }
+        Ok(Place { at: at as usize, book })
+    }
+
+    fn next_in(&self, ids: &[i64]) -> usize {
+        ids.iter().position(|id| *id == self.book).map_or(self.at, |at| at + 1)
+    }
+}
+
+/// What tells a question from another, in a cursor.
+fn mark(question: &Question) -> String {
+    let said = serde_json::to_vec(question).unwrap_or_default();
+    Sha256::digest(&said).iter().take(4).map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// A book in short, as a list gives it (`ShortCard`).
+fn short_card(library: &Path, book: &Book) -> Value {
+    let mut out = json!({
+        "id": book.uuid, "title": tidy(&book.title, TITLE), "authors": names(&book.authors),
+        "languages": names(&book.languages), "tags": names(&book.tags), "organized": book.organized,
+    });
+    if let Some(series) = &book.series {
+        out["series"] = tidy(series, TITLE).into();
+        // (the index says 1 of a book without a number, as calibre does: its card is asked, since
+        // a number that is not there is what the assistant is there to find)
+        let index = if book.series_index == 1.0 { Card::read(&library.join(&book.path)).ok().and_then(|card| card.series?.index) } else { Some(book.series_index) };
+        set(&mut out, "index", index);
+    }
+    if let Some(cycle) = book.custom_series.first() {
+        out["cycle"] = tidy(&cycle.value, TITLE).into();
+        set(&mut out, "cycleIndex", cycle.index);
+    }
+    set(&mut out, "published", book.pubdate.as_deref().map(|date| tidy(date, 30)));
+    out
+}
+
+fn set(out: &mut Value, name: &str, value: Option<impl Into<Value>>) {
+    if let Some(value) = value {
+        out[name] = value.into();
+    }
+}
+
+fn names(list: &[String]) -> Vec<String> {
+    list.iter().take(ITEMS).map(|name| tidy(name, NAME)).collect()
+}
+
+// ---------------------------------------------------------------- One book
+
+/// The book of this card's id: its folder within the library, and its card.
+fn book_of(shared: &Shared, given: &Map<String, Value>) -> AppResult<(PathBuf, String, Card)> {
+    let library = crate::library_folder(&shared.data)?;
+    let id = text(given, "book")?.ok_or_else(|| bad("`book` is the `id` of a book"))?;
+    let place = of_the_index(&shared.data, INDEX_READY, || index::by_card_id(&shared.data, id))?.ok_or_else(|| AppError::new("bookNotInLibrary", ""))?;
+    if !library.is_dir() {
+        return Err(AppError::new("libraryUnreachable", library.display()));
+    }
+    let card = Card::read(&library.join(&place.folder))?;
+    Ok((library, place.folder, card))
+}
+
+fn book_get(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+    let (_, _, card) = book_of(shared, given)?;
+    Ok(Answer { value: whole_card(&card), summary: tidy(&card.title, TITLE), books: Some(1) })
+}
+
+/// The card as `book.json` has it, less what is the computer's (the files' checksums, the calibre
+/// library it came from, the cover's file), where the reader is in it, and any field Armarius does
+/// not know. Each field is named here: one added to the card is not given until it is chosen.
+fn whole_card(card: &Card) -> Value {
+    let part = |of: &crate::folder::card::SeriesRef| {
+        let mut out = json!({ "name": tidy(&of.name, TITLE) });
+        set(&mut out, "index", of.index);
+        out
+    };
+    let files = card.files.iter().take(ITEMS).map(|file| {
+        let name = file.name.rsplit(['/', '\\']).next().unwrap_or_default();
+        let mut out = json!({ "name": tidy(name, TITLE), "format": tidy(&file.format, 20), "size": file.size });
+        set(&mut out, "converted", file.converted.as_ref().map(|made| json!({ "from": made.from, "date": made.date })));
+        out
+    });
+    let mut out = json!({
+        "id": card.id, "title": tidy(&card.title, TITLE), "authors": names(&card.authors), "tags": names(&card.tags), "languages": names(&card.languages),
+        "files": files.collect::<Vec<_>>(), "hasCover": card.cover.is_some(),
+    });
+    let line = |value: &Option<String>| value.as_deref().map(|value| tidy(value, TITLE)).filter(|value| !value.is_empty());
+    set(&mut out, "sortTitle", line(&card.sort_title));
+    set(&mut out, "authorSort", line(&card.author_sort));
+    set(&mut out, "series", card.series.as_ref().map(part));
+    set(&mut out, "cycle", card.cycle.as_ref().map(part));
+    set(&mut out, "published", line(&card.published));
+    set(&mut out, "publisher", line(&card.publisher));
+    set(&mut out, "rating", card.rating);
+    set(&mut out, "added", line(&card.added));
+    set(&mut out, "organized", line(&card.organized));
+    let summary = card.description.as_deref().map(|html| tidy_lines(&crate::bookfile::plain(html), SUMMARY));
+    set(&mut out, "description", summary.filter(|text| !text.is_empty()));
+    let few = |map: Map<String, Value>| Some(map).filter(|map| !map.is_empty());
+    set(&mut out, "identifiers", few(card.identifiers.iter().take(ITEMS).map(|(kind, id)| (tidy(kind, NAME), tidy(id, NAME).into())).collect()));
+    set(&mut out, "sources", few(card.sources.iter().take(ITEMS).map(|(field, said)| (tidy(field, NAME), tidied(&json!(said)))).collect()));
+    set(&mut out, "changed", few(card.changed.iter().take(ITEMS).map(|(field, when)| (tidy(field, NAME), tidy(when, 30).into())).collect()));
+    // a card of any size fits: what matters least is left out first, and said to be
+    let mut left_out = Vec::new();
+    for field in ["changed", "sources", "files", "identifiers", "description", "tags"] {
+        if length(&out) + 100 <= LONGEST_ANSWER {
+            break;
+        }
+        if out.as_object_mut().is_some_and(|out| out.remove(field).is_some()) {
+            left_out.push(field);
+        }
+    }
+    set(&mut out, "leftOut", Some(left_out).filter(|fields| !fields.is_empty()));
+    out
+}
+
+/// Every text within a value, tidied.
+fn tidied(value: &Value) -> Value {
+    match value {
+        Value::String(text) => tidy(text, TITLE).into(),
+        Value::Array(list) => list.iter().take(ITEMS).map(tidied).collect::<Vec<_>>().into(),
+        Value::Object(map) => Value::Object(map.iter().take(ITEMS).map(|(key, value)| (tidy(key, NAME), tidied(value))).collect()),
+        other => other.clone(),
+    }
+}
+
+/// The first lines the engine of "To organize" reads (`file_excerpt`), and nothing further.
+fn book_first_lines(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+    let (library, folder, card) = book_of(shared, given)?;
+    let summary = tidy(&card.title, TITLE);
+    // (the file "To organize" would read; its number in the index is not given, so not needed)
+    let (_, file) = crate::folder::gather::describe(&library, 0, &folder, &card);
+    let read = file.and_then(|file| {
+        let format = crate::bookfile::format_of(&file).map(|(format, _)| format).unwrap_or_default();
+        let text = crate::bookfile::text(&file)?;
+        // (line by line, where the engine has them in one: a title page is read by its lines)
+        let first: Vec<&str> = text.lines().filter(|line| !line.trim().is_empty()).take(FIRST_LINES).collect();
+        let lines = tidy_lines(&first.join("\n"), FIRST_LINES_LONG);
+        Some((lines, file_excerpt(&format, &text, &crate::bookfile::read(&file).languages)))
+    });
+    let (first, read) = read.unzip();
+    let texts = |name: &str| -> Vec<String> { read.as_ref().and_then(|read| read[name].as_array()).map(|list| list.iter().filter_map(|v| v.as_str()).map(String::from).collect()).unwrap_or_default() };
+    let lines: Vec<String> = first.unwrap_or_default().lines().map(String::from).collect();
+    // the languages the file says it is in, then the one its words are in
+    let mut languages: Vec<String> = Vec::new();
+    for language in texts("declared_languages").into_iter().chain(read.as_ref().and_then(|read| read["text_language"].as_str()).map(String::from)) {
+        let language = tidy(&find::language_key(&language).unwrap_or(language), 20);
+        if !language.is_empty() && !languages.contains(&language) {
+            languages.push(language);
+        }
+    }
+    let isbns: Vec<String> = texts("isbns").into_iter().take(ITEMS).collect();
+    let mut value = json!({ "lines": lines, "isbns": isbns, "languages": languages });
+    if lines.is_empty() {
+        value["note"] = "No file of this book has a text that can be read (a comic, a scanned PDF, a protected file, or no file at all).".into();
+    }
+    Ok(Answer { value, summary, books: Some(1) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::folder::card::{BookFile, CalibreOrigin, Origin, Reading, SeriesRef};
+    use crate::sorting::Message;
+
+    #[test]
+    fn a_cursor_goes_on_after_its_book_wherever_it_is() {
+        let question = Question { query: "dragon".into(), ..Default::default() };
+        let cursor = Place { at: 24, book: 7 }.write(&question);
+        let place = Place::read(&cursor, &question).unwrap();
+        assert_eq!((place.at, place.book), (24, 7));
+        // a book added before it, one removed, itself removed
+        assert_eq!((place.next_in(&[1, 2, 3, 7, 9]), place.next_in(&[7, 9]), place.next_in(&[1, 2])), (4, 1, 24));
+        let other = Question { query: "dragons".into(), ..Default::default() };
+        for (wrong, question) in [(cursor.as_str(), &other), ("24", &question), ("", &question), ("-1.7.00000000", &question), (&format!("{cursor}.1"), &question)] {
+            assert_eq!(Place::read(wrong, question).err().map(|e| e.code), Some("connectorBadArgument"), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn a_card_is_given_without_what_is_the_computers_or_the_readers() {
+        let said = Message { code: "isfdb".into(), params: json!({ "url": "https://www.isfdb.org/x", "n": 3 }).as_object().unwrap().clone() };
+        let card = Card {
+            id: "the-id".into(),
+            title: "A\u{202E} title".into(),
+            authors: vec!["Ada Lune".into()],
+            series: Some(SeriesRef { name: "The Lanterns".into(), index: None }),
+            cycle: Some(SeriesRef { name: "The Estuary".into(), index: Some(2.5) }),
+            description: Some("<p>One.</p><script>alert(1)</script><p>Two &amp; three.</p>".into()),
+            files: vec![BookFile { name: "A title.epub".into(), format: "EPUB".into(), size: 12, sha256: Some("c0ffee".into()), converted: None }],
+            cover: Some("cover.jpg".into()),
+            sources: [("title".to_string(), vec![said])].into(),
+            origin: Some(Origin { calibre: Some(CalibreOrigin { id: 3, library: Some(r"C:\Users\ada\Calibre".into()) }) }),
+            reading: Some(Reading { status: "reading".into(), percent: Some(41), ..Default::default() }),
+            renaming: [("new.epub".to_string(), "old.epub".to_string())].into(),
+            extra: json!({ "ofTomorrow": "unknown" }).as_object().unwrap().clone(),
+            ..Default::default()
+        };
+        assert_eq!(
+            whole_card(&card),
+            json!({
+                "id": "the-id", "title": "A title", "authors": ["Ada Lune"], "tags": [], "languages": [], "hasCover": true,
+                "series": { "name": "The Lanterns" }, "cycle": { "name": "The Estuary", "index": 2.5 }, "description": "One.\nTwo & three.",
+                "files": [{ "name": "A title.epub", "format": "EPUB", "size": 12 }],
+                "sources": { "title": [{ "code": "isfdb", "params": { "url": "https://www.isfdb.org/x", "n": 3 } }] },
+            })
+        );
+    }
+
+    #[test]
+    fn a_card_of_any_size_fits_in_an_answer() {
+        let long = "\"".repeat(5_000);
+        let many = |n: usize| (0..n).map(|i| format!("{i}{long}")).collect::<Vec<_>>();
+        let card = Card {
+            id: "big".into(),
+            title: long.clone(),
+            authors: many(200),
+            tags: many(500),
+            description: Some(long.repeat(20)),
+            identifiers: many(100).into_iter().map(|id| (id.clone(), id)).collect(),
+            changed: many(100).into_iter().map(|id| (id.clone(), id)).collect(),
+            files: many(100).into_iter().map(|name| BookFile { name, ..Default::default() }).collect(),
+            ..Default::default()
+        };
+        let value = whole_card(&card);
+        assert!(length(&value) <= LONGEST_ANSWER, "{}", length(&value));
+        assert!(value["leftOut"].as_array().is_some_and(|fields| fields.contains(&"changed".into())), "{:?}", value["leftOut"]);
+        assert_eq!(value["id"], "big");
+    }
+}
