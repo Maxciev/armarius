@@ -23,7 +23,7 @@ import {
 // the first theme made by another AI from the prompt: a cyberpunk one
 const NIGHT_CITY = {
   armariusTheme: 1,
-  name: "Night City 2077",
+  name: "Neon City 2077",
   dark: true,
   colors: {
     bg: "#0b0d12",
@@ -157,7 +157,7 @@ describe("importing a theme", () => {
   it("takes a good file, whatever it declares, by what its colours are", () => {
     const read = readThemeFile({ ...NIGHT_CITY, dark: false });
     if (!("theme" in read)) throw new Error("refused");
-    expect(read.theme.name).toBe("Night City 2077");
+    expect(read.theme.name).toBe("Neon City 2077");
     expect(read.theme.dark).toBe(true);
     expect(read.theme.texture?.sidebar).toBe("brushed");
     expect(read.theme.bookcase).toBe(false);

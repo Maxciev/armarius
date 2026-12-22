@@ -4,7 +4,7 @@
 
 import { readThemeFile, type ThemeFile } from "../themes";
 import printout from "./light-terminal.json";
-import neon from "./night-city.json";
+import neon from "./neon-city.json";
 import lines from "./the-grid.json";
 import grimoire from "./grimoire.json";
 

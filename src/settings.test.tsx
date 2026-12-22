@@ -199,7 +199,7 @@ describe("Settings, one part at a time", () => {
       within(looks)
         .getAllByRole("radio")
         .map((r) => r.textContent),
-    ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Light terminal theme", "Night City", "The Grid", "Grimoire", "Follow the system"]);
+    ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Light terminal theme", "Neon City", "The Grid", "Grimoire", "Follow the system"]);
     // (the five bookcases of session 50 are no longer one-click looks)
     for (const bookcase of ["Light oak", "Cream paper", "Walnut", "Steel", "English green leather"]) expect(within(looks).queryByRole("radio", { name: bookcase })).toBeNull();
     await user.click(within(looks).getByRole("radio", { name: "Terminal theme" }));
@@ -207,7 +207,7 @@ describe("Settings, one part at a time", () => {
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("terminal"));
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     // one of the four: kept by its name, its colours and what its file adds on <html>
-    await user.click(within(looks).getByRole("radio", { name: "Night City" }));
+    await user.click(within(looks).getByRole("radio", { name: "Neon City" }));
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("neon"));
     expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "neon", theme: "dark", furniture: "light", scene: "traces", glow: "on", dress: "street" });
     // its column, light or dark by the button at its foot: kept, and the page's own colours as they were
