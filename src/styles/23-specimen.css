@@ -178,7 +178,7 @@ body:has(> .specimen) > :not(.specimen) {
 .specimen-said {
   margin: var(--space-2) 0;
   padding: 0;
-  max-height: 5.4em;
+  max-height: 6.2em;
   overflow: auto;
   list-style: none;
   display: flex;
