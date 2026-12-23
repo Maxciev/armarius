@@ -3433,7 +3433,7 @@ The maintainer opened a comic kept as a PDF on the night paper, and every colour
 - **Night, chosen in a PDF, is the page it was**, turned over and dimmed: that suits a PDF of text. A CBZ was never turned over; at night only the paper around its pages is dark, as before.
 - **The rule goes by the format, not by what the book holds.** A PDF of text opens on a light paper too, and one press puts all the PDFs back at night. An EPUB of fixed pages, a comic passed through calibre included, keeps the paper of the other books: its pictures are not turned over at night.
 
-**Tried**, in a browser with the window's stand-in for Tauri and three made-up books: a PDF and a CBZ of coloured panels, and a novel. With the night paper kept, both comics on e-ink paper in their colours; Night pressed in the PDF, its page turned over as before, and the CBZ on the dark paper; the novel at night throughout. The same under The Grid, which brings the night paper.
+**Tried**, in a browser with the window's stand-in for Tauri and three made-up books: a PDF and a CBZ of coloured panels, and a novel. With the night paper kept, both comics on e-ink paper in their colours; Night pressed in the PDF, its page turned over as before, and the CBZ on the dark paper; the novel at night throughout. Under The Grid, which brings the night paper, the PDF on e-ink paper and the novel at night.
 
 **Checked**: 991 tests of the window (eight more: the rules above, under a theme that brings its paper too), the linters, the types, the formats, the licences (no work added); the first file 516 kB (ceiling 600). The Rust is not touched: it keeps the look as it is given.
 
