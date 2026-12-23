@@ -8,6 +8,7 @@
 //! Nothing here knows of the window: what it has to be told goes through `Told`, which `lib.rs`
 //! turns into events, and what only the window can do is asked of it by `Shared::ask_window`.
 
+pub mod bundle;
 pub mod door;
 mod evidence;
 pub mod hosts;

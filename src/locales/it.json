@@ -1012,7 +1012,15 @@
       "other": "Si può collegare qualsiasi assistente in grado di avviare un programma su questo computer («MCP», tramite «stdio»). Dagli questo:",
       "restart": "Poi chiudi del tutto {{name}} e riaprilo.",
       "thisFile": "Il file:",
-      "orFile": "Oppure, senza il modulo, aggiungi questo alla fine del file:"
+      "orFile": "Oppure, senza il modulo, aggiungi questo alla fine del file:",
+      "bundle": "Crea un file per {{name}}, poi aprilo: {{name}} mostra che cos’è e chiede prima di installarlo. Se sposti Armarius in un’altra cartella, crea di nuovo il file.",
+      "makeBundle": "Crea il file…",
+      "bundleMade": "Il file è creato. Aprilo per collegare {{name}}.",
+      "bundleNotMade": "Il file non è stato creato.",
+      "showBundle": "Mostra il file",
+      "byHand": "Oppure a mano",
+      "fleeting": "Questo Mac esegue Armarius da una posizione temporanea, perché è stato aperto dove è stato scaricato. Chiudi Armarius, spostalo nella cartella Applicazioni e aprilo da lì: qui comparirà allora che cosa dare a un assistente.",
+      "bundleNotShown": "Il file non è stato mostrato nella sua cartella."
     },
     "fields": {
       "name": "Nome",

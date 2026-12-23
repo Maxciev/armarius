@@ -959,7 +959,15 @@
       "other": "Bu bilgisayarda bir program başlatabilen her asistan (“stdio” üzerinden “MCP”) bağlanabilir. Ona şunu verin:",
       "restart": "Sonra {{name}} programından tamamen çıkın ve yeniden açın.",
       "thisFile": "Dosya:",
-      "orFile": "Ya da form olmadan, dosyanın sonuna şunu ekleyin:"
+      "orFile": "Ya da form olmadan, dosyanın sonuna şunu ekleyin:",
+      "bundle": "{{name}} için bir dosya oluşturun, sonra açın: {{name}} bunun ne olduğunu gösterir ve kurmadan önce sorar. Armarius’u başka bir klasöre taşırsanız dosyayı yeniden oluşturun.",
+      "makeBundle": "Dosyayı oluştur…",
+      "bundleMade": "Dosya oluşturuldu. {{name}} ile bağlanmak için dosyayı açın.",
+      "bundleNotMade": "Dosya oluşturulamadı.",
+      "showBundle": "Dosyayı göster",
+      "byHand": "Ya da elle",
+      "fleeting": "Bu Mac, Armarius’u geçici bir yerden çalıştırıyor, çünkü indirildiği yerde açıldı. Armarius’tan çıkın, onu Uygulamalar klasörüne taşıyın ve oradan açın: bir asistana ne verileceği o zaman burada gösterilir.",
+      "bundleNotShown": "Dosya klasöründe gösterilemedi."
     },
     "fields": {
       "name": "Ad",

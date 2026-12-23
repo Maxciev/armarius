@@ -959,7 +959,15 @@
       "other": "Elke assistent die een programma op deze computer kan starten (‘MCP’, via ‘stdio’) kan worden verbonden. Geef hem dit:",
       "restart": "Sluit daarna {{name}} helemaal af en open het opnieuw.",
       "thisFile": "Het bestand:",
-      "orFile": "Of voeg dit, zonder het formulier, toe aan het eind van het bestand:"
+      "orFile": "Of voeg dit, zonder het formulier, toe aan het eind van het bestand:",
+      "bundle": "Maak een bestand voor {{name}} en open het: {{name}} laat zien wat het is en vraagt het vóór de installatie. Verplaats je Armarius naar een andere map, maak het bestand dan opnieuw.",
+      "makeBundle": "Bestand maken…",
+      "bundleMade": "Het bestand is gemaakt. Open het om {{name}} te verbinden.",
+      "bundleNotMade": "Het bestand is niet gemaakt.",
+      "showBundle": "Bestand tonen",
+      "byHand": "Of met de hand",
+      "fleeting": "Deze Mac voert Armarius uit vanaf een tijdelijke plek, omdat het is geopend waar het is gedownload. Sluit Armarius af, verplaats het naar de map Apps en open het daar: dan staat hier wat je een assistent geeft.",
+      "bundleNotShown": "Het bestand kon niet in zijn map worden getoond."
     },
     "fields": {
       "name": "Naam",

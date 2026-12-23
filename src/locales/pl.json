@@ -1065,7 +1065,15 @@
       "other": "Można połączyć każdego asystenta, który potrafi uruchomić program na tym komputerze („MCP”, przez „stdio”). Podaj mu to:",
       "restart": "Następnie zamknij {{name}} całkowicie i otwórz ponownie.",
       "thisFile": "Plik:",
-      "orFile": "Albo, bez formularza, dodaj to na końcu pliku:"
+      "orFile": "Albo, bez formularza, dodaj to na końcu pliku:",
+      "bundle": "Utwórz plik dla {{name}}, a potem go otwórz: {{name}} pokaże, co to jest, i zapyta przed instalacją. Jeśli przeniesiesz Armarius do innego folderu, utwórz plik ponownie.",
+      "makeBundle": "Utwórz plik…",
+      "bundleMade": "Plik jest gotowy. Otwórz go, aby połączyć {{name}}.",
+      "bundleNotMade": "Plik nie został utworzony.",
+      "showBundle": "Pokaż plik",
+      "byHand": "Albo ręcznie",
+      "fleeting": "Ten Mac uruchamia Armarius z tymczasowego miejsca, ponieważ otwarto go tam, gdzie został pobrany. Zamknij Armarius, przenieś go do folderu Aplikacje i otwórz stamtąd: wtedy pojawi się tutaj, co podać asystentowi.",
+      "bundleNotShown": "Nie udało się pokazać pliku w jego folderze."
     },
     "fields": {
       "name": "Nazwa",

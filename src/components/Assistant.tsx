@@ -5,10 +5,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
+import { save as askWhere } from "@tauri-apps/plugin-dialog";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { ConnectorCall, ConnectorHost, ConnectorLaunch, ConnectorSettings, Settings } from "../types";
 import { CONNECTOR_AREAS, CONNECTOR_OFF, askConnector, useConnector } from "../connector";
 import { isolated } from "../languages";
-import { sayFailed } from "../messages";
+import { say, sayFailed } from "../messages";
 
 interface Props {
   settings: Settings | null;
@@ -94,7 +96,7 @@ const turned = (on: boolean) => (from: ConnectorSettings) => ({ ...from, on });
 
 /**
  * The assistants that start a program of this computer, Claude Desktop first, and where each takes
- * it: read on its maker's own pages on 2026-12-22 (docs/CONNECTOR.md, "Where each assistant takes
+ * it: read on its maker's own pages, again on 2026-12-23 (docs/CONNECTOR.md, "Where each assistant takes
  * it"). `path` is what is pressed there, in the words of that program, which are in English.
  * `app` is the program named in the sentences, where the button names two.
  * - `file`: what is pasted goes into the file that opens;
@@ -106,6 +108,7 @@ const ASSISTANTS = [
   { kind: "claudeCode", name: "Claude Code", way: "terminal" },
   { kind: "codex", name: "ChatGPT, Codex", app: "ChatGPT", way: "fields", path: "Settings › MCP servers › Add server › STDIO" },
   { kind: "geminiCli", name: "Gemini CLI", way: "terminal" },
+  { kind: "grok", name: "Grok Build", way: "terminal" },
   { kind: "lmStudio", name: "LM Studio", way: "file", path: "Program › Install › Edit mcp.json" },
   { kind: "jan", name: "Jan", way: "fields", path: "Settings › MCP Servers › +" },
   { kind: "other", name: null, way: "fields" },
@@ -130,6 +133,16 @@ function ConnectOne() {
   // (until the answer comes for this one, nothing of the one before is left to be copied)
   const what = launch?.kind === kind ? launch.what : null;
   const names = { name: chosen.app ?? chosen.name ?? "", path: isolated(chosen.path ?? "") };
+  if (what?.fleeting) {
+    return (
+      <section className="panel settings" aria-labelledby="t-connect">
+        <h2 id="t-connect">{t("connector.connect")}</h2>
+        <p className="banner" role="status">
+          {t("connector.how.fleeting")}
+        </p>
+      </section>
+    );
+  }
   return (
     <section className="panel settings" aria-labelledby="t-connect">
       <h2 id="t-connect">{t("connector.connect")}</h2>
@@ -140,6 +153,12 @@ function ConnectOne() {
           </button>
         ))}
       </div>
+      {what?.bundle ? (
+        <>
+          <MakeBundle name={names.name} />
+          <h3 className="settings-sub">{t("connector.how.byHand")}</h3>
+        </>
+      ) : null}
       <p>{chosen.name === null ? t("connector.how.other") : t(`connector.how.${chosen.way}`, names)}</p>
       {what && chosen.way !== "fields" ? <ToCopy text={what.text} /> : null}
       {what && chosen.way === "fields" ? (
@@ -170,6 +189,36 @@ function ConnectOne() {
         </>
       ) : null}
     </section>
+  );
+}
+
+/** The one file the assistant opens to be connected, made for this computer. */
+function MakeBundle({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const make = async () => {
+    setBusy(true);
+    try {
+      const path = await askWhere({ title: t("connector.connect"), defaultPath: "Armarius.mcpb", filters: [{ name, extensions: ["mcpb"] }] });
+      if (!path) return;
+      const file = await invoke<string>("connector_bundle", { path });
+      const show = () => void revealItemInDir(file).catch((e) => sayFailed(t("connector.how.bundleNotShown"), e));
+      say(t("connector.how.bundleMade", { name }), { about: file, next: { label: t("connector.how.showBundle"), run: show } });
+    } catch (e) {
+      sayFailed(t("connector.how.bundleNotMade"), e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <p>{t("connector.how.bundle", { name })}</p>
+      <div className="folder-actions">
+        <button type="button" className="secondary" disabled={busy} onClick={() => void make()}>
+          {t("connector.how.makeBundle")}
+        </button>
+      </div>
+    </>
   );
 }
 

@@ -906,7 +906,15 @@
       "other": "凡是能啟動這台電腦上的程式的助理（「MCP」，透過「stdio」）都可以連接。請填入以下內容：",
       "restart": "然後完全結束 {{name}}，再重新開啟。",
       "thisFile": "檔案：",
-      "orFile": "或者不用表單，把以下內容加到檔案末尾："
+      "orFile": "或者不用表單，把以下內容加到檔案末尾：",
+      "bundle": "為 {{name}} 建立一個檔案，然後開啟它：{{name}} 會顯示這是什麼，並在安裝前詢問。如果把 Armarius 移到別的資料夾，請重新建立該檔案。",
+      "makeBundle": "建立檔案…",
+      "bundleMade": "檔案已建立。開啟它即可連接 {{name}}。",
+      "bundleNotMade": "檔案未能建立。",
+      "showBundle": "顯示檔案",
+      "byHand": "或者手動",
+      "fleeting": "由於 Armarius 是在下載位置直接開啟的，這台 Mac 正從暫時位置執行它。請結束 Armarius，把它移到「應用程式」資料夾，再從那裡開啟：屆時這裡會顯示要提供給助理的內容。",
+      "bundleNotShown": "無法在資料夾中顯示該檔案。"
     },
     "fields": {
       "name": "名稱",

@@ -12,10 +12,15 @@ pub struct Launch {
     pub command: String,
     pub args: Vec<String>,
     /// The assistant's settings file the text goes into, when the user opens it by hand and its
-    /// maker says where it is (each maker's page, read on 2026-12-22).
+    /// maker says where it is (each maker's page, read again on 2026-12-23).
     pub file: Option<String>,
     /// What to copy: a piece of that file, or a line for the terminal.
     pub text: String,
+    /// Whether a file can be made for it instead, that it opens (see `bundle`).
+    pub bundle: bool,
+    /// Whether this Armarius runs from a place that will not be there tomorrow: nothing above is
+    /// worth copying then, and the window says what to do.
+    pub fleeting: bool,
 }
 
 /// What to give this kind of assistant; one not known here gets what most of them take. `data` is
@@ -27,7 +32,21 @@ pub fn launch(kind: &str, data: Option<&Path>) -> Launch {
     // (the packaged Claude Desktop does not keep it where its maker's page says)
     let packaged = folder("LOCALAPPDATA").and_then(|local| packaged_claude(&local));
     let claude = packaged.or_else(|| Some(folder("APPDATA")?.join("Claude").join(CLAUDE_FILE)));
-    written(kind, &program().to_string_lossy(), data, &home, claude.as_deref())
+    let program = program();
+    let mut launch = written(kind, &program.to_string_lossy(), data, &home, claude.as_deref());
+    launch.fleeting = fleeting(&program);
+    launch
+}
+
+/// Whether the system runs this program from a folder of the moment. A Mac does it of an
+/// application opened from where it was downloaded, until the user moves it ("App Translocation"):
+/// the path is another one the next time, and an assistant given it would find nothing there.
+pub fn fleeting(program: &Path) -> bool {
+    cfg!(target_os = "macos") && in_a_folder_of_the_moment(program)
+}
+
+fn in_a_folder_of_the_moment(program: &Path) -> bool {
+    program.components().any(|part| part.as_os_str() == "AppTranslocation")
 }
 
 const CLAUDE_FILE: &str = "claude_desktop_config.json";
@@ -66,13 +85,16 @@ fn written(kind: &str, command: &str, data: Option<&Path>, home: &Path, claude: 
     let text = match kind {
         "claudeCode" => format!("claude mcp add --scope user --transport stdio armarius -- \"{command}\" {quoted}"),
         "geminiCli" => format!("gemini mcp add --scope user armarius \"{command}\" -- {quoted}"),
+        "grok" => format!("grok mcp add armarius -- \"{command}\" {quoted}"),
         "codex" => {
             let args: Vec<String> = args.iter().map(|arg| toml(arg)).collect();
             format!("[mcp_servers.armarius]\ncommand = {}\nargs = [{}]", toml(command), args.join(", "))
         }
         _ => serde_json::to_string_pretty(&json!({ "mcpServers": { "armarius": { "command": command, "args": args } } })).expect("a launch serializes"),
     };
-    Launch { command: command.to_string(), args, file: file.map(|file| file.to_string_lossy().into_owned()), text }
+    // (its maker's page: a bundle is opened on Windows and on a Mac)
+    let bundle = kind == "claudeDesktop" && cfg!(any(windows, target_os = "macos"));
+    Launch { command: command.to_string(), args, file: file.map(|file| file.to_string_lossy().into_owned()), text, bundle, fleeting: false }
 }
 
 /// A string as TOML takes it: as it is between simple quotes (a path of Windows), or escaped when
@@ -100,12 +122,23 @@ mod tests {
         assert_eq!((claude.command.as_str(), claude.args.as_slice()), (PROGRAM, ["--mcp".to_string()].as_slice()));
         assert!(claude.file.as_deref().is_some_and(|file| file.ends_with("claude_desktop_config.json")));
         for kind in ["lmStudio", "jan", "other", "one of tomorrow's"] {
-            assert_eq!(of(kind, None), Launch { file: None, ..claude.clone() }, "{kind}");
+            assert_eq!(of(kind, None), Launch { file: None, bundle: false, ..claude.clone() }, "{kind}");
         }
         assert_eq!(of("claudeCode", None).text, format!("claude mcp add --scope user --transport stdio armarius -- \"{PROGRAM}\" --mcp"));
         assert_eq!(of("geminiCli", None).text, format!("gemini mcp add --scope user armarius \"{PROGRAM}\" -- --mcp"));
+        assert_eq!(of("grok", None).text, format!("grok mcp add armarius -- \"{PROGRAM}\" --mcp"));
         assert_eq!(of("codex", None).text, format!("[mcp_servers.armarius]\ncommand = '{PROGRAM}'\nargs = ['--mcp']"));
         assert!(of("codex", None).file.unwrap().ends_with("config.toml"));
+    }
+
+    #[test]
+    fn a_folder_of_the_moment_is_known() {
+        let moment = "/private/var/folders/zz/abc/X/AppTranslocation/0B1C-22/d/Armarius.app/Contents/MacOS/Armarius";
+        assert!(in_a_folder_of_the_moment(Path::new(moment)));
+        assert_eq!(fleeting(Path::new(moment)), cfg!(target_os = "macos"));
+        for kept in ["/Applications/Armarius.app/Contents/MacOS/Armarius", "/Users/ada/AppTranslocation notes/Armarius.app/Contents/MacOS/Armarius", PROGRAM] {
+            assert!(!in_a_folder_of_the_moment(Path::new(kept)), "{kept}");
+        }
     }
 
     #[test]
