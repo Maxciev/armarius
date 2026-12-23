@@ -2558,6 +2558,11 @@ fn leave_the_appimage() {
     }
 }
 
+/// What the build wrote of the application: its identifier, its window, its pages.
+pub(crate) fn context() -> tauri::Context {
+    tauri::generate_context!()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 // (only registered outside development: see `run`)
 #[cfg(debug_assertions)]
@@ -2607,6 +2612,10 @@ pub fn run() {
             folder::index::report_thumbs(move |_, made| {
                 let _ = window.emit("thumbnails-made", made);
             });
+            // an assistant's relay that finds no door sees by this that Armarius is open
+            if let Ok(data) = data_dir(app.handle()) {
+                connector::presence::say(app.config().identifier.clone(), data);
+            }
             // the door for an assistant, when the user turned it on (off the window's thread, and
             // in turn with a change of the settings)
             let door = app.handle().clone();
@@ -2795,7 +2804,7 @@ pub fn run() {
             connector_host,
             connector_answer
         ]))
-        .build(tauri::generate_context!())
+        .build(context())
         .expect("error while running tauri application")
         .run(|app, event| {
             // macOS gives the files of "Open with" and of a double click as an event, not as

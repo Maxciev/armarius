@@ -933,6 +933,7 @@
     "steered": "Words in a book or on its card may try to steer the assistant, which may have other tools (the web, your files). For a library you did not make yourself, turn off “{{switch}}”.",
     "on": "Let an assistant work with Armarius",
     "notListening": "The connector is on, but no assistant can reach it. Turn it off, then on again.",
+    "taken": "The connector is on, but no assistant can reach it: another program on this computer holds its place, perhaps an Armarius opened by another user. Close it there, then turn the connector off and on again.",
     "may": "What it may do",
     "areas": {
       "library": "Read the library",

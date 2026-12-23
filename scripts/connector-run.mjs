@@ -45,10 +45,10 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
@@ -83,10 +83,11 @@ export class Refused extends Error {
 export class Assistant {
   /**
    * Starts `<app> --mcp` and says hello, as `revision` does. `data`: the data folder, given by the
-   * variable; `args`: more of the command's line; `env`: more of its variables.
+   * variable; `args`: more of the command's line; `env`: more of its variables, or all of them
+   * (`only`).
    */
-  static async start(app, { data, revision = REVISIONS[0], name = "connector-run", version = "1", args = [], env = {} } = {}) {
-    const assistant = new Assistant(app, { data, args, env });
+  static async start(app, { data, revision = REVISIONS[0], name = "connector-run", version = "1", args = [], env = {}, only = false } = {}) {
+    const assistant = new Assistant(app, { data, args, env, only });
     assistant.revision = revision;
     assistant.who = { name, version };
     assistant.hello =
@@ -96,9 +97,9 @@ export class Assistant {
   }
 
   /** The relay started, nothing said to it yet. `app`: the program, or a list: the program, then arguments that go before "--mcp". */
-  constructor(app, { data, args = [], env = {} } = {}) {
+  constructor(app, { data, args = [], env = {}, only = false } = {}) {
     const [program, ...first] = [app].flat();
-    this.child = spawn(program, [...first, "--mcp", ...args], { env: { ...process.env, ...(data ? { ARMARIUS_DATA_DIR: data } : {}), ...env }, stdio: ["pipe", "pipe", "pipe"] });
+    this.child = spawn(program, [...first, "--mcp", ...args], { env: { ...(only ? {} : process.env), ...(data ? { ARMARIUS_DATA_DIR: data } : {}), ...env }, stdio: ["pipe", "pipe", "pipe"] });
     this.waiting = new Map();
     this.asked = 0;
     /** What the relay said on its error output, which an assistant keeps in its journal. */
@@ -459,6 +460,63 @@ const REFUSED = [
   ["layout_keep", {}, "connectorNoTrial"],
 ];
 
+/**
+ * What an assistant passes on to a program it starts, by the protocol's own kits: a handful of
+ * variables, less those Windows says its folders by.
+ */
+const FEW = (
+  process.platform === "win32"
+    ? ["HOMEDRIVE", "HOMEPATH", "PATH", "PROCESSOR_ARCHITECTURE", "SYSTEMDRIVE", "SYSTEMROOT", "TEMP", "USERNAME", "USERPROFILE"]
+    : ["HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER"]
+).filter((name) => process.env[name]);
+/** On GitHub's computers, made for a run and thrown away after it: what changes the computer itself is tried there alone. */
+const THROWN_AWAY = process.env.GITHUB_ACTIONS === "true";
+
+/** The same folder under its other names: the name, how it is made (undone by `undo`), and whether the door is to be found by it. */
+function otherNames(folder, out) {
+  const link = join(out, "a link");
+  symlinkSync(folder, link, "junction");
+  if (process.platform !== "win32") return [{ what: "through a link", name: link, found: true }];
+  const short = spawnSync(`for %I in ("${folder}") do @echo %~sI`, { shell: true, encoding: "utf8" }).stdout.trim();
+  const names = [
+    { what: "with the prefix of long paths", name: `\\\\?\\${folder}`, found: true },
+    { what: "through a link", name: link, found: false },
+  ];
+  // (a disk may be told to keep no short names)
+  if (short && short.toLowerCase() !== folder.toLowerCase()) names.push({ what: "by its short name", name: short, found: false });
+  else names.push({ what: "by its short name" });
+  if (THROWN_AWAY) {
+    spawnSync("subst", ["V:", out]);
+    names.push({ what: "by a letter of subst", name: join("V:\\", relative(out, folder)), found: false, undo: () => spawnSync("subst", ["V:", "/D"]) });
+  }
+  return names;
+}
+
+/** The relay started by another account of this computer, made for it on Windows: its end. */
+function byAnotherAccount(app, data) {
+  const place = mkdtempSync(join(process.platform === "win32" ? process.env.SYSTEMDRIVE + "\\" : "/tmp", "armarius-other-"));
+  const [program, says] = [join(place, basename(app)), join(place, "said.txt")];
+  copyFileSync(app, program);
+  if (process.platform !== "win32") {
+    chmodSync(place, 0o755);
+    const { status, stderr } = spawnSync("sudo", ["-n", "-u", "nobody", program, "--mcp", "--data-dir", data], { input: "", encoding: "utf8", timeout: PATIENCE });
+    return { code: status, said: stderr.trim() };
+  }
+  const script = `
+    $ErrorActionPreference = 'Stop'
+    $word = ConvertTo-SecureString $env:ARMARIUS_OTHER_WORD -AsPlainText -Force
+    New-LocalUser -Name 'armarius-other' -Password $word | Out-Null
+    try {
+      $who = New-Object System.Management.Automation.PSCredential 'armarius-other', $word
+      $it = Start-Process -FilePath '${program}' -ArgumentList '--mcp', '--data-dir', '"${data}"' -Credential $who -WorkingDirectory '${place}' -RedirectStandardError '${says}' -PassThru
+      $null = $it.Handle
+      if (-not $it.WaitForExit(${PATIENCE})) { $it.Kill(); throw 'still there' }
+      $it.ExitCode
+    } finally { Remove-LocalUser -Name 'armarius-other' }`;
+  const { stdout, stderr } = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8", env: { ...process.env, ARMARIUS_OTHER_WORD: `${randomUUID()}aA1!` } });
+  return { code: stdout.trim() === "" ? null : Number(stdout.trim()), said: existsSync(says) ? readFileSync(says, "utf8").trim() || stderr.trim() : stderr.trim() };
+}
+
 const EVERY_AREA = { library: true, firstLines: true, organize: true, themes: true, layout: true };
 
 /** The steps of `run`, in their order. `t` is the trial: see `run`. */
@@ -741,6 +799,120 @@ const STEPS = [
       must(end.code === 0 && end.said.includes("closed the door"), "the relay's end", end);
       await t.open({ on: true, areas: EVERY_AREA });
       return `ended after ${took} ms`;
+    },
+  ],
+  [
+    "elsewhere",
+    "one is open, on another data folder: the relay says so at once, and starts nothing",
+    async (t) => {
+      const other = join(t.out, "another data folder");
+      mkdirSync(other);
+      writeFileSync(join(other, "settings.json"), JSON.stringify({ connector: { on: true, areas: EVERY_AREA } }));
+      const from = performance.now();
+      const end = await new Assistant(t.app, t.how({ data: other })).ended;
+      const took = Math.round(performance.now() - from);
+      must(end.code === 1 && end.said.startsWith("connectorNoDoor: another Armarius is open, on another data folder"), "the relay's end", end);
+      must(took < 10_000 && readdirSync(other).join() === "settings.json", "it waited, or an Armarius was started there", { took, files: readdirSync(other) });
+      return `said after ${took} ms`;
+    },
+  ],
+  [
+    "spelled",
+    "the data folder given under another name",
+    async (t) => {
+      const found = [];
+      for (const { what, name, found: expected, undo } of otherNames(t.place.data, t.out)) {
+        if (!name) {
+          found.push(`${what}: this disk has none`);
+          continue;
+        }
+        const from = performance.now();
+        const relay = new Assistant(t.app, t.how({ data: name }));
+        relay.revision = REVISIONS[0];
+        relay.who = { name: "connector-run", version: "1" };
+        const answer = await relay.call("library_overview").catch((error) => error.message);
+        const took = Math.round(performance.now() - from);
+        if (expected) must(answer.books === 60, `${what}: the door was not found`, answer);
+        else must(took < 10_000 && String(answer).includes("or on this one, written another way"), `${what}: neither found nor said`, { took, answer });
+        await relay.leave();
+        undo?.();
+        found.push(`${what}: ${expected ? "found" : "not found, and said"} in ${took} ms`);
+      }
+      return found.join("; ");
+    },
+  ],
+  [
+    "account",
+    "another account of the computer is refused at the door",
+    async (t) => {
+      if (!THROWN_AWAY) return "not done: it asks for an account to be made, which is only done on a computer thrown away after";
+      const end = byAnotherAccount(t.app, t.place.data);
+      must(end.code === 1 && end.said.startsWith("connectorNotYours:"), "the relay's end", end);
+      return end.said;
+    },
+  ],
+  [
+    "doorless",
+    "one is open on this folder, with the connector on and no door: the relay says so, and starts nothing",
+    async (t) => {
+      await t.shut();
+      t.settings({ on: false });
+      const armarius = spawn(t.app, [], { env: { ...process.env, ...t.how().env, ARMARIUS_DATA_DIR: t.place.data }, stdio: "ignore" });
+      t.armarius = armarius.pid;
+      await sleep(8000);
+      // (as if the door had been refused: an Armarius that is open does not read its settings again)
+      t.settings({ on: true, areas: EVERY_AREA });
+      const from = performance.now();
+      const relay = new Assistant(t.app, t.how());
+      const end = await relay.ended;
+      const took = Math.round(performance.now() - from);
+      must(end.code === 1 && end.said.startsWith("connectorNoDoor: Armarius is open, and its connector could not be"), "the relay's end", end);
+      must(took < 20_000 && alive(armarius.pid), "it waited, or Armarius is gone", took);
+      return `said after ${took} ms`;
+    },
+  ],
+  [
+    "few",
+    "the relay started with few variables, and no Armarius open",
+    async (t) => {
+      const start = async () => {
+        await t.shut();
+        t.settings({ on: true, areas: EVERY_AREA });
+        const from = performance.now();
+        const { env, data } = t.how();
+        const how = { data, only: true, env: { ...Object.fromEntries(FEW.map((name) => [name, process.env[name]])), ...env } };
+        const relay = new Assistant(t.app, how);
+        relay.revision = REVISIONS[0];
+        relay.who = { name: "connector-run", version: "1" };
+        const answer = await relay.call("library_overview").catch((error) => error.message);
+        const took = Math.round(performance.now() - from);
+        if (answer.books === undefined) return { took, refused: relay.said.trim() || answer };
+        [t.armarius] = startedBy(relay.child.pid);
+        const { said } = await relay.leave();
+        must(process.platform === "linux" || said.includes("not by the desktop"), "the relay does not say how it started Armarius", said);
+        return { took };
+      };
+      const first = await start();
+      const bare = first.refused ? `${first.refused} (${first.took} ms)` : `answered after ${first.took} ms`;
+      if (process.platform !== "linux") {
+        must(!first.refused, "Armarius was not reached", first);
+        return `${FEW.length} variables: ${bare}`;
+      }
+      must(!first.refused || (first.refused.startsWith("connectorNoDoor: no window can be opened from here") && first.took < 10_000), "neither reached nor said at once", first);
+      if (!THROWN_AWAY) return `${FEW.length} variables: ${bare}`;
+      // the user's manager of services told of the screen, as a desktop does when its session starts
+      const session = ["DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"].filter((name) => process.env[name]);
+      const manager = (what) =>
+        spawnSync("systemctl", ["--user", what, ...session], {
+          encoding: "utf8",
+          env: { ...process.env, XDG_RUNTIME_DIR: `/run/user/${process.getuid()}`, DBUS_SESSION_BUS_ADDRESS: process.env.DBUS_SESSION_BUS_ADDRESS },
+        });
+      const told = manager("import-environment");
+      must(told.status === 0, "the user's manager of services could not be told of the screen", told.stderr);
+      const second = await start();
+      manager("unset-environment");
+      must(!second.refused, "Armarius was not reached, the session known", second);
+      return `${FEW.length} variables: ${bare}; the user's session told of the screen: answered after ${second.took} ms`;
     },
   ],
   ...[...new Set(TOOLS.map((tool) => tool.area))].map((area) => [

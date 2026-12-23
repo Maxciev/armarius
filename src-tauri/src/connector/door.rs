@@ -3,7 +3,8 @@
 //! the Web can knock at it, and nobody but the user who opened it:
 //!
 //! - on Windows the pipe is made with one right, the user's own (the system refuses anybody else
-//!   before a byte is read), refuses other computers, and refuses to be made when one of its name
+//!   before a byte is read), and closed to the user's own programs at a low level of trust (what a
+//!   browser gives the programs of its pages), which could otherwise hold an end of it; it refuses other computers, and refuses to be made when one of its name
 //!   is there already; the relay looks at whose pipe it is before it speaks (another program could
 //!   have taken the name first);
 //! - elsewhere the socket is the user's alone (0600), and the system is asked who is at the other
@@ -14,16 +15,38 @@
 
 use sha2::{Digest, Sha256};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+#[cfg(unix)]
+pub(super) use system::own_folder;
+#[cfg(target_os = "linux")]
+pub(super) use system::runtime_folder;
 pub use system::{Knocked, Listener, Name, Visitor, is_there, knock};
 
-/// What tells one data folder's door from another's: the folder as it was given, whole, and in
-/// lower case where the system makes no difference. Not asked of the disk: a program started by a
-/// packaged one (Claude Desktop on Windows) may be shown its own copy of the application folders.
-fn mark(data: &Path) -> String {
-    let whole = std::path::absolute(data).unwrap_or_else(|_| data.to_path_buf());
-    let whole: std::path::PathBuf = whole.components().collect();
+/// The data folder as every program is to name it: whole; elsewhere than on Windows, through its
+/// links. On Windows the disk is not asked: a program started by a packaged one (Claude Desktop)
+/// may be shown its own copy of the application folders. So a short name (`ARMARI~1`), a link and
+/// a letter made by `subst` are other folders there; the prefix of long paths is not.
+fn whole(data: &Path) -> PathBuf {
+    let plain = without_the_prefix(data);
+    let whole = std::path::absolute(&plain).unwrap_or(plain);
+    let whole: PathBuf = whole.components().collect();
+    if cfg!(windows) { whole } else { whole.canonicalize().unwrap_or(whole) }
+}
+
+/// `\\?\D:\data` is `D:\data`, and `\\?\UNC\server\share` is `\\server\share`.
+fn without_the_prefix(data: &Path) -> PathBuf {
+    let text = data.to_string_lossy();
+    match text.strip_prefix(r"\\?\").filter(|_| cfg!(windows)) {
+        None => data.to_path_buf(),
+        Some(rest) => rest.strip_prefix(r"UNC\").map_or_else(|| rest.into(), |share| format!(r"\\{share}").into()),
+    }
+}
+
+/// What tells one data folder's door from another's: the folder's whole name, in lower case where
+/// the system makes no difference.
+pub(super) fn mark(data: &Path) -> String {
+    let whole = whole(data);
     let text = whole.to_string_lossy();
     let text = if cfg!(windows) { text.to_lowercase() } else { text.into_owned() };
     Sha256::digest(text.as_bytes()).iter().take(16).map(|byte| format!("{byte:02x}")).collect()
@@ -107,13 +130,14 @@ mod system {
         unsafe { identity((*user.as_ptr().cast::<TOKEN_USER>()).User.Sid) }
     }
 
-    /// The rights a pipe is made with: its owner is the user, and the user's is the only right.
+    /// The rights a pipe is made with: its owner is the user, and the user's is the only right. The
+    /// label is the ordinary level of trust: a program below it reads and writes nothing.
     struct Rights(Given);
 
     impl Rights {
         fn only_mine() -> io::Result<Rights> {
             let me = myself()?;
-            let said: Vec<u16> = format!("O:{me}D:P(A;;GA;;;{me})").encode_utf16().chain([0]).collect();
+            let said: Vec<u16> = format!("O:{me}D:P(A;;GA;;;{me})S:(ML;;NRNWNX;;;ME)").encode_utf16().chain([0]).collect();
             let mut rights: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
             // SAFETY: a string ended by a zero, and a place for the rights, to free
             if unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(said.as_ptr(), SDDL_REVISION_1, &mut rights, std::ptr::null_mut()) } == 0 {
@@ -207,7 +231,6 @@ mod system {
 mod system {
     use super::*;
     use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
-    use std::path::PathBuf;
     use tokio::net::{UnixListener, UnixStream};
 
     pub type Visitor = UnixStream;
@@ -230,23 +253,55 @@ mod system {
 
     impl Name {
         /// `connector.sock` in the data folder; when that is too long a path for a socket, in a
-        /// folder of the user's own under `/tmp`.
+        /// folder of the user's own (`users_folder`).
         pub fn of(data: &Path) -> Name {
-            let socket = std::path::absolute(data).unwrap_or_else(|_| data.to_path_buf()).join("connector.sock");
+            let socket = whole(data).join("connector.sock");
             if socket.as_os_str().len() <= LONGEST {
                 return Name { socket, folder: None };
             }
-            let folder = PathBuf::from(format!("/tmp/armarius-{}", myself()));
+            let folder = users_folder();
             Name { socket: folder.join(format!("{}.sock", mark(data))), folder: Some(folder) }
         }
 
-        /// The folder under `/tmp` is a folder, the user's, and closed to the others: anybody can
-        /// make one of that name there.
         fn folder_is_mine(&self) -> io::Result<()> {
-            let Some(folder) = &self.folder else { return Ok(()) };
-            let there = std::fs::symlink_metadata(folder)?;
-            if there.is_dir() && there.uid() == myself() && there.mode() & 0o077 == 0 { Ok(()) } else { Err(not_the_users()) }
+            self.folder.as_deref().map_or(Ok(()), is_mine)
         }
+    }
+
+    /// It is a folder, the user's, and closed to the others.
+    fn is_mine(folder: &Path) -> io::Result<()> {
+        let there = std::fs::symlink_metadata(folder)?;
+        if there.is_dir() && there.uid() == myself() && there.mode() & 0o077 == 0 { Ok(()) } else { Err(not_the_users()) }
+    }
+
+    /// The folder the system made for this user's programs, which nobody else can make first. Asked
+    /// of no variable: a relay may be given none.
+    #[cfg(target_os = "linux")]
+    pub fn runtime_folder() -> Option<PathBuf> {
+        Some(PathBuf::from(format!("/run/user/{}", myself()))).filter(|folder| is_mine(folder).is_ok())
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn runtime_folder() -> Option<PathBuf> {
+        use std::os::unix::ffi::OsStringExt;
+        let mut told = vec![0u8; 1024];
+        // SAFETY: a buffer as long as is said, that the system fills and ends with a zero
+        let length = unsafe { libc::confstr(libc::_CS_DARWIN_USER_TEMP_DIR, told.as_mut_ptr().cast(), told.len()) };
+        told.truncate(length.checked_sub(1).filter(|length| *length < 1024)?);
+        Some(PathBuf::from(std::ffi::OsString::from_vec(told))).filter(|folder| is_mine(folder).is_ok())
+    }
+
+    /// Where the user's programs meet: the system's folder for them; where there is none, one under
+    /// `/tmp`, where anybody can make one of that name first (it is then refused, not used).
+    fn users_folder() -> PathBuf {
+        runtime_folder().unwrap_or_else(|| PathBuf::from(format!("/tmp/armarius-{}", myself())))
+    }
+
+    /// The same, made when it is not there, and the user's.
+    pub fn own_folder() -> io::Result<PathBuf> {
+        let folder = users_folder();
+        let _ = std::fs::DirBuilder::new().mode(0o700).create(&folder);
+        is_mine(&folder).map(|()| folder)
     }
 
     pub struct Listener {
@@ -257,9 +312,8 @@ mod system {
     impl Listener {
         /// Opens the door. To be called within a runtime.
         pub fn open(name: &Name) -> io::Result<Listener> {
-            if let Some(folder) = &name.folder {
-                let _ = std::fs::DirBuilder::new().mode(0o700).create(folder);
-                name.folder_is_mine()?;
+            if name.folder.is_some() {
+                own_folder()?;
             }
             // a socket left by an Armarius that was cut short answers nobody: it goes. One that
             // answers is the door of another Armarius, and stays
@@ -335,6 +389,8 @@ mod tests {
         assert_eq!(mark(&one), mark(&std::env::temp_dir().join(".").join("one")));
         if cfg!(windows) {
             assert_eq!(mark(&one), mark(Path::new(&one.to_string_lossy().to_uppercase())));
+            assert_eq!(mark(&one), mark(Path::new(&format!(r"\\?\{}", one.display()))));
+            assert_eq!(mark(Path::new(r"\\server\share\data")), mark(Path::new(r"\\?\UNC\server\share\data")));
         }
     }
 
@@ -399,6 +455,49 @@ mod tests {
         assert_eq!(system::owner(std::os::windows::io::AsRawHandle::as_raw_handle(&mine)).unwrap(), system::myself().unwrap());
     }
 
+    /// The pipe asked for by a program of the user's own at a low level of trust, as the pages of a
+    /// browser are: this same program, on a thread whose level was brought down.
+    #[cfg(windows)]
+    #[test]
+    fn a_low_level_of_trust_is_given_no_end_of_the_pipe() {
+        use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+        use windows_sys::Win32::Security::Authorization::ConvertStringSidToSidW;
+        use windows_sys::Win32::Security::{
+            DuplicateTokenEx, ImpersonateLoggedOnUser, PSID, RevertToSelf, SID_AND_ATTRIBUTES, SecurityImpersonation, SetTokenInformation, TOKEN_ALL_ACCESS, TOKEN_MANDATORY_LABEL, TokenImpersonation,
+            TokenIntegrityLevel,
+        };
+        use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+        let name = Name::of(&std::env::temp_dir().join(format!("armarius-door-low-{}", std::process::id())));
+        let runtime = runtime();
+        let _within = runtime.enter();
+        let _door = Listener::open(&name).unwrap();
+        let open = |write: bool| tokio::net::windows::named_pipe::ClientOptions::new().write(write).open(name_text(&name)).err().map(|e| e.kind());
+        for level in ["S-1-16-4096", "S-1-16-0"] {
+            let level: Vec<u16> = level.encode_utf16().chain([0]).collect();
+            // SAFETY: tokens of this process and an identity the system makes, all given back; the
+            // thread takes its own level back before anything is checked
+            let refused = unsafe {
+                let (mut token, mut low): (HANDLE, HANDLE) = (std::ptr::null_mut(), std::ptr::null_mut());
+                assert_ne!(OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &mut token), 0);
+                assert_ne!(DuplicateTokenEx(token, TOKEN_ALL_ACCESS, std::ptr::null(), SecurityImpersonation, TokenImpersonation, &mut low), 0);
+                let mut sid: PSID = std::ptr::null_mut();
+                assert_ne!(ConvertStringSidToSidW(level.as_ptr(), &mut sid), 0);
+                // (0x20: the attribute that says the identity is a level)
+                let label = TOKEN_MANDATORY_LABEL { Label: SID_AND_ATTRIBUTES { Sid: sid, Attributes: 0x20 } };
+                assert_ne!(SetTokenInformation(low, TokenIntegrityLevel, (&raw const label).cast(), size_of_val(&label) as u32), 0);
+                assert_ne!(ImpersonateLoggedOnUser(low), 0);
+                let refused = [open(false), open(true)];
+                assert_ne!(RevertToSelf(), 0);
+                windows_sys::Win32::Foundation::LocalFree(sid);
+                CloseHandle(low);
+                CloseHandle(token);
+                refused
+            };
+            assert_eq!(refused, [Some(io::ErrorKind::PermissionDenied); 2]);
+        }
+        assert_eq!(open(false), None, "the user's own level is let in");
+    }
+
     #[cfg(windows)]
     fn name_text(name: &Name) -> String {
         let said = format!("{name:?}");
@@ -422,6 +521,12 @@ mod tests {
             assert!(name.socket.exists());
             assert_eq!(knock(&name).await.err().map(|e| e.kind()), Some(io::ErrorKind::NotFound));
             Listener::open(&name).unwrap();
+            // the folder through a link is the same folder
+            let link = std::env::temp_dir().join(format!("armarius-door-link-{}", std::process::id()));
+            let _ = std::fs::remove_file(&link);
+            std::os::unix::fs::symlink(&data, &link).unwrap();
+            assert_eq!(Name::of(&link).socket, name.socket);
+            std::fs::remove_file(&link).unwrap();
             // too long a path for a socket: a short one, in a folder closed to the others
             let deep = Name::of(&data.join("a folder of a very long name".repeat(5)));
             assert!(deep.socket.as_os_str().len() < 104, "{deep:?}");

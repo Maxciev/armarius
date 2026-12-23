@@ -1039,6 +1039,7 @@
     "steered": "Słowa w książce lub na jej karcie mogą próbować pokierować asystentem, a on może mieć inne narzędzia (internet, Twoje pliki). W bibliotece, której nie tworzysz samodzielnie, wyłącz „{{switch}}”.",
     "on": "Pozwól asystentowi pracować z programem Armarius",
     "notListening": "Łącznik jest włączony, ale żaden asystent nie może się z nim połączyć. Wyłącz go i włącz ponownie.",
+    "taken": "Łącznik jest włączony, ale żaden asystent nie może się z nim połączyć: jego miejsce zajmuje inny program na tym komputerze, być może Armarius otwarty przez innego użytkownika. Zamknij go, a potem wyłącz i włącz łącznik.",
     "may": "Co mu wolno",
     "areas": {
       "library": "Czytać bibliotekę",

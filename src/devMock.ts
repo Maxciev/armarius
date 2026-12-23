@@ -291,7 +291,7 @@ export function installDevMock() {
   };
   // the connector for an assistant (docs/CONNECTOR.md); ?connector in the address: on, an assistant
   // connected and what it asked today; ?connector=nobody: on, and nobody yet; ?connector=closed: on,
-  // and its door did not open
+  // and its door did not open; ?connector=taken: the same, another program holding its place
   const connectorAsked = new URLSearchParams(location.search).get("connector");
   const connectorStarted = Math.floor(Date.now() / 1000) - 900;
   const connectorCalls: ConnectorState["calls"] =
@@ -306,7 +306,8 @@ export function installDevMock() {
         ]
       : [];
   const connectorNow = (): ConnectorState => ({
-    listening: settings.connector.on && connectorAsked !== "closed",
+    listening: settings.connector.on && connectorAsked !== "closed" && connectorAsked !== "taken",
+    taken: connectorAsked === "taken",
     hosts: settings.connector.on && connectorAsked === "" ? [{ name: "Claude Desktop", version: "1.9.2", since: connectorStarted }] : [],
     calls: connectorCalls,
   });

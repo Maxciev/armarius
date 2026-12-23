@@ -933,6 +933,7 @@
     "steered": "Woorden in een boek of op de kaart ervan kunnen proberen de assistent te sturen, die misschien ander gereedschap heeft (het web, je bestanden). Zet bij een bibliotheek die je niet zelf hebt gemaakt ‘{{switch}}’ uit.",
     "on": "Een assistent met Armarius laten werken",
     "notListening": "De verbinding staat aan, maar geen assistent kan haar bereiken. Zet haar uit en weer aan.",
+    "taken": "De verbinding staat aan, maar geen assistent kan haar bereiken: een ander programma op deze computer bezet haar plaats, misschien een Armarius dat een andere gebruiker heeft geopend. Sluit het daar en zet de verbinding uit en weer aan.",
     "may": "Wat hij mag",
     "areas": {
       "library": "De bibliotheek lezen",
