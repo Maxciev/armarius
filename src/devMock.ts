@@ -132,7 +132,8 @@ export function installDevMock() {
   // "Stop" pressed while the sources are asked (`cancel_sort_collect`)
   let collectStopped = false;
   const loadSortBatch = async () => {
-    if (!sortBatch) sortBatch = (await readJson("/dev/sort-batch.json")) as typeof sortBatch;
+    if (!sortBatch)
+      sortBatch = (assistant.order(((await libraryView())?.books ?? []) as unknown as Book[]) as unknown as typeof sortBatch) ?? ((await readJson("/dev/sort-batch.json")) as typeof sortBatch);
     assistant.speak(sortBatch as unknown as ReviewBatch | null);
     return sortBatch;
   };
@@ -1302,6 +1303,7 @@ export function installDevMock() {
               validated,
               applied,
               flagged: b.batch.books.filter((x) => x.flags.length).length,
+              kind: (b as { kind?: string }).kind,
             },
           ];
         }
@@ -1392,6 +1394,7 @@ export function installDevMock() {
             choice.status = "applied";
             applied.push({ book: Number(book), fields: ["title"], cover: true, folder: "" });
           }
+          if (applied.length) assistant.keepOrder(b as unknown as ReviewBatch | null);
           return { applied, failed: [] };
         }
         case "sort_revert": {
