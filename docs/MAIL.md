@@ -346,7 +346,7 @@ With a real account and a real reader, which no session has. For each, what to l
 1. **A real account with an app password** (Gmail or iCloud, say): set up in Settings › E-readers, "Try" says it works, and the message arrives in one's own mailbox.
 2. **A real Kindle, the account's address approved at Amazon**: an EPUB sent, how long it takes, its title, its author and its cover on the Kindle; one with an accent or a Chinese title in its name. Then the address not approved: what Amazon writes, and to whom.
 3. **A provider that refuses**: a wrong password, the account's own password where an app password is wanted, GMX or WEB.DE with "POP3/IMAP" off. The words shown should fit what happened.
-4. **A book over 18 MB through Gmail** (25 MB once in a message): Armarius should say it is too large, and send nothing.
+4. **A book over 18 MB through Gmail, set up with a password** (25 MB once in a message): Armarius should say it is too large, and send nothing.
 5. **A PocketBook**, by its Send-to-PocketBook address: whether the book arrives, and what is asked of a sender it does not know.
 6. **Signed in at Google, then at Microsoft**, once each has its identifier (the variables): the page shown, the account chosen, the way back to Armarius; "Try", then a book. If Google's exchange fails with words about a `client_secret`, that is question 3 above.
 7. **Signed in at Google, a book of some 24 MB, then one over 26 MB**: the first arrives; the second is said to be too large, by Armarius or by Google.
