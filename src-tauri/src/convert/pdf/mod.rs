@@ -17,6 +17,7 @@
 //! scan behind recognised text, nor decorations repeated from page to page) and how.
 
 pub mod cbz;
+mod draw;
 pub mod layout;
 pub mod pictures;
 

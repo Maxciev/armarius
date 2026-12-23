@@ -363,7 +363,7 @@ export class Backend {
         return [];
       case "mail_send": {
         const books = (args.books as number[]) ?? [];
-        return { sent: books, bytes: books.length * 1e6, noFormat: [], converted: [], failed: [], cancelled: false };
+        return { sent: books, bytes: books.length * 1e6, noFormat: [], converted: [], drawnPages: 0, failed: [], cancelled: false };
       }
       case "reader_set_address": {
         const address = args.address as string | null;
@@ -394,7 +394,7 @@ export class Backend {
         return [];
       case "device_send": {
         const books = (args.books as number[]) ?? [];
-        return { sent: books, bytes: books.length * 1e6, noFormat: [], converted: [], failed: [], cancelled: false };
+        return { sent: books, bytes: books.length * 1e6, noFormat: [], converted: [], drawnPages: 0, failed: [], cancelled: false };
       }
       case "convert_books": {
         // one after the other, as `convert/mod.rs` does: those that have the format are left alone

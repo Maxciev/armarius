@@ -736,7 +736,7 @@ export function installDevMock() {
             await new Promise((done) => setTimeout(done, new URLSearchParams(location.search).has("mailslow") ? 3_600_000 : 2500));
             gone.push(line.id);
           }
-          return { sent: gone, bytes: gone.length * 1.4e6, noFormat: [], converted: [], failed: [], cancelled: mailStopped && gone.length < lines.length };
+          return { sent: gone, bytes: gone.length * 1.4e6, noFormat: [], converted: [], drawnPages: 0, failed: [], cancelled: mailStopped && gone.length < lines.length };
         }
         case "cancel_mail_send":
           mailStopped = true;
@@ -876,7 +876,11 @@ export function installDevMock() {
           }
           const made = { format: String(args?.to), from: String(args?.from) };
           convertedFormats.set(id, [...(convertedFormats.get(id) ?? []), made]);
-          return { book: id, file: { name: `book.${made.format.toLowerCase()}`, format: made.format, size: 0.9e6, converted: { from: made.from, engine: "Armarius 0.1.0", date: "" } } };
+          return {
+            book: id,
+            file: { name: `book.${made.format.toLowerCase()}`, format: made.format, size: 0.9e6, converted: { from: made.from, engine: "Armarius 0.1.0", date: "" } },
+            drawnPages: made.format === "CBZ" ? 12 : 0,
+          };
         }
         case "convert_books": {
           // several books, one after the other: each with how far it is, a Stop between two
@@ -950,13 +954,13 @@ export function installDevMock() {
           return null;
         case "device_refresh": {
           await new Promise((done) => setTimeout(done, 900));
-          return { sent: [1, 2], bytes: 0, noFormat: [], converted: [], failed: [], cancelled: false };
+          return { sent: [1, 2], bytes: 0, noFormat: [], converted: [], drawnPages: 0, failed: [], cancelled: false };
         }
         case "device_send": {
           await new Promise((done) => setTimeout(done, 900));
           const books = (args?.books as number[]) ?? [];
           readerBooks = [...new Set([...readerBooks, ...books])];
-          return { sent: books, bytes: books.length * 1.4e6, noFormat: [], converted: args?.convert || args?.convertPages ? books.slice(0, 1) : [], failed: [], cancelled: false };
+          return { sent: books, bytes: books.length * 1.4e6, noFormat: [], converted: args?.convert || args?.convertPages ? books.slice(0, 1) : [], drawnPages: 0, failed: [], cancelled: false };
         }
         case "device_remove_books": {
           await new Promise((done) => setTimeout(done, 600));

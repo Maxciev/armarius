@@ -582,6 +582,8 @@ export interface SendReport {
   noFormat: SendProblem[];
   /** Books converted into a format the reader opens before they were sent. */
   converted: number[];
+  /** The pages of PDFs drawn as pictures, to make CBZs of them. */
+  drawnPages: number;
   failed: SendProblem[];
   cancelled: boolean;
 }
