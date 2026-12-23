@@ -2555,7 +2555,7 @@ The rules:
 | C1 | The door, in the Rust (**done**, 2026-12-23) | `main.rs`, a new `src-tauri/src/connector/`, `settings.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | C2 | The connector, in the window (**done**, 2026-12-22) | `SettingsPage.tsx`, a new `Assistant.tsx`, `view.ts` (a part of Settings), a new `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | C4 | The engine takes an assistant's words (**done**, 2026-12-23) | `sorting/review.rs`, `sorting/evidence.rs`, `sorting/mod.rs`, `folder/gather.rs`, `folder/apply.rs`, a new `folder/rules.rs`, `lib.rs` | nothing |
-| C3 | Joined, and tried with a client | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
+| C3 | Joined, and tried with a client (**done**, 2026-12-23) | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
 | CR | The door reviewed (not Opus: the model that audits) | this page; nothing else | C3 |
 | C5 | "To organize", as tools | `connector/` (the tools), `lib.rs` | C3 and C4 |
 | C6 | An assistant's words on the review screen, and the user's rules | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
@@ -2650,6 +2650,15 @@ After C1 and C2 are both in `main`.
 - **What only hands can do**, listed for the maintainer in CONNECTOR.md: Claude Desktop given the line, the questions to ask it, what to look at in Settings meanwhile; the same on a Mac.
 
 **Done when**: `window-run pages` passes with the new steps and its pictures are looked at; the client's run passes on Windows, and on the Mac and Ubuntu in the workflow where the application is started there already; the README says what is read and by whom.
+
+**Done on 2026-12-23** (the journal, "The connector, joined and tried").
+
+- **Joined**: the two sides agreed field by field. Put right: the events told out of order, an assistant without a name, where a packaged Claude Desktop keeps its file, a Mac's door that failed when a visitor left at once.
+- **`scripts/connector-run.mjs`**: @SYSTEMS@; in the window's workflow on Ubuntu, in the release's on a Mac. A tool added is a line of its table `TOOLS`.
+- **`window-run pages`** passes with three steps more (connected, read, stopped), its five pictures looked at.
+- **The protocol's own checks**: all that concerns a server with only tools passes; HTTP's codes are C11's.
+- **Command lines**: Claude Code and Gemini CLI take the line given, on settings folders of the session's own; no question was put to a model, since it spends.
+- **For the maintainer**: CONNECTOR.md, "What only hands can do".
 
 ### CR. The door reviewed
 

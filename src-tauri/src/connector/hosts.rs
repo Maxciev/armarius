@@ -23,7 +23,22 @@ pub struct Launch {
 /// without that variable, so the folder is said on the line.
 pub fn launch(kind: &str, data: Option<&Path>) -> Launch {
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_default();
-    written(kind, &program().to_string_lossy(), data, &home, std::env::var_os("APPDATA").map(PathBuf::from).as_deref())
+    let folder = |name: &str| std::env::var_os(name).map(PathBuf::from);
+    // (the packaged Claude Desktop does not keep it where its maker's page says)
+    let packaged = folder("LOCALAPPDATA").and_then(|local| packaged_claude(&local));
+    let claude = packaged.or_else(|| Some(folder("APPDATA")?.join("Claude").join(CLAUDE_FILE)));
+    written(kind, &program().to_string_lossy(), data, &home, claude.as_deref())
+}
+
+const CLAUDE_FILE: &str = "claude_desktop_config.json";
+
+/// The settings file of a Claude Desktop installed as a Windows package, when it has one:
+/// `Claude-Data\<its package>\` in the local application folder, seen there on 2026-12-23. The one
+/// written last, when there are several. Only looked for by its name, never opened.
+fn packaged_claude(local: &Path) -> Option<PathBuf> {
+    let folders = std::fs::read_dir(local.join("Claude-Data")).ok()?;
+    let files = folders.flatten().map(|folder| folder.path().join(CLAUDE_FILE)).filter_map(|file| Some((std::fs::metadata(&file).ok()?.modified().ok()?, file)));
+    files.max().map(|(_, file)| file)
 }
 
 /// The program to start: this one, or the AppImage it is in (its own path is only there while it
@@ -33,7 +48,7 @@ pub(super) fn program() -> PathBuf {
     image.or_else(|| std::env::current_exe().ok()).unwrap_or_else(|| "Armarius".into())
 }
 
-fn written(kind: &str, command: &str, data: Option<&Path>, home: &Path, roaming: Option<&Path>) -> Launch {
+fn written(kind: &str, command: &str, data: Option<&Path>, home: &Path, claude: Option<&Path>) -> Launch {
     let mut args = vec!["--mcp".to_string()];
     if let Some(data) = data {
         args.extend(["--data-dir".to_string(), data.to_string_lossy().into_owned()]);
@@ -42,9 +57,9 @@ fn written(kind: &str, command: &str, data: Option<&Path>, home: &Path, roaming:
     let quoted: Vec<String> = args.iter().map(|arg| if arg.starts_with("--") { arg.clone() } else { format!("\"{arg}\"") }).collect();
     let quoted = quoted.join(" ");
     let file = match kind {
-        "claudeDesktop" if cfg!(windows) => roaming.map(|folder| folder.join("Claude").join("claude_desktop_config.json")),
-        "claudeDesktop" if cfg!(target_os = "macos") => Some(home.join("Library/Application Support/Claude/claude_desktop_config.json")),
-        "claudeDesktop" => Some(home.join(".config/Claude/claude_desktop_config.json")),
+        "claudeDesktop" if cfg!(windows) => claude.map(Path::to_path_buf),
+        "claudeDesktop" if cfg!(target_os = "macos") => Some(home.join("Library/Application Support/Claude").join(CLAUDE_FILE)),
+        "claudeDesktop" => Some(home.join(".config/Claude").join(CLAUDE_FILE)),
         "codex" => Some(home.join(".codex").join("config.toml")),
         _ => None,
     };
@@ -73,7 +88,7 @@ mod tests {
     const PROGRAM: &str = r"C:\Program Files\Armarius\Armarius.exe";
 
     fn of(kind: &str, data: Option<&str>) -> Launch {
-        written(kind, PROGRAM, data.map(Path::new), Path::new("/home/ada"), Some(Path::new("roaming")))
+        written(kind, PROGRAM, data.map(Path::new), Path::new("/home/ada"), Some(&Path::new("roaming").join(CLAUDE_FILE)))
     }
 
     #[test]
@@ -91,6 +106,19 @@ mod tests {
         assert_eq!(of("geminiCli", None).text, format!("gemini mcp add --scope user armarius \"{PROGRAM}\" -- --mcp"));
         assert_eq!(of("codex", None).text, format!("[mcp_servers.armarius]\ncommand = '{PROGRAM}'\nargs = ['--mcp']"));
         assert!(of("codex", None).file.unwrap().ends_with("config.toml"));
+    }
+
+    #[test]
+    fn a_packaged_claude_desktop_has_its_file_elsewhere() {
+        let local = std::env::temp_dir().join(format!("armarius-hosts-{}", std::process::id()));
+        assert_eq!(packaged_claude(&local), None);
+        let package = local.join("Claude-Data").join("claude_abc");
+        std::fs::create_dir_all(&package).unwrap();
+        std::fs::write(local.join("Claude-Data").join("README.txt"), "").unwrap();
+        assert_eq!(packaged_claude(&local), None, "a package without the file yet");
+        std::fs::write(package.join(CLAUDE_FILE), "{}").unwrap();
+        assert_eq!(packaged_claude(&local), Some(package.join(CLAUDE_FILE)));
+        let _ = std::fs::remove_dir_all(&local);
     }
 
     #[test]

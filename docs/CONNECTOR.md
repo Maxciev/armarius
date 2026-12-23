@@ -204,13 +204,21 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 |---|---|
 | `batchChanged` | the book was decided again since the proposal the choice was made on |
 
+**C3, the two joined** (2026-12-23). The window's types and the Rust's were laid side by side, field by field, then run together: they agree, and no name or shape changes. Three things were not said:
+
+- **The order of the events is the order of what happened.** `connector-state` takes the place of all the window knew, `connector-call` is added to it: told in another order, a call was shown twice or not at all. The Rust now tells them one at a time. A session that adds an event to the connector tells it the same way (`Shared::telling`).
+- **`hosts[].name` may be empty**: the revision of 2026-07-28 lets an assistant give no name. The window then says "Another assistant".
+- **`file` of `connector_host` is looked for, for Claude Desktop on Windows**: installed as a Windows package, it keeps its file in `%LOCALAPPDATA%\Claude-Data\<its package>\`, and not where its maker's page says (seen on the maintainer's computer, by the file's name alone). It is given there when it is there.
+
+**A tool added is a line of `TOOLS`** in `scripts/connector-run.mjs` (its area, arguments it answers, what its answer has to hold): the run then calls it in both revisions, and looks for it refused with its area off. What takes several calls is a step of its own, in `STEPS`.
+
 ### Where each assistant takes it
 
 Read by C2 on 2026-12-22 on the makers' own pages; nothing of it was tried in the programs themselves. It is what Settings › Assistant says (`ASSISTANTS` in `Assistant.tsx`), the names of the menus in English as on those pages.
 
 | Assistant | What is done there | Page |
 |---|---|---|
-| Claude Desktop | Settings › Developer › Edit Config opens `claude_desktop_config.json` (Windows: `%APPDATA%\Claude\`; the Mac: `~/Library/Application Support/Claude/`): the JSON pasted there; quit completely, opened again | [modelcontextprotocol.io](https://modelcontextprotocol.io/docs/develop/connect-local-servers) |
+| Claude Desktop | Settings › Developer › Edit Config opens `claude_desktop_config.json` (Windows: `%APPDATA%\Claude\`, or `%LOCALAPPDATA%\Claude-Data\<its package>\` when installed as a package; the Mac: `~/Library/Application Support/Claude/`): the JSON pasted there; quit completely, opened again | [modelcontextprotocol.io](https://modelcontextprotocol.io/docs/develop/connect-local-servers) |
 | Claude Code | `claude mcp add --scope user … -- <command> --mcp` in a terminal | [code.claude.com](https://code.claude.com/docs/en/mcp) |
 | ChatGPT, Codex | Settings › MCP servers › Add server › STDIO, a form; or a table `[mcp_servers.armarius]` in `~/.codex/config.toml` | [learn.chatgpt.com](https://learn.chatgpt.com/docs/extend/mcp) |
 | Gemini CLI | `gemini mcp add -s user …` in a terminal | [geminicli.com](https://geminicli.com/docs/tools/mcp-server/) |
@@ -255,12 +263,37 @@ No session has Claude Desktop, ChatGPT or a model on the computer in its hands: 
 **Not tried**:
 
 - any real assistant;
-- the relay starting Armarius **without a data folder of its own**: by the desktop on Windows, by `open` on the Mac. That needs the data folder of the user's own Armarius, which no session may use, and a trial of the desktop's way alone was refused to the session. To try by hand: connector on, Armarius closed, the assistant opened;
-- the Mac at all; Linux beyond the workflow's tests (its socket, its mode, the caller's identity), so not an AppImage;
+- the relay starting Armarius **without a data folder of its own**: by the desktop on Windows, by `open` on the Mac. That needs the data folder of the user's own Armarius, which no session may use, and a trial of the desktop's way alone was refused to the session. It is the fifth step of "What only hands can do", below;
+- an AppImage;
 - a second account of the computer, on any system;
 - a library of 100,000 books, or one on a network drive;
 - the lines given by `connector_host` in the assistants they are for.
 
-**The window (C2, 2026-12-22)**: tried by the tests and looked at in a browser, in light, dark and light oak, at the two sizes, the 17 languages looked at for a word cut or left in English. **Not tried**: the Rust side (the commands and the events are stood in for), the application's own window, any real assistant, and what each assistant's own page says to press.
+**Tried by C3** (2026-12-23):
+
+- **`scripts/connector-run.mjs`**, a client that starts `Armarius --mcp` as an assistant does, on the application built for release: @SYSTEMS@. The four tools in both revisions, a list read to its end, what is refused, two assistants at once (one by its line's `--data-dir`), Armarius closed and started again, each area turned off, the library's files the same at the end.
+- **`window-run pages`**, in the application's own window (Windows): the connector turned on in Settings, what it gives for Claude Desktop starting this very Armarius, the library read by two assistants, each call shown, the first lines refused once switched off, everything stopped by its button and the next assistant refused.
+- **The protocol's own checks** (`@modelcontextprotocol/conformance` 0.2.0, through `connector-run.mjs http`, since they ask for an address): of what can be asked of a server that has only tools, `tools-list`, `server-initialize` and `ping` pass, and every message holds to the protocol's schema in both revisions. `server-stateless` and `caching` pass on what Armarius says and fail on the rest: the codes of HTTP (the bridge gives 200 to all: C11's work), tools of the suite's own that it looks for, lists Armarius does not say it has. The makers' inspector (2.20.0, `--cli`) lists the tools, calls them and shows a refusal.
+- **Two command lines, on settings folders of the session's own, no model asked**: Claude Code (2.1.353) and Gemini CLI (0.39.1) both take the line as Armarius gives it. Neither starts a program from a folder that its user has not said they trust, and the session did not say so in their place: Gemini then writes "Disconnected", Claude Code "Not checked". For C10: that is what a user sees first, and it is no fault of the connector.
+
+**Not tried by C3**: a question put to Claude Code (it spends the maintainer's allowance), nor to any other; the window on a Mac with an assistant connected, looked at by nobody.
+
+**The window (C2, 2026-12-22)**: tried by the tests and looked at in a browser, in light, dark and light oak, at the two sizes, the 17 languages looked at for a word cut or left in English. **Not tried** by it: the Rust side and the application's own window (C3 has, above), any real assistant, and what each assistant's own page says to press.
 
 **The engine (C4), 2026-12-23**, on stand-in sources and a made-up library: a translated book no source knows searched under a guess, asked again under another, given its series and number with reasons, written by the user's gesture and taken back; a value refused; a rule proposed, kept, and followed by the next batch. Not tried: the real sources under a guess; the reference batches; the commands from the window.
+
+### What only hands can do
+
+Claude Desktop, on Windows, with an Armarius built from `main` (no published version has the connector). Some ten minutes.
+
+1. **Close the Armarius that is open** (an installed one and a built one are one and the same to the system: the second only brings the first forward). Start the built one. It opens the usual library.
+2. **Settings › Assistant**: turn on "Let an assistant work with Armarius". "Read the library" and "Read a book's first lines" are on by themselves; leave the three others off.
+3. Below, under "Connect an assistant", **Claude Desktop** is chosen: press **Copy**.
+4. In Claude Desktop: **Settings › Developer › Edit Config**. It leads to `claude_desktop_config.json`: open that very file in a text editor (the button is the surest; the path is written under the text Armarius gives). Empty, or only `{}`: paste over it. If it holds something already, keep it: add the `"armarius": { … }` part inside its `"mcpServers"`, or the whole `"mcpServers": { … }` part beside the rest, with a comma between. Save. **Quit Claude Desktop completely** (its icon near the clock, Quit), then open it again.
+5. **First with Armarius open.** Settings › Assistant says who is connected. Ask Claude: "How many books are in my Armarius library, and in which languages?", then "List the books of the series X in order, and tell me which are missing", then "Read the first lines of the book Y: is it the book its card says?". Claude asks leave before each tool. **Then with Armarius closed**: quit both, open Claude Desktop, ask the first question again. Armarius has to open by itself, on the usual library, and answer within a minute.
+6. **Look, meanwhile**, at Settings › Assistant in Armarius: each call listed with its time, the book's title, the number of books. Turn "Read a book's first lines" off and ask for them again: Claude has to say that it is not allowed. Then "Turn everything off": Claude no longer reaches Armarius.
+7. **What to write down**: whether Armarius opened by itself, and on which library; whether an answer was cut or misread; the words of any error (Claude Desktop, Settings › Developer, the line "armarius", its journal: a line there begins with a code such as `connectorOff` or `connectorNoDoor`).
+
+To undo it: take the `"armarius"` part out of the file, turn the connector off.
+
+The same on a Mac, where Armarius is opened by `open`; and in Claude Code: the line of Settings › Assistant pasted in a terminal, then the same questions.

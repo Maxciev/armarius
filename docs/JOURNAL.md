@@ -3108,3 +3108,18 @@ Session C1 of the connector for an assistant (docs/CONNECTOR.md). `Armarius --mc
 - **What a book can hide.** Unicode has characters nobody sees, a whole alphabet among them: a summary could tell the assistant something the user, reading the same page, does not see. They are taken out of all that is given.
 
 **Not tried**: any real assistant; the relay starting Armarius through the desktop (Windows) or `open` (Mac), which needs the user's own data folder: a trial of the desktop's way alone, on a script and not on Armarius, was refused to the session by its own rules, and it was not tried another way; the Mac; an AppImage; a second account of the computer; 100,000 books; the lines given for each assistant. The list is in CONNECTOR.md.
+
+### The connector, joined and tried (2026-12-23)
+
+Session C3 of the connector for an assistant (docs/CONNECTOR.md). C1's Rust and C2's window, each built against the contract, put together and tried with a client of our own, `scripts/connector-run.mjs`: it starts `Armarius --mcp` as an assistant does, on a made-up library, and speaks both revisions of the protocol. @SYSTEMS@.
+
+**What it found.**
+
+- **A call could be shown twice, or lost.** The window is sent all that is known (`connector-state`) and each call (`connector-call`) from several threads, in no set order. They are now told one at a time, in the order things happened.
+- **The window named the wrong file.** Claude Desktop, installed as a Windows package, keeps its settings in `%LOCALAPPDATA%\Claude-Data`, and not where its maker's page says: the text pasted at the place Armarius gave would have done nothing. The file is now looked for, by its name.
+- **On a Mac, the door failed when a visitor left at once**: the system no longer says who they were. `main`'s checks found it after C1 was merged (a pull request does not run the Mac's). The visitor is left at the door, and the next one served.
+- **`window-run pages` counted on an opening that reads the folders again.** It does so only without an index of its own version: started from a library whose index is up to date, the run failed at the tag renamed, 0.9.3 as well as this branch. Its copy now starts without an index.
+
+**Seen, and not looked into**: at the end of a `window-run pages` that passed, an error of the reading page in the console (`paginator`, "Cannot destructure property 'style'"), probably a page drawn once its frame is gone; nothing was seen of it in the pictures. The Safari job of the window's workflow fails on `main` (Safari's driver does not answer, twice, in two ways).
+
+**Not tried**: any real assistant, since a question put to one spends the maintainer's allowance; the relay opening the user's own Armarius, on their own library; the application's window on a Mac while an assistant is connected. What to do by hand, step by step, is in CONNECTOR.md, "What only hands can do".
