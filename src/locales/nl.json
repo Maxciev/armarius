@@ -368,6 +368,17 @@
     "themeRefused": "Thema geweigerd, niet leesbaar genoeg: {{reasons}}.",
     "themeTooLow": "{{what}} {{ratio}}:1 in plaats van {{min}}:1",
     "themeBadFile": "Dit bestand is geen Armarius-thema (een .json-bestand in het formaat van de tekst hieronder).",
+    "setup": {
+      "title": "Mijn inrichting",
+      "hint": "Het uiterlijk, de volgorde en de kolommen van de bibliotheek, de pagina bij openen, uw eigen thema’s en behang, alles in één bestand: om hier of op een andere computer terug te zetten. Uw boeken en sleutels staan er niet in.",
+      "save": "Mijn inrichting opslaan…",
+      "bring": "Een inrichting terugzetten…",
+      "saved": "Inrichting opgeslagen.",
+      "notSaved": "De inrichting is niet opgeslagen.",
+      "back": "Uw inrichting is teruggezet.",
+      "backPart": "Uw inrichting is teruggezet, behalve wat deze versie van Armarius niet herkende.",
+      "badFile": "Dit bestand is geen Armarius-inrichting."
+    },
     "themeRemove": "‘{{name}}’ verwijderen",
     "themeAi": "Maak je eigen thema met je AI",
     "themeAiHint": "Kopieer deze tekst naar je assistent (ChatGPT, Claude, Gemini…), vervang de regel tussen haken door het thema dat je wilt, sla het antwoord op als .json-bestand en importeer het hierboven. Armarius controleert of het leesbaar blijft.",

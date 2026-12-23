@@ -20,7 +20,7 @@ import type { Menu } from "./ContextMenu";
 import { Dialog } from "./Dialog";
 import { GroupGrid } from "./GroupGrid";
 import { CardStack, useCardCovers } from "./SeriesList";
-import { remember, remembered } from "../keys";
+import { keepSettings, useWindowSetting } from "../windowSettings";
 import { useGroupPages } from "../groupPages";
 import { tagMenu } from "../menus";
 import { useTagOpening, type TagOpening } from "../useTagsPage";
@@ -43,16 +43,10 @@ interface Props {
   empty?: ReactNode;
 }
 
-type Order = "size" | "name";
-const ORDERS: Order[] = ["size", "name"];
-// the order chosen, kept on this device
-const KEPT = "armarius.tags.order";
-
 /** The library by tag: each with how many books have it, and three of their covers. */
 export function TagsPage({ lib, lines, events, query, library, actions, setView, setMenu, editable, scrollRef, empty }: Props) {
   const { t, i18n } = useTranslation();
-  const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "size"));
-  useEffect(() => remember(KEPT, order), [order]);
+  const order = useWindowSetting("tagsOrder");
   // the tags for what is typed (their names; a field, as `author:tolkien`, of their books), a page at a time
   const pages = useGroupPages("tags", query, order, i18n.language, events);
   const onDrawn = useCardCovers(pages, lines, (tag: TagLine) => tag.firsts, "tags");
@@ -78,10 +72,10 @@ export function TagsPage({ lib, lines, events, query, library, actions, setView,
           <p className="muted">{pages.total === null ? " " : query ? t("tags.results", { count: total, query }) : t("count.tags", { count: total })}</p>
         </div>
         <div className="chips" role="radiogroup" aria-label={t("tags.sortAria")}>
-          <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => setOrder("size")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => keepSettings({ tagsOrder: "size" })}>
             {t("series.largest")}
           </button>
-          <button type="button" role="radio" className="chip" aria-checked={order === "name"} onClick={() => setOrder("name")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "name"} onClick={() => keepSettings({ tagsOrder: "name" })}>
             {t("series.name")}
           </button>
         </div>

@@ -2567,7 +2567,7 @@ The rules:
 | C10 | Each assistant, said and tried | `Assistant.tsx`, `connector/` (`connector_host`), a bundle for Claude Desktop, `release.mjs`, `armarius-site` (the guide) | C7 and C8 |
 | C11 | HTTP on the computer | `connector/`, `settings.rs`, `Assistant.tsx` | CR |
 | C12 | A model on the computer | `connector-run.mjs`, the tools' words | C10 and C11 |
-| C13 | The window's settings, one description | a new file under `src/`, `design.ts`, `table.ts`, `useLibraryPage.ts`, `useHomePage.ts`, `theme.ts`, Settings › Look | C2 |
+| C13 | The window's settings, one description (**done**, 2026-12-23) | a new file under `src/`, `design.ts`, `table.ts`, `useLibraryPage.ts`, `useHomePage.ts`, `theme.ts`, Settings › Look | C2 |
 | C14 | The layout, as tools | `connector/`, `src/connector.ts` | C13 and C8 |
 
 **The order**: C1, C2 and C4 side by side (C1 and C4 meet in `lib.rs`: the second merged takes `main` in); then C3; then CR, C5, C6 and C8 side by side (C5 and C8 meet in `connector/`, each in files of its own); then C15 and C16 side by side, against the contract; then C7. C9 on the maintainer's word; C10 and C11; then C12. C13 any time after C2, C14 last. **What the maintainer can try, and when**: after C3, Claude Desktop reads the library; after C6, it organizes a batch that the maintainer validates; after C16, it puts a large saga in order; after C7, the figures; after C8, a theme made in a conversation.
@@ -2772,6 +2772,14 @@ The bench of C7 at a small scale with one or two models on the maintainer's comp
 What the window keeps of the user's look and layout (`armarius.design`, the table's columns, the library's view, order and groups, the page it opens on), read and checked through one description, each key with its kind and its bounds, where each module does it alone today. Nothing changes for a user but one thing: "My setup" saved as a file and brought back, in Settings › Look. What the roadmap's "Layout" adds later (what a cover shows, the menu's entries, the home page's blocks, shortcuts) is then a key more.
 
 **Done when**: every value a version before this one kept is read as it was (tests on what 0.9.3 leaves); a setup saved on one data folder and brought into another gives the same window.
+
+**Done on 2026-12-23** (the journal, "The window's settings, one description").
+
+- `src/windowSettings.ts`: twenty-two settings, each with its kind, its bounds, its usual value and its key, read and written there alone. The keys and what is written in them are those of 0.9.3, to the letter. The orders of the series, the authors and the tags, and the e-reader's table, are in it too.
+- "My setup" in Settings › Look: the settings, the user's themes and wallpapers in one file; brought back at once, whatever page is open, with "Undo" beside the message.
+- One small command more in the Rust, `setup_save` (`src-tauri/src/setup.rs`): the window cannot write a file where the user says.
+- What C14 reads is in CONNECTOR.md, "Changed while built".
+- Left out: the library's filters (a search, not a layout) and the language.
 
 ### C14. The layout, as tools
 

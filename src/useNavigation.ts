@@ -122,6 +122,8 @@ export function useNavigation({ view, setViewOnly, page, typed, library, scrollR
   // Coming back to a page ("back", "forward") finds it where it was left.
   // (read by the frames below: the answer to the search may come while they run)
   const awaited = useLatest(answer.pending);
+  // (an order changed from Settings, by a setup brought back, is no order of the page shown)
+  const [order, column] = page.kind === "settings" ? [null, null] : [sort, tableSort];
   useEffect(() => {
     const top = scrollTo.current ?? 0;
     scrollTo.current = null;
@@ -155,7 +157,7 @@ export function useNavigation({ view, setViewOnly, page, typed, library, scrollR
       stop();
       for (const sign of signs) window.removeEventListener(sign, stop);
     };
-  }, [page, sort, tableSort, libraryKey, moves, kept, awaited, scrollRef]);
+  }, [page, order, column, libraryKey, moves, kept, awaited, scrollRef]);
   // another library: the pages of the one before lead nowhere
   useEffect(() => trail.restart(), [libraryKey, trail]);
 

@@ -358,6 +358,17 @@
     "themeRefused": "主題不夠易讀，已拒絕：{{reasons}}。",
     "themeTooLow": "{{what}} {{ratio}}:1，至少需要 {{min}}:1",
     "themeBadFile": "此檔案不是 Armarius 主題（需要依下方文字格式撰寫的 .json 檔）。",
+    "setup": {
+      "title": "我的設定",
+      "hint": "外觀、書庫的排序和欄位、啟動頁面、你的主題和壁紙，全部存入一個檔案，可在此處或另一部電腦上還原。其中不含你的書籍和金鑰。",
+      "save": "儲存我的設定…",
+      "bring": "還原設定…",
+      "saved": "設定已儲存。",
+      "notSaved": "設定未能儲存。",
+      "back": "你的設定已生效。",
+      "backPart": "你的設定已生效，但此版本的 Armarius 無法辨識的內容除外。",
+      "badFile": "此檔案不是 Armarius 設定。"
+    },
     "themeRemove": "移除「{{name}}」",
     "themeAi": "用你的 AI 製作專屬主題",
     "themeAiHint": "把這段文字複製到你的助理（ChatGPT、Claude、Gemini 等），把方括號那一行換成你想要的主題，將回答儲存為 .json 檔，然後在上方匯入。Armarius 會檢查它是否易讀。",

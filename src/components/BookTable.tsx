@@ -5,21 +5,8 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Book } from "../types";
 import { cycleOf, fmtIndex } from "../library";
 import { fmtPubdate, languageName } from "../sorting";
-import {
-  LIBRARY_TABLE,
-  columnTemplate,
-  fitting,
-  floorIn,
-  moveEdge,
-  storeColumns,
-  storeWidths,
-  storedColumns,
-  storedWidths,
-  type ColumnSet,
-  type TableColumn,
-  type TableSort,
-  type TableWidths,
-} from "../table";
+import { LIBRARY_TABLE, columnTemplate, fitting, floorIn, moveEdge, type ColumnSet, type TableColumn, type TableSort, type TableWidths } from "../table";
+import { keepSettings, useWindowSetting } from "../windowSettings";
 import { itemProps, useBookList, type BookListProps, type ListHandlers, type Numbered } from "../bookList";
 import { pressBook } from "../dragging";
 import { useLines, type LineSource } from "../lines";
@@ -231,7 +218,7 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
   const { t, i18n } = useTranslation();
   const { set, labels, shares } = look;
   // the columns chosen, and those of them the table's width has room for (the others come back as it widens)
-  const [chosen, setColumns] = useState<C[]>(() => storedColumns(set));
+  const chosen = useWindowSetting(set.kept.columns) as C[];
   const tableRef = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
   useLayoutEffect(() => {
@@ -244,7 +231,10 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
     return () => observer.disconnect();
   }, []);
   const columns = useMemo(() => fitting(chosen, room, set), [chosen, room, set]);
-  const [widths, setWidths] = useState<TableWidths<C>>(() => storedWidths(set));
+  // (an edge being dragged: the widths as it goes, kept once it is let go)
+  const [dragged, setDragged] = useState<TableWidths<C> | null>(null);
+  const keptWidths = useWindowSetting(set.kept.widths) as TableWidths<C>;
+  const widths = dragged ?? keptWidths;
   useLines(lines);
   const boxRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
@@ -311,8 +301,7 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
   const toggle = (column: C) => {
     const next = set.all.filter((c) => (c === column ? !chosen.includes(c) : chosen.includes(c)));
     if (!next.length) return;
-    setColumns(next);
-    storeColumns(next, set);
+    keepSettings({ [set.kept.columns]: next });
   };
 
   /** The columns as wide as they are on screen now, in pixels. */
@@ -336,7 +325,7 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
     // the hand trembling during a click is not a drag
     if (!d.last && Math.abs(delta) < 3) return;
     d.last = withWidths(moveEdge(d.start, d.at, delta, floors()));
-    setWidths(d.last);
+    setDragged(d.last);
   };
   const endDrag = () => {
     const d = drag.current;
@@ -344,7 +333,8 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
     drag.current = null;
     document.body.classList.remove("resizing-columns");
     // a click that moved nothing (half of a double click, say) keeps nothing
-    if (d.last) storeWidths(d.last, set);
+    if (d.last) keepSettings({ [set.kept.widths]: d.last });
+    setDragged(null);
   };
   /** The arrow keys move a focused edge too. */
   const keyEdge = (at: number, e: KeyboardEvent<HTMLDivElement>) => {
@@ -352,14 +342,10 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
     if (!step) return;
     e.preventDefault();
     const next = withWidths(moveEdge(measured(), at, rtl() ? -step : step, floors()));
-    setWidths(next);
-    storeWidths(next, set);
+    keepSettings({ [set.kept.widths]: next });
   };
   /** A double click on an edge gives every column its usual width again. */
-  const resetWidths = () => {
-    setWidths({});
-    storeWidths({}, set);
-  };
+  const resetWidths = () => keepSettings({ [set.kept.widths]: {} });
   /** The part of the table's width a resized column takes, in percent (for screen readers). */
   const share = (column: C): number | undefined => {
     const own = widths[column];

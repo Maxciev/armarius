@@ -13,18 +13,18 @@ import { heldLines } from "../lines";
 import { NOTHING, allOf, toggled, type Selection } from "../selection";
 import { seriesText } from "../sorting";
 import type { ColumnSet, TableSort } from "../table";
+import { READER_COLUMNS } from "../windowSettings";
 import { confirmFirst } from "../dialogs";
 import { readerRows, removeQuestion, sortedRows, type ReaderBook, type ReaderColumn, type ReaderRow } from "../readers";
 import { BookTable, type TableLook } from "./BookTable";
 
 const READER_TABLE: ColumnSet<ReaderColumn> = {
-  all: ["title", "authors", "series", "format", "size", "library"],
-  defaults: ["title", "authors", "series", "format", "size", "library"],
+  all: READER_COLUMNS,
   room: { title: 200, authors: 120, series: 100, format: 80, size: 88, library: 120 },
   // (whether the library has the book never leaves: it is what the page is for)
   leaving: ["format", "size", "series"],
   floors: { title: 200, authors: 120 },
-  keys: { columns: "armarius.readerTable.columns", widths: "armarius.readerTable.widths" },
+  kept: { columns: "readerColumns", widths: "readerWidths" },
 };
 
 const READER_LOOK: TableLook<ReaderRow, ReaderColumn> = {

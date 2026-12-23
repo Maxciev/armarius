@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import type { Point } from "../bookList";
 import { GroupGrid } from "./GroupGrid";
 import { CardStack, useCardCovers } from "./SeriesList";
-import { remember, remembered } from "../keys";
+import { keepSettings, useWindowSetting } from "../windowSettings";
 import { useGroupPages } from "../groupPages";
 import type { LineSource } from "../lines";
 import type { LibraryEvents } from "../libraryEvents";
@@ -24,16 +24,10 @@ interface Props {
   empty?: ReactNode;
 }
 
-type Order = "size" | "name";
-const ORDERS: Order[] = ["size", "name"];
-// the order chosen, kept on this device
-const KEPT = "armarius.authors.order";
-
 /** The library by author: each one with a few of their covers. */
 export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollRef, empty }: Props) {
   const { t, i18n } = useTranslation();
-  const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "name"));
-  useEffect(() => remember(KEPT, order), [order]);
+  const order = useWindowSetting("authorsOrder");
   // the authors for what is typed (their names; a field, as \`tag:fantasy\`, of their books), a page at a time
   const pages = useGroupPages("authors", query, order, i18n.language, events);
   const onDrawn = useCardCovers(pages, lines, (a: AuthorLine) => a.firsts, "authors");
@@ -47,10 +41,10 @@ export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollR
           <p className="muted">{pages.total === null ? " " : t("count.authors", { count: total })}</p>
         </div>
         <div className="chips" role="radiogroup" aria-label={t("library.sortBy")}>
-          <button type="button" role="radio" className="chip" aria-checked={order === "name"} onClick={() => setOrder("name")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "name"} onClick={() => keepSettings({ authorsOrder: "name" })}>
             {t("series.name")}
           </button>
-          <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => setOrder("size")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => keepSettings({ authorsOrder: "size" })}>
             {t("series.mostBooks")}
           </button>
         </div>

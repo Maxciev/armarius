@@ -3122,6 +3122,20 @@ Session C6 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"):
 - **Checked**: 910 tests (14 new), format, lint, types; the first file 519 kB (ceiling 600). The languages' run found one fault, mended: in Arabic and Hebrew a rule that begins with a Latin name was read from the left.
 - **Not tried**: C4's Rust under this screen; the application's own window; an assistant that speaks while a batch is being written; the words by a speaker of each language.
 
+### The window's settings, one description (2026-12-23)
+
+Session C13 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"): what each module kept of the user's look and layout, each its own way, is under one description, and can be saved as a file.
+
+- **Built**: `src/windowSettings.ts` (the description, reading, checking, writing, the JSON Schema of the layout, the check of values given); `design.ts`, `table.ts`, `theme.ts`, `useLibraryPage.ts`, `useHomePage.ts` and the lists of series, authors and tags ask it by name, and are drawn again when a setting changes, whoever changed it; `customThemes.ts` (the themes imported, out of `theme.ts`); "My setup" (`setup.ts`, `MySetup.tsx`), and the command that writes its file (`setup.rs`), which refuses a text that is not a setup.
+- **Nothing changes for who has settings already**: 0.9.3's own modules were run beside the new one on 20,000 devices made at random, wrong values among them: read the same, what one writes read by the other, and the same text written. That run was made once and is not in the repository; `windowSettings.test.ts` keeps a device as 0.9.3 leaves it. Omarchy, a theme added since, is read by 0.9.3 as the system's.
+- **Decided**: the theme is described but not in the layout an assistant arranges (it has its own switch and its own tools); a file brought back adds its themes and wallpapers and never removes one, nor keeps one twice; what this version does not understand is left out, and said; the filters and the language are not in the file.
+- **Removed**: `storedSort` and `storeSort` of the table, which nothing used any more.
+- **Found by looking**: a setup that changes the library's order sent Settings back to its top (`useNavigation.ts` takes a new order as a new page). Put right for Settings, with its test.
+- **Looked at**: `window-run words` on the part and on a setup just brought back, 17 languages in light, English and German in dark and light oak, two sizes: nothing listed.
+- **Tried in the application's own window** (built for release, two data folders and a library of 82 books made for it): an imported theme, a walnut bookcase with a wallpaper of one's own, smaller covers, another accent, 115 %, the table by title; saved through the system's own dialog, brought into the other folder, closed and opened again: the same colours, table, columns, order and books. The file is 1.2 MB, nearly all of it the wallpaper, and names no path.
+- **Checked**: 916 tests, four in the Rust for the command, format, lint, types; the first file 516 kB (ceiling 600).
+- **Not tried**: the save dialog on a Mac and on Linux; a setup brought into an earlier or a later version; many wallpapers at once; the words of fifteen languages by a speaker.
+
 ### The connector, joined and tried (2026-12-23)
 
 Session C3 of the connector for an assistant (docs/CONNECTOR.md). C1's Rust and C2's window, each built against the contract, put together and tried with a client of our own, `scripts/connector-run.mjs`: it starts `Armarius --mcp` as an assistant does, on a made-up library, and speaks both revisions of the protocol. every step passes on Windows 11, on Ubuntu (the workflow) and on a Mac (Intel, GitHub's, a trial of its own).
