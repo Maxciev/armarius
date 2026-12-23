@@ -160,6 +160,13 @@ impl Assistant {
     }
 
     /// What a tool answers: its value, or the error it says.
+    /// Writes a call without waiting for its answer.
+    fn send(&mut self, tool: &str, arguments: Value) {
+        self.asked += 1;
+        let message = request(self.revision, self.asked, "tools/call", json!({ "name": tool, "arguments": arguments }));
+        self.write(&message);
+    }
+
     fn call(&mut self, tool: &str, arguments: Value) -> Result<Value, Value> {
         let answer = self.ask("tools/call", json!({ "name": tool, "arguments": arguments }));
         let result = &answer["result"];

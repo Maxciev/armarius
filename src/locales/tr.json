@@ -945,7 +945,7 @@
     "areaHints": {
       "library": "Her kitabın kartında yazanlar: başlık, yazarlar, seri, etiketler, tarihler. Dosyanın kendisi asla.",
       "firstLines": "Dosyanın doğru kitap olup olmadığını denetlemek için. En çok kırk olan bu satırlar asistanın üreticisine gider.",
-      "organize": "Başlık, yazar, seri ve sıra önerir. Her öneriyi “Düzenlenecekler” sayfasında kabul eder ya da geri çevirirsiniz.",
+      "organize": "Başlık, yazar, seri ve sıra önerir. Her öneriyi “Düzenlenecekler” sayfasında kabul eder ya da geri çevirirsiniz. Çevrimiçi kaynaklara onun seçtiği sözcüklerle sorulur.",
       "themes": "Bu pencerede bir tema dener. Tutup tutmamak size kalır.",
       "layout": "Kapakları, sütunları ve kitapların sırasını başka türlü dener. Sonucu tutup tutmamak size kalır."
     },

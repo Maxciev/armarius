@@ -998,7 +998,7 @@
     "areaHints": {
       "library": "O que diz a ficha de cada livro: título, autores, série, etiquetas, datas. Nunca o próprio arquivo.",
       "firstLines": "Para conferir se o arquivo é o livro certo. Essas linhas, no máximo quarenta, vão para o fabricante do assistente.",
-      "organize": "Ele propõe títulos, autores, séries e a ordem deles. Você aceita ou recusa cada proposta em “Para organizar”.",
+      "organize": "Ele propõe títulos, autores, séries e a ordem deles. Você aceita ou recusa cada proposta em “Para organizar”. As fontes on-line são consultadas com as palavras que ele escolhe.",
       "themes": "Ele experimenta um tema nesta janela. Você fica com ele ou não.",
       "layout": "Ele experimenta de outro jeito as capas, as colunas e a ordem dos livros. Você fica com o resultado ou não."
     },

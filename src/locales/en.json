@@ -945,7 +945,7 @@
     "areaHints": {
       "library": "What each book’s card says: title, authors, series, tags, dates. Never the file itself.",
       "firstLines": "So that it can check that the file is the right book. These lines, forty at most, go to the assistant’s maker.",
-      "organize": "It proposes titles, authors, series and their order. You accept or refuse each one in “To organize”.",
+      "organize": "It proposes titles, authors, series and their order. You accept or refuse each one in “To organize”. The online sources are asked under the words it chooses.",
       "themes": "It tries a theme in this window. You keep it or not.",
       "layout": "It tries the covers, the columns and the order of the books another way. You keep the result or not."
     },

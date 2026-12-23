@@ -945,7 +945,7 @@
     "areaHints": {
       "library": "Wat er op de kaart van elk boek staat: titel, auteurs, reeks, labels, datums. Nooit het bestand zelf.",
       "firstLines": "Om na te gaan of het bestand het juiste boek is. Deze regels, hooguit veertig, gaan naar de maker van de assistent.",
-      "organize": "Hij stelt titels, auteurs, reeksen en hun volgorde voor. Jij aanvaardt of weigert elk voorstel in ‘Te ordenen’.",
+      "organize": "Hij stelt titels, auteurs, reeksen en hun volgorde voor. Jij aanvaardt of weigert elk voorstel in ‘Te ordenen’. De onlinebronnen worden geraadpleegd met de woorden die hij kiest.",
       "themes": "Hij probeert een thema in dit venster. Jij houdt het of niet.",
       "layout": "Hij probeert de omslagen, de kolommen en de volgorde van de boeken anders. Jij houdt het resultaat of niet."
     },

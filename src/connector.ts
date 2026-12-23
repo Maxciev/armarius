@@ -9,7 +9,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { ConnectorArea, ConnectorCall, ConnectorSettings, ConnectorState } from "./types";
+import i18n from "./i18n";
+import { sayFailed } from "./messages";
+import type { ConnectorArea, ConnectorCall, ConnectorSettings, ConnectorState, Settings } from "./types";
 
 /** What an assistant may do, each its own switch, in the order they are shown. */
 export const CONNECTOR_AREAS: readonly ConnectorArea[] = ["library", "firstLines", "organize", "themes", "layout"];
@@ -94,6 +96,15 @@ function watch(tell: () => void) {
 /** Who is connected and what was asked, drawn again when it changes; null while it is not known. */
 export function useConnector(): ConnectorState | null {
   return useSyncExternalStore(watch, () => state);
+}
+
+/** "Turn everything off", from anywhere in the window (Settings › Assistant has its own switches). */
+export async function turnOff(settings: Settings | null, onChange: (settings: Settings) => void): Promise<void> {
+  try {
+    onChange(await invoke<Settings>("set_connector", { connector: { ...(settings?.connector ?? CONNECTOR_OFF), on: false } }));
+  } catch (e) {
+    sayFailed(i18n.t("said.settingNotSaved"), e);
+  }
 }
 
 // ---- The bridge

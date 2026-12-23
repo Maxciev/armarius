@@ -17,6 +17,10 @@ body:has(> .specimen) > :not(.specimen) {
   flex-direction: column;
   outline: none;
 }
+/* (over the wallpaper, which the window's own ground wears) */
+.specimen[data-plain] {
+  background: var(--bg);
+}
 /* (while its picture is taken) */
 .specimen[data-still],
 .specimen[data-still] *,

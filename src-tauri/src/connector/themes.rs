@@ -2,10 +2,11 @@
 //! The window does all of it (`src/themeTools.ts`): a theme is the window's own. One tried is worn
 //! on a page of made-up books and written nowhere, as `trial` says; the library is never touched.
 
+use super::caller::Caller;
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, text, tidy};
 use super::trial::{Trial, WEARS};
 use super::written::EVERY_WORD;
-use super::{Answer, Area, Shared};
+use super::{Answer, Area};
 use crate::error::AppResult;
 use serde_json::{Map, Value, json};
 
@@ -66,6 +67,7 @@ pub static TOOLS: [Tool; 5] = [
         required: &[],
         ours: &[],
         run: |shared, given| {
+            shared.its_own(Trial::Theme)?;
             let name = text(given, "name")?.map(|name| tidy(name, 60));
             let mut value = shared.ask_window("themeKeep", json!({ "name": name }))?;
             let name = tidy(value["name"].as_str().unwrap_or_default(), 60);
@@ -86,7 +88,7 @@ pub static TOOLS: [Tool; 5] = [
     },
 ];
 
-fn theme_try(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn theme_try(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     // (some assistants write an object as a text)
     let file = match &given["file"] {
         Value::String(text) if text.len() <= LONGEST_ANSWER => serde_json::from_str(text).map_err(|e| bad(format!("`file` is not JSON: {e}")))?,

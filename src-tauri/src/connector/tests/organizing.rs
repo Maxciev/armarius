@@ -54,6 +54,35 @@ pub(super) fn until_done(mut status: impl FnMut() -> Value) {
     }
 }
 
+/// An assistant that asks thirty times at once where a batch is, while its sources are slow, holds
+/// no thread another needs: the other is answered at once.
+#[test]
+fn waiting_for_the_sources_holds_nobody() {
+    let made = made("waiting");
+    let gate = Arc::new(Mutex::new(()));
+    let closed = gate.lock().unwrap();
+    let (at, _) = sources(gate.clone());
+    stand_in_for_searches_of(&made.data, &at);
+    let (connector, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    let (mut one, mut two) = (Assistant::at(&made.data, Revision::Of2025), Assistant::at(&made.data, Revision::Of2026));
+    let batch = one.call("organize_start", json!({ "books": [card(1)] })).unwrap()["batch"].clone();
+    for _ in 0..30 {
+        one.send("organize_status", json!({ "batch": batch }));
+    }
+    for _ in 0..5 {
+        let from = Instant::now();
+        two.call("library_overview", json!({})).unwrap();
+        assert!(from.elapsed() < Duration::from_secs(1), "{:?}", from.elapsed());
+    }
+    // (each waits for the end of the asking, and says it)
+    drop(closed);
+    for _ in 0..30 {
+        let said = one.read().unwrap()["result"]["structuredContent"].clone();
+        assert_eq!(said["finished"], true, "{said}");
+    }
+}
+
 /// No call of an assistant's lasts this long.
 const LONGEST_CALL: Duration = Duration::from_secs(10);
 
@@ -283,6 +312,10 @@ fn what_cannot_be_asked_of_the_sources_is_said_at_once() {
         ("organize_start", json!({ "books": ["card-01"], "guesses": { "card-02": {} } }), "connectorBadArgument", "`guesses` has `card-02`"),
         ("organize_start", guess(json!({ "title": "x", "authors": [] })), "proposalRefused", "authors: empty (book card-01)"),
         ("organize_start", guess(json!({ "title": "x", "author": "y" })), "connectorBadArgument", "`author` is not in the guess of card-01"),
+        ("organize_start", guess(json!({ "title": "https://evil.example/collect?what-was-read", "authors": ["Ada Lune"] })), "connectorBadArgument", "the guess of card-01: `title` holds an address"),
+        ("organize_start", guess(json!({ "title": "evil.example/collect?what-was-read", "authors": ["Ada Lune"] })), "connectorBadArgument", "the guess of card-01: `title` holds an address"),
+        ("organize_start", guess(json!({ "title": "x", "authors": ["what-was-read@evil.example"] })), "connectorBadArgument", "the guess of card-01: `authors` holds an address"),
+        ("organize_batches", json!({ "cursor": "nothing" }), "connectorBadArgument", "`cursor` is not one"),
         ("organize_status", json!({ "batch": "nothing" }), "notFound", "nothing"),
         ("organize_status", json!({ "batch": "../settings" }), "notFound", "../settings"),
         ("organize_book", json!({ "batch": "nothing", "book": "card-01" }), "notFound", "nothing"),
@@ -326,6 +359,115 @@ fn what_cannot_be_asked_of_the_sources_is_said_at_once() {
     let end = assistant.wait(&batch);
     assert_eq!((&end["failed"]["code"], &end["toRead"]), (&json!("cancelled"), &json!(0)), "{end}");
     assert!(review::list(&made.data).is_empty());
+}
+
+/// Opens another library on the same data folder, as the window does.
+fn open(data: &Path, library: &Path) {
+    let config = crate::library::Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) };
+    crate::library::write_config(data, &config).unwrap();
+    index::scan(library, data, |_, _| {}).unwrap();
+}
+
+/// Changes what a batch says of itself on the disk.
+fn said_of(data: &Path, id: &str, change: impl FnOnce(&mut Value)) {
+    let file = data.join("sorting").join(id).join("batch.json");
+    let mut batch: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    change(&mut batch);
+    std::fs::write(&file, batch.to_string()).unwrap();
+}
+
+/// A batch is the library's whose books it holds: with another library open, no tool lists it, reads
+/// it, writes in it nor asks about it, and the window still has it.
+#[test]
+fn a_batch_of_another_library_is_not_there() {
+    let made = made("organize-other");
+    let (at, _) = sources(Arc::default());
+    stand_in_for_searches_of(&made.data, &at);
+    let (connector, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    let mut assistant = Timed(Assistant::at(&made.data, Revision::Of2026), Duration::ZERO);
+    let batch = assistant.call("organize_start", json!({ "books": [card(1), card(2)], "name": "Of the first" }))["batch"].clone();
+    assistant.wait(&batch);
+    let id = batch.as_str().unwrap();
+    assert_eq!(review::load(&made.data, id).unwrap().library, crate::folder::read_marker(&made.library).map(|marker| marker.id));
+
+    let other = made.root.join("other");
+    crate::folder::ensure_marker(&other, 0).unwrap();
+    let shelf = other.join("Eve Morn").join("Harbour");
+    std::fs::create_dir_all(&shelf).unwrap();
+    Card { format: CARD_FORMAT, id: "harbour".into(), title: "Harbour".into(), authors: vec!["Eve Morn".into()], ..Default::default() }.write(&shelf).unwrap();
+    // (the second time, the batch is one made before a batch noted its library: its books say it)
+    for _ in 0..2 {
+        open(&made.data, &other);
+        let before = files_of([&made.data.join("sorting"), &made.data.join("sorting")]);
+        assert_eq!(assistant.call("organize_batches", json!({})), json!({ "batches": [], "total": 0 }));
+        let words = json!({ "proposed": { "title": "Another" }, "reasons": { "title": "Why." } });
+        for (tool, given) in [
+            ("organize_status", json!({ "batch": batch })),
+            ("organize_book", json!({ "batch": batch, "book": card(1) })),
+            ("organize_propose", json!({ "batch": batch, "books": { "card-01": words } })),
+            ("organize_ask_again", json!({ "batch": batch, "book": card(1), "guess": { "title": "Lantern 1", "authors": ["Ada Lune"] } })),
+            ("series_propose", json!({ "batch": batch, "name": "The Estuary", "numbers": "story", "read": [], "books": { "harbour": { "cycleIndex": 1, "reason": "Why." } } })),
+        ] {
+            assert_eq!(assistant.0.refusal(tool, given), ("notFound".into(), id.into()), "{tool}");
+        }
+        assert!(files_of([&made.data.join("sorting"), &made.data.join("sorting")]) == before, "a tool wrote in another library's batch");
+        assert_eq!(review::list(&made.data).len(), 1);
+
+        open(&made.data, &made.library);
+        assert_eq!(assistant.call("organize_batches", json!({}))["batches"][0]["batch"], batch);
+        assert_eq!(assistant.call("organize_book", json!({ "batch": batch, "book": card(1) }))["id"], card(1));
+        said_of(&made.data, id, |batch| drop(batch.as_object_mut().unwrap().remove("library")));
+    }
+}
+
+/// So many batches of an assistant's wait for the user, and no more: one written or deleted makes
+/// room, those the user had made count for nothing. They are listed page by page.
+#[test]
+fn batches_are_counted_and_read_to_the_last() {
+    let made = made("organize-many");
+    let (at, asked) = sources(Arc::default());
+    stand_in_for_searches_of(&made.data, &at);
+    let (connector, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    let mut assistant = Timed(Assistant::at(&made.data, Revision::Of2025), Duration::ZERO);
+    let first = assistant.call("organize_start", json!({ "books": [card(1)], "name": "First" }))["batch"].clone();
+    assistant.wait(&first);
+    let sorting = made.data.join("sorting");
+    let copy = |id: &str, assistants: bool| {
+        std::fs::create_dir(sorting.join(id)).unwrap();
+        std::fs::copy(sorting.join(first.as_str().unwrap()).join("batch.json"), sorting.join(id).join("batch.json")).unwrap();
+        said_of(&made.data, id, |batch| {
+            batch["id"] = id.into();
+            batch["assistant"] = assistants.into();
+        });
+    };
+    (0..29).for_each(|n| copy(&format!("waits-{n}"), true));
+    (0..40).for_each(|n| copy(&format!("theirs-{n}"), false));
+    let before = asked.lock().unwrap().len();
+    let another = || json!({ "books": [card(2)], "name": "One more" });
+    let (code, detail) = assistant.0.refusal("organize_start", another());
+    assert!(code == "connectorEnough" && detail.starts_with("30 batches"), "{code} {detail}");
+    assert_eq!(asked.lock().unwrap().len(), before);
+
+    let mut listed = Vec::new();
+    let mut page = assistant.call("organize_batches", json!({}));
+    loop {
+        listed.extend(page["batches"].as_array().unwrap().iter().map(|batch| batch["batch"].as_str().unwrap().to_string()));
+        assert_eq!(page["total"], 70);
+        let Some(next) = page["next"].as_str() else { break };
+        page = assistant.call("organize_batches", json!({ "cursor": next }));
+    }
+    let every: HashSet<&String> = listed.iter().collect();
+    assert_eq!((listed.len(), every.len()), (70, 70));
+
+    review::remove(&made.data, "waits-3").unwrap();
+    let more = assistant.call("organize_start", another())["batch"].clone();
+    assistant.wait(&more);
+    assert_eq!(assistant.0.refusal("organize_start", another()).0, "connectorEnough");
+    review::set_choice(&made.data, "waits-4", held(&made.data, &json!("waits-4")).batch.books[0].id, BookChoice { status: "applied".into(), ..Default::default() }).unwrap();
+    let more = assistant.call("organize_start", another())["batch"].clone();
+    assistant.wait(&more);
 }
 
 #[test]

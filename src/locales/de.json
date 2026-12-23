@@ -945,7 +945,7 @@
     "areaHints": {
       "library": "Was auf der Karte jedes Buches steht: Titel, Autoren, Reihe, Schlagwörter, Daten. Nie die Datei selbst.",
       "firstLines": "Damit er prüfen kann, ob die Datei das richtige Buch ist. Diese Zeilen, höchstens vierzig, gehen an den Hersteller des Assistenten.",
-      "organize": "Er schlägt Titel, Autoren, Reihen und ihre Reihenfolge vor. Sie nehmen jeden Vorschlag unter „Zu ordnen“ an oder lehnen ihn ab.",
+      "organize": "Er schlägt Titel, Autoren, Reihen und ihre Reihenfolge vor. Sie nehmen jeden Vorschlag unter „Zu ordnen“ an oder lehnen ihn ab. Die Online-Quellen werden mit den Worten befragt, die er wählt.",
       "themes": "Er probiert ein Thema in diesem Fenster aus. Sie behalten es oder nicht.",
       "layout": "Er probiert die Cover, die Spalten und die Reihenfolge der Bücher anders aus. Sie behalten das Ergebnis oder nicht."
     },

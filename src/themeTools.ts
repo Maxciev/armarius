@@ -127,7 +127,19 @@ const CHECKED: Record<string, { key: string; on: string }> = {
 // (never rounded up: 6.96 is not 7)
 const figure = (ratio: number) => Math.floor(ratio * 100) / 100;
 
-const ADDRESS = /[a-z][a-z0-9+.-]*:\/\/|^\s*\/\/|\burl\s*\(|\bwww\.|\b(data|javascript|file|blob):\S/i;
+/**
+ * An address, with its scheme or without (`somewhere.example/a?b`, `someone@somewhere.example`), or
+ * the path of a file. A name with a point or a bar in it is none ("Dr. No", "50 // 50").
+ */
+const ADDRESS = new RegExp(
+  [
+    String.raw`[a-z][a-z0-9+.-]*:\/\/|^\s*\/\/|\burl\s*\(|\bwww\.|\b(data|javascript|file|blob|mailto):\S`,
+    String.raw`[\p{L}\p{N}_-]+\.\p{L}{2,}(:\d|[/?#]\S)`,
+    String.raw`\S@[\p{L}\p{N}_-]+\.\p{L}{2,}`,
+    String.raw`\\\\|\b[a-z]:[\\/]|\.\.[\\/]`,
+  ].join("|"),
+  "iu",
+);
 
 /**
  * The values that hold an address (a picture's, a style sheet's, a page's), wherever they are. A
@@ -180,6 +192,8 @@ export async function themeTry(payload: unknown): Promise<{ ok: boolean } & Repo
 
 /** `themeKeep`: an assistant asks, under this name (`askToKeep`); the user's press is what keeps. */
 function themeKeep(name?: string): { waiting: true; name: string } {
+  // (as the file's own name is held, in `readTried`)
+  if (name && ADDRESS.test(name)) throw { code: "connectorBadArgument", detail: "`name` holds an address or a path: give a name and nothing else" };
   askToKeep("theme");
   const tried = themeTried()!;
   const file = name?.trim() ? { ...tried, name: name.trim().slice(0, 60) } : tried;

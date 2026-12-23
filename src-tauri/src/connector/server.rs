@@ -2,8 +2,9 @@
 //! each request says its version, and the ones before, which open with `initialize`) on the same
 //! door, a connection at a time for each assistant.
 
-use super::{Answer, Shared, tools, written};
-use crate::error::{AppError, AppResult};
+use super::caller::{Caller, Places};
+use super::{Shared, tools, written};
+use crate::error::AppError;
 use crate::faults;
 use rmcp::model::{
     CacheScope, CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ErrorData, Implementation, InitializeResult, JsonRpcMessage, ListToolsResult, PaginatedRequestParams,
@@ -12,11 +13,11 @@ use rmcp::model::{
 use rmcp::service::{RequestContext, RxJsonRpcMessage, TxJsonRpcMessage};
 use rmcp::transport::{IntoTransport, Transport};
 use rmcp::{RoleServer, ServerHandler};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio_util::sync::CancellationToken;
+use tokio_util::sync::{CancellationToken, DropGuard};
 
 /// The longest a call lasts: some assistants give one up after thirty seconds.
 const LONGEST_CALL: Duration = Duration::from_secs(25);
@@ -49,23 +50,27 @@ To put a whole series or a saga in order, when the user asks for it:
 struct Server {
     shared: Arc<Shared>,
     connection: u64,
+    places: Arc<Places>,
 }
 
 /// Answers the assistant at the other end of `door` until it goes, or until `stop`.
 pub async fn serve(shared: Arc<Shared>, door: impl AsyncRead + AsyncWrite + Send + 'static, stop: CancellationToken) {
     let connection = shared.next_number();
     // (whatever ends this, the runtime closed included, the assistant is no longer listed)
-    let _here = Here { shared: shared.clone(), connection };
+    let places = Arc::new(Places::default());
+    let _here = Here { shared: shared.clone(), connection, places: places.clone() };
     // (an error is an assistant that went before it said anything, or spoke something else)
-    if let Ok(running) = rmcp::service::serve_server_with_ct(Server { shared, connection }, Asked(door.into_transport()), stop).await {
+    let asked = Asked(door.into_transport(), Some(places.gone.clone().drop_guard()));
+    if let Ok(running) = rmcp::service::serve_server_with_ct(Server { shared, connection, places }, asked, stop).await {
         let _ = running.waiting().await;
     }
 }
 
 /// What the assistant asks, less its answers: Armarius asks it nothing, so an answer is one nobody
 /// waits for. It is dropped; before the first request the protocol's library would end the
-/// connection for it.
-struct Asked<T>(T);
+/// connection for it. Its end says that the assistant has gone: the protocol's library then waits
+/// for the calls under way, which are to end at once.
+struct Asked<T>(T, Option<DropGuard>);
 
 impl<T: Transport<RoleServer>> Transport<RoleServer> for Asked<T> {
     type Error = T::Error;
@@ -76,9 +81,13 @@ impl<T: Transport<RoleServer>> Transport<RoleServer> for Asked<T> {
 
     async fn receive(&mut self) -> Option<RxJsonRpcMessage<RoleServer>> {
         loop {
-            match self.0.receive().await? {
-                JsonRpcMessage::Response(_) | JsonRpcMessage::Error(_) => {}
-                asked => return Some(asked),
+            match self.0.receive().await {
+                Some(JsonRpcMessage::Response(_) | JsonRpcMessage::Error(_)) => {}
+                None => {
+                    self.1 = None;
+                    return None;
+                }
+                asked => return asked,
             }
         }
     }
@@ -91,10 +100,13 @@ impl<T: Transport<RoleServer>> Transport<RoleServer> for Asked<T> {
 struct Here {
     shared: Arc<Shared>,
     connection: u64,
+    places: Arc<Places>,
 }
 
 impl Drop for Here {
     fn drop(&mut self) {
+        // (first: what it still has under way is over, and tries nothing after its trial has ended)
+        self.places.gone.cancel();
         self.shared.gone(self.connection);
     }
 }
@@ -131,8 +143,18 @@ impl ServerHandler for Server {
         let Some(tool) = tools::all().find(|tool| tool.name == request.name) else {
             return Err(ErrorData::invalid_params(format!("Unknown tool: {}", tools::tidy(&request.name, 60)), None));
         };
-        self.shared.called_by(self.connection, tool);
-        let answer = answered(self.shared.clone(), tool, request.arguments.unwrap_or_default(), LONGEST_CALL).await;
+        let caller = Caller::new(self.shared.clone(), self.connection, &self.places);
+        let answer = tokio::select! {
+            answer = caller.answered(&self.places, tool, request.arguments.unwrap_or_default(), LONGEST_CALL) => answer,
+            // (the assistant says it no longer waits for it)
+            () = context.ct.cancelled() => Err(AppError::new("cancelled", "")),
+        };
+        if let Err(error) = &answer
+            && !tools::detail_is_ours(error.code)
+            && !matches!(error.code, "connectorOff" | "bookNotInLibrary" | "searchNotReady" | "noLibrary" | "noLibraryFolder" | "cancelled")
+        {
+            faults::note_error("connector", error);
+        }
         self.shared.note(tool.name, answer.as_ref());
         Ok(match answer {
             Ok(answer) => given(written::marked(answer.value, tool.ours)),
@@ -140,25 +162,6 @@ impl ServerHandler for Server {
         }
         .into())
     }
-}
-
-/// Runs a tool on a thread that may wait, for so long at most. (Given up, the thread reads what it
-/// was reading to its end, and its answer goes to nobody.)
-async fn answered(shared: Arc<Shared>, tool: &'static tools::Tool, arguments: Map<String, Value>, longest: Duration) -> AppResult<Answer> {
-    let work = tokio::task::spawn_blocking(move || shared.run(tool, arguments));
-    let answer = match tokio::time::timeout(longest, work).await {
-        Err(_) => Err(AppError::new("connectorTooLong", format!("{} s", longest.as_secs()))),
-        // (a panic: its own line is in the journal of faults already)
-        Ok(Err(panicked)) => Err(AppError::new("internal", panicked)),
-        Ok(Ok(answer)) => answer,
-    };
-    if let Err(error) = &answer
-        && !tools::detail_is_ours(error.code)
-        && !matches!(error.code, "connectorOff" | "bookNotInLibrary" | "searchNotReady" | "noLibrary" | "noLibraryFolder")
-    {
-        faults::note_error("connector", error);
-    }
-    answer
 }
 
 /// An answer as the assistant is given it. A picture in it (`picture`, see `Shared::picture`) goes
@@ -185,34 +188,6 @@ fn said(error: &AppError) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::connector::{Area, Connector};
-    use crate::settings::ConnectorSettings;
-
-    static SLOW: tools::Tool = tools::Tool {
-        name: "slow",
-        title: "Slow",
-        description: "",
-        area: Area::Library,
-        effect: tools::Effect::READS,
-        takes: || json!({}),
-        required: &[],
-        ours: &[],
-        run: |_, _| {
-            std::thread::sleep(Duration::from_millis(400));
-            Ok(Answer { value: json!({}), summary: String::new(), books: None })
-        },
-    };
-
-    #[test]
-    fn a_call_that_lasts_is_given_up() {
-        let connector = Connector::new(&std::env::temp_dir(), |_| {});
-        *connector.shared.settings.write().unwrap() = ConnectorSettings { on: true, ..Default::default() };
-        let run = |longest| {
-            let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
-            runtime.block_on(answered(connector.shared.clone(), &SLOW, Map::new(), Duration::from_millis(longest))).err().map(|e| e.code)
-        };
-        assert_eq!((run(50), run(5_000)), (Some("connectorTooLong"), None));
-    }
 
     #[test]
     fn an_error_says_what_to_do_and_no_folder_of_the_users() {

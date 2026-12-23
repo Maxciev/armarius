@@ -998,7 +998,7 @@
     "areaHints": {
       "library": "Ciò che dice la scheda di ogni libro: titolo, autori, serie, etichette, date. Mai il file stesso.",
       "firstLines": "Per verificare che il file sia il libro giusto. Queste righe, quaranta al massimo, vanno al produttore dell’assistente.",
-      "organize": "Propone titoli, autori, serie e il loro ordine. Accetti o rifiuti ogni proposta in «Da riordinare».",
+      "organize": "Propone titoli, autori, serie e il loro ordine. Accetti o rifiuti ogni proposta in «Da riordinare». Le fonti online vengono consultate con le parole che sceglie lui.",
       "themes": "Prova un tema in questa finestra. Lo tieni oppure no.",
       "layout": "Prova in un altro modo le copertine, le colonne e l’ordine dei libri. Tieni il risultato oppure no."
     },
