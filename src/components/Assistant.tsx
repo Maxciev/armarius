@@ -53,7 +53,7 @@ export function AssistantPart({ settings, onChange }: Props) {
         </label>
         {on && now && !now.listening ? (
           <p className="banner banner-error" role="status">
-            {t("connector.notListening")}
+            {t(now.taken ? "connector.taken" : "connector.notListening")}
           </p>
         ) : null}
         <h3 id="t-may" className="settings-sub">

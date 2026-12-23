@@ -8,7 +8,7 @@ mod organizing;
 mod trying;
 
 use super::door::{Knocked, Name, knock};
-use super::{Call, Connector, Told, relay, tools, written};
+use super::{Call, Connector, Told, presence, relay, tools, written};
 use crate::folder::card::{BookFile, CARD_FORMAT, Card, SeriesRef};
 use crate::settings::{ConnectorAreas, ConnectorSettings};
 use serde_json::{Map, Value, json};
@@ -577,6 +577,11 @@ fn program(role: &str, data: &Path) -> Command {
     command
 }
 
+/// The application's identifier in a test: the same for each data folder of its own.
+fn identifier(data: &Path) -> String {
+    format!("app.{}", data.parent().unwrap().file_name().unwrap().to_string_lossy())
+}
+
 /// Not a test when the tests are run: what the program started by them does (see `program`).
 #[test]
 fn the_program_started() {
@@ -584,10 +589,24 @@ fn the_program_started() {
     match role.as_str() {
         // the relay as `main` runs it, but for what it starts: an Armarius of the tests'
         "relay" => {
-            std::process::exit(relay::run(&data, Duration::from_secs(30), || relay::apart(program("armarius", &data).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())).map(drop)))
+            let patience = if data.join("impatient").exists() { 2 } else { 30 };
+            std::process::exit(relay::run(&data, &identifier(&data), Duration::from_secs(patience), || {
+                std::fs::write(data.join("asked to start"), "").unwrap();
+                let mut armarius = program("armarius", &data);
+                relay::apart(armarius.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())).map(Some).map_err(|error| ("io", error.to_string()))
+            }))
+        }
+        // where the relay looks for the usual data folder
+        "usual" => {
+            writeln!(std::io::stdout(), "\n{}", json!({ "usual": relay::usual("app.armarius.tests") })).unwrap();
+            std::process::exit(0);
         }
         // an Armarius without a window, until the test is over
         _ => {
+            if data.join("ends").exists() {
+                std::process::exit(7);
+            }
+            let _here = presence::here(&identifier(&data), &data).unwrap();
             let (connector, _) = connector(&data);
             connector.follow(&crate::settings::load_file(&data).connector);
             std::fs::write(data.join("started"), "").unwrap();
@@ -650,6 +669,96 @@ impl Relay {
 
 fn settings_say(data: &Path, connector: ConnectorSettings) {
     std::fs::write(data.join("settings.json"), json!({ "connector": connector }).to_string()).unwrap();
+}
+
+#[test]
+fn a_relay_that_finds_no_door_says_which_armarius_is_open() {
+    let made = made("relay-who");
+    settings_say(&made.data, everything_on());
+    let other = made.root.join("other");
+    std::fs::create_dir_all(&other).unwrap();
+    let ends = |says: &str, within: u64| {
+        let from = Instant::now();
+        let (code, said) = Relay::of(&made.data).ended();
+        assert!(code == Some(1) && said.starts_with(says), "{code:?} {said}");
+        assert!(from.elapsed() < Duration::from_secs(within), "{says}: {:?}", from.elapsed());
+    };
+    let started = made.data.join("asked to start");
+    // one on another data folder: nothing is started, and nobody waits
+    let open = presence::here(&identifier(&other), &other).unwrap();
+    ends("connectorNoDoor: another Armarius is open, on another data folder", 3);
+    drop(open);
+    // one on this folder, with the connector on and no door
+    std::fs::write(made.data.join("impatient"), "").unwrap();
+    let open = presence::here(&identifier(&made.data), &made.data).unwrap();
+    ends("connectorNoDoor: Armarius is open, and its connector could not be", 6);
+    drop(open);
+    assert!(!started.exists(), "an Armarius was started beside the one that is open");
+    // one that ends as it is started
+    std::fs::remove_file(made.data.join("impatient")).unwrap();
+    std::fs::write(made.data.join("ends"), "").unwrap();
+    ends("connectorNoDoor: Armarius was started, and ended at once", 12);
+    assert!(started.exists());
+}
+
+#[test]
+fn the_usual_data_folder_does_not_depend_on_what_was_passed_on() {
+    let asked = |without: &[&str]| {
+        let mut command = program("usual", Path::new("x"));
+        for name in without {
+            command.env_remove(name);
+        }
+        let output = command.output().unwrap();
+        let line = String::from_utf8(output.stdout).unwrap().lines().find(|line| line.starts_with('{')).map(String::from).unwrap();
+        serde_json::from_str::<Value>(&line).unwrap()["usual"].as_str().unwrap().to_string()
+    };
+    let usual = asked(&[]);
+    assert!(usual.ends_with("app.armarius.tests"), "{usual}");
+    if cfg!(windows) {
+        assert_eq!(asked(&["APPDATA"]), usual);
+        assert_eq!(asked(&["APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOMEPATH"]), usual);
+        assert_eq!(PathBuf::from(&usual).parent(), std::env::var_os("APPDATA").map(PathBuf::from).as_deref());
+    }
+}
+
+#[test]
+fn an_answer_nobody_asked_for_is_left_aside() {
+    let made = made("stray");
+    let (connector, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    let stray = [json!({ "jsonrpc": "2.0", "id": 5, "result": {} }), json!({ "jsonrpc": "2.0", "id": 5, "error": { "code": -1, "message": "no" } })];
+    for revision in BOTH {
+        let mut relay = Relay::of(&made.data);
+        let write = |relay: &mut Relay| stray.iter().for_each(|one| writeln!(relay.0.stdin.as_mut().unwrap(), "{one}").unwrap());
+        write(&mut relay);
+        if revision == Revision::Of2025 {
+            relay.ask(&request(revision, 1, "initialize", hello()));
+            write(&mut relay);
+            writeln!(relay.0.stdin.as_mut().unwrap(), "{}", json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).unwrap();
+        }
+        let answer = relay.ask(&request(revision, 2, "tools/call", json!({ "name": "library_overview", "arguments": {} })));
+        assert_eq!(answer["result"]["structuredContent"]["books"], 60);
+        write(&mut relay);
+        assert_eq!(relay.ask(&request(revision, 3, "tools/list", json!({})))["id"], 3);
+        assert_eq!(relay.ended(), (Some(0), String::new()));
+    }
+}
+
+#[test]
+fn a_door_another_holds_is_said() {
+    let made = made("taken");
+    let (first, _) = connector(&made.data);
+    let (second, _) = connector(&made.data);
+    first.follow(&everything_on());
+    second.follow(&everything_on());
+    assert!(first.state().listening && !first.state().taken);
+    assert!(!second.state().listening && second.state().taken);
+    // the other gone, off and on again is what it takes
+    first.follow(&ConnectorSettings::default());
+    second.follow(&ConnectorSettings::default());
+    assert!(!second.state().taken);
+    second.follow(&everything_on());
+    assert!(second.state().listening && !second.state().taken);
 }
 
 #[test]

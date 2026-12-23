@@ -123,7 +123,12 @@ describe("the connector", () => {
 
   it("on and out of reach, is said", async () => {
     await openPart(on().answer("connector_state", () => ({ listening: false, hosts: [], calls: [] })));
-    expect(await screen.findByText(/The connector is on, but no assistant can reach it/)).toBeTruthy();
+    expect(await screen.findByText(/The connector is on, but no assistant can reach it\. Turn it off/)).toBeTruthy();
+  });
+
+  it("out of reach because another program holds its place, is said", async () => {
+    await openPart(on().answer("connector_state", () => ({ listening: false, taken: true, hosts: [], calls: [] })));
+    expect(await screen.findByText(/another program on this computer holds its place/)).toBeTruthy();
   });
 });
 

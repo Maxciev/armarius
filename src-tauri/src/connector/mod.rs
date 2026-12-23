@@ -14,9 +14,12 @@ pub mod hosts;
 mod library;
 mod organize;
 pub mod picture;
+pub mod presence;
 pub mod relay;
 mod series;
 mod server;
+#[cfg(any(target_os = "linux", test))]
+mod session;
 #[cfg(test)]
 mod tests;
 mod themes;
@@ -108,6 +111,9 @@ pub struct Call {
 #[serde(rename_all = "camelCase")]
 pub struct ConnectorState {
     pub listening: bool,
+    /// Nothing listens because the door's name is held by another program: another user's, or
+    /// another Armarius.
+    pub taken: bool,
     pub hosts: Vec<Host>,
     /// The day's, the oldest first.
     pub calls: Vec<Call>,
@@ -160,6 +166,7 @@ pub struct Shared {
     searches: organize::Searches,
     settings: RwLock<ConnectorSettings>,
     listening: AtomicBool,
+    taken: AtomicBool,
     /// The assistants connected, by the number of their connection.
     hosts: Mutex<Vec<(u64, Host)>>,
     calls: Mutex<VecDeque<Call>>,
@@ -250,7 +257,7 @@ impl Shared {
         let mut calls = lock(&self.calls);
         forget_old(&mut calls, crate::now_secs());
         let calls = calls.iter().cloned().collect();
-        ConnectorState { listening: self.listening.load(Ordering::SeqCst), hosts: lock(&self.hosts).iter().map(|(_, host)| host.clone()).collect(), calls }
+        ConnectorState { listening: self.listening.load(Ordering::SeqCst), taken: self.taken.load(Ordering::SeqCst), hosts: lock(&self.hosts).iter().map(|(_, host)| host.clone()).collect(), calls }
     }
 
     fn tell_in_order(&self, what: Told) {
@@ -342,6 +349,7 @@ impl Connector {
             searches: Default::default(),
             settings: RwLock::default(),
             listening: AtomicBool::new(false),
+            taken: AtomicBool::new(false),
             hosts: Mutex::default(),
             calls: Mutex::default(),
             asked: Mutex::default(),
@@ -370,6 +378,10 @@ impl Connector {
         }
         let mut open = lock(&self.open);
         if settings.on == open.is_some() {
+            // (turned off after a door that could not be opened: nothing holds it any more)
+            if !settings.on && self.shared.taken.swap(false, Ordering::SeqCst) {
+                self.shared.tell_state();
+            }
             return;
         }
         if let Some(open) = open.take() {
@@ -381,8 +393,13 @@ impl Connector {
                 Ok(opened) => {
                     *open = Some(opened);
                     self.shared.listening.store(true, Ordering::SeqCst);
+                    self.shared.taken.store(false, Ordering::SeqCst);
                 }
-                Err(error) => faults::note("connector", &format!("the door could not be opened: {error}")),
+                Err(error) => {
+                    let taken = matches!(error.kind(), std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::AddrInUse);
+                    self.shared.taken.store(taken, Ordering::SeqCst);
+                    faults::note("connector", &format!("the door could not be opened: {error}"));
+                }
             }
         }
         drop(open);

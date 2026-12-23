@@ -933,6 +933,7 @@
     "steered": "Wörter in einem Buch oder auf seiner Karte können versuchen, den Assistenten zu lenken, der vielleicht weitere Werkzeuge hat (das Web, Ihre Dateien). Bei einer Bibliothek, die Sie nicht selbst angelegt haben, schalten Sie „{{switch}}“ aus.",
     "on": "Einen Assistenten mit Armarius arbeiten lassen",
     "notListening": "Die Verbindung ist eingeschaltet, aber kein Assistent kann sie erreichen. Schalten Sie sie aus und wieder ein.",
+    "taken": "Die Verbindung ist eingeschaltet, aber kein Assistent kann sie erreichen: Ein anderes Programm auf diesem Computer belegt ihren Platz, vielleicht ein Armarius, das ein anderer Benutzer geöffnet hat. Schließen Sie es, und schalten Sie die Verbindung aus und wieder ein.",
     "may": "Was er darf",
     "areas": {
       "library": "Die Bibliothek lesen",

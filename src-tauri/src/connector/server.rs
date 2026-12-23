@@ -6,10 +6,11 @@ use super::{Answer, Shared, tools, written};
 use crate::error::{AppError, AppResult};
 use crate::faults;
 use rmcp::model::{
-    CacheScope, CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ErrorData, Implementation, InitializeResult, ListToolsResult, PaginatedRequestParams, ServerCapabilities,
-    ServerConfig, Tool, ToolAnnotations,
+    CacheScope, CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ErrorData, Implementation, InitializeResult, JsonRpcMessage, ListToolsResult, PaginatedRequestParams,
+    ServerCapabilities, ServerConfig, Tool, ToolAnnotations,
 };
-use rmcp::service::RequestContext;
+use rmcp::service::{RequestContext, RxJsonRpcMessage, TxJsonRpcMessage};
+use rmcp::transport::{IntoTransport, Transport};
 use rmcp::{RoleServer, ServerHandler};
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
@@ -55,8 +56,34 @@ pub async fn serve(shared: Arc<Shared>, door: impl AsyncRead + AsyncWrite + Send
     // (whatever ends this, the runtime closed included, the assistant is no longer listed)
     let _here = Here { shared: shared.clone(), connection };
     // (an error is an assistant that went before it said anything, or spoke something else)
-    if let Ok(running) = rmcp::service::serve_server_with_ct(Server { shared, connection }, door, stop).await {
+    if let Ok(running) = rmcp::service::serve_server_with_ct(Server { shared, connection }, Asked(door.into_transport()), stop).await {
         let _ = running.waiting().await;
+    }
+}
+
+/// What the assistant asks, less its answers: Armarius asks it nothing, so an answer is one nobody
+/// waits for. It is dropped; before the first request the protocol's library would end the
+/// connection for it.
+struct Asked<T>(T);
+
+impl<T: Transport<RoleServer>> Transport<RoleServer> for Asked<T> {
+    type Error = T::Error;
+
+    fn send(&mut self, item: TxJsonRpcMessage<RoleServer>) -> impl Future<Output = Result<(), Self::Error>> + Send + 'static {
+        self.0.send(item)
+    }
+
+    async fn receive(&mut self) -> Option<RxJsonRpcMessage<RoleServer>> {
+        loop {
+            match self.0.receive().await? {
+                JsonRpcMessage::Response(_) | JsonRpcMessage::Error(_) => {}
+                asked => return Some(asked),
+            }
+        }
+    }
+
+    async fn close(&mut self) -> Result<(), Self::Error> {
+        self.0.close().await
     }
 }
 

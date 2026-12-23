@@ -13,16 +13,10 @@ pub const OLD_IDENTIFIER: &str = "io.github.maxciev.librarian";
 /// Armarius's identifier: the same as `identifier` in `tauri.conf.json` (a test checks it).
 pub const IDENTIFIER: &str = "app.armarius";
 
-/// The system folders Tauri puts the data folders in (`app_data_dir`, `app_local_data_dir`).
+/// The system folders Tauri puts the data folders in (`app_data_dir`, `app_local_data_dir`), asked
+/// for as it does: on Windows of the system, whatever variables this program was given.
 pub(crate) fn system_folders() -> Vec<PathBuf> {
-    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-    let mut out: Vec<PathBuf> = Vec::new();
-    #[cfg(windows)]
-    out.extend(["APPDATA", "LOCALAPPDATA"].iter().filter_map(|v| var(v)));
-    #[cfg(target_os = "macos")]
-    out.extend(var("HOME").map(|h| h.join("Library/Application Support")));
-    #[cfg(all(unix, not(target_os = "macos")))]
-    out.extend(var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local/share"))));
+    let mut out: Vec<PathBuf> = [dirs::data_dir(), dirs::data_local_dir()].into_iter().flatten().collect();
     out.dedup();
     out
 }

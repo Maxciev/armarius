@@ -986,6 +986,7 @@
     "steered": "Le parole di un libro o della sua scheda possono cercare di guidare l’assistente, che può avere altri strumenti (il web, i tuoi file). Per una biblioteca che non hai fatto tu, disattiva «{{switch}}».",
     "on": "Lascia che un assistente lavori con Armarius",
     "notListening": "Il connettore è attivo, ma nessun assistente può raggiungerlo. Disattivalo, poi riattivalo.",
+    "taken": "Il connettore è attivo, ma nessun assistente può raggiungerlo: un altro programma di questo computer occupa il suo posto, forse un Armarius aperto da un altro utente. Chiudilo, poi disattiva e riattiva il connettore.",
     "may": "Che cosa può fare",
     "areas": {
       "library": "Leggere la biblioteca",
