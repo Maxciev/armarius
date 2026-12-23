@@ -3325,7 +3325,7 @@ The rules of "The sessions of the mail account" hold, all of them (one branch, o
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | M4 | The sign-in and the two ways of sending with it, in the Rust | a new `src-tauri/src/oauth.rs` (lifted from `hardcover_auth.rs`), `hardcover_auth.rs`, `mail.rs` and new files under `mail/`, `settings.rs`, `lib.rs`, `net.rs` where a stand-in asks for it | nothing |
-| M5 | The sign-in, in the window | `mailProviders.ts`, `components/ByMail.tsx`, `types.ts`, `sending.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
+| M5 | The sign-in, in the window (**done**, 2026-12-23) | `mailProviders.ts`, `components/ByMail.tsx`, `types.ts`, `sending.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | M6 | Joined, tried in the window, and said | `scripts/` (the two providers stood in for, `window-run.mjs`), what M4 and M5 left apart, `README.md`, the documents | M4 and M5 |
 
 The maintainer's steps are beside these, not after them: the two registrations, then each identifier put in the source by a pull request of one line, then, for Google, the review. They are listed in MAIL.md and in the roadmap.
@@ -3357,6 +3357,15 @@ Everything a user sees, against the contract, with the commands stood in for, an
 - The words, in the 17 languages; each new error in plain words that say what to do.
 
 **Done when**: tests show the button offered only where the build can sign in; a sign-in that ends with the account shown, one refused, one stopped, one nobody came back from; an account signed in tried and signed out; `mailSignInLost` said and leading back to the sign-in; the form with a password unchanged for every other provider, and for Gmail beside the button. The pictures (the three looks, the two sizes, English and German) are in the pull request. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and the first file's ceiling pass.
+
+**Done on 2026-12-23** (the journal, "Signing in to the mailbox: the window"), against stand-ins of the commands, never the Rust side.
+
+- **Read**: Google's and Microsoft's rules for their buttons (MAIL.md, "The buttons, as their owners ask"). Google's page shows two "G"s; the one its generated button has is used.
+- **Built**: the two buttons (`SignInButton.tsx`); the wait (`mailSignIn.ts`), which holds when Settings is left and opened again; the account signed in; a leave lost, shown in the account's place with the sign-in. With no provider chosen yet, both buttons show.
+- **"Done when", all of it**, in `mailSignIn.test.tsx`; the pictures are in the pull request.
+- **For M6**: what the contract leaves unsaid (MAIL.md, under that title), first of all `hasMailSession` after `mailSignInLost`.
+- **For the maintainer**: which "G", before the review is asked.
+- **Not tried**: a real sign-in, the application's window, a Mac, Linux.
 
 ### M6. Joined, tried in the window, and said
 

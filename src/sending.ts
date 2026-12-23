@@ -192,9 +192,17 @@ function whyNotSent(problems: readonly SendProblem[], asked: number): unknown {
 }
 
 /** The errors the user puts right where the mail account is set up. */
-const OF_THE_ACCOUNT = ["mailNoAccount", "mailNoPassword", "mailUnreachable", "mailNotSecure", "mailRefused", "mailSenderRefused"];
+const OF_THE_ACCOUNT = ["mailNoAccount", "mailNoPassword", "mailSignInLost", "mailSignInUnavailable", "mailUnreachable", "mailNotSecure", "mailRefused", "mailSenderRefused"];
 
-const codeOf = (error: unknown) => (error as { code?: string } | null)?.code ?? "";
+/** The mail account, as a sending needs it. */
+export interface MailAccountWays {
+  /** Leads to where it is set up. */
+  open: () => void;
+  /** The provider no longer takes the leave given by signing in. */
+  lost: () => void;
+}
+
+export const codeOf = (error: unknown) => (error as { code?: string } | null)?.code ?? "";
 
 /**
  * Sends books by mail to the address of a reader, one message each: what each needs is asked
@@ -202,16 +210,18 @@ const codeOf = (error: unknown) => (error as { code?: string } | null)?.code ?? 
  * `format` names the one file chosen by hand, for one book; else Armarius chooses. What is said
  * is that the messages left: whether they arrived cannot be known. Null when nothing was sent.
  */
-export async function sendByMail(reader: KnownReader, ids: number[], toAccount: () => void, format: string | null = null): Promise<SendReport | null> {
+export async function sendByMail(reader: KnownReader, ids: number[], account: MailAccountWays, format: string | null = null): Promise<SendReport | null> {
   if (!ids.length) return null;
   const t = i18n.t.bind(i18n);
   const about = readerLabel(reader, t("reader.title"));
   // (`causes`: the errors behind the one said, any of which may be the account's)
-  const failed = (text: string, error: unknown, causes: readonly unknown[] = [error]) =>
+  const failed = (text: string, error: unknown, causes: readonly unknown[] = [error]) => {
+    if (causes.some((cause) => codeOf(cause) === "mailSignInLost")) account.lost();
     sayFailed(text, error, {
       about,
-      next: causes.some((cause) => OF_THE_ACCOUNT.includes(codeOf(cause))) ? { label: `${t("settings.title")} › ${t("settings.parts.readers")}`, run: toAccount } : undefined,
+      next: causes.some((cause) => OF_THE_ACCOUNT.includes(codeOf(cause))) ? { label: `${t("settings.title")} › ${t("settings.parts.readers")}`, run: account.open } : undefined,
     });
+  };
   // (the line of the sending under way must not be taken by this one, which the Rust side refuses)
   const free = () => {
     if (!underWay("mailing")) return true;
