@@ -3272,6 +3272,13 @@ Session C7 of the connector for an assistant (docs/CONNECTOR.md). The maintainer
 - **Checked**, with `main` merged in: 621 tests in the Rust, clippy, formats, types, lint; `connector-run` whole on the application built for release.
 - **Not tried**: a real assistant (it spends: the way by hand is in CONNECTOR.md, "What only hands can do"); the reference batches; the maintainer's own.
 
+### Claude Code measured on "To organize" (2026-12-23)
+
+The first real assistant to speak to the connector, on the maintainer's word and their plan. On twenty made-up books it left 19 right whole, as the script does, where the engine alone has 13; on the saga of forty, every book at its place, where the script has 38. It made three times the script's calls, for an estimated $2.62 in all, and doubted aloud the one number the script leaves certain and wrong. The figures, what it did otherwise and the five things it stumbled on are in CONNECTOR.md, "Measured with Claude Code".
+
+- **`connector-run.mjs bench --only books|saga`**: one half alone, so that the cost of the first is looked at before the second.
+- **Not tried**: the whole set of a hundred; another model; another assistant; real books.
+
 ### A book no source has is not sure (2026-12-23)
 
 Seen by the measure just above, and put right the same day. **The maintainer has not seen this change**: it was decided while they were away, by the session that runs the connector's, under the free hand they gave for the night. They can ask for it back (CONNECTOR.md, "Still theirs").
@@ -3503,6 +3510,21 @@ The maintainer's answer to CR5's question. An Armarius given a data folder of it
 **Tried** on the application built for release (Windows 11), under an identifier made up for it, whose usual place stood for the maintainer's: a look with a theme, German, small covers and a wallpaper, copied whole to another data folder opened the instant after; then changed there, opened again, and not a byte of the usual place changed. An empty folder `window`: nobody's look. The usual profile in use and written to fifty times a second by another Armarius: copied all the same. The data folder with the prefix of long paths; Armarius started by the relay with the one variable; `connector-run` whole. On Linux, GitHub's run does the same with a wallpaper (`webkit-run.mjs profile`, new).
 
 **Not tried**: the maintainer's own look, on purpose, so neither its size nor what years of use put in it; a real portable folder; a share; a Mac.
+
+### Signing in to the mailbox: the window (2026-12-23)
+
+Session M5 of the [audit](AUDIT.md), "The sessions of the mail sign-in", against the contract of [MAIL.md](MAIL.md) and stand-ins of the commands, while M4 writes the Rust.
+
+- **Read first**: Google's and Microsoft's rules for the button that signs in at them (MAIL.md, "The buttons, as their owners ask"). Their colours, sizes and marks are written as they give them, in light and in dark, whatever the theme. Google's page contradicts itself on its "G": the text wants the one in a gradient, the button it generates has the flat one. The generated one was taken; to look at again before the review.
+- **Where the button is**: after the address and the provider, before the password. Both show while no provider is chosen; then the chosen one's alone, or none. Above the address they would have come and gone while it was typed, and moved the field being typed in.
+- **The wait is not the page's** (`mailSignIn.ts`, as `underWay.ts`): the user is in their browser for up to ten minutes, and Settings left and opened again still shows it, with its Stop. Hardcover's sign-in forgets it, and was not changed.
+- **A leave lost**: the window takes the account as no longer signed in, wherever it learnt it. A sending says why and leads to Settings › E-readers, where the sign-in is; the next sending goes there at once. At "Try", it is said in the account's place alone: drawn first as a message too, it covered the very button it asked to press.
+- **The window may come before the Rust**: with no `mailSignIns` in the settings, nothing new shows.
+- **Fourteen sentences** in the seventeen languages. In English the window says "permission" where these pages say "leave".
+
+**Tried**: tests of each point of "Done when" (`mailSignIn.test.tsx`, 22); looked at in the three looks, the two sizes, English and German; the buttons measured in the 17 languages at 900 wide.
+
+**Not tried**: a real sign-in, for no session has an account; the Rust side and the application's own window (M6); a Mac and Linux; the words by a speaker of each language. **Left for M6**: MAIL.md, "What the contract leaves unsaid, and what the window does".
 
 ### Two small faults (2026-12-23)
 
