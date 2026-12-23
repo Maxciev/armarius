@@ -958,7 +958,15 @@
       "other": "Any assistant that can start a program on this computer (“MCP”, by “stdio”) can be connected. Give it this:",
       "restart": "Then quit {{name}} completely, and open it again.",
       "thisFile": "The file:",
-      "orFile": "Or, without the form, add this at the end of the file:"
+      "orFile": "Or, without the form, add this at the end of the file:",
+      "bundle": "Make a file for {{name}}, then open it: {{name}} shows what it is, and asks before it installs it. If you move Armarius to another folder, make the file again.",
+      "makeBundle": "Make the file…",
+      "bundleMade": "The file is made. Open it to connect {{name}}.",
+      "bundleNotMade": "The file was not made.",
+      "showBundle": "Show the file",
+      "byHand": "Or by hand",
+      "fleeting": "This Mac runs Armarius from a temporary place, because it was opened where it was downloaded. Quit Armarius, move it to the Applications folder and open it from there: what to give an assistant is then shown here.",
+      "bundleNotShown": "The file could not be shown in its folder."
     },
     "fields": {
       "name": "Name",

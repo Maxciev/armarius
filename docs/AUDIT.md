@@ -2651,7 +2651,7 @@ With the connector on, Armarius itself sends nothing more than before **[read]**
 | **The same folder under the prefix of long paths is another door** (low) **[tried]**: `\\?\D:\…\data` found no door in 4 s (the relay was stopped then). The folder is not asked of the disk, on purpose (`door.rs:20-22`): a short name, a link or a `subst` letter would do the same (**[thought]**) | `connector/door.rs:24-30` | CR3: **closed**, 2026-12-23 for the prefix; a link, a short name and a `subst` letter are said, not found, on Windows |
 | **The connector on, and no door: the window comes forward and the assistant waits, each time** (low) **[thought]**: a door that could not be opened leaves `listening` false and the setting on. Each assistant that starts then has the relay start Armarius again, which brings the open window forward, and wait 45 s | `connector/relay.rs:87-99`; CONNECTOR.md, "Changed while built" (`set_connector`) | CR3: **closed**, 2026-12-23 |
 | **The two Armarius above: 45 s, and a sentence that does not say why** (low) **[tried]** | `connector/relay.rs:99`; `lib.rs:2515` | CR3: **closed**, 2026-12-23 |
-| **On a Mac, an Armarius opened from where it was downloaded gives the assistant a path that dies** (low) **[thought]**: the system runs it from a folder of the moment, and `connector_host` gives that path | `connector/hosts.rs:46-49` | C10 |
+| **On a Mac, an Armarius opened from where it was downloaded gives the assistant a path that dies** (low) **[thought]**: the system runs it from a folder of the moment, and `connector_host` gives that path | `connector/hosts.rs:46-49` | C10: **closed**, 2026-12-23: seen on GitHub's Mac, in Applications too when a program put it there; nothing is given then, and Settings says what to do |
 
 **The desktop's way, never started** (`explorer.exe` on Windows, `open` on the Mac): **[thought]**, read and reasoned, since trying it opens the user's own library. It holds in principle: a program the desktop opens is nobody's child, outside the assistant's package and its group of programs, with the user's own variables; and the door's name and the settings read by the relay are the same strings inside the package and outside. Seen on this computer, by names alone: the package of Claude Desktop does keep its own copies of application folders (`LocalCache\Local\app.armarius.c1`, `.c3`… left by earlier sessions), none of `app.armarius` under `Roaming` today; if one were there, the relay would read `settings.json` in the copy, not the user's. What can go wrong and was never seen: a path `explorer.exe` cannot open (it then opens a window of Documents, and the relay waits 45 s); a copy that was downloaded and is not signed, for which Windows may ask before it opens; `SystemRoot` missing (above). It is the fifth step of "What only hands can do".
 
@@ -2663,7 +2663,7 @@ With the connector on, Armarius itself sends nothing more than before **[read]**
 2. **Armarius would listen on a port.** Decision 3 and the README say it never does, and that sentence is worth more than one more program served.
 3. **It serves one program, Open WebUI**, and CONNECTOR.md's own line for it is a **[thought]**. It often runs in a container, from where `127.0.0.1` is the container itself: Armarius would have to listen on another address, which C11's "Done when" refuses **[thought]**.
 4. **HTTP cannot start Armarius**, and a port of the moment changes at each start: the address given to the program is wrong the next day. A port that stays can be taken first by another program, which is then sent the word of passage.
-5. **There is a way that costs Armarius nothing**: a bridge on the program's side that starts `Armarius --mcp` and speaks HTTP to it. Open WebUI's makers publish one (`mcpo`) **[thought]**, not read on their page by this review. The port is then the user's own choice, outside Armarius; the guide can say it in five lines (C10).
+5. **There is a way that costs Armarius nothing**: a bridge on the program's side that starts `Armarius --mcp` and speaks HTTP to it. Open WebUI's makers publish one (`mcpo`), not read on their page by this review; read there by C10 the same day, and so. The port is then the user's own choice, outside Armarius; the guide can say it in five lines (C10).
 
 **If it is ever built, all of this holds**:
 
@@ -2724,7 +2724,7 @@ The rules:
 | C7 | Measured (**done**, 2026-12-23, with a script for an assistant: no real one) | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
 | C8 | A theme tried, and seen (**done**, 2026-12-23) | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
 | C9 | The dress as values | `themes.ts`, `src/styles/` (the three dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
-| C10 | Each assistant, said and tried | `Assistant.tsx`, `connector/` (`connector_host`), a bundle for Claude Desktop, `release.mjs`, `armarius-site` (the guide) | C7, C8 and CR3 |
+| C10 | Each assistant, said and tried (**done**, 2026-12-23, but for what only hands can try) | `Assistant.tsx`, `connector/` (`hosts.rs`, `bundle.rs`, a test of the limits), `docs/guide-assistant.json` (the guide, for `armarius-site`) | C7, C8 and CR3 |
 | C11 | HTTP on the computer (**not to be built now**: the review of 2026-12-23, part 6) | `connector/`, `settings.rs`, `Assistant.tsx` | a tester's word, and what part 6 asks |
 | C12 | A model on the computer | `connector-run.mjs`, the tools' words | C10 |
 | C13 | The window's settings, one description (**done**, 2026-12-23) | a new file under `src/`, `design.ts`, `table.ts`, `useLibraryPage.ts`, `useHomePage.ts`, `theme.ts`, Settings › Look | C2 |
@@ -3051,6 +3051,15 @@ For each line of CONNECTOR.md's table: the maker's page read again; what to give
 **Done when**: CONNECTOR.md's table has no **[thought]** left that a page could settle, and "Tried, and not tried" names each assistant with who tried it.
 
 **From the review of 2026-12-23** (parts 5 and 6). After CR3. On a Mac, an Armarius opened from where it was downloaded runs from a folder of the moment, and `connector_host` gives that path (`hosts.rs:46-49`, **[thought]**): tried first, then refused or said. The guide says in five lines how a program that only speaks HTTP is given a bridge of its maker's that starts `Armarius --mcp`, read on that maker's page. **From CR2**: the guide says what the README now does under "What an assistant can be made to do", and what is read. "What only hands can do" has the steps the review could not try.
+
+**Done on 2026-12-23** (the journal, "Each assistant, said and tried"; CONNECTOR.md, "By C10", "The limits read", "Each assistant, and who tried it").
+
+- **Read again**: every line of the table, on the makers' pages, and in Codex's and Jan's own sources. One **[thought]** stays, which no page settles: whether a picture counts in Claude Desktop's 150,000 characters.
+- **One file for Claude Desktop**: made by Armarius on this computer, naming the Armarius there. `release.mjs` is as it was: nothing to ship. Not installed by the session.
+- **The limits**: a test holds the twenty-three tools to the smallest of each. It had what is told once put in another order (its first 512 characters are enough alone), and an error's words bounded.
+- **Tried**: Codex, which started Armarius and listed its tools. Claude Code and Gemini CLI: C3's trials stand. The others are not on this computer: a list for the maintainer.
+- **The Mac's folder of the moment**: seen, then refused and said.
+- **Left**: the guide's page to publish (`docs/guide-assistant.json`), which is the maintainer's; steps 10 to 12 of "What only hands can do".
 
 ### C11. HTTP on the computer
 

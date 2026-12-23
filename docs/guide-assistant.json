@@ -1,0 +1,368 @@
+{
+  "en": {
+    "slug": "assistant",
+    "title": "Work with an assistant",
+    "short": "Claude, ChatGPT, Gemini and others, on your computer: how to connect one, what it reads, what it can and cannot do.",
+    "lead": "An assistant you already have on this computer can find books in your library, help you put them in order and try themes. It proposes; you decide in Armarius. All of this is off until you turn it on, and Armarius works the same without it.",
+    "body": [
+      [
+        "h2",
+        "Turn it on"
+      ],
+      [
+        "steps",
+        "In Armarius, open <strong>Settings › Assistant</strong> and tick <strong>Let an assistant work with Armarius</strong>.",
+        "Look at the list under it: each thing an assistant may do has its own switch. At first it may read the library and a book’s first lines, and nothing else.",
+        "Under <strong>Connect an assistant</strong>, press the name of yours. Armarius shows what to give it, with the right folder of this computer already written."
+      ],
+      [
+        "note",
+        "On a Mac, move Armarius to the Applications folder first, and open it from there. Opened where it was downloaded, it runs from a temporary place that an assistant could not find again: Armarius then says so, and gives nothing to copy."
+      ],
+      [
+        "h2",
+        "Claude Desktop"
+      ],
+      [
+        "steps",
+        "Press <strong>Make the file…</strong> and save <code>Armarius.mcpb</code> where you like.",
+        "Open that file. Claude Desktop shows what it is: press <strong>Install</strong>, then confirm. You have to be signed in to Claude.",
+        "Ask it, for instance: “How many books are in my Armarius library, and in which languages?”"
+      ],
+      [
+        "p",
+        "The file holds no program: it says where Armarius is on this computer. If you move Armarius, make it again. At work, your organization may have turned such files off."
+      ],
+      [
+        "p",
+        "Nothing opens? Do it by hand: Armarius shows, under the button, the text to paste into Claude Desktop’s own settings file, and where that file is. On Linux, that is the only way."
+      ],
+      [
+        "h2",
+        "The others"
+      ],
+      [
+        "table",
+        [
+          "Assistant",
+          "What you do"
+        ],
+        [
+          "Claude Code, Gemini CLI, Grok Build",
+          "Paste into a terminal the line Armarius shows, then start the assistant again. Claude Code and Gemini CLI start no program from a folder you have not told them you trust: they then say “Not checked” or “Disconnected”."
+        ],
+        [
+          "ChatGPT’s desktop application, Codex",
+          "In ChatGPT, <strong>Settings › MCP servers › Add server › STDIO</strong>: fill in the name, the command and its argument as Armarius shows them, save, then press Restart. Codex shares the same settings."
+        ],
+        [
+          "LM Studio",
+          "The tab <strong>Program › Install › Edit mcp.json</strong>: paste the text there and save."
+        ],
+        [
+          "Jan",
+          "<strong>Settings › MCP Servers › +</strong>: fill in the name, the command and its argument."
+        ],
+        [
+          "Another one",
+          "Any program that can start another one on your computer (“MCP”, by “stdio”) takes the command and the argument shown under <strong>Another assistant</strong>."
+        ]
+      ],
+      [
+        "p",
+        "The assistants that live on a website or a phone (claude.ai, ChatGPT in a browser, the Gemini and Grok applications, Le Chat) cannot reach your computer: they would need your library at a public address, and Armarius does not put it there."
+      ],
+      [
+        "h2",
+        "What to ask"
+      ],
+      [
+        "list",
+        "“List the books of this series in order, and tell me which are missing.”",
+        "“Read the first lines of this book: is it the one its card says?”",
+        "“Organize the books I added this week.” Turn on <strong>Organize books</strong> first. What it proposes waits in <strong>To organize</strong>: nothing is written until you accept it there.",
+        "“Make me a theme like an old map room.” Turn on <strong>Make themes</strong> first. You see it in the window, and keep it or not."
+      ],
+      [
+        "p",
+        "Armarius does not have to be open: the assistant opens it. Settings › Assistant shows who is connected and what was asked today, and <strong>Turn everything off</strong> stops it at once."
+      ],
+      [
+        "h2",
+        "What it reads, and where that goes"
+      ],
+      [
+        "p",
+        "Armarius itself sends nothing: it answers the assistant’s program, on your computer. But what the assistant reads goes where your conversations with it go: <strong>to its maker</strong> (Anthropic for Claude, OpenAI for ChatGPT, Google for Gemini…), unless its model runs on your computer. The assistant’s program may keep it."
+      ],
+      [
+        "p",
+        "<strong>It can read</strong>:"
+      ],
+      [
+        "list",
+        "The books’ cards: title, authors, series, tags, publisher, identifiers, languages, summary, your rating, the names and sizes of the files, and the dates.",
+        "What you have read, by searching for it as the search box does.",
+        "A book’s first lines, forty at most. They have a switch of their own.",
+        "With “Organize books” on: what the online sources answered about the books it chose, and your own rules.",
+        "With “Make themes” or “Arrange the window” on: how your window is set, and pictures of made-up books, never of yours."
+      ],
+      [
+        "p",
+        "<strong>It cannot read</strong>:"
+      ],
+      [
+        "list",
+        "The rest of a book.",
+        "Where your library is on the computer.",
+        "Your passwords and your keys."
+      ],
+      [
+        "h2",
+        "What an assistant can be made to do"
+      ],
+      [
+        "p",
+        "The words of a book, or of its card, may have been written to steer the assistant that reads them. Armarius tells it, in each answer, which words were written by others, and lets it write nothing in your library. It cannot prevent an assistant from believing them."
+      ],
+      [
+        "p",
+        "An assistant that has other tools (the web, your files, a terminal) can then be led to use them, or to send elsewhere what it read here. For a library you did not make yourself, turn <strong>Read a book’s first lines</strong> off, and look at what the assistant asks to do before you allow it."
+      ],
+      [
+        "p",
+        "Any program running under your account can connect as an assistant does, and gives the name it likes: the name you see in Settings is the one it says."
+      ],
+      [
+        "h2",
+        "A model on your own computer"
+      ],
+      [
+        "p",
+        "Then nothing you ask leaves the computer. LM Studio and Jan run such models. Ollama’s application does not connect to Armarius itself, but it can lend its models to Claude Desktop on a Mac, and to ChatGPT’s application in its Codex mode: connect that one. Choose a model said to use “tools”, and give it room for a long conversation: the list of Armarius’s tools alone is some twelve pages long. Small models often call tools poorly, and many see no pictures, so themes are for the larger ones."
+      ],
+      [
+        "h2",
+        "A program that only speaks HTTP"
+      ],
+      [
+        "p",
+        "Armarius opens no port on your computer. A program such as Open WebUI, which starts no other, needs a bridge between the two. Its makers have one, <a href=\"https://github.com/open-webui/mcpo\">mcpo</a>:"
+      ],
+      [
+        "steps",
+        "Install <code>uv</code>, which runs mcpo without installing it.",
+        "In Armarius, under <strong>Another assistant</strong>, copy the command.",
+        "In a terminal, run the line below, with your command in place of the one between quotes and a password of your own. Leave the terminal open.",
+        "In Open WebUI, as its administrator, add <code>http://localhost:8000</code> as a tool server of the type OpenAPI, with that password.",
+        "It answers this computer alone, and whoever has the password on it. Open WebUI in a container is another computer to it: do not open the bridge wider for that unless you know who else could reach it."
+      ],
+      [
+        "code",
+        "uvx mcpo --port 8000 --api-key \"a password of your own\" -- \"C:\\...\\Armarius.exe\" --mcp"
+      ],
+      [
+        "h2",
+        "When it does not work"
+      ],
+      [
+        "list",
+        "Quit the assistant completely and open it again: most read their settings only when they start.",
+        "Look at Settings › Assistant: the connector has to be on, and a program that reached Armarius is listed there.",
+        "“connectorOff”, in the assistant’s journal, means that the connector is off; “connectorAreaOff”, that one switch is.",
+        "Only one Armarius at a time: close another copy, or the one of another user of this computer."
+      ],
+      [
+        "h2",
+        "What was tried"
+      ],
+      [
+        "p",
+        "As of 23 December 2026. Codex’s own program (0.179.0) was given Armarius on Windows, started it and listed its tools; no question was put to a model. Claude Code and Gemini CLI took the line as Armarius gives it. The others are written from their makers’ pages, and <strong>nobody has told us yet</strong> how they do: write to <a href=\"mailto:contact@armarius.app\">contact@armarius.app</a>, even in one line."
+      ]
+    ]
+  },
+  "fr": {
+    "slug": "assistant",
+    "title": "Travailler avec un assistant",
+    "short": "Claude, ChatGPT, Gemini et d'autres, sur votre ordinateur : comment en connecter un, ce qu'il lit, ce qu'il peut faire et ce qu'il ne peut pas.",
+    "lead": "Un assistant que vous avez déjà sur cet ordinateur peut chercher dans votre bibliothèque, vous aider à la ranger et essayer des thèmes. Il propose ; vous décidez dans Armarius. Tout cela est éteint tant que vous ne l'allumez pas, et Armarius marche aussi bien sans.",
+    "body": [
+      [
+        "h2",
+        "L'allumer"
+      ],
+      [
+        "steps",
+        "Dans Armarius, ouvrez <strong>Paramètres › Assistant</strong> et cochez <strong>Laisser un assistant travailler avec Armarius</strong>.",
+        "Regardez la liste en dessous : chaque chose qu'un assistant peut faire a son interrupteur. Au début, il peut lire la bibliothèque et les premières lignes d'un livre, rien d'autre.",
+        "Sous <strong>Connecter un assistant</strong>, appuyez sur le nom du vôtre. Armarius montre ce qu'il faut lui donner, avec le bon dossier de cet ordinateur déjà écrit."
+      ],
+      [
+        "note",
+        "Sur un Mac, déplacez d'abord Armarius dans le dossier Applications, et ouvrez-le de là. Ouvert là où il a été téléchargé, il tourne depuis un emplacement temporaire qu'un assistant ne retrouverait pas : Armarius le dit alors, et ne donne rien à copier."
+      ],
+      [
+        "h2",
+        "Claude Desktop"
+      ],
+      [
+        "steps",
+        "Appuyez sur <strong>Créer le fichier…</strong> et enregistrez <code>Armarius.mcpb</code> où vous voulez.",
+        "Ouvrez ce fichier. Claude Desktop montre ce que c'est : appuyez sur <strong>Install</strong> (ou son nom en français), puis confirmez. Il faut être connecté à Claude.",
+        "Demandez-lui par exemple : « Combien de livres y a-t-il dans ma bibliothèque Armarius, et en quelles langues ? »"
+      ],
+      [
+        "p",
+        "Le fichier ne contient aucun programme : il dit où se trouve Armarius sur cet ordinateur. Si vous déplacez Armarius, refaites-le. Au travail, votre organisation a pu interdire ces fichiers."
+      ],
+      [
+        "p",
+        "Rien ne s'ouvre ? Faites-le à la main : Armarius montre, sous le bouton, le texte à coller dans le fichier de réglages de Claude Desktop, et où est ce fichier. Sous Linux, c'est le seul moyen."
+      ],
+      [
+        "h2",
+        "Les autres"
+      ],
+      [
+        "table",
+        [
+          "Assistant",
+          "Ce que vous faites"
+        ],
+        [
+          "Claude Code, Gemini CLI, Grok Build",
+          "Collez dans un terminal la ligne qu'Armarius montre, puis relancez l'assistant. Claude Code et Gemini CLI ne lancent aucun programme depuis un dossier auquel vous n'avez pas dit faire confiance : ils écrivent alors « Not checked » ou « Disconnected »."
+        ],
+        [
+          "L'application de bureau de ChatGPT, Codex",
+          "Dans ChatGPT, <strong>Settings › MCP servers › Add server › STDIO</strong> : remplissez le nom, la commande et son argument comme Armarius les montre, enregistrez, puis appuyez sur Restart. Codex partage les mêmes réglages."
+        ],
+        [
+          "LM Studio",
+          "L'onglet <strong>Program › Install › Edit mcp.json</strong> : collez-y le texte et enregistrez."
+        ],
+        [
+          "Jan",
+          "<strong>Settings › MCP Servers › +</strong> : remplissez le nom, la commande et son argument."
+        ],
+        [
+          "Un autre",
+          "Tout programme qui peut en lancer un autre sur votre ordinateur (« MCP », par « stdio ») prend la commande et l'argument montrés sous <strong>Un autre assistant</strong>."
+        ]
+      ],
+      [
+        "p",
+        "Les assistants qui vivent sur un site ou sur un téléphone (claude.ai, ChatGPT dans un navigateur, les applications Gemini et Grok, Le Chat) ne peuvent pas atteindre votre ordinateur : il leur faudrait votre bibliothèque à une adresse publique, et Armarius ne l'y met pas."
+      ],
+      [
+        "h2",
+        "Que lui demander"
+      ],
+      [
+        "list",
+        "« Donne-moi les livres de cette série dans l'ordre, et dis-moi ceux qui manquent. »",
+        "« Lis les premières lignes de ce livre : est-ce bien celui que dit sa fiche ? »",
+        "« Range les livres que j'ai ajoutés cette semaine. » Allumez d'abord <strong>Organiser des livres</strong>. Ce qu'il propose attend dans <strong>À organiser</strong> : rien n'est écrit tant que vous ne l'avez pas accepté là.",
+        "« Fais-moi un thème de vieille salle des cartes. » Allumez d'abord <strong>Faire des thèmes</strong>. Vous le voyez dans la fenêtre, et vous le gardez ou non."
+      ],
+      [
+        "p",
+        "Armarius n'a pas besoin d'être ouvert : l'assistant l'ouvre. Paramètres › Assistant montre qui est connecté et ce qui a été demandé aujourd'hui, et <strong>Tout désactiver</strong> arrête tout d'un coup."
+      ],
+      [
+        "h2",
+        "Ce qu'il lit, et où cela va"
+      ],
+      [
+        "p",
+        "Armarius lui-même n'envoie rien : il répond au programme de l'assistant, sur votre ordinateur. Mais ce que l'assistant lit va là où vont vos conversations avec lui : <strong>chez son fabricant</strong> (Anthropic pour Claude, OpenAI pour ChatGPT, Google pour Gemini…), sauf si son modèle tourne sur votre ordinateur. Le programme de l'assistant peut le garder."
+      ],
+      [
+        "p",
+        "<strong>Il peut lire</strong> :"
+      ],
+      [
+        "list",
+        "Les fiches des livres : titre, auteurs, série, étiquettes, éditeur, identifiants, langues, résumé, votre note, les noms et tailles des fichiers, et les dates.",
+        "Ce que vous avez lu, en le cherchant comme le fait la case de recherche.",
+        "Les premières lignes d'un livre, quarante au plus. Elles ont leur propre interrupteur.",
+        "Avec « Organiser des livres » allumé : ce que les sources en ligne ont répondu sur les livres qu'il a choisis, et vos propres règles.",
+        "Avec « Faire des thèmes » ou « Disposer la fenêtre » allumé : comment votre fenêtre est réglée, et des images de livres inventés, jamais des vôtres."
+      ],
+      [
+        "p",
+        "<strong>Il ne peut pas lire</strong> :"
+      ],
+      [
+        "list",
+        "Le reste d'un livre.",
+        "Où est votre bibliothèque sur l'ordinateur.",
+        "Vos mots de passe et vos clés."
+      ],
+      [
+        "h2",
+        "Ce qu'on peut faire faire à un assistant"
+      ],
+      [
+        "p",
+        "Les mots d'un livre, ou de sa fiche, ont pu être écrits pour diriger l'assistant qui les lit. Armarius lui dit, dans chaque réponse, quels mots ont été écrits par d'autres, et ne le laisse rien écrire dans votre bibliothèque. Il ne peut pas empêcher un assistant de les croire."
+      ],
+      [
+        "p",
+        "Un assistant qui a d'autres outils (le web, vos fichiers, un terminal) peut alors être amené à s'en servir, ou à envoyer ailleurs ce qu'il a lu ici. Pour une bibliothèque que vous n'avez pas faite vous-même, éteignez <strong>Lire les premières lignes d’un livre</strong>, et regardez ce que l'assistant demande à faire avant de l'autoriser."
+      ],
+      [
+        "p",
+        "Tout programme qui tourne sous votre compte peut se connecter comme le fait un assistant, et donne le nom qu'il veut : le nom que vous voyez est celui qu'il dit."
+      ],
+      [
+        "h2",
+        "Un modèle sur votre propre ordinateur"
+      ],
+      [
+        "p",
+        "Rien de ce que vous demandez ne quitte alors l'ordinateur. LM Studio et Jan font tourner de tels modèles. L'application d'Ollama ne se connecte pas elle-même à Armarius, mais elle peut prêter ses modèles à Claude Desktop sur un Mac, et à l'application de ChatGPT dans son mode Codex : connectez celle-là. Choisissez un modèle dit capable d'utiliser des outils (« tools »), et donnez-lui de la place pour une longue conversation : la liste des outils d'Armarius fait à elle seule une douzaine de pages. Les petits modèles appellent souvent mal les outils, et beaucoup ne voient pas les images : les thèmes sont pour les plus grands."
+      ],
+      [
+        "h2",
+        "Un programme qui ne parle que HTTP"
+      ],
+      [
+        "p",
+        "Armarius n'ouvre aucun port sur votre ordinateur. Un programme comme Open WebUI, qui n'en lance pas d'autre, a besoin d'un pont entre les deux. Ses auteurs en ont un, <a href=\"https://github.com/open-webui/mcpo\">mcpo</a> :"
+      ],
+      [
+        "steps",
+        "Installez <code>uv</code>, qui fait tourner mcpo sans l'installer.",
+        "Dans Armarius, sous <strong>Un autre assistant</strong>, copiez la commande.",
+        "Dans un terminal, lancez la ligne ci-dessous, avec votre commande à la place de celle entre guillemets et un mot de passe à vous. Laissez le terminal ouvert.",
+        "Dans Open WebUI, en administrateur, ajoutez <code>http://localhost:8000</code> comme serveur d'outils du type OpenAPI, avec ce mot de passe.",
+        "Le pont ne répond qu'à cet ordinateur, et à qui a le mot de passe. Pour lui, Open WebUI dans un conteneur est un autre ordinateur : ne l'ouvrez pas plus largement pour cela sans savoir qui d'autre pourrait l'atteindre."
+      ],
+      [
+        "code",
+        "uvx mcpo --port 8000 --api-key \"un mot de passe à vous\" -- \"C:\\...\\Armarius.exe\" --mcp"
+      ],
+      [
+        "h2",
+        "Quand cela ne marche pas"
+      ],
+      [
+        "list",
+        "Quittez complètement l'assistant et rouvrez-le : la plupart ne lisent leurs réglages qu'au démarrage.",
+        "Regardez Paramètres › Assistant : le connecteur doit être allumé, et un programme qui a atteint Armarius y est nommé.",
+        "« connectorOff », dans le journal de l'assistant, veut dire que le connecteur est éteint ; « connectorAreaOff », qu'un interrupteur l'est.",
+        "Un seul Armarius à la fois : fermez une autre copie, ou celui d'un autre utilisateur de cet ordinateur."
+      ],
+      [
+        "h2",
+        "Ce qui a été essayé"
+      ],
+      [
+        "p",
+        "Au 23 décembre 2026. Le programme de Codex (0.179.0) a reçu Armarius sous Windows, l'a lancé et a fait la liste de ses outils ; aucune question n'a été posée à un modèle. Claude Code et Gemini CLI ont pris la ligne telle qu'Armarius la donne. Les autres sont décrits d'après les pages de leurs fabricants, et <strong>personne ne nous a encore dit</strong> ce qu'il en est : écrivez à <a href=\"mailto:contact@armarius.app\">contact@armarius.app</a>, même en une ligne."
+      ]
+    ]
+  }
+}

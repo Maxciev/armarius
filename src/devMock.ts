@@ -323,9 +323,17 @@ export function installDevMock() {
     const lines: Record<string, string> = {
       claudeCode: `claude mcp add --scope user --transport stdio armarius -- "${command}" --mcp`,
       geminiCli: `gemini mcp add --scope user armarius "${command}" -- --mcp`,
+      grok: `grok mcp add armarius -- "${command}" --mcp`,
       codex: `[mcp_servers.armarius]\ncommand = '${command}'\nargs = ["--mcp"]`,
     };
-    return { command, args, file: files[kind] ?? null, text: lines[kind] ?? JSON.stringify({ mcpServers: { armarius: { command, args } } }, null, 2) };
+    return {
+      command,
+      args,
+      file: files[kind] ?? null,
+      text: lines[kind] ?? JSON.stringify({ mcpServers: { armarius: { command, args } } }, null, 2),
+      bundle: kind === "claudeDesktop",
+      fleeting: connectorAsked === "fleeting",
+    };
   };
   const settings = {
     keysInVault: true,

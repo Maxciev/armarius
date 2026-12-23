@@ -958,7 +958,15 @@
       "other": "Jeder Assistent, der ein Programm auf diesem Computer starten kann („MCP“, über „stdio“), lässt sich verbinden. Geben Sie ihm dies:",
       "restart": "Beenden Sie dann {{name}} vollständig und öffnen Sie es wieder.",
       "thisFile": "Die Datei:",
-      "orFile": "Oder fügen Sie, ohne das Formular, dies am Ende der Datei hinzu:"
+      "orFile": "Oder fügen Sie, ohne das Formular, dies am Ende der Datei hinzu:",
+      "bundle": "Erstellen Sie eine Datei für {{name}} und öffnen Sie sie: {{name}} zeigt, was sie ist, und fragt vor der Installation nach. Wenn Sie Armarius in einen anderen Ordner verschieben, erstellen Sie die Datei neu.",
+      "makeBundle": "Datei erstellen…",
+      "bundleMade": "Die Datei ist erstellt. Öffnen Sie sie, um {{name}} zu verbinden.",
+      "bundleNotMade": "Die Datei wurde nicht erstellt.",
+      "showBundle": "Datei anzeigen",
+      "byHand": "Oder von Hand",
+      "fleeting": "Dieser Mac führt Armarius von einem vorübergehenden Ort aus, weil es dort geöffnet wurde, wo es heruntergeladen wurde. Beenden Sie Armarius, verschieben Sie es in den Ordner „Programme“ und öffnen Sie es von dort: Dann steht hier, was Sie einem Assistenten geben.",
+      "bundleNotShown": "Die Datei konnte nicht in ihrem Ordner angezeigt werden."
     },
     "fields": {
       "name": "Name",

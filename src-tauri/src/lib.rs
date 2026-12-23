@@ -2096,6 +2096,13 @@ fn connector_host(kind: String) -> connector::hosts::Launch {
     connector::hosts::launch(&kind, chosen.as_deref())
 }
 
+/// The file Claude Desktop opens to be connected, made where the user said in the system's dialog;
+/// answers the file.
+#[tauri::command]
+async fn connector_bundle(path: PathBuf) -> AppResult<PathBuf> {
+    tauri::async_runtime::spawn_blocking(move || connector::bundle::save(&path, &connector_host("claudeDesktop".into()))).await.map_err(join_error)?
+}
+
 /// The window's answer to "connector-ask": `{ ok }`, or `{ error: { code, detail } }`.
 #[tauri::command]
 fn connector_answer(app: AppHandle, held: State<ConnectorHeld>, id: u64, result: serde_json::Value) -> AppResult<()> {
@@ -2802,6 +2809,7 @@ pub fn run() {
             set_connector,
             connector_state,
             connector_host,
+            connector_bundle,
             connector_answer
         ]))
         .build(context())

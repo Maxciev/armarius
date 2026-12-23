@@ -242,6 +242,10 @@ export interface ConnectorLaunch {
   file?: string | null;
   /** What is pasted as it is: a line for a terminal, or a piece of that file. */
   text: string;
+  /** Whether `connector_bundle` makes a file for it, that it opens instead. */
+  bundle?: boolean;
+  /** Whether this Armarius runs from a folder that will not be there tomorrow (a Mac's, until the application is moved). */
+  fleeting?: boolean;
 }
 
 /** The user's own mail account, as `set_mail_account` keeps it: its server, never its password. */
