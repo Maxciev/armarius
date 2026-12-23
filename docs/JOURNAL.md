@@ -3261,6 +3261,23 @@ Session CR1 of the connector for an assistant, from the review of its door. A ca
 
 **Seen, not of this session**: a format replaced whose earlier file did not have the book's own name leaves the new one called "… (2)".
 
+### What is read is said to be read (2026-12-23)
+
+Session CR2 of the connector for an assistant, from the review of its door. A book, its card or a source can hold words written to steer whoever reads them. An assistant was given them beside Armarius's own, with nothing to tell one from the other.
+
+- **Each answer now names the fields whose words were written by others** (`writtenByOthers`). It is worked out in one place, as the answer leaves, and the other way round from what was first thought of: every text is said to be others' unless its tool has named it as Armarius's own. A session that adds a tool and forgets to say anything has all of it marked.
+- **The form was chosen on the makers' pages.** Anthropic's and OpenAI's both ask for such words inside JSON, in a tool's result, their nature said by the structure. Marks set around a text, the audit's first idea, can be imitated by the text; the end of a JSON string cannot. The sentence beside the names says what the words are, and gives no order: a result that gives orders is what these assistants are taught to mistrust.
+- **A word read is never the name of a field.** A card's identifiers, sources and dates of change, the user's rules, and the answers given book by book were maps whose names came from a card. They are lists.
+- **A test asks every tool** about a library, sources and themes of which every word is hostile, and fails for a tool it does not ask. The two tools of a whole series, merged the same day, came under it: one repeated a book's identifier in its own sentence, and no longer does.
+
+**The characters nobody sees** are weighed one by one. Those that only change how a letter is drawn are taken out; the letters drawn as nothing are given as a space; the joiners, the marks of direction and an emoji's selector are kept, one beside a letter and never two in a row, since a run of them can carry a hidden text.
+
+**In the window and the README**: words in a book or on its card may try to steer the assistant, which may have other tools; for a library somebody else made, turn the first lines off. A name in the list of assistants is what the program says it is. The window kept every call of the day; it keeps 500, as the Rust does.
+
+**Checked**: 618 tests of the Rust and 969 of the window, the linters, the types, the formats, the licences; in the application built for release, `connector-run` whole and every gesture of `window-run pages`, with no error in the page; Settings looked at in seven languages.
+
+**Not tried**: any real assistant, so whether one heeds the mark; the new words by a speaker of each language. **Not done**: the guide, in the website's repository (session C10).
+
 ### A layout tried by an assistant (2026-12-23)
 
 Session C14 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how the window is laid out, tries the covers, the columns, the order or the groups another way, sees a picture of it, and asks to keep it; the user keeps it or drops it. It was the last of the areas whose switch opened nothing.
@@ -3272,6 +3289,6 @@ Session C14 of the connector for an assistant (docs/CONNECTOR.md). An assistant 
 
 **What the trials found.** The picture hid the very size being tried, 130 % looking as 100 %: put right. The hang of a picture asked over the debugging port on a bookcase, known since session 57, came back, and it freezes the page, not the picture alone; the application's own pictures were then asked 260 times on two bookcases, and none hung.
 
-**Checked**: 976 tests of the window and 615 of the Rust, clippy, the formats, the types, the examples, the licences (no work added); the first file 516 kB (ceiling 600); the page looked at in light, dark, light oak, brushed steel and Neon City, 1,280 by 820 and 900 by 600, in English and German, in Arabic too. On the application built for release, `connector-run` whole (twenty-three tools, 19,475 characters of list), and a trial of the session's own: fifteen layouts, a theme then a layout then a theme, the button pressed while the picture was taken, an assistant killed, a layout kept by the button and undone, the window loaded again on a trial.
+**Checked**: 977 tests of the window and 620 of the Rust (session CR2 merged in, the layout's tools under its mark and its test of hostile words), clippy, the formats, the types, the examples, the licences (no work added); the first file 516 kB (ceiling 600); the page looked at in light, dark, light oak, brushed steel and Neon City, 1,280 by 820 and 900 by 600, in English and German, in Arabic too. On the application built for release, `connector-run` whole (twenty-three tools, 19,475 characters of list), and a trial of the session's own: fifteen layouts, a theme then a layout then a theme, the button pressed while the picture was taken, an assistant killed, a layout kept by the button and undone, the window loaded again on a trial.
 
 **Not tried**: any real assistant; a Mac or Linux by hand, where there is no picture and the tool says so; the bar with a screen reader; the new words by a speaker of each language.

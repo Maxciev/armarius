@@ -23,6 +23,7 @@ mod tests;
 mod themes;
 mod tools;
 mod trial;
+mod written;
 
 use crate::error::{AppError, AppResult};
 use crate::faults;

@@ -6,7 +6,7 @@
 //! Nothing is written: the index is not put in another order for a question (`Question::language`
 //! is left out), and one that is not ready is waited for, never made here.
 
-use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, fit, length, text, tidied, tidy, tidy_lines, truth};
+use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, fit, length, listed, text, tidied, tidy, tidy_lines, truth};
 use super::{Answer, Area, Shared};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -42,6 +42,7 @@ pub static TOOLS: [Tool; 4] = [
         effect: Effect::READS,
         takes: || json!({}),
         required: &[],
+        ours: &["notShown.why"],
         run: overview,
     },
     Tool {
@@ -64,6 +65,7 @@ pub static TOOLS: [Tool; 4] = [
             })
         },
         required: &[],
+        ours: &["next", "books.sameId.why"],
         run: books_find,
     },
     Tool {
@@ -74,6 +76,7 @@ pub static TOOLS: [Tool; 4] = [
         effect: Effect::READS,
         takes: book_argument,
         required: &["book"],
+        ours: &["leftOut", "sameId.why"],
         run: book_get,
     },
     Tool {
@@ -85,6 +88,7 @@ pub static TOOLS: [Tool; 4] = [
         effect: Effect::READS,
         takes: book_argument,
         required: &["book"],
+        ours: &["note", "sameId.why"],
         run: book_first_lines,
     },
 ];
@@ -318,7 +322,7 @@ fn whole_card(card: &Card) -> Value {
     // (a name that is a path is no file of this book: it is not given, nor any part of it)
     let files = card.files.iter().filter(|file| crate::folder::card::plain_name(&file.name)).take(ITEMS).map(|file| {
         let mut out = json!({ "name": tidy(&file.name, TITLE), "format": tidy(&file.format, 20), "size": file.size });
-        set(&mut out, "converted", file.converted.as_ref().map(|made| json!({ "from": made.from, "date": made.date })));
+        set(&mut out, "converted", file.converted.as_ref().map(|made| json!({ "from": tidy(&made.from, 20), "date": tidy(&made.date, 30) })));
         out
     });
     let mut out = json!({
@@ -337,13 +341,24 @@ fn whole_card(card: &Card) -> Value {
     set(&mut out, "organized", line(&card.organized));
     let summary = card.description.as_deref().map(|html| tidy_lines(&crate::bookfile::plain(html), SUMMARY));
     set(&mut out, "description", summary.filter(|text| !text.is_empty()));
-    let few = |map: Map<String, Value>| Some(map).filter(|map| !map.is_empty());
-    set(&mut out, "identifiers", few(card.identifiers.iter().take(ITEMS).map(|(kind, id)| (tidy(kind, NAME), tidy(id, NAME).into())).collect()));
-    set(&mut out, "sources", few(card.sources.iter().take(ITEMS).map(|(field, said)| (tidy(field, NAME), tidied(&json!(said)))).collect()));
-    set(&mut out, "changed", few(card.changed.iter().take(ITEMS).map(|(field, when)| (tidy(field, NAME), tidy(when, 30).into())).collect()));
+    // (what is a map in the card is a list here: its names are the card's words too)
+    let few = |list: Value| Some(list).filter(|list| list.as_array().is_some_and(|list| !list.is_empty()));
+    let said = |message: &crate::sorting::Message| {
+        let mut out = json!({ "code": tidy(&message.code, NAME) });
+        set(&mut out, "params", few(listed(message.params.iter().take(ITEMS).map(|(name, value)| (name, tidied(&plain_value(value)))), "name", "value")));
+        out
+    };
+    set(&mut out, "identifiers", few(listed(card.identifiers.iter().take(ITEMS).map(|(kind, id)| (kind, tidy(id, NAME).into())), "kind", "id")));
+    set(&mut out, "sources", few(listed(card.sources.iter().take(ITEMS).map(|(field, all)| (field, all.iter().take(ITEMS).map(said).collect::<Vec<_>>().into())), "field", "said")));
+    set(&mut out, "changed", few(listed(card.changed.iter().take(ITEMS).map(|(field, when)| (field, tidy(when, 30).into())), "field", "when")));
     // a card of any size fits: what matters least is left out first, and said to be
     fit(&mut out, &["changed", "sources", "files", "identifiers", "description", "tags"]);
     out
+}
+
+/// A value of a card, a map or a list within it given as the text it is written with.
+fn plain_value(value: &Value) -> Value {
+    if value.is_object() || value.is_array() { value.to_string().into() } else { value.clone() }
 }
 
 /// The first lines the engine of "To organize" reads (`file_excerpt`), and nothing further.
@@ -427,7 +442,7 @@ mod tests {
                 "id": "the-id", "title": "A title", "authors": ["Ada Lune"], "tags": [], "languages": [], "hasCover": true,
                 "series": { "name": "The Lanterns" }, "cycle": { "name": "The Estuary", "index": 2.5 }, "description": "One.\nTwo & three.",
                 "files": [{ "name": "A title.epub", "format": "EPUB", "size": 12 }],
-                "sources": { "title": [{ "code": "isfdb", "params": { "url": "https://www.isfdb.org/x", "n": 3 } }] },
+                "sources": [{ "field": "title", "said": [{ "code": "isfdb", "params": [{ "name": "n", "value": 3 }, { "name": "url", "value": "https://www.isfdb.org/x" }] }] }],
             })
         );
     }

@@ -251,10 +251,11 @@ fn an_assistant_puts_a_saga_in_order_and_the_user_keeps_it() {
     told.lock().unwrap().clear();
     let answer = assistant.call("series_propose", order(first)).unwrap();
     let batch = answer["batch"].as_str().unwrap().to_string();
-    assert_eq!((&answer["taken"], answer["refused"].as_object().unwrap().len()), (&json!(59), 2), "{answer}");
-    let refused = &answer["refused"][card(11)];
+    assert_eq!((&answer["taken"], answer["refused"].as_array().unwrap().len()), (&json!(59), 2), "{answer}");
+    let of = |id: &str| answer["refused"].as_array().unwrap().iter().find(|one| one["id"] == id).unwrap();
+    let refused = of(&card(11));
     assert!(refused["code"] == "proposalRefused" && refused["detail"].as_str().unwrap().starts_with("cycleIndex: "), "{answer}");
-    assert_eq!(answer["refused"]["nobody"]["code"], "bookNotInLibrary");
+    assert_eq!(of("nobody")["code"], "bookNotInLibrary");
     assert!(told.lock().unwrap().iter().any(|told| matches!(told, Told::BatchChanged { batch: changed, .. } if *changed == batch)));
     let mut rest = order(owned().skip(60).chain([11]).map(words).collect());
     rest["batch"] = batch.as_str().into();
@@ -262,7 +263,7 @@ fn an_assistant_puts_a_saga_in_order_and_the_user_keeps_it() {
     other["numbers"] = "published".into();
     let (code, detail) = assistant.refusal("series_propose", other);
     assert!(code == "proposalRefused" && detail.starts_with("batch: its numbers are \"story\""), "{detail}");
-    assert_eq!(assistant.call("series_propose", rest).unwrap(), json!({ "batch": batch, "taken": 21, "refused": {} }));
+    assert_eq!(assistant.call("series_propose", rest).unwrap(), json!({ "batch": batch, "taken": 21, "refused": [] }));
 
     // --- The batch: each book's place before and after, and what every list says of it
     let review = held(&made.data, &batch);
@@ -308,7 +309,7 @@ fn an_assistant_puts_a_saga_in_order_and_the_user_keeps_it() {
     }
     let kept = rules::read(&made.library).unwrap();
     assert_eq!(kept.sagas, BTreeMap::from([(SAGA.to_string(), Saga { numbers: "story".into(), read: vec!["ISFDB".into(), "https://books.example/the-estuary".into()] })]));
-    assert_eq!(assistant.call("rules_get", json!({})).unwrap()["sagas"], json!({ SAGA: "story" }));
+    assert_eq!(assistant.call("rules_get", json!({})).unwrap()["sagas"], json!([{ "name": SAGA, "numbers": "story" }]));
 
     // --- The next batch, whose sources number the saga another way, renumbers none of them
     let again = as_collected(&made, "next", &kept, &[2, 7, 40]);
@@ -431,7 +432,7 @@ fn what_cannot_be_put_in_order_is_said() {
     assert!(code == "proposalRefused" && detail.starts_with("books: 1 have a cycle and 1 have none"), "{detail}");
     // every book refused, no batch is made
     let none = assistant.call("series_propose", order(json!({ card(1): { "cycleIndex": 1 }, card(2): 2 }))).unwrap();
-    assert_eq!((&none["batch"], &none["taken"], &none["refused"][card(1)]["detail"]), (&Value::Null, &json!(0), &json!("reason: one is asked for each book")), "{none}");
+    assert_eq!((&none["batch"], &none["taken"], &none["refused"][1]["detail"]), (&Value::Null, &json!(0), &json!("reason: one is asked for each book")), "{none}");
     assert!(review::list(&made.data).is_empty());
     // the saga under the user's own name, its lists read under another
     let mut french = order(first);

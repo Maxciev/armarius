@@ -64,6 +64,8 @@ describe("the connector", () => {
     const part = screen.getByRole("region", { name: "Assistant" });
     expect(part.textContent).toMatch(/It proposes, you decide/);
     expect(part.textContent).toMatch(/It is off until you turn it on/);
+    // (what a book says may steer it: which switch to turn off, by its name)
+    expect(part.textContent).toMatch(/may try to steer the assistant.*the web, your files.*turn off “Read a book’s first lines”/);
     expect(theSwitch().checked).toBe(false);
     expect(area("Read the library").disabled).toBe(true);
     expect(screen.queryByRole("region", { name: "Connect an assistant" })).toBeNull();
@@ -169,6 +171,8 @@ describe("what an assistant asks", () => {
     const { backend } = await openPart(on({ hosts: [CLAUDE], calls: [{ at: today(1), tool: "library_overview", summary: "", books: 312 }] }));
     const hosts = await screen.findByRole("list", { name: "Assistants connected" });
     expect(hosts.textContent).toMatch(/Claude Desktop.*1\.9\.2 · connected at 10:00/);
+    // (a name is the program's own word, and said to be)
+    expect(screen.getByText(/A name here is what the program says it is/)).toBeTruthy();
     expect(calls()).toHaveLength(1);
     await say("connector-call", { at: today(2), tool: "books_find", summary: "The Salt Roads", books: 11 });
     await say("connector-call", { at: today(3), tool: "not_known_yet", summary: "", error: "connectorAreaOff" });
@@ -222,6 +226,17 @@ describe("what an assistant asks", () => {
     expect(calls()).toHaveLength(23);
   });
 
+  it("keeps the last 500 calls, as the Rust side does: the oldest go", async () => {
+    const many = Array.from({ length: 499 }, (_, n) => ({ at: today(1), tool: "book_get", summary: `Book ${n}`, books: 1 }));
+    const { user } = await openPart(on({ calls: many }));
+    await screen.findByText("Book 498");
+    for (const n of [499, 500, 501]) await say("connector-call", { at: today(2), tool: "book_get", summary: `Book ${n}`, books: 1 });
+    await user.click(screen.getByRole("button", { name: "Show all 500" }));
+    expect(calls()).toHaveLength(500);
+    expect(calls()[0]).toMatch(/Book 501/);
+    expect(calls()[499]).toMatch(/Book 21 book$/);
+  });
+
   it("one button turns it all off at once, and what was asked today stays to be read", async () => {
     const { backend, user } = await openPart(on({ hosts: [CLAUDE], calls: [{ at: today(1), tool: "book_get", summary: "Ada", books: 1 }] }));
     await screen.findByRole("list", { name: "Assistants connected" });
@@ -240,6 +255,7 @@ describe("the mark in the sidebar", () => {
     expect(mark()).toBeNull();
     await say("connector-state", { listening: true, hosts: [CLAUDE, { ...CLAUDE, name: "LM Studio" }], calls: [] });
     expect(mark()!.textContent).toBe("Connected: Claude Desktop and LM Studio");
+    expect(mark()!.title).toMatch(/what the program says it is/);
     // (the protocol lets an assistant give no name)
     await say("connector-state", { listening: true, hosts: [{ ...CLAUDE, name: "", version: "" }], calls: [] });
     expect(mark()!.textContent).toBe("Connected: Another assistant");

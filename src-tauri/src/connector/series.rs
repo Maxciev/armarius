@@ -11,7 +11,7 @@
 
 use super::evidence::NOTE;
 use super::library::{INDEX_READY, of_the_index};
-use super::organize::{PROPOSES, keys, library_of, needed, refused, search};
+use super::organize::{PROPOSES, keys, library_of, named, needed, refused, search};
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, text, tidy, truth};
 use super::{Answer, Area, Shared, Told, lock};
 use crate::error::{AppError, AppResult};
@@ -59,6 +59,7 @@ pub static TOOLS: [Tool; 2] = [
             })
         },
         required: &["name"],
+        ours: &["next", "note", "failed", "lists.source", "lists.numbers"],
         run: lists,
     },
     Tool {
@@ -94,6 +95,7 @@ pub static TOOLS: [Tool; 2] = [
             })
         },
         required: &["name", "numbers", "books", "read"],
+        ours: &["batch", "refused.code", "refused.detail"],
         run: propose,
     },
 ];
@@ -286,7 +288,7 @@ fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         batch: text(given, "batch")?.map(String::from),
         books: BTreeMap::new(),
     };
-    let mut answers = Map::new();
+    let mut answers: Vec<Value> = Vec::new();
     let mut cards: BTreeMap<i64, String> = BTreeMap::new();
     for (book, words) in said {
         let number = of_the_index(data, INDEX_READY, || index::by_card_id(data, book))?;
@@ -295,8 +297,8 @@ fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
                 order.books.insert(place.id, words.clone());
                 cards.insert(place.id, book.clone());
             }
-            (None, _) => drop(answers.insert(tidy(book, 100), refused(&AppError::new("bookNotInLibrary", tidy(book, 60))))),
-            (_, None) => drop(answers.insert(tidy(book, 100), refused(&bad("an object is asked for, with `reason` and the book's place")))),
+            (None, _) => answers.push(named(&tidy(book, 100), refused(&AppError::new("bookNotInLibrary", "")))),
+            (_, None) => answers.push(named(&tidy(book, 100), refused(&bad("an object is asked for, with `reason` and the book's place")))),
         }
     }
     let mut batch = order.batch.clone();
@@ -312,7 +314,7 @@ fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         };
         for (number, answer) in &made.refused {
             if let review::Answer::Refused { code, detail } = answer {
-                answers.insert(cards[number].clone(), refused(&AppError { code, detail: detail.clone() }));
+                answers.push(named(&cards[number], refused(&AppError { code, detail: detail.clone() })));
             }
         }
         // (one word for the whole call: the window reads the batch again by it)
@@ -327,7 +329,7 @@ fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     let mut value = json!({ "batch": batch, "taken": taken, "refused": answers });
     if length(&value) > LONGEST_ANSWER {
         // (two hundred refused for one same reason: the first ones say it)
-        let few: Map<String, Value> = value["refused"].as_object().into_iter().flatten().take(40).map(|(book, why)| (book.clone(), why.clone())).collect();
+        let few: Vec<Value> = value["refused"].as_array().into_iter().flatten().take(40).cloned().collect();
         value["leftOut"] = (said.len() - taken - few.len()).into();
         value["refused"] = few.into();
     }

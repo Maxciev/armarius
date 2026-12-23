@@ -6,6 +6,7 @@
 
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length};
 use super::trial::{Trial, WEARS};
+use super::written::EVERY_WORD;
 use super::{Answer, Area, Shared};
 use crate::error::AppResult;
 use serde_json::{Map, Value, json};
@@ -20,6 +21,8 @@ pub static TOOLS: [Tool; 4] = [
         effect: Effect::READS,
         takes: || json!({}),
         required: &[],
+        // (each is one of a list, a number or a time: no word of anybody's)
+        ours: EVERY_WORD,
         run: |shared, _| {
             let value = shared.ask_window("layoutGet", json!({}))?;
             Ok(Answer { value, summary: String::new(), books: None })
@@ -35,6 +38,7 @@ pub static TOOLS: [Tool; 4] = [
         effect: WEARS,
         takes: || json!({ "values": { "type": "object", "description": "The settings to change, by name, as layout_get's schema says; {} shows the layout as it is" } }),
         required: &["values"],
+        ours: &["problems.wanted", "changed", "notSeen", "noPicture", "picture"],
         run: layout_try,
     },
     Tool {
@@ -46,6 +50,7 @@ pub static TOOLS: [Tool; 4] = [
         effect: WEARS,
         takes: || json!({}),
         required: &[],
+        ours: EVERY_WORD,
         run: |shared, _| {
             let value = shared.ask_window("layoutKeep", json!({}))?;
             Ok(Answer { value, summary: String::new(), books: None })
@@ -59,6 +64,7 @@ pub static TOOLS: [Tool; 4] = [
         effect: WEARS,
         takes: || json!({}),
         required: &[],
+        ours: EVERY_WORD,
         run: |shared, _| shared.dropped(Trial::Layout),
     },
 ];
