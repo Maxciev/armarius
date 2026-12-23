@@ -1,6 +1,6 @@
 # Books sent by mail
 
-How Armarius sends a book to an e-reader without the cable: by e-mail, from the user's own mail account, to the address the reader has (Send to Kindle, Send-to-PocketBook). What each session has to do is in the [audit](AUDIT.md), "The sessions of the mail account"; this page is what they build, and it is kept up to date as they build it. A second way to set the account up, signing in at Google or at Microsoft without a password, is planned and not built: "Signing in without a password", further down, with its own sessions (M4 to M6).
+How Armarius sends a book to an e-reader without the cable: by e-mail, from the user's own mail account, to the address the reader has (Send to Kindle, Send-to-PocketBook). What each session has to do is in the [audit](AUDIT.md), "The sessions of the mail account"; this page is what they build, and it is kept up to date as they build it. A second way to set the account up, signing in at Google or at Microsoft without a password, is being built: "Signing in without a password", further down, with its own sessions (M4 to M6).
 
 Written on 2026-12-22, from a tester's note: a Kindle his Mac does not see by USB, filled by mail, each file fetched by hand from the library's folder.
 
@@ -164,7 +164,7 @@ Nothing on the screen was changed for these; the words of the errors do not name
 
 ## Signing in without a password
 
-Written on 2026-12-23, on the maintainer's word of that day: Gmail is among the mailboxes most used, a password made for one application is the hard step of setting the account up, and Outlook.com and Hotmail cannot be set up at all. **The Rust is built (M4, the same day); the window is M5's.** The sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in" (M4 to M6).
+Written on 2026-12-23, on the maintainer's word of that day: Gmail is among the mailboxes most used, a password made for one application is the hard step of setting the account up, and Outlook.com and Hotmail cannot be set up at all. Both sides are built, the Rust (M4) and the window (M5), which shows nothing until a build can sign in; M6 joins them. The sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in" (M4 to M6).
 
 ### What it is
 
@@ -208,6 +208,14 @@ Read on 2026-12-23 on Google's and Microsoft's own pages, signed in nowhere. A l
   - The `email` of the `id_token` "isn't guaranteed to be correct": Armarius takes it, else `preferred_username`. ([claims](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference))
   - Outlook.com's files attached: 25 MB. ([limits](https://support.microsoft.com/en-us/office/sending-limits-in-outlook-com-279ee200-594c-40f0-9ec8-bb6af7735c2e)) Its server announces its own limit, which is what Armarius goes by.
 - **[thought]** That the 90 days hold for a personal account. What a personal account is shown for an application whose publisher is not verified. A free Azure account asks for a bank card.
+
+**The buttons, as their owners ask.** Read on 2026-12-23 by session M5. They are drawn by [`SignInButton.tsx`](../src/components/SignInButton.tsx), the same in every theme but for light and dark.
+
+- **Google** ([Sign in with Google branding guidelines](https://developers.google.com/identity/branding-guidelines)): following them is part of the review. The words are "Sign in with Google", "Sign up with…" or "Continue with…", and may be put in the window's language; "Google" alone may not stand for them. Light: ground `#FFFFFF`, edge `#747775`, words `#1F1F1F`; dark: `#131314`, `#8E918F`, `#E3E3E3`; the edge 1 px, inside. 40 px high, corners of 4, 12 px at each end and 10 between the "G" and the words, the "G" 20 px in its own colours, never in one colour nor stretched. The button is at least as prominent as another provider's beside it. Leave is asked for when the user comes to what needs it, which the button does.
+- **Google's typeface** is Google Sans Medium, 14/20. Armarius does not carry it: the button takes it where the computer has it, then Roboto, then Arial, as the code Google's own page writes does.
+- **Two drawings of the "G" on that one page.** The text asks for "the standard color gradient super G logo" and says an outdated one may not be used; the button that the same page generates ("featuring the current button design") has the "G" in four flat colours. The window has the generated one, as it is. The gradient one is in the archive the page offers (`signin-assets.zip`), which was not downloaded.
+- **Microsoft** ([Sign in with Microsoft, branding guidelines](https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps), dated 2023-12-15): the logo, not altered, and "Sign in with Microsoft" ("Sign in" where there is no room), in the words Microsoft's own products use in each language. Light: ground `#FFFFFF`, edge `#8C8C8C`, words `#5E5E5E`; dark: `#2F2F2F` and `#FFFFFF`. 41 px high, 12 px at each end and between, Segoe UI 15 px at 600. The user can sign out and take another account; "Azure" is not named to them.
+- **[thought]** The words "Sign in with Microsoft" in the 17 languages are Armarius's own: Microsoft's search of its products' words was not looked through.
 
 **In Armarius**, read in the code on 2026-12-23 (`main` at `c6c09c6`).
 
@@ -257,6 +265,16 @@ PublicSettings gains  hasMailSession: boolean,  mailSignIns: ("google" | "micros
 | `mailSignInLost` | the provider no longer takes the leave (taken back, too old, the password changed). It stops `mail_send` whole, as `mailNoPassword` does |
 | `mailSignInFailed` | anything else at the sign-in; `detail` is the provider's own words |
 
+**What the contract leaves unsaid, and what the window does** (M5, for M6 to settle once the two are together):
+
+- **`hasMailSession` once the leave is lost.** Nothing says that the Rust turns it to false after `mailSignInLost`. The window does so by itself, and shows the sign-in again; but the next settings the Rust gives, for whatever setting, are taken as they come. The Rust should say false from then on, and at the next opening.
+- **An account signed in, in a build with no identifier for it**: `check_mail_account` and `mail_send` are taken to answer `mailSignInUnavailable`, said as a fault of the account.
+- **The detail of `mailSignInFailed`** is shown between brackets, so it should not be empty, a network that fails included.
+- **A second `mail_sign_in` while one waits**: the window never asks. Hardcover's gives way to the later one.
+- **`null`, or an error, leaves the account there was**, its password included: the window shows it as it was.
+- **The address typed in the form is not given to the sign-in** (it has no place in the command): the user who typed one and has several accounts chooses again on the provider's page.
+- **Signing out with no network**: the window expects the account to be removed all the same, and says nothing of the provider not told.
+
 **In a trial.** With `ARMARIUS_SOURCES_AT` set, what is asked of Google and of Microsoft (the sign-in's page, the exchange, Gmail's upload) goes to the stand-in as every other service does, and **no browser is opened**: the address is given by the event alone, for the test or the run to follow by itself. Microsoft's sending is tried in the Rust's tests, on their own server offering `XOAUTH2`: `ARMARIUS_MAIL_AT` has no sign-in.
 
 ### Changed while built (the sign-in)
@@ -273,6 +291,16 @@ By M4, on 2026-12-23. The commands, the event and the codes are as written above
 - **Signing in again** at the same address does not take the earlier leave back: Google would end the new one with it. At another address, or at another provider, the earlier one is taken back.
 - **Signing out on one computer signs out of Google on the user's others** (what Google takes back is the whole project's): they are told `mailSignInLost`.
 - **The leave may be long**: Windows' store takes 1,280 letters a key. A longer one is kept there in several keys (`mail-session`, `mail-session-1`…), never in the settings file.
+
+What the window found unsaid ("What the contract leaves unsaid", above), as the Rust has it:
+
+- **A leave lost**: `hasMailSession` is false from then on, in every settings given and at the next opening: it is written down as ended.
+- **No identifier for the account's provider**: `mailSignInUnavailable`, but only once the leave has to be renewed. Until then, an hour at most, the token kept still sends.
+- **The detail of `mailSignInFailed`** is never empty, with a network that fails either.
+- **A second `mail_sign_in`** takes the place of the first, which gives `null`, as Hardcover's.
+- **`null`, or an error of the sign-in**, leaves the account there was, its password with it.
+- **The address typed** is not given to the provider: its page asks which account, each time.
+- **Signing out with no network** removes the account and the leave first, and says nothing of a provider not told. The command only answers once the provider has, or could not be reached: **30 seconds at worst**, which the window may have to show.
 
 For the stand-ins of M6, under `ARMARIUS_SOURCES_AT=http://127.0.0.1:<port>`:
 
@@ -301,6 +329,7 @@ No session makes an account, nor agrees to a provider's terms. These steps wait 
 3. "Branding": the name, the logo, an address for support, the home page and the privacy page; `armarius.app` shown to be the maintainer's in Search Console.
 4. "Data access": `gmail.send`, `openid`, `email`. "Clients": one "Desktop app" (it asks for no address to come back to).
 5. "Audience": external, in "Testing", with the maintainer's and the testers' addresses listed. Tried with `ARMARIUS_GOOGLE_CLIENT_ID`; a leave ends after 7 days there.
+   Before the review is asked: which "G" the button has to bear ("The buttons, as their owners ask").
 6. Once M6 is merged and the trial is good: production, and the review asked, with the reason for `gmail.send` and the video.
 7. Once the review has passed: the identifier put in the source.
 
@@ -338,6 +367,10 @@ Not tried:
 - **Google and Microsoft themselves**: nobody has signed in at either. Whether Google's exchange asks for the secret, what each page looks like, the words Gmail refuses an address with, a file between 25 MB and what 35 MB of message holds.
 - **The commands in the application**: `mail_sign_in` was compiled and not called, the browser never opened by it (M6 joins the two).
 - **A Mac's and a Linux's store with a long leave**: they set no limit, so it is kept there in one key.
+
+**Signing in without a password, the window (session M5, 2026-12-23)**, against stand-ins of the commands and of the event, never the Rust side: tried by tests (`mailSignIn.test.tsx`) and looked at in a browser, on a made-up library, in light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German: no provider chosen, Gmail, Outlook.com, the wait, an account signed in, a leave lost. The buttons and the account's line measured at 900 in the 17 languages: nothing runs out of its panel. `?mailsignin` in the address of `pnpm dev` is a build that can sign in (`=google`, `=microsoft`: signed in; `=lost`: the leave lost once tried; with `&mailwaits`, nobody comes back; with `&mailsaysno`, the user refuses).
+
+Not tried: a real sign-in, at either provider; the application's own window; what the browser's tab says at the end; the ten minutes; a Mac and Linux, where Segoe UI is not and the buttons take another typeface; the new words by a speaker of each language; what Google's review says of the button.
 
 ### What only hands can do
 

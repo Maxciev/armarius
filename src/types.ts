@@ -191,6 +191,10 @@ export interface Settings {
   mail: MailAccount | null;
   /** True when its password is saved: the password itself never comes back to the window. */
   hasMailPassword: boolean;
+  /** True when the leave given by signing in is saved: it never comes to the window either. */
+  hasMailSession: boolean;
+  /** The providers this build can sign in at; empty, no sign-in is shown. */
+  mailSignIns: MailSignIn[];
   /** The connector for an assistant (docs/CONNECTOR.md): off until the user turns it on. */
   connector: ConnectorSettings;
 }
@@ -248,6 +252,9 @@ export interface ConnectorLaunch {
   fleeting?: boolean;
 }
 
+/** Where a mail account can be signed in to, without a password (docs/MAIL.md, "Signing in without a password"). */
+export type MailSignIn = "google" | "microsoft";
+
 /** The user's own mail account, as `set_mail_account` keeps it: its server, never its password. */
 export interface MailAccount {
   address: string;
@@ -256,6 +263,8 @@ export interface MailAccount {
   /** "tls": from the first byte (port 465); "starttls": asked for once connected (port 587). */
   security: "tls" | "starttls";
   username: string;
+  /** Where it was signed in to; null: by its password. */
+  signIn: MailSignIn | null;
 }
 
 export interface Offer {

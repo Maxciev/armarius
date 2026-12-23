@@ -51,7 +51,7 @@ const KOBO: ReaderDevice = {
 function library() {
   const backend = new Backend(madeUpBooks(12));
   backend.readers = [KINDLE];
-  backend.mail = { address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone@example.com" };
+  backend.mail = { address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone@example.com", signIn: null };
   backend.hasMailPassword = true;
   return backend;
 }
@@ -326,6 +326,8 @@ describe("a sending by mail under way, and how it ended", () => {
     ["mailSenderRefused", "", /refuses to send from this address/, true],
     ["mailNoAccount", "", /No mail account is set up yet/, true],
     ["mailNoPassword", "", /The password of your mail account is not saved/, true],
+    ["mailSignInLost", "", /no longer lets Armarius send: sign in again/, true],
+    ["mailSignInUnavailable", "", /cannot sign in at this mail provider/, true],
     ["mailNoAddress", "", /This e-reader has no mail address/, false],
     ["mailRecipientRefused", "", /refuses the e-reader’s address/, false],
     ["mailTooLarge", "50000000", /too large to be sent by mail \(at most 50 MB\)/, false],

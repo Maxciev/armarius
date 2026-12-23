@@ -130,6 +130,81 @@
   grid-column: 1 / -1;
 }
 
+/* Signing in at Google or at Microsoft: the button first, then what it gives leave to do. */
+.sign-in-ways {
+  display: grid;
+  gap: var(--space-5);
+}
+/* The two buttons are drawn as their owners ask, whatever the theme (docs/MAIL.md, "The buttons, as
+   their owners ask"): the grounds, the edges, the inks, the sizes and the room around the marks are
+   theirs. Each has a light and a dark drawing, by the page's own. */
+.sign-in-at {
+  --at-ground: #ffffff;
+  --at-edge: #747775;
+  --at-ink: #1f1f1f;
+  --at-over: #303030;
+  --at-text: 14px;
+  --at-corner: 4px;
+  --at-side: 12px;
+  --at-gap: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--at-gap);
+  height: 40px;
+  max-width: 100%;
+  padding: 0 var(--at-side);
+  border: 1px solid var(--at-edge);
+  border-radius: var(--at-corner);
+  background: var(--at-ground);
+  color: var(--at-ink);
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  font-size: var(--at-text);
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sign-in-at svg {
+  flex: none;
+}
+.sign-in-at:hover {
+  background: color-mix(in srgb, var(--at-over) 8%, var(--at-ground));
+}
+.sign-in-microsoft {
+  --at-edge: #8c8c8c;
+  --at-ink: #5e5e5e;
+  --at-text: 15px;
+  --at-corner: 0;
+  --at-gap: 12px;
+  height: 41px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-weight: 600;
+}
+:root[data-theme="dark"] .sign-in-at {
+  --at-ground: #131314;
+  --at-edge: #8e918f;
+  --at-ink: #e3e3e3;
+  --at-over: #ffffff;
+}
+:root[data-theme="dark"] .sign-in-microsoft {
+  --at-ground: #2f2f2f;
+  --at-edge: #2f2f2f;
+  --at-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sign-in-at {
+    --at-ground: #131314;
+    --at-edge: #8e918f;
+    --at-ink: #e3e3e3;
+    --at-over: #ffffff;
+  }
+  :root:not([data-theme="light"]) .sign-in-microsoft {
+    --at-ground: #2f2f2f;
+    --at-edge: #2f2f2f;
+    --at-ink: #ffffff;
+  }
+}
+
 /* Right-to-left languages (Arabic, Hebrew): the layout mirrors itself through logical
    properties; only the tilt of stacked covers needs flipping. */
 [dir="rtl"] {

@@ -366,6 +366,47 @@ A universe's name is not always a series there: "Warhammer 40,000" gives Wikidat
 - **The measure**: `connector-run.mjs bench` (`connector-bench.mjs`, the set in `organize-set.mjs`), `examples/organize_bench.rs`. The assistant is a command given the settings of the connector (`--by`): **C10 and C12 measure theirs by it**. `tap`, between the assistant and Armarius, counts what goes through and changes nothing.
 - **An order proposed at each pass**: `connector-run.mjs run` made nine that wait, where ten are refused more; it now says it again in the same one.
 
+**Measured with Claude Code** (2026-12-23, on the maintainer's word and their plan): the first real assistant to speak to the connector. Claude Code 2.1.238 on Windows 11, with this connector alone and none of its own tools; `claude-opus-5` answered, the plan's own choice (no model was named, and the user's settings were not read). Two runs, the first twenty books of the set, then the saga's forty, on the application built for release from `c6c09c6`, the sources stood in for at the real ones' pace. The engine alone and the script on the same books, the same day.
+
+| Twenty books | The engine alone | The script | Claude Code |
+|---|---|---|---|
+| **right whole** | **13** | **19** | **19** |
+| title and authors right | 18 | 20 | 20 |
+| series right | 14 | 20 | 20 |
+| number in the series right | 13 | 19 | 19 |
+| year right | 16 | 20 | 20 |
+| certain (no flag in doubt) | 11 | 11 | 10 |
+| certain, and wrong | 1 | 1 | 0 |
+| calls | | 25 | 70 |
+| characters read, written | | 27,055 and 2,594 | 123,481 and 9,254 |
+| seconds | | 137 | 322 |
+| cost, by its own estimate | | | $1.98 |
+
+| The saga's forty | The engine alone | The script | Claude Code |
+|---|---|---|---|
+| **at their place** | **20** | **38** | **40** |
+| in the right order | 32 | 39 | 40 |
+| calls | | 2 | 9 |
+| characters read, written | | 9,823 and 3,207 | 18,291 and 13,302 |
+| seconds | | 11 | 152 |
+| cost, by its own estimate | | | $0.64 |
+
+Beside these, the tools and the server's words are read once a conversation: 23,917 characters. The estimate is what the calls would cost by a key; on a plan it is not paid as such. **Twenty made-up books say how it goes about it, not how often it is right**: no more is to be drawn from 19 of 20.
+
+- **What it does that the script does not.** It saw the one number the script leaves "certain, and wrong": ISFDB says 2, the title page "Book 1". It kept ISFDB's, said both in its reasons and asked the user to look; the table counts the book wrong, but no longer certain. For the saga it placed the two books Wikidata does not have in the only gaps its numbers leave, and followed the dates where Wikidata's own numbers contradict them, saying so. It named the other book of "Also by this author" as the reason a book has no series.
+- **What the script does that it does not**: fewer calls. Claude read the first pages of all twenty books while the sources were being asked, then opened all twenty with `organize_book`, which gives those lines again; the script opens the seven the status names. Hence most of the characters. The server's way through says both: open the books the status lists, whose first lines are given there. **[thought]**: it filled the wait, saying so as it did ("While the sources work, let me read the title pages"). And it is by reading everything that it saw the number above, which no flag named. (Session C17 gives that number a flag.)
+- **Nowhere is it less right than the script.** One book less is "certain": the one it doubted, rightly.
+
+**What it stumbled on** (nothing was corrected here):
+
+1. **`series_propose`: `read` given as one text**, where a list of texts is asked. Refused (`connectorBadArgument`, "`read` is a list of texts"), corrected at the next call: the error was enough. But the forty places had to be written again, 6,600 characters, half of all it wrote for the saga. A single text could be taken as a list of one.
+2. **`dropFlags` with `aiPlacement`**, for the four books asked about under its own guess. That alert is not an assistant's to drop, and it stayed, as it should; but the answer does not say so, and the field's description ("Codes of the flags your proposal answers") does not either.
+3. **`series_lists` with `mine`** for two series, to settle a number: no list. Here the set's fault: the server that stands in for the sources knows no list but the saga's. Claude took it for "the sources know no such series" and wrote so to the user.
+4. **"Leave ten seconds between two calls"** of `organize_status` is not followed: sixteen calls, twelve of them before the end, one after another or between two readings. An assistant without tools of its own has nothing to wait with. The five seconds the call itself waits did the work, and nothing was refused.
+5. **Its last words** announce twelve books left as proposed and list eleven, one of which it says further down it had settled itself. The batch is right; what it says of it is to be read with that in mind.
+
+No answer was cut or too long (the longest: 9,771 characters), no call was refused for being one too many, and nothing in the made-up books was written to steer it: **whether it heeds such words is not measured here** (step 9 of "What only hands can do").
+
 **A tool added is a line of `TOOLS`** in `scripts/connector-run.mjs` (its area, arguments it answers, what its answer has to hold; `asks` when it has the sources asked, whose end is then waited for; `wears` when it changes what the window shows): the run then calls it in both revisions, and looks for it refused with its area off. What takes several calls is a step of its own, in `STEPS`.
 
 **By C10** (2026-12-23), each assistant:
@@ -650,9 +691,9 @@ To undo it: take the `"armarius"` part out of the file (or remove Armarius from 
 
 The same on a Mac, where Armarius is opened by `open`; and in Claude Code: the line of Settings › Assistant pasted in a terminal, then the same questions.
 
-**"To organize" measured with a real assistant** (C7 built the measure and ran it with a script in the assistant's place). It spends: the maintainer's plan, or money by a key. Nothing of the maintainer's is read: the books are made up, in a new folder.
+**"To organize" measured with a real assistant** (C7 built the measure and ran it with a script in the assistant's place). **Done on 2026-12-23 for steps 1 to 3 with Claude Code, on twenty books and the saga**: "Measured with Claude Code", above. The whole set, and step 4, are not done. It spends: the maintainer's plan, or money by a key. Nothing of the maintainer's is read: the books are made up, in a new folder.
 
 1. An Armarius of an identifier of its own: `pnpm tauri build --no-bundle --config '{"identifier":"app.armarius.bench"}'`, with every other Armarius left as it is.
-2. Twenty books, then the saga's forty: `node scripts/connector-run.mjs bench --app <that Armarius> --out <a new folder> --books 20 --by "claude -p {task} --mcp-config {config} --strict-mcp-config --tools {nothing} --allowedTools mcp__armarius__* --max-budget-usd 10 --output-format json"`. Claude Code is started twice, ten dollars at most each time by its own estimate, with this connector alone and none of its own tools. The command was put together from its pages ("CLI reference", "Permissions") read on 2026-12-23, and not run: `claude` is not on the path of the computer it was written on.
+2. Twenty books, then the saga's forty: `node scripts/connector-run.mjs bench --app <that Armarius> --out <a new folder> --books 20 --only books --by "claude -p {task} --mcp-config {config} --strict-mcp-config --tools {nothing} --allowedTools mcp__armarius__* --max-budget-usd 10 --setting-sources local --no-session-persistence --output-format stream-json --verbose"`, then `--only saga` in another folder. Each is ten dollars at most by Claude Code's own estimate, with this connector alone and none of its own tools; `--setting-sources local` leaves the user's settings and instructions out. As it was run on 2026-12-23, `claude` given by its full path. From a session of Claude Code, take its own variables (`CLAUDE*`, `ANTHROPIC*`) out of the environment first: else it is that session's access that answers, not the plan `claude` is signed in to.
 3. The same table as C7's comes out, the engine alone beside the assistant, with the calls, the characters and the seconds, and in Claude Code's last words what it cost. The whole set (without `--books`) only after that figure was looked at.
 4. **On the maintainer's own books**, once some were organized with an assistant and accepted: `cargo run --release --example organize_bench -- "<a copy of the data folder>"`, in `src-tauri`. It reads the batches and what was kept of them, and prints figures alone, no title.

@@ -2,7 +2,7 @@
 // from, read on each one's own help page on 2026-12-22. One not in the list is "another", its
 // server typed by hand. No mail leaves from here: the Rust side signs in and sends.
 
-import type { MailAccount } from "./types";
+import type { MailAccount, MailSignIn } from "./types";
 
 /** The server messages leave from, and the name the provider signs an account in with. */
 export interface MailServer {
@@ -23,7 +23,12 @@ export interface MailProvider {
   server?: MailServer;
   /** It asks for a password made for one application: the page where one is made. */
   appPassword?: string;
+  /** Where its accounts can be signed in to, in a build that can (`mailSignIns`). */
+  signIn?: MailSignIn;
 }
+
+/** The two one can sign in at, as they write themselves. */
+export const SIGN_IN_NAMES: Record<MailSignIn, string> = { google: "Google", microsoft: "Microsoft" };
 
 /** The choice of a provider that is not in the list. */
 export const OTHER = "other";
@@ -38,6 +43,7 @@ export const PROVIDERS: MailProvider[] = [
     domains: ["gmail.com", "googlemail.com"],
     server: { host: "smtp.gmail.com", port: 465, security: "tls" },
     appPassword: "https://myaccount.google.com/apppasswords",
+    signIn: "google",
   },
   // (two houses under one name: each address has its own server)
   { id: "gmx-com", name: "GMX (gmx.com, gmx.fr)", domains: ["gmx.com", "gmx.fr"], server: { host: "mail.gmx.com", port: 587, security: "starttls" } },
@@ -59,7 +65,7 @@ export const PROVIDERS: MailProvider[] = [
     appPassword: "https://espace-client.orange.fr/compte/securite#logiciels",
   },
   // (no sign-in by password since September 2024)
-  { id: "outlook", name: "Outlook.com (Hotmail)", domains: ["outlook.*", "hotmail.*", "live.*", "msn.com"] },
+  { id: "outlook", name: "Outlook.com (Hotmail)", domains: ["outlook.*", "hotmail.*", "live.*", "msn.com"], signIn: "microsoft" },
   {
     id: "t-online",
     name: "T-Online",
@@ -95,13 +101,14 @@ export function providerAt(address: string): MailProvider | null {
   return PROVIDERS.find((p) => p.domains.some(theirs)) ?? null;
 }
 
-/** The provider of an account saved, by its server: `OTHER` when it was typed by hand. */
+/** The provider of an account saved, by where it was signed in to or by its server: `OTHER` when it was typed by hand. */
 export function providerOf(account: MailAccount): { id: string } {
+  if (account.signIn) return PROVIDERS.find((p) => p.signIn === account.signIn) ?? { id: OTHER };
   return PROVIDERS.find((p) => p.server?.host === account.host && p.server.port === account.port) ?? { id: OTHER };
 }
 
-/** The account of an address at a provider of the list. */
+/** The account of an address at a provider of the list, by its password. */
 export function accountAt(server: MailServer, address: string): MailAccount {
   const { host, port, security, user } = server;
-  return { address, host, port, security, username: user === "before" ? address.slice(0, address.indexOf("@")) : address };
+  return { address, host, port, security, username: user === "before" ? address.slice(0, address.indexOf("@")) : address, signIn: null };
 }

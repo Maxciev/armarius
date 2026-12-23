@@ -19,13 +19,18 @@ describe("the mail providers", () => {
 
   it("sign in with the whole address, but for La Poste", () => {
     const account = (address: string) => accountAt(providerAt(address)!.server!, address);
-    expect(account("someone@gmail.com")).toEqual({ address: "someone@gmail.com", host: "smtp.gmail.com", port: 465, security: "tls", username: "someone@gmail.com" });
-    expect(account("someone@laposte.net")).toEqual({ address: "someone@laposte.net", host: "smtp.laposte.net", port: 587, security: "starttls", username: "someone" });
+    expect(account("someone@gmail.com")).toEqual({ address: "someone@gmail.com", host: "smtp.gmail.com", port: 465, security: "tls", username: "someone@gmail.com", signIn: null });
+    expect(account("someone@laposte.net")).toEqual({ address: "someone@laposte.net", host: "smtp.laposte.net", port: 587, security: "starttls", username: "someone", signIn: null });
   });
 
   it("are known again from the account saved; a server typed by hand is another's", () => {
     for (const provider of PROVIDERS) if (provider.server) expect(providerOf(accountAt(provider.server, "someone@example.com")).id).toBe(provider.id);
-    expect(providerOf({ address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone" }).id).toBe(OTHER);
+    expect(providerOf({ address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone", signIn: null }).id).toBe(OTHER);
+  });
+
+  it("signed in to, are known by where, whatever the server the account goes by", () => {
+    const at = (signIn: "google" | "microsoft") => providerOf({ address: "someone@example.com", host: "smtp.example.com", port: 587, security: "starttls", username: "someone", signIn }).id;
+    expect([at("google"), at("microsoft")]).toEqual(["gmail", "outlook"]);
   });
 
   it("each go by a secure connection on its usual port, and a page is opened over https", () => {
