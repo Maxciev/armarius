@@ -42,4 +42,11 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: echo "result ${{ needs.timed-out.result }}; cancelled() ${{ cancelled() }}; failure() ${{ failure() }}"
+      - run: echo "result ${{ needs.timed-out.result }}"
+
+  after-not-failure:
+    needs: timed-out
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "not cancelled, not failure: ran"
