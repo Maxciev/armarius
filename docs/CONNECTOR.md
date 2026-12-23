@@ -329,6 +329,14 @@ A universe's name is not always a series there: "Warhammer 40,000" gives Wikidat
 - **Settings said "the panels"** of the layout's switch, and no setting is about them: it now says the covers, the columns and the order of the books.
 - **For C7 and CR4**: twenty-three tools. What to measure: whether a small model gives again all it changes at each trial, and reads `notSeen` before it says that a change is seen. **For the roadmap's "Layout"**: a setting more in `windowSettings.ts` does not compile until `layoutWords.ts` says it in words; whether the page shows it is said in `notSeen` (`layoutTools.ts`).
 
+**C7, measured** (2026-12-23). The figures are in the journal, "To organize", measured. What they changed:
+
+- **`organize_status` lists the books no source knew too**, flag or not, with `nothingFound: true` on their line, until the assistant has spoken of them. The engine has no flag for some of them (a translation the national library does not have): the ten of the set were "certain", with the shop's date and no series, and an assistant that read the doubtful ones never opened them. The window still counts them as certain: left (AUDIT.md, C7).
+- **`organize_book` gives the first lines of the book's file**, in the entry "the book's file" of `evidence.read`: `firstLines` (ten at most) and `copyright` (ten at most, those around a copyright notice that the first do not have), 120 characters a line, 450 characters each list. They go by the switch "first lines", and are others' words as the rest of `evidence.read` is. `book_first_lines` is then for a book whose card is a file's name, before the sources are asked, or for more lines.
+- **The server's way through** says both, and that a book known by its original title is asked again under it.
+- **The measure**: `connector-run.mjs bench` (`connector-bench.mjs`, the set in `organize-set.mjs`), `examples/organize_bench.rs`. The assistant is a command given the settings of the connector (`--by`): **C10 and C12 measure theirs by it**. `tap`, between the assistant and Armarius, counts what goes through and changes nothing.
+- **An order proposed at each pass**: `connector-run.mjs run` made nine that wait, where ten are refused more; it now says it again in the same one.
+
 **A tool added is a line of `TOOLS`** in `scripts/connector-run.mjs` (its area, arguments it answers, what its answer has to hold; `asks` when it has the sources asked, whose end is then waited for; `wears` when it changes what the window shows): the run then calls it in both revisions, and looks for it refused with its area off. What takes several calls is a step of its own, in `STEPS`.
 
 ### Where each assistant takes it
@@ -469,11 +477,13 @@ No session has Claude Desktop, ChatGPT or a model on the computer in its hands: 
 
 **A whole series (C15), 2026-12-23**: in the tests, an assistant plays it on sources stood in for (a saga of 120 works, four lists that differ on six places, 80 books put in order, kept, followed by the next batch, taken back). On the application built for release (Windows 11), `connector-run.mjs` passes with its step `saga`, fourteen tools in both revisions; `window-run pages`, with its step `connector-saga`: 48 books proposed by an assistant, seen in C16's screen on the real Rust, one left out, the 47 others written, then as they were; in light at 1280 × 820 and in dark at 900 × 600. **The real sources that ask for no key** (Wikidata and ISFDB), through the same application and a made-up library of 20 books: The Horus Heresy in 69 s and 14 calls, ISFDB's 341 titles and Wikidata's 41 works, the numbers the same wherever both have the book, a French title found by either; Discworld in 81 s and 17 calls. **Not tried**: Hardcover for real (it takes a key), Warhammer 40,000 whole through the tools (its page was read, not its list), a real model, the screen in the application in another language than French, a Mac and Linux but in the workflow.
 
+**Measured (C7), 2026-12-23**: a hundred made-up books and a saga of forty, on applications built for release (Windows 11), the sources stood in for at the real ones' pace, twice: `main` at `7500082`, then the same with this session's words. The assistant is a script. The `--by` way in was tried with an outside command that got each of its words. The scorer's other mode, on batches the user accepted, was tried on a made-up batch with a user played. **Not tried**: any real assistant, so the figure that matters most; the reference batches, which are not on this computer; the maintainer's own batches; a book whose title page is a picture, or whose first lines are a store's.
+
 ### What only hands can do
 
 Claude Desktop, on Windows, with an Armarius built from `main` (no published version has the connector). Some ten minutes.
 
-1. **Close the Armarius that is open** (an installed one and a built one are one and the same to the system: the second only brings the first forward). Start the built one. It opens the usual library.
+1. **Close the Armarius that is open** (an installed one and a built one are one and the same to the system: the second only brings the first forward). Start the built one: `D:\Armarius\work\night\armarius-with-connector\Armarius.exe`, built on 2026-12-23 from `main` at `6287584` (`commit.txt` beside it), with C5, C8, CR1 and C15 in it and not CR2. It opens the usual library.
 2. **Settings › Assistant**: turn on "Let an assistant work with Armarius". "Read the library" and "Read a book's first lines" are on by themselves; leave the three others off.
 3. Below, under "Connect an assistant", **Claude Desktop** is chosen: press **Copy**.
 4. In Claude Desktop: **Settings › Developer › Edit Config**. It leads to `claude_desktop_config.json`: open that very file in a text editor (the button is the surest; the path is written under the text Armarius gives). Empty, or only `{}`: paste over it. If it holds something already, keep it: add the `"armarius": { … }` part inside its `"mcpServers"`, or the whole `"mcpServers": { … }` part beside the rest, with a comma between. Save. **Quit Claude Desktop completely** (its icon near the clock, Quit), then open it again.
@@ -486,3 +496,10 @@ Claude Desktop, on Windows, with an Armarius built from `main` (no published ver
 To undo it: take the `"armarius"` part out of the file, turn the connector off.
 
 The same on a Mac, where Armarius is opened by `open`; and in Claude Code: the line of Settings › Assistant pasted in a terminal, then the same questions.
+
+**"To organize" measured with a real assistant** (C7 built the measure and ran it with a script in the assistant's place). It spends: the maintainer's plan, or money by a key. Nothing of the maintainer's is read: the books are made up, in a new folder.
+
+1. An Armarius of an identifier of its own: `pnpm tauri build --no-bundle --config '{"identifier":"app.armarius.bench"}'`, with every other Armarius left as it is.
+2. Twenty books, then the saga's forty: `node scripts/connector-run.mjs bench --app <that Armarius> --out <a new folder> --books 20 --by "claude -p {task} --mcp-config {config} --strict-mcp-config --tools {nothing} --allowedTools mcp__armarius__* --max-budget-usd 10 --output-format json"`. Claude Code is started twice, ten dollars at most each time by its own estimate, with this connector alone and none of its own tools. The command was put together from its pages ("CLI reference", "Permissions") read on 2026-12-23, and not run: `claude` is not on the path of the computer it was written on.
+3. The same table as C7's comes out, the engine alone beside the assistant, with the calls, the characters and the seconds, and in Claude Code's last words what it cost. The whole set (without `--books`) only after that figure was looked at.
+4. **On the maintainer's own books**, once some were organized with an assistant and accepted: `cargo run --release --example organize_bench -- "<a copy of the data folder>"`, in `src-tauri`. It reads the batches and what was kept of them, and prints figures alone, no title.

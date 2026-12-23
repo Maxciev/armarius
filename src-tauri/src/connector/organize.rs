@@ -22,7 +22,7 @@ use crate::sorting::review::{self, ReviewBatch};
 use crate::sorting::{Decision, Message};
 use crate::{faults, settings};
 use serde_json::{Map, Value, json};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -86,7 +86,7 @@ pub static TOOLS: [Tool; 8] = [
     Tool {
         name: "organize_status",
         title: "Where a batch is",
-        description: "How far the sources' asking is (`done` of `total`, `finished`), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, 25 a page. \
+        description: "How far the sources' asking is (`done` of `total`, `finished`), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, and those no source knew (`nothingFound`), 25 a page. \
                       When `next` is in the answer, call again with `cursor` set to it.",
         area: Area::Organize,
         effect: Effect::READS,
@@ -105,7 +105,7 @@ pub static TOOLS: [Tool; 8] = [
         name: "organize_book",
         title: "Read a book of a batch",
         description: "One book of a batch: what its card says (`current`), what Armarius proposes from the sources (`proposed`, with where each value comes from), \
-                      its flags, and `evidence`: what each source answered, for you to weigh.",
+                      its flags, and `evidence`: what each source answered and the first lines of its own file (title page, copyright page), for you to weigh.",
         area: Area::Organize,
         effect: Effect::READS,
         takes: || json!({ "batch": batch_schema(), "book": book_schema() }),
@@ -133,7 +133,7 @@ pub static TOOLS: [Tool; 8] = [
     Tool {
         name: "organize_ask_again",
         title: "Ask the sources again",
-        description: "Asks the sources again about one book of a batch, under the title and author you give, when they were asked under a wrong one. Returns at once: follow it with organize_status, then read organize_book.",
+        description: "Asks the sources again about one book of a batch, under the title and author you give, when they were asked under a wrong one, or under a translation's when its pages give the original's. Returns at once: follow it with organize_status, then read organize_book.",
         area: Area::Organize,
         effect: ASKS,
         takes: || json!({ "batch": batch_schema(), "book": book_schema(), "guess": guess_schema() }),
@@ -305,9 +305,25 @@ fn codes(flags: &[Message]) -> Vec<String> {
 
 /// Whether an assistant has something to look at in a book: a flag that puts what is proposed in
 /// doubt, or a title to choose; not one the user has settled.
+/// (Those no source knew are read too, whatever their flags: `unknown`.)
 fn to_read(batch: &ReviewBatch, d: &Decision) -> bool {
     let open = d.title_question.as_ref().is_some_and(|question| question.decided != Some(true));
     state_of(batch, d.id) == "pending" && (open || d.flags.iter().any(|flag| flag.code != BY_AN_ASSISTANT && !SAID_ONLY.contains(&flag.code.as_str())))
+}
+
+/// The sources' answers about a book of a batch, as they are kept and as the engine reads them.
+fn answers(shared: &Shared, id: &str, number: i64) -> AppResult<(Value, Evidence)> {
+    let file = review::cand_dir(&shared.data, id).join(format!("{number}.json"));
+    let bad_file = |error: serde_json::Error| AppError::new("badBatchFile", format!("{}: {error}", file.display()));
+    let raw: Value = serde_json::from_slice(&std::fs::read(&file)?).map_err(bad_file)?;
+    let read = serde_json::from_value(raw.clone()).map_err(bad_file)?;
+    Ok((raw, read))
+}
+
+/// The books of a batch that wait for the user, that no assistant spoke of, and that no source knew.
+fn unknown(shared: &Shared, id: &str, batch: &ReviewBatch) -> BTreeSet<i64> {
+    let waiting = batch.batch.books.iter().filter(|d| state_of(batch, d.id) == "pending" && !d.flags.iter().any(|flag| flag.code == BY_AN_ASSISTANT));
+    waiting.filter(|d| answers(shared, id, d.id).is_ok_and(|(_, read)| evidence::nothing_found(&read))).map(|d| d.id).collect()
 }
 
 /// What the engine proposes, without the summary's text: it is a source's, and its first lines are
@@ -573,19 +589,24 @@ fn status(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         }
     };
     let books = &batch.batch.books;
+    let unknown = unknown(shared, id, &batch);
+    let listed = |d: &Decision| to_read(&batch, d) || unknown.contains(&d.id);
     let (done, total) = search.map_or((books.len(), books.len()), |search| (search.done, search.total));
     let mut value = json!({
         "done": done, "total": total, "finished": true, "warnings": tidied(&json!(batch.warnings)),
-        "toRead": books.iter().filter(|d| to_read(&batch, d)).count(),
+        "toRead": books.iter().filter(|d| listed(d)).count(),
     });
     if let Some(failed) = failed {
         value["failed"] = failed;
     }
     let mut room = LONGEST_ANSWER.saturating_sub(length(&value) + 100);
     let mut page: Vec<Value> = Vec::new();
-    for (at, d) in books.iter().enumerate().skip(from).filter(|(_, d)| all || to_read(&batch, d)) {
+    for (at, d) in books.iter().enumerate().skip(from).filter(|(_, d)| all || listed(d)) {
         let Some(card) = batch.cards.get(&d.id) else { continue };
-        let line = json!({ "id": card, "title": tidy(&d.current.title, 200), "state": state_of(&batch, d.id), "flags": codes(&d.flags) });
+        let mut line = json!({ "id": card, "title": tidy(&d.current.title, 200), "state": state_of(&batch, d.id), "flags": codes(&d.flags) });
+        if unknown.contains(&d.id) {
+            line["nothingFound"] = true.into();
+        }
         let long = length(&line) + 1;
         if page.len() == PAGE || (long > room && !page.is_empty()) {
             // (the books of a batch keep their places: the next page starts at this one)
@@ -605,9 +626,7 @@ fn book(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     let batch = opened(shared, id)?;
     let number = number_of(&batch, needed(given, "book")?).ok_or_else(|| AppError::new("notFound", "book"))?;
     let d = batch.batch.books.iter().find(|d| d.id == number).ok_or_else(|| AppError::new("notFound", "book"))?;
-    let file = review::cand_dir(&shared.data, id).join(format!("{number}.json"));
-    let raw: Value = serde_json::from_slice(&std::fs::read(&file)?).map_err(|error| AppError::new("badBatchFile", format!("{}: {error}", file.display())))?;
-    let read: Evidence = serde_json::from_value(raw.clone()).map_err(|error| AppError::new("badBatchFile", format!("{}: {error}", file.display())))?;
+    let (raw, read) = answers(shared, id, number)?;
     let mut current = tidied(&json!(d.current));
     if let Some(fields) = current.as_object_mut() {
         fields.remove("cover");

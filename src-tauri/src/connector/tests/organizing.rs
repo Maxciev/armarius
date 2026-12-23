@@ -100,6 +100,7 @@ fn answer(address: &str) -> (u16, String) {
         value.replace("%20", " ").replace('+', " ")
     };
     match place {
+        "openlibrary.org/search.json" if said("title").contains("55") => (200, json!({ "numFound": 0, "docs": [] }).to_string()),
         "openlibrary.org/search.json" => {
             let title = said("title");
             let year = if title == "Lamplight" { 1955 } else { 1901 };
@@ -249,6 +250,14 @@ fn an_assistant_organizes_fifty_books_and_writes_none() {
     assert_eq!(listed, json!({ "batches": [{ "batch": batch, "name": "The lanterns", "books": 50, "pending": 50, "validated": 0, "written": 0 }], "total": 1 }));
     let every = assistant.call("organize_status", json!({ "batch": batch, "all": true }));
     assert!(every["books"].as_array().unwrap().len() == 25 && every["next"].is_string(), "{every}");
+
+    // --- One no source knew is to be read, whatever its flags, until the assistant has spoken of it
+    let one = assistant.call("organize_start", json!({ "books": ["card-55", "card-56"], "name": "Two more" }))["batch"].clone();
+    let end = assistant.wait(&one);
+    let nothing = |at: &Value| -> Vec<Value> { at["books"].as_array().unwrap().iter().filter(|book| book["nothingFound"] == true).map(|book| book["id"].clone()).collect() };
+    assert_eq!(nothing(&end), ["card-55"], "{end}");
+    assistant.call("organize_propose", json!({ "batch": one, "books": { "card-55": { "proposed": { "series": "The Lantern Keepers" }, "reasons": { "series": "Its title page says so." } } } }));
+    assert_eq!(nothing(&assistant.call("organize_status", json!({ "batch": one, "all": true }))), [""; 0]);
 
     // --- Nothing in the library, and no call that lasts
     assert!(files_of([&made.library, &made.library]) == before, "a tool wrote in the library");

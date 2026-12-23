@@ -21,6 +21,24 @@
 //       server: `npx @modelcontextprotocol/conformance server --url http://127.0.0.1:9300/mcp`. It
 //       carries one message a request and nothing more: for a trial, never for an assistant.
 //
+//   node scripts/connector-run.mjs bench --app <Armarius> [--out <folder>] [--books 100] [--by "<command>"]
+//       "To organize" measured: made-up books whose right card is known (organize-set.mjs), organized by
+//       the engine alone, then with an assistant, both put beside the right cards
+//       (examples/organize_bench.rs), with what the assistant's calls cost. Some twenty-five minutes for
+//       a hundred books and the saga's forty, at the sources' real pace. The assistant is by default a
+//       script (`played`), which costs nothing and says nothing of a real one. --by gives another: a
+//       command, its words apart by spaces, started twice (the books, then the saga), where {config} is
+//       the file of the connector's settings, {task} what is asked and {nothing} a word that is empty.
+//       A REAL ASSISTANT SPENDS its user's plan or money: twenty books first, and a bound. Claude Code
+//       (its pages "CLI reference" and "Permissions", read on 2026-12-23; not tried), with none of its
+//       own tools, which could read the library's files, and ten dollars at most each time:
+//         --books 20 --by "claude -p {task} --mcp-config {config} --strict-mcp-config --tools {nothing}
+//           --allowedTools mcp__armarius__* --max-budget-usd 10 --output-format json"
+//       Its last words, its cost among them, are in what the run prints.
+//   node scripts/connector-run.mjs figures --out <folder>
+//       The figures of a bench done, once more.
+//   (`played` and `tap`, the assistant played and the counter between it and Armarius, are the bench's own.)
+//
 // For the sessions that add tools: a tool is a line of TOOLS (its area, arguments it answers, what
 // its answer has to hold, whether it asks the sources), and every step that goes through the tools then takes it in. What is asked
 // in several calls is a step of its own, in `STEPS`. `Assistant` is also what `window-run.mjs` uses.
@@ -299,7 +317,7 @@ function madeUp(out) {
 }
 
 /** Every file under a folder, by what it holds. */
-function filesOf(folder) {
+export function filesOf(folder) {
   const files = {};
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
@@ -310,7 +328,7 @@ function filesOf(folder) {
 }
 
 /** The programs a program started: their numbers. */
-function startedBy(pid) {
+export function startedBy(pid) {
   const windows = process.platform === "win32";
   const asked = windows
     ? spawnSync("powershell", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} AND Name<>'conhost.exe'").ProcessId`], { encoding: "utf8" })
@@ -329,7 +347,7 @@ const alive = (pid) => {
 };
 
 /** Closes an Armarius the run started: as its window's button does on Windows, by a signal elsewhere. */
-async function close(pid) {
+export async function close(pid) {
   if (!alive(pid)) return;
   if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(pid)], { stdio: "ignore" });
   else process.kill(pid, "SIGTERM");
@@ -387,7 +405,8 @@ const TOOLS = [
   { tool: "rules_propose", area: "organize", args: { tagsProtected: ["Signed"], reason: "The user signs with it." }, holds: (a) => a.waiting === 1 },
   // (the lists read by the step "saga" and kept for the day: answered at once)
   { tool: "series_lists", area: "organize", args: { name: SAGA.name, mine: true }, holds: (a) => a.finished && a.lists.length === 2 && a.lists[0].works.length === 60 },
-  { tool: "series_propose", area: "organize", args: { ...IN_ORDER, books: placed(0, 3) }, holds: (a) => a.batch.startsWith("the-estuary") && a.taken === 3 },
+  // (said again in the order of the step "saga": one more order at each pass would reach the most that may wait)
+  { tool: "series_propose", area: "organize", args: { ...IN_ORDER, batch: "the-estuary", books: placed(0, 3) }, holds: (a) => a.batch === "the-estuary" && a.taken === 3 },
   { tool: "theme_format", area: "themes", args: {}, holds: (a) => a.schema.type === "object" && a.rules.length > 5 && a.examples.length === 5 },
   { tool: "themes_list", area: "themes", args: {}, holds: (a) => a.themes.length > 10 && !!a.worn },
   { tool: "theme_try", area: "themes", args: { file: theme("Tried") }, wears: true, holds: (a) => a.ok && !a.problems.length && !!a.picture === (process.platform === "win32") },
@@ -856,7 +875,7 @@ async function http(options) {
 // ---------------------------------------------------------------- The command's line
 
 function usage(why) {
-  console.error(`${why ? `${why}\n` : ""}usage: node scripts/connector-run.mjs run | ask | http  (the head of this file says how)`);
+  console.error(`${why ? `${why}\n` : ""}usage: node scripts/connector-run.mjs run | ask | http | bench | figures  (the head of this file says how)`);
   process.exit(2);
 }
 
@@ -870,6 +889,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const options = {};
   const words = [];
   for (let i = 0; i < rest.length; i++) {
+    // (what an assistant ends a relay's line with: `tap` stands for one)
+    if (rest[i] === "--mcp") continue;
     if (!rest[i].startsWith("--")) words.push(rest[i]);
     else if (i + 1 < rest.length) options[rest[i].slice(2)] = rest[++i];
     else usage(`${rest[i]} needs a value`);
@@ -877,5 +898,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (command === "run") await run(options);
   else if (command === "ask") await ask(options, words);
   else if (command === "http") await http(options);
-  else usage();
+  else if (["bench", "figures", "played", "tap"].includes(command)) {
+    // (not awaited here: that file takes this one's assistant, and would wait for the end of these lines)
+    void import("./connector-bench.mjs").then(async ({ bench, played, score, tap }) => {
+      if (command === "tap") tap(needed(options, "app"), needed(options, "log"));
+      else if (command === "played") await played(options);
+      else if (command === "figures") process.exitCode = score(needed(options, "out"));
+      else process.exitCode = await bench({ ...options, app: needed(options, "app"), out: resolve(options.out ?? mkdtempSync(join(tmpdir(), "armarius-bench-"))) });
+    });
+  } else usage();
 }
