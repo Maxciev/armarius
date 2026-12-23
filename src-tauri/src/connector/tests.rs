@@ -3,6 +3,7 @@
 //! started as a program, with an Armarius of the tests' at the other end.
 
 mod organizing;
+mod trying;
 
 use super::door::{Knocked, Name, knock};
 use super::{Call, Connector, Told, relay, tools};
@@ -326,6 +327,7 @@ fn a_tool_is_refused_while_its_area_or_the_connector_is_off() {
             "library" => off.areas.library = false,
             "firstLines" => off.areas.first_lines = false,
             "organize" => off.areas.organize = false,
+            "themes" => off.areas.themes = false,
             other => panic!("an area without its switch here: {other}"),
         }
         connector.follow(&off);

@@ -1,5 +1,5 @@
 // Armarius's themes: composed from a column and a back (eight ready-made), and those people import (a small JSON file,
-// often made by their own AI from the prompt in Settings). Every theme, built in or imported, is
+// often made by their own AI: what a file may say is written for it in `themeFormat.ts`). Every theme, built in or imported, is
 // the same kind of file: named colours, a texture for the column and the page, the shelves'
 // colours. Base light and dark stay in the stylesheet (`styles/01-values.css`, `02-base.css`); a theme paints over them, on <html>.
 
@@ -143,7 +143,7 @@ export function shapeVars(shape: ThemeShape | undefined): Record<string, string>
 
 export type Furniture = "wood" | "metal" | "paper" | "screen" | "light";
 /** The furniture a theme file may name (a wooden bookcase is its "bookcase", as before): a printer's rule under each row, a line of light, or nothing. */
-const FILE_FURNITURE: Furniture[] = ["paper", "light", "screen"];
+export const FILE_FURNITURE: Furniture[] = ["paper", "light", "screen"];
 
 /** The wood a theme is made of, whose grain is then drawn; an imported one's is oak. None: no wood in it. */
 export function woodOf(theme: ThemeFile): Wood | null {
@@ -418,7 +418,7 @@ export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: 
   for (const check of CONTRAST_CHECKS) {
     const fg = check.key === "inkSurface" ? (colors.surfaceInk ?? colors.ink) : colors[check.fg]!;
     const ratio = contrast(fg, colors[check.bg]!);
-    if (ratio < check.min) problems.push({ kind: "contrast", check: check.key, ratio: Math.round(ratio * 10) / 10, min: check.min });
+    if (ratio < check.min) problems.push({ kind: "contrast", check: check.key, ratio: Math.floor(ratio * 10) / 10, min: check.min });
   }
   if (problems.length) return { problems };
 
@@ -777,58 +777,4 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     ...(theme.marks?.glow ? { "--glow": theme.marks.glow } : {}),
     ...shapeVars(theme.shape),
   };
-}
-
-// ---------------------------------------------------------------- the prompt for one's own AI
-
-/** What a person pastes into their assistant to have a theme made; `describe` is the line they fill in. */
-export function themePrompt(describe: string): string {
-  return `You will design a colour theme for Armarius, a desktop app for a library of e-books.
-Answer with one JSON object and nothing else: no explanation, no comments, no code fence.
-
-The theme I want: ${describe}
-
-Exact format (every colour as "#rrggbb"):
-{
-  "armariusTheme": 1,
-  "name": "Name of the theme",
-  "dark": false,
-  "colors": {
-    "bg": "page background",
-    "surface": "panels and cards",
-    "surface2": "secondary panels, hover",
-    "sidebar": "left column",
-    "sidebarInk": "text of the left column",
-    "ink": "main text",
-    "muted": "secondary text",
-    "line": "faint rules",
-    "lineStrong": "borders of buttons and fields",
-    "accent": "main buttons, links, the active choice",
-    "accentInk": "text on the accent",
-    "surfaceInk": "optional: text on panels and buttons, when it must differ from ink",
-    "surfaceAccent": "optional: the accent on panels and the main button, when it must differ from accent"
-  },
-  "texture": {
-    "sidebar": "none | wood | paper | brushed | leather",
-    "sidebarGrain": "colour of the grain of the column",
-    "page": "none | wood | paper | brushed | leather | paint | stripes | floral | leopard",
-    "pageGrain": "colour of the grain of the page"
-  },
-  "shelf": { "top": "#…", "front": "#…", "edge": "#…" },
-  "bookcase": false,
-  "furniture": "paper | light | screen",
-  "scene": { "kind": "bars | skyline | horizon | sky | arcade | circuit | traces | pixels", "line": "#…", "light": "#…" },
-  "marks": { "prompt": false, "glow": "#…" },
-  "dress": "grid | street | tiles",
-  "paper": "night",
-  "darkColumn": { "sidebar": "#…", "sidebarInk": "#…" },
-  "shape": { "radius": [4, 8, 12], "text": "system", "titles": "serif" }
-}
-("dark" is true when the background is dark; "shelf" is the plank under each row of covers, its top, front and lower edge; "bookcase": true puts a shelf under every row, made of the column's wood when its texture is wood; "shape" is optional: the small, medium and large roundings in pixels, 0 to 24, and the typefaces of the text and of the titles, each "system", "serif", "mono", "garamond", "caslon", "hyperlegible", "chakra" (technical, its corners cut), "michroma" (very wide, technical), "oxanium" (angular, technical) or "jetbrains" (a programmer's monospace). Also optional, leave out what the theme does not need: "furniture" is what a row of covers stands on when it is not a bookcase, a printer's double rule, a line of light, or nothing ("screen"); "scene" is a drawing behind the page in the place of its texture: "bars", the pale bands of listing paper; "skyline", a city at night by the water; "horizon", a ruled floor running to the horizon; "sky", an old chart of the stars; "arcade", a wall of tall arched windows; "circuit", a dotted plan crossed by lit traces, over a ruled floor; "traces", the back of a circuit board, its traces and its plates; "pixels", small squares scattered on a grid, thicker toward the window's foot; "line" is its colour and "light" what shines in it, both close to "bg", since words stand on them; "marks": "prompt" puts a prompt and a cursor round the page's title, "glow" is the colour the titles and the covers shine in, for a dark theme; "dress": "grid" draws the whole window as a console of light (cut corners, double frames), for a very dark theme, and "street" draws the whole window as a street terminal (a flat column, cut corners, broken rules, hatchings), for a very dark theme with one loud accent, and "tiles" draws the whole window as a tiled desktop (a bar over it, the column and the page as two square windows with a gap between them, panels as boxes with their title set in their upper line), for a dark theme written in a monospace, "glow" being the second colour of the windows' edge; "darkColumn" is a second, darker column the user may turn to, "sidebarInk" on "sidebar" at least 7:1, for a theme whose column is loud; "paper" is what books are read on until the reader chooses: "eink", "cream" or "night".)
-
-Rules:
-- Contrast: "ink" on "bg" at least 7:1, and on "surface" too (or "surfaceInk" on "surface" when given); "muted" on "bg" at least 4.5:1; "sidebarInk" on "sidebar" at least 7:1; "accentInk" on "accent" at least 4.5:1; "accent" on "bg" at least 3:1. Armarius refuses a theme below these.
-- Book covers are bright: keep the background and the column calm and not too saturated.
-- One accent colour only.
-- No URL, no image, no other font: only these keys.`;
 }

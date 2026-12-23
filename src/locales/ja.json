@@ -921,7 +921,12 @@
       "library_overview": "ライブラリ全体",
       "books_find": "本の検索",
       "book_get": "本のカード",
-      "book_first_lines": "本の最初の数行"
+      "book_first_lines": "本の最初の数行",
+      "theme_format": "テーマの書き方",
+      "themes_list": "いまあるテーマ",
+      "theme_try": "試したテーマ",
+      "theme_keep": "試したテーマを残すか尋ねた",
+      "theme_drop": "試したテーマをやめた"
     },
     "refused": "拒否",
     "nothing": "まだありません。",
@@ -1056,6 +1061,13 @@
       "tiles": "Omarchy",
       "grimoire": "魔導書"
     }
+  },
+  "trial": {
+    "title": "試用中のテーマ：{{name}}",
+    "what": "アシスタントが作りました。ここに見える本は架空のもので、あなたの本は元のままです。",
+    "asks": "アシスタントがこのテーマを残すか尋ねています。ボタンを押したときだけ残ります。",
+    "keep": "このテーマを残す",
+    "drop": "やめる"
   },
   "table": {
     "columns": "列",

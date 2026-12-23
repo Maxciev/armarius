@@ -921,7 +921,12 @@
       "library_overview": "整個書庫",
       "books_find": "搜尋書籍",
       "book_get": "一本書的卡片",
-      "book_first_lines": "一本書的開頭幾行"
+      "book_first_lines": "一本書的開頭幾行",
+      "theme_format": "主題的寫法",
+      "themes_list": "現有的主題",
+      "theme_try": "試用一個主題",
+      "theme_keep": "請求保留試用的主題",
+      "theme_drop": "放棄了試用的主題"
     },
     "refused": "已拒絕",
     "nothing": "尚無。",
@@ -1056,6 +1061,13 @@
       "tiles": "Omarchy",
       "grimoire": "魔法書"
     }
+  },
+  "trial": {
+    "title": "正在試用的主題：{{name}}",
+    "what": "由助理製作。這裡顯示的書是虛構的；您的書保持原樣。",
+    "asks": "助理詢問是否保留它。只有您按下按鈕才會保留。",
+    "keep": "保留這個主題",
+    "drop": "放棄"
   },
   "table": {
     "columns": "欄位",

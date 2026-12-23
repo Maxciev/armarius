@@ -42,7 +42,7 @@ impl Effect {
 
 /// Every tool, in the order an assistant is told of them.
 pub fn all() -> impl Iterator<Item = &'static Tool> {
-    super::library::TOOLS.iter().chain(&super::organize::TOOLS)
+    super::library::TOOLS.iter().chain(&super::organize::TOOLS).chain(&super::themes::TOOLS)
 }
 
 impl Tool {
@@ -169,6 +169,7 @@ pub fn advice(error: &AppError) -> String {
         "connectorBadArgument" => "The arguments are not right: see `detail`, correct them and call again.",
         "connectorNoWindow" => "Armarius's window did not answer. Ask the user to bring it to the front, then call again.",
         "connectorNotYet" => "This version of Armarius cannot do this.",
+        "connectorNoTrial" => "No theme is being tried now: `detail` says how the last trial ended. If the user dropped it, ask them before trying again.",
         "connectorTooLong" => "This took too long and was given up. Ask for less, or call again later.",
         "bookNotInLibrary" => "No book of the library has this id. Find the book with books_find and use its `id`.",
         "searchNotReady" => "Armarius is still reading the library's folder. Call again in a minute.",
@@ -199,6 +200,7 @@ pub fn detail_is_ours(code: &str) -> bool {
             | "connectorNotYet"
             | "connectorUnknownKind"
             | "connectorTooMany"
+            | "connectorNoTrial"
             | "proposalRefused"
             | "alreadyRunning"
             | "notFound"

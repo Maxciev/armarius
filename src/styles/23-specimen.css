@@ -1,0 +1,172 @@
+/* The page that shows everything while a theme is tried (`Specimen.tsx`), and the bar that keeps the theme or drops it. */
+
+/* the window's own pages stay as they were, under it and unseen: neither the eye, the keyboard nor
+   a picture of the window finds anything of the library */
+body:has(> .specimen) > :not(.specimen) {
+  visibility: hidden !important;
+}
+/* (a theme is judged in its own colours: the evening's veil waits) */
+:root body:has(> .specimen)::after {
+  content: none;
+}
+.specimen {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+/* (while its picture is taken) */
+.specimen[data-still],
+.specimen[data-still] *,
+.specimen[data-still] *::before,
+.specimen[data-still] *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+}
+.specimen > .app {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.specimen .workspace {
+  min-width: 0;
+}
+/* (closer than the library's page: the whole of it is seen in a window of 1,280 by 820) */
+.specimen .content {
+  gap: var(--space-8);
+  padding-block: var(--space-12) var(--space-8);
+}
+:root:not([data-furniture="wood"], [data-furniture="metal"]) .cover-grid.shelves.specimen-wall .book-card {
+  padding-bottom: var(--space-12);
+}
+
+/* one row of the wall, in the page's flow, then the rest (as wide as a page's head: clear of a bookcase's upright) */
+.specimen-wall {
+  --cards: 8;
+  --gap: 18px;
+  --clear: 0px;
+  container-type: inline-size;
+}
+:root:is([data-furniture="wood"], [data-furniture="metal"]) .specimen-wall {
+  --clear: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
+}
+.specimen-wall .cover-row {
+  --cover-height: calc((100cqi - var(--clear) - (var(--cards) - 1) * var(--gap)) / var(--cards) * 1.5);
+  position: relative;
+  grid-template-columns: repeat(var(--cards), minmax(0, 1fr));
+  column-gap: var(--gap);
+  padding-inline-end: var(--clear);
+}
+.specimen-wall .book-card {
+  min-width: 0;
+}
+
+.specimen-rest {
+  margin-top: var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: var(--space-8);
+  align-items: stretch;
+}
+:root:is([data-furniture="wood"], [data-furniture="metal"]) .shelves > .specimen-rest {
+  margin-top: var(--space-12);
+  margin-inline-end: var(--clear);
+}
+.specimen-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.specimen .book-table-row {
+  position: static;
+  height: 34px;
+}
+.specimen-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+.specimen-buttons .secondary {
+  margin-top: 0;
+}
+.specimen-focused {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .specimen-focused {
+  outline-color: var(--accent);
+}
+.specimen .toast {
+  max-width: none;
+  justify-content: space-between;
+}
+.specimen-veil {
+  position: static;
+  /* (a dress may darken the whole page round a dialog, by its shadow) */
+  overflow: hidden;
+  padding: var(--space-8);
+  border-radius: var(--radius-l);
+}
+.specimen-buttons input {
+  accent-color: var(--accent);
+}
+.specimen-menu {
+  position: static;
+  min-width: 0;
+  max-width: none;
+  max-height: none;
+}
+.context-menu .specimen-under {
+  background: var(--surface-2);
+}
+.specimen-paper {
+  min-height: 84px;
+  padding: var(--space-7) var(--space-8);
+  border-radius: var(--radius-m);
+  font:
+    var(--text) / 1.5 Georgia,
+    serif;
+}
+.specimen-paper p {
+  margin: 0;
+}
+
+.specimen-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-10);
+  border-top: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+.specimen-bar > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.specimen-bar span {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.specimen-bar button {
+  flex: none;
+  margin-top: 0;
+}
+
+/* a narrow window: fewer covers, and what is under the wall in two columns */
+@media (max-width: 1100px) {
+  .specimen-wall {
+    --cards: 5;
+  }
+  .specimen-wall .book-card:nth-child(n + 6) {
+    display: none;
+  }
+  .specimen-rest {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -90,7 +90,7 @@ export function watchColumn(watch: () => void): () => void {
 /** The column from one to the other, kept on this device. */
 export function turnColumn() {
   keepSettings({ darkColumn: !columnDark() });
-  paint();
+  void paint();
 }
 
 // what is painted now: the theme, and the design choices a theme must follow (accent, contrast)
@@ -102,11 +102,11 @@ let painting = 0;
 // the reading typefaces a theme writes its titles in, among those shipped: their rules are added
 // when such a theme is first shown, and the browser reads the files its letters need
 const facesHere = new Set<string>();
-function bringFaces(file: ThemeFile) {
+async function bringFaces(file: ThemeFile) {
   const missing = facesOf(file).filter((family) => !facesHere.has(family));
   if (!missing.length) return;
   for (const family of missing) facesHere.add(family);
-  void Promise.all([import("./readingPage"), import("./displayFonts")]).then(
+  await Promise.all([import("./readingPage"), import("./displayFonts")]).then(
     ([{ fontFaces }, { displayFaces }]) => {
       const style = document.createElement("style");
       style.textContent = [fontFaces(undefined, missing), displayFaces(missing)].join("\n");
@@ -135,17 +135,41 @@ function wear(textures: Record<string, string>) {
   releasing = setTimeout(() => releaseTextures(worn), 1000);
 }
 
-function paint() {
+/** The theme tried on, and who draws the page that shows it (`components/Trial.tsx`): see `tryOn`. */
+let tried: ThemeFile | null = null;
+const trialWatchers = new Set<() => void>();
+export const themeTried = (): ThemeFile | null => tried;
+export function watchTrial(watch: () => void): () => void {
+  trialWatchers.add(watch);
+  return () => void trialWatchers.delete(watch);
+}
+
+/**
+ * A theme worn as a trial (null: no longer): painted over the one chosen, in its own accent, and
+ * written nowhere, neither the choice nor the frame the next opening begins with. What is chosen
+ * meanwhile (the system's shade, a setting) is painted once the trial is over. Settled once its
+ * materials and its typefaces have come.
+ */
+export function tryOn(file: ThemeFile | null): Promise<void> {
+  tried = file;
+  trialWatchers.forEach((watch) => watch());
+  return paint();
+}
+
+/** The theme's file as it is painted now. */
+const paintedFile = (): ThemeFile | null => tried ?? themeFile(shownTheme);
+
+/** Paints the theme; settled once its textures and its typefaces are there. */
+async function paint(): Promise<void> {
   const root = document.documentElement;
   for (const name of painted) root.style.removeProperty(name);
   painted = [];
   const turn = ++painting;
-  const file = themeFile(shownTheme);
+  const file = paintedFile();
   markRoot(root, file);
   watchers.forEach((watch) => watch());
   // (the day and the version, which this dress writes over a page's title)
   if (file?.dress === "street") void import("./stamp").then((m) => m.keepStamp());
-  if (file) bringFaces(file);
   if (!file) {
     wear({});
     delete root.dataset.skin;
@@ -157,7 +181,7 @@ function paint() {
     return;
   }
   root.dataset.theme = file.dark ? "dark" : "light";
-  root.dataset.skin = shownTheme;
+  root.dataset.skin = tried ? "trial" : shownTheme;
   if (file.furniture) root.dataset.furniture = file.furniture;
   else delete root.dataset.furniture;
   if (patterned(file)) root.dataset.back = "pattern";
@@ -168,29 +192,30 @@ function paint() {
       painted.push(name);
     }
   };
-  set(themeVars(file, shownOptions));
+  set(themeVars(file, tried ? { highContrast: shownOptions.highContrast } : shownOptions));
   // (its colours, for the next opening: see `frame.ts`)
-  keepFrame(frameShown(false));
+  if (!tried) keepFrame(frameShown(false));
   // the materials take a moment to draw, one's own wallpaper a moment to read: the colours show
   // at once, the textures right after (the theme is read again: the wallpaper's image is there now)
   const wood = woodOf(file);
-  void Promise.all([wood ? woodGrainReady(wood) : null, file.wallpaper ? wallpapersReady() : null]).then(() => {
-    if (turn !== painting) return;
-    const textures = themeTextures(themeFile(shownTheme) ?? file);
-    set(textures);
-    wear(textures);
-  });
+  const faces = bringFaces(file);
+  await Promise.all([wood ? woodGrainReady(wood) : null, file.wallpaper ? wallpapersReady() : null]);
+  if (turn !== painting) return;
+  const textures = themeTextures(paintedFile() ?? file);
+  set(textures);
+  wear(textures);
+  await faces;
 }
 
 /** The user's accent and contrast, which a theme's own colours give way to (see design.ts). */
 export function themeOptions(options: { accent?: string; highContrast?: boolean }) {
   shownOptions = options;
-  paint();
+  void paint();
 }
 
 /** Shows the theme and remembers it ("system" forgets the user's choice). */
 export function applyTheme(theme: Theme) {
   shownTheme = theme;
-  paint();
+  void paint();
   keepSettings({ theme });
 }
