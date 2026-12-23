@@ -251,7 +251,8 @@
     "connectorAreaOff": "Asystentowi nie wolno tego robić: „{{detail}}” jest wyłączone w Ustawienia › Asystent.",
     "connectorNoWindow": "Okno programu Armarius nie odpowiedziało asystentowi. Przenieś je na wierzch i poproś ponownie.",
     "connectorTooMany": "Asystent poprosił o zbyt wiele książek naraz (najwyżej {{detail}}).",
-    "proposalRefused": "Propozycja asystenta nie została przyjęta: {{detail}}"
+    "proposalRefused": "To nie zostało przyjęte: {{detail}}",
+    "batchChanged": "Asystent zmienił w międzyczasie propozycję dla tej książki. Obejrzyj ją i spróbuj ponownie."
   },
   "missing": {
     "title": "Brakujące książki",
@@ -685,7 +686,7 @@
       "yearConfirmedHcOl": "Brak w ISFDB; rok {{year}} potwierdzony przez Hardcover i Open Library.",
       "isbnMatchesApple": "ISBN odczytany z pliku ({{isbn}}) = wydanie Apple Books {{store}}.",
       "languageMismatch": "Język zadeklarowany w pliku: {{declared}}, ale język tekstu: {{text}}.",
-      "aiPlacement": "Miejsce w kolejności czytania ustalone przez AI: {{note}}",
+      "aiPlacement": "Ustalone przez asystenta: {{note}}",
       "isfdbCycleRank": "Numer w cyklu: ISFDB podaje {{isfdb}} (seria „{{series}}”), ja mam {{mine}}.",
       "isfdbSagaPlace": "Miejsce w całej sadze {{saga}} na ISFDB: {{position}} z {{total}}, w kolejności wydania",
       "omnibus": "Ten plik to omnibus (kilka powieści).",
@@ -721,7 +722,8 @@
       "singleBookSeries": "jedyna książka w „{{series}}”: seria pominięta",
       "sourceKeyRefused": "{{source}} odrzucił Twój klucz: sprawdź go w ustawieniach. Brakuje wyników z tego źródła.",
       "sourceBusy": "{{source}} odpowiada „zbyt wiele zapytań”: brakuje wyników z tego źródła. Spróbuj później.",
-      "sourceFailed": "Nie udało się połączyć z {{source}}: brakuje wyników z tego źródła."
+      "sourceFailed": "Nie udało się połączyć z {{source}}: brakuje wyników z tego źródła.",
+      "assistant": "Asystent"
     },
     "needLibrary": "Aby zapisać zatwierdzone wybory, najpierw utwórz swoją bibliotekę Armarius.",
     "apply_one": "Zapisz {{n}} zatwierdzoną książkę",
@@ -771,7 +773,24 @@
     "todo_other": "{{n}} książki z Twojej biblioteki nie zostało jeszcze uporządkowane.",
     "todoNone": "Wszystkie książki z Twojej biblioteki zostały uporządkowane.",
     "coverReserve": "Zachowaj w rezerwie",
-    "timing": "Źródła sprawdzone w {{duration}}:"
+    "timing": "Źródła sprawdzone w {{duration}}:",
+    "settledByAssistant": "Ustalone przez asystenta.",
+    "dropped": "Ostrzeżenia, które odłożył na bok:",
+    "droppedOn": "{{field}}: do sprawdzenia",
+    "changedNow": "Asystent właśnie zmienił propozycję dla tej książki. To, co wybrano i wpisano, zostaje.",
+    "changedRefused": "Nie zapisano: asystent właśnie zmienił propozycję dla tej książki. Obejrzyj ją i spróbuj ponownie.",
+    "acceptSettled_one": "Przyjmij decyzje asystenta ({{n}} książka)",
+    "acceptSettled_few": "Przyjmij decyzje asystenta ({{n}} książki)",
+    "acceptSettled_many": "Przyjmij decyzje asystenta ({{n}} książek)",
+    "acceptSettled_other": "Przyjmij decyzje asystenta ({{n}} książki)",
+    "changedMeanwhile_one": "{{n}} książka pozostaje do sprawdzenia: asystent właśnie zmienił jej propozycję.",
+    "changedMeanwhile_few": "{{n}} książki pozostają do sprawdzenia: asystent właśnie zmienił ich propozycje.",
+    "changedMeanwhile_many": "{{n}} książek pozostaje do sprawdzenia: asystent właśnie zmienił ich propozycje.",
+    "changedMeanwhile_other": "{{n}} książki pozostaje do sprawdzenia: asystent właśnie zmienił ich propozycje.",
+    "rulesWaiting_one": "{{n}} reguła zaproponowana przez asystenta czeka na Twoją odpowiedź.",
+    "rulesWaiting_few": "{{n}} reguły zaproponowane przez asystenta czekają na Twoją odpowiedź.",
+    "rulesWaiting_many": "{{n}} reguł zaproponowanych przez asystenta czeka na Twoją odpowiedź.",
+    "rulesWaiting_other": "{{n}} reguły zaproponowanej przez asystenta czeka na Twoją odpowiedź."
   },
   "folder": {
     "title": "Moja biblioteka",
@@ -1910,5 +1929,24 @@
     "stopped": "Zatrzymano. Ctrl+Z przywraca foldery, których nazwy już zmieniono.",
     "left": "Pozostawione bez zmian: {{folders}}",
     "notStopped": "Nie udało się zatrzymać zmiany nazw"
+  },
+  "rules": {
+    "title": "Twoje reguły dla „Do uporządkowania”",
+    "hint": "Są przechowywane z Twoją biblioteką i stosowane przy każdym porządkowaniu książek. Żadna książka się nie zmienia, dopóki jej nie zapiszesz.",
+    "waiting": "Zaproponowane przez asystenta",
+    "aliasSays": "„{{from}}” to inna nazwa serii „{{to}}”",
+    "tagSays": "Etykieta „{{tag}}” nigdy nie jest zastępowana",
+    "keep": "Zostaw",
+    "drop": "Odrzuć",
+    "series": "Inne nazwy serii",
+    "seriesHint": "Seria znaleziona pod pierwszą nazwą jest proponowana pod drugą.",
+    "from": "Nazwa znaleziona",
+    "to": "Nazwa do zachowania",
+    "tags": "Etykiety nigdy niezastępowane",
+    "tagsHint": "Propozycje asystenta zostawiają je książkom, które je mają.",
+    "tag": "Etykieta",
+    "taken": "„{{name}}” ma już regułę.",
+    "notRead": "Nie udało się odczytać Twoich reguł.",
+    "notSaved": "Nie udało się zapisać tej reguły."
   }
 }

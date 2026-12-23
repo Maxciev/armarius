@@ -231,7 +231,8 @@
     "connectorAreaOff": "Der Assistent darf das nicht: „{{detail}}“ ist unter Einstellungen › Assistent ausgeschaltet.",
     "connectorNoWindow": "Das Fenster von Armarius hat dem Assistenten nicht geantwortet. Holen Sie es in den Vordergrund und fragen Sie noch einmal.",
     "connectorTooMany": "Der Assistent hat zu viele Bücher auf einmal verlangt (höchstens {{detail}}).",
-    "proposalRefused": "Der Vorschlag des Assistenten wurde nicht übernommen: {{detail}}"
+    "proposalRefused": "Dies wurde nicht angenommen: {{detail}}",
+    "batchChanged": "Der Assistent hat inzwischen geändert, was für dieses Buch vorgeschlagen wird. Sehen Sie es sich an und versuchen Sie es erneut."
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -651,7 +652,7 @@
       "yearConfirmedHcOl": "Nicht in ISFDB; Jahr {{year}} von Hardcover und Open Library bestätigt.",
       "isbnMatchesApple": "In der Datei gelesene ISBN ({{isbn}}) = Ausgabe von Apple Books {{store}}.",
       "languageMismatch": "Die Datei gibt {{declared}} an, aber der Text ist auf {{text}}.",
-      "aiPlacement": "Platz in der Lesereihenfolge, von der KI festgelegt: {{note}}",
+      "aiPlacement": "Vom Assistenten entschieden: {{note}}",
       "isfdbCycleRank": "Nummer im Zyklus: ISFDB nennt {{isfdb}} (Reihe „{{series}}“), ich habe {{mine}}.",
       "isfdbSagaPlace": "Platz in der gesamten Saga {{saga}} auf ISFDB: {{position}} von {{total}}, in Erscheinungsreihenfolge",
       "omnibus": "Diese Datei ist ein Sammelband (mehrere Romane).",
@@ -687,7 +688,8 @@
       "singleBookSeries": "einziges Buch von „{{series}}“: keine Reihe übernommen",
       "sourceKeyRefused": "{{source}} hat Ihren Schlüssel abgelehnt: Prüfen Sie ihn in den Einstellungen. Die Ergebnisse fehlen.",
       "sourceBusy": "{{source}} antwortet „zu viele Anfragen“: Die Ergebnisse fehlen. Versuchen Sie es später erneut.",
-      "sourceFailed": "{{source}} war nicht erreichbar: Die Ergebnisse fehlen."
+      "sourceFailed": "{{source}} war nicht erreichbar: Die Ergebnisse fehlen.",
+      "assistant": "Assistent"
     },
     "needLibrary": "Um bestätigte Entscheidungen zu schreiben, legen Sie zuerst Ihre Armarius-Bibliothek an.",
     "apply_one": "{{n}} bestätigtes Buch schreiben",
@@ -717,7 +719,18 @@
     "todo_other": "{{n}} Bücher Ihrer Bibliothek sind noch nicht geordnet.",
     "todoNone": "Alle Bücher Ihrer Bibliothek sind geordnet.",
     "coverReserve": "Als Reserve behalten",
-    "timing": "Quellen abgefragt in {{duration}}:"
+    "timing": "Quellen abgefragt in {{duration}}:",
+    "settledByAssistant": "Vom Assistenten entschieden.",
+    "dropped": "Warnungen, die er beiseitegelegt hat:",
+    "droppedOn": "{{field}}: zu prüfen",
+    "changedNow": "Der Assistent hat gerade geändert, was für dieses Buch vorgeschlagen wird. Was Sie gewählt und eingegeben haben, bleibt erhalten.",
+    "changedRefused": "Nicht gespeichert: Der Assistent hat gerade geändert, was für dieses Buch vorgeschlagen wird. Sehen Sie es sich an und versuchen Sie es erneut.",
+    "acceptSettled_one": "Entscheidungen des Assistenten annehmen ({{n}} Buch)",
+    "acceptSettled_other": "Entscheidungen des Assistenten annehmen ({{n}} Bücher)",
+    "changedMeanwhile_one": "{{n}} Buch bleibt zu prüfen: Der Assistent hat gerade geändert, was dafür vorgeschlagen wird.",
+    "changedMeanwhile_other": "{{n}} Bücher bleiben zu prüfen: Der Assistent hat gerade geändert, was dafür vorgeschlagen wird.",
+    "rulesWaiting_one": "{{n}} vom Assistenten vorgeschlagene Regel wartet auf Ihre Antwort.",
+    "rulesWaiting_other": "{{n}} vom Assistenten vorgeschlagene Regeln warten auf Ihre Antwort."
   },
   "folder": {
     "title": "Meine Bibliothek",
@@ -1740,5 +1753,24 @@
     "stopped": "Angehalten. Strg+Z stellt die schon umbenannten Ordner wieder her.",
     "left": "Gelassen, wie sie sind: {{folders}}",
     "notStopped": "Das Umbenennen konnte nicht angehalten werden"
+  },
+  "rules": {
+    "title": "Ihre Regeln für „Zu ordnen“",
+    "hint": "Sie werden mit Ihrer Bibliothek aufbewahrt und bei jedem Ordnen von Büchern befolgt. Kein Buch ändert sich, bevor Sie es schreiben.",
+    "waiting": "Vom Assistenten vorgeschlagen",
+    "aliasSays": "„{{from}}“ ist ein anderer Name von „{{to}}“",
+    "tagSays": "Das Schlagwort „{{tag}}“ wird nie ersetzt",
+    "keep": "Behalten",
+    "drop": "Ablehnen",
+    "series": "Andere Namen einer Reihe",
+    "seriesHint": "Eine Reihe, die unter dem ersten Namen gefunden wird, wird unter dem zweiten vorgeschlagen.",
+    "from": "Gefundener Name",
+    "to": "Name, der bleibt",
+    "tags": "Schlagwörter, die nie ersetzt werden",
+    "tagsHint": "Was ein Assistent vorschlägt, lässt sie den Büchern, die sie haben.",
+    "tag": "Schlagwort",
+    "taken": "Für „{{name}}“ gibt es schon eine Regel.",
+    "notRead": "Ihre Regeln konnten nicht gelesen werden.",
+    "notSaved": "Diese Regel konnte nicht gespeichert werden."
   }
 }

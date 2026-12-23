@@ -221,7 +221,8 @@
     "connectorAreaOff": "도우미에게 허용되지 않은 일입니다. 설정 › 도우미에서 “{{detail}}”이(가) 꺼져 있습니다.",
     "connectorNoWindow": "Armarius 창이 도우미에게 응답하지 않았습니다. 창을 앞으로 가져온 뒤 다시 요청하세요.",
     "connectorTooMany": "도우미가 한 번에 너무 많은 책을 요청했습니다(최대 {{detail}}권).",
-    "proposalRefused": "도우미의 제안이 받아들여지지 않았습니다: {{detail}}"
+    "proposalRefused": "받아들여지지 않았습니다: {{detail}}",
+    "batchChanged": "그사이 도우미가 이 책의 제안을 바꾸었습니다. 살펴본 뒤 다시 시도해 주세요."
   },
   "missing": {
     "title": "빠진 책",
@@ -634,7 +635,7 @@
       "yearConfirmedHcOl": "ISFDB에 없음. {{year}}년은 Hardcover와 Open Library에서 확인되었습니다.",
       "isbnMatchesApple": "파일에서 읽은 ISBN({{isbn}}) = Apple Books {{store}} 판본.",
       "languageMismatch": "파일에는 {{declared}}(으)로 표시되어 있지만 본문은 {{text}}입니다.",
-      "aiPlacement": "AI가 정한 읽는 순서상의 위치: {{note}}",
+      "aiPlacement": "도우미가 결정함: {{note}}",
       "isfdbCycleRank": "하위 시리즈 내 번호: ISFDB는 {{isfdb}}(시리즈 “{{series}}”), 제 값은 {{mine}}입니다.",
       "isfdbSagaPlace": "ISFDB의 {{saga}} 사가 전체에서의 위치: {{total}}권 중 {{position}}번째 (출간 순)",
       "omnibus": "이 파일은 합본(여러 장편)입니다.",
@@ -670,7 +671,8 @@
       "singleBookSeries": "“{{series}}”의 유일한 책이므로 시리즈를 지정하지 않습니다",
       "sourceKeyRefused": "{{source}}에서 키를 거부했습니다. 설정에서 확인하세요. 이 출처의 결과가 없습니다.",
       "sourceBusy": "{{source}}에서 “요청이 너무 많음”이라고 응답합니다. 이 출처의 결과가 없습니다. 나중에 다시 시도하세요.",
-      "sourceFailed": "{{source}}에 연결할 수 없습니다. 이 출처의 결과가 없습니다."
+      "sourceFailed": "{{source}}에 연결할 수 없습니다. 이 출처의 결과가 없습니다.",
+      "assistant": "도우미"
     },
     "needLibrary": "확인 완료한 선택을 기록하려면 먼저 Armarius 서재를 만드세요.",
     "apply_other": "확인 완료한 책 {{n}}권 기록",
@@ -690,7 +692,15 @@
     "todo_other": "서재의 책 {{n}}권이 아직 정리되지 않았습니다.",
     "todoNone": "서재의 모든 책이 정리되었습니다.",
     "coverReserve": "예비로 보관",
-    "timing": "출처 조회에 {{duration}} 소요:"
+    "timing": "출처 조회에 {{duration}} 소요:",
+    "settledByAssistant": "도우미가 결정했습니다.",
+    "dropped": "도우미가 제외한 경고:",
+    "droppedOn": "{{field}}: 확인 필요",
+    "changedNow": "도우미가 방금 이 책의 제안을 바꾸었습니다. 선택하고 입력한 내용은 그대로입니다.",
+    "changedRefused": "저장되지 않음: 도우미가 방금 이 책의 제안을 바꾸었습니다. 살펴본 뒤 다시 시도해 주세요.",
+    "acceptSettled_other": "도우미가 결정한 책 {{n}}권 승인",
+    "changedMeanwhile_other": "책 {{n}}권은 아직 확인이 필요합니다. 도우미가 방금 제안을 바꾸었습니다.",
+    "rulesWaiting_other": "도우미가 제안한 규칙 {{n}}개가 답을 기다리고 있습니다."
   },
   "folder": {
     "title": "내 서재",
@@ -1655,5 +1665,24 @@
     "stopped": "멈췄습니다. Ctrl+Z로 이미 바뀐 폴더를 되돌립니다.",
     "left": "그대로 둔 폴더: {{folders}}",
     "notStopped": "이름 바꾸기를 멈출 수 없었습니다"
+  },
+  "rules": {
+    "title": "'정리 대기' 규칙",
+    "hint": "서재와 함께 보관되며 책을 정리할 때마다 적용됩니다. 직접 기록하기 전에는 어떤 책도 바뀌지 않습니다.",
+    "waiting": "도우미의 제안",
+    "aliasSays": "'{{from}}': '{{to}}'의 다른 이름",
+    "tagSays": "'{{tag}}' 태그는 바꾸지 않음",
+    "keep": "유지",
+    "drop": "거절",
+    "series": "시리즈의 다른 이름",
+    "seriesHint": "첫 번째 이름으로 찾은 시리즈를 두 번째 이름으로 제안합니다.",
+    "from": "찾은 이름",
+    "to": "유지할 이름",
+    "tags": "바꾸지 않는 태그",
+    "tagsHint": "도우미의 제안에서도 이 태그가 있는 책에는 그대로 남습니다.",
+    "tag": "태그",
+    "taken": "'{{name}}'에는 이미 규칙이 있습니다.",
+    "notRead": "규칙을 읽을 수 없습니다.",
+    "notSaved": "이 규칙을 저장할 수 없습니다."
   }
 }

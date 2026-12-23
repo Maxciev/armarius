@@ -241,7 +241,8 @@
     "connectorAreaOff": "O assistente não pode fazer isso: “{{detail}}” está desativado em Configurações › Assistente.",
     "connectorNoWindow": "A janela do Armarius não respondeu ao assistente. Traga-a para a frente e peça de novo.",
     "connectorTooMany": "O assistente pediu livros demais de uma vez (no máximo {{detail}}).",
-    "proposalRefused": "O que o assistente propôs não foi aceito: {{detail}}"
+    "proposalRefused": "Isto não foi aceito: {{detail}}",
+    "batchChanged": "Enquanto isso, o assistente mudou o que é proposto para este livro. Veja-o e tente de novo."
   },
   "missing": {
     "title": "Livros que faltam",
@@ -668,7 +669,7 @@
       "yearConfirmedHcOl": "Fora do ISFDB; ano {{year}} confirmado pelo Hardcover e pela Open Library.",
       "isbnMatchesApple": "ISBN lido no arquivo ({{isbn}}) = edição da Apple Books {{store}}.",
       "languageMismatch": "O arquivo declara {{declared}}, mas o texto está em {{text}}.",
-      "aiPlacement": "Posição na ordem de leitura decidida pela IA: {{note}}",
+      "aiPlacement": "Decidido pelo assistente: {{note}}",
       "isfdbCycleRank": "Número no ciclo: o ISFDB indica {{isfdb}} (série “{{series}}”), eu tenho {{mine}}.",
       "isfdbSagaPlace": "Posição em toda a saga {{saga}} no ISFDB: {{position}} de {{total}}, em ordem de publicação",
       "omnibus": "Este arquivo é um omnibus (vários romances).",
@@ -704,7 +705,8 @@
       "singleBookSeries": "único livro de “{{series}}”: nenhuma série mantida",
       "sourceKeyRefused": "{{source}} recusou sua chave: confira-a nos ajustes. Faltam os resultados dessa fonte.",
       "sourceBusy": "{{source}} responde “solicitações demais”: faltam os resultados dessa fonte. Tente de novo mais tarde.",
-      "sourceFailed": "Não foi possível acessar {{source}}: faltam os resultados dessa fonte."
+      "sourceFailed": "Não foi possível acessar {{source}}: faltam os resultados dessa fonte.",
+      "assistant": "Assistente"
     },
     "needLibrary": "Para gravar as escolhas validadas, crie primeiro sua biblioteca do Armarius.",
     "apply_one": "Gravar {{n}} livro validado",
@@ -744,7 +746,21 @@
     "todo_other": "{{n}} livros da sua biblioteca ainda não foram organizados.",
     "todoNone": "Todos os livros da sua biblioteca foram organizados.",
     "coverReserve": "Guardar na reserva",
-    "timing": "Fontes consultadas em {{duration}}:"
+    "timing": "Fontes consultadas em {{duration}}:",
+    "settledByAssistant": "Decidido pelo assistente.",
+    "dropped": "Alertas que ele descartou:",
+    "droppedOn": "{{field}}: para verificar",
+    "changedNow": "O assistente acabou de mudar o que é proposto para este livro. O que você escolheu e digitou foi mantido.",
+    "changedRefused": "Não salvo: o assistente acabou de mudar o que é proposto para este livro. Veja-o e tente de novo.",
+    "acceptSettled_one": "Aceitar as decisões do assistente ({{n}} livro)",
+    "acceptSettled_many": "Aceitar as decisões do assistente ({{n}} livros)",
+    "acceptSettled_other": "Aceitar as decisões do assistente ({{n}} livros)",
+    "changedMeanwhile_one": "Falta verificar {{n}} livro: o assistente acabou de mudar o que é proposto para ele.",
+    "changedMeanwhile_many": "Falta verificar {{n}} livros: o assistente acabou de mudar o que é proposto para eles.",
+    "changedMeanwhile_other": "Falta verificar {{n}} livros: o assistente acabou de mudar o que é proposto para eles.",
+    "rulesWaiting_one": "{{n}} regra proposta pelo assistente espera a sua resposta.",
+    "rulesWaiting_many": "{{n}} regras propostas pelo assistente esperam a sua resposta.",
+    "rulesWaiting_other": "{{n}} regras propostas pelo assistente esperam a sua resposta."
   },
   "folder": {
     "title": "Minha biblioteca",
@@ -1825,5 +1841,24 @@
     "stopped": "Parado. Ctrl+Z devolve as pastas já renomeadas.",
     "left": "Deixadas como estão: {{folders}}",
     "notStopped": "Não foi possível parar a renomeação"
+  },
+  "rules": {
+    "title": "Suas regras para “Para organizar”",
+    "hint": "Elas ficam guardadas com a sua biblioteca e são seguidas sempre que livros são organizados. Nenhum livro muda até você gravá-lo.",
+    "waiting": "Propostas pelo assistente",
+    "aliasSays": "“{{from}}” é outro nome de “{{to}}”",
+    "tagSays": "A etiqueta “{{tag}}” nunca é substituída",
+    "keep": "Manter",
+    "drop": "Recusar",
+    "series": "Outros nomes de uma série",
+    "seriesHint": "Uma série encontrada com o primeiro nome é proposta com o segundo.",
+    "from": "Nome encontrado",
+    "to": "Nome a manter",
+    "tags": "Etiquetas nunca substituídas",
+    "tagsHint": "O que um assistente propõe as deixa nos livros que as têm.",
+    "tag": "Etiqueta",
+    "taken": "“{{name}}” já tem uma regra.",
+    "notRead": "Não foi possível ler as suas regras.",
+    "notSaved": "Não foi possível salvar esta regra."
   }
 }

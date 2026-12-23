@@ -221,7 +221,8 @@
     "connectorAreaOff": "不允許助理這樣做：「{{detail}}」已在「設定 › 助理」中關閉。",
     "connectorNoWindow": "Armarius 的視窗沒有回應助理。請把視窗切換到前景，然後重試。",
     "connectorTooMany": "助理一次請求的書太多（最多 {{detail}} 本）。",
-    "proposalRefused": "助理的建議未被採納：{{detail}}"
+    "proposalRefused": "未被接受：{{detail}}",
+    "batchChanged": "助理在此期間變更了對此書的建議。請查看後再試一次。"
   },
   "missing": {
     "title": "缺少的書",
@@ -634,7 +635,7 @@
       "yearConfirmedHcOl": "ISFDB 中沒有；年份 {{year}} 已由 Hardcover 和 Open Library 確認。",
       "isbnMatchesApple": "檔案中讀取的 ISBN（{{isbn}}）= Apple Books {{store}} 版本。",
       "languageMismatch": "檔案宣告的語言為{{declared}}，但內文是{{text}}。",
-      "aiPlacement": "由 AI 決定的閱讀順序位置：{{note}}",
+      "aiPlacement": "由助理決定：{{note}}",
       "isfdbCycleRank": "子系列中的編號：ISFDB 為 {{isfdb}}（系列「{{series}}」），我的是 {{mine}}。",
       "isfdbSagaPlace": "在 ISFDB 上整個 {{saga}} 系列中的位置：共 {{total}} 本中的第 {{position}} 本（依出版順序）",
       "omnibus": "此檔案為合集（包含多部長篇）。",
@@ -670,7 +671,8 @@
       "singleBookSeries": "「{{series}}」中唯一的一本書：不保留系列",
       "sourceKeyRefused": "{{source}} 拒絕了您的金鑰：請在設定中檢查。缺少該來源的結果。",
       "sourceBusy": "{{source}} 回覆「請求過多」：缺少該來源的結果。請稍後再試。",
-      "sourceFailed": "無法連線至 {{source}}：缺少該來源的結果。"
+      "sourceFailed": "無法連線至 {{source}}：缺少該來源的結果。",
+      "assistant": "助理"
     },
     "needLibrary": "若要寫入已確認的選擇，請先建立您的 Armarius 書庫。",
     "apply_other": "寫入 {{n}} 本已確認的書",
@@ -690,7 +692,15 @@
     "todo_other": "您的書庫中有 {{n}} 本書尚未整理。",
     "todoNone": "您書庫中的書都已整理。",
     "coverReserve": "留作備用",
-    "timing": "查詢來源耗時 {{duration}}："
+    "timing": "查詢來源耗時 {{duration}}：",
+    "settledByAssistant": "由助理決定。",
+    "dropped": "它擱置的提醒：",
+    "droppedOn": "{{field}}：待檢查",
+    "changedNow": "助理剛剛變更了對此書的建議。您選擇和輸入的內容都已保留。",
+    "changedRefused": "未儲存：助理剛剛變更了對此書的建議。請查看後再試一次。",
+    "acceptSettled_other": "接受助理決定的 {{n}} 本書",
+    "changedMeanwhile_other": "還有 {{n}} 本書待檢查：助理剛剛變更了對它們的建議。",
+    "rulesWaiting_other": "助理提出的 {{n}} 條規則正在等待您的答覆。"
   },
   "folder": {
     "title": "我的書庫",
@@ -1655,5 +1665,24 @@
     "stopped": "已停止。按 Ctrl+Z 可還原已重新命名的資料夾。",
     "left": "保持原樣：{{folders}}",
     "notStopped": "無法停止重新命名"
+  },
+  "rules": {
+    "title": "您的「待整理」規則",
+    "hint": "規則與書庫一起保存，每次整理書籍時都會遵循。在您寫入之前，任何書都不會改變。",
+    "waiting": "助理的建議",
+    "aliasSays": "「{{from}}」是「{{to}}」的別名",
+    "tagSays": "標籤「{{tag}}」永不取代",
+    "keep": "保留",
+    "drop": "拒絕",
+    "series": "系列的別名",
+    "seriesHint": "以第一個名稱找到的系列，會以第二個名稱提出。",
+    "from": "找到的名稱",
+    "to": "保留的名稱",
+    "tags": "永不取代的標籤",
+    "tagsHint": "助理的建議會把它們留在已有這些標籤的書上。",
+    "tag": "標籤",
+    "taken": "「{{name}}」已有規則。",
+    "notRead": "無法讀取您的規則。",
+    "notSaved": "無法儲存此規則。"
   }
 }

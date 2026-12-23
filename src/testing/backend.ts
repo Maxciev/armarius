@@ -16,10 +16,10 @@
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
-import type { Book, ConnectorSettings, ConnectorState, LibraryView, MailAccount, ReaderDevice } from "../types";
+import type { Book, ConnectorSettings, ConnectorState, LibraryView, MailAccount, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
 import { CONNECTOR_OFF } from "../connector";
 import type { KnownReader } from "../readers";
-import type { BookChoice, ReviewBatch } from "../sorting";
+import { revisionOf, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
 import { applied, unchanged, type Change } from "../editBooks";
 import {
   askedBytes,
@@ -173,6 +173,9 @@ export class Backend {
   spares = new Map<number, string[]>();
   /** The batch the sources made last (`sort_collect`), with the choices made in it. */
   batch: ReviewBatch | null = null;
+  /** The user's rules, and those an assistant proposed: none unless a test gives some. */
+  rules: OrganizeRules = { seriesAliases: {}, tagsProtected: [] };
+  rulesWaiting: RuleWaiting[] = [];
   /** The covers of the library that are not in high definition (`enhance_small_covers`): none unless a test gives some. */
   smallCovers: number[] = [];
   readonly calls: Call[] = [];
@@ -220,6 +223,25 @@ export class Backend {
   /** Sends an event to the window, as the Rust side does. */
   emit(event: string, payload: unknown): Promise<void> {
     return send(event, payload);
+  }
+
+  /**
+   * An assistant's words change one book of the batch, as `sort_propose` does: one more revision,
+   * a book already accepted to check again, and the window told.
+   */
+  assistantSays(book: number, change: (d: Decision) => void): Promise<void> {
+    const batch = this.batch!;
+    const key = String(book);
+    const books = batch.batch.books.map((d) => (d.id === book ? structuredClone(d) : d));
+    change(books.find((d) => d.id === book)!);
+    const choice = batch.choices[key];
+    this.batch = {
+      ...batch,
+      batch: { ...batch.batch, books },
+      choices: choice?.status === "validated" ? { ...batch.choices, [key]: { ...choice, status: "pending" } } : batch.choices,
+      revisions: { ...batch.revisions, [key]: revisionOf(batch, book) + 1 },
+    };
+    return this.emit("sort-batch-changed", [batch.id, book]);
   }
 
   private shelfShown(shelf: Shelf): Shelf {
@@ -453,6 +475,8 @@ export class Backend {
         return { ...this.batch, choices: { ...this.batch.choices } };
       case "sort_set_choice":
         if (!this.batch) throw { code: "notFound", detail: String(args.id) };
+        // (a choice made on an older proposal is refused, `set_choice_seen`)
+        if (args.revision !== undefined && args.revision !== revisionOf(this.batch, Number(args.book))) throw { code: "batchChanged", detail: String(args.book) };
         this.batch.choices[String(args.book)] = args.choice as BookChoice;
         return null;
       // the validated books written (`folder/apply.rs`): each as proposed, and organized
@@ -467,6 +491,21 @@ export class Backend {
           applied.push({ book: d.id, fields: ["title", "series"], cover: false, folder: d.path });
         }
         return { applied, failed: [] };
+      }
+      // the user's rules (`folder/rules.rs`)
+      case "rules_get":
+        return this.rules;
+      case "rules_waiting":
+        return [...this.rulesWaiting];
+      case "rules_set":
+        return (this.rules = args.rules as OrganizeRules);
+      case "rules_settle": {
+        const settled = this.rulesWaiting.find((w) => w.id === args.id);
+        if (!settled) throw { code: "notFound", detail: String(args.id) };
+        this.rulesWaiting = this.rulesWaiting.filter((w) => w !== settled);
+        if (args.keep && settled.rule.kind === "seriesAlias") this.rules = { ...this.rules, seriesAliases: { ...this.rules.seriesAliases, [settled.rule.from]: settled.rule.to } };
+        else if (args.keep && settled.rule.kind === "tagProtected") this.rules = { ...this.rules, tagsProtected: [...this.rules.tagsProtected, settled.rule.tag] };
+        return this.rules;
       }
       // one book of the batch put back as it was before it was written (`revert_in_batch`)
       case "sort_revert": {
