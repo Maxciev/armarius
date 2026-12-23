@@ -314,7 +314,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(lists, ["organize_start.books", "rules_propose.tagsProtected", "series_propose.read", "series_propose.listedAs"]);
+        assert_eq!(lists, ["organize_start.books", "rules_propose.tagsProtected", "series_propose.listedAs", "series_propose.read"]);
         // and those inside: a guess's authors, a proposal's
         let said = given("organize_start", json!({ "books": "a", "guesses": { "a": { "title": "T", "authors": "[Anonymous]" } } }));
         assert_eq!(said, json!({ "books": ["a"], "guesses": { "a": { "title": "T", "authors": ["[Anonymous]"] } } }));
