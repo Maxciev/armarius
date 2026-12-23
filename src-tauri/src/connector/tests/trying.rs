@@ -3,9 +3,12 @@
 
 use super::*;
 
+/// What the window was told, in order.
+type Heard = Arc<Mutex<Vec<Told>>>;
+
 /// A connector on this data folder, and what it told the window; the window stood in for by
 /// `Window`, which answers at once.
-fn connector(data: &Path) -> (Arc<Connector>, Arc<Mutex<Vec<Told>>>, Arc<Mutex<Window>>) {
+fn connector(data: &Path) -> (Arc<Connector>, Heard, Arc<Mutex<Window>>) {
     let told = Arc::new(Mutex::new(Vec::new()));
     let heard = told.clone();
     let window = Arc::new(Mutex::new(Window::default()));
