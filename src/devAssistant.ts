@@ -2,10 +2,10 @@
 // the rules of "My library" can be looked at in a plain browser. The rules are always there to
 // change; ?assistant in the address: an assistant spoke of the batch's first books and proposed two
 // rules; ?assistant=speaks: it also speaks again of the first book, eight seconds after the batch
-// is opened.
+// is opened; ?assistant=order: the batch is the order of a saga, of the library's first 80 books.
 
-import type { Decision, Message, ReviewBatch } from "./sorting";
-import type { OrganizeRules, RuleWaiting } from "./types";
+import type { Decision, ListPlace, Message, ReviewBatch } from "./sorting";
+import type { Book, OrganizeRules, RuleWaiting } from "./types";
 
 const word = (reason: string): Message => ({ code: "assistant", params: { reason } });
 const LONG =
@@ -34,8 +34,96 @@ const SPOKEN: ((d: Decision) => void)[] = [
   },
 ];
 
+const SAGA = "The Chronicle of the Tides";
+const PARTS = ["The First Tide", "The Harbour Wars", "The Long Ebb"];
+
+/**
+ * An order for eighty books: three sub-series of a saga of 120 works, a list that numbers each
+ * sub-series by itself, one that numbers the whole and differs in six places, one of the story's
+ * own order, and one that numbers nothing.
+ */
+function orderOf(books: Book[]): ReviewBatch {
+  const saga = books.slice(0, 80);
+  const perPart = Math.ceil(saga.length / PARTS.length);
+  // (the places in the saga, a third of its works not being in the library)
+  const at = (n: number) => n + 1 + Math.floor(n / 2);
+  const moved: Record<number, number> = { 6: 41, 19: 3, 33: 70, 47: 52, 48: 12, 71: 90 };
+  const decisions = saga.map((b, n): Decision => {
+    const part = Math.floor(n / perPart);
+    const inPart = (n % perPart) + 1;
+    const lone = n === 25;
+    const places: ListPlace[] = lone
+      ? []
+      : [
+          { source: "isfdb", name: SAGA, place: inPart, part: PARTS[part] },
+          { source: "hardcover", name: SAGA, place: moved[n] ?? at(n) },
+          ...(n % 4 === 0 ? [{ source: "hardcover", name: `${SAGA} (chronological)`, place: ((n * 7) % 80) + 1 }] : []),
+          ...(n % 3 ? [{ source: "wikidata", name: SAGA, place: null }] : []),
+        ];
+    const reason = moved[n]
+      ? "The publisher’s own list and the afterword of the twelfth book both put it here. Hardcover follows the date of the paperback, three years later."
+      : lone
+        ? "No source lists it: its first page calls it “a tale between the two harbours”."
+        : "Its date of first publication, on which the two lists agree.";
+    const why = [word(reason)];
+    return {
+      id: b.id,
+      path: b.path,
+      current: {
+        title: b.title,
+        authors: b.authors,
+        series: n % 5 === 1 ? null : n % 5 === 2 ? "Tides" : PARTS[part],
+        seriesIndex: n % 5 === 1 ? null : inPart,
+        cycle: n % 3 === 0 ? SAGA : null,
+        cycleIndex: n % 3 === 0 ? (n % 2 ? at(n) : n + 1) : null,
+        pubdate: b.pubdate,
+        commentsLen: 0,
+        cover: null,
+        formats: b.formats,
+        tags: b.tags,
+        languages: b.languages,
+      },
+      tagsReplace: false,
+      kind: null,
+      wookieepedia: null,
+      wookLinks: [],
+      proposed: { title: b.title, authors: b.authors, series: PARTS[part], seriesIndex: inPart, cycle: SAGA, cycleIndex: at(n), pubdate: b.pubdate, commentsHtml: null, languages: b.languages },
+      sources: { cycle: why, cycleIndex: why, series: why, seriesIndex: why },
+      flags: [{ code: "aiPlacement", params: { note: reason } }],
+      notes: [],
+      covers: [],
+      coverRecommended: null,
+      titleQuestion: null,
+      places,
+    };
+  });
+  return {
+    id: "order-1",
+    name: SAGA,
+    source: "app",
+    openedAt: 0,
+    libraryIds: true,
+    kind: "order",
+    order: {
+      name: SAGA,
+      field: "cycle",
+      numbers: "published",
+      read: ["ISFDB, Hardcover, Wikidata", "The publisher’s own order of reading: https://books.example/tides/reading-order", "The afterword of “The Winter Ferry”"],
+      lists: [
+        { source: "isfdb", name: SAGA, numbers: "published", works: 120 },
+        { source: "hardcover", name: SAGA, numbers: "listed", works: 96 },
+        { source: "hardcover", name: `${SAGA} (chronological)`, numbers: "story", works: 31 },
+        { source: "wikidata", name: SAGA, numbers: "none", works: 118 },
+      ],
+    },
+    batch: { minCoverHeight: 0, cycleColumn: null, books: decisions },
+    choices: {},
+  };
+}
+
 export function assistantStandIn(asked: string | null) {
   let rules: OrganizeRules = { seriesAliases: { "Salt Road Chronicles": "The Salt Roads", "Les Routes du sel": "The Salt Roads" }, tagsProtected: ["To keep", "Holidays"] };
+  if (asked !== null) rules.sagas = { "The Northern Estuary": { numbers: "story", read: ["ISFDB"] } };
   let waiting: RuleWaiting[] =
     asked === null
       ? []
@@ -46,9 +134,16 @@ export function assistantStandIn(asked: string | null) {
   // (the page asks twice at its first drawing, and the batch is read twice: each has the words)
   const spoken = new WeakSet<ReviewBatch>();
   return {
+    /** The order it proposes, of these books; null when it proposes none. */
+    order: (books: Book[]) => (asked === "order" ? orderOf(books) : null),
+    /** The order written: the saga is among the rules (`sort_apply`). */
+    keepOrder(batch: ReviewBatch | null) {
+      const order = batch?.order;
+      if (order) rules = { ...rules, sagas: { ...rules.sagas, [order.name]: { numbers: order.numbers, read: order.read } } };
+    },
     /** The batch with the assistant's words in it, put there once. */
     speak(batch: ReviewBatch | null) {
-      if (asked === null || !batch || spoken.has(batch)) return;
+      if (asked === null || !batch || batch.order || spoken.has(batch)) return;
       spoken.add(batch);
       SPOKEN.forEach((say, n) => {
         const book = batch.batch.books[n];

@@ -2560,7 +2560,7 @@ The rules:
 | C5 | "To organize", as tools (**done**, 2026-12-23) | `connector/` (the tools), `lib.rs`, a little of `folder/gather.rs` | C3 and C4 |
 | C6 | An assistant's words on the review screen, and the user's rules (**done**, 2026-12-23) | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
 | C15 | A whole series, in the Rust and as tools | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
-| C16 | A saga's order, on the review screen | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
+| C16 | A saga's order, on the review screen (**done**, 2026-12-23) | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
 | C7 | Measured | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
 | C8 | A theme tried, and seen | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
 | C9 | The dress as values | `themes.ts`, `src/styles/` (the three dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
@@ -2702,7 +2702,7 @@ Against C4's commands, stood in for. Nothing under `src-tauri/`.
 - **Built**: the source, the reasons, the mark and the alerts set aside (`SortBook.tsx`, `SortPage.tsx`, `sorting.ts`); the second gesture; `useBatch.ts`, all that a batch does apart from what draws it; the rules (`OrganizeRules.tsx`), and a line on "To organize" while some wait.
 - **"Done when"**: `src/assistantsWords.test.tsx` holds each point.
 - **The contract**: CONNECTOR.md, "Changed while built", with what C5, C7 and C16 build on.
-- **Seen and left**: on the review screen the panel of the book's cover and title is taller than what it holds (`.panel` stacks what `.book-head` means to set side by side), before this session as after.
+- **Seen and left**: on the review screen the panel of the book's cover and title is taller than what it holds (`.panel` stacks what `.book-head` means to set side by side), before this session as after. Put right by C16.
 
 ### C7. Measured
 
@@ -2738,6 +2738,13 @@ Against C15's contract, stood in for. Nothing under `src-tauri/`.
 - The words, in the 17 languages.
 
 **Done when**: tests show an order's batch drawn in order, a line where the lists differ opened, a number changed by hand, a book left out, the whole kept, a saga forgotten. The pictures are in the pull request: a saga of 80 books, in the three looks and the two sizes.
+
+**Done on 2026-12-23** (the journal, "A saga's order, on the review screen").
+
+- **Built**: the list (`OrderView.tsx`), what each source's list says of a book's place (`order.ts`), the sagas kept in Settings › My library (`OrganizeRules.tsx`); the messages of a batch, shared by both views (`BatchSaid.tsx`).
+- **"Done when"**: `src/sagaOrder.test.tsx` and `src/order.test.ts` hold each point.
+- **For C15**: the exact shapes the window reads are in CONNECTOR.md, "By C16". The one the contract left open: `order.field`, which says whether the saga's number is the cycle's or the series'.
+- **Put right**: the panel of the book's cover and title on the review screen, taller than what it held (C6's "seen and left").
 
 ### C8. A theme tried, and seen
 

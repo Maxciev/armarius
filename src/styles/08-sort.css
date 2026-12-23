@@ -222,7 +222,8 @@
   font-weight: 600;
 }
 .book-head {
-  display: flex;
+  /* (a panel is a column, where the text's 300 px would be its height, not its width) */
+  flex-direction: row;
   flex-wrap: wrap;
   gap: var(--space-10);
   align-items: flex-start;
@@ -678,4 +679,147 @@
 }
 .section-head h3 {
   margin: 0;
+}
+
+/* ---- The order of a saga, as one list ---- */
+.order-read {
+  /* (its own padding, told to the themes whose title is a band over it) */
+  --panel-pad: var(--space-8);
+  padding: var(--panel-pad);
+}
+.order-read h2 {
+  margin: 0;
+  font-size: var(--text-l);
+}
+.order-read ul,
+.order-details ul {
+  margin: 0;
+  padding-inline-start: var(--space-10);
+  overflow-wrap: anywhere;
+}
+.order-panel {
+  padding: var(--space-8);
+}
+.order-list {
+  width: 100%;
+  border-collapse: collapse;
+}
+.order-list :is(th, td) {
+  padding: var(--space-4);
+  text-align: start;
+  vertical-align: middle;
+  font-weight: 400;
+}
+.order-list thead th {
+  /* (a word of Chinese, Japanese or Korean is not cut in two) */
+  word-break: keep-all;
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+}
+.order-list tbody {
+  border-block-start: 1px solid var(--line);
+}
+.order-list .order-tick {
+  width: 32px;
+}
+.order-list .order-tick input {
+  display: block;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+/* the numbers one under the other, the new one in full strength */
+.order-place {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.order-list .moved td.order-place {
+  font-weight: 700;
+}
+.order-list .out .order-place {
+  text-decoration: line-through;
+}
+.order-list .out .queue-title {
+  color: var(--muted);
+}
+/* the book, pressed to open what is said of it */
+.order-book {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  min-width: 160px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.order-book img,
+.order-book .queue-noimg {
+  flex: none;
+  width: 28px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+.order-book:hover .queue-title,
+.order-book[aria-expanded="true"] .queue-title {
+  color: var(--accent);
+}
+.order-was {
+  display: block;
+}
+.order-lists {
+  font-size: var(--text-s);
+}
+.order-doubt {
+  color: var(--warn-ink);
+  font-weight: 600;
+}
+.order-agree {
+  color: var(--ok-ink);
+}
+.order-list .order-more td {
+  padding-block: 0 var(--space-8);
+}
+.order-details {
+  display: grid;
+  gap: var(--space-7);
+}
+.order-details h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text);
+  font-weight: 600;
+}
+.order-details p {
+  margin: 0;
+  max-width: 75ch;
+}
+/* what each list says: its name, the number it gives, and how that stands to the order here */
+.order-details .order-said {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.order-said li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 5ch minmax(0, 3fr);
+  gap: var(--space-5);
+}
+.order-number label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+/* (a number, not the line's whole width) */
+.order-number .own-index {
+  flex: none;
+  width: calc(6ch + 2 * var(--space-6));
 }

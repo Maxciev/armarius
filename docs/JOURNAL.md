@@ -3122,6 +3122,19 @@ Session C6 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"):
 - **Checked**: 910 tests (14 new), format, lint, types; the first file 519 kB (ceiling 600). The languages' run found one fault, mended: in Arabic and Hebrew a rule that begins with a Latin name was read from the left.
 - **Not tried**: C4's Rust under this screen; the application's own window; an assistant that speaks while a batch is being written; the words by a speaker of each language.
 
+### A saga's order, on the review screen (2026-12-23)
+
+Session C16 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"): the order an assistant proposes for a whole saga is read as one list and kept in one gesture. The window alone, before the Rust that will feed it (C15), on stand-ins.
+
+- **Built**: the list, in the order proposed, each book with its sub-series, its number before and after, and whether the sources' lists agree; a line opened gives the reason and what each list says; "Only where the lists differ"; a number typed, a book left out; "Keep this order", taken back like any batch. What the assistant read is text. Settings › My library lists the sagas whose order is kept, each with "Forget".
+- **Lists are compared by order, not by number.** Hardcover counts books the library does not have, ISFDB starts again at 1 in each sub-series: number against number, nearly every line would have differed. The books marked are the ones to move for the list to say what is proposed. A test showed a fault in the first way of choosing them: of two neighbours the other way round only one was marked, and which one was chance. Both are now.
+- **The date of publication and the story's order are not set against each other**: a list of the other kind is shown, and said to follow another order.
+- **A book the assistant changes at the last moment stops the whole**: nothing is written, the page says it, and the next press writes.
+- **Put right on the review screen**: the panel of the cover and the title was some 260 px too tall; the cover and the words are side by side again.
+- **Looked at** on a made-up saga of 80 books: light, dark, The Grid, Neon City and Omarchy at 1,280 by 820 and 900 by 600; the 17 languages by eye, and by `window-run words` on three states: nothing listed. By eye were found the heading's band of The Grid, set wider than its panel, and a Japanese and a Korean word cut in two, and, in Arabic and Hebrew, bullets on the panel's edge.
+- **Checked**: 951 tests (18 new), format, lint, types; the first file 519 kB (ceiling 600).
+- **Not tried**: any Rust under it; a real saga; more than 80 books; the application's own window; the words by a speaker of each language.
+
 ### The window's settings, one description (2026-12-23)
 
 Session C13 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"): what each module kept of the user's look and layout, each its own way, is under one description, and can be saved as a file.
