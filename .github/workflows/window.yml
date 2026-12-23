@@ -6,6 +6,8 @@
 # - a book's own script: books made to misbehave opened in the reader. Anything of them that runs
 #   fails the job;
 # - a hand's gestures: the mouse, the wheel, the keyboard. One that does nothing fails the job;
+# - where the look is kept: in the data folder of an Armarius given one, copied from the usual place
+#   the first time (src-tauri/src/profile.rs). Anything else fails the job;
 # - every page in three themes and at two sizes: the pictures, kept as "Armarius-window-linux", are
 #   to be looked at, each beside the one of the same name `node scripts/window-run.mjs look` takes
 #   of WebView2 on Windows. look.md, beside them, says what the words show and what of the styles
@@ -115,6 +117,12 @@ jobs:
         run: >
           dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24"
           node scripts/webkit-run.mjs hands --app src-tauri/target/release/Armarius --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window/hands" --work "$RUNNER_TEMP/work/hands"
+
+      - name: Where the look is kept
+        if: success() || failure()
+        run: >
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24"
+          node scripts/webkit-run.mjs profile --app src-tauri/target/release/Armarius --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window/profile" --work "$RUNNER_TEMP/work/profile"
 
       # (on a library and a data folder of its own, in a folder the other accounts may go through: one
       # of them is refused at the door itself. The user's manager of services, which a desktop starts
