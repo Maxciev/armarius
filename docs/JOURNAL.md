@@ -3111,7 +3111,7 @@ Session C1 of the connector for an assistant (docs/CONNECTOR.md). `Armarius --mc
 
 ### The connector, joined and tried (2026-12-23)
 
-Session C3 of the connector for an assistant (docs/CONNECTOR.md). C1's Rust and C2's window, each built against the contract, put together and tried with a client of our own, `scripts/connector-run.mjs`: it starts `Armarius --mcp` as an assistant does, on a made-up library, and speaks both revisions of the protocol. @SYSTEMS@.
+Session C3 of the connector for an assistant (docs/CONNECTOR.md). C1's Rust and C2's window, each built against the contract, put together and tried with a client of our own, `scripts/connector-run.mjs`: it starts `Armarius --mcp` as an assistant does, on a made-up library, and speaks both revisions of the protocol. every step passes on Windows 11 and on Ubuntu (the workflow)@MAC@.
 
 **What it found.**
 

@@ -2654,7 +2654,7 @@ After C1 and C2 are both in `main`.
 **Done on 2026-12-23** (the journal, "The connector, joined and tried").
 
 - **Joined**: the two sides agreed field by field. Put right: the events told out of order, an assistant without a name, where a packaged Claude Desktop keeps its file, a Mac's door that failed when a visitor left at once.
-- **`scripts/connector-run.mjs`**: @SYSTEMS@; in the window's workflow on Ubuntu, in the release's on a Mac. A tool added is a line of its table `TOOLS`.
+- **`scripts/connector-run.mjs`**: every step passes on Windows 11 and on Ubuntu (the workflow)@MAC@; in the window's workflow on Ubuntu, in the release's on a Mac. A tool added is a line of its table `TOOLS`.
 - **`window-run pages`** passes with three steps more (connected, read, stopped), its five pictures looked at.
 - **The protocol's own checks**: all that concerns a server with only tools passes; HTTP's codes are C11's.
 - **Command lines**: Claude Code and Gemini CLI take the line given, on settings folders of the session's own; no question was put to a model, since it spends.
