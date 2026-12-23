@@ -186,7 +186,7 @@
     "convertNoSource": "이 책의 어떤 파일도 변환할 수 없습니다({{detail}}).",
     "convertUnknownFormat": "Armarius는 {{detail}} 파일을 만들 수 없습니다.",
     "convertPdfNoText": "이 PDF에는 페이지 이미지만 있습니다(스캔 또는 만화). 전자책으로 만들 텍스트가 없습니다.",
-    "convertPdfNotPictures": "이 PDF의 {{detail}}쪽은 그림만 있는 페이지가 아닙니다. 그림 위에 글자나 도형이 있어 CBZ로 만들면 사라집니다. CBZ를 만들지 않았습니다.",
+    "convertPdfPageNotDrawn": "이 PDF의 {{detail}}쪽을 온전히 그릴 수 없습니다. 일부가 손상되었거나, 너무 크거나, PDF에 없는 글꼴로 쓰여 있습니다. CBZ를 만들지 않았습니다.",
     "shelfMissing": "이 책장은 더 이상 없습니다.",
     "shelfName": "책장에 이름을 지어 주세요.",
     "shelfSmart": "스마트 책장은 저절로 채워지므로 직접 책을 올릴 수 없습니다.",
@@ -993,6 +993,8 @@
   "convert": {
     "pagesWarning": "{{format}} 파일은 텍스트가 아니라 페이지를 담고 있습니다. 보관하기 전에 결과를 확인하세요.",
     "cbzInstead": "이 PDF에는 페이지 그림만 있습니다. Armarius는 이를 그대로 만화용 파일인 CBZ에 담을 수 있습니다. 만화를 여는 전자책 단말기(Kobo, PocketBook. Kindle은 안 됨)는 한 화면에 한 쪽씩 보여 줍니다.",
+    "cbzWarning": "페이지가 그림이 되어 그 안의 글자는 더 이상 선택하거나 검색할 수 없습니다. PDF는 CBZ와 함께 보관됩니다.",
+    "drawn_other": "{{n}}쪽을 그림으로 그렸습니다. 그 안의 글자는 더 이상 선택하거나 검색할 수 없습니다. PDF는 CBZ와 함께 보관됩니다.",
     "done": "{{format}} 파일을 책에 추가했습니다.",
     "from": "{{format}}에서",
     "doneMany_other": "책 {{count, number}}권을 {{format}}(으)로 변환했습니다.",

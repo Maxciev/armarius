@@ -565,12 +565,12 @@ export function BookPage({
           label: t("book.convertTo", { format: to }),
           separated: i === 0,
           disabled: busy || convert.running,
-          // (pages rebuilt into text are to be checked; a PDF of pictures makes a CBZ as it is)
+          // (pages rebuilt into text are to be checked; those of a CBZ look the same, and lose their text)
           note: convert.running
             ? t("work.seeBelow")
-            : to === "CBZ" && convert.pictures
-              ? t("convert.cbzInstead")
-              : PAGE_FORMATS.includes(from) && to !== "CBZ"
+            : to === "CBZ"
+              ? (convert.pictures ? `${t("convert.cbzInstead")} ` : "") + t("convert.cbzWarning")
+              : PAGE_FORMATS.includes(from)
                 ? t("convert.pagesWarning", { format: from })
                 : undefined,
           onSelect: () => void convert.run(from, to),

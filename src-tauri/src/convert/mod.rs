@@ -5,10 +5,10 @@
 //! EPUB and KEPUB; the other formats each have their reader), given the card's details, and
 //! written as EPUB, KEPUB (`kepub.rs`) or AZW3 (`kf8.rs`). EPUB and KEPUB are made from each
 //! other directly, byte for byte but the Kobo's marks. A PDF of pictures of pages, which has no
-//! text to flow, can be made into a CBZ (`pdf/cbz.rs`): its pictures, as they are. Which format a reader needs, and from which
-//! file, is decided in `plan.rs`. The new file is made in Armarius's data folder, checked, then
-//! copied into the library and read back, so that a synchronised library never sees half a file.
-//! Nothing in the book's folder is replaced: a format the book already has is not made again.
+//! text to flow, can be made into a CBZ (`pdf/cbz.rs`): its pictures as they are, and its other
+//! pages drawn. Which format a reader needs, and from which file, is decided in `plan.rs`. The new
+//! file is made in Armarius's data folder, checked, then copied into the library and read back, so
+//! that a synchronised library never sees half a file. Nothing in the book's folder is replaced: a format the book already has is not made again.
 
 pub mod book;
 pub mod bounds;
@@ -105,14 +105,15 @@ fn details(card: &Card) -> Meta {
     }
 }
 
-/// Makes `to` from the file at `source` (of format `from`) into `made`, with the card's details.
+/// Makes `to` from the file at `source` (of format `from`) into `made`, with the card's details, and
+/// gives how many pages were drawn as pictures to make it (a CBZ only).
 #[allow(clippy::too_many_arguments)]
-fn make(source: &Path, from: &str, to: &str, made: &Path, work: &Path, card: &Card, cover: Option<Vec<u8>>, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<()> {
+fn make(source: &Path, from: &str, to: &str, made: &Path, work: &Path, card: &Card, cover: Option<Vec<u8>>, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<usize> {
     // EPUB and KEPUB from each other: the same book, only the Kobo's marks added or taken away
     if matches!((from, to), ("EPUB", "KEPUB") | ("KEPUB", "EPUB")) {
-        return kepub::convert(source, made, if to == "KEPUB" { kepub::Way::ToKepub } else { kepub::Way::ToEpub });
+        return kepub::convert(source, made, if to == "KEPUB" { kepub::Way::ToKepub } else { kepub::Way::ToEpub }).map(|()| 0);
     }
-    // a PDF's pictures of pages, as they are: neither the card's details nor its cover go in
+    // the pages of a PDF, as they look: neither the card's details nor its cover go in
     if to == "CBZ" {
         return pdf::cbz::write(source, made, cancel, progress);
     }
@@ -131,7 +132,8 @@ fn make(source: &Path, from: &str, to: &str, made: &Path, work: &Path, card: &Ca
         }
         "AZW3" => kf8::write(&book, made),
         other => Err(AppError::new("convertUnknownFormat", other)),
-    }
+    }?;
+    Ok(0)
 }
 
 /// What converting did.
@@ -140,6 +142,8 @@ fn make(source: &Path, from: &str, to: &str, made: &Path, work: &Path, card: &Ca
 pub struct Done {
     pub book: i64,
     pub file: BookFile,
+    /// How many pages of a PDF were drawn to make a CBZ: their text is part of the picture now.
+    pub drawn_pages: usize,
 }
 
 /// Makes a file of `to` for book `id` from its `from` file (its best one when `from` is None),
@@ -181,7 +185,7 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
         let cover = fs::read(dir.join(COVER_FILE)).ok();
         // a reader that trips on a damaged file gives an error, never closes Armarius
         let source_path = own_file(&dir, &source.name).ok_or_else(|| AppError::new("convertNoSource", &from))?;
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make(&source_path, &from, &to, &made, &work, &card, cover, cancel, progress)))
+        let drawn_pages = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make(&source_path, &from, &to, &made, &work, &card, cover, cancel, progress)))
             .map_err(|_| AppError::new("convertFailed", format!("the {from} file could not be read")))??;
         if !looks_like(&to, &made) {
             return Err(AppError::new("convertFailed", format!("the {to} file made cannot be read")));
@@ -204,7 +208,7 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
         }
         index::refresh(library, data, id, &location.folder)?;
         progress(100.0);
-        Ok(Done { book: id, file })
+        Ok(Done { book: id, file, drawn_pages })
     })();
     let _ = fs::remove_dir_all(&work);
     outcome

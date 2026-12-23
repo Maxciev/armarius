@@ -196,7 +196,7 @@
     "convertNoSource": "Geen enkel bestand van dit boek kan worden omgezet ({{detail}}).",
     "convertUnknownFormat": "Armarius kan geen {{detail}}-bestanden maken.",
     "convertPdfNoText": "Deze pdf bevat alleen afbeeldingen van pagina's (een scan of een strip): er is geen tekst om een e-book van te maken.",
-    "convertPdfNotPictures": "Pagina {{detail}} van deze pdf is niet alleen een afbeelding: er staat tekst of tekening over de afbeelding, die een CBZ zou verliezen. Er is geen CBZ gemaakt.",
+    "convertPdfPageNotDrawn": "Pagina {{detail}} van deze pdf kan niet volledig worden getekend: een deel ervan is beschadigd, te groot of gezet in een lettertype dat de pdf niet bevat. Er is geen CBZ gemaakt.",
     "shelfMissing": "Deze plank bestaat niet meer.",
     "shelfName": "Geef de plank een naam.",
     "shelfSmart": "Een slimme plank vult zichzelf: je kunt er geen boeken met de hand op zetten.",
@@ -1054,6 +1054,9 @@
   "convert": {
     "pagesWarning": "Een {{format}}-bestand bevat pagina's in plaats van tekst: controleer het resultaat voordat u het houdt.",
     "cbzInstead": "Deze pdf bevat alleen afbeeldingen van pagina's. Armarius kan ze ongewijzigd in een CBZ zetten, het bestand voor strips: een e-reader die strips opent (een Kobo, een PocketBook, geen Kindle) toont ze één per scherm.",
+    "cbzWarning": "De pagina's worden afbeeldingen: hun tekst kan niet meer worden geselecteerd of doorzocht. De pdf blijft naast de CBZ bewaard.",
+    "drawn_one": "{{n}} pagina is als afbeelding getekend: eventuele tekst erop kan niet meer worden geselecteerd of doorzocht. De pdf blijft naast de CBZ bewaard.",
+    "drawn_other": "{{n}} pagina's zijn als afbeeldingen getekend: eventuele tekst erop kan niet meer worden geselecteerd of doorzocht. De pdf blijft naast de CBZ bewaard.",
     "done": "Het {{format}}-bestand is aan het boek toegevoegd.",
     "from": "uit {{format}}",
     "doneMany_one": "{{count, number}} boek omgezet naar {{format}}.",

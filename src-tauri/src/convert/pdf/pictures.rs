@@ -44,9 +44,14 @@ const FULL_SHARE: f32 = 0.6;
 const ONE_PICTURE: usize = 32 << 20;
 /// The most the pictures of a book may take together, whatever the size of the PDF.
 const ALL_PICTURES: usize = 128 << 20;
+/// Boxes on a page that near (in points) are one at the other's edge.
+const NEAR: f32 = 2.0;
 /// Forms drawn inside forms, and forms drawn on one page, past which the rest is not walked.
 const FORM_DEPTH: usize = 12;
 const FORMS: usize = 1_000;
+/// What a page's content comes to, each form counted as often as it is drawn, past which the rest
+/// is not walked: a limit against a page made to harm.
+const CONTENT: usize = 64 << 20;
 
 /// How much the pictures of a book made from a PDF of `pdf_len` bytes may take together: twice
 /// the PDF, and 16 MB more (a PNG made from a picture can be bigger than it was in the PDF), up to
@@ -88,9 +93,44 @@ pub(super) struct Drawn {
     key: u64,
     /// The transformation it is drawn with: which way up it stands on the page.
     pub(super) ctm: Matrix,
-    /// Its place in the order of what the page draws (pictures, and paths filled or stroked).
+    /// Its place in the order of what the page draws (pictures, paths filled or stroked, text).
     pub(super) order: usize,
     source: Source,
+}
+
+impl Drawn {
+    /// The share of the picture that is on the page (the rest is past its edges).
+    pub(super) fn shown(&self) -> f32 {
+        let whole = Rect::new(0.0, 0.0, 1.0, 1.0).transform(self.ctm);
+        let area = whole.width() * whole.height();
+        if area > 0.0 { (self.right - self.left) * (self.bottom - self.top) / area } else { 0.0 }
+    }
+
+    /// Whether it hides, drawn after it, a text whose box is `text` on a page cut to `crop`.
+    pub(super) fn hides(&self, text: Rect, crop: Rect) -> bool {
+        text.x0.max(crop.x0) - crop.x0 >= self.left - NEAR
+            && text.x1.min(crop.x1) - crop.x0 <= self.right + NEAR
+            && crop.y1 - text.y1.min(crop.y1) >= self.top - NEAR
+            && crop.y1 - text.y0.max(crop.y0) <= self.bottom + NEAR
+    }
+
+    /// Whether it stands straight on the page, turned by quarters only.
+    pub(super) fn straight(&self) -> bool {
+        let m = self.ctm;
+        let flat = |x: f32, y: f32| x.abs().min(y.abs()) <= 0.01 * x.abs().max(y.abs());
+        flat(m.a, m.b) && flat(m.c, m.d)
+    }
+
+    /// Whether `other` lies within it, to a point or two.
+    pub(super) fn covers(&self, other: &Drawn) -> bool {
+        other.left >= self.left - NEAR && other.top >= self.top - NEAR && other.right <= self.right + NEAR && other.bottom <= self.bottom + NEAR
+    }
+
+    /// How fine it is, in pixels a point of the page.
+    pub(super) fn density(&self) -> f32 {
+        let m = self.ctm;
+        (self.width as f32 / m.a.hypot(m.b)).max(self.height as f32 / m.c.hypot(m.d))
+    }
 }
 
 enum Source {
@@ -167,20 +207,142 @@ pub fn place(book: &mut Book, flow: &mut Flow, mut pictures: Vec<Picture>) {
 
 /// The pictures a page draws, in drawing order.
 fn drawn_on(doc: &Document, page: &pdfboss_core::Page) -> Vec<Drawn> {
-    walk_page(doc, page).0
+    walk_page(doc, page).drawn
 }
 
-/// The pictures a page draws, in drawing order, and the place in that order of the last path it
-/// fills or strokes (or shading it paints), if it paints any.
-pub(super) fn walk_page(doc: &Document, page: &pdfboss_core::Page) -> (Vec<Drawn>, Option<usize>) {
-    let Ok(content) = page.content(doc) else { return (Vec::new(), None) };
+/// What a page draws.
+#[derive(Default)]
+pub(super) struct Walked {
+    /// Its pictures, in drawing order.
+    pub(super) drawn: Vec<Drawn>,
+    /// The place in that order of the last path it fills or strokes (or shading it paints).
+    pub(super) last_paint: Option<usize>,
+    /// The same of the last text it shows, invisible or not.
+    pub(super) last_text: Option<usize>,
+    /// Something of it could not be read, or it goes past what is walked: there may be more on the
+    /// page than is said here.
+    pub(super) partial: bool,
+    /// It goes past what is walked (`FORM_DEPTH`, `FORMS`, `CONTENT`).
+    beyond: bool,
+}
+
+/// What a page draws: its pictures, and the place among them of its last path and of its last text.
+pub(super) fn walk_page(doc: &Document, page: &pdfboss_core::Page) -> Walked {
+    let Ok(content) = page.content(doc) else { return Walked { partial: true, ..Walked::default() } };
     let crop = page.crop_box.normalize();
     if crop.width() <= 0.0 || crop.height() <= 0.0 {
-        return (Vec::new(), None);
+        return Walked { partial: true, ..Walked::default() };
     }
-    let mut walk = Walk { doc, oc: doc.oc_state(), page: page.index, crop, drawn: Vec::new(), forms: 0, order: 0, last_paint: None };
+    let mut walk = Walk { doc, oc: doc.oc_state(), page: page.index, crop, forms: 0, content: 0, order: 0, found: Walked::default() };
     walk.run(&content, Arc::new(page.resources.clone()), Matrix::identity(), 0);
-    (walk.drawn, walk.last_paint)
+    walk.found
+}
+
+/// Whether what a form or a pattern draws goes past what is walked of a page, a pattern counted as
+/// many times as it is laid over itself: what draws would follow it to the end.
+fn endless(doc: &Document, page: &pdfboss_core::Page, stream: &Stream) -> bool {
+    let pattern = int(doc, &stream.dict, "PatternType") == Some(1);
+    if !pattern && stream.dict.get_name("Subtype").is_none_or(|n| n.0 != "Form") {
+        return false;
+    }
+    let Ok(content) = doc.stream_data(stream) else { return false };
+    let own = stream.dict.get("Resources").and_then(|r| doc.resolve(r).ok()).and_then(|r| r.as_dict().cloned()).unwrap_or_else(|| page.resources.clone());
+    let mut walk = Walk { doc, oc: doc.oc_state(), page: page.index, crop: page.crop_box.normalize(), forms: 0, content: 0, order: 0, found: Walked::default() };
+    walk.run(&content, Arc::new(own), Matrix::identity(), 0);
+    // a pattern's cell wider than the step it is repeated at lies over its neighbours
+    let number = |v: &Object| doc.resolve(v).ok().and_then(|v| v.as_f64());
+    let step = |k: &str| stream.dict.get(k).and_then(number).unwrap_or(0.0).abs();
+    let cell: Vec<f64> = match stream.dict.get("BBox").and_then(|b| doc.resolve(b).ok()) {
+        Some(Object::Array(sides)) if pattern => sides.iter().filter_map(number).collect(),
+        _ => Vec::new(),
+    };
+    let laid = match cell.as_slice() {
+        &[x0, y0, x1, y1] => (1.0 + (x1 - x0).abs() / step("XStep")) * (1.0 + (y1 - y0).abs() / step("YStep")),
+        _ => 1.0,
+    };
+    walk.found.beyond || laid * walk.content as f64 > CONTENT as f64
+}
+
+/// Whether a page holds something beyond the limits of `bounds.rs`, wherever it is drawn from (the
+/// page, its forms, patterns, masks, the letters of a font, its notes): a picture too large, a part
+/// that unpacks to too much, a form or a pattern without end. Such a page is not drawn. `seen` are
+/// the objects found within them.
+pub(super) fn beyond_bounds(doc: &Document, page: &pdfboss_core::Page, seen: &mut HashSet<ObjRef>) -> bool {
+    /// The objects of a page looked at, past which it is taken to be made to harm.
+    const OBJECTS: usize = 100_000;
+    let mut left: Vec<Object> = page.resources.iter().map(|(_, v)| v.clone()).collect();
+    left.extend(page.dict().get("Annots").cloned());
+    let mut looked = 0usize;
+    while let Some(object) = left.pop() {
+        looked += 1;
+        if looked > OBJECTS {
+            return true;
+        }
+        let object = match object.as_ref() {
+            Some(r) if !seen.insert(r) => continue,
+            Some(r) => match doc.get(r) {
+                Ok(object) => object,
+                Err(_) => continue,
+            },
+            None => object,
+        };
+        let dict = match object {
+            Object::Array(items) => {
+                left.extend(items);
+                continue;
+            }
+            Object::Stream(stream) => {
+                let size = |k: &str| int(doc, &stream.dict, k).map_or(0, |v| u64::try_from(v).unwrap_or(u64::MAX));
+                // (pdfboss stops unpacking at 256 MB, with an error; what draws does not stop. It
+                // leaves a JPEG as it is, whatever it was packed in)
+                let unpacked = doc.stream_data(&stream);
+                if unpacked.is_err() && packed(doc, &stream.dict) {
+                    return true;
+                }
+                if endless(doc, page, &stream) {
+                    return true;
+                }
+                let own = unpacked.ok().and_then(|data| coded_size(&data)).or_else(|| coded_size(&stream.data)).unwrap_or_default();
+                for (w, h) in [(size("Width"), size("Height")), own] {
+                    if w > u64::from(PICTURE_SIDE) || h > u64::from(PICTURE_SIDE) || w * h * 4 > PICTURE_BYTES {
+                        return true;
+                    }
+                }
+                stream.dict
+            }
+            Object::Dict(dict) => dict,
+            _ => continue,
+        };
+        // (not back up to the page, nor on to where a note leads)
+        left.extend(dict.iter().filter(|(k, _)| !matches!(k.0.as_str(), "Parent" | "P" | "Popup" | "Dest" | "A" | "AA" | "IRT")).map(|(_, v)| v.clone()));
+    }
+    false
+}
+
+/// Whether a stream is packed in a way that can unpack to far more than it takes.
+fn packed(doc: &Document, dict: &Dict) -> bool {
+    let is = |f: &Object| f.as_name().is_some_and(|n| matches!(n.0.as_str(), "FlateDecode" | "Fl" | "LZWDecode" | "LZW" | "RunLengthDecode" | "RL"));
+    match dict.get("Filter").and_then(|f| doc.resolve(f).ok()) {
+        Some(Object::Array(filters)) => filters.iter().any(|f| doc.resolve(f).is_ok_and(|f| is(&f))),
+        Some(filter) => is(&filter),
+        None => false,
+    }
+}
+
+/// The size a JPEG or a JPEG 2000 says it has itself, whatever its dictionary says.
+fn coded_size(data: &[u8]) -> Option<(u64, u64)> {
+    if data.starts_with(&[0xFF, 0xD8]) {
+        let (w, h) = image::ImageReader::with_format(std::io::Cursor::new(data), image::ImageFormat::Jpeg).into_dimensions().ok()?;
+        return Some((w.into(), h.into()));
+    }
+    // the start of the codestream and its SIZ segment, the first of it: after the length and the
+    // capabilities (2 bytes each), the width and the height
+    if !data.starts_with(&[0xFF, 0x4F]) && !data.get(4..8).is_some_and(|b| b == b"jP  ") {
+        return None;
+    }
+    let at = data.windows(4).position(|w| w == [0xFF, 0x4F, 0xFF, 0x51])? + 8;
+    let number = |at: usize| data.get(at..at + 4).map(|b| u64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])));
+    Some((number(at)?, number(at + 4)?))
 }
 
 struct Walk<'a> {
@@ -189,25 +351,39 @@ struct Walk<'a> {
     oc: Option<OcState>,
     page: usize,
     crop: Rect,
-    drawn: Vec<Drawn>,
     forms: usize,
-    /// What has been drawn so far, pictures and paths.
+    /// The bytes of content walked so far.
+    content: usize,
+    /// What has been drawn so far: pictures, paths and text.
     order: usize,
-    last_paint: Option<usize>,
+    found: Walked,
 }
 
 impl Walk<'_> {
     /// Walks a content stream (the page's or a form's) drawn with `ctm`.
     fn run(&mut self, content: &[u8], resources: Arc<Dict>, mut ctm: Matrix, depth: usize) {
         let doc = self.doc;
+        self.content = self.content.saturating_add(content.len());
+        if self.content > CONTENT {
+            (self.found.partial, self.found.beyond) = (true, true);
+            return;
+        }
         let xobjects = resources.get("XObject").and_then(|x| doc.resolve(x).ok()).and_then(|x| x.as_dict().cloned()).unwrap_or_default();
         let chain = [resources.clone()];
         let mut saved: Vec<Matrix> = Vec::new();
         // for each marked-content sequence open, whether it hides what it holds
         let mut hidden: Vec<bool> = Vec::new();
         let mut ops = ContentOps::new(content);
-        // (content that does not read past some point: what was read before it is kept)
-        while let Ok(Some((op, _))) = ops.next_op() {
+        loop {
+            let op = match ops.next_op() {
+                Ok(Some((op, _))) => op,
+                Ok(None) => break,
+                // (content that does not read past some point: what was read before it is kept)
+                Err(_) => {
+                    self.found.partial = true;
+                    break;
+                }
+            };
             let hiding = hidden.last().copied().unwrap_or(false);
             match op {
                 Op::Save => saved.push(ctm),
@@ -223,7 +399,10 @@ impl Walk<'_> {
                 }
                 Op::XObject(name) if !hiding => {
                     let Some(value) = xobjects.get(&name.0) else { continue };
-                    let Ok(Object::Stream(stream)) = doc.resolve(value) else { continue };
+                    let Ok(Object::Stream(stream)) = doc.resolve(value) else {
+                        self.found.partial = true;
+                        continue;
+                    };
                     if !self.visible(stream.dict.get("OC")) {
                         continue;
                     }
@@ -243,16 +422,25 @@ impl Walk<'_> {
                             if last_filter(doc, &stream.dict).is_some_and(|f| pdfboss_core::filters::is_image_codec(&f)) {
                                 continue;
                             }
-                            let Ok(content) = doc.stream_data(&stream) else { continue };
+                            let Ok(content) = doc.stream_data(&stream) else {
+                                self.found.partial = true;
+                                continue;
+                            };
                             self.run(&content, own.unwrap_or_else(|| resources.clone()), matrix.concat(ctm), depth + 1);
                         }
+                        // (too many forms, or too deep)
+                        Some("Form") => (self.found.partial, self.found.beyond) = (true, true),
                         _ => {}
                     }
                 }
                 Op::InlineImage(image) if !hiding => self.inline(image, &resources, ctm),
                 Op::Stroke | Op::CloseStroke | Op::Fill | Op::FillEvenOdd | Op::FillStroke | Op::FillStrokeEvenOdd | Op::CloseFillStroke | Op::CloseFillStrokeEvenOdd | Op::Shading(_) if !hiding => {
                     self.order += 1;
-                    self.last_paint = Some(self.order);
+                    self.found.last_paint = Some(self.order);
+                }
+                Op::ShowText(_) | Op::ShowTextAdjusted(_) | Op::NextLineShowText(_) | Op::NextLineShowTextSpaced(..) if !hiding => {
+                    self.order += 1;
+                    self.found.last_text = Some(self.order);
                 }
                 _ => {}
             }
@@ -291,7 +479,7 @@ impl Walk<'_> {
         let size = |k: &str| int(self.doc, dict, k).and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
         let stencil = dict.get("ImageMask").and_then(|m| self.doc.resolve(m).ok()).and_then(|m| m.as_bool()).unwrap_or(false);
         self.order += 1;
-        self.drawn.push(Drawn {
+        self.found.drawn.push(Drawn {
             page: self.page,
             left: r.x0 - crop.x0,
             top: crop.y1 - r.y1,
