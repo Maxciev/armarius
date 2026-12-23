@@ -262,7 +262,8 @@ function agreed(lists) {
   );
 }
 
-export async function bench({ app, out, books = 100, by }) {
+export async function bench({ app, out, books = 100, by, only }) {
+  if (only && !TASKS[only]) throw new Error(`--only is one of: ${Object.keys(TASKS).join(", ")}`);
   if (existsSync(join(out, "library"))) throw new Error(`${out} has a run in it already`);
   const place = Object.fromEntries(["library", "data", "webview", "reader"].map((name) => [name, join(out, name)]));
   for (const folder of Object.values(place)) mkdirSync(folder, { recursive: true });
@@ -297,7 +298,7 @@ export async function bench({ app, out, books = 100, by }) {
     // --- With the assistant, on the same books
     const known = async () => (await client.call("organize_batches")).batches.map((one) => one.batch);
     const measured = {};
-    for (const [name, task] of Object.entries(TASKS)) {
+    for (const [name, task] of Object.entries(TASKS).filter(([one]) => !only || one === only)) {
       const log = join(out, `${name}.log`);
       const config = join(out, `${name}.json`);
       writeFileSync(log, "");

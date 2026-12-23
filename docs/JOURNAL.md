@@ -3272,6 +3272,13 @@ Session C7 of the connector for an assistant (docs/CONNECTOR.md). The maintainer
 - **Checked**, with `main` merged in: 621 tests in the Rust, clippy, formats, types, lint; `connector-run` whole on the application built for release.
 - **Not tried**: a real assistant (it spends: the way by hand is in CONNECTOR.md, "What only hands can do"); the reference batches; the maintainer's own.
 
+### Claude Code measured on "To organize" (2026-12-23)
+
+The first real assistant to speak to the connector, on the maintainer's word and their plan. On twenty made-up books it left 19 right whole, as the script does, where the engine alone has 13; on the saga of forty, every book at its place, where the script has 38. It made three times the script's calls, for an estimated $2.62 in all, and doubted aloud the one number the script leaves certain and wrong. The figures, what it did otherwise and the five things it stumbled on are in CONNECTOR.md, "Measured with Claude Code".
+
+- **`connector-run.mjs bench --only books|saga`**: one half alone, so that the cost of the first is looked at before the second.
+- **Not tried**: the whole set of a hundred; another model; another assistant; real books.
+
 ### A book no source has is not sure (2026-12-23)
 
 Seen by the measure just above, and put right the same day. **The maintainer has not seen this change**: it was decided while they were away, by the session that runs the connector's, under the free hand they gave for the night. They can ask for it back (CONNECTOR.md, "Still theirs").
