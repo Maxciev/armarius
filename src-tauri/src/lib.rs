@@ -44,6 +44,7 @@ pub mod migrate;
 #[cfg(any(target_os = "linux", test))]
 pub mod mounts;
 pub mod net;
+pub mod profile;
 pub mod reading;
 pub mod releases;
 pub mod series_search;
@@ -2582,6 +2583,12 @@ pub fn run() {
     programs_of_the_computer();
     // before any window: the data of the builds named Librarian moves to Armarius's folders
     migrate::move_old_data();
+    // the window of an Armarius given a data folder of its own is opened by `setup`, on its profile
+    let mut context = context();
+    let own_folder = profile::chosen();
+    if own_folder.is_some() {
+        context.config_mut().app.windows.iter_mut().for_each(|window| window.create = false);
+    }
     let builder = tauri::Builder::default();
     // One window only (not while developing, where a second copy is wanted): a book opened with
     // Armarius while it is running goes to the window already there.
@@ -2598,10 +2605,17 @@ pub fn run() {
         }
     }));
     builder
-        .setup(|app| {
+        .setup(move |app| {
             // the journal of faults is kept in the data folder (what was noted before is written now)
             if let Ok(data) = data_dir(app.handle()) {
                 faults::start(&data);
+            }
+            if let Some(data) = own_folder {
+                let usual = app.path().app_local_data_dir()?;
+                let folder = profile::of(&data, &usual).unwrap_or(usual);
+                for window in &app.config().app.windows {
+                    tauri::WebviewWindowBuilder::from_config(app.handle(), window)?.data_directory(folder.clone()).build()?;
+                }
             }
             // a reading of the library folder made to open it (the first opening after an update)
             // tells the window how far it has gone
@@ -2812,7 +2826,7 @@ pub fn run() {
             connector_bundle,
             connector_answer
         ]))
-        .build(context())
+        .build(context)
         .expect("error while running tauri application")
         .run(|app, event| {
             // macOS gives the files of "Open with" and of a double click as an event, not as
