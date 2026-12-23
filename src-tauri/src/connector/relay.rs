@@ -121,7 +121,12 @@ async fn find(data: &Path, identifier: &str, opens_in: Duration, start: impl FnO
     let mut since = Instant::now();
     let mut ended: Option<(Instant, String)> = None;
     loop {
-        let open = who(identifier, data);
+        let mut open = who(identifier, data);
+        if open == Who::OnAnother {
+            // (looked at twice: the names of one that is closing do not go at the same instant)
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            open = who(identifier, data);
+        }
         if open == Who::OnAnother {
             let why = "another Armarius is open, on another data folder (or on this one, written another way): close it, then start the assistant again";
             return Err(("connectorNoDoor", why.into()));

@@ -71,7 +71,8 @@ mod system {
 
     pub fn here(identifier: &str, data: &Path) -> io::Result<Here> {
         let mut held = Here(Vec::new());
-        for name in names(identifier, data) {
+        // (the folder first: whoever sees the other name then finds this one)
+        for name in names(identifier, data).into_iter().rev() {
             // SAFETY: a string ended by a zero; the handle is closed when `Here` is dropped
             let handle = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
             if handle.is_null() {
@@ -92,12 +93,11 @@ mod system {
             }
         };
         let [any, this] = names(identifier, data);
-        if said(&this) {
-            Who::OnThisFolder
-        } else if said(&any) {
-            Who::OnAnother
-        } else {
-            Who::Nobody
+        // (in this order: one that says it between the two looks is not taken for another)
+        match said(&any) {
+            false => Who::Nobody,
+            true if said(&this) => Who::OnThisFolder,
+            true => Who::OnAnother,
         }
     }
 }
@@ -138,8 +138,9 @@ mod system {
         }
         // (a file left by an Armarius cut short is locked by nobody)
         let others = std::fs::read_dir(folder).into_iter().flatten().flatten();
+        // (this one is left out: it may have been said since the look above)
         // (the mark after the name is of 32 letters: `app.armarius-…` is not `app.armarius-trial-…`)
-        let of_ours = |name: &str| name.starts_with(&start) && name.len() == this.len() && name.ends_with(END);
+        let of_ours = |name: &str| name.starts_with(&start) && name.len() == this.len() && name.ends_with(END) && name != this;
         let open = others.filter(|other| other.file_name().to_str().is_some_and(of_ours)).any(|other| held(&other.path()));
         if open { Who::OnAnother } else { Who::Nobody }
     }
@@ -161,6 +162,26 @@ mod tests {
         assert_eq!(who(identifier.trim_end_matches(|c: char| c.is_ascii_digit()), &one), Who::Nobody);
         drop(open);
         assert_eq!((who(&identifier, &one), who(&identifier, &other)), (Who::Nobody, Who::Nobody));
+        // one that opens on this folder is not taken for one on another, whenever it is looked at
+        for _ in 0..500 {
+            std::thread::scope(|scope| {
+                // (elsewhere than on Windows, a look may hold the file for a moment)
+                let opening = scope.spawn(|| {
+                    loop {
+                        if let Ok(open) = here(&identifier, &one) {
+                            return open;
+                        }
+                    }
+                });
+                loop {
+                    match who(&identifier, &one) {
+                        Who::Nobody => {}
+                        seen => break assert_eq!(seen, Who::OnThisFolder),
+                    }
+                }
+                drop(opening.join().unwrap());
+            });
+        }
         // one started again while the one before is still there: it is said once that one is gone
         let before = here(&identifier, &one).unwrap();
         say(identifier.clone(), one.clone());
