@@ -111,6 +111,15 @@ describe("a drawing, value by value", () => {
       expect(taken(put(BARE, "corners.sizes", sizes))).not.toHaveProperty("corners");
   });
 
+  it("keeps a hollow or a stepped corner from eating the words it holds", () => {
+    const wide = { sizes: [24, 24, 24] };
+    expect(taken({ ...BARE, corners: { shape: "notch", ...wide }, buttons: { size: 16 } })).toMatchObject({ corners: { sizes: [6, 10, 16] }, buttons: { size: 7 } });
+    expect(taken({ ...BARE, corners: { shape: "scoop", ...wide }, buttons: { size: 16 } })).toMatchObject({ corners: { sizes: [8, 14, 18] }, buttons: { size: 10 } });
+    expect(taken({ ...BARE, corners: { shape: "round", ...wide }, buttons: { size: 16 } })).toMatchObject({ corners: wide, buttons: { size: 16 } });
+    // (a shape said over the sizes of the window as it is)
+    expect(drawingOf(undefined, { "corners.shape": "notch" })["corners.sizes"]).toEqual([6, 10, 16]);
+  });
+
   it("brings a number within its bounds", () => {
     for (const [key, [from, to]] of Object.entries(NUMBERS))
       for (const [given, kept] of [

@@ -188,6 +188,19 @@ function valueAt(file: unknown, path: string): unknown {
 }
 
 /** What a file says of the drawing (its lamp aside): a value that is of no list is left out, a number is brought within its bounds. */
+/** The most a hollow or a stepped corner may take: past it, it eats the first letters of what it holds (looked at, session C9). */
+const HELD: Partial<Record<Drawing["corners.shape"], { sizes: [number, number, number]; buttons: number }>> = {
+  scoop: { sizes: [8, 14, 18], buttons: 10 },
+  notch: { sizes: [6, 10, 16], buttons: 7 },
+};
+function held<T extends Own>(own: T): T {
+  const most = own["corners.shape"] && HELD[own["corners.shape"]];
+  if (!most) return own;
+  const sizes = own["corners.sizes"]?.map((n, i) => Math.min(n, most.sizes[i]));
+  const button = own["buttons.size"];
+  return { ...own, ...(sizes ? { "corners.sizes": sizes } : {}), ...(button === undefined ? {} : { "buttons.size": Math.min(button, most.buttons) }) };
+}
+
 export function readOwn(file: object): Own {
   const own: Record<string, unknown> = {};
   for (const [key, of] of Object.entries(LISTS)) {
@@ -200,7 +213,7 @@ export function readOwn(file: object): Own {
   }
   const sizes = valueAt(file, "corners.sizes");
   if (Array.isArray(sizes) && sizes.length === 3 && sizes.every(isNumber)) own["corners.sizes"] = sizes.map((n) => within(Math.round(n), 0, 24));
-  return own as Own;
+  return held(own as Own);
 }
 
 type PartOf<K extends keyof Drawing> = K extends `${infer P}.${string}` ? P : never;
@@ -217,7 +230,7 @@ export function asWritten(own: Own): Written {
 }
 
 /** The whole drawing: a dress's set, or the plain window's, with what the file says over it. */
-export const drawingOf = (dress: Dress | undefined, own: Own = {}): Drawing => ({ ...(dress ? SETS[dress] : PLAIN), ...own });
+export const drawingOf = (dress: Dress | undefined, own: Own = {}): Drawing => held({ ...(dress ? SETS[dress] : PLAIN), ...own });
 
 // ---------------------------------------------------------------- put on <html>
 

@@ -122,7 +122,7 @@ const COUNTS: Record<NumberKey, string> = {
   "titles.apart": "a page's title's, in em",
   "titles.size": "a page's title, in pixels",
   "titles.book": "a book's",
-  "buttons.size": "their corners, in pixels",
+  "buttons.size": "their corners, in pixels (a scoop at most 10, a notch 7)",
   "buttons.tracking": "their letters set apart, in em",
 };
 
@@ -176,7 +176,7 @@ export const FORMAT: readonly Key[] = [
   one("shape.titles", FACES, FACE, "the titles' typeface: where the character goes"),
   drawn("shape.size"),
   drawn("corners.shape"),
-  { at: "corners.sizes", takes: { kind: "three", from: 0, to: 24 }, says: "those of small things, of panels, of the window" },
+  { at: "corners.sizes", takes: { kind: "three", from: 0, to: 24 }, says: "those of small things, of panels, of the window (a scoop's at most 8, 14, 18, a notch's 6, 10, 16)" },
   count("frames.weight"),
   drawn("window.layout"),
   count("window.gap"),
