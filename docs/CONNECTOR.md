@@ -130,7 +130,7 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 - `theme_format() → { schema, rules, examples }`: the file's format, what makes a theme hold here, and the themes ready made as examples. The prompt of Settings is built from the same text.
 - `themes_list() → [{ id, name, kept }]`
 - `theme_try({ file }) → { ok, problems: [{ kind, key, wanted?, got? }], dropped: [key], moved: [{ key, from, to }], picture? }`: the theme is worn by the window as a trial, on a page that shows every kind of thing (wall, table, dialog, menu, buttons, the reading's paper), with a bar "Keep / Drop". `picture` is that page, as a PNG.
-- `theme_keep({ name? })`, `theme_drop()`: the trial kept among the user's themes, or the window given back as it was. A trial is dropped by itself when the assistant goes. *CR*: whether the assistant's call keeps, or the user's press, is decision 5's.
+- `theme_keep({ name? })`, `theme_drop()`: the trial kept among the user's themes, or the window given back as it was. A trial is dropped by itself when the assistant goes. *CR*: whether the assistant's call keeps, or the user's press, is decision 5's. *C8*: built as decision 5 has it, the user's press.
 
 **The layout** (C14, on the one description of C13)
 
@@ -156,12 +156,8 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 | `connectorBadArgument` | an argument missing, unknown, or not of its kind; a cursor given with other filters; `detail` says which |
 | `connectorTooLong` | a call that lasted 25 seconds, given up; `detail` is how long |
 | `connectorNotYet`, `connectorUnknownKind` | the window's answers to the bridge: a kind not built yet, a kind it does not know |
-<<<<<<< HEAD
-| `connectorNoTrial` | nothing is being tried: `theme_keep` after the end of a trial; `detail` says how it ended (kept, dropped by the user, its assistant gone) |
-| `connectorNoDoor`, `connectorNotYours` | the relay's own, on its error output: Armarius was started and opened no door; the door is another user's |
-=======
+| `connectorNoTrial` | nothing is being tried: `theme_keep` (which asks) after the end of a trial; `detail` says how it ended (kept, dropped by the user, its assistant gone) |
 | `connectorNoDoor`, `connectorNotYours` | the relay's own, on its error output: Armarius was started and opened no door (also when another Armarius is open on another data folder: CR, tried); the door is another user's |
->>>>>>> origin/main
 
 ### Changed while built
 
@@ -273,7 +269,7 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 - **`themes_list`** answers an object, `{ themes: [{ id, name, kept }], worn, trying? }`: `structuredContent` is an object, never a list. `kept` is true for the user's own.
 - **`theme_try`**: `{ ok, problems, dropped, moved, measured, picture? | noPicture? }`. A problem is `{ kind: "format" | "contrast", key, on?, wanted, got }`, a figure never rounded up (6.96 is not 7). `measured` is every contrast that is checked, whether it holds or not. `moved` holds what a texture or a scene made Armarius change, with the colour worn. A theme refused leaves the trial before it on the screen. A file given as a text is read as JSON.
 - **The picture** goes beside the words, as a picture of the protocol (`content[1]`, `image/png`); `picture` holds its size alone. None: `noPicture` says why, and the trial holds.
-- **`theme_keep`** adds the theme to the user's and wears it, in its own accent; the window says it, with "Undo". Its answer is `{ id, name }`. **`theme_drop`** answers `{ dropped }`, false when nothing was tried.
+- **`theme_keep` keeps nothing: it asks** (decision 5, as the review of 2026-12-23 holds to it), and answers `{ waiting: true, name }`. The bar then says that the assistant asks, under the name it gives; the user's press on "Keep this theme" is what adds the theme to theirs and wears it, in its own accent, and the window says it, with "Undo". `themes_list` then has it, `kept` true. **The bound**: one theme a press, of 20,000 characters at most; a tool called in a loop adds none. A trial asked to be kept still ends when its assistant goes: one that is started for a single question and leaves has to be kept before that. Should the maintainer say that the assistant's call may keep, it is `askToKeep` and `keepTried` (`src/themeTools.ts`). **`theme_drop`** answers `{ dropped }`, false when nothing was tried.
 - **A trial is written nowhere**: neither the theme chosen nor a setting changes, and a window closed on a trial opens as it was before. It ends by the bar, by Escape, by `theme_drop`, when its assistant goes, and when the themes or the connector are turned off. It is its assistant's: another one that goes ends nothing.
 - **The bridge** gains three kinds: `themeFormat`; `picture`, which no longer takes anything and answers `{ turn, zoom }` once the page is drawn whole; `pictured { turn }`, asked after, which says whether that page was there all along. A picture is thrown away otherwise: it could show the library. `themeDrop { left: true }` is sent to the window and not waited for.
 - **For C14**: `Shared::picture()` takes the picture of the page that shows everything, and is for the layout too, once `Specimen.tsx` wears a layout. `Shared::trying` and `trial_left` (`connector/themes.rs`) are a theme's alone; two trials at once are not thought of. In the window a trial is `tryOn` (`theme.ts`).

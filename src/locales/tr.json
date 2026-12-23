@@ -978,7 +978,7 @@
       "theme_format": "Bir tema nasıl yazılır",
       "themes_list": "Var olan temalar",
       "theme_try": "Denenen bir tema",
-      "theme_keep": "Denenen tema saklandı",
+      "theme_keep": "Denenen temanın saklanması istendi",
       "theme_drop": "Denenen temadan vazgeçildi"
     },
     "refused": "Geri çevrildi",
@@ -1129,6 +1129,7 @@
   "trial": {
     "title": "Denenen tema: {{name}}",
     "what": "Bunu bir asistan yaptı. Burada görünen kitaplar uydurmadır; sizinkiler olduğu gibi duruyor.",
+    "asks": "Asistan bunu saklamak isteyip istemediğinizi soruyor. Yalnızca düğmeye basarsanız saklanır.",
     "keep": "Bu temayı sakla",
     "drop": "Vazgeç"
   },

@@ -1031,7 +1031,7 @@
       "theme_format": "Come si scrive un tema",
       "themes_list": "I temi che ci sono",
       "theme_try": "Un tema provato",
-      "theme_keep": "Il tema provato, tenuto",
+      "theme_keep": "Ha chiesto di tenere il tema provato",
       "theme_drop": "Il tema provato, scartato"
     },
     "refused": "Rifiutato",
@@ -1193,6 +1193,7 @@
   "trial": {
     "title": "Tema in prova: {{name}}",
     "what": "L’ha fatto un assistente. I libri mostrati qui sono inventati; i tuoi sono com’erano.",
+    "asks": "L’assistente chiede se tenerlo. Viene tenuto solo se premi il pulsante.",
     "keep": "Tieni questo tema",
     "drop": "Scartalo"
   },

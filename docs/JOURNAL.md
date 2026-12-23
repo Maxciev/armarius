@@ -3199,9 +3199,10 @@ Session CR of the connector for an assistant (docs/CONNECTOR.md): the review bef
 
 ### A theme tried by an assistant, and seen (2026-12-23)
 
-Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.
+Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, asks to keep it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.
 
 - **Built**: the format said once, from which the prompt of Settings and `theme_format` are both made (the prompt named five textures of nine); a trial, written nowhere, that ends by its bar, by the assistant, or when the assistant goes; a page of made-up books that shows a wall, a table, a dialog, a menu, the buttons, a message and the reading's paper; its picture, 1,280 by 820, taken by the application; five tools.
+- **An assistant's call keeps nothing.** `theme_keep` first added the theme to the user's at the assistant's word. The review of the door, merged while this one was being checked, held that back: a steered assistant would have changed the look for good and filled the list. It now asks, the bar says so, and the user's press keeps.
 - **What is answered of a theme refused** is a figure: `colors.sidebarInk` on `colors.sidebar`, 4.9 where 7 is asked. Figures are never rounded up.
 
 **What the trials found.**

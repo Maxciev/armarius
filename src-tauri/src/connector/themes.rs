@@ -1,6 +1,7 @@
-//! The five tools of the themes: how one is written, those there are, one tried, kept, dropped.
+//! The five tools of the themes: how one is written, those there are, one tried, asked to be kept, dropped.
 //! The window does all of it (`src/themeTools.ts`): a theme is the window's own. One tried is worn
-//! on a page of made-up books and written nowhere; the library is never touched.
+//! on a page of made-up books and written nowhere; the library is never touched. No tool keeps one:
+//! `theme_keep` asks, and the user's press in the window keeps (docs/CONNECTOR.md, decision 5).
 //!
 //! A trial does not outlast the assistant that made it: `Shared` knows whose it is, and has the
 //! window drop it when that assistant goes, or when the themes are turned off.
@@ -58,16 +59,16 @@ pub static TOOLS: [Tool; 5] = [
     },
     Tool {
         name: "theme_keep",
-        title: "Keep the theme tried",
-        description: "Keeps the theme being tried among the user's themes, and wears it. Only when the user said they want it. They can undo it in the window.",
+        title: "Ask to keep the theme tried",
+        description: "Asks the user, in the window, to keep the theme being tried, under this name. It keeps nothing: `waiting` is true until they press \"Keep this theme\" there; tell them so. \
+                      Once they did, themes_list has it with `kept` true. The trial ends if you disconnect before that.",
         area: Area::Themes,
-        effect: Effect { idempotent: false, ..WEARS },
+        effect: WEARS,
         takes: || json!({ "name": { "type": "string", "description": "Its name, 60 characters at most; without it, the name in its file" } }),
         required: &[],
         run: |shared, given| {
             let name = text(given, "name")?.map(|name| tidy(name, 60));
             let mut value = shared.ask_window("themeKeep", json!({ "name": name }))?;
-            lock(&shared.trying).take();
             let name = tidy(value["name"].as_str().unwrap_or_default(), 60);
             value["name"] = name.as_str().into();
             Ok(Answer { value, summary: name, books: None })

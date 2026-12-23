@@ -303,7 +303,7 @@ const KEEPERS = { proposed: { series: "The Keepers", seriesIndex: 7 }, reasons: 
 /**
  * Each tool: its area (as `set_connector` names it), arguments it answers, and what its answer has to hold. `asks`: it has the
  * sources asked, one asking at a time, whose end is waited for before anything else is called. `wears`: it changes what the
- * window shows, and answers by what was called before it (they are in their order: tried, kept, dropped).
+ * window shows, and answers by what was called before it (they are in their order: tried, asked to be kept, dropped).
  */
 const TOOLS = [
   { tool: "library_overview", area: "library", args: {}, holds: (a) => a.books === 60 && a.authors === 1 },
@@ -327,8 +327,8 @@ const TOOLS = [
   { tool: "theme_format", area: "themes", args: {}, holds: (a) => a.schema.type === "object" && a.rules.length > 5 && a.examples.length === 5 },
   { tool: "themes_list", area: "themes", args: {}, holds: (a) => a.themes.length > 10 && !!a.worn },
   { tool: "theme_try", area: "themes", args: { file: theme("Tried") }, wears: true, holds: (a) => a.ok && !a.problems.length && !!a.picture === (process.platform === "win32") },
-  { tool: "theme_keep", area: "themes", args: { name: "Kept" }, wears: true, holds: (a) => a.name === "Kept" && a.id.startsWith("custom:") },
-  { tool: "theme_drop", area: "themes", args: {}, wears: true, holds: (a) => a.dropped === false },
+  { tool: "theme_keep", area: "themes", args: { name: "Kept" }, wears: true, holds: (a) => a.waiting === true && a.name === "Kept" },
+  { tool: "theme_drop", area: "themes", args: {}, wears: true, holds: (a) => a.dropped === true },
 ];
 
 /** Where a batch is, asked until its sources are: the last answer, and how long the longest call took. */
@@ -483,7 +483,7 @@ const STEPS = [
   ],
   [
     "theme",
-    "a theme made by an assistant: refused with its figures, tried, seen, kept, found; another dropped; another dropped as the assistant goes",
+    "a theme made by an assistant: refused with its figures, tried, seen, asked to be kept and not kept by that; another dropped; another dropped as the assistant goes",
     async (t) => {
       const assistant = await t.assistant();
       const { examples } = await assistant.call("theme_format");
@@ -509,9 +509,11 @@ const STEPS = [
       const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       must(same(await assistant.call("themes_list"), before), "the themes are not what they were before the trials");
       await assistant.call("theme_try", { file: theme("Estuary") });
-      const kept = await assistant.call("theme_keep", { name: "The estuary" });
-      const after = await assistant.call("themes_list");
-      must(after.worn === kept.id && !after.trying && after.themes.some((one) => one.id === kept.id && one.name === "The estuary" && one.kept), "the theme kept", after);
+      const asked = await assistant.call("theme_keep", { name: "The estuary" });
+      must(asked.waiting === true && asked.name === "The estuary", "asked to be kept", asked);
+      // (nobody presses the button here: the assistant's word alone keeps nothing)
+      const { trying, ...after } = await assistant.call("themes_list");
+      must(trying === "The estuary" && same(after, before), "a theme kept without the user's press", after);
       await assistant.call("theme_try", { file: examples[0] });
       await assistant.leave();
       const other = await t.assistant();

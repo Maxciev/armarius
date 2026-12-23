@@ -2940,17 +2940,16 @@ Against C15's contract, stood in for. Nothing under `src-tauri/`.
 
 **Done when**: a test plays an assistant: the format asked, a theme tried and refused with its figures, tried again and taken, its picture a PNG of the right size that is not one colour, kept, and found among the user's themes; a trial dropped gives back the look there was; the pictures of the specimen page, in the three looks and the five themes ready made, are in the pull request.
 
-<<<<<<< HEAD
+**From the review of 2026-12-23** (part 3, **[thought]**). `theme_keep` keeps at the assistant's call, where decision 5 says the user keeps, in the window. Until the maintainer has said which is right, the user's press on the bar is what keeps: the tool asks and answers that it waits, as `rules_propose` does, and no tool that keeps by itself is merged. The themes kept have a bound said. The picture stays the specimen page's, on made-up books: nothing of the user's library. CR4 reads these tools before a version holds them.
+
 **Done on 2026-12-23** (the journal, "A theme tried by an assistant, and seen").
 
 - **Built**: the format said once (`src/themeFormat.ts`), the trial (`theme.ts`, `themeTools.ts`, `Trial.tsx`), the page that shows everything (`Specimen.tsx`), the five tools (`connector/themes.rs`), the picture (`connector/picture.rs`, `window_picture.rs`).
-- **"Done when"**: played by `connector/tests.rs` with a window stood in for, by `themeTrial.test.tsx` on the window's side, and whole, on the application, by `connector-run`. The pictures are in the pull request.
+- **From the review, before merging**: `theme_keep` asks and answers that it waits; the user's press on the bar keeps, one theme a press. Whether an assistant's call may keep is still the maintainer's to say (decision 5).
+- **"Done when"**: played by `connector/tests/trying.rs` with a window stood in for (the press too), by `themeTrial.test.tsx` on the window's side, and whole, on the application, by `connector-run`. The pictures are in the pull request.
 - **The [thought]**: `PrintWindow` works and was not kept (the window's own size, nothing once minimized); the window's WebView2 is asked instead, from inside. On the Mac and on Linux no picture is taken, and `theme_try` says so.
 - **For C9**: a key more is a line of `FORMAT`; the pictures to show the maintainer come out of `connector-run` (its folder). **For C14**: `Shared::picture()`. **For C10**: CONNECTOR.md, "By C8".
 - No look of a theme ready made was changed, nor the file's format.
-=======
-**From the review of 2026-12-23** (part 3, **[thought]**). `theme_keep` keeps at the assistant's call, where decision 5 says the user keeps, in the window. Until the maintainer has said which is right, the user's press on the bar is what keeps: the tool asks and answers that it waits, as `rules_propose` does, and no tool that keeps by itself is merged. The themes kept have a bound said. The picture stays the specimen page's, on made-up books: nothing of the user's library. CR4 reads these tools before a version holds them.
->>>>>>> origin/main
 
 ### C9. The dress as values
 

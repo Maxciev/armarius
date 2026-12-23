@@ -1,7 +1,7 @@
 // The tools of the connector that touch the themes (docs/CONNECTOR.md, "A theme"): what the window
-// answers when an assistant tries a theme, keeps the one tried or drops it. A theme tried is worn
+// answers when an assistant tries a theme, asks to keep the one tried or drops it. A theme tried is worn
 // by the page that shows everything (`components/Specimen.tsx`) and is written nowhere until it is
-// kept: a window closed on a trial opens as it was before it.
+// kept, which only the user's press on the bar does: a window closed on a trial opens as it was before it.
 //
 // Read when it is first asked for (`connector.ts`): nothing of it is in the window's first file.
 
@@ -154,6 +154,9 @@ export function readTried(raw: unknown): { theme: ThemeFile | null; report: Repo
 
 /** How the last trial ended, for an assistant that would keep it after that. */
 let ended = "nothing was tried";
+/** Whether the assistant asked that the theme tried be kept: the bar says it (`watchTrial`). */
+let asks = false;
+export const keepAsked = (): boolean => asks;
 /** Counted up each time the window changes what it shows for a trial: see `pictured`. */
 let turn = 0;
 
@@ -162,6 +165,7 @@ export async function themeTry(payload: unknown): Promise<{ ok: boolean } & Repo
   const { theme, report } = readTried(at(payload, "file"));
   if (theme) {
     turn++;
+    asks = false;
     await tryOn(theme);
   }
   return { ok: !!theme, ...report };
@@ -170,13 +174,25 @@ export async function themeTry(payload: unknown): Promise<{ ok: boolean } & Repo
 const noTrial = () => ({ code: "connectorNoTrial", detail: ended });
 
 /**
- * The theme tried is kept among the user's, and worn: by the bar's button, or by `themeKeep`. It is
- * worn as it was seen, in its own accent; said with what takes it back.
+ * `themeKeep`: an assistant keeps nothing (docs/CONNECTOR.md, decision 5). It asks, under this name,
+ * and the bar says so; the user's press is what keeps.
  */
-export function keepTried(name?: string): { id: string; name: string } {
+export function askToKeep(name?: string): { waiting: true; name: string } {
   const tried = themeTried();
   if (!tried) throw noTrial();
   const file = name?.trim() ? { ...tried, name: name.trim().slice(0, 60) } : tried;
+  asks = true;
+  void tryOn(file);
+  return { waiting: true, name: file.name };
+}
+
+/**
+ * The theme tried is kept among the user's, and worn: by the bar's button and nothing else, so one
+ * theme a press. It is worn as it was seen, in its own accent; said with what takes it back.
+ */
+export function keepTried(): void {
+  const file = themeTried();
+  if (!file) return;
   const before = { theme: storedTheme(), accent: windowSetting("accent") };
   const id = addCustomTheme(file);
   ended = "it was kept";
@@ -192,7 +208,6 @@ export function keepTried(name?: string): { id: string; name: string } {
       },
     },
   });
-  return { id: `custom:${id}`, name: file.name };
 }
 
 /** The window given back as it was. `why`: said to an assistant that would keep the trial after that. */
@@ -252,7 +267,7 @@ export const THEME_KINDS: Record<string, (payload: unknown) => unknown> = {
   themeFormat: () => themeFormat(),
   themesList: () => themesList(),
   themeTry,
-  themeKeep: (payload) => keepTried(typeof at(payload, "name") === "string" ? (at(payload, "name") as string) : undefined),
+  themeKeep: (payload) => askToKeep(typeof at(payload, "name") === "string" ? (at(payload, "name") as string) : undefined),
   themeDrop: (payload) => ({ dropped: dropTried(at(payload, "left") === true ? "the assistant that tried it was gone" : undefined) }),
   picture: () => readyForPicture(),
   pictured: (payload) => {

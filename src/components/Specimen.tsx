@@ -8,12 +8,13 @@
 // anything: its covers are drawn here, and the wall's own card is not used (it asks for a sharper
 // cover by the book's number, and a made-up number is somebody's).
 
-import { useRef, type CSSProperties } from "react";
+import { useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { storedDesign } from "../design";
 import { OVER } from "../popover";
 import type { ThemeFile } from "../themes";
-import { dropTried, keepTried } from "../themeTools";
+import { dropTried, keepAsked, keepTried } from "../themeTools";
+import { watchTrial } from "../theme";
 import { ConsoleStrip } from "./ConsoleStrip";
 import { shelfStyle } from "./CoverGrid";
 import { useDialog } from "./Dialog";
@@ -290,6 +291,7 @@ function Window({ theme }: { theme: ThemeFile }) {
 /** The theme tried, on everything, and what the user says of it. Escape gives the window back, as the button does. */
 export default function Specimen({ theme }: { theme: ThemeFile }) {
   const { t } = useTranslation();
+  const asked = useSyncExternalStore(watchTrial, keepAsked);
   const root = useRef<HTMLDivElement>(null);
   useDialog(root, { onClose: () => void dropTried("the user dropped it") });
   return (
@@ -299,6 +301,7 @@ export default function Specimen({ theme }: { theme: ThemeFile }) {
         <div>
           <strong id="specimen-title">{t("trial.title", { name: theme.name })}</strong>
           <span id="specimen-what">{t("trial.what")}</span>
+          <span role="status">{asked ? t("trial.asks") : null}</span>
         </div>
         <button type="button" className="secondary" onClick={() => dropTried("the user dropped it")}>
           {t("trial.drop")}

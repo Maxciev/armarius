@@ -116,12 +116,27 @@ describe("a theme tried", () => {
     for (const nothing of [undefined, null, "a theme", [], {}]) expect((await ask("themeTry", { file: nothing })).ok).toMatchObject({ ok: false });
   });
 
-  it("is kept among the user's themes under the name given, worn, and taken back", async () => {
+  it("is kept by the user's press alone, under the name the assistant asked, worn, and taken back", async () => {
     const { ask, user } = await open();
     act(() => wearSettings({ theme: "dark", accent: "blue" }));
     await ask("themeTry", { file: NEON });
-    const { id, name } = (await ask("themeKeep", { name: "Rainy street" })).ok as { id: string; name: string };
-    expect(name).toBe("Rainy street");
+    const bar = await page();
+    const asks = "The assistant asks whether to keep it. It is kept only if you press the button.";
+    expect(bar.textContent).not.toContain(asks);
+    const before = { ...localStorage };
+    for (const again of ["Wet", "Rainy", "Rainy street"]) expect((await ask("themeKeep", { name: again })).ok).toEqual({ waiting: true, name: again });
+    // the assistant's word keeps nothing, however often it is given
+    expect({ ...localStorage }).toEqual(before);
+    expect((await ask("themesList")).ok).toMatchObject({ worn: "dark", trying: "Rainy street" });
+    expect(bar.textContent).toContain("Theme tried: Rainy street");
+    expect(bar.textContent).toContain(asks);
+    // another theme tried was not asked for
+    await ask("themeTry", { file: NEON });
+    expect(bar.textContent).not.toContain(asks);
+    await ask("themeKeep", { name: "Rainy street" });
+    await user.click(screen.getByRole("button", { name: "Keep this theme" }));
+    const [{ id: kept }] = storedCustomThemes();
+    const [id, name] = [`custom:${kept}`, "Rainy street"];
     await waitFor(() => expect(document.querySelector(".specimen")).toBeNull());
     expect(storedCustomThemes().map((t) => [`custom:${t.id}`, t.file.name])).toEqual([[id, "Rainy street"]]);
     expect(windowSettings()).toMatchObject({ theme: id, accent: "theme" });
@@ -138,7 +153,7 @@ describe("a theme tried", () => {
     expect(storedCustomThemes()).toEqual([]);
   });
 
-  it("is kept by the button of the bar too; and once it is over, an assistant is told why it cannot be kept", async () => {
+  it("is kept by the button though nobody asked; and once it is over, an assistant is told why it cannot be kept", async () => {
     const { ask, user } = await open();
     expect((await ask("themeKeep")).error?.code).toBe("connectorNoTrial");
     await ask("themeTry", { file: LINES });

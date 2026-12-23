@@ -1,18 +1,20 @@
 //! A theme tried through the door, as an assistant makes one: the format, a refusal with its figures,
-//! a trial with its picture, kept or dropped; and the window given back when the assistant goes.
+//! a trial with its picture, kept by the user or dropped; and the window given back when the assistant goes.
 
 use super::*;
 
 /// A connector on this data folder, and what it told the window; the window stood in for by
 /// `Window`, which answers at once.
-fn connector(data: &Path) -> (Arc<Connector>, Arc<Mutex<Vec<Told>>>) {
+fn connector(data: &Path) -> (Arc<Connector>, Arc<Mutex<Vec<Told>>>, Arc<Mutex<Window>>) {
     let told = Arc::new(Mutex::new(Vec::new()));
     let heard = told.clone();
+    let window = Arc::new(Mutex::new(Window::default()));
+    let stands = window.clone();
     let connector = Arc::new_cyclic(|me: &std::sync::Weak<Connector>| {
-        let (me, window) = (me.clone(), Mutex::new(Window::default()));
+        let me = me.clone();
         Connector::new(data, move |what| {
             if let (Told::Ask { id, kind, payload }, Some(connector)) = (&what, me.upgrade()) {
-                let answer = window.lock().unwrap().answers(kind, payload);
+                let answer = stands.lock().unwrap().answers(kind, payload);
                 let id = *id;
                 // (as the window's: another thread than the one that asks)
                 std::thread::spawn(move || connector.answer(id, answer));
@@ -20,7 +22,7 @@ fn connector(data: &Path) -> (Arc<Connector>, Arc<Mutex<Vec<Told>>>) {
             heard.lock().unwrap().push(what);
         })
     });
-    (connector, told)
+    (connector, told, window)
 }
 
 /// The window's side of the themes (`src/themeTools.ts`), in small: a theme holds when its ink is
@@ -49,20 +51,22 @@ impl Window {
                 ok(json!({ "ok": true, "problems": [], "dropped": [], "moved": [] }))
             }
             "themeTry" => ok(json!({ "ok": false, "problems": [{ "kind": "contrast", "key": "colors.ink", "on": "colors.bg", "wanted": 7, "got": 5.2 }], "dropped": [], "moved": [] })),
-            "themeKeep" => match self.tried.take() {
-                Some(name) => {
-                    let name = payload["name"].as_str().map_or(name, String::from);
-                    self.kept.push(name.clone());
-                    ok(json!({ "id": format!("custom:{name}"), "name": name }))
-                }
-                None => no_trial,
-            },
+            "themeKeep" if self.tried.is_some() => {
+                self.tried = payload["name"].as_str().map(String::from).or(self.tried.take());
+                ok(json!({ "waiting": true, "name": self.tried }))
+            }
+            "themeKeep" => no_trial,
             "themeDrop" => ok(json!({ "dropped": self.tried.take().is_some() })),
             "picture" if self.tried.is_some() => ok(json!({ "turn": self.turn, "zoom": 1.25 })),
             "picture" => no_trial,
             "pictured" => ok(json!({ "whole": self.tried.is_some() && payload["turn"] == self.turn })),
             _ => json!({ "error": { "code": "connectorUnknownKind", "detail": kind } }),
         }
+    }
+
+    /// The user presses "Keep this theme".
+    fn keep(&mut self) {
+        self.kept.extend(self.tried.take());
     }
 }
 
@@ -85,12 +89,12 @@ fn a_picture() -> Vec<u8> {
 }
 
 /// An assistant makes a theme: the format, one refused with its figures, one taken with its
-/// picture, kept, and found among the user's.
+/// picture, asked to be kept, kept by the user's press alone, and found among theirs.
 #[test]
 fn a_theme_is_tried_seen_and_kept() {
     let made = made("themes");
     for revision in BOTH {
-        let (connector, _) = connector(&made.data);
+        let (connector, _, window) = connector(&made.data);
         connector.follow(&everything_on());
         let mut assistant = Assistant::at(&made.data, revision);
         assert!(assistant.call("theme_format", json!({})).unwrap()["schema"].is_object());
@@ -121,7 +125,13 @@ fn a_theme_is_tried_seen_and_kept() {
         }
         assert_eq!(*zooms.lock().unwrap(), [1.25, 1.25]);
 
-        assert_eq!(assistant.call("theme_keep", json!({ "name": " My\u{200B} night " })).unwrap()["name"], "My night");
+        let before = assistant.call("themes_list", json!({})).unwrap();
+        for _ in 0..3 {
+            assert_eq!(assistant.call("theme_keep", json!({ "name": " My\u{200B} night " })).unwrap(), json!({ "waiting": true, "name": "My night" }));
+        }
+        // (the assistant's word keeps nothing)
+        assert_eq!(assistant.call("themes_list", json!({})).unwrap(), before);
+        window.lock().unwrap().keep();
         let listed = assistant.call("themes_list", json!({})).unwrap();
         assert!(listed["themes"].as_array().unwrap().contains(&json!({ "id": "custom:My night", "name": "My night", "kept": true })), "{listed}");
         assert_eq!(assistant.refusal("theme_keep", json!({})), ("connectorNoTrial".into(), "it was dropped".into()));
@@ -138,7 +148,7 @@ fn a_theme_is_tried_seen_and_kept() {
 #[test]
 fn a_picture_that_may_show_something_else_is_not_given() {
     let made = made("pictures");
-    let (connector, _) = connector(&made.data);
+    let (connector, ..) = connector(&made.data);
     connector.follow(&everything_on());
     let mut assistant = Assistant::at(&made.data, Revision::Of2026);
     let turn = Arc::new(Mutex::new(0));
@@ -165,7 +175,7 @@ fn a_picture_that_may_show_something_else_is_not_given() {
 #[test]
 fn a_trial_does_not_outlast_its_assistant() {
     let made = made("trials");
-    let (connector, told) = connector(&made.data);
+    let (connector, told, _) = connector(&made.data);
     let drops = || asked(&told).iter().filter(|kind| *kind == "themeDrop").count();
     let dropped = |times: usize| {
         let until = Instant::now() + Duration::from_secs(5);
@@ -198,16 +208,21 @@ fn a_trial_does_not_outlast_its_assistant() {
     connector.follow(&ConnectorSettings { on: false, ..everything_on() });
     dropped(3);
 
-    // one kept, or dropped, is nobody's any more
+    // one dropped is nobody's any more; one asked to be kept, and not kept, goes with its assistant
     connector.follow(&everything_on());
     let mut fourth = Assistant::at(&made.data, Revision::Of2025);
     fourth.call("theme_try", night()).unwrap();
-    fourth.call("theme_keep", json!({})).unwrap();
+    fourth.call("theme_drop", json!({})).unwrap();
     drop(fourth);
     while !connector.state().hosts.is_empty() {
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(drops(), 3);
+    assert_eq!(drops(), 4);
+    let mut fifth = Assistant::at(&made.data, Revision::Of2026);
+    fifth.call("theme_try", night()).unwrap();
+    fifth.call("theme_keep", json!({})).unwrap();
+    drop(fifth);
+    dropped(5);
 }
 
 /// A trial is the window's: nothing of it is written in the library nor in the data folder.
@@ -215,7 +230,7 @@ fn a_trial_does_not_outlast_its_assistant() {
 fn a_trial_writes_nothing_here() {
     let made = made("trial-written");
     let before = files_of([&made.library, &made.data]);
-    let (connector, _) = connector(&made.data);
+    let (connector, ..) = connector(&made.data);
     connector.follow(&everything_on());
     let mut assistant = Assistant::at(&made.data, Revision::Of2026);
     for (tool, arguments) in
