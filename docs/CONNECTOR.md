@@ -399,6 +399,15 @@ No session has Claude Desktop, ChatGPT or a model on the computer in its hands: 
 
 **Not tried by C8**: any real assistant looking at a picture; **a picture on a Mac or on Linux: not built**, `theme_try` says so and the trial holds; the bar read by a screen reader; the words by a speaker of each language. While a picture is taken the page takes the picture's size for a moment, which is seen in a window of another size.
 
+**A layout tried (C14), 2026-12-23, Windows 11**, in the application built for release, on a made-up library, in light, light oak and brushed steel:
+
+- An assistant read the layout, was refused four values with their bounds in one answer (3 ms), tried smaller covers and three columns less, saw the picture (1.5 to 2.3 seconds a trial, 8 ms for the same one again), asked to keep it; the button kept it, "Undo" gave the layout back. After a trial dropped, an assistant killed and a window loaded again in the middle of one: the look, what is kept on the device, the place in the library and the books shown were the same, the interface's size changed meanwhile included.
+- **The picture hid the interface's size**: at 130 % it was the one of 100 %, as a theme's is meant to be. A layout is now pictured at the size it tries.
+- **The known hang of `Page.captureScreenshot` on a bookcase, met again**: not by Armarius, but by the trial's own picture of the user's wall over the debugging port, four times in light oak just after a layout was kept. The page then answers nothing more, where C8 thought that only the picture would be missing. So the application's own pictures were looked for harder: 260 different layouts, on wood and on steel, the page asked after each: none hung, and it answered each time. If one did, the window would have to be closed.
+- `connector-run` whole, with a step "layout".
+
+**Not tried by C14**: any real assistant; a Mac or Linux by hand (no picture there, and said); the bar read by a screen reader; the new words by a speaker of each language.
+
 **Not tried by C3**: a question put to Claude Code (it spends the maintainer's allowance), nor to any other; the window on a Mac with an assistant connected, looked at by nobody.
 
 **The window (C2, 2026-12-22)**: tried by the tests and looked at in a browser, in light, dark and light oak, at the two sizes, the 17 languages looked at for a word cut or left in English. **Not tried** by it: the Rust side and the application's own window (C3 has, above), any real assistant, and what each assistant's own page says to press.
