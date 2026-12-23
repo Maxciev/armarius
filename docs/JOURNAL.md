@@ -3456,3 +3456,16 @@ Session CR5 of the connector: the nine findings of its second review, the first 
 **Left**: an assistant is a connection, so a program that opens several has places for each (its trials still go one at a time with everybody's). The counts of askings are kept in memory. A word that is no address still goes to the sources: bounded, not prevented. Whether an Armarius with a data folder of its own should keep its window's look under it is the maintainer's to say.
 
 **Not tried**: any real assistant; many connections at once; the Mac and Linux by hand; the new words by a speaker of each language.
+
+### A folder of its own, and its look (2026-12-23)
+
+The maintainer's answer to CR5's question. An Armarius given a data folder of its own (`ARMARIUS_DATA_DIR`: a trial, an Armarius on a stick) kept its books' index and settings there, but its look in the usual Armarius's place. A trial could so write in the maintainer's own look, and did open it once (CONNECTOR.md, "It happened once").
+
+- **The window's profile is now in that data folder**, in `window`, on Windows and Linux. A folder carried to another computer has its look with it.
+- **The first time, the look already set is copied** from the usual place, which is only read. What is copied is the page's two stores: the theme, the imported themes, the covers' size, the columns, the language, everything else Armarius keeps in its window, and the wallpapers' images. The browser's own files (caches, history, settings) are not: of a made-up profile of 6.9 MB, some 20 kB were copied, nearly all of it the wallpaper.
+- **A profile being written to at that moment** is copied again until it holds still, for three seconds at most. If it never does, the window opens on a look of its own and the journal of faults says so; the usual place still has everything. After that nothing is copied again: each has its own look.
+- **The usual Armarius changes in nothing**, nor one whose profile is named by `WEBVIEW2_USER_DATA_FOLDER`, nor the Mac (the system alone says where that is kept), nor a data folder on another computer's disk (WebView2 does not take it).
+
+**Tried** on the application built for release (Windows 11), under an identifier made up for it, whose usual place stood for the maintainer's: a look with a theme, German, small covers and a wallpaper, copied whole to another data folder opened the instant after; then changed there, opened again, and not a byte of the usual place changed. An empty folder `window`: nobody's look. The usual profile in use and written to fifty times a second by another Armarius: copied all the same. The data folder with the prefix of long paths; Armarius started by the relay with the one variable; `connector-run` whole. On Linux, GitHub's run does the same with a wallpaper (`webkit-run.mjs profile`, new).
+
+**Not tried**: the maintainer's own look, on purpose, so neither its size nor what years of use put in it; a real portable folder; a share; a Mac.

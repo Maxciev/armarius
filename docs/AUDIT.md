@@ -3092,7 +3092,7 @@ From the review of 2026-12-23 on the later tools. Touches `connector/server.rs`,
 - 3, 4: a batch notes its library and who began it; one made before is the library's that holds a book of it. Thirty not yet written for an assistant (`connectorEnough`), read on by a cursor; the times held to 2 MiB.
 - 5, 6: one function for the words the sources are asked under, no address in any form; a hundred askings again for a batch, thirty names an hour, for all together. `theme_keep`'s name is checked as the file's.
 - 7, 8: a trial is its connection's; a layout is pictured without the user's wallpaper (tried first: it was in the picture whole).
-- 9: `ask` and `http` set the window's profile too. **Left to the maintainer**: Armarius itself is not changed, since whoever uses a data folder of their own would lose the look they had set.
+- 9: `ask` and `http` set the window's profile too. Armarius itself was left to the maintainer, who said yes the same evening: an Armarius given a data folder of its own keeps its look there, copied the first time (the journal, "A folder of its own, and its look").
 - **Left**: a program that opens many connections has places for each; the counts of askings begin again when Armarius is opened.
 
 ### C5. "To organize", as tools
