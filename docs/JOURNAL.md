@@ -3464,6 +3464,20 @@ Session CR5 of the connector: the nine findings of its second review, the first 
 
 **Not tried**: any real assistant; many connections at once; the Mac and Linux by hand; the new words by a speaker of each language.
 
+### Two small faults (2026-12-23)
+
+Two things session CR1 had seen and left, put right on the maintainer's word.
+
+- **A format replaced takes the book's own name.** When the file replaced was not called as the book is (a scan, a name another program gave), the new one ended as "Title - Author (2)", with nothing else of that name in the folder. It came in under the right name, then looked for a free one once the other was in the bin, and took its own for taken. A file its card does not name, put there by hand under the book's name, is still left alone: the new one goes beside it.
+- **A library that already has such a "(2)"**: nothing is renamed when it is opened. The next change to that book (a tag is enough), a validation in "To organize" that changes it, or another replacing gives the file the book's name, by the rule there was already. "Folders named Author/Title" renames folders only, and leaves it.
+- **Two backgrounds kept in the same millisecond are two.** Their identifier was the time and one of 1,296 draws; it is now the time and a number that goes up while the identifier is taken. With one identifier for both, the second picture was drawn under both names, and removing either removed both. The first picture was written over: where that happened, it has to be hung again.
+
+**Tried**, on the application built for release, before and after, on a made-up library of eight books: an EPUB called `scan0001.epub` replaced by a file dropped on the book's page ("… (2).epub" before, the book's name after); the library left by the first opened by the second, the "(2)" still there, then gone with a tag given to the book; a setup of two backgrounds brought in Settings with the clock and chance stopped (one picture under two names before, two after).
+
+**Checked**: three tests that failed first; 642 tests of the Rust and 995 of the window, the linters, the types, the formats, the examples.
+
+**Not tried**: the Mac and Linux by hand.
+
 ### A comic's PDF made into a CBZ, its pages drawn (2026-12-23)
 
 The maintainer asked for a CBZ of a comic kept as a PDF, and got a refusal: its first page "is not a picture alone". Every page of that comic has its bubbles and words over the artwork, as text and as shapes, and a CBZ made of the pictures alone would have lost them. Their question: why not make the CBZ, and say that the text is lost? The pages that are not a picture alone are now drawn into pictures, whole.
@@ -3526,16 +3540,16 @@ Session M5 of the [audit](AUDIT.md), "The sessions of the mail sign-in", against
 
 **Not tried**: a real sign-in, for no session has an account; the Rust side and the application's own window (M6); a Mac and Linux; the words by a speaker of each language. **Left for M6**: MAIL.md, "What the contract leaves unsaid, and what the window does".
 
-### Two small faults (2026-12-23)
+### Signing in to the mailbox without a password, in the Rust (2026-12-23)
 
-Two things session CR1 had seen and left, put right on the maintainer's word.
+Session M4 of the audit. The contract with the window, what changed in it and what was read are in [MAIL.md](MAIL.md); this is what was built and why.
 
-- **A format replaced takes the book's own name.** When the file replaced was not called as the book is (a scan, a name another program gave), the new one ended as "Title - Author (2)", with nothing else of that name in the folder. It came in under the right name, then looked for a free one once the other was in the bin, and took its own for taken. A file its card does not name, put there by hand under the book's name, is still left alone: the new one goes beside it.
-- **A library that already has such a "(2)"**: nothing is renamed when it is opened. The next change to that book (a tag is enough), a validation in "To organize" that changes it, or another replacing gives the file the book's name, by the rule there was already. "Folders named Author/Title" renames folders only, and leaves it.
-- **Two backgrounds kept in the same millisecond are two.** Their identifier was the time and one of 1,296 draws; it is now the time and a number that goes up while the identifier is taken. With one identifier for both, the second picture was drawn under both names, and removing either removed both. The first picture was written over: where that happened, it has to be hung again.
-
-**Tried**, on the application built for release, before and after, on a made-up library of eight books: an EPUB called `scan0001.epub` replaced by a file dropped on the book's page ("… (2).epub" before, the book's name after); the library left by the first opened by the second, the "(2)" still there, then gone with a tag given to the book; a setup of two backgrounds brought in Settings with the clock and chance stopped (one picture under two names before, two after).
-
-**Checked**: three tests that failed first; 642 tests of the Rust and 995 of the window, the linters, the types, the formats, the examples.
-
-**Not tried**: the Mac and Linux by hand.
+- **One sign-in for three** (`src-tauri/src/oauth.rs`): what was written for Hardcover, with a provider's addresses, scopes, identifier and codes given to it. `hardcover_auth.rs` keeps what is Hardcover's, and its tests pass as they were written.
+- **The account signed in to** (`mail/sign_in.rs`): the address is the one the provider says, the server is the provider's, and the leave is kept with the keys. It is renewed before a sending when it has less than two minutes left, one renewal at a time, and kept again only if the user has not signed out meanwhile. A password typed removes it, and it removes the password.
+- **Through Gmail** (`mail/gmail.rs`): in two requests, "resumable" as Google calls it, and not in one. The first carries the size alone, so a leave no longer taken is refused before 25 MB have left. The message is given on a thread of its own: a silence is seen and Stop heard while it leaves. The address Google answers has to be Google's: the book and the leave are given to nobody else.
+- **At Microsoft**: the carrier that exists, with `XOAUTH2`. A token refused is renewed once, then said lost.
+- **Two things thought and not so**: Google does name itself in its answers, so one without its name is refused; and it takes 35 MB of message, so a file of some 25 MB, not 18.
+- **Windows' secure store takes 1,280 letters a key**, and Google may give a token of 2,048: such a leave would have been refused by the store and left in the settings file. The store now keeps a long value in several keys (`InParts`, in `vault.rs`). A session the store refuses for a moment stays in the file, where it was lost before.
+- **Signing in again at the same address does not take the earlier leave back**: at Google that would end the new one too.
+- **No identifier in the source**: both are empty, so nothing is offered yet, and nothing shows.
+- **Not tried**: a real sign-in at either provider, a real message; whether Google's exchange asks for the "client secret"; the words Gmail refuses an address with, which are on no page read; the commands called from the window, and the browser they open (M6). The list for hands is in MAIL.md.
