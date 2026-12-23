@@ -17,6 +17,14 @@ body:has(> .specimen) > :not(.specimen) {
   flex-direction: column;
   outline: none;
 }
+/* (while its picture is taken) */
+.specimen[data-still],
+.specimen[data-still] *,
+.specimen[data-still] *::before,
+.specimen[data-still] *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+}
 .specimen > .app {
   flex: 1;
   min-height: 0;

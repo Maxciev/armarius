@@ -2562,7 +2562,7 @@ The rules:
 | C15 | A whole series, in the Rust and as tools | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
 | C16 | A saga's order, on the review screen (**done**, 2026-12-23) | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
 | C7 | Measured | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
-| C8 | A theme tried, and seen | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
+| C8 | A theme tried, and seen (**done**, 2026-12-23) | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
 | C9 | The dress as values | `themes.ts`, `src/styles/` (the three dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
 | C10 | Each assistant, said and tried | `Assistant.tsx`, `connector/` (`connector_host`), a bundle for Claude Desktop, `release.mjs`, `armarius-site` (the guide) | C7 and C8 |
 | C11 | HTTP on the computer | `connector/`, `settings.rs`, `Assistant.tsx` | CR |
@@ -2749,6 +2749,14 @@ Against C15's contract, stood in for. Nothing under `src-tauri/`.
 - `themes_list`, `theme_keep`, `theme_drop`.
 
 **Done when**: a test plays an assistant: the format asked, a theme tried and refused with its figures, tried again and taken, its picture a PNG of the right size that is not one colour, kept, and found among the user's themes; a trial dropped gives back the look there was; the pictures of the specimen page, in the three looks and the five themes ready made, are in the pull request.
+
+**Done on 2026-12-23** (the journal, "A theme tried by an assistant, and seen").
+
+- **Built**: the format said once (`src/themeFormat.ts`), the trial (`theme.ts`, `themeTools.ts`, `Trial.tsx`), the page that shows everything (`Specimen.tsx`), the five tools (`connector/themes.rs`), the picture (`connector/picture.rs`, `window_picture.rs`).
+- **"Done when"**: played by `connector/tests.rs` with a window stood in for, by `themeTrial.test.tsx` on the window's side, and whole, on the application, by `connector-run`. The pictures are in the pull request.
+- **The [thought]**: `PrintWindow` works and was not kept (the window's own size, nothing once minimized); the window's WebView2 is asked instead, from inside. On the Mac and on Linux no picture is taken, and `theme_try` says so.
+- **For C9**: a key more is a line of `FORMAT`; the pictures to show the maintainer come out of `connector-run` (its folder). **For C14**: `Shared::picture()`. **For C10**: CONNECTOR.md, "By C8".
+- No look of a theme ready made was changed, nor the file's format.
 
 ### C9. The dress as values
 

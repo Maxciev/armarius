@@ -240,6 +240,8 @@ export async function readyForPicture(): Promise<{ turn: number; zoom: number }>
   if (!themeTried() || !document.querySelector(".specimen")) throw noTrial();
   await document.fonts?.ready;
   await Promise.all([...document.querySelectorAll<HTMLImageElement>(".specimen img")].map((img) => img.decode?.().catch(() => {})));
+  // (nothing moves meanwhile: a title caught as it flickers would be judged so)
+  document.querySelector<HTMLElement>(".specimen")?.setAttribute("data-still", "");
   await frame();
   await frame();
   return { turn, zoom: windowSetting("size") / 100 };
@@ -253,5 +255,9 @@ export const THEME_KINDS: Record<string, (payload: unknown) => unknown> = {
   themeKeep: (payload) => keepTried(typeof at(payload, "name") === "string" ? (at(payload, "name") as string) : undefined),
   themeDrop: (payload) => ({ dropped: dropTried(at(payload, "left") === true ? "the assistant that tried it was gone" : undefined) }),
   picture: () => readyForPicture(),
-  pictured: (payload) => ({ whole: at(payload, "turn") === turn && !!document.querySelector(".specimen") }),
+  pictured: (payload) => {
+    const page = document.querySelector(".specimen");
+    page?.removeAttribute("data-still");
+    return { whole: at(payload, "turn") === turn && !!page };
+  },
 };

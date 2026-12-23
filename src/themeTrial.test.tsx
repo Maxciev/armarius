@@ -155,7 +155,11 @@ describe("a theme tried", () => {
     expect((await ask("picture")).error?.code).toBe("connectorNoTrial");
     await ask("themeTry", { file: NEON });
     const { turn } = (await ask("picture")).ok as { turn: number };
+    // nothing moves on it from then until the picture is taken
+    const still = () => document.querySelector(".specimen")?.hasAttribute("data-still");
+    expect(still()).toBe(true);
     expect((await ask("pictured", { turn })).ok).toEqual({ whole: true });
+    expect(still()).toBe(false);
     await ask("themeDrop");
     expect((await ask("pictured", { turn })).ok).toEqual({ whole: false });
     await ask("themeTry", { file: NEON });

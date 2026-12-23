@@ -3163,3 +3163,23 @@ Session C3 of the connector for an assistant (docs/CONNECTOR.md). C1's Rust and 
 **Seen, and not looked into**: at the end of a `window-run pages` that passed, an error of the reading page in the console (`paginator`, "Cannot destructure property 'style'"), probably a page drawn once its frame is gone; nothing was seen of it in the pictures. The Safari job of the window's workflow fails on `main` (Safari's driver does not answer, twice, in two ways).
 
 **Not tried**: any real assistant, since a question put to one spends the maintainer's allowance; the relay opening the user's own Armarius, on their own library; the application's window on a Mac while an assistant is connected. What to do by hand, step by step, is in CONNECTOR.md, "What only hands can do".
+
+### A theme tried by an assistant, and seen (2026-12-23)
+
+Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.
+
+- **Built**: the format said once, from which the prompt of Settings and `theme_format` are both made (the prompt named five textures of nine); a trial, written nowhere, that ends by its bar, by the assistant, or when the assistant goes; a page of made-up books that shows a wall, a table, a dialog, a menu, the buttons, a message and the reading's paper; its picture, 1,280 by 820, taken by the application; five tools.
+- **What is answered of a theme refused** is a figure: `colors.sidebarInk` on `colors.sidebar`, 4.9 where 7 is asked. Figures are never rounded up.
+
+**What the trials found.**
+
+- **`PrintWindow`**, the audit's idea, gives the window as it is: 2,560 by 1,640 pixels on the maintainer's screen, and one pixel when it is minimized. The window's own WebView2 is asked for the picture instead, from inside the program, with no port opened: the same picture whatever the window's size, its interface's or its place.
+- **The picture had the screen's colours.** On a screen of wide colours the yellow of Neon City, `#fcee0a`, came as `#f6ec52`, and every cover paler: an assistant would have corrected a theme that was right. The profile that came with the picture is now applied (`#fcee08`; the other colours looked at are within two of what is written).
+- **A title caught as it flickers**: Neon City's title shifts for a quarter of a second when it is drawn, and the picture had it shifted. The page is held still while it is taken.
+- **On a bookcase the eighth cover passed behind the upright** on the page of made-up books: put right.
+- **Two pairs of colours that did not read** in some of the 300 looks, on the new bar and menu: found by `readable.test.ts`, put right.
+- **`theme_format`'s answer** is close to the 20,000 characters an answer may have: the five themes ready made are given without their spaces.
+
+**Checked**: 965 tests of the window and 571 of the Rust, the formats, the types, the licences (no work added: `webview2-com`, `base64` and `moxcms` were in the program already); the first file 520 kB (ceiling 600); the page looked at in light, dark, light oak and the five themes ready made, 1,280 by 820 and 900 by 600, in English and German, light oak in Arabic too. On the application built for release, `connector-run` whole, and a trial of the session's own (nearly fifty pictures, a window small, minimized, at 125 %, an assistant killed in the middle).
+
+**Not tried**: any real assistant; a picture on a Mac or on Linux (not built, and said so by the tool); the bar with a screen reader; the words of fifteen languages by a speaker. While its picture is taken the page takes the picture's size for a moment, which is seen in a window of another size.
