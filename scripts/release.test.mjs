@@ -166,10 +166,14 @@ const MAIN_COMMIT = "2222222bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const VERSION = "1.2.3";
 const LINUX_FILES = { [`appimage/Armarius_${VERSION}_amd64.AppImage`]: "an AppImage of the trial", [`deb/Armarius_${VERSION}_amd64.deb`]: "a package of the trial" };
 const ALL_JOBS = [
-  { name: "windows", conclusion: "success" },
-  { name: "macos", conclusion: "success" },
-  { name: "linux", conclusion: "success" },
+  { name: "windows", conclusion: "success", databaseId: 70 },
+  { name: "macos-compile-1", conclusion: "success", databaseId: 71 },
+  { name: "macos-compile-2", conclusion: "skipped", databaseId: 72 },
+  { name: "macos", conclusion: "success", databaseId: 75 },
+  { name: "linux", conclusion: "success", databaseId: 76 },
 ];
+/** The jobs of a run whose Mac part ended so, the others as in ALL_JOBS. */
+const macJobs = (conclusions) => ALL_JOBS.map((job) => (job.name in conclusions ? { ...job, conclusion: conclusions[job.name] } : job));
 /** A run of the release workflow; by default the one the push of the tag started, finished. */
 function aRun(databaseId, of = {}) {
   return {
@@ -245,6 +249,31 @@ describe("release.mjs publish, the run of the tag", () => {
     assert.match(said, /the build is not finished \(in_progress\)/);
     const listed = asked.find((a) => a[0] === "run" && a[1] === "list");
     assert.deepEqual([listed[listed.indexOf("--branch") + 1], listed[listed.indexOf("--event") + 1]], ["v1.2.3", "push"]);
+  });
+
+  it("when no Mac compiled the program, says to run its first attempt again, which asks for no approval", () => {
+    const jobs = macJobs({ "macos-compile-1": "cancelled", "macos-compile-2": "cancelled", macos: "skipped" });
+    const { code, said, asked } = publishAgainst({ runs: [aRun(910, { jobs, kept: { "Armarius-signed": {} } })] }, ["--only", "macos", "--run", "910"]);
+    assert.equal(code, 1, said);
+    assert.match(said, /the Mac application was not made \(skipped\); to make it: gh run rerun 910 --job 71 \(no Mac compiled the program: this asks for no approval/);
+    assert.doesNotMatch(said, /--failed|password|signing key/);
+    assert.deepEqual(downloaded(asked), []);
+  });
+
+  it("when the program was compiled but no Mac made the application, says to run the job macos again, approval and all", () => {
+    const jobs = macJobs({ "macos-compile-1": "cancelled", "macos-compile-2": "success", macos: "cancelled" });
+    const { code, said, asked } = publishAgainst({ runs: [aRun(911, { jobs, kept: { "Armarius-signed": {}, "Armarius-macos-program-2": {} } })] }, ["--only", "macos", "--run", "911"]);
+    assert.equal(code, 1, said);
+    assert.match(said, /the Mac application was not made \(cancelled\); to make it: gh run rerun 911 --job 75 \(the program is compiled: this asks for the approval again\)/);
+    assert.deepEqual(downloaded(asked), []);
+  });
+
+  it("never takes the program compiled for the Mac, nor a Mac application made for trying, for the signed one", () => {
+    const kept = { "Armarius-signed": {}, "Armarius-macos-program-1": {}, "Armarius-macos-trial": {} };
+    const { code, said, asked } = publishAgainst({ runs: [aRun(912, { kept })] }, ["--only", "macos", "--run", "912"]);
+    assert.equal(code, 1, said);
+    assert.match(said, /not signed with the Developer ID/);
+    assert.deepEqual(downloaded(asked), []);
   });
 
   it("refuses when the tag is not on GitHub, or the tag has no run of its push", () => {

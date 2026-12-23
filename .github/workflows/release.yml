@@ -14,7 +14,7 @@
 # AppImage on other systems than Ubuntu.
 # It can also be run by hand (Actions → Release → Run workflow), for all systems or one, to try
 # the build and signing on the version in tauri.conf.json, without publishing anything.
-# A release for Windows alone: its tag is named in the condition of the job "macos", which then
+# A release for Windows alone: its tag is named in the condition of the job "macos-compile-1", which then
 # builds nothing, and `publish X.Y.Z --only windows` keeps the Mac application of the release
 # before on the website.
 #
@@ -42,6 +42,18 @@
 # Settings → Privacy & Security), never published.
 # The disk image, signed or not, is then opened on another Mac by the job "macos-started", which
 # tries what it holds and keeps its pictures as "Armarius-macos-started".
+#
+# The Mac in two halves (docs/AUDIT.md, "The Mac when GitHub has none to lend"). GitHub's Macs are
+# often all taken, and a job in the environment "release" is approved before it waits for a
+# machine: an approval was spent on each attempt that got none. So the program is compiled first,
+# outside the environment, by up to four jobs "macos-compile-1" to "-4", each started only when
+# GitHub gave the one before no Mac at all, and from one kind of Mac to the other (Intel, then Apple
+# silicon, then again): this asks nobody anything, and a release waits for a Mac by itself. The
+# job "macos" alone is in the environment: it asks for the approval once a program is there, on the
+# kind of Mac that has just compiled it, and makes, signs and notarizes the application without
+# compiling again (two minutes in the trial, then Apple's answer).
+# A pull request that changes the Mac's part (the paths below) runs the Mac's jobs as a trial:
+# outside the environment, nothing signed.
 
 name: Release
 
@@ -55,6 +67,12 @@ on:
         type: choice
         options: [all, windows, macos, linux]
         default: all
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/actions/mac-tools/**
+      - scripts/release.mjs
+      - scripts/mac-started.sh
 
 # The actions are named by their commit, not by a tag that can be moved (the tag they stood for in
 # the comment beside them): a new version of one is taken by changing its commit here.
@@ -175,62 +193,136 @@ jobs:
           path: src-tauri/target/release/bundle/nsis/Armarius_${{ steps.version.outputs.version }}_x64-setup.exe
           if-no-files-found: error
 
-  macos:
-    # A tag named here is a release for Windows alone, and builds no Mac application: 0.5.1 (the
-    # Mac application stays at 0.5.0 until 0.6).
-    if: (github.event_name == 'push' && !contains(fromJSON('["v0.5.1"]'), github.ref_name)) || (github.event_name == 'workflow_dispatch' && (inputs.system == 'all' || inputs.system == 'macos'))
+  # The Mac's program, compiled on a Mac that holds no secret and needs nobody's approval: the
+  # program alone (release.mjs compile), with the window's pages inside it, for Apple silicon and
+  # Intel at once, kept as "Armarius-macos-program-N". Up to four attempts, each on the other kind
+  # of Mac than the one before, and each started only when GitHub cancelled the one before without
+  # lending it a Mac (its result is then "cancelled"; a build that fails, "failure", stops there).
+  # Intel first: in December 2026 an Intel Mac came within seconds while Apple silicon's were not
+  # lent for hours (docs/AUDIT.md). The program is kept 30 days, as long as an approval may wait.
+  # A tag named here is a release for Windows alone, and builds no Mac application: 0.5.1 (the
+  # Mac application stays at 0.5.0 until 0.6).
+  macos-compile-1:
+    if: (github.event_name == 'push' && !contains(fromJSON('["v0.5.1"]'), github.ref_name)) || (github.event_name == 'workflow_dispatch' && (inputs.system == 'all' || inputs.system == 'macos')) || github.event_name == 'pull_request'
+    runs-on: macos-26-intel
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/mac-tools
+        with:
+          cache: "yes"
+      - name: Compile the program
+        run: node scripts/release.mjs compile
+      - name: Keep the program
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Armarius-macos-program-1
+          path: src-tauri/target/universal-apple-darwin/release/Armarius
+          retention-days: 30
+          if-no-files-found: error
+
+  macos-compile-2:
+    needs: macos-compile-1
+    if: ${{ !cancelled() && needs.macos-compile-1.result == 'cancelled' }}
     runs-on: macos-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/mac-tools
+        with:
+          cache: "yes"
+      - name: Compile the program
+        run: node scripts/release.mjs compile
+      - name: Keep the program
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Armarius-macos-program-2
+          path: src-tauri/target/universal-apple-darwin/release/Armarius
+          retention-days: 30
+          if-no-files-found: error
+
+  macos-compile-3:
+    needs: macos-compile-2
+    if: ${{ !cancelled() && needs.macos-compile-2.result == 'cancelled' }}
+    runs-on: macos-26-intel
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/mac-tools
+        with:
+          cache: "yes"
+      - name: Compile the program
+        run: node scripts/release.mjs compile
+      - name: Keep the program
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Armarius-macos-program-3
+          path: src-tauri/target/universal-apple-darwin/release/Armarius
+          retention-days: 30
+          if-no-files-found: error
+
+  macos-compile-4:
+    needs: macos-compile-3
+    if: ${{ !cancelled() && needs.macos-compile-3.result == 'cancelled' }}
+    runs-on: macos-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/mac-tools
+        with:
+          cache: "yes"
+      - name: Compile the program
+        run: node scripts/release.mjs compile
+      - name: Keep the program
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Armarius-macos-program-4
+          path: src-tauri/target/universal-apple-darwin/release/Armarius
+          retention-days: 30
+          if-no-files-found: error
+
+  # The Mac application, made from the program of the attempt that had a Mac, signed with the
+  # Developer ID and notarized by Apple. In the environment "release": its approval is asked once a
+  # program is there, and the job then runs on the kind of Mac that has just compiled it, which
+  # GitHub was lending a moment before. Nothing is compiled here (release.mjs bundle).
+  macos:
+    needs: [macos-compile-1, macos-compile-2, macos-compile-3, macos-compile-4]
+    if: ${{ !cancelled() && contains(needs.*.result, 'success') }}
+    runs-on: ${{ (needs.macos-compile-1.result == 'success' || needs.macos-compile-3.result == 'success') && 'macos-26-intel' || 'macos-latest' }}
     environment: ${{ (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && 'release' || '' }}
     outputs:
       kept: ${{ steps.build.outputs.signed == 'yes' && 'Armarius-macos' || 'Armarius-macos-trial' }}
     # Apple's answer is waited for, up to three hours.
-    timeout-minutes: 300
+    timeout-minutes: 240
     env:
       BUNDLE: src-tauri/target/universal-apple-darwin/release/bundle
+      # the attempt that compiled the program
+      PROGRAM: ${{ needs.macos-compile-1.result == 'success' && '1' || needs.macos-compile-2.result == 'success' && '2' || needs.macos-compile-3.result == 'success' && '3' || '4' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - name: Version
-        id: version
+      - uses: ./.github/actions/mac-tools
+        id: tools
+
+      - name: The program, compiled by attempt ${{ env.PROGRAM }}
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: Armarius-macos-program-${{ env.PROGRAM }}
+          path: src-tauri/target/universal-apple-darwin/release
+
+      # (an artifact does not keep a file's right to run)
+      - name: What was compiled
         run: |
-          conf=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            version="${GITHUB_REF_NAME#v}"
-            if [ "$conf" != "$version" ]; then
-              echo "::error::The tag says $version but src-tauri/tauri.conf.json says $conf; run node scripts/release.mjs prepare $version and commit first."
-              exit 1
-            fi
-          else
-            version="$conf"
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          program=src-tauri/target/universal-apple-darwin/release/Armarius
+          chmod +x "$program"
+          echo "Here: $(uname -m), macOS $(sw_vers -productVersion)"
+          lipo -archs "$program"
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-        with:
-          version: 11
-
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: 24
-          cache: pnpm
-
-      # Both kinds of Mac in one application.
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # the branch "stable" on 2026-12-21
-        with:
-          toolchain: stable
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: src-tauri
-
-      - run: pnpm install --frozen-lockfile
-
-      # The build signs the application and its disk image with the certificate. An empty secret
-      # must not reach it as an empty variable, which it would take for a certificate. Apple's
-      # notarization is asked below, not by the build: it can take hours (the first of a team
-      # did), and the build gives up at the first question that does not get through.
-      - name: Build the application
+      # Tauri signs the application and its disk image with the certificate. An empty secret must
+      # not reach it as an empty variable, which it would take for a certificate. Apple's
+      # notarization is asked below, not by Tauri: it can take hours (the first of a team did),
+      # and Tauri gives up at the first question that does not get through.
+      - name: Make the application
         id: build
         env:
           CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -248,7 +340,7 @@ jobs:
             export APPLE_SIGNING_IDENTITY="-"
             echo "signed=no" >> "$GITHUB_OUTPUT"
           fi
-          node scripts/release.mjs build
+          node scripts/release.mjs bundle
 
       # The disk image is sent to Apple, which answers for it and for the application inside;
       # Apple's ticket is then attached to both, so that they open without asking Apple. The
@@ -269,7 +361,7 @@ jobs:
           printf '%s\n' "$API_KEY_P8" > "$key"
           apple() { xcrun notarytool "$@" --key "$key" --key-id "$API_KEY" --issuer "$API_ISSUER"; }
           field() { node -e 'let s=""; process.stdin.on("data", (d) => (s += d)).on("end", () => { try { console.log(JSON.parse(s)[process.argv[1]] ?? ""); } catch { console.log(""); } })' "$1"; }
-          image="$BUNDLE/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg"
+          image="$BUNDLE/dmg/Armarius_${{ steps.tools.outputs.version }}_universal.dmg"
 
           echo "What Apple says of the earlier submissions:"
           apple history 2>&1 | head -24 || true
@@ -319,7 +411,7 @@ jobs:
             team=$(codesign -dv --verbose=2 "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')
             if [ "$team" != "$APPLE_TEAM" ]; then echo "::error::The application is signed by the team $team, not by $APPLE_TEAM"; exit 1; fi
             xcrun stapler validate "$app"
-            xcrun stapler validate "$BUNDLE/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg"
+            xcrun stapler validate "$BUNDLE/dmg/Armarius_${{ steps.tools.outputs.version }}_universal.dmg"
           fi
 
       - name: Remove Apple's key
@@ -331,15 +423,22 @@ jobs:
         with:
           name: ${{ steps.build.outputs.signed == 'yes' && 'Armarius-macos' || 'Armarius-macos-trial' }}
           path: |
-            ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg
-            ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.version.outputs.version }}_universal.app.tar.gz
+            ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.tools.outputs.version }}_universal.dmg
+            ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.tools.outputs.version }}_universal.app.tar.gz
           if-no-files-found: error
 
   # The disk image on another Mac than the one that built it, as a person gets it: the application
   # copied out of it, a cover made sharp on both kinds of Mac, the book formats of "Open with", the
-  # menu, copying and pasting in a field, quitting (scripts/mac-started.sh).
+  # menu, copying and pasting in a field, quitting (scripts/mac-started.sh). On Apple silicon, which
+  # runs both halves of the application (Intel's through Rosetta). Outside the environment: when
+  # GitHub has no Mac for it, it can be run again at any time without an approval. `publish` takes
+  # nothing of it, but takes a finished run only: if it waits for hours, the run can be cancelled
+  # and this job run again later (docs/AUDIT.md says when).
+  # (its condition is written out: by default a job is skipped when any job before it was, here a
+  # compile attempt that was not needed)
   macos-started:
     needs: macos
+    if: ${{ !cancelled() && needs.macos.result == 'success' }}
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
