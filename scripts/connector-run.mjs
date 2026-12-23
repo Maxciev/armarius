@@ -961,8 +961,16 @@ async function run(options) {
       const started = startedBy(assistant.child.pid);
       must(started.length === 1, "the relay did not start one program", started);
       [t.armarius] = started;
-      // (its first reading of the folder)
-      for (let i = 0; connector.areas.library && i < 100 && (await assistant.call("library_overview")).books < 60; i++) await sleep(100);
+      // (its first reading of the folder: said not to be over yet on a slow computer, and asked again as it says)
+      const counted = () =>
+        assistant.call("library_overview").then(
+          ({ books }) => books,
+          (error) => {
+            if (error.message.startsWith("searchNotReady")) return 0;
+            throw error;
+          },
+        );
+      for (const until = performance.now() + 90_000; connector.areas.library && (await counted()) < 60; await sleep(100)) must(performance.now() < until, "the library is still being read after 90 s");
       await assistant.leave();
       return took;
     },
