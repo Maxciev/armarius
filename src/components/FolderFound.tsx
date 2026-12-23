@@ -373,7 +373,8 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
 
   if (!found) return null;
   const left = found.left ?? [];
-  const nothing = !left.length && !found.conflicts.length && !found.unfinished.length && !found.unreadable.length;
+  const copies = found.copies ?? [];
+  const nothing = !left.length && !found.conflicts.length && !found.unfinished.length && !found.unreadable.length && !copies.length;
   return (
     <section className="found" aria-labelledby="t-found">
       <h3 id="t-found" ref={heading} tabIndex={-1}>
@@ -498,6 +499,23 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
           <ul className="folder-problems" dir="ltr">
             {found.unreadable.slice(0, 50).map((f) => (
               <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
+      {copies.length ? (
+        <>
+          <h4>{t("found.copiesHead", { n: nf.format(copies.length) })}</h4>
+          <p className="muted">{t("found.copiesHint")}</p>
+          <ul className="folder-problems">
+            {copies.slice(0, 50).map((c) => (
+              <li key={c.folder}>
+                <span className="folder-inline-path" dir="ltr">
+                  {c.folder}
+                </span>{" "}
+                <span className="muted">{t("found.copyOf", { folder: c.of })}</span>
+              </li>
             ))}
           </ul>
         </>

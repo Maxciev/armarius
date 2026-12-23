@@ -112,17 +112,21 @@ pub(super) fn of_the_index<T>(data: &Path, wait: Duration, ask: impl Fn() -> App
 
 fn overview(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
-    crate::library_folder(data)?;
+    let library = crate::library_folder(data)?;
     let (facets, series, authors) = of_the_index(data, INDEX_READY, || {
         let all = GroupQuestion { order: "name".into(), count: Some(1), ..Default::default() };
         let now = crate::now_secs();
         Ok((find::facets(data)?, find::series_list(data, None, &all, now)?.total, find::author_list(data, None, &all, now)?.total))
     })?;
     let counts = |counts: &[find::Count]| -> Vec<Value> { counts.iter().take(100).map(|count| json!([tidy(&count.value, NAME), count.books])).collect() };
-    let value = json!({
+    let mut value = json!({
         "books": facets.books, "notOrganized": facets.books.saturating_sub(facets.organized), "series": series, "authors": authors,
         "languages": counts(&facets.languages), "formats": counts(&facets.formats),
     });
+    let hidden = index::strays_found(data)?.copies.iter().filter(|copy| library.join(&copy.folder).join(crate::folder::card::CARD_FILE).is_file()).count();
+    if hidden > 0 {
+        value["notShown"] = json!({ "folders": hidden, "why": "Their card has the id of a book in another folder, and only that one is counted, listed and read here. The user finds them named in Armarius, Settings, My library." });
+    }
     Ok(Answer { value, summary: String::new(), books: Some(facets.books) })
 }
 
@@ -143,11 +147,13 @@ fn books_find(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> 
         Ok((ids, books))
     })?;
     let mut page: Vec<Value> = Vec::new();
+    let same = same_ids(&library, data, &books.iter().filter_map(|(_, book)| book.uuid.as_deref()).collect::<Vec<_>>())?;
     // (room for what surrounds the books: the count and the cursor)
     let mut room = LONGEST_ANSWER - 200;
     let mut last = None;
     for (at, book) in &books {
-        let short = short_card(&library, book);
+        let mut short = short_card(&library, book);
+        set(&mut short, "sameId", book.uuid.as_deref().and_then(|id| same.get(id)).cloned());
         let long = length(&short) + 1;
         if long > room && !page.is_empty() {
             break;
@@ -231,6 +237,17 @@ impl Place {
     }
 }
 
+/// For each of these ids that a second folder's card has too: what is to be said of it, so that
+/// the book shown is never taken for the only one. The titles alone: no folder is given.
+pub(super) fn same_ids(library: &Path, data: &Path, ids: &[&str]) -> AppResult<HashMap<String, Value>> {
+    let mut titles: HashMap<String, Vec<String>> = HashMap::new();
+    for copy in crate::folder::found::copies(library, data, Some(ids))? {
+        titles.entry(copy.id).or_default().push(tidy(&copy.title, TITLE));
+    }
+    Ok(titles.into_iter().map(|(id, titles)| (id, json!({ "folders": titles.len(), "titles": titles.iter().take(5).collect::<Vec<_>>(), "why": SAME_ID }))).collect())
+}
+const SAME_ID: &str = "Other folders of the library hold a card with this same id: a copy made by hand, most often. This answer is about one of them only, the one Armarius shows; the others cannot be read here. The user finds them named in Armarius, Settings, My library.";
+
 /// What tells a question from another, in a cursor.
 fn mark(question: &Question) -> String {
     let said = serde_json::to_vec(question).unwrap_or_default();
@@ -283,8 +300,10 @@ fn book_of(shared: &Shared, given: &Map<String, Value>) -> AppResult<(PathBuf, S
 }
 
 fn book_get(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
-    let (_, _, card) = book_of(shared, given)?;
-    Ok(Answer { value: whole_card(&card), summary: tidy(&card.title, TITLE), books: Some(1) })
+    let (library, _, card) = book_of(shared, given)?;
+    let mut value = whole_card(&card);
+    set(&mut value, "sameId", same_ids(&library, &shared.data, &[&card.id])?.remove(&card.id));
+    Ok(Answer { value, summary: tidy(&card.title, TITLE), books: Some(1) })
 }
 
 /// The card as `book.json` has it, less what is the computer's (the files' checksums, the calibre
@@ -296,9 +315,9 @@ fn whole_card(card: &Card) -> Value {
         set(&mut out, "index", of.index);
         out
     };
-    let files = card.files.iter().take(ITEMS).map(|file| {
-        let name = file.name.rsplit(['/', '\\']).next().unwrap_or_default();
-        let mut out = json!({ "name": tidy(name, TITLE), "format": tidy(&file.format, 20), "size": file.size });
+    // (a name that is a path is no file of this book: it is not given, nor any part of it)
+    let files = card.files.iter().filter(|file| crate::folder::card::plain_name(&file.name)).take(ITEMS).map(|file| {
+        let mut out = json!({ "name": tidy(&file.name, TITLE), "format": tidy(&file.format, 20), "size": file.size });
         set(&mut out, "converted", file.converted.as_ref().map(|made| json!({ "from": made.from, "date": made.date })));
         out
     });
@@ -356,6 +375,7 @@ fn book_first_lines(shared: &Shared, given: &Map<String, Value>) -> AppResult<An
     }
     let isbns: Vec<String> = texts("isbns").into_iter().take(ITEMS).collect();
     let mut value = json!({ "lines": lines, "isbns": isbns, "languages": languages });
+    set(&mut value, "sameId", same_ids(&library, &shared.data, &[&card.id])?.remove(&card.id));
     if lines.is_empty() {
         value["note"] = "No file of this book has a text that can be read (a comic, a scanned PDF, a protected file, or no file at all).".into();
     }

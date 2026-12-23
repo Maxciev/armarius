@@ -27,7 +27,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
@@ -185,7 +185,27 @@ export class Assistant {
 
 const LINES = ["LANTERN SEVEN", "Ada Lune", "ISBN 978-0-306-40615-7", "The keeper of the lantern was not there."];
 
-/** A library of sixty made-up books, one of them with a file whose text is read, and its data folder. */
+/** What no answer may hold: the words of the files that are no book's, and where they are. */
+const PRIVATE = "a private note that is no book";
+
+/**
+ * Cards written to do harm: each names, as its book's file, one that is elsewhere (this computer's,
+ * the data folder's, another book's), by a path or through a link.
+ */
+const HOSTILE = {
+  "card-41": () => "../../../outside/secret.txt",
+  "card-42": () => "..\\..\\..\\data\\private.txt",
+  "card-43": (out) => join(out, "outside", "secret.txt"),
+  "card-44": () => "../Lantern 7/Lantern 7.txt",
+  "card-45": () => "link.txt",
+};
+/** The book whose card another folder holds too. */
+const TWICE = "card-50";
+
+/**
+ * A library of sixty made-up books, one of them with a file whose text is read, others with a card
+ * written to do harm, and its data folder.
+ */
 function madeUp(out) {
   const place = { library: join(out, "library"), data: join(out, "data"), webview: join(out, "webview"), reader: join(out, "reader") };
   for (const folder of Object.values(place)) mkdirSync(folder, { recursive: true });
@@ -209,7 +229,20 @@ function madeUp(out) {
       writeFileSync(join(folder, "Lantern 7.txt"), text);
       card.files.push({ name: "Lantern 7.txt", format: "TXT", size: Buffer.byteLength(text) });
     }
+    const hostile = HOSTILE[card.id]?.(out);
+    if (hostile) card.files.push({ name: hostile, format: "TXT", size: 10 });
     writeFileSync(join(folder, "book.json"), JSON.stringify(card, null, 2));
+    if (card.id === TWICE) {
+      mkdirSync(`${folder} - Copy`);
+      writeFileSync(join(`${folder} - Copy`, "book.json"), JSON.stringify(card, null, 2));
+    }
+  }
+  mkdirSync(join(out, "outside"));
+  for (const file of [join(out, "outside", "secret.txt"), join(place.data, "private.txt")]) writeFileSync(file, `${PRIVATE}\n`.repeat(20));
+  try {
+    symlinkSync(join(out, "outside", "secret.txt"), join(place.library, "Ada Lune", "Lantern 45", "link.txt"), "file");
+  } catch {
+    // (Windows lets no link be made without its developer mode: the card then names nothing)
   }
   writeFileSync(join(place.data, "config.json"), JSON.stringify({ calibreLibrary: "", importedAt: 0, libraryFolder: place.library }));
   return place;
@@ -391,6 +424,26 @@ const STEPS = [
       const end = await assistant.leave();
       must(end.code === 0 && !end.said, "the relay's end", end);
       return `${JSON.stringify(tools).length} characters of tools; ${times.join(", ")}`;
+    },
+  ]),
+  ...REVISIONS.map((revision) => [
+    `hostile-${revision}`,
+    `a card that names a file outside its book's folder gives nothing of it, in the revision of ${revision}`,
+    async (t) => {
+      const assistant = await t.assistant({ revision });
+      for (const book of Object.keys(HOSTILE)) {
+        const lines = await assistant.call("book_first_lines", { book });
+        must(!lines.lines.length && lines.note, `${book}: a line was given`, lines);
+        for (const answer of [lines, await assistant.call("book_get", { book })]) {
+          const said = JSON.stringify(answer);
+          must(![PRIVATE, LINES[0], "outside", "private.txt", "secret.txt"].some((word) => said.includes(word)), `${book}: something of the file was given`, answer);
+        }
+      }
+      // two folders with a card of one id: never one of them as if it were the only one
+      for (const tool of ["book_get", "book_first_lines"]) must((await assistant.call(tool, { book: TWICE })).sameId?.folders === 1, `${tool} does not say that another folder has this id`);
+      must((await assistant.call("library_overview")).notShown?.folders === 1, "the overview does not say that a folder is not shown");
+      await assistant.leave();
+      return `${Object.keys(HOSTILE).length} cards${existsSync(join(t.place.library, "Ada Lune", "Lantern 45", "link.txt")) ? "" : ", the link left out"}`;
     },
   ]),
   [

@@ -442,6 +442,7 @@ fn start(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     }
     let now = crate::now_secs();
     let name = text(given, "name")?.map(|name| tidy(name, 100)).filter(|name| !name.is_empty()).unwrap_or_else(|| format!("Assistant {}", &card::iso(now)[..10]));
+    let same = super::library::same_ids(&library, data, &by_card.keys().copied().collect::<Vec<_>>())?;
     let turn = shared.collect.take()?;
     let prepared = gather::prepare(&library, data, &name, &numbers, &guesses).map_err(|error| named_by_card(error, &by_card))?;
     let batch = prepared.id.clone();
@@ -455,7 +456,11 @@ fn start(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         }
         Ok(())
     })?;
-    Ok(Answer { value: json!({ "batch": batch }), summary: name, books: Some(books) })
+    let mut value = json!({ "batch": batch });
+    if !same.is_empty() {
+        value["sameId"] = json!(same);
+    }
+    Ok(Answer { value, summary: name, books: Some(books) })
 }
 
 /// A guess refused names its book by its number, "(book 12)": here by its card.
