@@ -3163,6 +3163,8 @@ Seen by C7 **[tried]**: ISFDB counts a prequel that the book itself does not, so
 
 **Done when**: `organize_bench` before and after, on the same answers: the four of `ownNumber` are no longer sure, no other book of the set changes, no fewer cards right whole; a test for each trap; the words in every language.
 
+**Done on 2026-12-23** (the journal, "A number the book's own pages contradict"): `sorting/pages.rs` reads the number, the alert `pagesRank` says it beside the one proposed. The traps are its tests. A line is read only if it says the series and an announced number and nothing else but the book's title: a series named otherwise in the book, or said over two lines, stays unseen.
+
 ### C15. A whole series, in the Rust and as tools
 
 CONNECTOR.md's decisions 13 and 14: the maintainer's word of 2026-12-22, a large saga's order of reading put together from several sources. Nothing under `src/`.
