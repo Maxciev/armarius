@@ -3272,6 +3272,28 @@ Session C7 of the connector for an assistant (docs/CONNECTOR.md). The maintainer
 - **Checked**, with `main` merged in: 621 tests in the Rust, clippy, formats, types, lint; `connector-run` whole on the application built for release.
 - **Not tried**: a real assistant (it spends: the way by hand is in CONNECTOR.md, "What only hands can do"); the reference batches; the maintainer's own.
 
+### A book no source has is not sure (2026-12-23)
+
+Seen by the measure just above, and put right the same day. **The maintainer has not seen this change**: it was decided while they were away, by the session that runs the connector's, under the free hand they gave for the night. They can ask for it back (CONNECTOR.md, "Still theirs").
+
+**What changes for the user.** In "To organize", a book in another language than English that no source has carries an alert: "Book not found in any source: check the title, series and date." It is no longer counted in "Accept the N certain": it is looked at by itself. With an assistant or without. A book in English had its own alert already ("Title not in the author's ISFDB bibliography"), and keeps it.
+
+| 100 books of the set | The engine alone, before | after | With the script, before | after |
+|---|---|---|---|---|
+| **right whole** | **66** | **66** | **96** | **96** |
+| certain | 66 | 56 | 56 | 56 |
+| certain, and wrong | 14 | 4 | 4 | 4 |
+| alerts left | 34 | 44 | 54 | 54 |
+
+Ten books leave the certain ones: the ten translations no source has. None of them was right (a shop's date, no series), but **that is how the set was made**: it has no French book that no source has and whose card is right. In a real library there are some, and they now ask for a look too, as the ten English ones of the set (`bare`), right and in doubt, always have.
+
+- **When a source has the book**: ISFDB, the BnF, Hardcover, Wikipedia, Wookieepedia, Google Books or Apple Books found it, or Open Library under the very title. A shop is enough: such a book stays certain even if its series is said by nobody. The book's own file is no source.
+- **Sources that did not answer** count as not having it: the batch says above which ones failed.
+- **An assistant** that settles such a book names the alert, as for any other; the book then goes with those "the assistant settled".
+- **A batch made before** keeps the alerts it was made with, until its sources are asked again or an assistant speaks of the book. The batches of the reference scripts do not have this one.
+- **Left**: ISFDB's number against the title page's, the four still certain and wrong. No rule of the engine reads the title page: it is a session of its own (AUDIT.md, C17).
+- **Checked**: 628 tests in the Rust, 981 of the window, clippy, types, formats; `connector-run` whole on the application built for release. **Not tried**: the page seen with such a batch; the maintainer's own books; the words by a speaker of each language.
+
 ### A theme tried by an assistant, and seen (2026-12-23)
 
 Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, asks to keep it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.

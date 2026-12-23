@@ -686,6 +686,7 @@
       "omnibus": "Ce fichier est un omnibus (plusieurs romans).",
       "notFoundSaga": "Titre absent d’ISFDB et non daté sur Wookieepedia : date à vérifier.",
       "notInIsfdb": "Titre absent de la bibliographie ISFDB de l’auteur ou de l’autrice : série et date à vérifier.",
+      "noSourceKnows": "Livre introuvable dans les sources : titre, série et date à vérifier.",
       "wikiDateDiffers": "1re publication : {{source}} donne {{year}}, Wikipedia donne {{wikiYear}} (« {{raw}} ») — à vérifier.",
       "hcRank": "Rang dans la série : Hardcover donne {{position}} (série « {{series}} »), je propose {{mine}}.",
       "hcSeriesOnly": "Série « {{series}} » n° {{position}} donnée par Hardcover seulement : à vérifier.",

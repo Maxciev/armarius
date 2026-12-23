@@ -48,6 +48,21 @@ pub struct Evidence {
     pub bnf: Option<Bnf>,
 }
 
+impl Evidence {
+    /// Whether a source has the book. When none has, what is proposed is its card, unchecked. Its own
+    /// file is no source, nor is a work Open Library gives under another title.
+    pub fn known(&self) -> bool {
+        self.isfdb.iter().any(|e| e.error.is_none() && e.title.as_deref().is_some_and(|t| !t.is_empty()))
+            || self.bnf.as_ref().is_some_and(|b| !b.editions.is_empty())
+            || self.ol.as_ref().is_some_and(|o| o.exact_title_match)
+            || self.hardcover.as_ref().is_some_and(|h| h.error.is_none())
+            || self.wiki.as_ref().is_some_and(|w| w.error.is_none() && w.year.is_some())
+            || self.wook.as_ref().is_some_and(|w| w.error.is_none() && w.page.is_some())
+            || !self.gbooks.is_empty()
+            || self.apple.iter().any(|a| a.art_base.is_some() || a.description.is_some() || a.release_date.is_some())
+    }
+}
+
 /// The book as it is in the library today.
 #[derive(Deserialize, Default, Clone, Debug)]
 #[serde(default)]

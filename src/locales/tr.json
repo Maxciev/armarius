@@ -669,6 +669,7 @@
       "omnibus": "Bu dosya bir toplu cilt (birkaç roman).",
       "notFoundSaga": "Başlık ISFDB’de bulunamadı, Wookieepedia’da da tarihi yok: Tarihi kontrol edin.",
       "notInIsfdb": "Başlık, yazarın ISFDB kaynakçasında yok: Seriyi ve tarihi kontrol edin.",
+      "noSourceKnows": "Kitap hiçbir kaynakta bulunamadı: Başlığı, seriyi ve tarihi kontrol edin.",
       "wikiDateDiffers": "İlk yayın: {{source}} kaynağına göre {{year}}, Wikipedia’ya göre {{wikiYear}} (“{{raw}}”). Lütfen kontrol edin.",
       "hcRank": "Serideki numara: Hardcover’a göre {{position}} (“{{series}}” serisi), önerim {{mine}}.",
       "hcSeriesOnly": "“{{series}}” serisi, {{position}}. kitap bilgisi yalnızca Hardcover’da: Lütfen kontrol edin.",
