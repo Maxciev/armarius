@@ -9,7 +9,8 @@
 
 use super::http::Http;
 use super::{Catalog, FORTHCOMING, OwnedBook, RawVolume, search_names};
-use crate::series_search::natural_order;
+use crate::error::{AppError, AppResult};
+use crate::series_search::{ISFDB, List, Work, natural_order};
 use crate::sorting::collect::{cell_text, encode, same_person};
 use crate::titles::{Omnibus, norm, omnibus, same_work};
 use regex::Regex;
@@ -350,6 +351,52 @@ fn volumes<'a>(node: &'a Node, keep: &dyn Fn(&Entry) -> bool, nested: bool) -> V
     items
 }
 
+/// The pages of a saga read for its lists, at most: one holds its sub-series, the others are those
+/// of its name that are not in it ("The Horus Heresy Primarchs", beside "The Horus Heresy").
+const MAX_LIST_PAGES: usize = 3;
+/// The titles kept of a work: its own, then its others, in every language.
+const MAX_TITLES: usize = 40;
+
+/// The works of a series as a list: its own, then those of its sub-series, each numbered by itself,
+/// in the page's order. A work announced or never published is not in it, nor a poem, an essay or
+/// a picture; a short one that is not numbered is a minor one.
+fn works(node: &Node, part: Option<&str>, out: &mut Vec<Work>) {
+    for e in &node.entries {
+        let kind = match e.kind.as_deref() {
+            None => None,
+            Some("SF") => Some("short"),
+            Some("C") => Some("collection"),
+            Some("A") => Some("anthology"),
+            Some("ES" | "POEM" | "INTERIORART" | "COVERART") => continue,
+            Some(kind) if kind.starts_with('O') => Some("omnibus"),
+            Some(_) => Some("other"),
+        };
+        if matches!(e.when, When::Unpublished | When::Forthcoming) {
+            continue;
+        }
+        let mut titles: Vec<String> = Vec::new();
+        for title in e.titles().filter(|title| !title.is_empty()) {
+            if titles.len() < MAX_TITLES && !titles.iter().any(|known| known == title) {
+                titles.push(title.to_string());
+            }
+        }
+        let aside = matches!(kind, Some("short" | "other")) || e.language.is_some() || e.title.to_lowercase().contains("excerpt");
+        out.push(Work {
+            id: e.id.clone(),
+            titles,
+            authors: e.authors.clone(),
+            place: e.number,
+            part: part.map(str::to_string),
+            published: e.year().map(|year| year.to_string()),
+            kind: kind.map(str::to_string),
+            minor: aside && e.number.is_none(),
+        });
+    }
+    for child in &node.children {
+        works(child, Some(&child.name), out);
+    }
+}
+
 /// The title shown for a book: the one the reader owns it under, else its title in the
 /// language of the series' books, else its original title.
 fn shown_title(entry: &Entry, language: &str, owned: &[OwnedBook]) -> String {
@@ -623,6 +670,59 @@ fn ask(http: &Http, query: &str, authors: &[String], language: &str, owned: &[Ow
         }
     }
     Ok(None)
+}
+
+fn ask_lists(http: &Http, name: &str) -> AppResult<Vec<List>> {
+    let names = search_names(name);
+    let mut roots: Vec<Node> = Vec::new();
+    for asked in names.iter().take(2) {
+        let html = page(http, &format!("{BASE}se.cgi?arg={}&type=Series", encode(asked)), false)?;
+        // a search that finds one series answers with its page
+        if html.contains("<title>Series:") {
+            roots.extend(parse(&html));
+        } else {
+            let mut found = search_results(&html);
+            found.retain(|(_, n)| name_match(n, &names) > 0 && !n.to_lowercase().contains("abridg"));
+            // the same name first, then the shortest: the saga before its sub-series
+            found.sort_by_key(|(_, n)| (std::cmp::Reverse(name_match(n, &names)), n.chars().count()));
+            let mut read = 0;
+            for (id, _) in found {
+                let mut known = Vec::new();
+                roots.iter().for_each(|root| root.walk(&mut known));
+                if read == MAX_LIST_PAGES || known.iter().any(|node| node.id == id) {
+                    continue;
+                }
+                read += 1;
+                let more = parse(&page(http, &format!("{BASE}pe.cgi?{id}"), false)?);
+                roots.extend(more);
+            }
+        }
+        if !roots.is_empty() {
+            break;
+        }
+    }
+    let mut lists: Vec<List> = Vec::new();
+    for root in roots {
+        let mut listed = Vec::new();
+        works(&root, None, &mut listed);
+        if !listed.is_empty() {
+            lists.push(List::new(ISFDB, root.name, format!("{BASE}pe.cgi?{}", root.id), listed));
+        }
+    }
+    Ok(lists)
+}
+
+/// What ISFDB lists under a saga's name. That it could not be asked is said, unlike in a check:
+/// whoever asked is told that a list is missing.
+pub fn lists(http: &Http, name: &str) -> AppResult<Vec<List>> {
+    if resting() {
+        return Err(AppError::new("source", "isfdb: failed a moment ago"));
+    }
+    ask_lists(http, name).inspect_err(|error| {
+        if error.code != "cancelled" {
+            *RESTING.lock().expect("isfdb rest") = Some(Instant::now());
+        }
+    })
 }
 
 /// ISFDB failed a moment ago and is left alone for now.

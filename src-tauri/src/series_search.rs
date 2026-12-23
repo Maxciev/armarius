@@ -1,15 +1,22 @@
 //! "Look for the series online", in "To organize": the books a source lists under a series,
 //! universe or franchise name ("Dragonlance", "Discworld", "Very Short Introductions"), found
 //! in the library whatever their cards say, so that a whole series can be organized at once
-//! even when its books carry neither its name nor a tag.
+//! even when its books carry neither its name nor a tag. And the same lists work by work, each with
+//! its place, its sub-series and its date where the source has them, for an assistant to put a saga
+//! in order from several of them (docs/CONNECTOR.md, decision 13).
 //!
-//! Two sources, both for every kind of book (ISFDB, which the organizing itself asks, knows
-//! only science fiction, fantasy and horror):
+//! Three sources:
 //! - Wikidata, free and without a key: the written works that belong to the item named, through
 //!   "part of the series" or "part of" (at any depth, so a universe brings its sub-series),
-//!   "fictional universe" and "media franchise";
+//!   "fictional universe" and "media franchise"; the "series ordinal" is a work's place;
 //! - Hardcover, with the reader's connection or key: the series whose name holds the name asked
-//!   for ("Dragonlance Chronicles", "Dragonlance: Legends"…) and their books.
+//!   for ("Dragonlance Chronicles", "Dragonlance: Legends"…), their books and their positions;
+//! - ISFDB (`releases::isfdb`), which knows only science fiction, fantasy and horror: the page of
+//!   the series, with its sub-series, each numbered by itself. A page takes it from twenty seconds
+//!   to a minute: it is asked for an assistant, which waits; "Look for the series online" only
+//!   reads what it answered that day.
+//!
+//! What a source answered is kept for the day in the data folder (`series-lists`).
 //!
 //! A book of the library is found when its title is the title of one of those works, and its
 //! author one of the work's authors; a long, distinctive title is enough on its own, since the
@@ -18,13 +25,18 @@
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::releases::http::{Body, Http};
-use crate::sorting::collect::same_person;
+use crate::sorting::collect::{person, same_person};
 use crate::titles::{norm, same_work, strip_bracket_number};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, HashSet};
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+pub const WIKIDATA: &str = "wikidata";
+pub const HARDCOVER: &str = "hardcover";
+pub const ISFDB: &str = "isfdb";
 const WIKIDATA_API: &str = "https://www.wikidata.org/w/api.php";
 const WIKIDATA_SPARQL: &str = "https://query.wikidata.org/sparql";
 const WIKIDATA_INTERVAL: Duration = Duration::from_millis(1600);
@@ -34,20 +46,74 @@ const HARDCOVER_INTERVAL: Duration = Duration::from_millis(1100);
 const HARDCOVER_MAX_SERIES: usize = 12;
 /// Wikidata items asked about for one name (in one query).
 const WIKIDATA_MAX_ITEMS: usize = 12;
+/// What a source answered is not asked again for this long.
+const KEPT_FOR: i64 = 20 * 3600;
+/// Its file is thrown away after this long: an order may be put against lists read days before.
+const THROWN_AFTER: i64 = 8 * 24 * 3600;
 
 /// A work as a source lists it.
-#[derive(Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Work {
-    /// Its title, and its title in the interface's language when the source has one.
+    /// The source's own number for it.
+    pub id: String,
+    /// Its title, then its others: in the interface's language, in translation, of an edition.
     pub titles: Vec<String>,
     pub authors: Vec<String>,
+    /// Its number in the list, or in `part` when it has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub place: Option<f64>,
+    /// The sub-series it is in, when the whole does not number it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<String>,
+    /// When it came out, as far as the source says: "1987", "1987-11" or "1987-11-12".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub published: Option<String>,
+    /// What it is when it is no novel: `short`, `collection`, `anthology`, `omnibus`, `other`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// A short work, a side edition… that the source does not number: only said of a book of the
+    /// library. (A saga's page has more of them than of books.)
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub minor: bool,
+}
+
+/// What a source lists under one name. Its source and its name together say which list it is.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct List {
+    pub source: String,
+    /// The name of the series or universe there.
+    pub name: String,
+    pub url: String,
+    /// `listed` when it numbers works, `none` when it numbers none. No source says whether its
+    /// numbers are the order of publication or the story's.
+    pub numbers: String,
+    /// In the source's own order.
+    pub works: Vec<Work>,
+}
+
+impl List {
+    pub fn new(source: &str, name: String, url: String, works: Vec<Work>) -> List {
+        let numbers = if works.iter().any(|work| work.place.is_some()) { "listed" } else { "none" };
+        List { source: source.into(), name, url, numbers: numbers.into(), works }
+    }
+}
+
+/// What the sources list under a name.
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Lists {
+    pub lists: Vec<List>,
+    /// Sources that could not be asked (no connection, a refused key…).
+    pub failed: Vec<String>,
 }
 
 /// What one source gave.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceHit {
-    pub source: &'static str,
+    pub source: String,
     /// The name of the series or universe there.
     pub name: String,
     pub url: String,
@@ -60,7 +126,7 @@ pub struct SourceHit {
 #[serde(rename_all = "camelCase")]
 pub struct Match {
     pub book: i64,
-    pub source: &'static str,
+    pub source: String,
     /// The title as the source writes it.
     pub title: String,
 }
@@ -111,16 +177,73 @@ pub fn is_work(work: &Work, book: &Book) -> Option<String> {
     (same_author || (same_title && distinctive(title))).then(|| title.clone())
 }
 
-/// The books of the library found among the works, each book once.
-pub fn match_books(source: &'static str, works: &[Work], books: &[Book], seen: &mut HashSet<i64>) -> Vec<Match> {
-    let mut out = Vec::new();
-    for book in books {
-        if seen.contains(&book.id) {
-            continue;
+// ---------------------------------------------------------------- The library's books
+
+/// The library's books, to be found by a work's title and authors without a look at each: a list
+/// may hold thousands of works, and the library thousands of books.
+pub struct Finder<'a> {
+    books: &'a [Book],
+    by_title: HashMap<String, Vec<usize>>,
+    /// By family name and first letter: two who differ in either are not one person.
+    by_person: HashMap<(String, char), Vec<usize>>,
+}
+
+fn title_key(title: &str) -> String {
+    norm(&strip_bracket_number(title))
+}
+
+fn person_key(name: &str) -> Option<(String, char)> {
+    let words = person(name);
+    Some((words.last()?.clone(), words.first()?.chars().next()?))
+}
+
+impl<'a> Finder<'a> {
+    pub fn new(books: &'a [Book]) -> Finder<'a> {
+        let mut by_title: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut by_person: HashMap<(String, char), Vec<usize>> = HashMap::new();
+        for (at, book) in books.iter().enumerate() {
+            by_title.entry(title_key(&book.title)).or_default().push(at);
+            for key in book.authors.iter().filter_map(|author| person_key(&natural_order(author))).collect::<BTreeSet<_>>() {
+                by_person.entry(key).or_default().push(at);
+            }
         }
-        if let Some(title) = works.iter().find_map(|w| is_work(w, book)) {
-            seen.insert(book.id);
-            out.push(Match { book: book.id, source, title });
+        Finder { books, by_title, by_person }
+    }
+
+    /// The library's books that are this work, each with the title that says so, in the library's
+    /// order.
+    pub fn books_of(&self, work: &Work) -> Vec<(&'a Book, String)> {
+        let titled = work.titles.iter().filter_map(|title| self.by_title.get(&title_key(title)));
+        let written = work.authors.iter().filter_map(|author| self.by_person.get(&person_key(author)?));
+        let near: BTreeSet<usize> = titled.chain(written).flatten().copied().collect();
+        near.into_iter().filter_map(|at| is_work(work, &self.books[at]).map(|title| (&self.books[at], title))).collect()
+    }
+}
+
+/// The books of the library found among the works, each book once, in the library's order.
+fn match_books(source: &str, works: &[Work], library: &Finder, seen: &mut HashSet<i64>) -> Vec<Match> {
+    let mut out = Vec::new();
+    for work in works {
+        for (book, title) in library.books_of(work) {
+            if seen.insert(book.id) {
+                out.push(Match { book: book.id, source: source.into(), title });
+            }
+        }
+    }
+    out.sort_by_key(|found| found.book);
+    out
+}
+
+/// What a list says of each book of the library it has: the work it is there, the one numbered when
+/// it could be several.
+pub fn works_of<'l>(list: &'l List, library: &Finder) -> HashMap<i64, &'l Work> {
+    let mut out: HashMap<i64, &Work> = HashMap::new();
+    let weight = |work: &Work| (work.place.is_some(), !work.minor);
+    for work in &list.works {
+        for (book, _) in library.books_of(work) {
+            if out.get(&book.id).is_none_or(|known| weight(work) > weight(known)) {
+                out.insert(book.id, work);
+            }
         }
     }
     out
@@ -175,21 +298,25 @@ fn wikidata_items(http: &Http, name: &str, language: &str) -> AppResult<Vec<(Str
     Ok(out)
 }
 
+/// The works under these items, a row for each series a work is directly in: that series, and the
+/// work's number there when it has one.
 fn wikidata_query(qids: &[String], language: &str) -> String {
     let roots: Vec<String> = qids.iter().map(|q| format!("wd:{q}")).collect();
     // Classes of written works: literary work, written work, book, novel, short story, short
     // story collection, novella, anthology. A direct "instance of" is enough, and much faster
     // than following subclasses.
     format!(
-        r#"SELECT ?root ?book ?bookLabel ?localLabel (GROUP_CONCAT(DISTINCT ?authorLabel; separator="|") AS ?authors) WHERE {{
+        r#"SELECT ?root ?book ?bookLabel ?localLabel ?direct ?directLabel (SAMPLE(?number) AS ?ordinal) (MIN(?date) AS ?published) (GROUP_CONCAT(DISTINCT ?authorLabel; separator="|") AS ?authors) WHERE {{
   VALUES ?root {{ {roots} }}
   {{ ?book (wdt:P179|wdt:P361)+ ?root }} UNION {{ ?book wdt:P1434 ?root }} UNION {{ ?book wdt:P8345 ?root }}
   VALUES ?type {{ wd:Q7725634 wd:Q47461344 wd:Q571 wd:Q8261 wd:Q49084 wd:Q1279564 wd:Q17518461 wd:Q2831984 }}
   ?book wdt:P31 ?type .
   OPTIONAL {{ ?book rdfs:label ?localLabel . FILTER(LANG(?localLabel) = "{language}") }}
   OPTIONAL {{ ?book wdt:P50 ?author }}
-  SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". ?book rdfs:label ?bookLabel . ?author rdfs:label ?authorLabel . }}
-}} GROUP BY ?root ?book ?bookLabel ?localLabel LIMIT 5000"#,
+  OPTIONAL {{ ?book wdt:P577 ?date }}
+  OPTIONAL {{ ?book p:P179 ?in . ?in ps:P179 ?direct . ?direct (wdt:P179|wdt:P361|wdt:P1434|wdt:P8345)* ?root . OPTIONAL {{ ?in pq:P1545 ?number }} }}
+  SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". ?book rdfs:label ?bookLabel . ?author rdfs:label ?authorLabel . ?direct rdfs:label ?directLabel . }}
+}} GROUP BY ?root ?book ?bookLabel ?localLabel ?direct ?directLabel LIMIT 5000"#,
         roots = roots.join(" ")
     )
 }
@@ -198,26 +325,42 @@ fn is_qid(text: &str) -> bool {
     text.starts_with('Q') && text.len() > 1 && text[1..].chars().all(|c| c.is_ascii_digit())
 }
 
-/// The works Wikidata puts under these items, for each item (in one query).
-fn wikidata_works(http: &Http, qids: &[String], language: &str) -> AppResult<BTreeMap<String, Vec<Work>>> {
+/// "2006-09-01T00:00:00Z" → "2006-09": Wikidata writes the first of the month, or of the year, for
+/// what it does not know.
+fn wikidata_date(text: &str) -> Option<String> {
+    let day = text.get(..10).filter(|day| day.starts_with(|c: char| c.is_ascii_digit()))?;
+    Some(day.strip_suffix("-01-01").or_else(|| day.strip_suffix("-01")).unwrap_or(day).to_string())
+}
+
+/// The series a work is directly in, by their items: their names, and its number there.
+type Within = BTreeMap<String, (String, Option<f64>)>;
+
+/// The works Wikidata puts under these items (their numbers and names), for each item: in one query.
+fn wikidata_works(http: &Http, items: &[(String, String)], language: &str) -> AppResult<BTreeMap<String, Vec<Work>>> {
+    let qids: Vec<String> = items.iter().map(|(qid, _)| qid.clone()).collect();
     let answer = http.json(
         "wikidata-sparql",
         WIKIDATA_INTERVAL,
         "GET",
         WIKIDATA_SPARQL,
-        &[("query", &wikidata_query(qids, language)), ("format", "json")],
+        &[("query", &wikidata_query(&qids, language)), ("format", "json")],
         &[("Accept", "application/sparql-results+json")],
         Body::None,
         "source",
     )?;
-    let mut by_root: BTreeMap<String, BTreeMap<String, Work>> = BTreeMap::new();
-    for row in answer["results"]["bindings"].as_array().cloned().unwrap_or_default() {
+    Ok(wikidata_read(&answer, items))
+}
+
+fn wikidata_read(answer: &Value, items: &[(String, String)]) -> BTreeMap<String, Vec<Work>> {
+    let mut by_root: BTreeMap<String, BTreeMap<String, (Work, Within)>> = BTreeMap::new();
+    for row in answer["results"]["bindings"].as_array().into_iter().flatten() {
         let value = |key: &str| row[key]["value"].as_str().map(str::to_string).filter(|v| !v.is_empty());
-        let (Some(root), Some(id)) = (value("root"), value("book")) else {
+        let item = |key: &str| value(key).map(|address| address.rsplit('/').next().unwrap_or_default().to_string());
+        let (Some(root), Some(id)) = (item("root"), item("book")) else {
             continue;
         };
-        let root = root.rsplit('/').next().unwrap_or_default().to_string();
-        let work = by_root.entry(root).or_default().entry(id).or_default();
+        let (work, within) = by_root.entry(root).or_default().entry(id.clone()).or_default();
+        work.id = id;
         for title in [value("bookLabel"), value("localLabel")].into_iter().flatten() {
             if !is_qid(&title) && !work.titles.contains(&title) {
                 work.titles.push(title);
@@ -228,26 +371,87 @@ fn wikidata_works(http: &Http, qids: &[String], language: &str) -> AppResult<BTr
                 work.authors.push(author.to_string());
             }
         }
+        work.published = work.published.take().or_else(|| value("published").as_deref().and_then(wikidata_date));
+        if let Some(direct) = item("direct") {
+            let number = value("ordinal").and_then(|n| n.trim().parse::<f64>().ok()).filter(|n| n.is_finite() && *n >= 0.0);
+            let known = within.entry(direct).or_insert_with(|| (value("directLabel").filter(|name| !is_qid(name)).unwrap_or_default(), None));
+            known.1 = known.1.or(number);
+        }
     }
-    Ok(by_root.into_iter().map(|(root, works)| (root, works.into_values().filter(|w| !w.titles.is_empty()).collect())).collect())
+    let named = |root: &str| items.iter().find(|(qid, _)| qid == root).map_or("", |(_, label)| label.as_str());
+    by_root
+        .into_iter()
+        .map(|(root, works)| {
+            let works = works.into_values().filter(|(work, _)| !work.titles.is_empty()).collect();
+            let placed = wikidata_places(&root, named(&root), works);
+            (root, placed)
+        })
+        .collect()
 }
 
-fn ask_wikidata(http: &Http, name: &str, language: &str, books: &[Book], seen: &mut HashSet<i64>, found: &mut Found) -> AppResult<()> {
+/// Gives each work one place: its number in the series asked about, else in the largest sub-series
+/// that numbers it (Discworld's books are numbered in "Discworld", in "Rincewind" and in "Death").
+/// Wikidata has no order of its own: the works of the whole come first, then the sub-series, the
+/// oldest first; by their numbers, then by their dates.
+fn wikidata_places(root: &str, name: &str, works: Vec<(Work, Within)>) -> Vec<Work> {
+    let mut sizes: HashMap<String, usize> = HashMap::new();
+    for series in works.iter().flat_map(|(_, within)| within.keys()) {
+        *sizes.entry(series.clone()).or_default() += 1;
+    }
+    // (the world named "Discworld" numbers nothing, but the series of that name in it does)
+    let whole = |series: &str, label: &str| series == root || (!name.is_empty() && compact(label) == compact(name));
+    let mut placed: Vec<Work> = works
+        .into_iter()
+        .map(|(mut work, within)| {
+            let best = within.iter().max_by_key(|(series, (label, number))| (number.is_some(), whole(series, label), sizes[*series], Reverse((*series).clone())));
+            if let Some((series, (label, number))) = best {
+                work.place = *number;
+                work.part = (!whole(series, label) && !label.is_empty()).then(|| label.clone());
+            }
+            work
+        })
+        .collect();
+    let date = |work: &Work| work.published.clone().unwrap_or_else(|| "9999".into());
+    let mut begun: HashMap<Option<String>, String> = HashMap::new();
+    for work in &placed {
+        let first = begun.entry(work.part.clone()).or_insert_with(|| date(work));
+        *first = date(work).min(first.clone());
+    }
+    placed.sort_by(|a, b| {
+        let part = |work: &Work| (work.part.is_some(), begun[&work.part].clone(), work.part.clone());
+        let place = |work: &Work| work.place.unwrap_or(f64::INFINITY);
+        part(a).cmp(&part(b)).then(place(a).total_cmp(&place(b))).then_with(|| (date(a), &a.titles).cmp(&(date(b), &b.titles)))
+    });
+    placed
+}
+
+/// Two items of one name (a series and the world it is set in) are one list: the works of the
+/// larger, then those only the other has. One whose works are all in another says nothing more.
+fn wikidata_lists(items: Vec<(String, String)>, mut by_root: BTreeMap<String, Vec<Work>>) -> Vec<List> {
+    let mut found: Vec<(String, String, Vec<Work>)> = items.into_iter().filter_map(|(qid, label)| by_root.remove(&qid).map(|works| (qid, label, works))).filter(|(_, _, works)| !works.is_empty()).collect();
+    // the item listing the most works first: a universe before its series
+    found.sort_by_key(|(_, _, works)| Reverse(works.len()));
+    let holds = |works: &[Work], id: &str| works.iter().any(|work| work.id == id);
+    let mut kept: Vec<(String, String, Vec<Work>)> = Vec::new();
+    for (qid, label, works) in found {
+        if let Some((_, _, same)) = kept.iter_mut().find(|(_, name, _)| compact(name) == compact(&label)) {
+            let more: Vec<Work> = works.into_iter().filter(|work| !holds(same, &work.id)).collect();
+            same.extend(more);
+        } else if !kept.iter().any(|(_, _, larger)| works.iter().all(|work| holds(larger, &work.id))) {
+            kept.push((qid, label, works));
+        }
+    }
+    kept.into_iter().map(|(qid, label, works)| List::new(WIKIDATA, label, format!("https://www.wikidata.org/wiki/{qid}"), works)).collect()
+}
+
+fn ask_wikidata(http: &Http, name: &str, language: &str) -> AppResult<Vec<List>> {
     let language = wikidata_language(language);
     let items = wikidata_items(http, name, &language)?;
     if items.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
-    let qids: Vec<String> = items.iter().map(|(q, _)| q.clone()).collect();
-    let mut by_root = wikidata_works(http, &qids, &language)?;
-    // the item listing the most works first: a universe before its series
-    let mut listed: Vec<(String, String, Vec<Work>)> = items.into_iter().filter_map(|(q, label)| by_root.remove(&q).map(|works| (q, label, works))).filter(|(_, _, w)| !w.is_empty()).collect();
-    listed.sort_by_key(|(_, _, works)| std::cmp::Reverse(works.len()));
-    for (qid, label, works) in listed {
-        found.sources.push(SourceHit { source: "wikidata", name: label, url: format!("https://www.wikidata.org/wiki/{qid}"), listed: works.len() });
-        found.matches.extend(match_books("wikidata", &works, books, seen));
-    }
-    Ok(())
+    let by_root = wikidata_works(http, &items, &language)?;
+    Ok(wikidata_lists(items, by_root))
 }
 
 // ---------------------------------------------------------------- Hardcover
@@ -257,7 +461,10 @@ const HARDCOVER_SEARCH: &str = r#"query($q: String!) { search(query: $q, query_t
 const HARDCOVER_SERIES: &str = r#"query($id: Int!) {
   series_by_pk(id: $id) {
     id name slug
-    book_series { book { title cached_contributors } }
+    book_series {
+      position
+      book { slug title release_date release_year users_count cached_contributors }
+    }
   }
 }"#;
 
@@ -272,27 +479,50 @@ fn hardcover(http: &Http, token: &str, query: &str, variables: Value) -> AppResu
     Ok(answer["data"].clone())
 }
 
+/// The series' books, in the order of their positions. Several records may share one (editions,
+/// translations): they are one work, under the title most readers have, then its others. A record
+/// without a position is mostly a box set or an edition cut in two: a minor one.
 fn hardcover_works(series: &Value) -> Vec<Work> {
-    series["book_series"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|row| {
-            let book = &row["book"];
-            let title = book["title"].as_str().filter(|t| !t.trim().is_empty())?.to_string();
-            let authors = book["cached_contributors"]
-                .as_array()
-                .map(|people| {
-                    people.iter().filter(|p| matches!(p["contribution"].as_str(), None | Some("Author") | Some(""))).filter_map(|p| p["author"]["name"].as_str().map(str::to_string)).collect()
-                })
-                .unwrap_or_default();
-            Some(Work { titles: vec![title], authors })
-        })
-        .collect()
+    let mut rows: Vec<(i64, Work)> = Vec::new();
+    for row in series["book_series"].as_array().into_iter().flatten() {
+        let book = &row["book"];
+        let Some(title) = book["title"].as_str().map(str::trim).filter(|t| !t.is_empty()) else {
+            continue;
+        };
+        let writer = |p: &&Value| matches!(p["contribution"].as_str(), None | Some("Author") | Some(""));
+        let authors = book["cached_contributors"].as_array().into_iter().flatten().filter(writer).filter_map(|p| p["author"]["name"].as_str().map(str::to_string)).collect();
+        let place = row["position"].as_f64().filter(|p| p.is_finite() && *p >= 0.0 && !crate::releases::hardcover::is_side_edition(title));
+        let day = book["release_date"].as_str().filter(|d| d.len() == 10).map(str::to_string);
+        let work = Work {
+            id: book["slug"].as_str().unwrap_or(title).to_string(),
+            titles: vec![title.to_string()],
+            authors,
+            place,
+            published: day.or_else(|| book["release_year"].as_i64().map(|year| year.to_string())),
+            minor: place.is_none(),
+            ..Work::default()
+        };
+        rows.push((book["users_count"].as_i64().unwrap_or(0), work));
+    }
+    // by position, the most read first; then those without one
+    let place = |work: &Work| work.place.unwrap_or(f64::INFINITY);
+    rows.sort_by(|a, b| place(&a.1).total_cmp(&place(&b.1)).then(b.0.cmp(&a.0)));
+    let mut out: Vec<Work> = Vec::new();
+    for (_, work) in rows {
+        match out.last_mut().filter(|last| work.place.is_some() && last.place == work.place) {
+            Some(same) => {
+                let titles: Vec<String> = work.titles.into_iter().filter(|title| !same.titles.contains(title)).collect();
+                let authors: Vec<String> = work.authors.into_iter().filter(|author| !same.authors.contains(author)).collect();
+                same.titles.extend(titles);
+                same.authors.extend(authors);
+            }
+            None => out.push(work),
+        }
+    }
+    out
 }
 
-fn ask_hardcover(http: &Http, token: &str, name: &str, books: &[Book], seen: &mut HashSet<i64>, found: &mut Found) -> AppResult<()> {
+fn ask_hardcover(http: &Http, token: &str, name: &str) -> AppResult<Vec<List>> {
     let data = hardcover(http, token, HARDCOVER_SEARCH, json!({ "q": name }))?;
     let mut hits: Vec<(i64, i64)> = data["search"]["results"]["hits"]
         .as_array()
@@ -306,7 +536,8 @@ fn ask_hardcover(http: &Http, token: &str, name: &str, books: &[Book], seen: &mu
             (holds && doc["books_count"].as_i64().unwrap_or(0) > 0).then(|| (id, doc["readers_count"].as_i64().unwrap_or(0)))
         })
         .collect();
-    hits.sort_by_key(|(_, readers)| std::cmp::Reverse(*readers));
+    hits.sort_by_key(|(_, readers)| Reverse(*readers));
+    let mut lists = Vec::new();
     for (id, _) in hits.into_iter().take(HARDCOVER_MAX_SERIES) {
         let data = hardcover(http, token, HARDCOVER_SERIES, json!({ "id": id }))?;
         let series = &data["series_by_pk"];
@@ -315,34 +546,204 @@ fn ask_hardcover(http: &Http, token: &str, name: &str, books: &[Book], seen: &mu
             continue;
         }
         let slug = series["slug"].as_str().unwrap_or_default();
-        found.sources.push(SourceHit { source: "hardcover", name: series["name"].as_str().unwrap_or(name).to_string(), url: format!("https://hardcover.app/series/{slug}"), listed: works.len() });
-        found.matches.extend(match_books("hardcover", &works, books, seen));
+        lists.push(List::new(HARDCOVER, series["name"].as_str().unwrap_or(name).to_string(), format!("https://hardcover.app/series/{slug}"), works));
     }
+    Ok(lists)
+}
+
+// ---------------------------------------------------------------- Kept for the day
+
+/// What one source answered.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(default)]
+struct Asked {
+    /// Seconds since 1970.
+    at: i64,
+    lists: Vec<List>,
+    failed: bool,
+}
+
+/// What the sources answered about one name, in one language: a file of the data folder.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(default)]
+struct Kept {
+    name: String,
+    language: String,
+    sources: BTreeMap<String, Asked>,
+}
+
+impl Kept {
+    fn last(&self) -> i64 {
+        self.sources.values().map(|asked| asked.at).max().unwrap_or(0)
+    }
+
+    fn lists(&self) -> Lists {
+        let mut out = Lists::default();
+        for source in [ISFDB, HARDCOVER, WIKIDATA] {
+            let Some(asked) = self.sources.get(source) else { continue };
+            if asked.failed {
+                out.failed.push(source.into());
+            }
+            out.lists.extend(asked.lists.iter().cloned());
+        }
+        out
+    }
+}
+
+fn folder(data: &Path) -> PathBuf {
+    data.join("series-lists")
+}
+
+fn file_of(data: &Path, name: &str, language: &str) -> PathBuf {
+    // FNV-1a: the same file from one version of Armarius to the next
+    let key = format!("{}|{}", compact(name), wikidata_language(language));
+    let hash = key.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+    folder(data).join(format!("{hash:016x}.json"))
+}
+
+fn read_kept(file: &Path) -> Option<Kept> {
+    serde_json::from_slice(&std::fs::read(file).ok()?).ok()
+}
+
+fn kept_as(data: &Path, name: &str, language: &str) -> Kept {
+    // (a file that cannot be read is asked again)
+    read_kept(&file_of(data, name, language)).filter(|kept| compact(&kept.name) == compact(name)).unwrap_or_else(|| Kept {
+        name: name.trim().into(),
+        language: wikidata_language(language),
+        sources: BTreeMap::new(),
+    })
+}
+
+/// Every file kept, the last read first; those too old are thrown away.
+fn all_kept(data: &Path, now: i64) -> Vec<Kept> {
+    let mut out: Vec<Kept> = Vec::new();
+    for file in std::fs::read_dir(folder(data)).into_iter().flatten().flatten().map(|entry| entry.path()) {
+        match read_kept(&file) {
+            Some(kept) if now - kept.last() < THROWN_AFTER => out.push(kept),
+            _ => drop(std::fs::remove_file(&file)),
+        }
+    }
+    out.sort_by_key(|kept| Reverse(kept.last()));
+    out
+}
+
+fn keep(data: &Path, kept: &Kept) -> AppResult<()> {
+    std::fs::create_dir_all(folder(data))?;
+    let bytes = serde_json::to_vec(kept).map_err(|e| AppError::new("internal", e))?;
+    crate::durable::write(&file_of(data, &kept.name, &kept.language), &bytes)?;
     Ok(())
 }
 
-// ---------------------------------------------------------------- Both
+/// Whether a name says enough to be looked for.
+pub fn enough(name: &str) -> bool {
+    compact(name).chars().count() >= 3
+}
+
+/// The sources that still have to be asked about a name: those that have not answered that day.
+/// `rest`: how long one that failed is let alone, in seconds. Hardcover only with the reader's key,
+/// ISFDB only for who can wait.
+pub fn to_ask(data: &Path, name: &str, language: &str, with_hardcover: bool, with_isfdb: bool, now: i64, rest: i64) -> Vec<&'static str> {
+    let kept = kept_as(data, name, language);
+    let fresh = |source: &str| kept.sources.get(source).is_some_and(|asked| (0..if asked.failed { rest } else { KEPT_FOR }).contains(&(now - asked.at)));
+    [(WIKIDATA, true), (HARDCOVER, with_hardcover), (ISFDB, with_isfdb)].into_iter().filter(|(source, wanted)| *wanted && !fresh(source)).map(|(source, _)| source).collect()
+}
+
+/// What was answered about a name, whenever that was; none when it was never asked.
+pub fn kept(data: &Path, name: &str, language: &str) -> Option<Lists> {
+    let kept = kept_as(data, name, language);
+    (!kept.sources.is_empty()).then(|| kept.lists())
+}
+
+/// The lists last read under these names, in whichever language: what an order is put against.
+/// The error is the first name nothing was asked about.
+pub fn read_under(data: &Path, names: &[String], now: i64) -> Result<Vec<List>, String> {
+    let all = all_kept(data, now);
+    let mut out: Vec<List> = Vec::new();
+    for name in names {
+        let kept = all.iter().find(|kept| compact(&kept.name) == compact(name)).ok_or_else(|| name.clone())?;
+        for list in kept.lists().lists {
+            if !out.iter().any(|known| known.source == list.source && (known.name == list.name || known.url == list.url)) {
+                out.push(list);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Asks these sources about a name, one after the other, and keeps what each answers as it comes.
+/// `progress` is given how many have answered, then the one being asked. Returns why those that
+/// could not be asked could not; stopped on the way (`cancelled`), what the others said is kept.
+#[allow(clippy::too_many_arguments)]
+pub fn ask(http: &Http, data: &Path, name: &str, language: &str, hardcover_token: Option<&str>, which: &[&'static str], now: i64, progress: &dyn Fn(usize, &str)) -> AppResult<Vec<AppError>> {
+    let name = name.trim();
+    let mut errors = Vec::new();
+    for (done, source) in which.iter().copied().enumerate() {
+        progress(done, source);
+        let answer = match (source, hardcover_token) {
+            (WIKIDATA, _) => ask_wikidata(http, name, language),
+            (HARDCOVER, Some(token)) => ask_hardcover(http, token, name),
+            (ISFDB, _) => crate::releases::isfdb::lists(http, name),
+            _ => continue,
+        };
+        let (lists, failed) = match answer {
+            Ok(lists) => (named_apart(lists), false),
+            Err(error) if error.code == "cancelled" => return Err(error),
+            Err(error) => {
+                errors.push(error);
+                (Vec::new(), true)
+            }
+        };
+        // (read again: another asking may have ended meanwhile)
+        let mut kept = kept_as(data, name, language);
+        kept.sources.insert(source.into(), Asked { at: now, lists, failed });
+        keep(data, &kept)?;
+    }
+    progress(which.len(), "");
+    all_kept(data, now);
+    Ok(errors)
+}
+
+/// A source's lists, no two of the same name: a second "Foundation" is said with its author.
+fn named_apart(mut lists: Vec<List>) -> Vec<List> {
+    let mut seen: HashSet<String> = HashSet::new();
+    for list in &mut lists {
+        let plain = list.name.clone();
+        if seen.contains(&list.name)
+            && let Some(author) = list.works.iter().find_map(|work| work.authors.first())
+        {
+            list.name = format!("{plain} ({author})");
+        }
+        let mut n = 2;
+        while !seen.insert(list.name.clone()) {
+            list.name = format!("{plain} ({n})");
+            n += 1;
+        }
+    }
+    lists
+}
+
+// ---------------------------------------------------------------- "Look for the series online"
 
 /// Asks the sources about a series name and finds their books in the library. A source that
-/// cannot be asked is named in `failed`; an error only when none could be.
-pub fn find(http: &Http, name: &str, language: &str, hardcover_token: Option<&str>, books: &[Book]) -> AppResult<Found> {
+/// cannot be asked is named in `failed`; an error only when none could be. ISFDB is too slow for a
+/// user who waits: its lists count when an assistant had them read that day.
+pub fn find(http: &Http, data: &Path, name: &str, language: &str, hardcover_token: Option<&str>, books: &[Book], now: i64) -> AppResult<Found> {
     let name = name.trim();
     let mut found = Found::default();
-    if compact(name).chars().count() < 3 {
+    if !enough(name) {
         return Ok(found);
     }
+    let which = to_ask(data, name, language, hardcover_token.is_some(), false, now, 0);
+    let errors = ask(http, data, name, language, hardcover_token, &which, now, &|_, _| {})?;
+    let lists = kept(data, name, language).unwrap_or_default();
+    let library = Finder::new(books);
     let mut seen: HashSet<i64> = HashSet::new();
-    let mut errors: Vec<AppError> = Vec::new();
-    if let Some(token) = hardcover_token
-        && let Err(error) = ask_hardcover(http, token, name, books, &mut seen, &mut found)
-    {
-        found.failed.push("hardcover".into());
-        errors.push(error);
+    for list in &lists.lists {
+        found.sources.push(SourceHit { source: list.source.clone(), name: list.name.clone(), url: list.url.clone(), listed: list.works.len() });
+        found.matches.extend(match_books(&list.source, &list.works, &library, &mut seen));
     }
-    if let Err(error) = ask_wikidata(http, name, language, books, &mut seen, &mut found) {
-        found.failed.push("wikidata".into());
-        errors.push(error);
-    }
+    // (an ISFDB that failed for an assistant is not this search's failure)
+    found.failed = lists.failed.into_iter().filter(|source| source != ISFDB).collect();
     if found.sources.is_empty()
         && let Some(error) = errors.into_iter().next()
     {
