@@ -144,11 +144,24 @@ export function wallpapersReady(): Promise<void> {
   })());
 }
 
+/** The names given since the window opened: a wallpaper is in the list only once its image is kept. */
+const given = new Set<string>();
+
+/** A name no wallpaper has: the time, then a number (a setup brings several within one millisecond). */
+function newId(): string {
+  const now = Date.now().toString(36);
+  const kept = savedList();
+  let id: string;
+  let n = 0;
+  do id = `${now}${(n++).toString(36).padStart(2, "0")}`;
+  while (given.has(id) || kept.some((w) => w.id === id));
+  given.add(id);
+  return id;
+}
+
 /** Keeps a wallpaper's image and what the theme needs of it. Null when this device would not keep it. */
 export async function keepWallpaper(image: Blob, about: Omit<KeptWallpaper, "id">): Promise<KeptWallpaper | null> {
-  const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296)
-    .toString(36)
-    .padStart(2, "0")}`;
+  const id = newId();
   const kept: KeptWallpaper = { ...about, id, name: about.name.slice(0, 80) };
   try {
     await wallpapersReady();

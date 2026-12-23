@@ -204,8 +204,9 @@ function App() {
   );
 
   // ---- Everyday gestures: several books chosen (`useLibraryPage.ts`), the right click, the keyboard.
-  const toMailAccount = useCallback(() => setView({ kind: "settings", part: "readers", at: "mail" }), [setView]);
-  const actions = useBookActions({ changed: changeBooks, dropped: dropBooks, say, fail, settings, toMailAccount, sent: loadReaders });
+  const mailSignInLost = useCallback(() => setSettings((now) => now && { ...now, hasMailSession: false }), [setSettings]);
+  const mailAccount = useMemo(() => ({ open: () => setView({ kind: "settings", part: "readers", at: "mail" }), lost: mailSignInLost }), [setView, mailSignInLost]);
+  const actions = useBookActions({ changed: changeBooks, dropped: dropBooks, say, fail, settings, mailAccount, sent: loadReaders });
   // what a gesture taken back by Ctrl+Z changed (see `undo.ts`)
   const reloadShelves = shelves.reload;
   useTakingBack(useMemo(() => ({ changed: (books: Book[]) => changeBooks(books, true), dropped: dropBooks, shelves: reloadShelves }), [changeBooks, dropBooks, reloadShelves]));
@@ -361,6 +362,7 @@ function App() {
                               // a key was just changed: what was said about the old one no longer holds
                               sayAgain("key");
                             }}
+                            onMailSignInLost={mailSignInLost}
                             updates={updates}
                             lib={lib}
                             adoption={adoption}

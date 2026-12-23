@@ -55,7 +55,7 @@ describe("the mail account", () => {
     expect(field("App password").type).toBe("password");
     await user.type(field("App password"), "made-up-word");
     await user.click(save());
-    const account = { address: "someone@gmail.com", host: "smtp.gmail.com", port: 465, security: "tls", username: "someone@gmail.com" };
+    const account = { address: "someone@gmail.com", host: "smtp.gmail.com", port: 465, security: "tls", username: "someone@gmail.com", signIn: null };
     await waitFor(() => expect(backend.asked("set_mail_account")).toEqual([{ account, password: "made-up-word" }]));
     await saying(/It works: a message left someone@gmail\.com for itself\./);
     expect(backend.asked("check_mail_account")).toHaveLength(1);
@@ -105,7 +105,14 @@ describe("the mail account", () => {
     await user.type(field("Password"), "made-up-word");
     await user.click(save());
     await waitFor(() =>
-      expect(backend.asked("set_mail_account")[0].account).toEqual({ address: "someone@example.com", host: "smtp.example.com", port: 587, security: "starttls", username: "someone@example.com" }),
+      expect(backend.asked("set_mail_account")[0].account).toEqual({
+        address: "someone@example.com",
+        host: "smtp.example.com",
+        port: 587,
+        security: "starttls",
+        username: "someone@example.com",
+        signIn: null,
+      }),
     );
   });
 
