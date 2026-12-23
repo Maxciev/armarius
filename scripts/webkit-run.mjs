@@ -24,6 +24,12 @@
 //       the network (a server of the run listens where the books name their pictures, on this
 //       computer alone), and the book's own picture not drawn (session 75b).
 //
+//   node scripts/webkit-run.mjs profile --app <Armarius> --from <libraries> --out <folder> [--port 4444]
+//       Where the window keeps its look (src-tauri/src/profile.rs): Armarius given a data folder of
+//       its own keeps it there and writes nothing in the usual place; what the usual place holds is
+//       copied the first time, a wallpaper included, then left alone. The usual place is one of the
+//       run's own (XDG_DATA_HOME). Anything else ends the run with the code 1.
+//
 //   node scripts/webkit-run.mjs page --site <folder built> --out <folder> [--themes …] [--sizes …] [--only …]
 //       A Mac: the same tour in Safari, on the interface built with its stand-in for the Rust side
 //       (`NODE_ENV=development vite build --mode development --outDir <folder>`), served here with
@@ -34,7 +40,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -615,6 +621,72 @@ async function book(options) {
   }
 }
 
+// ---------------------------------------------------------------- Where the look is kept
+
+/** What the page keeps: the theme, a mark of the run's own, the wallpaper's bytes. */
+const KEPT = `(async () => {
+  const db = await new Promise((done, no) => { const r = indexedDB.open("armarius-wallpapers", 1); r.onsuccess = () => done(r.result); r.onerror = no; r.onupgradeneeded = () => r.transaction.abort(); }).catch(() => null);
+  let images = 0;
+  for (const name of db ? db.objectStoreNames : []) images += await new Promise((done) => { const r = db.transaction(name).objectStore(name).count(); r.onsuccess = () => done(r.result); });
+  db?.close();
+  return { theme: localStorage.getItem("armarius.theme"), mark: localStorage.getItem("webkit-run"), wallpapers: JSON.parse(localStorage.getItem("armarius.wallpapers") ?? "[]").length, images };
+})()`;
+
+async function profile(options) {
+  const { out, place } = places(options);
+  const [own, usual] = [join(place.data, "window"), join(place.webview, "data", CONF.identifier)];
+  const lines = [];
+  const say = (line) => (lines.push(`- ${line}`), console.log(lines.at(-1)));
+  const must = (right, what, seen) => {
+    if (!right) throw new Error(`${what}: ${JSON.stringify(seen)}`);
+  };
+  const filesIn = (folder) => (existsSync(folder) ? readdirSync(folder, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()) : []).map((e) => join(e.parentPath, e.name)).sort();
+  const mark = (folder) =>
+    filesIn(folder)
+      .map((file) => `${file} ${createHash("sha256").update(readFileSync(file)).digest("hex")}`)
+      .join("\n");
+  /** Armarius opened, what it keeps after `change`, and closed once that is on the disk. */
+  const opened = async (change) => {
+    const page = await startWindow(options, place, {});
+    try {
+      await sleep(2000);
+      if (change) await change(page);
+      const kept = await page.eval(KEPT);
+      await sleep(3000);
+      return kept;
+    } finally {
+      await page.stop();
+      await sleep(1000);
+    }
+  };
+  const first = await opened(async (page) => {
+    const url = await page.eval(
+      `(() => { const c = document.createElement("canvas"); c.width = 1600; c.height = 900; const g = c.getContext("2d"); g.fillStyle = "#4a6b5d"; g.fillRect(0, 0, 1600, 900); return c.toDataURL("image/jpeg", 0.8); })()`,
+    );
+    await page.begin({
+      "armarius.theme": "compose:oak:wall-own-first",
+      "webkit-run": "made up",
+      "armarius.version.seen": CONF.version,
+      "armarius.wallpaper": JSON.stringify({ url, width: 1600, average: "#4a6b5d" }),
+    });
+    await sleep(2000);
+  });
+  must(first.mark === "made up" && first.wallpapers === 1 && first.images === 1, "the look set", first);
+  must(filesIn(own).length > 0 && filesIn(usual).length === 0, "the profile is not in the data folder, or something is in the usual place", { own: filesIn(own).length, usual: filesIn(usual) });
+  say(`kept in the data folder (${readdirSync(own).sort().join(", ")}), nothing in the usual place`);
+
+  mkdirSync(dirname(usual), { recursive: true });
+  renameSync(own, usual);
+  const before = mark(usual);
+  const copied = await opened();
+  must(JSON.stringify(copied) === JSON.stringify(first), "the look of the usual place did not come", { first, copied });
+  const changed = await opened((page) => page.begin({ "armarius.theme": "dark" }));
+  must(changed.theme === "dark" && changed.mark === "made up", "the look changed in the data folder", changed);
+  must(mark(usual) === before, "the usual place was written to", filesIn(usual));
+  say("the usual place's look copied the first time, its wallpaper too; changed since in the data folder alone");
+  writeFileSync(join(out, "profile.md"), `${lines.join("\n")}\n`);
+}
+
 // ---------------------------------------------------------------- Safari, on a Mac
 
 const TYPES = {
@@ -726,7 +798,7 @@ for (let i = 0; i < rest.length; i += 2) {
   if (!rest[i].startsWith("--") || rest[i + 1] === undefined) usage(`unexpected "${rest[i]}"`);
   options[rest[i].slice(2)] = rest[i + 1];
 }
-const runs = { look, hands, book, page: safari, "stand-in": standIn };
+const runs = { look, hands, book, profile, page: safari, "stand-in": standIn };
 if (!runs[what]) usage();
 await runs[what](options);
 process.exit(process.exitCode ?? 0);

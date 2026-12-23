@@ -27,7 +27,7 @@ pub use system::{Knocked, Listener, Name, Visitor, is_there, knock};
 /// links. On Windows the disk is not asked: a program started by a packaged one (Claude Desktop)
 /// may be shown its own copy of the application folders. So a short name (`ARMARI~1`), a link and
 /// a letter made by `subst` are other folders there; the prefix of long paths is not.
-fn whole(data: &Path) -> PathBuf {
+pub(crate) fn whole(data: &Path) -> PathBuf {
     let plain = without_the_prefix(data);
     let whole = std::path::absolute(&plain).unwrap_or(plain);
     let whole: PathBuf = whole.components().collect();
