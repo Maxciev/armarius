@@ -997,7 +997,7 @@
       "firstLines": "Pour vérifier que le fichier est bien le bon livre. Ces lignes, quarante au plus, partent chez l’éditeur de l’assistant.",
       "organize": "Il propose des titres, des auteurs, des séries et leur ordre. Vous acceptez ou refusez chaque proposition dans « À organiser ».",
       "themes": "Il essaie un thème dans cette fenêtre. Vous le gardez ou non.",
-      "layout": "Il essaie une autre disposition des colonnes, des couvertures et des panneaux. Vous gardez le résultat ou non."
+      "layout": "Il essaie les couvertures, les colonnes et l’ordre des livres autrement. Vous gardez le résultat ou non."
     },
     "connect": "Connecter un assistant",
     "other": "Un autre assistant",
@@ -1032,7 +1032,11 @@
       "themes_list": "Les thèmes qu’il y a",
       "theme_try": "Un thème essayé",
       "theme_keep": "A demandé de garder le thème essayé",
-      "theme_drop": "Le thème essayé, abandonné"
+      "theme_drop": "Le thème essayé, abandonné",
+      "layout_get": "Comment la fenêtre est disposée",
+      "layout_try": "Une disposition essayée",
+      "layout_keep": "A demandé de garder la disposition essayée",
+      "layout_drop": "La disposition essayée, abandonnée"
     },
     "refused": "Refusé",
     "nothing": "Rien pour l’instant.",
@@ -1195,7 +1199,15 @@
     "what": "Un assistant l’a fait. Les livres montrés ici sont inventés ; les vôtres sont tels qu’ils étaient.",
     "asks": "L’assistant demande s’il faut le garder. Il n’est gardé que si vous appuyez sur le bouton.",
     "keep": "Garder ce thème",
-    "drop": "L’abandonner"
+    "drop": "L’abandonner",
+    "layoutTitle": "Disposition à l’essai",
+    "layoutWhat": "Un assistant l’a faite. Les livres montrés ici sont inventés ; les vôtres sont tels qu’ils étaient.",
+    "layoutAsks": "L’assistant demande s’il faut la garder. Elle n’est gardée que si vous appuyez sur le bouton.",
+    "layoutKeep": "Garder cette disposition",
+    "layoutDrop": "L’abandonner",
+    "layoutKept": "La nouvelle disposition est gardée.",
+    "layoutChanges": "Ce qu’elle change",
+    "widths": "Largeurs des colonnes"
   },
   "table": {
     "columns": "Colonnes",

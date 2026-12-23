@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { wheelZooms } from "./mac";
-import { themeOptions } from "./theme";
+import { tellTrial, themeOptions } from "./theme";
 import { DENSITIES, SETTINGS, keepSettings, windowSettings, type WindowSettings } from "./windowSettings";
 
 export { ACCENTS, DENSITIES, EVENING_MODES, UI_SIZES } from "./windowSettings";
@@ -92,7 +92,27 @@ export function eveningActive(evening: Design["evening"], now: Date): boolean {
   return from < to ? at >= from && at < to : at >= from || at < to;
 }
 
+/** The layout tried on by an assistant: the settings it changes, the others being the user's (see `tryLayout`). */
+let tried: Partial<WindowSettings> | null = null;
+export const layoutTried = (): Partial<WindowSettings> | null => tried;
+/** The design as the window shows it: the one chosen, with what is tried of it. */
+export const shownDesign = (): Design => (tried ? designOf({ ...windowSettings(), ...tried }) : storedDesign());
+
+/**
+ * Settings worn as a trial (null: no longer), over those chosen, and written nowhere: their design
+ * is shown at once, and the page of made-up books shows the rest (`components/SpecimenLibrary.tsx`).
+ * Settled once the interface has its size.
+ */
+export function tryLayout(values: Partial<WindowSettings> | null): Promise<void> {
+  tried = values;
+  applyDesign(storedDesign());
+  tellTrial();
+  return sized;
+}
+
 let zoomShown: number | null = null;
+/** Settled once the size asked last is the one shown. */
+let sized = Promise.resolve();
 
 /** Zooms the whole window: the webview's own zoom in the app, CSS zoom in a plain browser. */
 async function applySize(size: UiSize) {
@@ -112,8 +132,9 @@ export function systemAsksContrast(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(MORE_CONTRAST).matches;
 }
 
-/** Shows the choices (the evening as it should be now). High contrast is the user's choice, or the system's. */
-export function applyDesign(design: Design, now = new Date()) {
+/** Shows the choices (the evening as it should be now), or what is tried in their place. High contrast is the user's choice, or the system's. */
+export function applyDesign(chosen: Design, now = new Date()) {
+  const design = tried ? shownDesign() : chosen;
   const highContrast = design.highContrast || systemAsksContrast();
   const root = document.documentElement.dataset;
   const set = (name: string, value: string | null) => {
@@ -125,8 +146,8 @@ export function applyDesign(design: Design, now = new Date()) {
   set("evening", eveningActive(design.evening, now) ? "on" : null);
   set("contrast", highContrast ? "high" : null);
   // an Armarius theme sets its colours itself: it is told the accent and contrast chosen
-  themeOptions({ accent: design.accent === "theme" ? undefined : design.accent, highContrast });
-  void applySize(design.size);
+  themeOptions({ accent: design.accent === "theme" ? undefined : design.accent, highContrast, tried: !!tried });
+  sized = applySize(design.size);
 }
 
 /** Remembers the choices on this device and shows them. */

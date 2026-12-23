@@ -997,7 +997,7 @@
       "firstLines": "Per verificare che il file sia il libro giusto. Queste righe, quaranta al massimo, vanno al produttore dell’assistente.",
       "organize": "Propone titoli, autori, serie e il loro ordine. Accetti o rifiuti ogni proposta in «Da riordinare».",
       "themes": "Prova un tema in questa finestra. Lo tieni oppure no.",
-      "layout": "Prova un’altra disposizione delle colonne, delle copertine e dei pannelli. Tieni il risultato oppure no."
+      "layout": "Prova in un altro modo le copertine, le colonne e l’ordine dei libri. Tieni il risultato oppure no."
     },
     "connect": "Collega un assistente",
     "other": "Un altro assistente",
@@ -1032,7 +1032,11 @@
       "themes_list": "I temi che ci sono",
       "theme_try": "Un tema provato",
       "theme_keep": "Ha chiesto di tenere il tema provato",
-      "theme_drop": "Il tema provato, scartato"
+      "theme_drop": "Il tema provato, scartato",
+      "layout_get": "Com’è disposta la finestra",
+      "layout_try": "Una disposizione provata",
+      "layout_keep": "Ha chiesto di tenere la disposizione provata",
+      "layout_drop": "La disposizione provata, scartata"
     },
     "refused": "Rifiutato",
     "nothing": "Ancora nulla.",
@@ -1195,7 +1199,15 @@
     "what": "L’ha fatto un assistente. I libri mostrati qui sono inventati; i tuoi sono com’erano.",
     "asks": "L’assistente chiede se tenerlo. Viene tenuto solo se premi il pulsante.",
     "keep": "Tieni questo tema",
-    "drop": "Scartalo"
+    "drop": "Scartalo",
+    "layoutTitle": "Disposizione in prova",
+    "layoutWhat": "L’ha fatta un assistente. I libri mostrati qui sono inventati; i tuoi sono com’erano.",
+    "layoutAsks": "L’assistente chiede se tenerla. Viene tenuta solo se premi il pulsante.",
+    "layoutKeep": "Tieni questa disposizione",
+    "layoutDrop": "Scartala",
+    "layoutKept": "La nuova disposizione è tenuta.",
+    "layoutChanges": "Che cosa cambia",
+    "widths": "Larghezze delle colonne"
   },
   "table": {
     "columns": "Colonne",

@@ -95,7 +95,7 @@ export function turnColumn() {
 
 // what is painted now: the theme, and the design choices a theme must follow (accent, contrast)
 let shownTheme: Theme = "system";
-let shownOptions: { accent?: string; highContrast?: boolean } = {};
+let shownOptions: { accent?: string; highContrast?: boolean; tried?: boolean } = {};
 let painted: string[] = [];
 let painting = 0;
 
@@ -135,7 +135,7 @@ function wear(textures: Record<string, string>) {
   releasing = setTimeout(() => releaseTextures(worn), 1000);
 }
 
-/** The theme tried on, and who draws the page that shows it (`components/Trial.tsx`): see `tryOn`. */
+/** The theme tried on, and who draws the page that shows a trial (`components/Trial.tsx`), a theme's or a layout's: see `tryOn`, and `tryLayout` in `design.ts`. */
 let tried: ThemeFile | null = null;
 const trialWatchers = new Set<() => void>();
 export const themeTried = (): ThemeFile | null => tried;
@@ -143,6 +143,7 @@ export function watchTrial(watch: () => void): () => void {
   trialWatchers.add(watch);
   return () => void trialWatchers.delete(watch);
 }
+export const tellTrial = () => trialWatchers.forEach((watch) => watch());
 
 /**
  * A theme worn as a trial (null: no longer): painted over the one chosen, in its own accent, and
@@ -152,7 +153,7 @@ export function watchTrial(watch: () => void): () => void {
  */
 export function tryOn(file: ThemeFile | null): Promise<void> {
   tried = file;
-  trialWatchers.forEach((watch) => watch());
+  tellTrial();
   return paint();
 }
 
@@ -177,7 +178,7 @@ async function paint(): Promise<void> {
     delete root.dataset.back;
     if (shownTheme === "system") delete root.dataset.theme;
     else root.dataset.theme = shownTheme === "dark" ? "dark" : "light";
-    keepFrame(frameShown(shownTheme === "system"));
+    if (!shownOptions.tried) keepFrame(frameShown(shownTheme === "system"));
     return;
   }
   root.dataset.theme = file.dark ? "dark" : "light";
@@ -194,7 +195,7 @@ async function paint(): Promise<void> {
   };
   set(themeVars(file, tried ? { highContrast: shownOptions.highContrast } : shownOptions));
   // (its colours, for the next opening: see `frame.ts`)
-  if (!tried) keepFrame(frameShown(false));
+  if (!tried && !shownOptions.tried) keepFrame(frameShown(false));
   // the materials take a moment to draw, one's own wallpaper a moment to read: the colours show
   // at once, the textures right after (the theme is read again: the wallpaper's image is there now)
   const wood = woodOf(file);
@@ -207,8 +208,8 @@ async function paint(): Promise<void> {
   await faces;
 }
 
-/** The user's accent and contrast, which a theme's own colours give way to (see design.ts). */
-export function themeOptions(options: { accent?: string; highContrast?: boolean }) {
+/** The user's accent and contrast, which a theme's own colours give way to (see design.ts); `tried`: a trial's, not kept for the next opening. */
+export function themeOptions(options: { accent?: string; highContrast?: boolean; tried?: boolean }) {
   shownOptions = options;
   void paint();
 }

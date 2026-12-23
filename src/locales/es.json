@@ -997,7 +997,7 @@
       "firstLines": "Para comprobar que el archivo es el libro correcto. Estas líneas, cuarenta como máximo, van al fabricante del asistente.",
       "organize": "Propone títulos, autores, series y su orden. Usted acepta o rechaza cada propuesta en «Por ordenar».",
       "themes": "Prueba un tema en esta ventana. Usted lo conserva o no.",
-      "layout": "Prueba otra disposición de las columnas, las portadas y los paneles. Usted conserva el resultado o no."
+      "layout": "Prueba de otra manera las portadas, las columnas y el orden de los libros. Usted conserva el resultado o no."
     },
     "connect": "Conectar un asistente",
     "other": "Otro asistente",
@@ -1032,7 +1032,11 @@
       "themes_list": "Los temas que hay",
       "theme_try": "Un tema probado",
       "theme_keep": "Preguntó si conservar el tema probado",
-      "theme_drop": "El tema probado, descartado"
+      "theme_drop": "El tema probado, descartado",
+      "layout_get": "Cómo está dispuesta la ventana",
+      "layout_try": "Una disposición probada",
+      "layout_keep": "Preguntó si conservar la disposición probada",
+      "layout_drop": "La disposición probada, descartada"
     },
     "refused": "Rechazado",
     "nothing": "Nada por ahora.",
@@ -1195,7 +1199,15 @@
     "what": "Lo ha hecho un asistente. Los libros que se ven aquí son inventados; los suyos están como estaban.",
     "asks": "El asistente pregunta si desea conservarlo. Solo se conserva si pulsa el botón.",
     "keep": "Conservar este tema",
-    "drop": "Descartarlo"
+    "drop": "Descartarlo",
+    "layoutTitle": "Disposición a prueba",
+    "layoutWhat": "La ha hecho un asistente. Los libros que se ven aquí son inventados; los suyos están como estaban.",
+    "layoutAsks": "El asistente pregunta si desea conservarla. Solo se conserva si pulsa el botón.",
+    "layoutKeep": "Conservar esta disposición",
+    "layoutDrop": "Descartarla",
+    "layoutKept": "La nueva disposición se conserva.",
+    "layoutChanges": "Lo que cambia",
+    "widths": "Anchos de las columnas"
   },
   "table": {
     "columns": "Columnas",

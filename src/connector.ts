@@ -105,9 +105,11 @@ export interface Asked {
 /** What the window answers: what was asked for, or why not (a code of docs/CONNECTOR.md). */
 export type Answer = { ok: unknown } | { error: { code: string; detail: string } };
 
-/** What the window does for each kind it knows: the themes' are read the first time one is asked for. */
-const theme = (kind: string) => [kind, async (payload: unknown) => (await import("./themeTools")).THEME_KINDS[kind](payload)] as const;
-const KINDS: ReadonlyMap<string, (payload: unknown) => Promise<unknown>> = new Map(["themeFormat", "themesList", "themeTry", "themeKeep", "themeDrop", "picture", "pictured"].map(theme));
+/** What the window does for each kind it knows, read the first time one is asked for. */
+const tool = (kind: string) => [kind, async (payload: unknown) => (await import("./windowTools")).WINDOW_KINDS[kind](payload)] as const;
+const THEMES = ["themeFormat", "themesList", "themeTry", "themeKeep", "themeDrop"];
+const LAYOUT = ["layoutGet", "layoutTry", "layoutKeep", "layoutDrop"];
+const KINDS: ReadonlyMap<string, (payload: unknown) => Promise<unknown>> = new Map([...THEMES, ...LAYOUT, "picture", "pictured"].map(tool));
 
 function why(e: unknown): { code: string; detail: string } {
   if (e && typeof e === "object" && "code" in e) {

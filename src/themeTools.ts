@@ -3,7 +3,7 @@
 // by the page that shows everything (`components/Specimen.tsx`) and is written nowhere until it is
 // kept, which only the user's press on the bar does: a window closed on a trial opens as it was before it.
 //
-// Read when it is first asked for (`connector.ts`): nothing of it is in the window's first file.
+// Read when it is first asked for (`windowTools.ts`): nothing of it is in the window's first file.
 
 import i18n from "./i18n";
 import { addCustomTheme, removeCustomTheme, storedCustomThemes } from "./customThemes";
@@ -12,6 +12,7 @@ import { READY_MADE_ORDER } from "./readyMade";
 import { wearSettings } from "./setup";
 import { storedTheme, themeTried, tryOn, type Theme } from "./theme";
 import { FORMAT, themeFormat, type Key, type Takes } from "./themeFormat";
+import { askToKeep, begin, finish } from "./trials";
 import { BUILT_IN_ORDER, CONTRAST_CHECKS, contrast, drawnScene, readThemeFile, themeVars, type ThemeFile } from "./themes";
 import { windowSetting } from "./windowSettings";
 import { lookName } from "./components/Looks";
@@ -167,36 +168,21 @@ export function readTried(raw: unknown): { theme: ThemeFile | null; report: Repo
 
 // ---------------------------------------------------------------- The tools
 
-/** How the last trial ended, for an assistant that would keep it after that. */
-let ended = "nothing was tried";
-/** Whether the assistant asked that the theme tried be kept: the bar says it (`watchTrial`). */
-let asks = false;
-export const keepAsked = (): boolean => asks;
-/** Counted up each time the window changes what it shows for a trial: see `pictured`. */
-let turn = 0;
-
 /** `themeTry`: the theme worn as a trial, or why it is not taken. A theme refused leaves the trial before it as it is. */
 export async function themeTry(payload: unknown): Promise<{ ok: boolean } & Report> {
   const { theme, report } = readTried(at(payload, "file"));
   if (theme) {
-    turn++;
-    asks = false;
+    begin("theme", () => void tryOn(null));
     await tryOn(theme);
   }
   return { ok: !!theme, ...report };
 }
 
-const noTrial = () => ({ code: "connectorNoTrial", detail: ended });
-
-/**
- * `themeKeep`: an assistant keeps nothing (docs/CONNECTOR.md, decision 5). It asks, under this name,
- * and the bar says so; the user's press is what keeps.
- */
-export function askToKeep(name?: string): { waiting: true; name: string } {
-  const tried = themeTried();
-  if (!tried) throw noTrial();
+/** `themeKeep`: an assistant asks, under this name (`askToKeep`); the user's press is what keeps. */
+function themeKeep(name?: string): { waiting: true; name: string } {
+  askToKeep("theme");
+  const tried = themeTried()!;
   const file = name?.trim() ? { ...tried, name: name.trim().slice(0, 60) } : tried;
-  asks = true;
   void tryOn(file);
   return { waiting: true, name: file.name };
 }
@@ -210,9 +196,7 @@ export function keepTried(): void {
   if (!file) return;
   const before = { theme: storedTheme(), accent: windowSetting("accent") };
   const id = addCustomTheme(file);
-  ended = "it was kept";
-  turn++;
-  void tryOn(null);
+  finish("theme", "it was kept");
   wearSettings({ theme: `custom:${id}`, accent: "theme" });
   say(i18n.t("settings.themeImported", { name: file.name }), {
     next: {
@@ -226,13 +210,7 @@ export function keepTried(): void {
 }
 
 /** The window given back as it was. `why`: said to an assistant that would keep the trial after that. */
-export function dropTried(why = "it was dropped"): boolean {
-  if (!themeTried()) return false;
-  ended = why;
-  turn++;
-  void tryOn(null);
-  return true;
-}
+export const dropTried = (why = "it was dropped"): boolean => finish("theme", why);
 
 /** `themesList`: every theme there is, the user's own among them, and the one worn. */
 export function themesList(): { themes: { id: string; name: string; kept: boolean }[]; worn: string; trying?: string } {
@@ -248,46 +226,11 @@ export function themesList(): { themes: { id: string; name: string; kept: boolea
   };
 }
 
-const frame = () =>
-  new Promise<void>((done) => {
-    // (a window that is minimized draws no frame)
-    const late = setTimeout(done, 100);
-    requestAnimationFrame(() => {
-      clearTimeout(late);
-      done();
-    });
-  });
-
-/**
- * `picture`: answers once the page that shows everything is drawn whole, its letters and its
- * materials come; what takes the picture (the Rust side) comes after. Only that page is ever
- * pictured: it holds nothing of the user's library. The trial may end while the picture is being
- * taken, and the window be itself again on it: `pictured` says whether it did, and a picture is
- * thrown away unless the page was there from before it to after it.
- */
-export async function readyForPicture(): Promise<{ turn: number; zoom: number }> {
-  for (let i = 0; i < 40 && themeTried() && !document.querySelector(".specimen"); i++) await new Promise((done) => setTimeout(done, 50));
-  if (!themeTried() || !document.querySelector(".specimen")) throw noTrial();
-  await document.fonts?.ready;
-  await Promise.all([...document.querySelectorAll<HTMLImageElement>(".specimen img")].map((img) => img.decode?.().catch(() => {})));
-  // (nothing moves meanwhile: a title caught as it flickers would be judged so)
-  document.querySelector<HTMLElement>(".specimen")?.setAttribute("data-still", "");
-  await frame();
-  await frame();
-  return { turn, zoom: windowSetting("size") / 100 };
-}
-
 /** What the bridge asks of the themes, by its kind (`connector.ts`). */
 export const THEME_KINDS: Record<string, (payload: unknown) => unknown> = {
   themeFormat: () => themeFormat(),
   themesList: () => themesList(),
   themeTry,
-  themeKeep: (payload) => askToKeep(typeof at(payload, "name") === "string" ? (at(payload, "name") as string) : undefined),
+  themeKeep: (payload) => themeKeep(typeof at(payload, "name") === "string" ? (at(payload, "name") as string) : undefined),
   themeDrop: (payload) => ({ dropped: dropTried(at(payload, "left") === true ? "the assistant that tried it was gone" : undefined) }),
-  picture: () => readyForPicture(),
-  pictured: (payload) => {
-    const page = document.querySelector(".specimen");
-    page?.removeAttribute("data-still");
-    return { whole: at(payload, "turn") === turn && !!page };
-  },
 };

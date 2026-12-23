@@ -1050,7 +1050,7 @@
       "firstLines": "Aby sprawdzić, czy plik to właściwa książka. Te wiersze, najwyżej czterdzieści, trafiają do producenta asystenta.",
       "organize": "Proponuje tytuły, autorów, serie i ich kolejność. Każdą propozycję przyjmujesz lub odrzucasz w „Do uporządkowania”.",
       "themes": "Wypróbowuje motyw w tym oknie. Zachowujesz go lub nie.",
-      "layout": "Wypróbowuje inny układ kolumn, okładek i paneli. Zachowujesz wynik lub nie."
+      "layout": "Wypróbowuje inaczej okładki, kolumny i kolejność książek. Zachowujesz wynik lub nie."
     },
     "connect": "Połącz asystenta",
     "other": "Inny asystent",
@@ -1085,7 +1085,11 @@
       "themes_list": "Dostępne motywy",
       "theme_try": "Wypróbowany motyw",
       "theme_keep": "Prośba o zachowanie wypróbowanego motywu",
-      "theme_drop": "Wypróbowany motyw, odrzucony"
+      "theme_drop": "Wypróbowany motyw, odrzucony",
+      "layout_get": "Jak rozmieszczone jest okno",
+      "layout_try": "Wypróbowany układ",
+      "layout_keep": "Prośba o zachowanie wypróbowanego układu",
+      "layout_drop": "Wypróbowany układ, odrzucony"
     },
     "refused": "Odmowa",
     "nothing": "Na razie nic.",
@@ -1259,7 +1263,15 @@
     "what": "Zrobił go asystent. Książki pokazane tutaj są zmyślone; Twoje są takie, jakie były.",
     "asks": "Asystent pyta, czy go zachować. Zostanie zachowany tylko, jeśli naciśniesz przycisk.",
     "keep": "Zachowaj ten motyw",
-    "drop": "Odrzuć"
+    "drop": "Odrzuć",
+    "layoutTitle": "Układ na próbę",
+    "layoutWhat": "Zrobił go asystent. Książki pokazane tutaj są zmyślone; Twoje są takie, jakie były.",
+    "layoutAsks": "Asystent pyta, czy go zachować. Zostanie zachowany tylko, jeśli naciśniesz przycisk.",
+    "layoutKeep": "Zachowaj ten układ",
+    "layoutDrop": "Odrzuć",
+    "layoutKept": "Nowy układ został zachowany.",
+    "layoutChanges": "Co zmienia",
+    "widths": "Szerokości kolumn"
   },
   "table": {
     "columns": "Kolumny",
