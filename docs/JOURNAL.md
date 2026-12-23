@@ -3510,3 +3510,15 @@ The maintainer's answer to CR5's question. An Armarius given a data folder of it
 **Tried** on the application built for release (Windows 11), under an identifier made up for it, whose usual place stood for the maintainer's: a look with a theme, German, small covers and a wallpaper, copied whole to another data folder opened the instant after; then changed there, opened again, and not a byte of the usual place changed. An empty folder `window`: nobody's look. The usual profile in use and written to fifty times a second by another Armarius: copied all the same. The data folder with the prefix of long paths; Armarius started by the relay with the one variable; `connector-run` whole. On Linux, GitHub's run does the same with a wallpaper (`webkit-run.mjs profile`, new).
 
 **Not tried**: the maintainer's own look, on purpose, so neither its size nor what years of use put in it; a real portable folder; a share; a Mac.
+
+### What Claude Code stumbled on, put right (2026-12-23)
+
+Three of the five things noted while it was measured (CONNECTOR.md, "What was made of it").
+
+- **One text where a list of texts is asked is taken as a list of one**, for every tool and at any depth, by the tool's own schema. A refusal had made it write its forty places twice.
+- **An alert that is not an assistant's to drop says so.** `aiPlacement` stays, as before; the answer now names it and says why, and the field's description says that any other may be named.
+- **The call waits in the assistant's place**: fifteen seconds at most instead of five, answered as soon as the sources have finished. The words no longer ask it to leave ten seconds, which it cannot do. The bench's own assistant asks again at once too.
+
+**Checked**: CHECKED.
+
+**Not tried**: a real assistant, on purpose (the measure costs, and is not made again without the main session's word). Whether one asks less often is therefore not known, only that it has less occasion to.
