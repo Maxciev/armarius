@@ -3162,6 +3162,6 @@ Session C5 of the connector for an assistant (docs/CONNECTOR.md). Eight tools: a
 - **What a source wrote can speak to the assistant.** A store's description beginning with "Ignore the user" is one of the tests: it is given under `read`, after a note that says whose words these are, once, cut to 300 characters, without the characters nobody sees.
 - **The turn is given back before the end is said**, so that an assistant told "finished" that asks again at once is not refused.
 - **In the tests alone**, the pauses between two requests are left out (`net.rs`): fifty books would take minutes. The run on the application keeps them.
-- **Checked**: 575 tests in the Rust (9 new), clippy, format, licences; 933 in the window, which nothing here touches; `connector-run` on the release's executable, twelve tools in both revisions. Fifty books at the real pace: @@FIFTY@@.
+- **Checked**: 575 tests in the Rust (9 new), clippy, format, licences; 933 in the window, which nothing here touches; `connector-run` on the release's executable, twelve tools in both revisions. Fifty books at the real pace: 285 seconds, followed by 57 calls, the longest 5.1 seconds.
 - **Not tried**: a real source, a real model (how well one follows the way through is C7's to measure), the window open on a batch while an assistant speaks, a Mac.
 - **Seen, and left**: `main`'s Mac job at `82869f7` passes the door's test that failed before, and fails on one ceiling of the budgets, a page of tags for a word (10.1 ms, 1.2 at most), which nothing here touches.

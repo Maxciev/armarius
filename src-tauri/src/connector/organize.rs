@@ -591,7 +591,7 @@ fn book(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     if let Some(question) = &d.title_question {
         value["titleQuestion"] = tidied(&json!(question));
     }
-    fit(&mut value, &["notes", "sources", "titleQuestion", "current", "flags"]);
+    fit(&mut value, &["notes", "sources", "titleQuestion", "current", "flags", "proposed"]);
     Ok(Answer { value, summary: tidy(&d.current.title, 300), books: Some(1) })
 }
 
