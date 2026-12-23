@@ -241,6 +241,8 @@ fn an_assistant_organizes_fifty_books_and_writes_none() {
         .map(|n| (card(n), json!({ "proposed": { "series": "The Lantern Keepers", "seriesIndex": n }, "reasons": { "series": "The publisher's page lists it so." }, "note": "Read on the cover." })))
         .collect();
     proposals["card-21"]["proposed"]["pubdate"] = "soon".into();
+    proposals["card-10"]["dropFlags"] = "aiPlacement".into();
+    proposals["card-11"]["dropFlags"] = "noGenre".into();
     proposals["card-20"] = json!({ "title": "Not said as asked" });
     proposals.insert("card-59".into(), json!({}));
     told.lock().unwrap().clear();
@@ -254,6 +256,10 @@ fn an_assistant_organizes_fifty_books_and_writes_none() {
     }
     assert!(answers["card-21"]["code"] == "proposalRefused" && answers["card-21"]["detail"].as_str().unwrap().starts_with("pubdate: "), "{answered}");
     assert!(answers["card-20"]["code"] == "connectorBadArgument" && answers["card-59"]["code"] == "notFound", "{answered}");
+    // each took the one text of `dropFlags` for a list; the alert that is not an assistant's to
+    // drop is still there, and that is said
+    assert_eq!((&answers["card-10"]["notDropped"], &answers["card-11"]["notDropped"]), (&json!(["aiPlacement"]), &Value::Null), "{answered}");
+    assert!(answered["whyNotDropped"].as_str().unwrap().starts_with("aiPlacement stays"), "{answered}");
     // the window is told of each book changed, once
     let changed: Vec<i64> = told.lock().unwrap().iter().filter_map(|told| if let Told::BatchChanged { book, .. } = told { Some(*book) } else { None }).collect();
     let mut proposed: Vec<i64> = (10..20).map(|n| number(&card(n))).collect();
@@ -307,7 +313,7 @@ fn what_cannot_be_asked_of_the_sources_is_said_at_once() {
     for (tool, wrong, code, says) in [
         ("organize_start", json!({ "books": many }), "connectorTooMany", "50"),
         ("organize_start", json!({ "books": [] }), "connectorBadArgument", "`books` is empty"),
-        ("organize_start", json!({ "books": "card-01" }), "connectorBadArgument", "`books` is a list"),
+        ("organize_start", json!({ "books": "[\"card-01\"]" }), "connectorBadArgument", "`books` is a list"),
         ("organize_start", json!({ "books": ["card-01", "nobody"] }), "bookNotInLibrary", "nobody"),
         ("organize_start", json!({ "books": ["card-01"], "guesses": { "card-02": {} } }), "connectorBadArgument", "`guesses` has `card-02`"),
         ("organize_start", guess(json!({ "title": "x", "authors": [] })), "proposalRefused", "authors: empty (book card-01)"),

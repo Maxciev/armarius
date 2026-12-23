@@ -73,7 +73,21 @@ impl Tool {
         if let Some(name) = self.required.iter().find(|name| !given.contains_key(**name)) {
             return Err(bad(format!("`{name}` is missing")));
         }
-        Ok(given)
+        Ok(given.into_iter().map(|(name, value)| (known[&name].clone(), name, value)).map(|(takes, name, value)| (name, in_lists(&takes, value))).collect())
+    }
+}
+
+/// What was given, a single text put in a list where the schema asks for a list of texts: a model
+/// often writes one so, and a proposal of forty books was written twice for it. A list written as a
+/// text is no text of the list: it is left as it is, to be refused.
+fn in_lists(takes: &Value, given: Value) -> Value {
+    match given {
+        Value::String(text) if takes["type"] == "array" && takes["items"]["type"] == "string" && !text.trim().is_empty() && serde_json::from_str::<Vec<Value>>(&text).is_err() => json!([text]),
+        Value::Object(fields) => {
+            let of = |name: &str| takes["properties"].get(name).unwrap_or(&takes["additionalProperties"]);
+            fields.into_iter().map(|(name, value)| (name.clone(), in_lists(of(&name), value))).collect()
+        }
+        other => other,
     }
 }
 
@@ -283,6 +297,32 @@ mod tests {
                 assert!(takes["description"].as_str().is_some_and(|d| !d.is_empty()), "{} of {}", name, tool.name);
             }
             assert!(tool.required.iter().all(|name| takes.get(name).is_some()), "{}", tool.name);
+        }
+    }
+
+    #[test]
+    fn one_text_is_a_list_of_one_where_texts_are_asked() {
+        let given = |tool: &str, given: Value| -> Value { all().find(|one| one.name == tool).unwrap().arguments(given.as_object().unwrap().clone()).unwrap().into() };
+        // every argument of every tool that is a list of texts, and nothing else
+        let mut lists = Vec::new();
+        for tool in all() {
+            for (name, takes) in (tool.takes)().as_object().unwrap() {
+                let text = in_lists(takes, json!("one"));
+                assert_eq!(text != json!("one"), takes["type"] == "array", "{name} of {}", tool.name);
+                if text == json!(["one"]) {
+                    lists.push(format!("{}.{name}", tool.name));
+                }
+            }
+        }
+        assert_eq!(lists, ["organize_start.books", "rules_propose.tagsProtected", "series_propose.read", "series_propose.listedAs"]);
+        // and those inside: a guess's authors, a proposal's
+        let said = given("organize_start", json!({ "books": "a", "guesses": { "a": { "title": "T", "authors": "[Anonymous]" } } }));
+        assert_eq!(said, json!({ "books": ["a"], "guesses": { "a": { "title": "T", "authors": ["[Anonymous]"] } } }));
+        let said = given("organize_propose", json!({ "batch": "b", "books": { "a": { "proposed": { "title": "T", "tags": "Space" }, "reasons": { "tags": "Why" }, "dropFlags": "noGenre" } } }));
+        assert_eq!(said["books"]["a"], json!({ "proposed": { "title": "T", "tags": ["Space"] }, "reasons": { "tags": "Why" }, "dropFlags": ["noGenre"] }));
+        // a list written as a text, nothing, a number: left to be refused
+        for odd in [json!("[\"a\", \"b\"]"), json!(" "), json!(3)] {
+            assert_eq!(given("organize_start", json!({ "books": odd }))["books"], odd);
         }
     }
 

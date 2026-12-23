@@ -44,7 +44,7 @@ pub static TOOLS: [Tool; 2] = [
         title: "What the sources list under a series",
         description: "What ISFDB, Hardcover and Wikidata each list under the name of a series, a saga or a universe, work by work: `place` is the number the source gives it, \
                       in `part` (a sub-series numbered by itself) when there is one, `book` the library's book it is. `numbers`: `listed` (the source numbers works; it does not say by what order) or `none`. \
-                      The sources take up to three minutes the first time: while `finished` is false, call again after ten seconds. Then a hundred works a page: when `next` is there, call again with `cursor` set to it.",
+                      The sources take up to three minutes the first time: while `finished` is false, call again at once, the call itself waits. Then a hundred works a page: when `next` is there, call again with `cursor` set to it.",
         area: Area::Organize,
         effect: LOOKS_UP,
         takes: || {
