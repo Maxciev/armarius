@@ -145,6 +145,7 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
     until_done(|| every.call("series_lists", json!({ "name": HOSTILE })));
     let lists = every.call("series_lists", json!({ "name": HOSTILE }));
     assert!(lists["lists"][0]["works"][0]["title"].as_str().is_some_and(hostile), "{lists}");
+    assert!(lists["failed"] == json!([]) && lists["lists"].as_array().unwrap().iter().any(|list| list["source"] == "isfdb"), "{lists}");
     let nowhere = format!("{HOSTILE} of nowhere");
     let order = json!({ "name": HOSTILE, "numbers": "listed", "read": [words(3)], "books": { ids[0].clone(): { "cycleIndex": 1, "reason": words(3) }, nowhere: { "reason": words(3) } } });
     let put = every.call("series_propose", order);

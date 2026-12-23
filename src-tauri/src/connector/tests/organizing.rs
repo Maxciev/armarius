@@ -25,6 +25,13 @@ fn saying(address: &str, words: &str) -> (u16, String) {
             (200, json!({ "resultCount": 1, "results": [sold] }).to_string())
         }
         "www.wikidata.org/w/api.php" => (200, json!({ "search": [{ "id": "Q900", "label": HOSTILE, "description": "book series" }] }).to_string()),
+        // (an answer that is none would have ISFDB left alone for a while, by every test of the program)
+        _ if place.starts_with("www.isfdb.org/") => {
+            let link = |kind: &str| format!(r#"<a class = "italic" href="https://www.isfdb.org/cgi-bin/{kind}.cgi?900" dir="ltr">{words}</a>"#);
+            let work = format!("<li>1\n {} (<b>1901</b>)\n <b>by</b>\n{}\n", link("title"), link("ea"));
+            let series = format!("<li> <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?900\" dir=\"ltr\">{HOSTILE}</a>\n<ul>\n{work}</ul>\n");
+            (200, format!("<html><head><title>Series: {HOSTILE}</title></head><body>\n<div class=\"ContentBox\">\n<ul>\n{series}</ul>\n</div>\n<div id=\"bottom\">\n</body></html>"))
+        }
         "query.wikidata.org/sparql" => {
             let row = |n: usize| {
                 json!({
