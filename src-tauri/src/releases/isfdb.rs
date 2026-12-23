@@ -784,6 +784,27 @@ mod tests {
     }
 
     #[test]
+    fn a_saga_is_listed_with_its_sub_series() {
+        let list = |name: &str| {
+            let mut out = Vec::new();
+            parse(&page(name)).iter().for_each(|root| works(root, None, &mut out));
+            out
+        };
+        let discworld = list("discworld");
+        let mort = discworld.iter().find(|w| w.titles[0] == "Mort").unwrap();
+        assert_eq!((mort.place, mort.part.as_deref(), mort.published.as_deref(), mort.minor), (Some(4.0), None, Some("1987"), false));
+        // its title in every language, so that a book is found under its own
+        assert!(mort.titles.contains(&"Mortimer".to_string()));
+        assert_eq!(discworld.iter().filter(|w| w.place.is_some() && w.part.is_none()).count(), 41);
+        assert!(discworld.iter().any(|w| w.kind.as_deref() == Some("short") && w.minor));
+        // a world that numbers nothing itself: each sub-series counts from one
+        let darksun = list("darksun");
+        let firsts: Vec<&Work> = darksun.iter().filter(|w| w.place == Some(1.0)).collect();
+        assert!(firsts.len() > 1 && firsts.iter().all(|w| w.part.is_some()), "{firsts:?}");
+        assert!(darksun.iter().any(|w| w.part.as_deref() == Some("The Prism Pentad")));
+    }
+
+    #[test]
     fn reads_a_series_page() {
         let roots = parse(&page("discworld"));
         assert_eq!(roots.len(), 1);

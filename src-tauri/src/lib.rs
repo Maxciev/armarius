@@ -2416,7 +2416,7 @@ async fn find_series_online(app: AppHandle, name: String, language: String) -> A
         // (the titles and authors of every book, the rest of them not read)
         let books = folder::index::slim(&data)?;
         let token = settings::hardcover_token(&settings::load_for_sources(&data));
-        series_search::find(&releases::http::Http::new(), &name, &language, token.as_deref(), &books)
+        series_search::find(&releases::http::Http::new(), &data, &name, &language, token.as_deref(), &books, now_secs())
     })
     .await
     .map_err(join_error)?

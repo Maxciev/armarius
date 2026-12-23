@@ -761,7 +761,14 @@ mod tests {
     }
 
     fn work(title: &str, authors: &[&str]) -> Work {
-        Work { titles: vec![title.into()], authors: authors.iter().map(|a| a.to_string()).collect() }
+        Work { titles: vec![title.into()], authors: authors.iter().map(|a| a.to_string()).collect(), ..Work::default() }
+    }
+
+    fn data(name: &str) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("armarius-lists-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        folder
     }
 
     #[test]
@@ -794,10 +801,16 @@ mod tests {
             book(8, "Darkness & Light", &["Paul B. Thompson"]),
         ];
         let mut seen = HashSet::new();
-        let found: Vec<i64> = match_books("wikidata", &works, &books, &mut seen).iter().map(|m| m.book).collect();
+        let library = Finder::new(&books);
+        let found: Vec<i64> = match_books("wikidata", &works, &library, &mut seen).iter().map(|m| m.book).collect();
         assert_eq!(found, vec![1, 2, 4, 8]);
         // each book once, whichever source finds it first
-        assert!(match_books("hardcover", &works, &books, &mut seen).is_empty());
+        assert!(match_books("hardcover", &works, &library, &mut seen).is_empty());
+        // the same books as a look at each of them finds
+        for work in &works {
+            let each: Vec<i64> = books.iter().filter(|b| is_work(work, b).is_some()).map(|b| b.id).collect();
+            assert_eq!(library.books_of(work).iter().map(|(b, _)| b.id).collect::<Vec<_>>(), each, "{work:?}");
+        }
     }
 
     #[test]
@@ -809,6 +822,115 @@ mod tests {
         let works = hardcover_works(&series);
         assert_eq!(works.len(), 1);
         assert_eq!(works[0].authors, vec!["Margaret Weis".to_string()]);
+        // (nothing numbers it)
+        assert!(works[0].place.is_none() && works[0].minor);
+    }
+
+    #[test]
+    fn a_position_of_hardcover_is_one_work_whatever_its_editions() {
+        let row = |position: Value, title: &str, users: i64| json!({ "position": position, "book": { "slug": title, "title": title, "release_date": null, "release_year": 1990, "users_count": users, "cached_contributors": [{ "author": { "name": "Ada Vale" }, "contribution": null }] } });
+        let works = hardcover_works(&json!({ "book_series": [
+            row(json!(2), "The Second Lamp", 40),
+            row(json!(1), "Die erste Lampe", 2),
+            row(json!(1), "The First Lamp", 90),
+            row(json!(1.5), "A Lamp Between", 5),
+            row(json!(1), "The Lamps Box Set", 200),
+            row(Value::Null, "The First Lamp (1 of 2)", 1),
+        ]}));
+        let said: Vec<(Option<f64>, Vec<&str>, bool)> = works.iter().map(|w| (w.place, w.titles.iter().map(String::as_str).collect(), w.minor)).collect();
+        assert_eq!(said[0], (Some(1.0), vec!["The First Lamp", "Die erste Lampe"], false));
+        assert_eq!((said[1].0, said[2].0), (Some(1.5), Some(2.0)));
+        assert!(said[3..].iter().all(|(place, _, minor)| place.is_none() && *minor) && said.len() == 5);
+        assert_eq!(works[0].published.as_deref(), Some("1990"));
+        assert_eq!(List::new(HARDCOVER, "Lamps".into(), String::new(), works).numbers, "listed");
+    }
+
+    /// A row of Wikidata's answer: the item asked about, the work, the series it is directly in and
+    /// its number there.
+    fn row(root: &str, book: &str, title: &str, direct: Option<(&str, &str)>, ordinal: Option<&str>, published: Option<&str>) -> Value {
+        let item = |id: &str| json!({ "value": format!("http://www.wikidata.org/entity/{id}") });
+        let mut row = json!({ "root": item(root), "book": item(book), "bookLabel": { "value": title }, "authors": { "value": "Ada Vale" } });
+        if let Some((id, label)) = direct {
+            row["direct"] = item(id);
+            row["directLabel"] = json!({ "value": label });
+        }
+        for (key, value) in [("ordinal", ordinal), ("published", published)] {
+            if let Some(value) = value {
+                row[key] = json!({ "value": value });
+            }
+        }
+        row
+    }
+
+    #[test]
+    fn wikidata_places_a_work_in_the_whole_else_in_its_sub_series() {
+        let (lamps, keepers, world) = (("Q1", "Lamps"), ("Q2", "Keepers"), ("Q3", "Lamps"));
+        let mut rows = vec![
+            // numbered in the whole and in a sub-series: the whole's number is its place
+            row("Q1", "Q10", "The First Lamp", Some(keepers), Some("1"), Some("1990-03-01T00:00:00Z")),
+            row("Q1", "Q10", "The First Lamp", Some(lamps), Some("1"), Some("1990-03-01T00:00:00Z")),
+            row("Q1", "Q11", "The Second Lamp", Some(lamps), Some("2"), Some("1991-01-01T00:00:00Z")),
+            // in a sub-series alone
+            row("Q1", "Q12", "The Keeper", Some(keepers), Some("2"), Some("1995-06-17T00:00:00Z")),
+            row("Q1", "Q13", "A Keeper's Tale", Some(keepers), None, None),
+            row("Q1", "Q14", "Lamps: a Companion", Some(lamps), None, Some("t1234")),
+        ];
+        // the world of the same name, whose items say the series they are in, and one more
+        rows.push(row("Q3", "Q10", "The First Lamp", Some(lamps), Some("1"), None));
+        rows.push(row("Q3", "Q15", "The Lampless", None, None, Some("2001-01-01T00:00:00Z")));
+        // an item whose works are all in the larger one
+        rows.push(row("Q2", "Q12", "The Keeper", Some(keepers), Some("2"), None));
+        let items: Vec<(String, String)> = [world, lamps, keepers].iter().map(|(id, name)| (id.to_string(), name.to_string())).collect();
+        let answer = json!({ "results": { "bindings": rows } });
+        let lists = wikidata_lists(items.clone(), wikidata_read(&answer, &items));
+        assert_eq!(lists.len(), 1, "{lists:?}");
+        assert_eq!((lists[0].name.as_str(), lists[0].url.as_str(), lists[0].numbers.as_str()), ("Lamps", "https://www.wikidata.org/wiki/Q1", "listed"));
+        let said: Vec<(&str, Option<f64>, Option<&str>, Option<&str>)> = lists[0].works.iter().map(|w| (w.titles[0].as_str(), w.place, w.part.as_deref(), w.published.as_deref())).collect();
+        assert_eq!(
+            said,
+            vec![
+                ("The First Lamp", Some(1.0), None, Some("1990-03")),
+                ("The Second Lamp", Some(2.0), None, Some("1991")),
+                ("Lamps: a Companion", None, None, None),
+                ("The Keeper", Some(2.0), Some("Keepers"), Some("1995-06-17")),
+                ("A Keeper's Tale", None, Some("Keepers"), None),
+                ("The Lampless", None, None, Some("2001")),
+            ]
+        );
+    }
+
+    #[test]
+    fn what_a_source_answered_is_kept_for_the_day() {
+        let data = data("kept");
+        let now = 1_800_000_000;
+        assert_eq!(to_ask(&data, "Lamps", "fr", true, true, now, 0), vec![WIKIDATA, HARDCOVER, ISFDB]);
+        assert_eq!(to_ask(&data, "Lamps", "fr", false, false, now, 0), vec![WIKIDATA]);
+        let list = List::new(WIKIDATA, "Lamps".into(), "https://w/Q1".into(), vec![work("The First Lamp", &["Ada Vale"])]);
+        let mut asked = Kept { name: "Lamps".into(), language: "fr".into(), sources: BTreeMap::new() };
+        asked.sources.insert(WIKIDATA.into(), Asked { at: now, lists: vec![list.clone()], failed: false });
+        asked.sources.insert(ISFDB.into(), Asked { at: now, lists: Vec::new(), failed: true });
+        keep(&data, &asked).unwrap();
+        // the same name otherwise written; one that failed is asked again, but not at once
+        assert_eq!(to_ask(&data, "LAMPS ", "FR", true, true, now + 60, 300), vec![HARDCOVER]);
+        assert_eq!(to_ask(&data, "Lamps", "fr", false, true, now + 301, 300), vec![ISFDB]);
+        assert_eq!(to_ask(&data, "Lamps", "fr", false, false, now + KEPT_FOR, 0), vec![WIKIDATA]);
+        // another language has titles of its own
+        assert_eq!(to_ask(&data, "Lamps", "de", false, false, now, 0), vec![WIKIDATA]);
+        let read = kept(&data, "Lamps", "fr").unwrap();
+        assert_eq!((read.lists, read.failed), (vec![list.clone()], vec!["isfdb".to_string()]));
+        // an order is put against them in whichever language they were read, the next day too
+        assert_eq!(read_under(&data, &["lamps".into()], now + 2 * KEPT_FOR).unwrap(), vec![list]);
+        assert_eq!(read_under(&data, &["lamps".into(), "Keepers".into()], now).unwrap_err(), "Keepers");
+        assert!(read_under(&data, &["Lamps".into()], now + THROWN_AFTER).is_err());
+        assert!(kept(&data, "Lamps", "fr").is_none(), "a file too old is thrown away");
+        std::fs::remove_dir_all(&data).unwrap();
+    }
+
+    #[test]
+    fn two_lists_of_one_name_are_told_apart() {
+        let list = |author: &str| List::new(HARDCOVER, "Lamps".into(), String::new(), vec![work("One", &[author])]);
+        let names: Vec<String> = named_apart(vec![list("Ada Vale"), list("Bo Reed"), list("Bo Reed")]).into_iter().map(|l| l.name).collect();
+        assert_eq!(names, vec!["Lamps", "Lamps (Bo Reed)", "Lamps (2)"]);
     }
 
     #[test]
