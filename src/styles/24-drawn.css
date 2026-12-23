@@ -258,6 +258,14 @@
   --grid-edge: var(--surface-line-strong);
   --tile-edge: var(--surface-line-strong);
 }
+/* a button whose edge is drawn starts where the lines above it do, and not a word's margin before */
+:root[data-drawn="own"][data-buttons-edge] .book-attach {
+  margin-inline-start: 0;
+}
+/* under a book's cover, past the frame drawn round it */
+:root[data-drawn="own"]:is([data-covers-frame="mount"], [data-covers-frame="double"]) .book-change-cover {
+  margin-top: var(--space-3);
+}
 /* a bar of progress the browser draws, before there is a share to show */
 :root[data-drawn="own"] progress {
   accent-color: var(--accent);
