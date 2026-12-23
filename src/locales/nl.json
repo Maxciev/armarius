@@ -669,6 +669,7 @@
       "omnibus": "Dit bestand is een omnibus (meerdere romans).",
       "notFoundSaga": "Titel niet gevonden in ISFDB en niet gedateerd op Wookieepedia: controleer de datum.",
       "notInIsfdb": "Titel niet in de ISFDB-bibliografie van de auteur: controleer reeks en datum.",
+      "noSourceKnows": "Boek in geen enkele bron gevonden: controleer titel, reeks en datum.",
       "wikiDateDiffers": "Eerste publicatie: {{source}} geeft {{year}}, Wikipedia geeft {{wikiYear}} (‘{{raw}}’). Controleer dit.",
       "hcRank": "Nummer in de reeks: Hardcover geeft {{position}} (reeks ‘{{series}}’), ik stel {{mine}} voor.",
       "hcSeriesOnly": "Reeks ‘{{series}}’ nr. {{position}} alleen door Hardcover opgegeven: controleer dit.",

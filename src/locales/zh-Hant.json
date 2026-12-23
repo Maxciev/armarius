@@ -652,6 +652,7 @@
       "omnibus": "此檔案為合集（包含多部長篇）。",
       "notFoundSaga": "ISFDB 中找不到此書名，Wookieepedia 上也沒有日期：請檢查日期。",
       "notInIsfdb": "此書名不在作者的 ISFDB 書目中：請檢查系列和日期。",
+      "noSourceKnows": "所有來源中均找不到此書：請檢查書名、系列和日期。",
       "wikiDateDiffers": "首次出版：{{source}} 為 {{year}}，Wikipedia 為 {{wikiYear}}（「{{raw}}」）。請檢查。",
       "hcRank": "系列中的編號：Hardcover 為 {{position}}（系列「{{series}}」），我建議 {{mine}}。",
       "hcSeriesOnly": "系列「{{series}}」第 {{position}} 集僅由 Hardcover 提供：請檢查。",

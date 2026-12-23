@@ -703,6 +703,7 @@
       "omnibus": "Этот файл — омнибус (несколько романов).",
       "notFoundSaga": "Название не найдено в ISFDB и не датировано в Wookieepedia: проверьте дату.",
       "notInIsfdb": "Названия нет в библиографии автора в ISFDB: проверьте серию и дату.",
+      "noSourceKnows": "Книга не найдена ни в одном источнике: проверьте название, серию и дату.",
       "wikiDateDiffers": "Первая публикация: {{source}} даёт {{year}}, Wikipedia даёт {{wikiYear}} («{{raw}}»). Проверьте.",
       "hcRank": "Номер в серии: Hardcover даёт {{position}} (серия «{{series}}»), я предлагаю {{mine}}.",
       "hcSeriesOnly": "Серия «{{series}}» № {{position}} указана только в Hardcover: проверьте.",

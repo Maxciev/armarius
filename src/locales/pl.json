@@ -703,6 +703,7 @@
       "omnibus": "Ten plik to omnibus (kilka powieści).",
       "notFoundSaga": "Tytułu nie ma w ISFDB, a serwis Wookieepedia nie podaje daty: sprawdź datę.",
       "notInIsfdb": "Tytułu nie ma w bibliografii autora w ISFDB: sprawdź serię i datę.",
+      "noSourceKnows": "Książki nie znaleziono w żadnym źródle: sprawdź tytuł, serię i datę.",
       "wikiDateDiffers": "Pierwsze wydanie: {{source}} podaje {{year}}, Wikipedia podaje {{wikiYear}} („{{raw}}”). Sprawdź.",
       "hcRank": "Numer w serii: Hardcover podaje {{position}} (seria „{{series}}”), proponuję {{mine}}.",
       "hcSeriesOnly": "Seria „{{series}}” nr {{position}} podana tylko przez Hardcover: sprawdź.",

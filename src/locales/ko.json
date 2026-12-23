@@ -652,6 +652,7 @@
       "omnibus": "이 파일은 합본(여러 장편)입니다.",
       "notFoundSaga": "ISFDB에서 제목을 찾지 못했고 Wookieepedia에도 날짜가 없습니다. 날짜를 확인하세요.",
       "notInIsfdb": "저자의 ISFDB 서지에 없는 제목입니다. 시리즈와 날짜를 확인하세요.",
+      "noSourceKnows": "어느 출처에서도 이 책을 찾지 못했습니다. 제목, 시리즈, 날짜를 확인하세요.",
       "wikiDateDiffers": "초판 발행: {{source}}은(는) {{year}}, Wikipedia는 {{wikiYear}}(“{{raw}}”)입니다. 확인하세요.",
       "hcRank": "시리즈 내 번호: Hardcover는 {{position}}(시리즈 “{{series}}”), 제안은 {{mine}}입니다.",
       "hcSeriesOnly": "시리즈 “{{series}}” {{position}}권은 Hardcover에만 있는 정보입니다. 확인하세요.",

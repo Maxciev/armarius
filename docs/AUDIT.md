@@ -2876,6 +2876,7 @@ The rules:
 | C12 | A model on the computer | `connector-run.mjs`, the tools' words | C10 |
 | C13 | The window's settings, one description (**done**, 2026-12-23) | a new file under `src/`, `design.ts`, `table.ts`, `useLibraryPage.ts`, `useHomePage.ts`, `theme.ts`, Settings › Look | C2 |
 | C14 | The layout, as tools (**done**, 2026-12-23) | `connector/` (`layout.rs`, `trial.rs`), `src/connector.ts`, `src/layoutTools.ts`, `src/trials.ts`, `Specimen.tsx`, `design.ts`, `src/locales/` | C13 and C8 |
+| C17 | A number the book's own pages contradict | `sorting/collect.rs`, `sorting/evidence.rs`, `sorting/arbitrate.rs`, `src/locales/` | C7 |
 
 **The order**: C1, C2 and C4 side by side (C1 and C4 meet in `lib.rs`: the second merged takes `main` in); then C3; then CR, C5, C6 and C8 side by side (C5 and C8 meet in `connector/`, each in files of its own); then C15 and C16 side by side, against the contract; then C7. C9 on the maintainer's word; C10; then C12. C11 is not started (the review of 2026-12-23, part 6). **After the review**: CR1 at once, beside the others; CR3 before C10; CR2 once C5 is merged; CR4 once C5, C15 and C8 are. C13 any time after C2, C14 last. **What the maintainer can try, and when**: after C3, Claude Desktop reads the library; after C6, it organizes a batch that the maintainer validates; after C16, it puts a large saga in order; after C7, the figures; after C8, a theme made in a conversation.
 
@@ -3138,6 +3139,18 @@ Against C4's commands, stood in for. Nothing under `src-tauri/`.
 - **The figures**, right whole of 100: the engine alone 66; with the assistant 86 on `main`, 96 after the words were put right, with 1,591 then 1,411 characters read a book. No field worse.
 - **Left for the maintainer**: twenty books with Claude Code (CONNECTOR.md, "What only hands can do"). Nothing here says how well a model does.
 - **Seen and left** **[tried]**: a book no source knew, in French, is "certain" in the window and accepted with the others in one gesture. The engine has `notInIsfdb` for a book in English and nothing for that one. And a number ISFDB gives against the book's own title page raises no flag.
+
+**The first of the two put right on 2026-12-23**, in a change of its own (the journal, "A book no source has is not sure"): the alert `noSourceKnows`. The second is session C17, below.
+
+### C17. A number the book's own pages contradict
+
+Seen by C7 **[tried]**: ISFDB counts a prequel that the book itself does not, so it says 2 where the title page says "Book 1". The number proposed is ISFDB's, no alert is raised, and the book is accepted with the sure ones: the four of the set's kind `ownNumber`. Not done with `noSourceKnows`: that alert asks whether a source answered, which the engine knew already. This one needs the title page read, and today no rule of the engine reads it: `collect.rs` keeps its lines (`head`), and the connector alone gives them, to an assistant.
+
+- **Read the number the pages give**, for the series proposed and no other: its name and a number on one line ("Salt Marsh, Book Two", "tome 2", "Book Two of Salt Marsh"), in figures or in words.
+- **[thought], tried first: the traps.** The list of the author's other books, which names the same series with every number; another series (the set's `otherSeries`); a number that is the edition's or the chapter's; a series named otherwise in the book than by the source. Two numbers found for the series: nothing is said.
+- **An alert, not a choice**: the number proposed stays the source's, and the alert says both, as `hcRank` does. Not for the batches of the reference scripts.
+
+**Done when**: `organize_bench` before and after, on the same answers: the four of `ownNumber` are no longer sure, no other book of the set changes, no fewer cards right whole; a test for each trap; the words in every language.
 
 ### C15. A whole series, in the Rust and as tools
 

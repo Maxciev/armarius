@@ -335,7 +335,7 @@ fn an_assistants_words_go_through_the_engine_and_are_written_by_the_user_alone()
     );
     assert_eq!(
         (flag(&d).as_deref(), d.flags.iter().map(|f| f.code.as_str()).collect::<Vec<_>>()),
-        (Some("The title page reads so."), vec!["noSummaryInLanguage", "noBetterCover", "noGenre", "aiPlacement"])
+        (Some("The title page reads so."), vec!["noSourceKnows", "noSummaryInLanguage", "noBetterCover", "noGenre", "aiPlacement"])
     );
     // the book it said nothing of is as the sources have it, with no word of an assistant
     let p = now_in(&id, phare);

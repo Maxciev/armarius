@@ -737,6 +737,7 @@
       "omnibus": "هذا الملف مجلد جامع (عدة روايات).",
       "notFoundSaga": "العنوان غير موجود في ISFDB ولا تاريخ له على Wookieepedia: تحقق من التاريخ.",
       "notInIsfdb": "العنوان غير موجود في قائمة مؤلفات الكاتب على ISFDB: تحقق من السلسلة والتاريخ.",
+      "noSourceKnows": "لم يُعثر على الكتاب في أي مصدر: تحقق من العنوان والسلسلة والتاريخ.",
       "wikiDateDiffers": "أول نشر: يذكر {{source}} {{year}}، وتذكر Wikipedia {{wikiYear}} («{{raw}}»). يرجى التحقق.",
       "hcRank": "الرقم في السلسلة: يذكر Hardcover {{position}} (السلسلة «{{series}}»)، وأقترح {{mine}}.",
       "hcSeriesOnly": "السلسلة «{{series}}» رقم {{position}} لا يذكرها إلا Hardcover: يرجى التحقق.",

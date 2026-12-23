@@ -353,6 +353,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
         if !foreign {
             flags.push(not_in_isfdb.clone());
+        } else if config.own_rules && !c.known() {
+            // (ISFDB is no measure of a book in another language; that no source has it is one)
+            flags.push(m("noSourceKnows"));
         }
     }
 
@@ -1598,7 +1601,47 @@ mod tests {
         assert_eq!(d.sources["pubdate"], src("bnfOldest"));
         assert!(!d.flags.iter().any(|f| f.code == "notInIsfdb" || f.code == "hcSeriesOnly"));
         assert!(d.proposed.comments_html.is_none() && d.flags.iter().any(|f| f.code == "noSummaryInLanguage"));
+        assert!(!d.flags.iter().any(|f| f.code == "noSourceKnows"));
         assert_eq!(title_within("Les Lames du Cardinal", "Les lames du cardinal"), None);
         assert_eq!(title_within("Mortimer : une histoire", "Mortimer"), None);
+    }
+
+    #[test]
+    fn a_book_no_source_has_is_to_check_whatever_its_language() {
+        let of = |lang: &str, found: Value| {
+            let mut raw = json!({
+                "id": 1, "current": { "id": 1, "title": "La Gare des brumes", "authors": ["Edda Tarn"], "pubdate": "2021-05-01", "languages": [lang] },
+                "file": { "text_language": lang, "isbns": ["9780306406157"] },
+                "isfdb": [{ "error": "site down" }], "bnf": { "error": "no matching record" }, "ol": { "error": "no result" }, "hardcover": { "error": "no key" }, "gbooks": { "error": "HTTP 429" },
+            });
+            raw.as_object_mut().unwrap().extend(found.as_object().unwrap().clone());
+            serde_json::from_value::<Evidence>(raw).unwrap()
+        };
+        let raised = |c: &Evidence, config: &SortConfig| -> Vec<String> {
+            let codes = arbitrate(c, &Override::default(), config).flags.into_iter().map(|f| f.code);
+            codes.filter(|code| code == "noSourceKnows" || code == "notInIsfdb").collect()
+        };
+        let own = mine(&[], &[]);
+        assert_eq!(raised(&of("fra", json!({})), &own), ["noSourceKnows"]);
+        assert_eq!(raised(&of("deu", json!({})), &own), ["noSourceKnows"]);
+        // one in English has its own alert, and one is enough
+        assert_eq!(raised(&of("eng", json!({})), &own), ["notInIsfdb"]);
+        // a work of another title is not the book
+        assert_eq!(raised(&of("fra", json!({ "ol": { "first_publish_year": 1987 } })), &own), ["noSourceKnows"]);
+        for found in [
+            json!({ "bnf": { "editions": [{ "title": "La Gare des brumes" }] } }),
+            json!({ "ol": { "first_publish_year": 1987, "exact_title_match": true } }),
+            json!({ "hardcover": { "series": [], "release_year": 1987 } }),
+            json!({ "gbooks": [{ "id": "x", "language": "fr" }] }),
+            json!({ "apple": [{ "store": "fr", "trackId": 1, "art_base": "https://a/fr" }] }),
+        ] {
+            assert_eq!(raised(&of("fra", found.clone()), &own), [""; 0], "{found}");
+        }
+        // the scripts did not have it: their batches stay as they decided them
+        assert_eq!(raised(&of("fra", json!({})), &SortConfig::default()), [""; 0]);
+        // an assistant that settles it says so by its code, like any other alert
+        let settled: Override = serde_json::from_value(json!({ "assistant": true, "proposed": { "series": "Les Gens du gué" }, "drop_flags": ["noSourceKnows"] })).unwrap();
+        let d = arbitrate(&of("fra", json!({})), &settled, &own);
+        assert!(!d.flags.iter().any(|f| f.code == "noSourceKnows") && d.flags.iter().any(|f| f.code == "aiPlacement"));
     }
 }
