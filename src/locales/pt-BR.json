@@ -999,7 +999,7 @@
       "firstLines": "Para conferir se o arquivo é o livro certo. Essas linhas, no máximo quarenta, vão para o fabricante do assistente.",
       "organize": "Ele propõe títulos, autores, séries e a ordem deles. Você aceita ou recusa cada proposta em “Para organizar”.",
       "themes": "Ele experimenta um tema nesta janela. Você fica com ele ou não.",
-      "layout": "Ele experimenta outra disposição das colunas, das capas e dos painéis. Você fica com o resultado ou não."
+      "layout": "Ele experimenta de outro jeito as capas, as colunas e a ordem dos livros. Você fica com o resultado ou não."
     },
     "connect": "Conectar um assistente",
     "other": "Outro assistente",
@@ -1045,7 +1045,11 @@
       "themes_list": "Os temas que existem",
       "theme_try": "Um tema testado",
       "theme_keep": "Pediu para manter o tema testado",
-      "theme_drop": "O tema testado, descartado"
+      "theme_drop": "O tema testado, descartado",
+      "layout_get": "Como a janela está arrumada",
+      "layout_try": "Uma disposição testada",
+      "layout_keep": "Pediu para manter a disposição testada",
+      "layout_drop": "A disposição testada, descartada"
     },
     "refused": "Recusado",
     "nothing": "Nada por enquanto.",
@@ -1208,7 +1212,15 @@
     "what": "Foi feito por um assistente. Os livros mostrados aqui são inventados; os seus estão como estavam.",
     "asks": "O assistente pergunta se deve mantê-lo. Ele só é mantido se você pressionar o botão.",
     "keep": "Manter este tema",
-    "drop": "Descartar"
+    "drop": "Descartar",
+    "layoutTitle": "Disposição em teste",
+    "layoutWhat": "Foi feita por um assistente. Os livros mostrados aqui são inventados; os seus estão como estavam.",
+    "layoutAsks": "O assistente pergunta se deve mantê-la. Ela só é mantida se você pressionar o botão.",
+    "layoutKeep": "Manter esta disposição",
+    "layoutDrop": "Descartar",
+    "layoutKept": "A nova disposição foi mantida.",
+    "layoutChanges": "O que ela muda",
+    "widths": "Larguras das colunas"
   },
   "table": {
     "columns": "Colunas",

@@ -1,12 +1,12 @@
-/* The page that shows everything while a theme is tried (`Specimen.tsx`), and the bar that keeps the theme or drops it. */
+/* The page an assistant's trial is seen on: everything there is for a theme, the library's page for a layout (`Specimen.tsx`, `SpecimenLibrary.tsx`), and the bar that keeps it or drops it. */
 
 /* the window's own pages stay as they were, under it and unseen: neither the eye, the keyboard nor
    a picture of the window finds anything of the library */
 body:has(> .specimen) > :not(.specimen) {
   visibility: hidden !important;
 }
-/* (a theme is judged in its own colours: the evening's veil waits) */
-:root body:has(> .specimen)::after {
+/* (a theme is judged in its own colours: the evening's veil waits; it is part of a layout) */
+:root body:has(> .specimen:not(.specimen-layout))::after {
   content: none;
 }
 .specimen {
@@ -34,7 +34,7 @@ body:has(> .specimen) > :not(.specimen) {
   min-width: 0;
 }
 /* (closer than the library's page: the whole of it is seen in a window of 1,280 by 820) */
-.specimen .content {
+.specimen:not(.specimen-layout) .content {
   gap: var(--space-8);
   padding-block: var(--space-12) var(--space-8);
 }
@@ -83,6 +83,24 @@ body:has(> .specimen) > :not(.specimen) {
 .specimen .book-table-row {
   position: static;
   height: 34px;
+}
+
+/* a layout: the library's page, as wide and as high as the library's own; the table under the wall (or
+   the wall under the table) when the trial changes both: the page then scrolls. One alone is cut at the page's foot. */
+.specimen-layout .content:not(:has(.specimen-other, .book-table + .cover-grid)) {
+  overflow: hidden;
+}
+.specimen-layout .cover-grid {
+  flex: 1 0 auto;
+}
+.specimen-layout .book-table {
+  flex: none;
+}
+.specimen-other {
+  position: relative;
+}
+:root:is([data-furniture="wood"], [data-furniture="metal"]) .specimen-layout .content:has(> .cover-grid.shelves) :is(.specimen-other, .content > .book-table) {
+  margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
 }
 .specimen-buttons {
   display: flex;
@@ -152,6 +170,18 @@ body:has(> .specimen) > :not(.specimen) {
 .specimen-bar span {
   color: var(--muted);
   font-size: var(--text-s);
+}
+.specimen-said {
+  margin: var(--space-2) 0;
+  padding: 0;
+  max-height: 5.4em;
+  overflow: auto;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-8);
+  font-size: var(--text-s);
+  font-weight: 600;
 }
 .specimen-bar button {
   flex: none;
