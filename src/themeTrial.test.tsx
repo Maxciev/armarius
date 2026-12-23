@@ -217,7 +217,40 @@ describe("what is said of a theme's file", () => {
       expect(theme).toBeNull();
       expect(report.problems).toMatchObject([{ kind: "format", key, wanted: "no address" }]);
     }
-    for (const name of ["Night: the river", "Data: blue", "50 // 50"]) expect(readTried({ ...NEON, name }).theme).not.toBeNull();
+    for (const name of ["Night: the river", "Data: blue", "50 // 50", "Dr. No", "Day/Night", "Vol.2", "What? No."]) expect(readTried({ ...NEON, name }).theme).not.toBeNull();
+  });
+
+  it("is asked to be kept under a name, and under no address nor path (each of the review's of 2026-12-23)", async () => {
+    const { ask } = await open();
+    await ask("themeTry", { file: NEON });
+    for (const name of [
+      "https://evil.example/collect",
+      "evil.example/collect?x=1",
+      "url(//evil.example/x)",
+      "C:\\Users\\x\\secret.txt",
+      "\\\\evil.example\\share\\x.png",
+      "mailto:someone@evil.example",
+      "someone@evil.example",
+      "../../settings.json",
+    ]) {
+      expect((await ask("themeKeep", { name })).error?.code, name).toBe("connectorBadArgument");
+      expect(readTried({ ...NEON, name }).report.problems, name).toMatchObject([{ key: "name", wanted: "no address" }]);
+    }
+    expect((await ask("themeKeep", { name: "Rainy night, vol.2" })).ok).toEqual({ waiting: true, name: "Rainy night, vol.2" });
+  });
+
+  it("gives everything back at one press of its bar: the trial ends and the connector is off", async () => {
+    const { backend, user, ask } = await open();
+    backend.connector = { ...backend.connector, on: true, areas: { ...backend.connector.areas, themes: true } };
+    const before = look();
+    await ask("themeTry", { file: NEON });
+    await user.click(within(await page()).getByRole("button", { name: "Turn everything off" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect({ ...look(), kept: null }).toEqual({ ...before, kept: null });
+    expect(storedCustomThemes()).toEqual([]);
+    await waitFor(() => expect(backend.asked("set_connector")).toHaveLength(1));
+    expect(backend.connector).toMatchObject({ on: false });
+    expect((await ask("themeKeep")).error).toEqual({ code: "connectorNoTrial", detail: "the user turned the connector off" });
   });
 
   it("says a figure under its least, never one rounded up to it", () => {

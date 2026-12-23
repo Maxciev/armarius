@@ -136,6 +136,21 @@ pub struct ReviewBatch {
     pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<Order>,
+    /// The library whose books these are (its marker's id): the window lists every batch, an
+    /// assistant is given those of the library that is open. None for a batch made before this was
+    /// noted, and for one prepared by the scripts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub library: Option<String>,
+    /// An assistant had it made: so many may wait for the user.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub assistant: bool,
+}
+
+/// Whose a batch about to be made is: the library's id, and whether an assistant asked for it.
+#[derive(Clone, Debug, Default)]
+pub struct Whose {
+    pub library: Option<String>,
+    pub assistant: bool,
 }
 
 /// What a saga's order is called among the kinds of batches.
@@ -163,6 +178,14 @@ pub struct BatchSummary {
     /// "order" for a saga's order.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    /// As the batch notes them, for the connector: nothing the window is told.
+    #[serde(skip)]
+    pub library: Option<String>,
+    #[serde(skip)]
+    pub assistant: bool,
+    /// Its books' cards, for a batch that notes no library.
+    #[serde(skip)]
+    pub cards: Vec<String>,
 }
 
 fn root(data: &Path) -> PathBuf {
@@ -365,7 +388,7 @@ pub(crate) fn own_config(rules: &Rules, made: i64) -> SortConfig {
 }
 
 /// Makes the batch of what the sources answered for books of the library (`cand_dir`).
-pub fn create_collected(data: &Path, id: &str, name: &str, now: i64, rules: &Rules) -> AppResult<ReviewBatch> {
+pub fn create_collected(data: &Path, id: &str, name: &str, now: i64, rules: &Rules, whose: Whose) -> AppResult<ReviewBatch> {
     let mut evidence: Vec<Evidence> = Vec::new();
     let mut warnings: Vec<super::Message> = Vec::new();
     let mut timings: BTreeMap<i64, Timing> = BTreeMap::new();
@@ -409,6 +432,8 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64, rules: &Rul
         in_library: None,
         warnings,
         timings,
+        library: whose.library,
+        assistant: whose.assistant,
         ..Default::default()
     };
     write_json(&batch_file(data, id)?, &review)?;
@@ -597,6 +622,7 @@ pub fn put_in_order(
     books: BTreeMap<i64, ToOrder>,
     refused: BTreeMap<i64, Answer>,
     rules: &Rules,
+    library: String,
     now: i64,
 ) -> AppResult<Ordered> {
     let id = batch.map_or_else(|| new_id(data, &order.name), String::from);
@@ -610,6 +636,8 @@ pub fn put_in_order(
             batch: Batch { min_cover_height: super::MIN_H, mid_cover_height: super::MID_H, ..Default::default() },
             library_ids: true,
             kind: Some(ORDER.into()),
+            library: Some(library),
+            assistant: true,
             ..Default::default()
         },
     };
@@ -739,6 +767,9 @@ pub fn list(data: &Path) -> Vec<BatchSummary> {
                 source: b.source,
                 opened_at: b.opened_at,
                 kind: b.kind,
+                assistant: b.assistant,
+                cards: if b.library.is_none() { b.cards.into_values().collect() } else { Vec::new() },
+                library: b.library,
             })
         })
         .collect();
@@ -936,7 +967,7 @@ mod tests {
             });
             fs::write(cand_dir(&data, "mine").join(format!("{id}.json")), found.to_string()).unwrap();
         }
-        create_collected(&data, "mine", "Mine", 1_795_429_800, &Rules::default()).unwrap();
+        create_collected(&data, "mine", "Mine", 1_795_429_800, &Rules::default(), Whose::default()).unwrap();
         (tmp, data)
     }
 

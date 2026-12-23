@@ -1052,7 +1052,7 @@
     "areaHints": {
       "library": "To, co jest na karcie każdej książki: tytuł, autorzy, seria, etykiety, daty. Nigdy sam plik.",
       "firstLines": "Aby sprawdzić, czy plik to właściwa książka. Te wiersze, najwyżej czterdzieści, trafiają do producenta asystenta.",
-      "organize": "Proponuje tytuły, autorów, serie i ich kolejność. Każdą propozycję przyjmujesz lub odrzucasz w „Do uporządkowania”.",
+      "organize": "Proponuje tytuły, autorów, serie i ich kolejność. Każdą propozycję przyjmujesz lub odrzucasz w „Do uporządkowania”. Źródła internetowe są pytane słowami, które on wybiera.",
       "themes": "Wypróbowuje motyw w tym oknie. Zachowujesz go lub nie.",
       "layout": "Wypróbowuje inaczej okładki, kolumny i kolejność książek. Zachowujesz wynik lub nie."
     },

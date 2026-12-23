@@ -245,7 +245,7 @@ fn all_waiting(data: &Path) -> Vec<Waiting> {
     fs::read(waiting_file(data)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
 }
 
-fn library_id(library: &Path) -> AppResult<String> {
+pub(crate) fn library_id(library: &Path) -> AppResult<String> {
     read_marker(library).map(|marker| marker.id).ok_or_else(|| AppError::new("libraryUnreachable", library.display()))
 }
 

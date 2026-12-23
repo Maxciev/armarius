@@ -348,7 +348,7 @@ fn as_collected(made: &Made, id: &str, rules: &Rules, works: &[usize]) -> Review
         let isfdb = json!([{ "title": title(*n), "authors": ["Ada Vale"], "date": "1950-01-00", "type": "NOVEL", "series": part(*n), "series_number": "9", "series_count": 40, "saga": [{ "name": SAGA, "position": 77, "total": 120 }] }]);
         std::fs::write(folder.join(format!("{}.json", place.id)), json!({ "id": place.id, "card": read.id, "current": current, "isfdb": isfdb }).to_string()).unwrap();
     }
-    review::create_collected(&made.data, id, id, NOW, rules).unwrap()
+    review::create_collected(&made.data, id, id, NOW, rules, Default::default()).unwrap()
 }
 
 #[test]

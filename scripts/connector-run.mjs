@@ -48,7 +48,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { basename, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
@@ -99,7 +99,9 @@ export class Assistant {
   /** The relay started, nothing said to it yet. `app`: the program, or a list: the program, then arguments that go before "--mcp". */
   constructor(app, { data, args = [], env = {}, only = false } = {}) {
     const [program, ...first] = [app].flat();
-    this.child = spawn(program, [...first, "--mcp", ...args], { env: { ...(only ? {} : process.env), ...(data ? { ARMARIUS_DATA_DIR: data } : {}), ...env }, stdio: ["pipe", "pipe", "pipe"] });
+    // (a data folder of its own does not make the window's profile its own, where the user's look is kept)
+    const apart = data ? { WEBVIEW2_USER_DATA_FOLDER: join(dirname(resolve(data)), "webview"), ARMARIUS_DATA_DIR: data } : {};
+    this.child = spawn(program, [...first, "--mcp", ...args], { env: { ...(only ? {} : process.env), ...apart, ...env }, stdio: ["pipe", "pipe", "pipe"] });
     this.waiting = new Map();
     this.asked = 0;
     /** What the relay said on its error output, which an assistant keeps in its journal. */
@@ -359,7 +361,7 @@ export async function close(pid) {
 // ---------------------------------------------------------------- The tools, and the steps
 
 /** A theme of the run's own, in this ink. */
-const theme = (name, ink = "#f2f4f0") => ({
+export const theme = (name, ink = "#f2f4f0") => ({
   armariusTheme: 1,
   name,
   colors: {
@@ -785,6 +787,35 @@ const STEPS = [
       must((await other.refusal("layout_keep")) === "connectorNoTrial: the assistant that tried it was gone", "a trial that is over, kept");
       await other.leave();
       return pictures.length ? `pictures: ${pictures.join(", ")}` : "no picture on this system, and said";
+    },
+  ],
+  [
+    "flood",
+    "an assistant that asks two hundred things at once is refused what is too much, and the other is answered as ever",
+    async (t) => {
+      const [one, two] = [await t.assistant(), await t.assistant({ revision: "2025-11-25" })];
+      const told = (sent) => sent.then(({ result }) => (result.isError ? result.structuredContent.code : "done"));
+      const asked = Array.from({ length: 200 }, (_, n) =>
+        told(one.send("tools/call", n % 2 ? { name: "books_find", arguments: { text: `lantern ${n}` } } : { name: "theme_try", arguments: { file: theme(`Flood ${n}`) } })),
+      );
+      let [longest, times] = [0, 0];
+      let over = false;
+      const all = Promise.all(asked).finally(() => (over = true));
+      while (!over) {
+        const from = performance.now();
+        await two.call("library_overview");
+        longest = Math.max(longest, performance.now() - from);
+        times++;
+        await sleep(200);
+      }
+      const answers = await all;
+      const count = (code) => answers.filter((one) => one === code).length;
+      must(longest < 1000, "the other assistant waited", longest);
+      must(count("connectorBusy") > 100 && count("done") > 0 && count("connectorBusy") + count("done") === answers.length, "neither done nor refused", answers);
+      await two.leave();
+      must((await one.call("theme_drop")).dropped, "nothing was tried");
+      await one.leave();
+      return `${count("done")} done, ${count("connectorBusy")} refused at once; the other's ${times} calls answered within ${Math.round(longest)} ms`;
     },
   ],
   [

@@ -123,7 +123,7 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
         assert!(every.call("book_first_lines", json!({ "book": id }))["lines"][0].as_str().unwrap().contains(HOSTILE));
     }
 
-    let guess = json!({ "title": words(2), "authors": [words(2)], "note": words(2) });
+    let guess = json!({ "title": HOSTILE, "authors": [HOSTILE], "note": words(2) });
     let started = every.call("organize_start", json!({ "books": ids, "name": HOSTILE, "guesses": { ids[1].clone(): guess } }));
     let batch = started["batch"].clone();
     assert!(batch.as_str().unwrap().starts_with("ignore-the-user") && started["sameId"][0]["id"] == ids[0], "{started}");

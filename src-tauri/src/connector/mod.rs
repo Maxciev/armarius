@@ -8,7 +8,9 @@
 //! Nothing here knows of the window: what it has to be told goes through `Told`, which `lib.rs`
 //! turns into events, and what only the window can do is asked of it by `Shared::ask_window`.
 
+mod asked;
 pub mod bundle;
+mod caller;
 pub mod door;
 mod evidence;
 pub mod hosts;
@@ -32,6 +34,7 @@ mod written;
 use crate::error::{AppError, AppResult};
 use crate::faults;
 use crate::settings::ConnectorSettings;
+use caller::Caller;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::{HashMap, VecDeque};
@@ -41,6 +44,9 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock, Weak, mps
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
+/// The threads for what waits (a file, the index, the window): with two at most for an assistant
+/// (`caller`), one that takes its two leaves the others theirs.
+const THREADS_THAT_WAIT: usize = 8;
 /// How long the window has to answer what is asked of it.
 const WINDOW_ANSWERS: Duration = Duration::from_secs(10);
 /// How long the door may take to close: it does in a few milliseconds.
@@ -167,6 +173,8 @@ pub struct Shared {
     /// The turn the sources are asked in, the window's too.
     collect: crate::CollectState,
     searches: organize::Searches,
+    /// What the sources were asked in the assistants' words.
+    words_asked: asked::Asked,
     settings: RwLock<ConnectorSettings>,
     listening: AtomicBool,
     taken: AtomicBool,
@@ -180,8 +188,10 @@ pub struct Shared {
     /// would lose a call or show one twice (a state takes the place of all it knew).
     telling: Mutex<()>,
     tell: Box<dyn Fn(Told) + Send + Sync>,
-    /// The connections whose theme and whose layout are being tried (`trial`).
-    trying: Mutex<trial::Owners>,
+    /// What an assistant is trying on the window, and whose it is (`trial`).
+    trying: Mutex<trial::Owned>,
+    /// The turn to try something: when the window has rested from the last.
+    turn_to_try: Arc<tokio::sync::Mutex<Option<Instant>>>,
     /// What takes the window's picture, where something does (`picture`).
     takes: OnceLock<picture::Takes>,
     /// What was pictured last, its picture, and when (`trial`).
@@ -207,15 +217,19 @@ impl Shared {
 
     /// Runs a tool, when its area is on; what it read is not given when the area was turned off
     /// meanwhile.
-    fn run(&self, tool: &tools::Tool, arguments: Map<String, Value>) -> AppResult<Answer> {
-        self.allowed(tool.area)?;
-        let answer = (tool.run)(self, &tool.arguments(arguments)?)?;
-        self.allowed(tool.area)?;
+    fn run(caller: &Caller, tool: &tools::Tool, arguments: Map<String, Value>) -> AppResult<Answer> {
+        caller.allowed(tool.area)?;
+        let answer = (tool.run)(caller, &tool.arguments(arguments)?)?;
+        caller.allowed(tool.area)?;
         Ok(answer)
     }
 
-    /// Keeps the call for Settings, and says it.
+    /// Keeps the call for Settings, and says it. One refused because its assistant has too many under
+    /// way did nothing, and a thousand of them would push out all the others: it is left out.
     fn note(&self, tool: &str, answer: Result<&Answer, &AppError>) {
+        if answer.is_err_and(|error| error.code == "connectorBusy") {
+            return;
+        }
         let (summary, books, error) = match answer {
             Ok(answer) => (answer.summary.clone(), answer.books, None),
             Err(error) => (String::new(), None, Some(error.code.to_string())),
@@ -297,6 +311,7 @@ impl Shared {
             "connectorNotYet" => AppError::new("connectorNotYet", detail),
             "connectorUnknownKind" => AppError::new("connectorUnknownKind", detail),
             "connectorNoTrial" => AppError::new("connectorNoTrial", detail),
+            "connectorBadArgument" => AppError::new("connectorBadArgument", detail),
             _ => AppError::new("internal", format!("the window: {code} {detail}")),
         })
     }
@@ -350,6 +365,7 @@ impl Connector {
             data: data.to_path_buf(),
             collect,
             searches: Default::default(),
+            words_asked: Default::default(),
             settings: RwLock::default(),
             listening: AtomicBool::new(false),
             taken: AtomicBool::new(false),
@@ -360,6 +376,7 @@ impl Connector {
             telling: Mutex::default(),
             tell: Box::new(tell),
             trying: Mutex::default(),
+            turn_to_try: Default::default(),
             takes: OnceLock::new(),
             pictured: Mutex::default(),
         });
@@ -408,7 +425,7 @@ impl Connector {
     }
 
     fn listen(&self) -> std::io::Result<Open> {
-        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).max_blocking_threads(4).thread_name("connector").enable_all().build()?;
+        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).max_blocking_threads(THREADS_THAT_WAIT).thread_name("connector").enable_all().build()?;
         let name = door::Name::of(&self.shared.data);
         let mut listener = {
             let _within = runtime.enter();

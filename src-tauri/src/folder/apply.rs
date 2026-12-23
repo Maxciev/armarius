@@ -1157,7 +1157,7 @@ mod tests {
         });
         fs::create_dir_all(review::cand_dir(&data, "death")).unwrap();
         fs::write(review::cand_dir(&data, "death").join(format!("{id}.json")), found.to_string()).unwrap();
-        let batch = review::create_collected(&data, "death", "Death", 1_795_429_700, &Default::default()).unwrap();
+        let batch = review::create_collected(&data, "death", "Death", 1_795_429_700, &Default::default(), Default::default()).unwrap();
         let proposed = &batch.batch.books[0].proposed;
         assert_eq!((proposed.cycle.as_deref(), proposed.cycle_index), (Some("Discworld"), Some(4.0)));
         let card = || Card::read(&lib.join(index::by_id(&data, id).unwrap().unwrap().folder)).unwrap();

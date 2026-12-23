@@ -104,7 +104,8 @@
 //         through it as an assistant does, in both revisions of the protocol, each call then shown
 //         in Settings; a book's first lines refused once their switch is off; a saga's order
 //         proposed on the lists the run's server gives, seen in the window, kept but for one book,
-//         then taken back; everything turned off
+//         then taken back; one theme tried after the other, a thousand asked for at once, while the
+//         bar of the page they are seen on turns everything off; turned on again, everything turned off
 //         by its button: the assistant is cut off, and the next one refused.
 //       What the program asks of the sources goes to that server for the whole run; the check for
 //       an update (the updater plugin, its own client) still asks armarius.app.
@@ -224,7 +225,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Assistant } from "./connector-run.mjs";
+import { Assistant, theme } from "./connector-run.mjs";
 import { guide } from "./guide.mjs";
 import { lookInWebView2 } from "./look.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
@@ -2484,9 +2485,57 @@ ConvertTo-Json -Compress @($out)`;
     return `the lists: ${counts}; ${books.length - 1} books written, and as they were once taken back`;
   });
 
+  await step("connector-trials", "themes tried one after the other, a thousand at once: another assistant is answered, and the bar's button turns everything off", async () => {
+    await page.clickOn(".connector-areas li:nth-child(4) input");
+    if (!(await until(`${W}.invoke("get_settings").then((s) => s.connector.areas.themes)`))) throw new Error("the switch of the themes was not kept");
+    const flooding = await assistant("The one that floods", "2026-07-28");
+    const other = assistants[0];
+    let [refused, done, going] = [0, 0, true];
+    const again = async (n) => {
+      while (going) {
+        const answer = await flooding.send("tools/call", { name: "theme_try", arguments: { file: theme(`Flood ${n}`) } }).catch(() => null);
+        if (!answer) return;
+        if (answer.result?.isError) refused++;
+        else done++;
+        n += 1000;
+        await sleep(500);
+      }
+    };
+    const flood = Array.from({ length: 1000 }, (_, n) => again(n));
+    try {
+      let longest = 0;
+      for (let n = 0; n < 8; n++) {
+        const from = performance.now();
+        await other.call("library_overview");
+        longest = Math.max(longest, performance.now() - from);
+        await sleep(1000);
+      }
+      if (longest > 1000) throw new Error(`the other assistant waited ${Math.round(longest)} ms`);
+      if (!(await until(`document.querySelector(".specimen-bar")`, 10_000))) throw new Error("no theme is being tried");
+      await picture("connector-trials");
+      const from = performance.now();
+      await press(".specimen-bar button", "connector.stop");
+      if (!(await until(`${W}.invoke("get_settings").then((s) => !s.connector.on)`, 5000))) throw new Error("the connector is still on");
+      const took = Math.round(performance.now() - from);
+      await flooding.over();
+      await other.over();
+      if (!(await until(`!document.querySelector(".specimen")`, 5000))) throw new Error("the window still wears a trial");
+      await sleep(3000);
+      if (await page.eval(`!!document.querySelector(".specimen")`)) throw new Error("a trial came after everything was turned off");
+      // (on again, for the button of Settings)
+      await page.clickOn(".connector-switch input");
+      if (!(await until(`${W}.invoke("connector_state").then((s) => s.listening)`))) throw new Error("nothing listens once it is turned on again");
+      await assistant("The run's assistant", "2026-07-28").then((back) => back.call("library_overview"));
+      return `${done} tried, ${refused} refused at once; the other answered within ${Math.round(longest)} ms; all off ${took} ms after the press`;
+    } finally {
+      going = false;
+      await Promise.all(flood);
+    }
+  });
+
   await step("connector-stopped", "everything turned off by its button: the assistant cut off, the next one refused", async () => {
     await press('section[aria-labelledby="t-asked"] button', "connector.stop");
-    const end = await assistants[0].over();
+    const end = await assistants.at(-1).over();
     if (!end.said.includes("closed the door")) throw new Error(`the assistant's end: ${JSON.stringify(end)}`);
     if ((await connectorNow()).on) throw new Error("the connector is still on");
     const next = await new Assistant(app, assistantHow).leave();

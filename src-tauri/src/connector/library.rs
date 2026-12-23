@@ -6,8 +6,9 @@
 //! Nothing is written: the index is not put in another order for a question (`Question::language`
 //! is left out), and one that is not ready is waited for, never made here.
 
+use super::caller::Caller;
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, fit, length, listed, text, tidied, tidy, tidy_lines, truth};
-use super::{Answer, Area, Shared};
+use super::{Answer, Area};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::Card;
@@ -114,7 +115,7 @@ pub(super) fn of_the_index<T>(data: &Path, wait: Duration, ask: impl Fn() -> App
     }
 }
 
-fn overview(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
+fn overview(shared: &Caller, _: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = crate::library_folder(data)?;
     let (facets, series, authors) = of_the_index(data, INDEX_READY, || {
@@ -136,7 +137,7 @@ fn overview(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
 
 // ---------------------------------------------------------------- A list by pages
 
-fn books_find(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn books_find(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = crate::library_folder(data)?;
     let (question, about) = question(given)?;
@@ -292,7 +293,7 @@ fn names(list: &[String]) -> Vec<String> {
 // ---------------------------------------------------------------- One book
 
 /// The book of this card's id: its folder within the library, and its card.
-fn book_of(shared: &Shared, given: &Map<String, Value>) -> AppResult<(PathBuf, String, Card)> {
+fn book_of(shared: &Caller, given: &Map<String, Value>) -> AppResult<(PathBuf, String, Card)> {
     let library = crate::library_folder(&shared.data)?;
     let id = text(given, "book")?.ok_or_else(|| bad("`book` is the `id` of a book"))?;
     let place = of_the_index(&shared.data, INDEX_READY, || index::by_card_id(&shared.data, id))?.ok_or_else(|| AppError::new("bookNotInLibrary", ""))?;
@@ -303,7 +304,7 @@ fn book_of(shared: &Shared, given: &Map<String, Value>) -> AppResult<(PathBuf, S
     Ok((library, place.folder, card))
 }
 
-fn book_get(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn book_get(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let (library, _, card) = book_of(shared, given)?;
     let mut value = whole_card(&card);
     set(&mut value, "sameId", same_ids(&library, &shared.data, &[&card.id])?.remove(&card.id));
@@ -362,7 +363,7 @@ fn plain_value(value: &Value) -> Value {
 }
 
 /// The first lines the engine of "To organize" reads (`file_excerpt`), and nothing further.
-fn book_first_lines(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn book_first_lines(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let (library, folder, card) = book_of(shared, given)?;
     let summary = tidy(&card.title, TITLE);
     // (the file "To organize" would read; its number in the index is not given, so not needed)
