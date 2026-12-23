@@ -478,9 +478,9 @@ No session has Claude Desktop, ChatGPT or a model on the computer in its hands: 
 
 | Step | Windows | Ubuntu | Mac |
 |---|---|---|---|
-| **Another data folder open** | said after 25 ms, nothing started (before: 45 s) | said after 29 ms | said after 31 ms |
-| **The folder spelled otherwise** | with the prefix of long paths: found; through a link, by its short name, by a `subst` letter: not found, and said in under 30 ms | through a link: found | through a link: found |
-| **Few variables**, none open | nine, without `APPDATA`: answered after 0.5 s | five: "no window can be opened from here", after 35 ms; the session told of the screen: answered after 0.2 s | five: answered after 0.5 s |
+| **Another data folder open** | said after 0.1 s, nothing started (before: 45 s) | the same | the same |
+| **The folder spelled otherwise** | with the prefix of long paths: found; through a link, by its short name, by a `subst` letter: not found, and said after 0.1 s | through a link: found | through a link: found |
+| **Few variables**, none open | nine, without `APPDATA`: answered within a second | five: "no window can be opened from here", after 35 ms; the session told of the screen: answered after 0.2 s | five: answered within a second |
 | **Open here, and no door** | said after 10.1 s, nothing started | the same | the same |
 | **A second account**, made or lent by the workflow, runs the relay on the first one's data folder | `connectorNotYours`, never an answer (an account made for it on GitHub's; not done on this computer) | `connectorNotYours` (`nobody`) | `connectorNotYours` (`nobody`) |
 
