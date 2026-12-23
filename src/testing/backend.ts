@@ -344,7 +344,11 @@ export class Backend {
           args: ["--mcp"],
           file: args.kind === "claudeDesktop" ? "C:\\Settings\\claude_desktop_config.json" : null,
           text: `paste for ${String(args.kind)}`,
+          bundle: args.kind === "claudeDesktop",
+          fleeting: false,
         };
+      case "connector_bundle":
+        return args.path;
       case "connector_answer":
         return null;
       // books sent by mail (docs/MAIL.md): the password is kept, never given back

@@ -9,6 +9,7 @@
 //! turns into events, and what only the window can do is asked of it by `Shared::ask_window`.
 
 mod asked;
+pub mod bundle;
 mod caller;
 pub mod door;
 mod evidence;

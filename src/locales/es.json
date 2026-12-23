@@ -686,6 +686,7 @@
       "omnibus": "Este archivo es un ómnibus (varias novelas).",
       "notFoundSaga": "Título no encontrado en ISFDB ni fechado en Wookieepedia: revise la fecha.",
       "notInIsfdb": "Título ausente de la bibliografía ISFDB del autor: revise la serie y la fecha.",
+      "noSourceKnows": "Libro no encontrado en ninguna fuente: revise el título, la serie y la fecha.",
       "wikiDateDiffers": "Primera publicación: {{source}} indica {{year}}, Wikipedia indica {{wikiYear}} («{{raw}}»). Revíselo.",
       "hcRank": "Número en la serie: Hardcover indica {{position}} (serie «{{series}}»), propongo {{mine}}.",
       "hcSeriesOnly": "Serie «{{series}}» n.º {{position}} indicada solo por Hardcover: revísela.",
@@ -1011,7 +1012,15 @@
       "other": "Se puede conectar cualquier asistente capaz de iniciar un programa en este ordenador («MCP», por «stdio»). Dele esto:",
       "restart": "Después, cierre {{name}} por completo y vuelva a abrirlo.",
       "thisFile": "El archivo:",
-      "orFile": "O bien, sin el formulario, añada esto al final del archivo:"
+      "orFile": "O bien, sin el formulario, añada esto al final del archivo:",
+      "bundle": "Cree un archivo para {{name}} y ábralo: {{name}} muestra qué es y pregunta antes de instalarlo. Si mueve Armarius a otra carpeta, cree el archivo de nuevo.",
+      "makeBundle": "Crear el archivo…",
+      "bundleMade": "El archivo está creado. Ábralo para conectar {{name}}.",
+      "bundleNotMade": "El archivo no se ha creado.",
+      "showBundle": "Mostrar el archivo",
+      "byHand": "O a mano",
+      "fleeting": "Este Mac ejecuta Armarius desde un lugar temporal, porque se abrió donde se descargó. Cierre Armarius, muévalo a la carpeta Aplicaciones y ábralo desde allí: entonces se mostrará aquí qué dar a un asistente.",
+      "bundleNotShown": "El archivo no se ha podido mostrar en su carpeta."
     },
     "fields": {
       "name": "Nombre",

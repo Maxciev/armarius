@@ -13,6 +13,7 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, takeInstalled } from "./testing/backend";
 import { CONNECTOR_OFF } from "./connector";
+import { saidNow } from "./messages";
 import { errorMessage } from "./library";
 import type { ConnectorSettings, ConnectorState } from "./types";
 
@@ -138,9 +139,9 @@ describe("connecting an assistant", () => {
     const copied = vi.spyOn(navigator.clipboard, "writeText");
     const region = await screen.findByRole("region", { name: "Connect an assistant" });
     const choices = within(region).getAllByRole("radio");
-    expect(choices.map((c) => c.textContent)).toEqual(["Claude Desktop", "Claude Code", "ChatGPT, Codex", "Gemini CLI", "LM Studio", "Jan", "Another assistant"]);
+    expect(choices.map((c) => c.textContent)).toEqual(["Claude Desktop", "Claude Code", "ChatGPT, Codex", "Gemini CLI", "Grok Build", "LM Studio", "Jan", "Another assistant"]);
     expect(choices[0].getAttribute("aria-checked")).toBe("true");
-    const kinds = ["claudeDesktop", "claudeCode", "codex", "geminiCli", "lmStudio", "jan", "other"];
+    const kinds = ["claudeDesktop", "claudeCode", "codex", "geminiCli", "grok", "lmStudio", "jan", "other"];
     for (const [n, kind] of kinds.entries()) {
       await user.click(choices[n]);
       await waitFor(() => expect(backend.asked("connector_host").slice(-1)).toEqual([{ kind }]));
@@ -168,6 +169,36 @@ describe("connecting an assistant", () => {
     expect(await within(region).findByText("C:\\Settings\\claude_desktop_config.json")).toBeTruthy();
     expect(region.textContent).toMatch(/Settings › Developer › Edit Config/);
     expect(region.textContent).toMatch(/Then quit Claude Desktop completely, and open it again\./);
+  });
+
+  it("makes one file for Claude Desktop where the user says, and shows it", async () => {
+    const { backend, user } = await openPart(on());
+    const region = await screen.findByRole("region", { name: "Connect an assistant" });
+    const make = await within(region).findByRole("button", { name: "Make the file…" });
+    expect(region.textContent).toMatch(/asks before it installs it/);
+    // the dialog closed without an answer: nothing is made, nothing is said
+    backend.answer("plugin:dialog|save", () => null);
+    await user.click(make);
+    await waitFor(() => expect(make).toHaveProperty("disabled", false));
+    expect([backend.asked("connector_bundle").length, saidNow().length]).toEqual([0, 0]);
+    backend.answer("plugin:dialog|save", () => "C:/Users/me/Armarius.mcpb").answer("plugin:opener|reveal_item_in_dir", () => null);
+    await user.click(make);
+    await waitFor(() => expect(saidNow()[0]).toMatchObject({ text: "The file is made. Open it to connect Claude Desktop.", about: "C:/Users/me/Armarius.mcpb", failed: false }));
+    expect(backend.asked("connector_bundle")).toEqual([{ path: "C:/Users/me/Armarius.mcpb" }]);
+    await user.click(screen.getByRole("button", { name: "Show the file" }));
+    await waitFor(() => expect(backend.asked("plugin:opener|reveal_item_in_dir")).toEqual([{ paths: ["C:/Users/me/Armarius.mcpb"] }]));
+    // no other has one
+    await user.click(within(region).getByRole("radio", { name: "LM Studio" }));
+    await within(region).findByText("paste for lmStudio");
+    expect(within(region).queryByRole("button", { name: "Make the file…" })).toBeNull();
+  });
+
+  it("on a Mac that runs Armarius from a temporary place, gives nothing to copy and says what to do", async () => {
+    await openPart(on().answer("connector_host", () => ({ command: "/private/x", args: ["--mcp"], file: null, text: "paste", bundle: true, fleeting: true })));
+    const region = await screen.findByRole("region", { name: "Connect an assistant" });
+    expect(await within(region).findByText(/move it to the Applications folder and open it from there/)).toBeTruthy();
+    expect(within(region).queryByRole("button")).toBeNull();
+    expect(region.textContent).not.toMatch(/private|paste/);
   });
 });
 

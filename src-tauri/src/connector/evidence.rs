@@ -82,12 +82,6 @@ fn lines<'a>(from: impl Iterator<Item = &'a str>, given: &[String]) -> Vec<Strin
     .collect()
 }
 
-/// Whether no source had anything to say of the book: what is proposed is its card, unchecked. The
-/// engine has no flag for it in every case (a translation the national library does not have).
-pub fn nothing_found(evidence: &Evidence) -> bool {
-    !said(evidence, &Value::Null, false).iter().any(Entry::says)
-}
-
 /// The evidence as an assistant is given it. `raw`: the file of the sources' answers for this book.
 /// `file`: whether what was read in the book's own file may be given (its own switch).
 pub fn cut(raw: &Value, evidence: &Evidence, file: bool) -> Value {
@@ -258,21 +252,6 @@ mod tests {
         // what was read in the book's file goes by its own switch
         let without = cut_of(raw, false).to_string();
         assert!(!without.contains("9780306406157") && !without.contains("Annales\""), "{without}");
-    }
-
-    #[test]
-    fn a_book_no_source_knew_is_told_from_one_they_answered_about() {
-        let nothing = |raw: Value| nothing_found(&serde_json::from_value(raw).unwrap());
-        let mut raw = json!({
-            "id": 7, "current": { "id": 7, "title": "La Gare" }, "file": { "isbns": ["9780306406157"], "head": "La Gare" }, "isfdb": [], "apple": [],
-            "bnf": { "error": "no matching record" }, "ol": { "error": "no result" }, "wiki": { "error": "not searched: no English title" }, "hardcover": { "error": "no key" },
-        });
-        // its own file is no source
-        assert!(nothing(raw.clone()));
-        raw["isfdb"] = json!([{ "error": "site down" }]);
-        assert!(nothing(raw.clone()));
-        raw["ol"] = json!({ "first_publish_year": 1987 });
-        assert!(!nothing(raw));
     }
 
     #[test]

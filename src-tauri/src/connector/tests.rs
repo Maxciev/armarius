@@ -3,6 +3,7 @@
 //! started as a program, with an Armarius of the tests' at the other end.
 
 mod hostile;
+mod limits;
 mod ordering;
 mod organizing;
 mod trying;

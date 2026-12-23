@@ -360,7 +360,7 @@ fn answers(shared: &Shared, id: &str, number: i64) -> AppResult<(Value, Evidence
 /// The books of a batch that wait for the user, that no assistant spoke of, and that no source knew.
 fn unknown(shared: &Shared, id: &str, batch: &ReviewBatch) -> BTreeSet<i64> {
     let waiting = batch.batch.books.iter().filter(|d| state_of(batch, d.id) == "pending" && !d.flags.iter().any(|flag| flag.code == BY_AN_ASSISTANT));
-    waiting.filter(|d| answers(shared, id, d.id).is_ok_and(|(_, read)| evidence::nothing_found(&read))).map(|d| d.id).collect()
+    waiting.filter(|d| answers(shared, id, d.id).is_ok_and(|(_, read)| !read.known())).map(|d| d.id).collect()
 }
 
 /// What the engine proposes, without the summary's text: it is a source's, and its first lines are

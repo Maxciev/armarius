@@ -228,7 +228,7 @@ import { fileURLToPath } from "node:url";
 import { Assistant, theme } from "./connector-run.mjs";
 import { guide } from "./guide.mjs";
 import { lookInWebView2 } from "./look.mjs";
-import { epubDifferences, mailStandIn } from "./mail-stand-in.mjs";
+import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
@@ -2369,6 +2369,12 @@ ConvertTo-Json -Compress @($out)`;
     const given = JSON.parse(await page.eval(`document.querySelector(".connector-copy pre").textContent`)).mcpServers.armarius;
     if (resolve(given.command) !== app || given.args.join() !== ["--mcp", "--data-dir", copy.data].join())
       throw new Error(`what is given to Claude Desktop does not start this Armarius: ${JSON.stringify(given)}`);
+    // the one file for Claude Desktop, asked for by its command (its button opens the system's dialog)
+    const file = await page.eval(`${W}.invoke("connector_bundle", { path: ${JSON.stringify(join(out, "Armarius.mcpb"))} })`);
+    const inside = unzipped(readFileSync(file));
+    const { manifest_version, icon, server } = JSON.parse(inside.get("manifest.json"));
+    if (manifest_version !== "0.3" || !inside.get(icon)?.length || !inside.get(server.entry_point)?.length || JSON.stringify(server.mcp_config) !== JSON.stringify({ ...given, env: {} }))
+      throw new Error(`the file for Claude Desktop does not name this Armarius: ${JSON.stringify(server)}`);
   });
 
   await step("connector-read", "the library read by two assistants, each call shown in Settings", async () => {

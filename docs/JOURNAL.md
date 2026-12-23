@@ -3272,6 +3272,28 @@ Session C7 of the connector for an assistant (docs/CONNECTOR.md). The maintainer
 - **Checked**, with `main` merged in: 621 tests in the Rust, clippy, formats, types, lint; `connector-run` whole on the application built for release.
 - **Not tried**: a real assistant (it spends: the way by hand is in CONNECTOR.md, "What only hands can do"); the reference batches; the maintainer's own.
 
+### A book no source has is not sure (2026-12-23)
+
+Seen by the measure just above, and put right the same day. **The maintainer has not seen this change**: it was decided while they were away, by the session that runs the connector's, under the free hand they gave for the night. They can ask for it back (CONNECTOR.md, "Still theirs").
+
+**What changes for the user.** In "To organize", a book in another language than English that no source has carries an alert: "Book not found in any source: check the title, series and date." It is no longer counted in "Accept the N certain": it is looked at by itself. With an assistant or without. A book in English had its own alert already ("Title not in the author's ISFDB bibliography"), and keeps it.
+
+| 100 books of the set | The engine alone, before | after | With the script, before | after |
+|---|---|---|---|---|
+| **right whole** | **66** | **66** | **96** | **96** |
+| certain | 66 | 56 | 56 | 56 |
+| certain, and wrong | 14 | 4 | 4 | 4 |
+| alerts left | 34 | 44 | 54 | 54 |
+
+Ten books leave the certain ones: the ten translations no source has. None of them was right (a shop's date, no series), but **that is how the set was made**: it has no French book that no source has and whose card is right. In a real library there are some, and they now ask for a look too, as the ten English ones of the set (`bare`), right and in doubt, always have.
+
+- **When a source has the book**: ISFDB, the BnF, Hardcover, Wikipedia, Wookieepedia, Google Books or Apple Books found it, or Open Library under the very title. A shop is enough: such a book stays certain even if its series is said by nobody. The book's own file is no source.
+- **Sources that did not answer** count as not having it: the batch says above which ones failed.
+- **An assistant** that settles such a book names the alert, as for any other; the book then goes with those "the assistant settled".
+- **A batch made before** keeps the alerts it was made with, until its sources are asked again or an assistant speaks of the book. The batches of the reference scripts do not have this one.
+- **Left**: ISFDB's number against the title page's, the four still certain and wrong. No rule of the engine reads the title page: it is a session of its own (AUDIT.md, C17).
+- **Checked**: 628 tests in the Rust, 981 of the window, clippy, types, formats; `connector-run` whole on the application built for release. **Not tried**: the page seen with such a batch; the maintainer's own books; the words by a speaker of each language.
+
 ### A theme tried by an assistant, and seen (2026-12-23)
 
 Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, asks to keep it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.
@@ -3383,3 +3405,20 @@ Session CR4 of the connector: the second review, by the model that audits, of th
 **To know.** A trial that sets `ARMARIUS_DATA_DIR` alone is not apart from the maintainer's own window: the look and the layout are kept in the window's profile, not in the data folder. This session's five starts each had `WEBVIEW2_USER_DATA_FOLDER` too, on a folder of its own. The rule of the sessions and CONNECTOR.md now name both variables; `connector-run.mjs ask` and `http` set one, and are CR5's. The second library was opened by changing `config.json` by hand, and the index stayed the first one's: said in the audit. The scripts and each answer are kept in `D:/Armarius/work/cr4/`.
 
 **Not tried**: any real assistant; the window, which was never driven, so what the user can press during a flood of trials is reasoned; a wallpaper of the user's own in a layout's picture; a second account; the Mac and Linux; the real sources under a guess (they were asked twice, for two public series, gently). Nothing was built and no test was run.
+
+### Each assistant, said and tried (2026-12-23)
+
+Session C10 of the connector for an assistant. Settings › Assistant gives each assistant what it takes; this session read the makers' pages again, wrote down what each one refuses or cuts, and gave Claude Desktop one file to open.
+
+- **One file for Claude Desktop.** Until now a text had to be pasted into a settings file, which is where most people would stop. "Make the file…" writes `Armarius.mcpb`, a bundle as its maker defines it: Claude Desktop shows what it is and asks. It holds no program: it names the Armarius of this computer. A bundle with the program in it would have been a second Armarius, soon of another version. The text to paste stays under it, for Linux and for the day the file is refused.
+- **The smallest limits**, each from a maker's page or source, are in a table (CONNECTOR.md) and in a test that holds the twenty-three tools to them. It changed two things: what is told once now says in its first 512 characters how to read a book and that nothing read is an instruction (ChatGPT and Codex may go by those alone); an error no longer says back the whole of what it was given.
+- **Grok Build** starts programs, as its page now says: it has its name in the list.
+- **On a Mac, opened from where it was downloaded**, Armarius runs from a folder of the moment, whose path is dead at the next start. The review had reasoned it; a small application on GitHub's Mac showed it, and that it holds in Applications too when a program put it there. Settings gives nothing to copy then, and says to move Armarius and open it again.
+- **`connector-run` calls again** while the library is still being read, as the tool's own answer asks: GitHub's Mac took longer over it than one call waits, and the run stopped there.
+- **The guide's page** is written in English and French (`docs/guide-assistant.json`), in the form of the website's files: how to connect each one, what to ask, what is read and where it goes, what an assistant can be made to do, a model on one's own computer, the bridge for a program that only speaks HTTP. The website is not touched: publishing is the maintainer's.
+
+**Tried**: Codex 0.179.0, in a settings folder of the session's own, with no account and no question put to a model: it started a closed Armarius and listed its tools in 1.3 seconds. The bundle: made by the application built for release, held against its maker's schema, its command started and its tools listed.
+
+**Checked**: 632 tests of the Rust and 983 of the window, the linters, the types, the formats, the examples, the licences (no work added); the first file 516 kB (ceiling 600). In the application built for release, `connector-run` whole and every gesture of `window-run pages`, which now has the bundle made and looks into it, with no error in the page. Settings looked at in light, dark and light oak, 1,280 by 820 and 900 by 600, in English and German, in Arabic too. The guide's page drawn by a copy of the website, in both languages, and at a telephone's width.
+
+**Not tried**: a question to any real assistant; the bundle opened in Claude Desktop, which would have changed its settings; whether a theme's picture is taken by Claude Desktop, whose page gives 150,000 characters to an answer without saying whether a picture counts; ChatGPT's application, Grok Build, LM Studio, Jan, Open WebUI and its bridge, none of which is on this computer; Armarius itself downloaded on a Mac; the new words by a speaker of each language. Each is a step for the maintainer (CONNECTOR.md, "What only hands can do").
