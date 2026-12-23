@@ -3207,10 +3207,11 @@ Session C15 of the connector for an assistant (docs/CONNECTOR.md, decision 13): 
 - **An order kept holds.** The rule comes with the first book written and goes with the last taken back. A new book of the saga gets no number from a source, and a note says why; it was about to be written as number 1, which the writing gave to any book of a series without a number.
 - **Two volumes a figure apart were one work**: "Vol. 101" and "Vol. 102" are a letter from each other, and a small difference of spelling is forgiven. Found by a test of the pages; it was so in "Look for the series online" too.
 - **A stand-in that was wrong**: the run's ISFDB wrote in UTF-8, the site writes in Latin-1, and 21 books of 48 were not found. The stand-in was put right, not the reader.
+- **From the review of the door**: the name an assistant has asked is the one thing it chooses that leaves the computer. It is refused when it is longer than a name, holds an address or a sign no name has. A loop of proposals made a batch each: ten that wait, and no more.
 - **Nothing changes without an order**: 4,608 made-up books in the scripts' form (every combination of a title, a series, a saga, a guess and what was decided by hand), decided by `main` before this session and by this branch: the same file, by its sum. They have no saga given by ISFDB to a batch of the application's own: tests hold that.
 - **Time**: a list of 2,100 works looked for among 100,000 books by 3,000 authors: 0.7 s. The hardest that was thought of, a thousand books of the library and the whole list by one author: 6.3 s, where a call has 25.
 - **Tried**: the "Done when" play in the tests; the application built for release, by `connector-run.mjs` and in its own window by `window-run pages`; Wikidata and ISFDB for real, on The Horus Heresy (69 s) and Discworld (81 s). CONNECTOR.md, "Tried, and not tried", has the detail.
-- **Checked**, with C8 merged in: 594 tests in the Rust, clippy, format, the examples; 967 in the window, format, lint, types.
+- **Checked**, with C8 merged in: 595 tests in the Rust, clippy, format, the examples; 967 in the window, format, lint, types.
 - **Not tried**: `examples/sort_check.rs`, whose reference batches are not on this computer; Hardcover for real (it takes a key); a real model; a Mac and Linux but in the workflow; the words of fifteen languages by a speaker.
 - **Seen, and left**: a test of the mail (`a_book_that_may_have_left_is_told_apart_from_those_that_did_not`) failed once in three runs, while another session was compiling: it gives the server 300 ms.
 

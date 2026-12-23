@@ -2915,7 +2915,7 @@ CONNECTOR.md's decisions 13 and 14: the maintainer's word of 2026-12-22, a large
 - **Built**: the sources' lists work by work, ISFDB a third source, kept for the day (`series_search.rs`, `releases/isfdb.rs`); an order's batch (`sorting/order.rs`, `sorting/review.rs`); the sagas kept, followed by the engine (`folder/rules.rs`, `sorting/arbitrate.rs`); the two tools (`connector/series.rs`); the words of the ten tools of "To organize" in the window.
 - **"Done when"**: `connector/tests/ordering.rs` holds each point but one. `sort_check.rs` was not run: its reference batches are not on this computer. In its place, 4,608 made-up books of the scripts' form come out the same, byte for byte, before and after.
 - **The first [thought]** was wrong on Wikidata, which numbers far more than was said: the table is in CONNECTOR.md, "Changed while built", C15. **The second** held, after a book without a number was no longer written as the first of its series.
-- **From the review**: the name asked is cut to 200 characters, forty names are kept at most, and the lists say whose words they are.
+- **From the review**: the name asked is a name and nothing else (120 characters, no address), forty names are kept at most, ten orders wait at most, and the lists say whose words they are.
 - **Put right**: two volumes a figure apart ("Vol. 101", "Vol. 102") were taken for one work, in "Look for the series online" too.
 
 ### C16. A saga's order, on the review screen

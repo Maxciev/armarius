@@ -438,9 +438,28 @@ fn what_cannot_be_put_in_order_is_said() {
     french["name"] = "L'Estuaire aux lanternes".into();
     assert_eq!(assistant.refusal("series_propose", french.clone()).0, "proposalRefused");
     french["listedAs"] = json!([SAGA]);
-    let made_so = assistant.call("series_propose", french).unwrap();
+    let made_so = assistant.call("series_propose", french.clone()).unwrap();
     let batch = held(&made.data, made_so["batch"].as_str().unwrap());
     assert_eq!((batch.batch.books[0].proposed.cycle.as_deref(), batch.batch.books[0].places.len()), (Some("L'Estuaire aux lanternes"), 1));
+
+    // --- Ten orders that wait, and no more: one of them still takes books, and one kept makes room
+    let id = made_so["batch"].as_str().unwrap();
+    let sorting = made.data.join("sorting");
+    for n in 0..9 {
+        let copy = sorting.join(format!("waits-{n}"));
+        std::fs::create_dir(&copy).unwrap();
+        for file in std::fs::read_dir(sorting.join(id)).unwrap().flatten().filter(|file| file.path().is_file()) {
+            std::fs::copy(file.path(), copy.join(file.file_name())).unwrap();
+        }
+    }
+    let (code, detail) = assistant.refusal("series_propose", french.clone());
+    assert!(code == "proposalRefused" && detail.starts_with("batch: 10 orders wait"), "{detail}");
+    assert_eq!(review::list(&made.data).len(), 10);
+    french["batch"] = id.into();
+    assert_eq!(assistant.call("series_propose", french.clone()).unwrap()["batch"], id);
+    review::remove(&made.data, "waits-0").unwrap();
+    french.as_object_mut().unwrap().remove("batch");
+    assert_eq!(assistant.call("series_propose", french).unwrap()["taken"], 1);
 
     // --- The area turned off: neither answers
     let mut off = everything_on();

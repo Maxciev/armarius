@@ -263,7 +263,7 @@ pub fn works_of<'l>(list: &'l List, library: &Finder) -> HashMap<i64, &'l Work> 
 // ---------------------------------------------------------------- Wikidata
 
 /// An interface language as Wikidata writes it ("fr", "pt-br"); "en" for anything else.
-fn wikidata_language(language: &str) -> String {
+pub(crate) fn wikidata_language(language: &str) -> String {
     let l = language.trim().to_lowercase();
     if (2..=8).contains(&l.len()) && l.chars().all(|c| c.is_ascii_lowercase() || c == '-') { l } else { "en".into() }
 }
