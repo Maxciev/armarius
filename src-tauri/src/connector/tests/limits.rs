@@ -43,6 +43,8 @@ fn every_tool_holds_within_the_smallest_limits_read() {
     }
     const { assert!(tools::LONGEST_GIVEN <= ANSWER) };
     const { assert!(crate::connector::server::LONGEST_CALL.as_secs() < CALL.as_secs()) };
+    // (a call that waits for the sources has ten seconds left to look for itself)
+    const { assert!(crate::connector::caller::WAITS.as_secs() + 10 <= crate::connector::server::LONGEST_CALL.as_secs()) };
 
     // an error holds what the assistant gave, which may be long
     let long = "a card's id ".repeat(5_000);

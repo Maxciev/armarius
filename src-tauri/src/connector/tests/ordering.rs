@@ -259,6 +259,8 @@ fn an_assistant_puts_a_saga_in_order_and_the_user_keeps_it() {
     assert!(told.lock().unwrap().iter().any(|told| matches!(told, Told::BatchChanged { batch: changed, .. } if *changed == batch)));
     let mut rest = order(owned().skip(60).chain([11]).map(words).collect());
     rest["batch"] = batch.as_str().into();
+    // (one text for a list of them: Claude Code wrote it so, and its forty places again for it)
+    rest["read"] = "ISFDB".into();
     let mut other = rest.clone();
     other["numbers"] = "published".into();
     let (code, detail) = assistant.refusal("series_propose", other);

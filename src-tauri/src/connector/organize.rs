@@ -45,6 +45,8 @@ const REMEMBERED: usize = 20;
 const SAID_ONLY: [&str; 7] = ["noSummary", "noSummaryInLanguage", "noBetterCover", "noHdBest", "noHdSmall", "wookCoversOnly", "wookHd"];
 /// The flag of a book an assistant spoke of: for the user to look at, not for it.
 const BY_AN_ASSISTANT: &str = "aiPlacement";
+/// Why it stays when an assistant names it in `dropFlags`: no other flag does.
+const NOT_DROPPED: &str = "aiPlacement stays: it says to the user that an assistant spoke of the book. Nothing is left for you to do about it.";
 
 /// Asks the sources, or changes a batch; what it changes is not the library.
 const ASKS: Effect = Effect { read_only: false, idempotent: false, open_world: true };
@@ -88,7 +90,7 @@ pub static TOOLS: [Tool; 8] = [
     Tool {
         name: "organize_status",
         title: "Where a batch is",
-        description: "How far the sources' asking is (`done` of `total`, `finished`), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, and those no source knew (`nothingFound`), 25 a page. \
+        description: "How far the sources' asking is (`done` of `total`, `finished`; while they are asked the call waits, fifteen seconds at most), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, and those no source knew (`nothingFound`), 25 a page. \
                       When `next` is in the answer, call again with `cursor` set to it.",
         area: Area::Organize,
         effect: Effect::READS,
@@ -129,7 +131,7 @@ pub static TOOLS: [Tool; 8] = [
             })
         },
         required: &["batch", "books"],
-        ours: &["books.code", "books.detail", "books.flags", "books.leftOut"],
+        ours: &["books.code", "books.detail", "books.flags", "books.notDropped", "books.leftOut", "whyNotDropped"],
         run: propose,
     },
     Tool {
@@ -229,7 +231,7 @@ fn proposal_schema() -> Value {
             },
             "reasons": { "type": "object", "additionalProperties": { "type": "string" }, "description": "For each field proposed: why, in one or two sentences the user will read" },
             "note": { "type": "string" },
-            "dropFlags": { "type": "array", "items": { "type": "string" }, "description": "Codes of the flags your proposal answers" }
+            "dropFlags": { "type": "array", "items": { "type": "string" }, "description": "Codes, among the book's `flags`, of those your proposal answers. Any but `aiPlacement`, which says to the user that an assistant spoke of the book" }
         },
         "additionalProperties": false
     })
@@ -723,6 +725,7 @@ fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     }
     let batch = opened(shared, id)?;
     let mut answers: Vec<Value> = Vec::new();
+    let mut not_dropped = false;
     let mut proposals: BTreeMap<i64, Proposal> = BTreeMap::new();
     for (book, said) in said {
         let one = number_of(&batch, book).ok_or_else(|| AppError::new("notFound", "book")).and_then(|number| Ok((number, proposal(said)?)));
@@ -743,7 +746,15 @@ fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
                     if changed {
                         shared.tell_in_order(Told::BatchChanged { batch: id.into(), book: number });
                     }
-                    json!({ "changed": changed, "proposed": proposed(&decision), "flags": codes(&decision.flags) })
+                    let mut answer = json!({ "changed": changed, "proposed": proposed(&decision), "flags": codes(&decision.flags) });
+                    // (a flag named and still there: said, or the assistant believes it dropped)
+                    let named = &proposals[&number].drop_flags;
+                    let stay: Vec<String> = codes(&decision.flags).into_iter().filter(|code| named.contains(code)).collect();
+                    if !stay.is_empty() {
+                        answer["notDropped"] = stay.into();
+                        not_dropped = true;
+                    }
+                    answer
                 }
                 review::Answer::Refused { code, detail } => refused(&AppError { code, detail }),
             };
@@ -751,6 +762,10 @@ fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
         }
     }
     let mut value = json!({ "books": answers });
+    if not_dropped {
+        // (once for the fifty)
+        value["whyNotDropped"] = NOT_DROPPED.into();
+    }
     if length(&value) > LONGEST_ANSWER {
         for answer in value["books"].as_array_mut().into_iter().flatten() {
             if answer.as_object_mut().is_some_and(|answer| answer.remove("proposed").is_some()) {

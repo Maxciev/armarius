@@ -130,17 +130,16 @@ function readFront(lines) {
 const titleCase = (text) => text.toLowerCase().replace(/(^|\s)\p{L}/gu, (letter) => letter.toUpperCase());
 const likeAFile = ({ title, authors }) => /_|\.\w+\./.test(title) || !authors.length || authors.every((author) => /^(unknown|inconnu)$/i.test(author));
 
-/** Waits for the end of an asking; gives organize_status's last answer. */
-async function finished(assistant, batch, pause) {
+/** Waits for the end of an asking, asking again at once (the call itself waits); gives organize_status's last answer. */
+async function finished(assistant, batch) {
   for (;;) {
     const at = await assistant.call("organize_status", { batch });
     if (at.finished) return at;
-    await sleep(pause);
   }
 }
 
 /** The books, by the server's way through: it reads the books organize_status names, and proposes what it can show. */
-async function playBooks(assistant, pause) {
+async function playBooks(assistant) {
   const { items } = await assistant.list("books_find", { organized: false }, "books");
   const firstLines = async (id) => (await assistant.call("book_first_lines", { book: id })).lines;
   for (const [n, some] of fifties(items).entries()) {
@@ -151,7 +150,7 @@ async function playBooks(assistant, pause) {
       guesses[card.id] = { title: titleCase(lines[0]), authors: [lines[1]], note: "The title page says so." };
     }
     const { batch } = await assistant.call("organize_start", { books: some.map((card) => card.id), name: `The assistant's ${n + 1}`, ...(Object.keys(guesses).length ? { guesses } : {}) });
-    let page = await finished(assistant, batch, pause);
+    let page = await finished(assistant, batch);
     const toRead = [...page.books];
     while (page.next) {
       page = await assistant.call("organize_status", { batch, cursor: page.next });
@@ -167,7 +166,7 @@ async function playBooks(assistant, pause) {
       const words = { proposed: {}, reasons: {} };
       if (original) {
         await assistant.call("organize_ask_again", { batch, book: id, guess: { title: original, authors: current.authors, note: `The copyright page says: ${originalLine}` } });
-        await finished(assistant, batch, pause);
+        await finished(assistant, batch);
         // the user's book is the translation: its own title stays
         words.proposed.title = current.title;
         words.reasons.title = `The user's book is the French edition; the original is ${original}.`;
@@ -186,10 +185,10 @@ async function playBooks(assistant, pause) {
 }
 
 /** The saga: every list read, one order by the dates they give, the numbers where no day is known. */
-async function playSaga(assistant, pause) {
+async function playSaga(assistant) {
   const asked = { name: SAGA };
   let first;
-  while (!(first = await assistant.call("series_lists", asked)).finished) await sleep(pause);
+  while (!(first = await assistant.call("series_lists", asked)).finished);
   const lists = [...first.lists];
   for (let { next } = first; next;) {
     const page = await assistant.call("series_lists", { ...asked, cursor: next });
@@ -233,8 +232,7 @@ export async function played({ config, task }) {
   const assistant = await Assistant.start([command, ...args.filter((word) => word !== "--mcp")], { env, name: "played" });
   try {
     await assistant.ask("tools/list");
-    // (ten seconds between two questions, as the server asks)
-    await (task === TASKS.saga ? playSaga : playBooks)(assistant, 10_000);
+    await (task === TASKS.saga ? playSaga : playBooks)(assistant);
   } catch (error) {
     if (!(error instanceof Refused)) throw error;
     console.error(error.message);
