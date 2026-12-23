@@ -3298,8 +3298,30 @@ Ten books leave the certain ones: the ten translations no source has. None of th
 - **Sources that did not answer** count as not having it: the batch says above which ones failed.
 - **An assistant** that settles such a book names the alert, as for any other; the book then goes with those "the assistant settled".
 - **A batch made before** keeps the alerts it was made with, until its sources are asked again or an assistant speaks of the book. The batches of the reference scripts do not have this one.
-- **Left**: ISFDB's number against the title page's, the four still certain and wrong. No rule of the engine reads the title page: it is a session of its own (AUDIT.md, C17).
+- **Left**: ISFDB's number against the title page's, the four still certain and wrong. No rule of the engine reads the title page: it is a session of its own (C17, just below).
 - **Checked**: 628 tests in the Rust, 981 of the window, clippy, types, formats; `connector-run` whole on the application built for release. **Not tried**: the page seen with such a batch; the maintainer's own books; the words by a speaker of each language.
+
+### A number the book's own pages contradict (2026-12-23)
+
+Session C17 of the connector: the four books of the measure still "certain, and wrong" (just above).
+
+**What changes for the user.** In "To organize", a book whose first pages say "Salt Marsh, Book One" where the source says 2 carries an alert: "Number in the series: the book's own first pages say 1, I propose 2." It is no longer counted in "Accept the N certain". The number proposed stays the source's: which of the two is right is theirs to say. With an assistant or without.
+
+| 100 books of the set, the engine alone | Before | After |
+|---|---|---|
+| **right whole** | **66** | **66** |
+| certain | 56 | 52 |
+| certain, and wrong | 4 | 0 |
+| alerts left | 44 | 48 |
+
+Counted on the same answers, those kept by the run of the change above, decided again by this engine: the four of `ownNumber` have the alert, the ninety-six others are decided as they were, value by value and alert by alert, and so are the saga's forty. **The set was made with these four in it**: that none is certain and wrong any more says nothing of a real library.
+
+- **What is read** (`sorting/pages.rs`): the first forty lines of the file, which the engine kept already. A line counts when it says the series proposed and an announced number ("Book Two of…", "tome 2", "#2", "Volume II"), and nothing else but the book's title and small words. In figures in any language; in words in English and in French.
+- **What is not taken for it**, a test for each: what follows "Also by…"; a line that names another book; another series, even one whose name holds this one's; an edition, a chapter, a page, a year; two numbers that differ, wherever they are.
+- **What it does not see**: a series the book names otherwise than the source (or than the user's own rule), a series and its number on two lines, a number with no "Book" before it. Nothing is said then, as before.
+- **An assistant that takes the pages' number** leaves nothing to say. One that says the source's again does not silence the alert, unless it names it: the user then sees that it set it aside. (Claude did just that, in the measure of the same day: it kept ISFDB's 2 before "Book 1", and wrote why.)
+- **No alert** where the user keeps a saga's order, nor in the batches of the reference scripts. **A batch made before** gets it when its sources are asked again or an assistant speaks of the book.
+- **Checked**: the same figures from the whole bench, run again on the application built for release: certain and wrong 0, alone and with the script assistant (which believes ISFDB, so the four stay at 2, now with their alert); `connector-run` whole on that build; 676 tests of the Rust and 1,022 of the window, the linters, the types, the formats, the examples. **Not tried**: the page seen with such a batch; the maintainer's own books; the words by a speaker of each language.
 
 ### A theme tried by an assistant, and seen (2026-12-23)
 
@@ -3553,3 +3575,13 @@ Session M4 of the audit. The contract with the window, what changed in it and wh
 - **Signing in again at the same address does not take the earlier leave back**: at Google that would end the new one too.
 - **No identifier in the source**: both are empty, so nothing is offered yet, and nothing shows.
 - **Not tried**: a real sign-in at either provider, a real message; whether Google's exchange asks for the "client secret"; the words Gmail refuses an address with, which are on no page read; the commands called from the window, and the browser they open (M6). The list for hands is in MAIL.md.
+
+### Signing in to the mailbox without a password, joined (2026-12-23)
+
+Session M6 of the audit: M4's Rust and M5's window put together, tried in the application's own window, and said.
+
+- **The types agreed; one meaning did not.** A leave the provider no longer takes was written down as over when its renewal was refused, and not when the token just renewed was refused in its turn. The window, told so by the error, showed the sign-in; the next setting changed brought back an account "signed in" that could send nothing. The Rust now writes it down wherever it says it, and the stand-ins of the window's tests, which had the same fault, do as it does.
+- **A sign-out can take half a minute**, for Google is told, and the window showed nothing. "Signing out…" says so (17 languages), kept as the wait of the sign-in is.
+- **Two providers of the run's** (`scripts/mail-providers-stand-in.mjs`), stricter than kind: the challenge of PKCE, the identifier, the scopes and the address to come back to are looked at, and anything asked otherwise makes the run fail. The run says yes in the user's place, and no browser is opened.
+- **Read on Google's pages**, for the review: the list of uses allowed for Gmail's scopes names mail programs and what makes mailing handier, not an application that sends a book to its owner's e-reader. The reason drafted in MAIL.md says how it is near. A privacy page is asked for on the site and within reach in the application: neither exists yet.
+- **Not tried**: a real sign-in at either provider, a real message, a real Kindle; the browser opened by Armarius; Microsoft's server taking the token in the application (the run's server has no sign-in); a Mac and Linux; the video, which needs the registration. All of it is in MAIL.md, "What only hands can do".

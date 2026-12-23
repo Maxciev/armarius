@@ -54,7 +54,7 @@ pub fn deliver(leave: &mut Leave, message: Vec<u8>, silence: Duration, taking: D
                 again = false;
                 continue;
             }
-            Err(Refusal::Leave(said)) => Err(AppError::new("mailSignInLost", said)),
+            Err(Refusal::Leave(said)) => Err(leave.refused(said)),
             Err(Refusal::Said(e)) => Err(e),
         };
     }

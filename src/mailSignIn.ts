@@ -23,11 +23,14 @@ export interface SigningIn {
 }
 
 let now: SigningIn | null = null;
+let leaving = false;
 const watchers = new Set<() => void>();
+
+const tellAll = () => watchers.forEach((tell) => tell());
 
 function set(next: SigningIn | null) {
   now = next;
-  for (const tell of watchers) tell();
+  tellAll();
 }
 
 function watch(tell: () => void) {
@@ -40,6 +43,11 @@ function watch(tell: () => void) {
 /** The sign-in under way, or null. */
 export function useSigningIn(): SigningIn | null {
   return useSyncExternalStore(watch, () => now);
+}
+
+/** Whether a sign-out is under way. */
+export function useSigningOut(): boolean {
+  return useSyncExternalStore(watch, () => leaving);
 }
 
 /**
@@ -76,4 +84,22 @@ export function stopSigningIn(): void {
     if (now) set({ ...now, stopping: false });
     sayFailed(i18n.t("mail.signInNotStopped"), e);
   });
+}
+
+/**
+ * Signs out: the account and its leave are removed, then the provider is told. One that cannot be
+ * reached is waited for (30 seconds at worst), and nothing is said of it: the account is gone.
+ */
+export async function signOut(onChange: (settings: Settings) => void): Promise<void> {
+  if (leaving) return;
+  leaving = true;
+  tellAll();
+  try {
+    onChange(await invoke<Settings>("set_mail_account", { account: null, password: null }));
+  } catch (e) {
+    sayFailed(i18n.t("said.settingNotSaved"), e);
+  } finally {
+    leaving = false;
+    tellAll();
+  }
 }

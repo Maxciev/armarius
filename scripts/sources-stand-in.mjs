@@ -15,16 +15,19 @@ import { createServer } from "node:http";
  * `saga`, given at any time (`{ name, author, works: [{ title, author?, isfdb, wikidata, year }] }`), is a
  * series that ISFDB and Wikidata list under its name, each with the numbers it gives there.
  * `knows`, given at any time (`(host, path, url) => { html } | { json } | undefined`), answers before all of this
- * (a whole set of books: `organize-set.mjs`).
+ * (a whole set of books: `organize-set.mjs`). `takes`, given at any time
+ * (`(request, response, host, path, url) => boolean`), answers a request by itself, its method and what it
+ * carries being its own to read, or leaves it to the sources (`mail-providers-stand-in.mjs`).
  */
 export async function sourcesStandIn(differently = () => ({})) {
   const asked = [];
-  const stand = { saga: null, knows: null };
+  const stand = { saga: null, knows: null, takes: null };
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://stand-in");
     const [, host, ...rest] = url.pathname.split("/");
     const path = `/${rest.join("/")}`;
     asked.push(`${host}${path}`);
+    if (stand.takes?.(request, response, host, path, url)) return;
     const json = (status, body) => {
       response.writeHead(status, { "Content-Type": "application/json" });
       response.end(JSON.stringify(body));

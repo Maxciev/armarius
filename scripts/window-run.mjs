@@ -99,6 +99,12 @@
 //         PDF alone sent from that file's own menu; two books sent and stopped after the first; a
 //         book whose sending the server never confirms, said apart; then the account removed (its
 //         made-up password leaves the system's store). These steps write on no e-reader;
+//       - the mail account signed in to without a password (docs/MAIL.md, "Signing in without a
+//         password"): Google and Microsoft are stood in for by the run (scripts/mail-providers-
+//         stand-in.mjs), no browser is opened, and the run follows the provider's page by itself.
+//         At Google: a sign-in stopped, then one gone through, the account tried, a book sent
+//         through Gmail and received whole, the leave taken back (said, and the way back to the
+//         sign-in), signed out and Google told; at Microsoft: signed in, tried, signed out;
 //       - an assistant connected (docs/CONNECTOR.md): the connector turned on in Settings ›
 //         Assistant, a client of the run's own (scripts/connector-run.mjs) that reads the library
 //         through it as an assistant does, in both revisions of the protocol, each call then shown
@@ -228,6 +234,7 @@ import { fileURLToPath } from "node:url";
 import { Assistant, theme } from "./connector-run.mjs";
 import { guide } from "./guide.mjs";
 import { lookInWebView2 } from "./look.mjs";
+import { providersStandIn } from "./mail-providers-stand-in.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
@@ -1374,7 +1381,13 @@ async function pages(options) {
   mkdirSync(join(reader, ".kobo"), { recursive: true });
   // and a mail server of the run, which takes every message Armarius sends
   const mail = await mailStandIn();
-  const place = { data: copy.data, webview: copy.webview, env: { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: reader, ARMARIUS_MAIL_AT: mail.at } };
+  // and the two providers one signs in at without a password, with identifiers of the run's
+  const [GMAIL, OUTLOOK] = ["someone@gmail.com", "someone@outlook.com"];
+  const ids = { google: "window-run-google", microsoft: "window-run-microsoft" };
+  const providers = providersStandIn(ids, { google: GMAIL, microsoft: OUTLOOK });
+  sources.takes = providers.takes;
+  const env = { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: reader, ARMARIUS_MAIL_AT: mail.at, ARMARIUS_GOOGLE_CLIENT_ID: ids.google, ARMARIUS_MICROSOFT_CLIENT_ID: ids.microsoft };
+  const place = { data: copy.data, webview: copy.webview, env };
   const s = await start(app, place, port);
   const { page } = s;
   await untilLoaded(page);
@@ -2098,8 +2111,8 @@ ConvertTo-Json -Compress @($out)`;
     return readFileSync(join(details.folder, file.name));
   };
   /** What must hold of a message that carried a book to the Kindle. */
-  const addressed = (message, title) => {
-    if (message.from !== FROM || message.to.join() !== TO || message.subject !== title) throw new Error(`the message is not the one asked: ${message.from} → ${message.to}: “${message.subject}”`);
+  const addressed = (message, title, from = FROM) => {
+    if (message.from !== from || message.to.join() !== TO || message.subject !== title) throw new Error(`the message is not the one asked: ${message.from} → ${message.to}: “${message.subject}”`);
     if (!message.file) throw new Error("the message carries no file");
   };
   /** An EPUB that left holds every page of the library's: its card's details alone may differ. */
@@ -2328,6 +2341,169 @@ ConvertTo-Json -Compress @($out)`;
     if (!(await until(`${W}.invoke("get_settings").then((s) => s.mail === null && s.hasMailPassword === false)`))) throw new Error("the account is still kept");
     await picture("mail-removed");
   });
+
+  // ---- Signed in without a password (docs/MAIL.md, session M6), at a Google and a Microsoft of the run's
+
+  const MAIL_PART = 'section[aria-labelledby="t-mail"]';
+  const settingsNow = () => page.eval(`${W}.invoke("get_settings")`);
+  /** A picture of the mail account's part, whole: it is the last of the page, under the readers. */
+  const partPicture = async (name) => {
+    await page.eval(`(document.querySelector('${MAIL_PART}').scrollIntoView({ block: "end" }), 0)`);
+    await picture(name);
+  };
+  const partSays = async (key, values = {}, timeout = 15_000) => {
+    const said = Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{{${name}}}`, value), words.text(key));
+    // (the marks that isolate a value in a text read from right to left are not the words')
+    if (!(await until(`document.querySelector('${MAIL_PART}')?.textContent.replace(/[\\u2066-\\u2069]/g, "").includes(${JSON.stringify(said)})`, timeout)))
+      throw new Error(`“By mail” does not say “${said}”: ${await page.eval(`document.querySelector('${MAIL_PART}')?.innerText`)}`);
+  };
+  /** The address of the provider's page, as the window is given it: a run opens no browser. */
+  let listened = false;
+  const pageGiven = async () => {
+    if (!(await until(`!!${W}.signInAt`, 10_000))) throw new Error(`no address was given for the provider's page (said: ${JSON.stringify(await page.eval(`${W}.toasts()`))})`);
+    return page.eval(`${W}.signInAt`);
+  };
+  /** Presses a provider's button, and waits to be waited for. */
+  const askSignIn = async (provider) => {
+    if (!listened)
+      await page.eval(
+        `(() => { const i = window.__TAURI_INTERNALS__; return i.invoke("plugin:event|listen", { event: "mail-sign-in", target: { kind: "Any" }, handler: i.transformCallback((e) => { ${W}.signInAt = e.payload; }) }).then(() => 0); })()`,
+      );
+    listened = true;
+    await page.eval(`(${W}.signInAt = null, 0)`);
+    await press(`${MAIL_PART} .sign-in-${provider}`);
+    await partSays("settings.signInWaiting");
+  };
+  /** The user, in their browser: says yes on the provider's page, and is told so by Armarius's own. */
+  const sayYes = async () => {
+    const told = await providers.follow(await pageGiven());
+    if (!told.includes(words.text("settings.signInDone"))) throw new Error(`the page the user came back to says: ${told}`);
+  };
+  /** Signed in at a provider, as the settings the window is given say it, and nothing of the leave in them nor in a file. */
+  const signedInAs = async (provider, account) => {
+    if (!(await until(`${W}.invoke("get_settings").then((s) => s.mail?.signIn === "${provider}" && s.hasMailSession)`)))
+      throw new Error(`not signed in: ${JSON.stringify((await settingsNow()).mail)}`);
+    await partSays("mail.signedInWith", { provider: { google: "Google", microsoft: "Microsoft" }[provider] });
+    const settings = await settingsNow();
+    if (JSON.stringify(settings.mail, Object.keys(account)) !== JSON.stringify(account) || settings.hasMailPassword) throw new Error(`the account kept is ${JSON.stringify(settings.mail)}`);
+    const tokens = providers.leaves.flatMap((leave) => leave.tokens.flatMap((token) => [token.access, token.refresh]));
+    const holds = (text) => tokens.some((token) => text.includes(`"${token}"`));
+    if (holds(JSON.stringify(settings))) throw new Error("the leave came to the window");
+    const written = filesIn(copy.data).filter((file) => /\.json$/.test(file) && holds(readFileSync(file, "utf8")));
+    if (settings.keysInVault && written.length) throw new Error(`the leave is written in ${written.join(", ")}`);
+    return settings.keysInVault ? "the leave in the system's store alone" : "the leave in the settings' file (no store)";
+  };
+  /** Waits for Gmail to have `count` messages. */
+  const gmailed = async (count) => {
+    const waited = Date.now();
+    while (providers.messages.length < count && Date.now() - waited < 60_000) await sleep(200);
+    if (providers.messages.length !== count) throw new Error(`Gmail has ${providers.messages.length} messages, not ${count} (said: ${JSON.stringify(await page.eval(`${W}.toasts()`))})`);
+    return providers.messages.at(-1);
+  };
+  const noFault = () => {
+    if (providers.faults.length) throw new Error(`asked as the providers do not take it: ${providers.faults.join("; ")}`);
+  };
+  const signOut = async (name) => {
+    await press(`${MAIL_PART} button`, "settings.signOut");
+    if (!(await until(`${W}.invoke("get_settings").then((s) => s.mail === null && !s.hasMailSession && !s.hasMailPassword)`))) throw new Error("the account is still kept");
+    if (!(await until(`!!document.querySelector('${MAIL_PART} input[type="email"]')`))) throw new Error("the form is not back once signed out");
+    await partPicture(name);
+    noFault();
+  };
+
+  await step("mail-google", "signed in at Google without a password, stopped a first time", async () => {
+    await toMailSettings();
+    await fill(`${MAIL_PART} input[type="email"]`, GMAIL);
+    if (await page.eval(`!!document.querySelector('${MAIL_PART} .sign-in-microsoft')`)) throw new Error("Microsoft's button is there for an address of Gmail's");
+    await partPicture("mail-google-offered");
+    await askSignIn("google");
+    await pageGiven();
+    await partPicture("mail-google-waiting");
+    await press(`${MAIL_PART} button`, "folder.stop");
+    if (!(await until(`!!document.querySelector('${MAIL_PART} .sign-in-google')`))) throw new Error("the button is not back once stopped");
+    if ((await settingsNow()).mail) throw new Error("an account was kept though the sign-in was stopped");
+    if (await page.eval(`document.querySelector('${MAIL_PART} input[type="email"]').value !== ${JSON.stringify(GMAIL)}`)) throw new Error("what was typed is gone once stopped");
+    await askSignIn("google");
+    await sayYes();
+    const kept = await signedInAs("google", { address: GMAIL, host: "smtp.gmail.com", port: 465, security: "tls", username: GMAIL });
+    await partPicture("mail-google-signed-in");
+    await press(`${MAIL_PART} button`, "mail.check");
+    const message = await gmailed(1);
+    await saidThat("mail.works");
+    await partPicture("mail-google-tried");
+    if (message.from !== GMAIL || message.to.join() !== GMAIL || message.file) throw new Error(`the check is not a message from the account to itself: ${message.from} → ${message.to}`);
+    noFault();
+    return `${kept}; tried: “${message.subject}” to itself`;
+  });
+
+  await step("mail-google-send", "the book added sent through Gmail, from its cover's menu", async () => {
+    if (!added || !kindle) throw new Error("the book of the step add and the Kindle of the step mail-reader are needed");
+    await toLibrary();
+    await clearSaid();
+    const before = mail.messages.length;
+    await coverMenu(added.id, byMail());
+    const message = await gmailed(2);
+    const told = await saidThat("mail.sent_one");
+    await picture("mail-google-sent");
+    addressed(message, (await page.eval(`${W}.lines([${added.id}])`))[0].title, GMAIL);
+    if (mail.messages.length !== before) throw new Error("the message went to the mail server too");
+    noFault();
+    return `${message.file.name}, ${await wholeEpub(message, added.id)}; said: “${told}”`;
+  });
+
+  await step("mail-google-lost", "the leave taken back at Google: said, and the way back to the sign-in", async () => {
+    await toLibrary();
+    await clearSaid();
+    providers.endLeaves();
+    await coverMenu(added.id, byMail());
+    const told = await saidThat("mail.failed");
+    await picture("mail-google-lost");
+    if (providers.messages.length !== 2) throw new Error("a message left with a leave taken back");
+    const settings = await settingsNow();
+    if (settings.hasMailSession || settings.mail?.signIn !== "google") throw new Error(`the settings do not say the leave is over: ${JSON.stringify([settings.mail, settings.hasMailSession])}`);
+    await press(".said-place .toast button:not(.toast-close)", null, { words: words.like("settings.title") });
+    await partSays("mail.signInEnded", { provider: "Google", address: GMAIL });
+    await picture("mail-google-way-back");
+    await partPicture("mail-google-sign-in-again");
+    await askSignIn("google");
+    await sayYes();
+    await signedInAs("google", { address: GMAIL });
+    await toLibrary();
+    await clearSaid();
+    await coverMenu(added.id, byMail());
+    await gmailed(3);
+    await saidThat("mail.sent_one");
+    noFault();
+    return `said: “${told}”; signed in again, the book leaves`;
+  });
+
+  await step("mail-google-out", "signed out: the account removed, and Google told", async () => {
+    await toMailSettings();
+    await signOut("mail-google-signed-out");
+    if (providers.leaves.some((leave) => leave.live)) throw new Error("Google was not told that the leave is over");
+  });
+
+  await step("mail-microsoft", "signed in at Microsoft without a password, tried, then signed out", async () => {
+    await toMailSettings();
+    await fill(`${MAIL_PART} input[type="email"]`, OUTLOOK);
+    if (await page.eval(`!!document.querySelector('${MAIL_PART} .sign-in-google, ${MAIL_PART} input[type="password"]')`)) throw new Error("Outlook.com is offered Google's button, or a password");
+    await partPicture("mail-microsoft-offered");
+    await askSignIn("microsoft");
+    await sayYes();
+    const kept = await signedInAs("microsoft", { address: OUTLOOK, host: "smtp-mail.outlook.com", port: 587, security: "starttls", username: OUTLOOK });
+    await partPicture("mail-microsoft-signed-in");
+    // (its messages go to the run's mail server, which has no sign-in: the token is tried in the Rust's tests)
+    const before = mail.messages.length;
+    await press(`${MAIL_PART} button`, "mail.check");
+    const message = await received(before + 1);
+    await saidThat("mail.works");
+    await partPicture("mail-microsoft-tried");
+    if (message.from !== OUTLOOK || message.to.join() !== OUTLOOK) throw new Error(`the check is not a message from the account to itself: ${message.from} → ${message.to}`);
+    await clearSaid();
+    await signOut("mail-microsoft-signed-out");
+    return `${kept}; tried: “${message.subject}” to itself`;
+  });
+
   // ---- An assistant (docs/CONNECTOR.md): a client of the run's own, on the copy's data folder
 
   const assistants = [];
