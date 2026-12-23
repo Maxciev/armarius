@@ -11,6 +11,8 @@ use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+mod signed_in;
+
 // ---------------------------------------------------------------- the server
 
 /// What the server heard.
@@ -188,7 +190,7 @@ impl Fake {
             taking: Duration::from_secs(20),
             trusted: Some(self.certificate.clone()),
         };
-        Carrier { server, from: "ada@example.org".parse().unwrap(), call: None }
+        Carrier { server, from: "ada@example.org".parse().unwrap(), call: None, leave: None, by_gmail: false }
     }
 
     /// What it heard so far (held once at a time).
@@ -205,7 +207,7 @@ impl Fake {
 
 impl Carrier {
     /// A message given as a book's is, by a user who does not stop it.
-    fn give(&mut self, letter: Letter) -> AppResult<()> {
+    fn post(&mut self, letter: Letter) -> AppResult<()> {
         self.deliver(letter, self.server.taking, &AtomicBool::new(false))
     }
 }
@@ -335,7 +337,7 @@ fn a_message_arrives_with_the_file_whole_its_name_its_sender_and_its_recipient()
             let mut letter = letter(sent.clone());
             letter.subject = title.into();
             letter.file.as_mut().unwrap().name = name.into();
-            carrier.give(letter).unwrap();
+            carrier.post(letter).unwrap();
             let opened = open(server.heard().letters.last().unwrap());
             assert_eq!((header(&opened.headers, "from"), header(&opened.headers, "to")), ("ada@example.org", "ada_1@kindle.com"));
             assert_eq!(words(header(&opened.headers, "subject")), title);
@@ -395,7 +397,7 @@ fn no_password_travels_unless_the_call_is_secure() {
         if !trusted {
             carrier.server.trusted = None;
         }
-        let e = carrier.give(letter(bytes(100))).unwrap_err();
+        let e = carrier.post(letter(bytes(100))).unwrap_err();
         assert_eq!(e.code, "mailNotSecure", "{what}: {e:?}");
         let heard = server.heard();
         assert_eq!((heard.count("AUTH"), heard.count("MAIL"), heard.letters.len()), (0, 0, 0), "{what}");
@@ -426,15 +428,15 @@ fn each_refusal_is_told_for_what_it_is() {
     ] {
         // (it says no size, so that its own line is the detail)
         let server = starts(Manner { offers: vec!["AUTH PLAIN"], answers: vec![(at, answer)], ..Manner::default() });
-        let e = server.carrier(TLS).give(letter(bytes(100))).unwrap_err();
+        let e = server.carrier(TLS).post(letter(bytes(100))).unwrap_err();
         assert_eq!((e.code, e.detail.as_str()), (code, answer), "{at}");
     }
     // a server that takes no password
     let server = starts(Manner { offers: vec!["AUTH XOAUTH2"], ..Manner::default() });
-    assert_eq!(server.carrier(TLS).give(letter(bytes(100))).unwrap_err().code, "mailRefused");
+    assert_eq!(server.carrier(TLS).post(letter(bytes(100))).unwrap_err().code, "mailRefused");
     // an answer to something else is not taken for a message sent
     let server = starts(Manner { answers: vec![("DATA", "250 2.0.0 OK")], ..Manner::default() });
-    assert_eq!(server.carrier(TLS).give(letter(bytes(100))).unwrap_err().code, "mailFailed");
+    assert_eq!(server.carrier(TLS).post(letter(bytes(100))).unwrap_err().code, "mailFailed");
 }
 
 #[test]
@@ -461,7 +463,7 @@ fn a_server_gone_silent_is_given_up() {
                 carrier.server.silence = Duration::from_millis(500);
                 carrier.server.taking = Duration::from_millis(700);
                 let began = Instant::now();
-                let e = carrier.give(letter(bytes(100))).unwrap_err();
+                let e = carrier.post(letter(bytes(100))).unwrap_err();
                 // (once it has the whole message, it may have taken it)
                 assert_eq!(e.code, if at == "." { "mailUnsure" } else { "mailSilent" }, "{at}: {e:?}");
                 assert!(began.elapsed() < Duration::from_secs(4), "{at}: {:?}", began.elapsed());
@@ -478,16 +480,16 @@ fn a_server_slow_to_take_the_whole_message_is_waited_for() {
         let server = starts(Manner { speaks, answers: vec![(".", LATE)], ..Manner::default() });
         let mut carrier = server.carrier(way);
         carrier.server.silence = Duration::from_millis(300);
-        carrier.give(letter(bytes(300_000))).unwrap();
+        carrier.post(letter(bytes(300_000))).unwrap();
         // the call is still good for the next book
-        carrier.give(letter(bytes(100))).unwrap();
+        carrier.post(letter(bytes(100))).unwrap();
         assert_eq!(server.counts(), (1, 2));
     }
     // a server late before it has the message is given up, as it was: nothing left
     let server = starts(Manner { answers: vec![("DATA", LATE)], ..Manner::default() });
     let mut carrier = server.carrier(TLS);
     carrier.server.silence = Duration::from_millis(300);
-    assert_eq!(carrier.give(letter(bytes(100))).unwrap_err().code, "mailSilent");
+    assert_eq!(carrier.post(letter(bytes(100))).unwrap_err().code, "mailSilent");
     // and the check of the account does not wait longer than for any other answer
     let server = starts(Manner { answers: vec![(".", SILENT)], ..Manner::default() });
     let mut carrier = server.carrier(TLS);
@@ -501,18 +503,18 @@ fn a_server_slow_to_take_the_whole_message_is_waited_for() {
 fn a_message_larger_than_the_server_takes_is_not_offered() {
     let server = starts(Manner { offers: vec!["SIZE 100000", "AUTH PLAIN"], ..Manner::default() });
     let mut carrier = server.carrier(TLS);
-    let e = carrier.give(letter(bytes(100_000))).unwrap_err();
+    let e = carrier.post(letter(bytes(100_000))).unwrap_err();
     assert_eq!(e.code, "mailTooLarge");
     assert_eq!(server.heard().count("MAIL"), 0);
     // what is said is the largest file that goes, and it does
     let largest: usize = e.detail.parse().unwrap();
     assert!((70_000..74_000).contains(&largest), "{largest}");
-    carrier.give(letter(bytes(largest))).unwrap();
-    assert_eq!(carrier.give(letter(bytes(largest + 200))).unwrap_err().code, "mailTooLarge");
+    carrier.post(letter(bytes(largest))).unwrap();
+    assert_eq!(carrier.post(letter(bytes(largest + 200))).unwrap_err().code, "mailTooLarge");
     assert_eq!(server.counts(), (1, 1));
     // no limit said, or none at all
     for offers in [vec!["AUTH PLAIN"], vec!["SIZE 0", "AUTH PLAIN"], vec!["SIZE", "AUTH PLAIN"]] {
-        starts(Manner { offers, ..Manner::default() }).carrier(TLS).give(letter(bytes(100_000))).unwrap();
+        starts(Manner { offers, ..Manner::default() }).carrier(TLS).post(letter(bytes(100_000))).unwrap();
     }
 }
 
@@ -520,8 +522,8 @@ fn a_message_larger_than_the_server_takes_is_not_offered() {
 fn a_call_the_server_ended_between_two_books_is_made_again() {
     let server = starts(Manner { answers: vec![("NOOP", "421 4.4.2 Idle for too long")], ..Manner::default() });
     let mut carrier = server.carrier(TLS);
-    carrier.give(letter(bytes(100))).unwrap();
-    carrier.give(letter(bytes(100))).unwrap();
+    carrier.post(letter(bytes(100))).unwrap();
+    carrier.post(letter(bytes(100))).unwrap();
     assert_eq!(server.counts(), (2, 2));
 }
 
@@ -534,30 +536,30 @@ fn an_address_is_one_address_alone() {
 }
 
 fn account(port: u16) -> Settings {
-    let account = MailAccount { address: "ada@example.org".into(), host: "smtp.example.org".into(), port, security: MailSecurity::Tls, username: "ada".into() };
+    let account = MailAccount { address: "ada@example.org".into(), host: "smtp.example.org".into(), port, security: MailSecurity::Tls, username: "ada".into(), sign_in: None };
     Settings { mail: Some(account), mail_password: Some("made-up-word".into()), ..Settings::default() }
 }
 
 #[test]
 fn a_trial_sends_to_this_computer_or_nowhere() {
     let server = starts(Manner { speaks: Speaks::Clear, offers: vec!["SIZE 0"], ..Manner::default() });
-    let mut carrier = Carrier::through(&account(465), Some(&format!("127.0.0.1:{}", server.port))).unwrap();
+    let mut carrier = Carrier::through(Path::new("nowhere"), &account(465), Some(&format!("127.0.0.1:{}", server.port))).unwrap();
     carrier.check().unwrap();
     // neither TLS nor sign-in: the password is not told
     assert_eq!((server.counts(), server.heard().count("AUTH")), ((1, 1), 0));
-    assert_eq!(Carrier::through(&account(465), Some("[::1]:2525")).unwrap().server.way, Way::InClear);
+    assert_eq!(Carrier::through(Path::new("nowhere"), &account(465), Some("[::1]:2525")).unwrap().server.way, Way::InClear);
     for elsewhere in ["192.168.1.10:25", "8.8.8.8:25", "0.0.0.0:25", "smtp.example.org:465", "localhost:25", "127.0.0.1", "127.0.0.1:0", "nonsense"] {
-        let e = Carrier::through(&account(465), Some(elsewhere)).err().unwrap_or_else(|| panic!("{elsewhere} was taken"));
+        let e = Carrier::through(Path::new("nowhere"), &account(465), Some(elsewhere)).err().unwrap_or_else(|| panic!("{elsewhere} was taken"));
         assert_eq!(e.code, "mailUnreachable", "{elsewhere}");
     }
     // without it, the account's own server, over TLS
-    let carrier = Carrier::through(&account(465), None).unwrap();
+    let carrier = Carrier::through(Path::new("nowhere"), &account(465), None).unwrap();
     assert_eq!((carrier.server.host.as_str(), carrier.server.port, carrier.server.way, carrier.server.silence), ("smtp.example.org", 465, TLS, Duration::from_secs(45)));
 }
 
 #[test]
 fn no_account_and_no_password_are_said_before_any_call() {
-    let code = |settings: &Settings| Carrier::through(settings, Some("127.0.0.1:9")).err().unwrap().code;
+    let code = |settings: &Settings| Carrier::through(Path::new("nowhere"), settings, Some("127.0.0.1:9")).err().unwrap().code;
     assert_eq!(code(&Settings::default()), "mailNoAccount");
     assert_eq!(code(&Settings { mail_password: None, ..account(465) }), "mailNoPassword");
     assert_eq!(code(&Settings { mail_password: Some(" ".into()), ..account(465) }), "mailNoPassword");

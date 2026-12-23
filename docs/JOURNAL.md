@@ -3490,3 +3490,17 @@ Damaged copies, half of them cut short and half with bytes changed: 40 of each o
 - **Written**: MAIL.md's new part (what it is, what was read, the decisions, what is added to the contract, the registrations step by step, five points for the maintainer); three sessions in the audit (M4 and M5 at the same time, M6 after them); the roadmap's section.
 - **Not done, not tried**: nothing is built. Nothing was registered at Google nor at Microsoft, and no session will: both are the maintainer's, with the review at Google. No page was read signed in, so what each console really asks is known from the help pages alone.
 - **What it does to 1.0**: as the mail account did, with this difference: nothing shows until an identifier is in the source, so the sessions merged change no release.
+
+### Signing in to the mailbox without a password, in the Rust (2026-12-23)
+
+Session M4 of the audit. The contract with the window, what changed in it and what was read are in [MAIL.md](MAIL.md); this is what was built and why.
+
+- **One sign-in for three** (`src-tauri/src/oauth.rs`): what was written for Hardcover, with a provider's addresses, scopes, identifier and codes given to it. `hardcover_auth.rs` keeps what is Hardcover's, and its tests pass as they were written.
+- **The account signed in to** (`mail/sign_in.rs`): the address is the one the provider says, the server is the provider's, and the leave is kept with the keys. It is renewed before a sending when it has less than two minutes left, one renewal at a time, and kept again only if the user has not signed out meanwhile. A password typed removes it, and it removes the password.
+- **Through Gmail** (`mail/gmail.rs`): in two requests, "resumable" as Google calls it, and not in one. The first carries the size alone, so a leave no longer taken is refused before 25 MB have left. The message is given on a thread of its own: a silence is seen and Stop heard while it leaves. The address Google answers has to be Google's: the book and the leave are given to nobody else.
+- **At Microsoft**: the carrier that exists, with `XOAUTH2`. A token refused is renewed once, then said lost.
+- **Two things thought and not so**: Google does name itself in its answers, so one without its name is refused; and it takes 35 MB of message, so a file of some 25 MB, not 18.
+- **Windows' secure store takes 1,280 letters a key**, and Google may give a token of 2,048: such a leave would have been refused by the store and left in the settings file. The store now keeps a long value in several keys (`InParts`, in `vault.rs`). A session the store refuses for a moment stays in the file, where it was lost before.
+- **Signing in again at the same address does not take the earlier leave back**: at Google that would end the new one too.
+- **No identifier in the source**: both are empty, so nothing is offered yet, and nothing shows.
+- **Not tried**: a real sign-in at either provider, a real message; whether Google's exchange asks for the "client secret"; the words Gmail refuses an address with, which are on no page read; the commands called from the window, and the browser they open (M6). The list for hands is in MAIL.md.

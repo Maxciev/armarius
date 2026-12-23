@@ -40,7 +40,7 @@ Read in the code on 2026-12-22 (`main` at `7be22bc`; the themes again at `9bed74
 - Three files use Tauri (`lib.rs`, `error.rs`, `faults.rs`); the rest takes two folders (`library`, `data`) and is called without a window by forty examples.
 - The same executable already has a way of running without its window: `--enhance-worker`, answered in `main.rs` before `run()`, so before the single-instance plugin. It is started with its output read by a pipe although the release is built for the window (`windows_subsystem = "windows"`).
 - One writer a book holds **within one Armarius only** (`folder/lock.rs`); the journal of gestures, the "already running" flags, the watcher's hold and the wall's caches are the process's own. A change written by another program that also touched the index is not shown by the window.
-- The application listens to nothing, but for the ten minutes of a sign-in to Hardcover (`hardcover_auth.rs`, `127.0.0.1`, a port of the moment).
+- The application listens to nothing, but for the ten minutes of a sign-in to Hardcover or to the mail account (`oauth.rs`, `127.0.0.1`, a port of the moment).
 
 ## What is known of each assistant
 

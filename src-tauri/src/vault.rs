@@ -76,6 +76,81 @@ impl Vault for Unavailable {
     }
 }
 
+/// The most one key may hold, in UTF-16 units: Windows takes 2,560 bytes and no more
+/// (`CRED_MAX_CREDENTIAL_BLOB_SIZE`), two for each letter. The other systems set no limit.
+pub const MOST: usize = if cfg!(windows) { 1280 } else { usize::MAX };
+
+/// A store that keeps a value longer than it takes in several parts: `name` then says how many,
+/// and each is under `name-1`, `name-2`… The leave of a mail account (two tokens of a length their
+/// maker chooses) would otherwise be refused by Windows, and stay in the settings file.
+pub struct InParts<V: Vault> {
+    pub vault: V,
+    pub most: usize,
+}
+
+/// What `name` holds in place of a value kept in parts, before their number.
+const PARTS: &str = "\u{1}in parts: ";
+
+impl<V: Vault> InParts<V> {
+    /// How many parts the value under `name` is in; 0 when it is whole, or not there.
+    fn parts(&self, name: &str) -> usize {
+        let held = self.vault.get(name).ok().flatten();
+        held.and_then(|value| value.strip_prefix(PARTS)?.parse().ok()).unwrap_or(0)
+    }
+
+    fn forget(&self, name: &str, parts: std::ops::RangeInclusive<usize>) -> Result<(), String> {
+        parts.into_iter().try_for_each(|n| self.vault.remove(&format!("{name}-{n}")))
+    }
+
+    fn write(&self, name: &str, pieces: &[String]) -> Result<(), String> {
+        for (n, piece) in pieces.iter().enumerate() {
+            self.vault.set(&format!("{name}-{}", n + 1), piece)?;
+        }
+        self.vault.set(name, &format!("{PARTS}{}", pieces.len()))
+    }
+}
+
+impl<V: Vault> Vault for InParts<V> {
+    fn get(&self, name: &str) -> Result<Option<String>, String> {
+        let Some(value) = self.vault.get(name)? else { return Ok(None) };
+        let Some(count) = value.strip_prefix(PARTS) else { return Ok(Some(value)) };
+        let count: usize = count.parse().unwrap_or(0);
+        // (one part missing: there is no value any more)
+        (1..=count).map(|n| self.vault.get(&format!("{name}-{n}"))).collect::<Result<Option<String>, String>>().map(|value| value.filter(|v| !v.is_empty()))
+    }
+
+    fn set(&self, name: &str, value: &str) -> Result<(), String> {
+        let before = self.parts(name);
+        if value.encode_utf16().count() <= self.most {
+            self.vault.set(name, value)?;
+            return self.forget(name, 1..=before);
+        }
+        let mut pieces = vec![String::new()];
+        let mut room = self.most;
+        for letter in value.chars() {
+            if letter.len_utf16() > room {
+                pieces.push(String::new());
+                room = self.most;
+            }
+            room -= letter.len_utf16();
+            pieces.last_mut().expect("one piece at least").push(letter);
+        }
+        if let Err(e) = self.write(name, &pieces) {
+            // the old value is half written over: neither it nor a mix of the two is given back
+            let _ = self.vault.remove(name);
+            let _ = self.forget(name, 1..=before.max(pieces.len()));
+            return Err(e);
+        }
+        self.forget(name, pieces.len() + 1..=before)
+    }
+
+    fn remove(&self, name: &str) -> Result<(), String> {
+        // (the parts first: were they refused, their number is still known at the next try)
+        self.forget(name, 1..=self.parts(name))?;
+        self.vault.remove(name)
+    }
+}
+
 impl<V: Vault + ?Sized> Vault for Box<V> {
     fn get(&self, name: &str) -> Result<Option<String>, String> {
         (**self).get(name)
@@ -192,7 +267,7 @@ pub fn opened<V: Vault + 'static>(names: Names, open: impl Fn(String) -> V) -> R
 /// The store Armarius's keys live in, for the data folder this window was given.
 #[cfg(not(test))]
 pub fn keys() -> Box<dyn Vault> {
-    let keys = opened(names(std::env::var_os("ARMARIUS_DATA_DIR").as_deref()), |service| System { service });
+    let keys = opened(names(std::env::var_os("ARMARIUS_DATA_DIR").as_deref()), |service| InParts { vault: System { service }, most: MOST });
     #[cfg(target_os = "linux")]
     let keys = {
         static REFUSED: AtomicBool = AtomicBool::new(false);
@@ -261,6 +336,63 @@ pub mod tests {
         assert_eq!(kept.google_books_key.as_deref(), Some("g-key"));
         assert_eq!(crate::settings::load_file(&data).google_books_key.as_deref(), Some("g-key"), "in the file");
         let _ = std::fs::remove_dir_all(&data);
+    }
+
+    /// Windows' store, which refuses a key too long for it.
+    struct Short(Memory, usize);
+
+    impl Vault for Short {
+        fn get(&self, name: &str) -> Result<Option<String>, String> {
+            self.0.get(name)
+        }
+
+        fn set(&self, name: &str, value: &str) -> Result<(), String> {
+            if value.encode_utf16().count() > self.1 {
+                return Err("too long".into());
+            }
+            self.0.set(name, value)
+        }
+
+        fn remove(&self, name: &str) -> Result<(), String> {
+            self.0.remove(name)
+        }
+    }
+
+    #[test]
+    fn a_value_too_long_for_the_store_is_kept_in_parts() {
+        let vault = InParts { vault: Short(memory(&[("other", "x")]), 20), most: 20 };
+        let held = || vault.vault.0.0.lock().unwrap().len();
+        // whole up to the limit, then in as many parts as it takes, and given back the same
+        let long = "0123456789".repeat(7) + "é𝄞";
+        for (value, names) in [("0123456789".repeat(2), 2), (long.clone(), 6), ("0123456789".repeat(3), 4), ("short".to_string(), 2), (long, 6)] {
+            vault.set("session", &value).unwrap();
+            assert_eq!(vault.get("session").unwrap().as_deref(), Some(value.as_str()));
+            assert_eq!(held(), names, "nothing is left of the value before");
+        }
+        // a part gone: no value, rather than half of one
+        vault.vault.remove("session-2").unwrap();
+        assert_eq!(vault.get("session"), Ok(None));
+        // removed with all its parts, the other keys left alone
+        vault.remove("session").unwrap();
+        assert_eq!((held(), vault.get("other").unwrap().as_deref()), (1, Some("x")));
+        // a store that refuses keeps nothing of it
+        let refusing = InParts { vault: Short(memory(&[("session", "before")]), 5), most: 20 };
+        assert!(refusing.set("session", &"0123456789".repeat(3)).is_err());
+        assert_eq!(refusing.get("session"), Ok(None));
+    }
+
+    /// The system's own store takes a key of ten thousand letters (Windows alone would refuse it).
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "writes a key in the system's own store, and removes it"]
+    fn windows_store_keeps_a_long_value() {
+        let vault = InParts { vault: System { service: format!("Armarius (a test, {})", std::process::id()) }, most: MOST };
+        let long = "0123456789".repeat(1_000);
+        assert!(vault.vault.set("a key", &long).is_err(), "too long for one key");
+        vault.set("a key", &long).unwrap();
+        assert_eq!(vault.get("a key").unwrap(), Some(long));
+        vault.remove("a key").unwrap();
+        assert_eq!((vault.get("a key"), vault.vault.get("a key-1")), (Ok(None), Ok(None)));
     }
 
     /// A store that stays locked, and counts how often it asks the user for its password.
