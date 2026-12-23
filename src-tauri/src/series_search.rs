@@ -50,6 +50,8 @@ const WIKIDATA_MAX_ITEMS: usize = 12;
 const KEPT_FOR: i64 = 20 * 3600;
 /// Its file is thrown away after this long: an order may be put against lists read days before.
 const THROWN_AFTER: i64 = 8 * 24 * 3600;
+/// Names whose lists are kept: a program that asks for name after name fills no disk.
+const MOST_KEPT: usize = 40;
 
 /// A work as a source lists it.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -624,7 +626,7 @@ fn kept_as(data: &Path, name: &str, language: &str) -> Kept {
     })
 }
 
-/// Every file kept, the last read first; those too old are thrown away.
+/// Every file kept, the last read first; those too old, or one too many, are thrown away.
 fn all_kept(data: &Path, now: i64) -> Vec<Kept> {
     let mut out: Vec<Kept> = Vec::new();
     for file in std::fs::read_dir(folder(data)).into_iter().flatten().flatten().map(|entry| entry.path()) {
@@ -634,6 +636,9 @@ fn all_kept(data: &Path, now: i64) -> Vec<Kept> {
         }
     }
     out.sort_by_key(|kept| Reverse(kept.last()));
+    for kept in out.drain(MOST_KEPT.min(out.len())..) {
+        drop(std::fs::remove_file(file_of(data, &kept.name, &kept.language)));
+    }
     out
 }
 
@@ -917,7 +922,8 @@ mod tests {
         let lists = wikidata_lists(items.clone(), wikidata_read(&answer, &items));
         assert_eq!(lists.len(), 1, "{lists:?}");
         assert_eq!((lists[0].name.as_str(), lists[0].url.as_str(), lists[0].numbers.as_str()), ("Lamps", "https://www.wikidata.org/wiki/Q1", "listed"));
-        let said: Vec<(&str, Option<f64>, Option<&str>, Option<&str>)> = lists[0].works.iter().map(|w| (w.titles[0].as_str(), w.place, w.part.as_deref(), w.published.as_deref())).collect();
+        type Said<'a> = (&'a str, Option<f64>, Option<&'a str>, Option<&'a str>);
+        let said: Vec<Said> = lists[0].works.iter().map(|w| (w.titles[0].as_str(), w.place, w.part.as_deref(), w.published.as_deref())).collect();
         assert_eq!(
             said,
             vec![
@@ -955,6 +961,13 @@ mod tests {
         assert_eq!(read_under(&data, &["lamps".into(), "Keepers".into()], now).unwrap_err(), "Keepers");
         assert!(read_under(&data, &["Lamps".into()], now + THROWN_AFTER).is_err());
         assert!(kept(&data, "Lamps", "fr").is_none(), "a file too old is thrown away");
+        // and no more names than so many, the last read
+        for n in 0..MOST_KEPT as i64 + 3 {
+            let sources = BTreeMap::from([(WIKIDATA.to_string(), Asked { at: now + n, lists: Vec::new(), failed: false })]);
+            keep(&data, &Kept { name: format!("Saga {n}"), language: "en".into(), sources }).unwrap();
+        }
+        assert_eq!(all_kept(&data, now + 60).len(), MOST_KEPT);
+        assert!(kept(&data, "Saga 2", "en").is_none() && kept(&data, "Saga 3", "en").is_some());
         std::fs::remove_dir_all(&data).unwrap();
     }
 

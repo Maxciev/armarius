@@ -3196,3 +3196,20 @@ Session CR of the connector for an assistant (docs/CONNECTOR.md): the review bef
 **To know.** The session's first start of the application was refused by its own rules: the data folder was given on the relay's line and not by `ARMARIUS_DATA_DIR`. Every start after had the variable, and the trial's scripts refuse a data folder outside `D:/Armarius/work/cr/`, where they and their answers are kept.
 
 **Not tried**: a second account of the computer; the Mac and Linux (the socket, the caller's identity, `open`, a start without a display), read only; the relay starting the user's own Armarius by the desktop, which would open the maintainer's library, reasoned and left to the hands' list in CONNECTOR.md; any real assistant, so whether one obeys a book's words; what the window says of two cards with the same id; the tools of C5, C8, C14 and C15.
+
+### A whole series, as tools (2026-12-23)
+
+Session C15 of the connector for an assistant (docs/CONNECTOR.md, decision 13): the maintainer's word of 2026-12-22, a large saga's order of reading put together from several sources. Two tools, `series_lists` and `series_propose`, under C16's screen, which did not have to change.
+
+- **What the sources really number was asked first.** ISFDB numbers each sub-series by itself; Wikidata numbers far more than was thought (40 of The Horus Heresy's 41 works); none says by what order. So a source's list is only "numbered" or "not", and which order it is, is the assistant's to say and the user's to judge.
+- **ISFDB is slow**: 20 to 45 seconds a page that day. The lists are asked behind the first call and kept for the day. "Look for the series online", where somebody waits before the screen, does not ask it.
+- **An order writes what it shows and nothing else.** The screen lists places only: every other field is refused at the writing, even one the user changed on a card since.
+- **An order kept holds.** The rule comes with the first book written and goes with the last taken back. A new book of the saga gets no number from a source, and a note says why; it was about to be written as number 1, which the writing gave to any book of a series without a number.
+- **Two volumes a figure apart were one work**: "Vol. 101" and "Vol. 102" are a letter from each other, and a small difference of spelling is forgiven. Found by a test of the pages; it was so in "Look for the series online" too.
+- **A stand-in that was wrong**: the run's ISFDB wrote in UTF-8, the site writes in Latin-1, and 21 books of 48 were not found. The stand-in was put right, not the reader.
+- **Nothing changes without an order**: 4,608 made-up books in the scripts' form (every combination of a title, a series, a saga, a guess and what was decided by hand), decided by `main` before this session and by this branch: the same file, by its sum. They have no saga given by ISFDB to a batch of the application's own: tests hold that.
+- **Time**: a list of 2,100 works looked for among 100,000 books by 3,000 authors: 0.7 s. The hardest that was thought of, a thousand books of the library and the whole list by one author: 6.3 s, where a call has 25.
+- **Tried**: the "Done when" play in the tests; the application built for release, by `connector-run.mjs` and in its own window by `window-run pages`; Wikidata and ISFDB for real, on The Horus Heresy (69 s) and Discworld (81 s). CONNECTOR.md, "Tried, and not tried", has the detail.
+- **Checked**: 588 tests in the Rust, clippy, format, the examples; 952 in the window, format, lint, types.
+- **Not tried**: `examples/sort_check.rs`, whose reference batches are not on this computer; Hardcover for real (it takes a key); a real model; a Mac and Linux but in the workflow; the words of fifteen languages by a speaker.
+- **Seen, and left**: a test of the mail (`a_book_that_may_have_left_is_told_apart_from_those_that_did_not`) failed once in three runs, while another session was compiling: it gives the server 300 ms.

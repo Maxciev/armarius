@@ -9,6 +9,7 @@
 //! address: what the assistant says it read elsewhere is words, shown to the user and never opened
 //! (decision 14).
 
+use super::evidence::NOTE;
 use super::library::{INDEX_READY, of_the_index};
 use super::organize::{PROPOSES, keys, library_of, needed, refused, search};
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, text, tidy, truth};
@@ -196,7 +197,7 @@ fn line(work: &Work, books: &[String]) -> Value {
 /// list begun on the page before is named again. A work a source does not number and that is no book
 /// (a short story, a side edition) is only told when the library has it: `leftOut` counts the others.
 fn page(lists: &[List], failed: &[String], library: &Finder, mine: bool, from: usize) -> (Value, usize) {
-    let mut value = json!({ "finished": true, "lists": [], "failed": failed });
+    let mut value = json!({ "finished": true, "note": NOTE, "lists": [], "failed": failed });
     let mut room = LONGEST_ANSWER.saturating_sub(length(&value) + 200);
     let mut pages: Vec<Value> = Vec::new();
     let (mut at, mut given) = (0, 0);

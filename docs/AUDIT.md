@@ -2681,7 +2681,7 @@ The rules:
 | CR4 | The later tools reviewed (not Opus: the model that audits) | this page and CONNECTOR.md; nothing else | C5, C15 and C8; again after C14 |
 | C5 | "To organize", as tools (**done**, 2026-12-23) | `connector/` (the tools), `lib.rs`, a little of `folder/gather.rs` | C3 and C4 |
 | C6 | An assistant's words on the review screen, and the user's rules (**done**, 2026-12-23) | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
-| C15 | A whole series, in the Rust and as tools | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
+| C15 | A whole series, in the Rust and as tools (**done**, 2026-12-23) | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
 | C16 | A saga's order, on the review screen (**done**, 2026-12-23) | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
 | C7 | Measured | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
 | C8 | A theme tried, and seen | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
@@ -2909,6 +2909,14 @@ CONNECTOR.md's decisions 13 and 14: the maintainer's word of 2026-12-22, a large
 **Done when**: a test plays an assistant on stand-in sources: a made-up saga of 120 works in three sub-series, three lists that differ on six places and one that numbers nothing; the lists read to their end by the cursor; one order proposed for the 80 books the library has; the batch holds each book's place before and after and what every list says; nothing is in the library until the window's own command writes the batch, then the cards have the cycle and its numbers, the rule is kept, and the next batch renumbers none of them; a number that is not one is refused by its field; `examples/sort_check.rs` gives what it gave; both tools refused while "To organize" is off.
 
 **From the review of 2026-12-23** (part 3, **[thought]**). `series_lists`'s `name` is words of the assistant's sent to the sources; the lists kept for the day have a bound; a list's words are read content, marked as CR2 marks it. CR4 reads these tools before a version holds them.
+
+**Done on 2026-12-23** (the journal, "A whole series, as tools").
+
+- **Built**: the sources' lists work by work, ISFDB a third source, kept for the day (`series_search.rs`, `releases/isfdb.rs`); an order's batch (`sorting/order.rs`, `sorting/review.rs`); the sagas kept, followed by the engine (`folder/rules.rs`, `sorting/arbitrate.rs`); the two tools (`connector/series.rs`); the words of the ten tools of "To organize" in the window.
+- **"Done when"**: `connector/tests/ordering.rs` holds each point but one. `sort_check.rs` was not run: its reference batches are not on this computer. In its place, 4,608 made-up books of the scripts' form come out the same, byte for byte, before and after.
+- **The first [thought]** was wrong on Wikidata, which numbers far more than was said: the table is in CONNECTOR.md, "Changed while built", C15. **The second** held, after a book without a number was no longer written as the first of its series.
+- **From the review**: the name asked is cut to 200 characters, forty names are kept at most, and the lists say whose words they are.
+- **Put right**: two volumes a figure apart ("Vol. 101", "Vol. 102") were taken for one work, in "Look for the series online" too.
 
 ### C16. A saga's order, on the review screen
 
