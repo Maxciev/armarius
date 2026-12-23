@@ -19,7 +19,7 @@
 //! library's bin, puts back the card the book kept had, and takes the other book out of the bin.
 
 use super::apply::{tidy, write_cover};
-use super::card::{self, BookFile, COVER_FILE, Card, Open};
+use super::card::{self, BookFile, COVER_FILE, Card, Open, extension_of, own_file};
 use super::create::{copy_checked, hash_file};
 use super::found::{self, Side};
 use super::undo::Way;
@@ -214,11 +214,6 @@ pub fn compare(library: &Path, data: &Path, keep: i64, other: i64) -> AppResult<
     })
 }
 
-/// The extension a book file keeps: ".kepub.epub" whole, else what follows its last dot.
-fn extension_of(file: &BookFile) -> String {
-    bookfile::format_of(Path::new(&file.name)).map(|(_, extension)| extension).or_else(|| file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase())).unwrap_or_else(|| file.format.to_lowercase())
-}
-
 /// A file name free in `dir`: the name itself, else "name (2).ext"…
 fn free_name(dir: &Path, stem: &str, extension: &str) -> String {
     (1..).map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") }).find(|name| !dir.join(name).exists()).expect("a free name")
@@ -282,7 +277,9 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
 
     // the formats it lacks, copied and checked before anything is written
     let stem = names::file_stem(&open.card.authors, &open.card.title);
-    let sources: Vec<(PathBuf, &BookFile)> = brought(&open.card, &theirs).into_iter().map(|f| (from.join(&f.name), f)).collect();
+    // (one that is not there stops all of it: the other book does not go with a file not brought)
+    let missing = |file: &BookFile| AppError::new("duplicateCopyFailed", format!("{}: not in the book's folder", file.name));
+    let sources: Vec<(PathBuf, &BookFile)> = brought(&open.card, &theirs).into_iter().map(|f| Ok((own_file(&from, &f.name).ok_or_else(|| missing(f))?, f))).collect::<AppResult<_>>()?;
     let added = copy_in(&dir, &stem, &sources)?;
     let formats: Vec<String> = added.iter().map(|f| f.format.clone()).collect();
     super::cut_point();
@@ -389,14 +386,10 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
         let back_changed = open.card.changed.get("files").cloned();
         open.write(|card| card.files.retain(|f| f.name != earlier.name))?;
         super::cut_point();
-        let keep_here = |_: &Path| Err("kept in the library, to be put back".to_string());
-        let (_, entry) = bin::away_noted(library, &dir.join(&earlier.name), None, bin::Kind::File, &open.card.title, &keep_here).map_err(|e| AppError::new("trashFailed", e))?;
+        let entry = bin::file_away(library, &dir, earlier, &open.card.title)?;
         // (noted before the file brought in: Ctrl+Z takes the new one away before the earlier comes
         // back to its name, and Ctrl+Shift+Z the other way round)
-        noted.insert(
-            first_way,
-            Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files: vec![earlier.clone()], on: false, entries: vec![entry.unwrap_or_default()], back_changed },
-        );
+        noted.insert(first_way, Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files: vec![earlier.clone()], on: false, entries: vec![entry], back_changed });
         // the new file takes the name the earlier had, when it is the book's own: the card names
         // both while it changes name (`Card::renaming`), so that a cut leaves it found
         let wanted = free_name(&dir, &stem, &extension_of(&new));

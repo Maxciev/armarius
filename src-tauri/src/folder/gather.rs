@@ -2,7 +2,7 @@
 //! (`sorting::collect`), and what they answer is kept in Armarius's data folder, where the
 //! arbitration engine reads it. The library itself is only read.
 
-use super::card::{COVER_FILE, Card};
+use super::card::{COVER_FILE, Card, own_file};
 use super::{apply, index, rules};
 use crate::error::{AppError, AppResult};
 use crate::sorting::collect::{Authors, Net, collect_book};
@@ -53,7 +53,7 @@ pub fn describe(library: &Path, id: i64, folder: &str, card: &Card, guess: Optio
     }
     // the surest of its files whose text is read (an EPUB first, a PDF last): its first pages
     // give the ISBN and the language
-    let readable = crate::bookfile::TEXT_FORMATS.iter().filter_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format))).map(|f| dir.join(&f.name)).find(|p| p.is_file());
+    let readable = crate::bookfile::TEXT_FORMATS.iter().filter_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format))).find_map(|f| own_file(&dir, &f.name));
     (current, readable)
 }
 

@@ -12,7 +12,7 @@
 //! EPUB, the Kindle formats, FB2, Word, OpenDocument, RTF, plain text, PDF); comics and PDFs that
 //! are only pictures of pages are not. The library is only read; nothing is ever removed from here.
 
-use super::card::Card;
+use super::card::{Card, own_file};
 use super::{duplicates, index};
 use crate::bookfile;
 use crate::calibre::Book;
@@ -237,7 +237,7 @@ pub fn find(library: &Path, data: &Path, cancel: &AtomicBool, progress: &(dyn Fn
                 None => files
                     .iter()
                     .find_map(|(name, file)| {
-                        let numbers = bookfile::text(&dir.join(name)).map(|text| print(&text)).filter(|numbers| !numbers.is_empty())?;
+                        let numbers = own_file(&dir, name).and_then(|path| bookfile::text(&path)).map(|text| print(&text)).filter(|numbers| !numbers.is_empty())?;
                         Some(Kept { card_mtime, file: file.clone(), numbers })
                     })
                     .unwrap_or_else(|| Kept { card_mtime, file: format!("{NOTHING}{}", files.first().map_or("", |(_, file)| file.as_str())), numbers: Vec::new() }),

@@ -6,7 +6,7 @@
 //! reading ("reading", "read") is written by `folder::edit::mark_reading`.
 
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{self, BookFile};
+use crate::folder::card::{self, BookFile, own_file};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -92,14 +92,11 @@ pub fn save_look(data: &Path, look: serde_json::Value) -> AppResult<()> {
 }
 
 /// The bytes of the book's file in this format, for the reading engine. `files` are those the
-/// book's card names; only a plain file name inside the book's folder is ever read.
+/// book's card names; only a file of the book's own folder is ever read (`card::own_file`).
 pub fn file(folder: &Path, files: &[BookFile], format: &str) -> AppResult<Vec<u8>> {
     let found = files.iter().find(|f| f.format.eq_ignore_ascii_case(format)).ok_or_else(|| AppError::new("bookFileMissing", format))?;
-    let plain = Path::new(&found.name).file_name().is_some_and(|name| name == found.name.as_str());
-    if !plain {
-        return Err(AppError::new("bookFileMissing", &found.name));
-    }
-    fs::read(folder.join(&found.name)).map_err(|e| AppError::new("bookFileMissing", format!("{}: {e}", found.name)))
+    let path = own_file(folder, &found.name).ok_or_else(|| AppError::new("bookFileMissing", &found.name))?;
+    fs::read(path).map_err(|e| AppError::new("bookFileMissing", format!("{}: {e}", found.name)))
 }
 
 #[cfg(test)]

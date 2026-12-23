@@ -25,6 +25,7 @@
 //! user's own bin, and could not put it back from there. A folder of another computer has none
 //! either: the desktops do not show what is in it.
 
+use super::card::{BookFile, own_file};
 use super::{card, index};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -219,6 +220,16 @@ pub(crate) fn away_noted(library: &Path, path: &Path, from: Option<&str>, kind: 
         Err(why) => why,
     };
     into_library_bin(library, path, from, kind, name, &why, now()).map(|entry| (Gone::LibraryBin, Some(entry))).map_err(|e| format!("{why}; nor the library's bin: {e}"))
+}
+
+/// Takes a file of the book in `dir` to the library's own bin, from which a gesture taken back
+/// brings it (`undo::Way::Files`): the entry's name; empty when the file is not there, or is not
+/// the book's (`card::own_file`), and nothing moved.
+pub(crate) fn file_away(library: &Path, dir: &Path, file: &BookFile, title: &str) -> AppResult<String> {
+    let Some(path) = own_file(dir, &file.name) else { return Ok(String::new()) };
+    let keep_here = |_: &Path| Err("kept in the library, to be put back".to_string());
+    let (_, entry) = away_noted(library, &path, None, Kind::File, title, &keep_here).map_err(|e| AppError::new("trashFailed", e))?;
+    Ok(entry.unwrap_or_default())
 }
 
 fn now() -> i64 {

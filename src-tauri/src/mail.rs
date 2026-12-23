@@ -17,7 +17,7 @@ use crate::convert::plan::{self, Blocked, Plan};
 use crate::device::shelf::Remembered;
 use crate::device::{ByMail, Converting, Problem, Ready, SendReport, by_mail, make_ready};
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{COVER_FILE, Card};
+use crate::folder::card::{COVER_FILE, Card, own_file};
 use crate::folder::{index, names};
 use crate::settings::{MailSecurity, Settings};
 use lettre::Address;
@@ -512,7 +512,7 @@ where
             }
         };
         progress(n, books.len(), &card.title);
-        let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.clone()).collect();
+        let formats: Vec<String> = card.files.iter().filter(|f| own_file(&dir, &f.name).is_some()).map(|f| f.format.clone()).collect();
         let plan = plan(&reader.profile, &formats, chosen);
         let prefer = match make_ready(library, data, *id, &mut card, plan, allowed, now, cancel, &mut report, converting) {
             Ready::Go(prefer) => prefer,
@@ -565,11 +565,10 @@ fn to_address(reader: &Remembered) -> AppResult<Address> {
 /// reader, an EPUB with the card's title, authors, series and cover written in (`embed`). Refused
 /// when it is larger than the family takes, before the server is called.
 fn attachment(dir: &Path, card: &Card, wanted: &[&str], taken: &ByMail) -> AppResult<Attached> {
-    let file = wanted
+    let (file, source) = wanted
         .iter()
-        .find_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format) && dir.join(&f.name).is_file()))
+        .find_map(|format| card.files.iter().filter(|f| f.format.eq_ignore_ascii_case(format)).find_map(|f| Some((f, own_file(dir, &f.name)?))))
         .ok_or_else(|| AppError::new("noReaderFormat", card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>().join(", ")))?;
-    let source = dir.join(&file.name);
     let (format, extension) = bookfile::format_of(&source).unwrap_or_else(|| (file.format.clone(), file.format.to_lowercase()));
     let within = |path: &Path| match taken.limit {
         Some(limit) if fs::metadata(path)?.len() > limit => Err(AppError::new("mailTooLarge", limit)),

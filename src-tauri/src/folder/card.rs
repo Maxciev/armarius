@@ -4,7 +4,7 @@
 //! Fields this version does not know are kept as they are when a card is rewritten, so that a
 //! card written by a newer version on another device loses nothing here.
 
-use super::{index, lock};
+use super::{create, index, lock, names};
 use crate::durable;
 pub use crate::durable::tmp_path;
 use crate::error::{AppError, AppResult};
@@ -197,15 +197,17 @@ impl Card {
             return Err(AppError::new("newerLibrary", path.display()));
         }
         for (new, old) in std::mem::take(&mut card.renaming) {
+            if !plain_name(&new) {
+                continue;
+            }
             // (only a name inside the book's folder is taken: a file moved in from elsewhere is
             // left to `Open::finish_renaming`)
-            let plain = |name: &str| !name.is_empty() && !name.contains(['/', '\\']) && name != "..";
-            if plain(&new) && plain(&old) && !dir.join(&new).exists() && dir.join(&old).is_file() {
+            if !plain_name(&old) {
+                card.renaming.insert(new, old);
+            } else if !dir.join(&new).exists() && own_file(dir, &old).is_some() {
                 for file in card.files.iter_mut().filter(|f| f.name == new) {
                     file.name = old.clone();
                 }
-            } else if !plain(&old) {
-                card.renaming.insert(new, old);
             }
         }
         Ok(card)
@@ -344,13 +346,83 @@ impl Open {
         }
         let dir = self.dir.clone();
         for (new, old) in self.card.renaming.clone() {
-            if !dir.join(&new).exists() && dir.join(&old).is_file() {
-                fs::rename(dir.join(&old), dir.join(&new))?;
+            if !dir.join(&new).exists()
+                && let Some(from) = to_rename(&dir, &self.card, &new, &old)
+            {
+                fs::rename(from, dir.join(&new))?;
             }
         }
         self.write(|card| card.renaming.clear())?;
         Ok(())
     }
+}
+
+// ---------------------------------------------------------------- The files a card names
+
+/// Whether a card may call a file by this name: a name alone, in the book's folder. Not a path
+/// (from the folder up, or whole), nor a stream of a file, nor the card itself or its cover.
+pub fn plain_name(name: &str) -> bool {
+    // (what separates is the system's to say: a `\` is a letter like another in a name on Linux)
+    let path = name.contains(|c| std::path::is_separator(c) || c == '\0' || (cfg!(windows) && c == ':'));
+    !path && !name.chars().all(|c| c == '.' || c == ' ') && ![CARD_FILE, COVER_FILE].iter().any(|own| own.eq_ignore_ascii_case(name))
+}
+
+/// The file a card calls `name`, when it is the book's own: a plain name (`plain_name`) of a file
+/// that is in the book's folder `dir`. Everything that opens, copies, renames, sends or moves a
+/// file a card names asks here first (audit, session CR1): a library may come from someone else,
+/// and a card written to do harm names a file elsewhere on the disk. Such a file is one that is
+/// not there, as a file that is missing.
+///
+/// A link is followed only to a file of the same folder. (Two names of one file, a hard link,
+/// cannot be told apart by any program.)
+pub fn own_file(dir: &Path, name: &str) -> Option<PathBuf> {
+    if !plain_name(name) {
+        return None;
+    }
+    let path = dir.join(name);
+    let what = fs::symlink_metadata(&path).ok()?.file_type();
+    let own = what.is_file() || (what.is_symlink() && fs::canonicalize(&path).ok()?.starts_with(fs::canonicalize(dir).ok()?) && path.is_file());
+    own.then_some(path)
+}
+
+/// The extension a book file keeps: ".kepub.epub" whole, else what follows its last dot, else its
+/// format as the card has it. Always a name in itself: the card's own words may be a path.
+pub fn extension_of(file: &BookFile) -> String {
+    if let Some((_, extension)) = crate::bookfile::format_of(Path::new(&file.name)) {
+        return extension;
+    }
+    let last = file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase());
+    last.into_iter().chain([file.format.to_lowercase()]).find(|e| plain_name(e)).unwrap_or_else(|| "file".into())
+}
+
+/// The file that takes the name `new` in the book's folder `dir`, which the card says is `old` now
+/// (`Card::renaming`): one of the book's own, or, for a book being taken in, a file of the library
+/// (`adopt::write_loose_book`). That one is written `../../` and its path in the library, no link
+/// on the way; it is no other book's; and its bytes are those the card says the file has.
+pub fn to_rename(dir: &Path, card: &Card, new: &str, old: &str) -> Option<PathBuf> {
+    if !plain_name(new) {
+        return None;
+    }
+    if plain_name(old) {
+        return own_file(dir, old);
+    }
+    let sha256 = card.files.iter().find(|f| f.name == new)?.sha256.as_deref()?;
+    let mut at = dir.parent()?.parent()?.to_path_buf();
+    let parts: Vec<&str> = old.strip_prefix("../../")?.split('/').collect();
+    for (n, part) in parts.iter().enumerate() {
+        let what = fs::symlink_metadata(at.join(part)).ok().filter(|_| plain_name(part) && !part.starts_with('.'))?.file_type();
+        if n + 1 == parts.len() {
+            // (a folder with a card that cannot be read is a book's all the same)
+            let another = at.join(CARD_FILE).exists() && Card::read(&at).map_or(true, |card| card.files.iter().any(|f| names::key(&f.name) == names::key(part)));
+            if !what.is_file() || another {
+                return None;
+            }
+        } else if !what.is_dir() {
+            return None;
+        }
+        at.push(part);
+    }
+    create::hash_file(&at).is_ok_and(|(hash, _)| hash == sha256).then_some(at)
 }
 
 // ---------------------------------------------------------------- History
@@ -741,7 +813,7 @@ mod tests {
         fs::create_dir_all(library.join("Inbox")).unwrap();
         fs::write(library.join("Inbox/sourcery.epub"), b"sourcery").unwrap();
         let mut card = Card { format: CARD_FORMAT, id: "card-sourcery".into(), title: "Sourcery".into(), ..Default::default() };
-        card.files = vec![BookFile { name: "Sourcery.epub".into(), format: "EPUB".into(), size: 8, sha256: None, converted: None }];
+        card.files = vec![BookFile { name: "Sourcery.epub".into(), format: "EPUB".into(), size: 8, sha256: Some(create::hash_file(&library.join("Inbox/sourcery.epub")).unwrap().0), converted: None }];
         card.renaming.insert("Sourcery.epub".into(), "../../Inbox/sourcery.epub".into());
         card.write(&book).unwrap();
         let open = Open::at(&book).unwrap();
