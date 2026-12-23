@@ -13,6 +13,7 @@ import type { AuthorLine, Listed, SeriesLine } from "../questions";
 import { sayFailed } from "../messages";
 import type { SettingsPart } from "../view";
 import { conversionsAsked, sendBooks } from "../sending";
+import { drawnSaid } from "../useConvert";
 import { BOXES, useTicking } from "../useTicking";
 import { Beginning } from "./Beginning";
 import { ReaderBooks } from "./ReaderBooks";
@@ -770,6 +771,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             <p>{report.refresh ? count("reader.refreshed", report.sent.length) : t("reader.sent", { count: report.sent.length, n: nf.format(report.sent.length), size: fmtBytes(report.bytes) })}</p>
           ) : null}
           {report.converted.length ? <p>{count("reader.converted", report.converted.length)}</p> : null}
+          {report.drawnPages ? <p>{drawnSaid(report.drawnPages)}</p> : null}
           {report.cancelled ? <p>{t("reader.cancelled")}</p> : null}
           {/* "eject it before unplugging" only of a reader still there that can be ejected: one unplugged meanwhile is gone already */}
           {report.sent.length ? <p>{t(device?.root === report.root && ejectable(device) ? "reader.sentNote" : "reader.sentNoteMtp")}</p> : null}

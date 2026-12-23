@@ -202,7 +202,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### Converting and sources, the rest
 
-- MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07, see the journal; left, a page cut into strips or drawn in vectors, which needs a page drawn into a picture.)
+- MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07; the pages that are not a picture alone are drawn since 2026-12-23, see the journal.)
 - Other national catalogues after the BnF (see "Sources by language").
 
 ## Version 1.x: reading

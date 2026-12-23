@@ -196,7 +196,7 @@
     "convertNoSource": "Bu kitabın hiçbir dosyası dönüştürülemez ({{detail}}).",
     "convertUnknownFormat": "Armarius {{detail}} dosyası oluşturamaz.",
     "convertPdfNoText": "Bu PDF yalnızca sayfa görüntüleri içeriyor (tarama ya da çizgi roman): e-kitap yapılacak metin yok.",
-    "convertPdfNotPictures": "Bu PDF'nin {{detail}}. sayfası yalnızca bir resim değil: resmin üzerinde, bir CBZ'nin kaybedeceği metin ya da çizimler var. CBZ oluşturulmadı.",
+    "convertPdfPageNotDrawn": "Bu PDF'nin {{detail}}. sayfası eksiksiz çizilemiyor: bir bölümü hasarlı, çok büyük ya da PDF'nin içermediği bir yazı tipiyle yazılmış. CBZ oluşturulmadı.",
     "shelfMissing": "Bu raf artık yok.",
     "shelfName": "Rafa bir ad verin.",
     "shelfSmart": "Akıllı raf kendiliğinden dolar: üzerine elle kitap konamaz.",
@@ -1053,6 +1053,9 @@
   "convert": {
     "pagesWarning": "Bir {{format}} dosyası metin değil sayfa içerir: saklamadan önce sonucu kontrol edin.",
     "cbzInstead": "Bu PDF yalnızca sayfa resimleri içeriyor. Armarius bunları olduğu gibi, çizgi roman dosyası olan bir CBZ'ye koyabilir: çizgi roman açan bir e-okuyucu (bir Kobo, bir PocketBook; Kindle değil) bunları ekran başına bir sayfa gösterir.",
+    "cbzWarning": "Sayfalar resme dönüşür: metinleri artık seçilemez ve aranamaz. PDF, CBZ'nin yanında saklanır.",
+    "drawn_one": "{{n}} sayfa resim olarak çizildi: üzerindeki metin artık seçilemez ve aranamaz. PDF, CBZ'nin yanında saklanır.",
+    "drawn_other": "{{n}} sayfa resim olarak çizildi: üzerlerindeki metin artık seçilemez ve aranamaz. PDF, CBZ'nin yanında saklanır.",
     "done": "{{format}} dosyası kitaba eklendi.",
     "from": "{{format}} kaynaklı",
     "doneMany_one": "{{count, number}} kitap {{format}} biçimine dönüştürüldü.",

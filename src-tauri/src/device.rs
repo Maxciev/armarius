@@ -698,6 +698,8 @@ pub struct SendReport {
     pub no_format: Vec<Problem>,
     /// Books converted into a format the reader opens before they were sent (index ids).
     pub converted: Vec<i64>,
+    /// The pages of PDFs drawn as pictures to make CBZs of them (`convert::Done`).
+    pub drawn_pages: usize,
     pub failed: Vec<Problem>,
     pub cancelled: bool,
 }
@@ -997,6 +999,7 @@ pub(crate) fn make_ready(
     match made {
         Ok(done) => {
             report.converted.push(id);
+            report.drawn_pages += done.drawn_pages;
             let format = done.file.format.clone();
             card.files.push(done.file);
             Ready::Go(Some(format))
@@ -1699,7 +1702,9 @@ mod tests {
         assert_eq!(device.profile, "kobo");
         folder::open(&data, &library, 0).unwrap();
         let page = jpeg(64, 80, 120);
-        let pages = vec!["q 612 0 0 792 0 0 cm /Im1 Do Q".to_string(); 3];
+        let mut pages = vec!["q 612 0 0 792 0 0 cm /Im1 Do Q".to_string(); 3];
+        // (a bubble over the second: that page is drawn)
+        pages[1] += " 1 g 200 500 200 100 re f";
         fs::write(inbox.join("White Sand.pdf"), picture_pdf(&pages, &[jpeg_object(&page, 64, 80)])).unwrap();
         let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
         let id = added.books[0].id;
@@ -1720,6 +1725,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!((report.sent.clone(), report.converted.clone(), report.failed.len()), (vec![id], vec![id], 0));
+        assert_eq!(report.drawn_pages, 1);
         assert!(heard.lock().unwrap().contains(&"CBZ".to_string()));
         assert_eq!(sent_files(), ["cbz"]);
         let card = Card::read(&dir).unwrap();

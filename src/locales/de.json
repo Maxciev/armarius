@@ -196,7 +196,7 @@
     "convertNoSource": "Keine Datei dieses Buchs kann umgewandelt werden ({{detail}}).",
     "convertUnknownFormat": "Armarius kann keine {{detail}}-Dateien erstellen.",
     "convertPdfNoText": "Dieses PDF enthält nur Bilder von Seiten (ein Scan oder ein Comic): Es gibt keinen Text, aus dem ein E-Book werden kann.",
-    "convertPdfNotPictures": "Seite {{detail}} dieses PDF ist nicht nur ein Bild: Über dem Bild liegen Text oder Zeichnungen, die ein CBZ verlieren würde. Es wurde kein CBZ erstellt.",
+    "convertPdfPageNotDrawn": "Seite {{detail}} dieses PDF kann nicht vollständig gezeichnet werden: Ein Teil davon ist beschädigt, zu groß oder in einer Schrift, die das PDF nicht enthält. Es wurde kein CBZ erstellt.",
     "shelfMissing": "Dieses Regal gibt es nicht mehr.",
     "shelfName": "Geben Sie dem Regal einen Namen.",
     "shelfSmart": "Ein intelligentes Regal füllt sich von selbst: Bücher lassen sich nicht von Hand hineinstellen.",
@@ -1053,6 +1053,9 @@
   "convert": {
     "pagesWarning": "Eine {{format}}-Datei enthält Seiten statt Text: Prüfen Sie das Ergebnis, bevor Sie es behalten.",
     "cbzInstead": "Dieses PDF enthält nur Bilder von Seiten. Armarius kann sie unverändert in ein CBZ legen, die Datei für Comics: Ein E-Reader, der Comics öffnet (ein Kobo, ein PocketBook, kein Kindle), zeigt sie eine pro Bildschirm.",
+    "cbzWarning": "Die Seiten werden zu Bildern: Ihr Text kann nicht mehr markiert oder durchsucht werden. Das PDF bleibt neben dem CBZ erhalten.",
+    "drawn_one": "{{n}} Seite wurde als Bild gezeichnet: Text darauf kann nicht mehr markiert oder durchsucht werden. Das PDF bleibt neben dem CBZ erhalten.",
+    "drawn_other": "{{n}} Seiten wurden als Bilder gezeichnet: Text darauf kann nicht mehr markiert oder durchsucht werden. Das PDF bleibt neben dem CBZ erhalten.",
     "done": "Die {{format}}-Datei wurde dem Buch hinzugefügt.",
     "from": "aus {{format}}",
     "doneMany_one": "{{count, number}} Buch in {{format}} umgewandelt.",
