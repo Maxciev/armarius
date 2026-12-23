@@ -88,7 +88,7 @@ const saying = async (words: RegExp) => {
   await waitFor(() => expect(said().map((s) => s.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(words)])));
   return said().find((s) => words.test(s.textContent ?? ""))!;
 };
-const report = (sent: number[], more: Partial<SendReport> = {}): SendReport => ({ sent, bytes: sent.length * 1e6, noFormat: [], converted: [], failed: [], cancelled: false, ...more });
+const report = (sent: number[], more: Partial<SendReport> = {}): SendReport => ({ sent, bytes: sent.length * 1e6, noFormat: [], converted: [], drawnPages: 0, failed: [], cancelled: false, ...more });
 
 describe("books sent by mail", () => {
   it("one book from the right-click menu of the wall and of the table, several from the bar, one from its page", async () => {

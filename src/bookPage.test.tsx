@@ -95,6 +95,46 @@ describe("a book's page", () => {
     expect(await screen.findByRole("button", { name: "Mark as read" })).toBeTruthy();
   });
 
+  it("a PDF made into a CBZ: what its pages lose is said before, and after when some were drawn", async () => {
+    const backend = new Backend(madeUpBooks(24));
+    const id = 2;
+    backend.answer("convert_offers", () => [
+      ["PDF", "EPUB"],
+      ["PDF", "CBZ"],
+    ]);
+    backend.answer("book_details", () => ({
+      book: backend.books.find((b) => b.id === id)!,
+      description: null,
+      publisher: null,
+      identifiers: {},
+      files: [{ name: "Book 002.pdf", format: "PDF", size: 1e6 }],
+      sources: {},
+      history: 0,
+      folder: "D:/Books/Bruno Vale/Book 2",
+    }));
+    let drawnPages = 155;
+    backend.answer("convert_book", () => ({ book: id, file: { name: "Book 002.cbz", format: "CBZ", size: 1e6 }, drawnPages }));
+    const { user } = await openBook("Book 002", backend);
+    const said = () => document.querySelector(".said-place")?.textContent ?? "";
+    const convert = async () => {
+      await user.click(await waitFor(() => within(page()).getByRole<HTMLButtonElement>("button", { name: "More actions · PDF" })));
+      await user.click(await screen.findByRole("menuitem", { name: /^Convert to CBZ/ }));
+    };
+    await user.click(await waitFor(() => within(page()).getByRole("button", { name: "More actions · PDF" })));
+    expect((await screen.findByRole("menuitem", { name: /^Convert to CBZ/ })).textContent).toContain(
+      "The pages become pictures: their text can no longer be selected or searched. The PDF is kept beside the CBZ.",
+    );
+    await user.keyboard("{Escape}");
+    await convert();
+    await waitFor(() => expect(said()).toContain("The CBZ file was added to the book. 155 pages were drawn as pictures: any text on them can no longer be selected or searched."));
+    // every page a picture already: nothing was drawn, and nothing more is said
+    drawnPages = 0;
+    await convert();
+    await waitFor(() => expect(backend.asked("convert_book")).toHaveLength(2));
+    await waitFor(() => expect(said()).not.toContain("drawn as pictures"));
+    expect(said()).toContain("The CBZ file was added to the book.");
+  });
+
   it("opens its author's books, and its series' page", async () => {
     const { backend, user } = await openBook("Book 004");
     const book = backend.books.find((b) => b.title === "Book 004")!;
