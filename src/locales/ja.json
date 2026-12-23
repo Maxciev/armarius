@@ -932,7 +932,12 @@
       "rules_get": "整理のルール",
       "rules_propose": "ルールの提案",
       "series_lists": "シリーズについての情報源のリスト",
-      "series_propose": "サーガの順番の提案"
+      "series_propose": "サーガの順番の提案",
+      "theme_format": "テーマの書き方",
+      "themes_list": "いまあるテーマ",
+      "theme_try": "試したテーマ",
+      "theme_keep": "試したテーマを残すか尋ねた",
+      "theme_drop": "試したテーマをやめた"
     },
     "refused": "拒否",
     "nothing": "まだありません。",
@@ -1067,6 +1072,13 @@
       "tiles": "Omarchy",
       "grimoire": "魔導書"
     }
+  },
+  "trial": {
+    "title": "試用中のテーマ：{{name}}",
+    "what": "アシスタントが作りました。ここに見える本は架空のもので、あなたの本は元のままです。",
+    "asks": "アシスタントがこのテーマを残すか尋ねています。ボタンを押したときだけ残ります。",
+    "keep": "このテーマを残す",
+    "drop": "やめる"
   },
   "table": {
     "columns": "列",

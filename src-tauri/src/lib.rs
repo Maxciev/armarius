@@ -53,6 +53,8 @@ pub mod sorting;
 pub mod stores;
 pub mod titles;
 pub mod vault;
+#[cfg(windows)]
+mod window_picture;
 
 use error::{AppError, AppResult};
 use serde::Serialize;
@@ -2040,7 +2042,7 @@ fn connector_of<'a>(app: &AppHandle, held: &'a ConnectorHeld, data: &Path) -> &'
     use connector::Told;
     held.0.get_or_init(|| {
         let window = app.clone();
-        connector::Connector::beside(data, app.state::<CollectState>().inner().clone(), move |told| {
+        let made = connector::Connector::beside(data, app.state::<CollectState>().inner().clone(), move |told| {
             let _ = match told {
                 Told::State(state) => window.emit("connector-state", state),
                 Told::Call(call) => window.emit("connector-call", call),
@@ -2048,7 +2050,16 @@ fn connector_of<'a>(app: &AppHandle, held: &'a ConnectorHeld, data: &Path) -> &'
                 Told::Asking { done, total, title } => window.emit("sort-collect", (done, total, title)),
                 Told::BatchChanged { batch, book } => window.emit("sort-batch-changed", (batch, book)),
             };
-        })
+        });
+        #[cfg(windows)]
+        {
+            let window = app.clone();
+            made.pictured_by(move |zoom| {
+                let main = window.get_webview_window("main").ok_or_else(|| AppError::new("connectorNoWindow", "picture"))?;
+                window_picture::take(&main, zoom)
+            });
+        }
+        made
     })
 }
 

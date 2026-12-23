@@ -1038,7 +1038,12 @@
       "rules_get": "Sus reglas para ordenar",
       "rules_propose": "Una regla propuesta",
       "series_lists": "Las listas de las fuentes para una serie",
-      "series_propose": "El orden de una saga propuesto"
+      "series_propose": "El orden de una saga propuesto",
+      "theme_format": "Cómo se escribe un tema",
+      "themes_list": "Los temas que hay",
+      "theme_try": "Un tema probado",
+      "theme_keep": "Preguntó si conservar el tema probado",
+      "theme_drop": "El tema probado, descartado"
     },
     "refused": "Rechazado",
     "nothing": "Nada por ahora.",
@@ -1195,6 +1200,13 @@
       "tiles": "Omarchy",
       "grimoire": "Grimorio"
     }
+  },
+  "trial": {
+    "title": "Tema a prueba: {{name}}",
+    "what": "Lo ha hecho un asistente. Los libros que se ven aquí son inventados; los suyos están como estaban.",
+    "asks": "El asistente pregunta si desea conservarlo. Solo se conserva si pulsa el botón.",
+    "keep": "Conservar este tema",
+    "drop": "Descartarlo"
   },
   "table": {
     "columns": "Columnas",

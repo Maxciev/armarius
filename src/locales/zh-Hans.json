@@ -932,7 +932,12 @@
       "rules_get": "您的整理规则",
       "rules_propose": "建议的规则",
       "series_lists": "各来源为某系列列出的清单",
-      "series_propose": "建议的传奇系列顺序"
+      "series_propose": "建议的传奇系列顺序",
+      "theme_format": "主题的写法",
+      "themes_list": "现有的主题",
+      "theme_try": "试用一个主题",
+      "theme_keep": "请求保留试用的主题",
+      "theme_drop": "放弃了试用的主题"
     },
     "refused": "已拒绝",
     "nothing": "暂无。",
@@ -1067,6 +1072,13 @@
       "tiles": "Omarchy",
       "grimoire": "魔法书"
     }
+  },
+  "trial": {
+    "title": "正在试用的主题：{{name}}",
+    "what": "由助手制作。这里显示的书是虚构的；您的书保持原样。",
+    "asks": "助手询问是否保留它。只有您按下按钮才会保留。",
+    "keep": "保留这个主题",
+    "drop": "放弃"
   },
   "table": {
     "columns": "列",

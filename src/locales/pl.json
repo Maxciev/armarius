@@ -1091,7 +1091,12 @@
       "rules_get": "Twoje reguły porządkowania",
       "rules_propose": "Zaproponowana reguła",
       "series_lists": "Listy źródeł dla serii",
-      "series_propose": "Zaproponowana kolejność sagi"
+      "series_propose": "Zaproponowana kolejność sagi",
+      "theme_format": "Jak zapisuje się motyw",
+      "themes_list": "Dostępne motywy",
+      "theme_try": "Wypróbowany motyw",
+      "theme_keep": "Prośba o zachowanie wypróbowanego motywu",
+      "theme_drop": "Wypróbowany motyw, odrzucony"
     },
     "refused": "Odmowa",
     "nothing": "Na razie nic.",
@@ -1259,6 +1264,13 @@
       "tiles": "Omarchy",
       "grimoire": "Grymuar"
     }
+  },
+  "trial": {
+    "title": "Motyw na próbę: {{name}}",
+    "what": "Zrobił go asystent. Książki pokazane tutaj są zmyślone; Twoje są takie, jakie były.",
+    "asks": "Asystent pyta, czy go zachować. Zostanie zachowany tylko, jeśli naciśniesz przycisk.",
+    "keep": "Zachowaj ten motyw",
+    "drop": "Odrzuć"
   },
   "table": {
     "columns": "Kolumny",

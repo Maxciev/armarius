@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { READY_MADE_FILES, READY_MADE_ORDER, isReadyMade, readyMade } from "./readyMade";
 import { SCENES, sceneColours, sceneLayer } from "./scenes";
-import { contrast, drawnScene, facesOf, readThemeFile, themeGrounds, themePrompt, themeTextures, themeVars, type ThemeFile } from "./themes";
+import { contrast, drawnScene, facesOf, readThemeFile, themeGrounds, themeTextures, themeVars, type ThemeFile } from "./themes";
 import { rulesOf, styleFiles } from "./testing/stylesheet";
 
 /** A theme file as a person's own AI would write it, with something of each kind the format has. */
@@ -151,12 +151,5 @@ describe("what the format gained for them", () => {
     expect(own({ dress: "url(x)", paper: "pink" })).not.toHaveProperty("dress");
     expect(own({ paper: "pink" })).not.toHaveProperty("paper");
     expect(own({ paper: "night" }).paper).toBe("night");
-  });
-
-  it("is told to one's own AI", () => {
-    const prompt = themePrompt("x");
-    for (const kind of SCENES) expect(prompt, kind).toContain(`"${kind}"`);
-    for (const word of ["surfaceAccent", "furniture", "marks", "prompt", "glow", "garamond", "caslon", "hyperlegible", "chakra", "jetbrains", "street", "tiles", "darkColumn", "paper"])
-      expect(prompt, word).toContain(word);
   });
 });

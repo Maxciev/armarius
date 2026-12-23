@@ -985,7 +985,12 @@
       "rules_get": "Düzenleme kurallarınız",
       "rules_propose": "Önerilen bir kural",
       "series_lists": "Kaynakların bir seri için listeleri",
-      "series_propose": "Bir destan için önerilen sıra"
+      "series_propose": "Bir destan için önerilen sıra",
+      "theme_format": "Bir tema nasıl yazılır",
+      "themes_list": "Var olan temalar",
+      "theme_try": "Denenen bir tema",
+      "theme_keep": "Denenen temanın saklanması istendi",
+      "theme_drop": "Denenen temadan vazgeçildi"
     },
     "refused": "Geri çevrildi",
     "nothing": "Henüz bir şey yok.",
@@ -1131,6 +1136,13 @@
       "tiles": "Omarchy",
       "grimoire": "Büyü kitabı"
     }
+  },
+  "trial": {
+    "title": "Denenen tema: {{name}}",
+    "what": "Bunu bir asistan yaptı. Burada görünen kitaplar uydurmadır; sizinkiler olduğu gibi duruyor.",
+    "asks": "Asistan bunu saklamak isteyip istemediğinizi soruyor. Yalnızca düğmeye basarsanız saklanır.",
+    "keep": "Bu temayı sakla",
+    "drop": "Vazgeç"
   },
   "table": {
     "columns": "Sütunlar",

@@ -130,7 +130,7 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 - `theme_format() → { schema, rules, examples }`: the file's format, what makes a theme hold here, and the themes ready made as examples. The prompt of Settings is built from the same text.
 - `themes_list() → [{ id, name, kept }]`
 - `theme_try({ file }) → { ok, problems: [{ kind, key, wanted?, got? }], dropped: [key], moved: [{ key, from, to }], picture? }`: the theme is worn by the window as a trial, on a page that shows every kind of thing (wall, table, dialog, menu, buttons, the reading's paper), with a bar "Keep / Drop". `picture` is that page, as a PNG.
-- `theme_keep({ name? })`, `theme_drop()`: the trial kept among the user's themes, or the window given back as it was. A trial is dropped by itself when the assistant goes. *CR*: whether the assistant's call keeps, or the user's press, is decision 5's.
+- `theme_keep({ name? })`, `theme_drop()`: the trial kept among the user's themes, or the window given back as it was. A trial is dropped by itself when the assistant goes. *CR*: whether the assistant's call keeps, or the user's press, is decision 5's. *C8*: built as decision 5 has it, the user's press.
 
 **The layout** (C14, on the one description of C13)
 
@@ -156,6 +156,7 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 | `connectorBadArgument` | an argument missing, unknown, or not of its kind; a cursor given with other filters; `detail` says which |
 | `connectorTooLong` | a call that lasted 25 seconds, given up; `detail` is how long |
 | `connectorNotYet`, `connectorUnknownKind` | the window's answers to the bridge: a kind not built yet, a kind it does not know |
+| `connectorNoTrial` | nothing is being tried: `theme_keep` (which asks) after the end of a trial; `detail` says how it ended (kept, dropped by the user, its assistant gone) |
 | `connectorNoDoor`, `connectorNotYours` | the relay's own, on its error output: Armarius was started and opened no door (also when another Armarius is open on another data folder: CR, tried); the door is another user's |
 
 ### Changed while built
@@ -288,7 +289,20 @@ A universe's name is not always a series there: "Warhammer 40,000" gives Wikidat
 
 **For C7**: fourteen tools. The two of a series are the longest to describe; what to measure of them is whether a small model waits for `finished`, reads to the last `next`, puts the saga's number in one field, and gives a reason a user can use. `mine` divides what it reads by the share of the saga the library has.
 
-**A tool added is a line of `TOOLS`** in `scripts/connector-run.mjs` (its area, arguments it answers, what its answer has to hold; `asks` when it has the sources asked, whose end is then waited for): the run then calls it in both revisions, and looks for it refused with its area off. What takes several calls is a step of its own, in `STEPS`.
+**By C8** (2026-12-23), a theme tried, and seen:
+
+- **`theme_format`** answers `{ schema, rules, examples }`, made from `FORMAT` and `RULES` (`src/themeFormat.ts`), as the prompt of Settings is. A key of the file is one line of `FORMAT` (where it stands, what it takes, what it does): the test `themeFormat.test.ts` reads a file through the validator and fails when a key it asks for has no line, or a line no key. **For C9**: a key more is a line there; a value more in a closed list does not compile until it is said. The whole answer is under 20,000 characters and has little room left: five examples are three quarters of it.
+- **`themes_list`** answers an object, `{ themes: [{ id, name, kept }], worn, trying? }`: `structuredContent` is an object, never a list. `kept` is true for the user's own.
+- **`theme_try`**: `{ ok, problems, dropped, moved, measured, picture? | noPicture? }`. A problem is `{ kind: "format" | "contrast", key, on?, wanted, got }`, a figure never rounded up (6.96 is not 7). `measured` is every contrast that is checked, whether it holds or not. `moved` holds what a texture or a scene made Armarius change, with the colour worn. A theme refused leaves the trial before it on the screen. A file given as a text is read as JSON.
+- **The picture** goes beside the words, as a picture of the protocol (`content[1]`, `image/png`); `picture` holds its size alone. None: `noPicture` says why, and the trial holds.
+- **`theme_keep` keeps nothing: it asks** (decision 5, as the review of 2026-12-23 holds to it), and answers `{ waiting: true, name }`. The bar then says that the assistant asks, under the name it gives; the user's press on "Keep this theme" is what adds the theme to theirs and wears it, in its own accent, and the window says it, with "Undo". `themes_list` then has it, `kept` true. **The bound**: one theme waits at a time (the one on the screen: another tried takes its place), and one is kept a press, of 20,000 characters at most; a tool called in a loop adds none. What became of it is read in `themes_list` (`trying`, `kept`), or by asking again: `waiting`, or `connectorNoTrial` with how it ended. A trial asked to be kept still ends when its assistant goes: one that is started for a single question and leaves has to be kept before that. Should the maintainer say that the assistant's call may keep, it is `askToKeep` and `keepTried` (`src/themeTools.ts`). **`theme_drop`** answers `{ dropped }`, false when nothing was tried.
+- **Also from the review of 2026-12-23**: a theme's file that holds an address, wherever it is, is refused by `theme_try` (`wanted: "no address"`), where Settings leaves out the key as before. A picture is only ever of the page of made-up books. The same theme tried again within a minute is given the picture it had; one picture is taken at a time, so that a thousand different themes take their turn.
+- **A trial is written nowhere**: neither the theme chosen nor a setting changes, and a window closed on a trial opens as it was before. It ends by the bar, by Escape, by `theme_drop`, when its assistant goes, and when the themes or the connector are turned off. It is its assistant's: another one that goes ends nothing.
+- **The bridge** gains three kinds: `themeFormat`; `picture`, which no longer takes anything and answers `{ turn, zoom }` once the page is drawn whole; `pictured { turn }`, asked after, which says whether that page was there all along. A picture is thrown away otherwise: it could show the library. `themeDrop { left: true }` is sent to the window and not waited for.
+- **For C14**: `Shared::picture()` takes the picture of the page that shows everything, and is for the layout too, once `Specimen.tsx` wears a layout. `Shared::trying` and `trial_left` (`connector/themes.rs`) are a theme's alone; two trials at once are not thought of. In the window a trial is `tryOn` (`theme.ts`).
+- **For C10**: some assistants show the user a tool's picture, others give it to the model only; none is tried. A picture is held under 650,000 bytes, some 870 KB once written in an answer, since some programs are said to refuse a megabyte (**[thought]**).
+
+**A tool added is a line of `TOOLS`** in `scripts/connector-run.mjs` (its area, arguments it answers, what its answer has to hold; `asks` when it has the sources asked, whose end is then waited for; `wears` when it changes what the window shows): the run then calls it in both revisions, and looks for it refused with its area off. What takes several calls is a step of its own, in `STEPS`.
 
 ### Where each assistant takes it
 
@@ -356,6 +370,17 @@ No session has Claude Desktop, ChatGPT or a model on the computer in its hands: 
 - **`window-run pages`**, in the application's own window (Windows): the connector turned on in Settings, what it gives for Claude Desktop starting this very Armarius, the library read by two assistants, each call shown, the first lines refused once switched off, everything stopped by its button and the next assistant refused.
 - **The protocol's own checks** (`@modelcontextprotocol/conformance` 0.2.0, through `connector-run.mjs http`, since they ask for an address): of what can be asked of a server that has only tools, `tools-list`, `server-initialize` and `ping` pass, and every message holds to the protocol's schema in both revisions. `server-stateless` and `caching` pass on what Armarius says and fail on the rest: the codes of HTTP (the bridge gives 200 to all: C11's work), tools of the suite's own that it looks for, lists Armarius does not say it has. The makers' inspector (2.20.0, `--cli`) lists the tools, calls them and shows a refusal.
 - **Two command lines, on settings folders of the session's own, no model asked**: Claude Code (2.1.353) and Gemini CLI (0.39.1) both take the line as Armarius gives it. Neither starts a program from a folder that its user has not said they trust, and the session did not say so in their place: Gemini then writes "Disconnected", Claude Code "Not checked". For C10: that is what a user sees first, and it is no fault of the connector.
+
+**A theme tried (C8), 2026-12-23, Windows 11**, in the application built for release, its screen at 200 %:
+
+- **`PrintWindow`, tried first, and not kept**: it gives the window as it is, 2,560 by 1,640 pixels here, at the size the user gave it, and nothing once it is minimized (a picture of one pixel). The picture is asked of the window's own WebView2 instead, by the protocol of its developer tools (`CallDevToolsProtocolMethod`), from within: no port is opened. The page is laid out at 1,280 by 820 for the time of the picture, then given back its size.
+- **The same picture** from a window of 1,280 by 820, one of 437 by 275, one that is minimized and one whose interface is at 125 %. (no value of a pixel further off than 7 of 255). One to two seconds a trial. Nothing moves on the page while it is taken: a title was caught as it flickers.
+- **The colours were the screen's, not the theme's.** On a screen of wide colours a yellow written `#fcee0a` came as `#f6ec52`, with the screen's profile beside it, which an assistant does not read. The profile is now applied: `#fcee08`.
+- **The known hang of `Page.captureScreenshot` on a bookcase** (session 57's, over the debugging port) was looked for: forty-eight pictures of themes in wood, leather and flowered paper, none hung. If one did, `theme_try` would say there is no picture after six seconds.
+- **`connector-run`** plays an assistant from end to end: the format, a theme refused with its figure, six taken with their pictures, one kept and found, one dropped, one left by its assistant; and the themes turned off.
+- What the window shows, and what is kept on the device, compared before the trials and after an assistant killed in the middle of one: the same, the place in the page included.
+
+**Not tried by C8**: any real assistant looking at a picture; **a picture on a Mac or on Linux: not built**, `theme_try` says so and the trial holds; the bar read by a screen reader; the words by a speaker of each language. While a picture is taken the page takes the picture's size for a moment, which is seen in a window of another size.
 
 **Not tried by C3**: a question put to Claude Code (it spends the maintainer's allowance), nor to any other; the window on a Mac with an assistant connected, looked at by nobody.
 

@@ -47,6 +47,7 @@ import { TileBar } from "./components/TileBar";
 import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps } from "./components/LibraryPage";
 import { Sidebar } from "./components/Sidebar";
 import { Confirming } from "./components/Confirming";
+import { Trial } from "./components/Trial";
 import { BookLayer, ReadingLayer } from "./components/Layers";
 import { EditBooks } from "./components/EditBooks";
 import { MergeBooks } from "./components/MergeBooks";
@@ -595,6 +596,7 @@ function App() {
               ) : null}
             </div>
             <Confirming />
+            <Trial />
           </BuyContext.Provider>
         </ReaderDots.Provider>
       </DesignContext.Provider>

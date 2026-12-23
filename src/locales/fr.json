@@ -1038,7 +1038,12 @@
       "rules_get": "Vos règles de rangement",
       "rules_propose": "Une règle proposée",
       "series_lists": "Les listes des sources pour une série",
-      "series_propose": "L’ordre d’une saga proposé"
+      "series_propose": "L’ordre d’une saga proposé",
+      "theme_format": "Comment s’écrit un thème",
+      "themes_list": "Les thèmes qu’il y a",
+      "theme_try": "Un thème essayé",
+      "theme_keep": "A demandé de garder le thème essayé",
+      "theme_drop": "Le thème essayé, abandonné"
     },
     "refused": "Refusé",
     "nothing": "Rien pour l’instant.",
@@ -1195,6 +1200,13 @@
       "tiles": "Omarchy",
       "grimoire": "Grimoire"
     }
+  },
+  "trial": {
+    "title": "Thème à l’essai : {{name}}",
+    "what": "Un assistant l’a fait. Les livres montrés ici sont inventés ; les vôtres sont tels qu’ils étaient.",
+    "asks": "L’assistant demande s’il faut le garder. Il n’est gardé que si vous appuyez sur le bouton.",
+    "keep": "Garder ce thème",
+    "drop": "L’abandonner"
   },
   "table": {
     "columns": "Colonnes",

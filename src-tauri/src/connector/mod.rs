@@ -1,7 +1,7 @@
 //! The connector for an assistant (docs/CONNECTOR.md): an assistant the user already has starts
 //! `Armarius --mcp`, a relay (`relay`) that carries its words to the Armarius that is open,
 //! through a door of the system's own (`door`), where a server of the Model Context Protocol
-//! (`server`) answers with a few tools (`tools`, `library`, `organize`).
+//! (`server`) answers with a few tools (`tools`, `library`, `organize`, `themes`).
 //!
 //! Off until the user turns it on: with it off nothing listens. No tool writes the library.
 //!
@@ -13,11 +13,13 @@ mod evidence;
 pub mod hosts;
 mod library;
 mod organize;
+pub mod picture;
 pub mod relay;
 mod series;
 mod server;
 #[cfg(test)]
 mod tests;
+mod themes;
 mod tools;
 
 use crate::error::{AppError, AppResult};
@@ -28,8 +30,8 @@ use serde_json::{Map, Value};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, Weak, mpsc};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock, Weak, mpsc};
+use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
 /// How long the window has to answer what is asked of it.
@@ -167,6 +169,12 @@ pub struct Shared {
     /// would lose a call or show one twice (a state takes the place of all it knew).
     telling: Mutex<()>,
     tell: Box<dyn Fn(Told) + Send + Sync>,
+    /// The connection whose theme is being tried (`themes`).
+    trying: Mutex<Option<u64>>,
+    /// What takes the window's picture, where something does (`picture`).
+    takes: OnceLock<picture::Takes>,
+    /// The last theme pictured, its picture, and when (`themes`).
+    pictured: Mutex<Option<(Value, Value, Instant)>>,
 }
 
 impl Shared {
@@ -225,6 +233,7 @@ impl Shared {
     }
 
     fn gone(&self, connection: u64) {
+        self.trial_left(Some(connection));
         let left = {
             let mut hosts = lock(&self.hosts);
             let before = hosts.len();
@@ -276,6 +285,7 @@ impl Shared {
         Err(match code.as_str() {
             "connectorNotYet" => AppError::new("connectorNotYet", detail),
             "connectorUnknownKind" => AppError::new("connectorUnknownKind", detail),
+            "connectorNoTrial" => AppError::new("connectorNoTrial", detail),
             _ => AppError::new("internal", format!("the window: {code} {detail}")),
         })
     }
@@ -337,8 +347,16 @@ impl Connector {
             numbers: AtomicU64::new(0),
             telling: Mutex::default(),
             tell: Box::new(tell),
+            trying: Mutex::default(),
+            takes: OnceLock::new(),
+            pictured: Mutex::default(),
         });
         Connector { shared, open: Mutex::new(None) }
+    }
+
+    /// Gives it what takes the window's picture (`picture`): `takes` is called off the window's thread.
+    pub fn pictured_by(&self, takes: impl Fn(f64) -> AppResult<Vec<u8>> + Send + Sync + 'static) {
+        let _ = self.shared.takes.set(Box::new(takes));
     }
 
     /// Takes the settings as they now are: opens the door, or closes it. An area turned on or off
@@ -346,6 +364,9 @@ impl Connector {
     /// faults, and the state says that nothing listens.
     pub fn follow(&self, settings: &ConnectorSettings) {
         *self.shared.settings.write().unwrap_or_else(PoisonError::into_inner) = settings.clone();
+        if self.shared.allowed(Area::Themes).is_err() {
+            self.shared.trial_left(None);
+        }
         let mut open = lock(&self.open);
         if settings.on == open.is_some() {
             return;

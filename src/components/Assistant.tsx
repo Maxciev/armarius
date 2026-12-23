@@ -244,6 +244,11 @@ const SAID_TOOLS = [
   "rules_propose",
   "series_lists",
   "series_propose",
+  "theme_format",
+  "themes_list",
+  "theme_try",
+  "theme_keep",
+  "theme_drop",
 ];
 
 function AskedToday({ on, hosts, calls, onStop }: { on: boolean; hosts: readonly ConnectorHost[]; calls: readonly ConnectorCall[]; onStop: () => void }) {

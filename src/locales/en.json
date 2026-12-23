@@ -985,7 +985,12 @@
       "rules_get": "Your rules for organizing",
       "rules_propose": "A rule proposed",
       "series_lists": "The sources’ lists for a series",
-      "series_propose": "A saga’s order proposed"
+      "series_propose": "A saga’s order proposed",
+      "theme_format": "How a theme is written",
+      "themes_list": "The themes there are",
+      "theme_try": "A theme tried",
+      "theme_keep": "Asked to keep the theme tried",
+      "theme_drop": "The theme tried, dropped"
     },
     "refused": "Refused",
     "nothing": "Nothing yet.",
@@ -1131,6 +1136,13 @@
       "tiles": "Omarchy",
       "grimoire": "Grimoire"
     }
+  },
+  "trial": {
+    "title": "Theme tried: {{name}}",
+    "what": "An assistant made it. The books shown here are made up; yours are as they were.",
+    "asks": "The assistant asks whether to keep it. It is kept only if you press the button.",
+    "keep": "Keep this theme",
+    "drop": "Drop it"
   },
   "table": {
     "columns": "Columns",

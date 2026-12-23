@@ -985,7 +985,12 @@
       "rules_get": "Ihre Regeln zum Ordnen",
       "rules_propose": "Eine Regel vorgeschlagen",
       "series_lists": "Die Listen der Quellen zu einer Reihe",
-      "series_propose": "Die Reihenfolge einer Saga vorgeschlagen"
+      "series_propose": "Die Reihenfolge einer Saga vorgeschlagen",
+      "theme_format": "Wie ein Thema geschrieben wird",
+      "themes_list": "Die vorhandenen Themen",
+      "theme_try": "Ein Thema ausprobiert",
+      "theme_keep": "Gefragt, ob das Thema behalten wird",
+      "theme_drop": "Das Thema verworfen"
     },
     "refused": "Abgelehnt",
     "nothing": "Noch nichts.",
@@ -1131,6 +1136,13 @@
       "tiles": "Omarchy",
       "grimoire": "Zauberbuch"
     }
+  },
+  "trial": {
+    "title": "Thema zur Probe: {{name}}",
+    "what": "Ein Assistent hat es erstellt. Die Bücher hier sind erfunden; Ihre bleiben, wie sie sind.",
+    "asks": "Der Assistent fragt, ob Sie es behalten möchten. Behalten wird es nur, wenn Sie die Schaltfläche drücken.",
+    "keep": "Dieses Thema behalten",
+    "drop": "Verwerfen"
   },
   "table": {
     "columns": "Spalten",

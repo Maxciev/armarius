@@ -14,8 +14,9 @@ import { say, sayFailed } from "../messages";
 import { faultActions } from "../faults";
 import { LANGUAGES } from "../i18n";
 import { READ_BY_A_SPEAKER } from "../languages";
-import { addCustomTheme, removeCustomTheme, storedCustomThemes } from "../customThemes";
+import { addCustomTheme, removeCustomTheme, useCustomThemes } from "../customThemes";
 import { composition, themeFile, type Theme } from "../theme";
+import { themePrompt } from "../themeFormat";
 import { OPENINGS, keepSettings, useWindowSetting } from "../windowSettings";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
 import { WallpaperImport } from "./WallpaperImport";
@@ -32,7 +33,6 @@ import {
   WALLPAPER_ORDER,
   wallColour,
   readThemeFile,
-  themePrompt,
   type Back,
   type BuiltInTheme,
   type ColumnMaterial,
@@ -249,7 +249,7 @@ function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme:
 /** Under "Advanced": the user's own themes, importing one, making one with an AI (the terminal is at the head since session 57b). */
 function AdvancedLooks({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
   const { t } = useTranslation();
-  const [custom, setCustom] = useState(storedCustomThemes);
+  const custom = useCustomThemes();
   const [copied, setCopied] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const prompt = themePrompt(t("settings.themePromptDescribe"));
@@ -274,14 +274,12 @@ function AdvancedLooks({ theme, onTheme }: { theme: Theme; onTheme: (theme: Them
       return;
     }
     const id = addCustomTheme(read.theme);
-    setCustom(storedCustomThemes());
     onTheme(`custom:${id}`);
     say(t("settings.themeImported", { name: read.theme.name }));
   };
 
   const remove = (id: string) => {
     removeCustomTheme(id);
-    setCustom(storedCustomThemes());
     if (theme === `custom:${id}`) onTheme("system");
   };
 

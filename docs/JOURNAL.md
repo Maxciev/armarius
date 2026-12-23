@@ -3213,3 +3213,24 @@ Session C15 of the connector for an assistant (docs/CONNECTOR.md, decision 13): 
 - **Checked**: 588 tests in the Rust, clippy, format, the examples; 952 in the window, format, lint, types.
 - **Not tried**: `examples/sort_check.rs`, whose reference batches are not on this computer; Hardcover for real (it takes a key); a real model; a Mac and Linux but in the workflow; the words of fifteen languages by a speaker.
 - **Seen, and left**: a test of the mail (`a_book_that_may_have_left_is_told_apart_from_those_that_did_not`) failed once in three runs, while another session was compiling: it gives the server 300 ms.
+
+### A theme tried by an assistant, and seen (2026-12-23)
+
+Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, asks to keep it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.
+
+- **Built**: the format said once, from which the prompt of Settings and `theme_format` are both made (the prompt named five textures of nine); a trial, written nowhere, that ends by its bar, by the assistant, or when the assistant goes; a page of made-up books that shows a wall, a table, a dialog, a menu, the buttons, a message and the reading's paper; its picture, 1,280 by 820, taken by the application; five tools.
+- **An assistant's call keeps nothing.** `theme_keep` first added the theme to the user's at the assistant's word. The review of the door, merged while this one was being checked, held that back: a steered assistant would have changed the look for good and filled the list. It now asks, the bar says so, and the user's press keeps. From the same review: a theme's file that holds an address is refused, and the same theme asked again and again is pictured once a minute.
+- **What is answered of a theme refused** is a figure: `colors.sidebarInk` on `colors.sidebar`, 4.9 where 7 is asked. Figures are never rounded up.
+
+**What the trials found.**
+
+- **`PrintWindow`**, the audit's idea, gives the window as it is: 2,560 by 1,640 pixels on the maintainer's screen, and one pixel when it is minimized. The window's own WebView2 is asked for the picture instead, from inside the program, with no port opened: the same picture whatever the window's size, its interface's or its place.
+- **The picture had the screen's colours.** On a screen of wide colours the yellow of Neon City, `#fcee0a`, came as `#f6ec52`, and every cover paler: an assistant would have corrected a theme that was right. The profile that came with the picture is now applied (`#fcee08`; the other colours looked at are within two of what is written).
+- **A title caught as it flickers**: Neon City's title shifts for a quarter of a second when it is drawn, and the picture had it shifted. The page is held still while it is taken.
+- **On a bookcase the eighth cover passed behind the upright** on the page of made-up books: put right.
+- **Two pairs of colours that did not read** in some of the 300 looks, on the new bar and menu: found by `readable.test.ts`, put right.
+- **`theme_format`'s answer** is close to the 20,000 characters an answer may have: the five themes ready made are given without their spaces.
+
+**Checked**: 966 tests of the window and 581 of the Rust, the formats, the types, the licences (no work added: `webview2-com`, `base64` and `moxcms` were in the program already); the first file 520 kB (ceiling 600); the page looked at in light, dark, light oak and the five themes ready made, 1,280 by 820 and 900 by 600, in English and German, light oak in Arabic too. On the application built for release, `connector-run` whole, and a trial of the session's own (nearly fifty pictures, a window small, minimized, at 125 %, an assistant killed in the middle, a theme asked to be kept, then kept by the button).
+
+**Not tried**: any real assistant; a picture on a Mac or on Linux (not built, and said so by the tool); the bar with a screen reader; the words of fifteen languages by a speaker. While its picture is taken the page takes the picture's size for a moment, which is seen in a window of another size.
