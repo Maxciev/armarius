@@ -3257,4 +3257,6 @@ Session CR1 of the connector for an assistant, from the review of its door. A ca
 
 **Not tried**: a Mac or Linux by hand; a scanned or damaged PDF of that size; the new words by a speaker of each language. **Cannot be told**: a second name of the same file on the disk (a hard link). **Changed for somebody**: a library whose books are links to files kept elsewhere (git-annex) shows them as missing.
 
+**Put right the same day**: merged with a test and a step of `connector-run` that failed on Linux, where the pull request's checks do not run the tests. There a `\` is a letter: `..\..\private.txt` is a plain name, of a file that is not there; `book_get` shows it, and no line is given. The protection held; what the two expected was wrong.
+
 **Seen, not of this session**: a format replaced whose earlier file did not have the book's own name leaves the new one called "… (2)".

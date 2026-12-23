@@ -536,7 +536,9 @@ const STEPS = [
         must(!lines.lines.length && lines.note, `${book}: a line was given`, lines);
         for (const answer of [lines, await assistant.call("book_get", { book })]) {
           const said = JSON.stringify(answer);
-          must(![PRIVATE, LINES[0], "outside", "private.txt", "secret.txt"].some((word) => said.includes(word)), `${book}: something of the file was given`, answer);
+          // (but on Windows a `\` is a letter: that name is a plain one, of a file that is not there)
+          const plain = process.platform !== "win32" && HOSTILE[book]("").includes("\\");
+          must(![PRIVATE, LINES[0], ...(plain ? [] : ["outside", "private.txt", "secret.txt"])].some((word) => said.includes(word)), `${book}: something of the file was given`, answer);
         }
       }
       // two folders with a card of one id: never one of them as if it were the only one
