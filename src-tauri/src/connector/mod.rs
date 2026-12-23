@@ -144,6 +144,9 @@ pub struct Shared {
     /// What the window was asked and has not answered.
     asked: Mutex<HashMap<u64, mpsc::Sender<Value>>>,
     numbers: AtomicU64,
+    /// Held from what happened until the window is told of it: told in another order, the window
+    /// would lose a call or show one twice (a state takes the place of all it knew).
+    telling: Mutex<()>,
     tell: Box<dyn Fn(Told) + Send + Sync>,
 }
 
@@ -179,6 +182,7 @@ impl Shared {
             Ok(answer) => (answer.summary.clone(), answer.books, None),
             Err(error) => (String::new(), None, Some(error.code.to_string())),
         };
+        let _in_order = lock(&self.telling);
         let call = Call { at: crate::now_secs(), tool: tool.to_string(), summary, books, error };
         {
             let mut calls = lock(&self.calls);
@@ -221,6 +225,7 @@ impl Shared {
     }
 
     fn tell_state(&self) {
+        let _in_order = lock(&self.telling);
         (self.tell)(Told::State(self.state()));
     }
 
@@ -296,6 +301,7 @@ impl Connector {
             calls: Mutex::default(),
             asked: Mutex::default(),
             numbers: AtomicU64::new(0),
+            telling: Mutex::default(),
             tell: Box::new(tell),
         };
         Connector { shared: Arc::new(shared), open: Mutex::new(None) }

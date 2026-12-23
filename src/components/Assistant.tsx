@@ -251,7 +251,7 @@ function AskedToday({ on, hosts, calls, onStop }: { on: boolean; hosts: readonly
               {hosts.map((host, n) => (
                 <li key={n}>
                   <span className="connector-dot" aria-hidden="true" />
-                  <bdi>{host.name}</bdi>
+                  <bdi>{host.name || t("connector.other")}</bdi>
                   <span className="muted">
                     {host.version ? <bdi>{host.version}</bdi> : null}
                     {host.version ? " · " : ""}

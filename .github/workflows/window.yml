@@ -9,7 +9,10 @@
 # - every page in three themes and at two sizes: the pictures, kept as "Armarius-window-linux", are
 #   to be looked at, each beside the one of the same name `node scripts/window-run.mjs look` takes
 #   of WebView2 on Windows. look.md, beside them, says what the words show and what of the styles
-#   the engine does not know. A page that does not open fails the job.
+#   the engine does not know. A page that does not open fails the job;
+# - an assistant: a client of the run's own starts `Armarius --mcp`, which starts Armarius, and reads
+#   a library through it (scripts/connector-run.mjs). A tool that answers something else, or that is
+#   not refused when it should be, fails the job.
 # On a pull request that changes what the window shows or does, on such a push to `main`, and by hand.
 #
 # `macos`: the same pages in Safari, the interface alone with its stand-in for the Rust side: there is
@@ -34,6 +37,7 @@ on:
       - "scripts/words.mjs"
       - "scripts/hostile*"
       - "scripts/sources-stand-in.mjs"
+      - "scripts/connector-run.mjs"
       - ".github/workflows/window.yml"
   pull_request:
     paths: *what
@@ -110,6 +114,14 @@ jobs:
         run: >
           dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24"
           node scripts/webkit-run.mjs hands --app src-tauri/target/release/Armarius --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window/hands" --work "$RUNNER_TEMP/work/hands"
+
+      # (on a library and a data folder of its own)
+      - name: An assistant connected
+        if: success() || failure()
+        run: |
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" \
+            node scripts/connector-run.mjs run --app src-tauri/target/release/Armarius --out "$RUNNER_TEMP/work/connector"
+          cat "$RUNNER_TEMP/work/connector/connector.md" >> "$GITHUB_STEP_SUMMARY"
 
       # A screen, a session bus and a copy of the library each: the three themes side by side; German,
       # whose words are among the longest, in light.

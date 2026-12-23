@@ -206,7 +206,7 @@ export interface ConnectorSettings {
 /** The connector now: whether it can be reached, who is connected, what was asked today. */
 export interface ConnectorState {
   listening: boolean;
-  /** The assistants connected, by the name each gives itself. */
+  /** The assistants connected, by the name each gives itself (empty when it gives none). */
   hosts: ConnectorHost[];
   /** The day's calls, in the order they came. */
   calls: ConnectorCall[];
