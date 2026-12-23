@@ -2557,7 +2557,7 @@ The rules:
 | C4 | The engine takes an assistant's words (**done**, 2026-12-23) | `sorting/review.rs`, `sorting/evidence.rs`, `sorting/mod.rs`, `folder/gather.rs`, `folder/apply.rs`, a new `folder/rules.rs`, `lib.rs` | nothing |
 | C3 | Joined, and tried with a client (**done**, 2026-12-23) | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
 | CR | The door reviewed (not Opus: the model that audits) | this page; nothing else | C3 |
-| C5 | "To organize", as tools | `connector/` (the tools), `lib.rs` | C3 and C4 |
+| C5 | "To organize", as tools (**done**, 2026-12-23) | `connector/` (the tools), `lib.rs`, a little of `folder/gather.rs` | C3 and C4 |
 | C6 | An assistant's words on the review screen, and the user's rules (**done**, 2026-12-23) | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
 | C15 | A whole series, in the Rust and as tools | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
 | C16 | A saga's order, on the review screen | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
@@ -2678,6 +2678,13 @@ The tools of CONNECTOR.md, "To organize", on C4's commands. Nothing under `src/`
 - The server's instructions gain the way through in six lines: find the books, start, wait, read each book that has a flag, propose with reasons, tell the user to look at "To organize".
 
 **Done when**: a test plays an assistant from end to end on the stand-in sources: fifty books started, their state asked until finished, the flagged ones read, twelve proposed in one call, one asked again under another title; the batch then holds the proposals, marked, and nothing is written in the library; each tool refused while "To organize" is off; no call of the run lasts ten seconds.
+
+**Done on 2026-12-23** (the journal, "To organize, as tools").
+
+- `connector/organize.rs` (the eight tools), `connector/evidence.rs` (what the sources said, cut), the way through in the server's instructions.
+- The test asked for is `connector/tests/organizing.rs`; `connector-run.mjs` has a line a tool and a step.
+- Outside the table: `folder/gather.rs` prepares a batch (its name, its guesses) before it asks, so that a call can give the name at once; `net.rs`, for the tests alone.
+- **Left to the window**: the tools' names in its words, and an assistant's asking shown while it goes on (CONNECTOR.md, "Changed while built").
 
 ### C6. An assistant's words on the review screen, and the user's rules
 

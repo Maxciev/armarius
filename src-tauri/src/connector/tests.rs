@@ -2,11 +2,13 @@
 //! the protocol's messages itself, in both its revisions, on a made-up library; then the relay
 //! started as a program, with an Armarius of the tests' at the other end.
 
+mod organizing;
+
 use super::door::{Knocked, Name, knock};
 use super::{Call, Connector, Told, relay, tools};
 use crate::folder::card::{BookFile, CARD_FORMAT, Card, SeriesRef};
 use crate::settings::{ConnectorAreas, ConnectorSettings};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -170,7 +172,7 @@ impl Assistant {
     }
 }
 
-/// Each tool, with arguments it answers.
+/// Each tool that reads the library, with arguments it answers.
 fn each_tool() -> [(&'static str, Value); 4] {
     [("library_overview", json!({})), ("books_find", json!({ "text": "lantern" })), ("book_get", json!({ "book": "card-07" })), ("book_first_lines", json!({ "book": "card-07" }))]
 }
@@ -180,7 +182,7 @@ fn each_tool_answers_in_both_revisions() {
     let made = made("tools");
     let (connector, _) = connector(&made.data);
     connector.follow(&everything_on());
-    assert_eq!(each_tool().map(|(name, _)| name).to_vec(), tools::all().map(|tool| tool.name).collect::<Vec<_>>());
+    assert_eq!(each_tool().map(|(name, _)| name).to_vec(), super::library::TOOLS.iter().map(|tool| tool.name).collect::<Vec<_>>());
     for revision in BOTH {
         let mut assistant = Assistant::at(&made.data, revision);
         if revision == Revision::Of2026 {
@@ -189,13 +191,14 @@ fn each_tool_answers_in_both_revisions() {
             assert!(discovered["instructions"].as_str().unwrap().contains("books_find"));
         }
         let listed = &assistant.ask("tools/list", json!({}))["result"];
-        assert_eq!(listed["tools"].as_array().unwrap().len(), 4);
+        assert_eq!(listed["tools"].as_array().unwrap().len(), tools::all().count());
         // (what each revision asks of a list)
         let new = revision == Revision::Of2026;
         assert_eq!((listed["resultType"] == "complete", listed["ttlMs"].is_u64()), (new, new), "{listed}");
         for tool in listed["tools"].as_array().unwrap() {
             assert!(tool["title"].is_string() && tool["description"].is_string() && tool["inputSchema"]["type"] == "object", "{tool}");
-            assert_eq!((&tool["annotations"]["readOnlyHint"], &tool["annotations"]["destructiveHint"]), (&json!(true), &json!(false)), "{tool}");
+            let reads = tools::all().any(|one| tool["name"] == one.name && one.effect.read_only);
+            assert_eq!((&tool["annotations"]["readOnlyHint"], &tool["annotations"]["destructiveHint"]), (&json!(reads), &json!(false)), "{tool}");
         }
 
         let overview = assistant.call("library_overview", json!({})).unwrap();
@@ -322,12 +325,13 @@ fn a_tool_is_refused_while_its_area_or_the_connector_is_off() {
         match area {
             "library" => off.areas.library = false,
             "firstLines" => off.areas.first_lines = false,
+            "organize" => off.areas.organize = false,
             other => panic!("an area without its switch here: {other}"),
         }
         connector.follow(&off);
         // (refused before its arguments are looked at, and still in the list, which does not change)
         assert_eq!(assistant.refusal(tool.name, json!({ "nonsense": 1 })), ("connectorAreaOff".into(), area.into()));
-        assert_eq!(assistant.ask("tools/list", json!({}))["result"]["tools"].as_array().unwrap().len(), 4);
+        assert_eq!(assistant.ask("tools/list", json!({}))["result"]["tools"].as_array().unwrap().len(), tools::all().count());
         connector.follow(&everything_on());
     }
     // the connector itself: whoever is still within when it is turned off is refused too
@@ -444,7 +448,7 @@ fn the_window_is_told_in_the_order_things_happened() {
             }
             shown.push(call);
         }
-        Told::Ask { .. } => {}
+        _ => {}
     });
     std::thread::scope(|scope| {
         for assistant in 0..4 {
@@ -661,7 +665,7 @@ fn the_relay_starts_an_armarius_when_none_is_open_and_the_connector_is_on() {
     assert!(made.data.join("started").exists());
     // a second assistant finds the same one
     let mut other = Relay::of(&made.data);
-    assert_eq!(other.ask(&request(Revision::Of2026, 1, "tools/list", json!({})))["result"]["tools"].as_array().unwrap().len(), 4);
+    assert_eq!(other.ask(&request(Revision::Of2026, 1, "tools/list", json!({})))["result"]["tools"].as_array().unwrap().len(), tools::all().count());
     assert_eq!((relay.ended().0, other.ended().0), (Some(0), Some(0)));
     // it lives on without them, until it is told to stop
     assert!(runtime().block_on(knock(&Name::of(&made.data))).is_ok());

@@ -6,7 +6,7 @@
 //! Nothing is written: the index is not put in another order for a question (`Question::language`
 //! is left out), and one that is not ready is waited for, never made here.
 
-use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, text, tidy, tidy_lines, truth};
+use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, fit, length, text, tidied, tidy, tidy_lines, truth};
 use super::{Answer, Area, Shared};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 /// Books a page.
 const PAGE: usize = 25;
 /// How long a call waits for an index being made ready (an opening after an update).
-const INDEX_READY: Duration = Duration::from_secs(10);
+pub(super) const INDEX_READY: Duration = Duration::from_secs(10);
 /// The most of a book's summary, of a title or a name, and of the items of a list.
 const SUMMARY: usize = 4_000;
 const TITLE: usize = 300;
@@ -98,7 +98,7 @@ fn book_argument() -> Value {
 /// Asks the index once it is ready, waiting for it a little: `searchNotReady` when it is still
 /// not. One that is not there, or that an earlier version left, is not opened: opening it would
 /// make it, and that is the application's to do.
-fn of_the_index<T>(data: &Path, wait: Duration, ask: impl Fn() -> AppResult<T>) -> AppResult<T> {
+pub(super) fn of_the_index<T>(data: &Path, wait: Duration, ask: impl Fn() -> AppResult<T>) -> AppResult<T> {
     let until = Instant::now() + wait;
     loop {
         let ready = index::index_path(data).is_file() && !index::of_an_earlier_version(data) && !index::stale(data);
@@ -323,27 +323,8 @@ fn whole_card(card: &Card) -> Value {
     set(&mut out, "sources", few(card.sources.iter().take(ITEMS).map(|(field, said)| (tidy(field, NAME), tidied(&json!(said)))).collect()));
     set(&mut out, "changed", few(card.changed.iter().take(ITEMS).map(|(field, when)| (tidy(field, NAME), tidy(when, 30).into())).collect()));
     // a card of any size fits: what matters least is left out first, and said to be
-    let mut left_out = Vec::new();
-    for field in ["changed", "sources", "files", "identifiers", "description", "tags"] {
-        if length(&out) + 100 <= LONGEST_ANSWER {
-            break;
-        }
-        if out.as_object_mut().is_some_and(|out| out.remove(field).is_some()) {
-            left_out.push(field);
-        }
-    }
-    set(&mut out, "leftOut", Some(left_out).filter(|fields| !fields.is_empty()));
+    fit(&mut out, &["changed", "sources", "files", "identifiers", "description", "tags"]);
     out
-}
-
-/// Every text within a value, tidied.
-fn tidied(value: &Value) -> Value {
-    match value {
-        Value::String(text) => tidy(text, TITLE).into(),
-        Value::Array(list) => list.iter().take(ITEMS).map(tidied).collect::<Vec<_>>().into(),
-        Value::Object(map) => Value::Object(map.iter().take(ITEMS).map(|(key, value)| (tidy(key, NAME), tidied(value))).collect()),
-        other => other.clone(),
-    }
 }
 
 /// The first lines the engine of "To organize" reads (`file_excerpt`), and nothing further.
