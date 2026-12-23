@@ -14,10 +14,12 @@ import { createServer } from "node:http";
  *
  * `saga`, given at any time (`{ name, author, works: [{ title, author?, isfdb, wikidata, year }] }`), is a
  * series that ISFDB and Wikidata list under its name, each with the numbers it gives there.
+ * `knows`, given at any time (`(host, path, url) => { html } | { json } | undefined`), answers before all of this
+ * (a whole set of books: `organize-set.mjs`).
  */
 export async function sourcesStandIn(differently = () => ({})) {
   const asked = [];
-  const stand = { saga: null };
+  const stand = { saga: null, knows: null };
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://stand-in");
     const [, host, ...rest] = url.pathname.split("/");
@@ -27,6 +29,12 @@ export async function sourcesStandIn(differently = () => ({})) {
       response.writeHead(status, { "Content-Type": "application/json" });
       response.end(JSON.stringify(body));
     };
+    const known = stand.knows?.(host, path, url);
+    if (known?.json) return json(200, known.json);
+    if (known) {
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return response.end(known.html);
+    }
     const { saga } = stand;
     const of = (asked) => saga && asked?.toLowerCase() === saga.name.toLowerCase();
     if (host === "www.wikidata.org" && path === "/w/api.php" && of(url.searchParams.get("search"))) {

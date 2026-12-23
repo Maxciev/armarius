@@ -454,6 +454,17 @@ fn evidence_of(data: &Path, id: &str, book: i64) -> AppResult<Evidence> {
     serde_json::from_slice(&fs::read(&path)?).map_err(|e| AppError::new("badBatchFile", format!("{}: {e}", path.display())))
 }
 
+/// What the engine alone makes of a batch's books, from the answers kept, without a word of an
+/// assistant's or of the scripts': beside what the batch holds, it says what those words changed
+/// (`examples/organize_bench.rs`). A book whose sources were asked under a guess is left out: what
+/// they would have answered under its card's name is not known.
+pub fn decided_alone(data: &Path, id: &str, rules: &Rules) -> AppResult<Vec<Decision>> {
+    let batch = load(data, id)?;
+    let evidence = batch.batch.books.iter().map(|d| evidence_of(data, id, d.id)).collect::<AppResult<Vec<_>>>()?;
+    let asked: Vec<Evidence> = evidence.into_iter().filter(|one| one.current.guess.is_none()).collect();
+    Ok(arbitrate_batch(&asked, &Default::default(), &own_config(rules, batch.opened_at)).books)
+}
+
 fn all_overrides(data: &Path, id: &str) -> AppResult<Map<String, Value>> {
     let path = overrides_file(data, id)?;
     match fs::read(&path) {

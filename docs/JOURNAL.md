@@ -3215,6 +3215,63 @@ Session C15 of the connector for an assistant (docs/CONNECTOR.md, decision 13): 
 - **Not tried**: `examples/sort_check.rs`, whose reference batches are not on this computer; Hardcover for real (it takes a key); a real model; a Mac and Linux but in the workflow; the words of fifteen languages by a speaker.
 - **Seen, and left**: a test of the mail (`a_book_that_may_have_left_is_told_apart_from_those_that_did_not`) failed once in three runs, while another session was compiling: it gives the server 300 ms.
 
+### "To organize", measured (2026-12-23)
+
+Session C7 of the connector for an assistant (docs/CONNECTOR.md). The maintainer's word is that an assistant should make books come out better. Until now nothing said whether it does.
+
+**What was measured.** The 473 books of the reference scripts are not on this computer. In their place, a hundred made-up books whose right card is known, of ten kinds, and a saga of forty whose order is known. The sources are stood in for, at the real ones' pace. The assistant is **a script**: it follows the server's way through and uses only what the tools answer. One series on `main` as it was (`7500082`), one with the words put right, on the same books.
+
+| 100 books | The engine alone | With the script, before | With the script, after |
+|---|---|---|---|
+| title right | 90 | 100 | 100 |
+| authors right | 90 | 100 | 100 |
+| series right | 70 | 90 | 100 |
+| number in the series right | 66 | 86 | 96 |
+| year right | 80 | 90 | 100 |
+| **right whole** | **66** | **86** | **96** |
+| certain (no flag in doubt) | 66 | 66 | 56 |
+| certain, and wrong | 14 | 14 | 4 |
+| flags left | 34 | 44 | 54 |
+
+| Kind | Books | Right whole, alone | before | after |
+|---|---|---|---|---|
+| the series and the date on ISFDB | 26 | 26 | 26 | 26 |
+| in no series, the date on ISFDB | 10 | 10 | 10 | 10 |
+| another number on the card | 8 | 8 | 8 | 8 |
+| a French edition the BnF has | 8 | 8 | 8 | 8 |
+| nothing to find, the card right | 10 | 10 | 10 | 10 |
+| another book's series in its pages | 4 | 4 | 4 | 4 |
+| a file's name for a title | 10 | 0 | 10 | 10 |
+| a series on the title page only | 10 | 0 | 10 | 10 |
+| a translation no source knows | 10 | 0 | 0 | 10 |
+| ISFDB's number against the title page's | 4 | 0 | 0 | 0 |
+
+| What it costs, a book | before | after |
+|---|---|---|
+| calls | 1.09 | 1.15 |
+| characters read | 1,591 | 1,411 |
+| characters written | 71 | 126 |
+| seconds, the sources' pauses in them | 6.3 | 6.6 |
+| read once a conversation (tools, instructions) | 20,837 | 21,184 |
+
+| The saga, 40 books | Given a place | At their place | In the right order |
+|---|---|---|---|
+| the engine alone | 40 | 20 | 32 |
+| where the lists agree | 18 | 16 | 17 |
+| with the script (the same in both series) | 40 | 38 | 39 |
+
+- **Ten translations were certain and wrong.** No source knew them, the engine had no flag to say so, and `organize_status` lists the books in doubt: the assistant never opened them. It lists them now, as books nothing was found for.
+- **The title page was a call apart, and nothing said to make it.** It is where a series no source has is written. `organize_book` gives its lines now: 24 calls of 2,800 characters less, for some 400 characters more a book read.
+- **More flags is the right way here**: a book an assistant spoke of keeps its flag until the user has looked. The ten translations left "certain" for it.
+- **Four stay wrong**: ISFDB counts a prequel the book itself does not. The number is certain for the engine, and nobody is told to look. Left.
+
+**What the figures do not show.** How well a model does: the script reads a title page by the forms the set writes it in, both by the same hand, so its 96 is what the tools allow, not what an assistant will reach; it invents nothing, where a model may. How often each kind is met in a real library: the count of each was chosen, so 66 and 96 are not anybody's library, and only the kinds one by one say something. Summaries, covers and genres, which are not looked at. What a real assistant costs: it reads its whole conversation again at each call, so its price is not the characters counted once.
+
+- **The bench was wrong before the tools were.** A series with a single book known is none for Armarius, on purpose: the first set had only such, and six books in twenty failed by the set's fault. Then files of 1,800 characters, taken for short stories; and one French book whose shop had sold it six years before it was written.
+- **An Armarius left open answered for the next run**: the bench did not find the one it had started, on a busy computer, and did not close it. It asks again, and stops if it cannot say.
+- **Checked**, with `main` merged in: 621 tests in the Rust, clippy, formats, types, lint; `connector-run` whole on the application built for release.
+- **Not tried**: a real assistant (it spends: the way by hand is in CONNECTOR.md, "What only hands can do"); the reference batches; the maintainer's own.
+
 ### A theme tried by an assistant, and seen (2026-12-23)
 
 Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, asks to keep it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.

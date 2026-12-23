@@ -2683,7 +2683,7 @@ The rules:
 | C6 | An assistant's words on the review screen, and the user's rules (**done**, 2026-12-23) | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
 | C15 | A whole series, in the Rust and as tools (**done**, 2026-12-23) | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
 | C16 | A saga's order, on the review screen (**done**, 2026-12-23) | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
-| C7 | Measured | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
+| C7 | Measured (**done**, 2026-12-23, with a script for an assistant: no real one) | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
 | C8 | A theme tried, and seen (**done**, 2026-12-23) | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
 | C9 | The dress as values | `themes.ts`, `src/styles/` (the three dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
 | C10 | Each assistant, said and tried | `Assistant.tsx`, `connector/` (`connector_host`), a bundle for Claude Desktop, `release.mjs`, `armarius-site` (the guide) | C7, C8 and CR3 |
@@ -2927,6 +2927,14 @@ Against C4's commands, stood in for. Nothing under `src-tauri/`.
 - **Then the tools' words put right from the figures**: a description the assistant misread, an answer too long, a field it never fills, one series of figures after the other.
 
 **Done when**: the journal has the two series side by side, on the same books; the roadmap has a line for what the connector is held to (proposed: more books right whole than the engine alone, no field worse, under 6,000 characters read a book); what the figures do not show is said.
+
+**Done on 2026-12-23** (the journal, "To organize", measured), but for the real assistant, which spends and waits for the maintainer.
+
+- **The set**: the reference batches are not on this computer. A made-up one takes their place (`scripts/organize-set.mjs`): a hundred books of ten kinds, a saga of forty.
+- **The bench**: `connector-run.mjs bench`, `examples/organize_bench.rs`. The assistant is any command; by default a script that follows the server's way through and knows only what the tools answer.
+- **The figures**, right whole of 100: the engine alone 66; with the assistant 86 on `main`, 96 after the words were put right, with 1,591 then 1,411 characters read a book. No field worse.
+- **Left for the maintainer**: twenty books with Claude Code (CONNECTOR.md, "What only hands can do"). Nothing here says how well a model does.
+- **Seen and left** **[tried]**: a book no source knew, in French, is "certain" in the window and accepted with the others in one gesture. The engine has `notInIsfdb` for a book in English and nothing for that one. And a number ISFDB gives against the book's own title page raises no flag.
 
 ### C15. A whole series, in the Rust and as tools
 
