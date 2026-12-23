@@ -1,11 +1,11 @@
 // What lies over the page shown: a book's page (the page under it stays as it was), and the book
 // being read, in its tab.
 
-import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import type { Shelves } from "../finding";
-import { lookKept, lookUnder, readingKey, type Paper, type ReadingMemory } from "../reading";
+import { lookKept, lookUnder, readableFormat, readingKey, type Paper, type ReadingMemory } from "../reading";
 import { sayDone } from "../undo";
 import type { useLibrary } from "../useLibrary";
 import type { useReadingTabs } from "../useReadingTabs";
@@ -121,8 +121,10 @@ interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePl
  */
 export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePlace, bookChanged, readingWide, setReadingWide, shown }: ReadingLayerProps) {
   const { t } = useTranslation();
+  // (the format it was left in, if it still has it; the same as long as its tab is open)
+  const [format] = useState(() => readableFormat(book, reading.places[readingKey(book)]?.format));
   // (the same object from one drawing to the next: the page is laid out again when it changes)
-  const look = useMemo(() => lookUnder(reading.look, paper), [reading.look, paper]);
+  const look = useMemo(() => lookUnder(reading.look, paper, format), [reading.look, paper, format]);
   return (
     <div className="reading-layer" data-away={shown ? undefined : ""} inert={!shown} aria-hidden={shown ? undefined : true}>
       <ErrorBoundary key={readingKey(book)} onBack={() => closeTab(readingKey(book))}>
@@ -136,9 +138,10 @@ export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePla
           <BookReader
             key={readingKey(book)}
             book={book}
+            format={format}
             place={reading.places[readingKey(book)] ?? null}
             look={look}
-            onLook={(chosen) => saveLook(lookKept(reading.look, chosen, paper))}
+            onLook={(chosen) => saveLook(lookKept(reading.look, chosen, paper, format))}
             onPlace={(place) => savePlace(readingKey(book), place)}
             onBookChanged={bookChanged}
             wide={readingWide}
