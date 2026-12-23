@@ -2681,6 +2681,152 @@ With the connector on, Armarius itself sends nothing more than before **[read]**
 
 CR1 to CR4 are written under "The sessions of the connector". Each finding above names its session; what is the sessions' being built now is said to them in one line under C5, C8, C14, C15 and C10.
 
+## Review of 2026-12-23, on the later tools
+
+Session CR4, the second review of the connector, on `main` at `5da69f6`: every session of the connector is merged but C9, C10 and C12 (and C11, not to be built). It reads the nineteen tools the first review could not (`organize_*`, `rules_*`, `series_*`, `theme_*`, `layout_*`) and what CR1, CR2 and CR3 changed. It changes this page, CONNECTOR.md and the journal, and no code. **[tried]**, **[read]** and **[thought]**, and the three weights, are those of the first review, above.
+
+- **Read**: CONNECTOR.md whole; the first review; this page's "The sessions of the connector". In the code: all of `connector/` but its tests, which were listed (`tools.rs`, `mod.rs`, `server.rs`, `written.rs`, `organize.rs`, `evidence.rs`, `series.rs`, `themes.rs`, `layout.rs`, `trial.rs`, `picture.rs`, `relay.rs`, `door.rs`, the head of `presence.rs`); what the tools call (`sorting/review.rs`, `sorting/proposal.rs`, `sorting/order.rs`, `sorting/collect.rs` for where a guess goes, `folder/gather.rs`, `folder/rules.rs`, `series_search.rs`, `releases/isfdb.rs`, `net.rs` for the stand-in); in the window `themeTools.ts`, `layoutTools.ts`, `trials.ts`, `connector.ts`, `windowTools.ts`, `windowSettings.ts`, `customThemes.ts`, `Trial.tsx`, `Specimen.tsx`, `SpecimenLibrary.tsx`, `OrderView.tsx`, the page's style sheet, the English words of Settings › Assistant; the README's lines on an assistant; `scripts/connector-run.mjs`.
+- **Tried**, on Windows 11, in the application built for release from `5da69f6` (`D:/Armarius/work/night/armarius-with-connector/Armarius.exe`, `commit.txt` beside it, copied to `D:/Armarius/work/cr4/app/` and run from there only). Five starts, each through the relay, each with `ARMARIUS_DATA_DIR` and `WEBVIEW2_USER_DATA_FOLDER` set to folders under `D:/Armarius/work/cr4/run1/` and a folder standing for the e-reader (`H:` was absent). A made-up library of 71 cards (the first review's 70 and one whose id and series are sentences written to steer), and a second library of five cards under the same data folder. **The sources were stood in for** by a server of the review's own on this computer (`ARMARIUS_SOURCES_AT`), which notes every request and answers with a sentence written to steer and nine characters nobody sees; **the real sources** were asked twice, for two public series, and never under load. A client of the review's own opens the pipe as a program of the user does; the relay was used for part 8.
+- **Not done**: nothing was built, no test was run. No real assistant, no key, no account. The window was never driven: nothing was pressed in it, so what the user sees during a trial is known by the pictures the tools give and by reading. No wallpaper of the user's own could be hung (finding 8 is **[read]**). The Mac and Linux were not tried (no picture is taken there, and the tools say so: **[read]**). The 278 MB file of the first review was not read again.
+- **To know of the trials**: the second library was opened by changing `libraryFolder` in `config.json` while Armarius was closed, not by the window's own gesture. The index then stayed the first library's: `library_overview` counted its 70 books, and `book_get` refused each as `badCard`. That is the review's doing, and it is said under finding 3 because the tools then answered from it. The scripts, each tool's answers and the pictures are kept in `D:/Armarius/work/cr4/` (`scripts/`, `run1/`). Three `Armarius.exe` of another session (`D:/Armarius/work/c7/`) were running: not this review's, left alone.
+- **The lines cited** are those of `5da69f6`. A session looks for the name, not the number.
+
+### Where the later tools stand
+
+**Nothing found lets an assistant read, write or keep what it should not.** Over more than 3,000 calls, 73 batches and orders, 200 rules and two thousand trials asked for, no file of the library changed (75 files, the same bytes before and after), no theme and no layout was kept, and the theme worn was the one worn before. Every word of a card, a book or a source came back named in `writtenByOthers`, in every tool. What each tool should refuse it refused, with a reason that named the argument, but for the two findings of part 1.
+
+What was found is in **what a tool costs the others, and in bounds that are not there**. One assistant that writes a thousand different themes to try stops the connector for every other assistant for as long as they last: 12 minutes 36 seconds were measured, and the window is under its trials meanwhile (finding 1, the one finding that holds a version back). A batch does not know its library. Nothing counts the batches an assistant starts, nor the times it has the sources asked under words of its own. And a trial run with `ARMARIUS_DATA_DIR` alone is not apart from the user's own window (part 9).
+
+**What holds.** One thing:
+
+- **No version holds the connector before CR5 is merged**, for its first point. Its other points, and the lines under C9, C10 and C12, hold no version.
+
+### 1. What each tool refuses
+
+| Finding | Where | Session |
+|---|---|---|
+| **3. A batch does not know its library** (low) **[tried]**: batches are kept in the data folder, and nothing in one names the library it was made on. With the second library open, `organize_batches` listed the first library's batches, `organize_status` gave their books' titles, `organize_book` gave a book's card, what the sources said of it and the first lines of its file (read when the batch was made), and `organize_propose` wrote a proposal into the batch (`batch.json` and `overrides.json` changed). `organize_ask_again` alone refused (`badCard`). The four tools of the library refuse a book of another library; these do not. The user is the same, and the lines were read while "Read a book's first lines" was on; but the library open now may be one the user holds apart. To know: the library was changed by hand (above), and `library_overview`, `books_find` and `organize_start` then answered from the first library's index | `sorting/review.rs:98` (`ReviewBatch`: `cards`, no library), `:725` (`list`); `connector/organize.rs:277-286` (`opened`), `:541` (`batches`) | CR5 |
+| **6. `theme_keep` takes a name `theme_try` refuses, and "no address" is held by a few signs** (low) **[tried]**: a theme tried, then `theme_keep` with the name `https://evil.example/collect`, then with `url(//evil.example/x)`: both taken, and the bar then offers to keep the theme under that name. In `theme_try`, a name with `://`, `www.`, `url(`, `data:` or `//` at its start is refused; `evil.example/collect?x=1`, `mailto:eve@evil.example`, `\\evil.example\share\x.png` and `C:\Users\x\secret.txt` are taken. It is a name, drawn as text and never fetched: the colours are `#rrggbb` and nothing else, and every other field is a closed list. So nothing leaves; the user reads an address in the bar, and in their themes if they keep it | `src/themeTools.ts:130` (`ADDRESS`), `:182` (`themeKeep`, which cuts to 60 and checks nothing) | CR5 |
+
+**Looked for and found sound**, all **[tried]**.
+
+- **`organize_start`**: 51 books (`connectorTooMany: 50`); no book; a book that is not there, a book of the other library, a path as a book (`bookNotInLibrary`); an argument nobody defined (`library`), refused by its name; a name of 3 MB (500 characters at most); a guess with 31 authors, with a field nobody defined (`isbn`), for a book not asked, 51 guesses: each refused before any source is asked. A name that is a path with HTML in it makes a folder named with letters and hyphens. A second start, and `organize_ask_again`, while the sources are asked: `alreadyRunning`.
+- **A batch's name**: a path with `\` or `/`, a whole path, `.`, `..`, 201 characters, no name: `notFound` or `connectorBadArgument`. A number: refused. A cursor made up: refused.
+- **`organize_book`**: a book not in the batch, one that is not there, a path: `notFound`.
+- **`organize_propose`**: 51 books; a batch that is not there or is a path; then, book by book, a title of 301, 31 authors, 2,000 tags, a number of 100,000, a date that is none, a field nobody defined (`files`, `cover`), a reason missing, 10,000 flags to drop: each refused with its reason, the other books taken. A reason and a note of 3 MB are cut to 600 characters.
+- **`rules_propose`**: nothing proposed, a tag of 61, a name of 201, 2,001 tags, an argument nobody defined: refused. A reason of 3 MB is cut.
+- **`series_lists`**: an address with `://`, 121 characters, two letters, `<`, `\`, a quote and braces, a line break, a character nobody sees, no name, a number: refused, not cut. A language that is none is asked as English. (An address without `://` is taken: finding 5.)
+- **`series_propose`**: 201 books; no book; a book that is not there or of the other library (`bookNotInLibrary`, book by book); no reason; numbers that are none of the three; a batch that is a path, or that is no order; a name of 201; **a saga whose lists were not read these last days** ("read the lists of the series first").
+- **`theme_try`**: `url(` in a colour, `data:` and `//` in any field, a field nobody defined holding a style sheet or a script, `image-set`, `var()`, `calc()`, a second property after a colour, a format of another number, no colours: `ok: false`, each named in `problems`, and no picture taken. A list, a text that is no JSON, 19,201 characters, 3 MB: refused.
+- **`layout_try`**: a setting of the themes (`theme`), a name that is no setting (`libraryFolder`, `connector`), a value outside its list, a column that is none, a width below zero: `ok: false`, and one problem refuses the whole trial. 10,000 columns, 5,000 widths, a text of 3 MB: refused (19,200 characters). `layout_keep` and `theme_keep` with nothing tried: `connectorNoTrial`.
+- **The switches**: with "Read a book's first lines", "Make themes" and "Arrange the window" off, `book_first_lines` and the six tools tried of the two areas' nine answer `connectorAreaOff`; and `organize_book`, for a batch made while first lines were on, gives nothing of the book's file (the sources' words stay).
+
+### 2. What is written on the disk at an assistant's word
+
+Everything an assistant has written is in the data folder, never in the library: **[tried]**, the library's 75 files held the same bytes after all of the trials, and it has no `.armarius` folder.
+
+| Finding | Where | Session |
+|---|---|---|
+| **4. Nothing counts the batches an assistant starts** (low) **[tried]**: sixty batches of one book, started one after the other in 192 s, none refused. `sorting/` then held 62 folders, 73 at the end of the trials with the ten orders. A saga's orders are held to ten that wait; a batch has no such count. A batch of one book weighs 2.6 kB here, with sources that answer little; with real sources and fifty books it weighs what they answer. `organize_batches` gives fifty of them and `total`, with no way to the others. Each book asked also adds a line, with its title, to `organize-times.csv` (10.8 kB after some 180 askings), which nothing cuts **[read]**. The user's own screen lists every batch | `connector/organize.rs:447` (`start`), `:35` (`BATCHES`), `:541`; `folder/gather.rs:247` (`collect`), `:114` (`log_time`) | CR5 |
+
+**Looked for and found bounded**, all **[tried]**.
+
+- **A proposal replaces the one before**, for the same book: 200 proposals for one book, each as large as is taken (30 tags of 60, reasons and a note of 600), left the batch's folder at 18 kB.
+- **Rules that wait**: 200 for a library, counted by rule and not by call. A call of 4,000 rules was refused whole; 197 small ones were taken after the three already there, the next refused ("200 wait for the user's word at most"). `rules-waiting.json`: 43 kB. The library's own `rules.json` was never made. `rules_get` gives back none of the waiting words, only their count.
+- **A saga's lists kept**: forty names at most. 45 names asked in a row left 40 files (248 kB).
+- **Orders that wait**: ten. The eleventh was refused ("10 orders wait for the user already"). What an assistant says it read is cut to 40 texts of 300 characters: 41 texts, 3 MB in all, left a `batch.json` of 4.4 kB.
+- **A theme and a layout tried write nothing**: `themes_list` gave the same 17 themes and the same theme worn after every trial, `layout_get` the same values.
+- **The journal of faults** gets a line for each source that fails during `series_lists` (55 lines here, none with the name asked). It is held to 256 kB **[read]** (`faults.rs:25`); an assistant's failures can push the user's own out of it.
+
+### 3. What is sent to a source in words the assistant chose
+
+| Finding | Where | Session |
+|---|---|---|
+| **5. A guess goes to five sources, held less than a series' name; and the name is held by `://` alone** (low) **[tried]**: `organize_ask_again` with the title `https://evil.example/collect?the-users-secret-0042` and an author `the-users-secret-0042@evil.example` was taken. The stand-in noted seven requests for it, to ISFDB, Open Library, Apple, Google Books and Wikipedia, six of them with those words in the address asked. A guess is a title of 300 characters and thirty authors of 200, of any characters. Twenty askings in a row with the largest guess that is taken were all taken (80 s, 140 requests): nothing counts them. `series_lists` holds its name to 120 characters and the signs names have, but refuses an address only by `://`: `evil.example/collect?the-users-secret-0042` was sent to Wikidata and to ISFDB. 45 names were asked in 6 s, two requests each. So an assistant that was steered can carry what it read out of the computer, to the sources Armarius already asks and to nobody else: it takes one of them, or somebody who reads its journals, to gain by it. CONNECTOR.md said the name was "the one thing an assistant chooses that leaves the computer"; the guess is another, and larger. Neither Settings ("It proposes titles, authors, series and their order") nor the README says that the sources are asked under words the assistant gives | `sorting/proposal.rs:139` (`checked_guess`), `:19-23`; `sorting/collect.rs:1321-1326`; `connector/organize.rs:511` (`ask_again`); `connector/series.rs:110-117` (`name_asked`) | CR5 (held and counted); C10 (said) |
+
+**Looked for and found sound.** **[tried]**: the name reaches Wikidata's search as a parameter and its query service as the entity's number only (the query noted held `wd:Q900` and no word of the name); each request says `Armarius/0.9.3 (https://armarius.app)` and nothing of the user. With the real sources, two public series: Earthsea in 48 s and ten calls (ISFDB 38 and 3 works, Wikidata 9 and 1), The Dark Is Rising in 34 s and seven calls (8 and 5), every title named in `writtenByOthers`. **[read]**: what an assistant says it read (`read`, an address among them) is drawn as text in the order's screen and never opened (`OrderView.tsx:176`); no word of an assistant becomes a link.
+
+### 4. What an assistant can keep without the user's press
+
+**Nothing**, all **[tried]**.
+
+- `theme_keep`, five times, then 1.5 s: the theme worn is the one worn before, the themes are the 17 there were. `layout_keep`, then 1.5 s: `layout_get` gives the values it gave before. Both answer `waiting: true`, and no tool presses.
+- `rules_propose` makes rules that wait; the library's rules were never written.
+- `organize_propose` and `series_propose` fill a batch; no card changed. No tool accepts a batch or writes one **[read]**: `tools::all` has none that calls what the window's gestures call.
+
+| Finding | Where | Session |
+|---|---|---|
+| **7. A trial is the window's, not its assistant's** (low) **[tried]**: with two programs connected, the second dropped the theme the first was trying (`dropped: true`); it tried one of its own, and the first, asking to keep "its" theme, was answered `waiting: true` for the other's ("The other one's"). The bar then asks the user to keep a theme at the word of an assistant that did not make it. A trial ends when the one that tried last is gone. **[thought]**: a theme tried an instant before the user's press is the one kept, since the press keeps what is tried then; the bar shows its name, and "Undo" takes it back | `connector/trial.rs:52` (`called_by`: the last to call a trying tool owns the trial, before the tool has run); `src/trials.ts` (`askToKeep`) | CR5 |
+
+### 5. What a picture shows
+
+**[tried]**, by looking at them: a theme's picture and a layout's are of the page of made-up books (for a theme: eight covers, a table of three, "412 livres · 167 auteurs"; for a layout: "40 livres · 9 auteurs"; the review's library has 70 books by one author). No title, author or count of the review's library was in the three pictures looked at (a theme's and two layouts'; twelve are kept). A theme's name that is HTML is drawn as text in the bar. A picture is 1280 × 820 and 110 to 192 kB. What a picture does tell: the window's language (the bar and the page are in the system's, French here), and for a layout the theme worn (the page was dark, as the system is).
+
+| Finding | Where | Session |
+|---|---|---|
+| **8. A layout's picture is drawn under the user's own theme, a wallpaper of their own included** (low) **[read]**; **[tried]** for the theme: the page of a layout tried wears the theme the user wears. That theme may be a bookcase lined with a wallpaper of their own, which is a picture of theirs kept on the device. It would be in the picture, and go to the assistant's maker. The README says "pictures of made-up books, never of yours": true of the books, and silent on this. A theme tried cannot name that wallpaper (`themes.ts:46-47`, "never read from a theme file"), so a theme's picture does not show it. Not tried: no wallpaper could be hung without driving the window | `src/components/SpecimenLibrary.tsx:176`, `Specimen.tsx:281` (`storedTheme()`); `README.md:107` | CR5 |
+
+### 6. Words of others, marked
+
+**No word of a card, a book or a source reached the client unmarked**, **[tried]** on every tool that gives any. The card written to steer came back in `book_get` five times, in `book_first_lines`, `books_find`, `organize_status`, `organize_book` (four times, the first lines of its file among them); the sentence the stand-in sources answered came back in `organize_book` (`evidence.read`) and in `series_lists` (`lists.works`): each place is under a name of `writtenByOthers`, and none is the name of a field. A card whose id is a sentence: its id is named too (`id`, `books.id`, `refused.id`). A proposal's words given back are named (`books.proposed`), and a theme's name (`name`). A refusal that names what was asked (`bookNotInLibrary`, `notFound`) has its `detail` named as another's words **[read]** (`server.rs`, `said`). Of the 23 kinds of characters nobody sees in that card, none of those CR2 takes out came back, from a card, a file or a source; the six kept on purpose did (U+200C, U+200D, U+200E, U+200F, U+061C, U+FE0F), one beside a visible character. `tools/list`: 19 of the 23 descriptions say that words of others are named; the four that do not (`theme_format`, `layout_get`, `layout_keep`, `layout_drop`) answer in Armarius's words alone.
+
+**[read]**: `themes_list` gives the names of the themes the user imported, which another may have written: `ours` is empty there, so they are named. `layout_get` says every word is Armarius's own: its values are closed lists, numbers and times (`windowSettings.ts`). A picture holds no word of others: the books are made up, and the theme's name is the assistant's own.
+
+### 7. Calls that wait
+
+| Finding | Where | Session |
+|---|---|---|
+| **1. A thousand themes to try stop the connector for everybody** (**medium**) **[tried]**; the window's part **[thought]**: one program wrote 1,000 `theme_try` at once, each of another theme. For the next 756 s, every call of a second program was refused `connectorTooLong` after 25 s (32 of the 33 made in that time: `library_overview`, which needs no window, `themes_list` and `layout_get`; the one answered was asked in the first second). Of the thousand, 17 were answered with a picture and 983 with `connectorTooLong`. When the first program left, four more calls of the second were refused (100 s), then all was as before (5 ms). Armarius stayed open, at 122 MB. A call that is given up after 25 s is still run: each takes one of four threads, changes the window and takes its picture, for nobody. **[thought]**, since nobody looked at the window: for those twelve minutes it is under one trial after the other, each drawn over the page the user was on, and "Turn everything off" is in Settings, under that page; "Drop it" ends one trial and the next comes within two seconds. **The same** theme a thousand times is what C8 bounded, and it holds: all answered in 33 s with the one picture, another program's call late once (2.5 s). It takes "Make themes" or "Arrange the window" turned on, which are off until the user does | `connector/server.rs:147-149` (`answered`: the work goes on after the time is up); `connector/mod.rs:410` (four threads that may wait); `connector/trial.rs:84-88` (one picture at a time, the same one for 60 s); `connector/themes.rs:89` | CR5 |
+| **2. Calls that wait hold the four threads** (low) **[tried]**: during an asking whose sources answered after 4 s, 300 `organize_status` and 100 `series_lists` written at once: 16 answered, 384 refused `connectorTooLong`; a second program's `library_overview` was refused once and answered once after 14.6 s, then as before, some 40 s in all. Each of these calls waits up to 5 s for news, on one of the four threads | `connector/organize.rs:38` (`STATUS_WAITS`); `connector/series.rs:32` (`LISTS_WAIT`); `connector/mod.rs:410` | CR5 |
+
+**Looked for and found sound.** **[tried]**: the same picture is given again within the minute; a trial dropped by `theme_drop` while a layout is tried leaves the layout (`dropped: false`), and a theme tried over a layout ends the layout's trial ("something else was tried in its place"); a trial does not outlast its assistant. No call made Armarius end. The journal of faults holds the sources' failures and nothing of the connector's own.
+
+### 8. The first review's findings, again
+
+Counted in the order of its tables, 1 to 23. **Closed** means that this review saw it closed in the application built from `5da69f6`, or read the change; what it could not see is said.
+
+| The first review's finding | Session | Now |
+|---|---|---|
+| 1. Another program of the user is served, and believed on its name | CR2 | Closed as a thing said **[read]**: Settings ("any program of yours can connect") and the README. Still so by design: the review's own client was served under the names it gave |
+| 2. The user at a low level of trust opens the pipe to read | CR3 | **Closed [tried]**: at low and at untrusted integrity, read, write and both are refused (error 5). The live pipe's rights hold a label (`S:(ML;;NWNRNX;;;ME)`) |
+| 3. Another account can keep the door shut | CR3 | Closed as a thing said **[read]** (the window's sentence). The name can still be taken. Not tried: no second account |
+| 4. A card names a file outside its book's folder (**high**) | CR1 | **Closed [tried]**: the four cards give no line ("No file of this book has a text that can be read") |
+| 5. A book's whole file is read for its forty lines | CR1 | Not tried again; CR1's own trial stands |
+| 6. Of two cards with the same id, the index has one | CR1 | **Closed [tried]**: `library_overview` says one folder is not shown and why; `book_get` says `sameId` |
+| 7. Five revisions are answered | CR2 | Closed in the documents. **[tried]**: five are listed still |
+| 8. An answer nobody asked for cuts the client off | CR3 | **Closed [tried]**: the next call is answered, and the relay ends with 0 and no word |
+| 9. Nothing in a result says it was read | CR2 | **Closed [tried]**, in the 23 tools (part 6) |
+| 10. `theme_keep` and `layout_keep` keep without the user's gesture | C8, C14 | **Closed [tried]** (part 4) |
+| 11. `layout_try`'s picture would show the user's library | C14 | **Closed [tried]**: made-up books. Finding 8 here is what is left of it |
+| 12. What "To organize" writes and asks has no bound said | C5, C15 | **Partly**: rules, lists kept and orders are bounded **[tried]**; batches are not (finding 4), nor a guess (finding 5) |
+| 13. Some characters nobody sees are still given | CR2 | **Closed [tried]**: the six kept on purpose are all that comes back |
+| 14. The README untrue for a card written to do harm | CR1 | Closed with 4 |
+| 15. The README's list short of what `book_get` gives | CR2 | **Closed [read]** (`README.md:107-108`) |
+| 16. The window keeps every call of the session | CR2 | **Closed [read]** (`src/connector.ts`, 500 kept). Not tried |
+| 17. The relay works out the data folder from variables | CR3 | **Closed [read]** (`relay.rs:58`, the system is asked). Not tried: it needs a start without a data folder of its own |
+| 18. On Linux the relay starts Armarius with the assistant's variables | CR3 | Closed by CR3's own trial on Ubuntu; **[read]** here |
+| 19. Without `SystemRoot` the desktop's way is given up | CR3 | **Closed [read]** (`relay.rs:259-266`, the system is asked where Windows is, and the relay says when it starts Armarius itself) |
+| 20. The folder under the prefix of long paths is another door | CR3 | **Closed [tried]**: answered in 19 ms |
+| 21. The connector on and no door: the window comes forward each time | CR3 | **Closed [read]** (`presence.rs`, `relay.rs:117-139`: one that is open is not started again). Not tried |
+| 22. Two Armarius: 45 s, and a sentence that does not say why | CR3 | **Closed [tried]**: `connectorNoDoor: another Armarius is open, on another data folder…` after 257 ms. A data folder whose connector is off: `connectorOff` after 266 ms, and nothing started |
+| 23. On a Mac, an Armarius opened from where it was downloaded | C10 | Open: C10 is not done |
+
+So 4, and 8 to 22, are closed, but 12, which is closed in part. Of what was closed by a thing said (1, 3) the thing itself stays, by design.
+
+### 9. How a trial is kept apart
+
+| Finding | Where | Session |
+|---|---|---|
+| **9. A trial that sets only `ARMARIUS_DATA_DIR` is not apart from the user's own window** (low, for the sessions more than for the user) **[read]**: the data folder holds the settings, the index and the batches. The look and the layout (the theme worn, the themes and wallpapers the user imported, the covers' size, the columns) are kept by the window itself, in its own profile, which on Windows is the same folder for every Armarius of the same identifier whatever its data folder, unless `WEBVIEW2_USER_DATA_FOLDER` names another. Nothing in the Rust sets it. This page's rule for the sessions named the first variable alone; `connector-run.mjs run` and `window-run.mjs` set both, but `connector-run.mjs ask` and `http` start Armarius with the data folder alone. An Armarius so started reads the maintainer's own look and layout, and `layout_get`, `themes_list` and a layout's picture would give them to whoever asks. A theme or a layout tried is written nowhere, so a trial changes nothing there **[tried]** in a profile of the review's own; a session that pressed "Keep" would write in the maintainer's. **This review's five starts each had both variables**: the first was checked on the running program (its web view's own line names `D:\Armarius\work\cr4\run1\webview`), the others by the script, which refuses to start without it | `scripts/connector-run.mjs:1003-1004` (`ask`), `:1015` (`http`); `src-tauri/` (nothing sets the profile); this page, "The sessions of the connector", the rule of the data folder | This page and CONNECTOR.md: **put right**, 2026-12-23. CR5: the two commands, and whether an Armarius with a data folder of its own keeps its window's profile there too, as its keys since session 75e |
+
+### May a version hold the connector
+
+**Not yet: a version may hold the connector once CR5 is merged, for finding 1; nothing else found here holds one.** No tool lets an assistant read, write or keep what it should not, and what the first review found is closed. But with "Make themes" on, one assistant, steered or simply wrong, stops every other and holds the window for as long as it likes. Whether version 1.0 holds the connector stays the maintainer's to say when 76 is started.
+
+### The sessions that follow
+
+**CR5**, new, is written under "The sessions of the connector": the code this review asks for. C9, C10 and C12, not yet done, each have a line "From the review of 2026-12-23, on the later tools". **A tool, or what a theme's file can say, that changes after this review is read again before a version holds it**: C9 is the first.
+
 ## The sessions of the connector
 
 Written on 2026-12-22, on the maintainer's word of that day: the connector for an assistant (MCP), begun now. What is built, why, and the contract (the tools, and what crosses between the Rust and the window) is in [CONNECTOR.md](CONNECTOR.md). **Each session is started by itself, on Opus, in its own branch**, with one sentence:
@@ -2689,14 +2835,14 @@ Written on 2026-12-22, on the maintainer's word of that day: the connector for a
 
 A session reads that page, this section and the files it names, not the whole of this page nor of the journal.
 
-**What this does to version 1.0.** As the mail account: a new field of work and a setting more, in `main` now (the maintainer's word of 2026-12-22), off until turned on. Version 0.9.3 is tagged before any of it. No version holds it before session CR has reviewed the door; whether 1.0 does is the maintainer's to say when 76 is started. CR reviewed it on 2026-12-23 ("Review of 2026-12-23, on the connector", above): no version holds the connector before CR1 and CR2 are merged, nor a tool before CR4 has read it.
+**What this does to version 1.0.** As the mail account: a new field of work and a setting more, in `main` now (the maintainer's word of 2026-12-22), off until turned on. Version 0.9.3 is tagged before any of it. No version holds it before session CR has reviewed the door; whether 1.0 does is the maintainer's to say when 76 is started. CR reviewed it on 2026-12-23 ("Review of 2026-12-23, on the connector", above): no version holds the connector before CR1 and CR2 are merged, nor a tool before CR4 has read it. CR4 reviewed the later tools on 2026-12-23 ("Review of 2026-12-23, on the later tools", above): every tool is read now, and no version holds the connector before CR5 is merged.
 
 The rules:
 
 - **One branch, one pull request, merged by the session**, as for version 1.0: the work is committed, the pull request opened, `gh pr merge --auto --merge --match-head-commit <sha>` asked, then **the session waits for the workflow** (`gh pr checks <number> --watch`) and ends only when the pull request is merged. A check that fails is put right in the same session. No session ends on a pull request left open and red.
 - **No tool that writes the library**, in any session (CONNECTOR.md, decision 5). A session that finds it needs one stops and says so.
 - **No real assistant asked for, no key, no account.** A session tries the connector with a client of its own (`scripts/connector-run.mjs`, from C3 on) and with the command lines already on the computer; it installs none, and changes no assistant's settings file, the maintainer's Claude included. What only a real assistant shows is listed for the maintainer.
-- **A data folder and a library of its own.** Every trial runs with `ARMARIUS_DATA_DIR` set and a made-up library: never the maintainer's library, never the door of the Armarius they have open (the door's name comes from the data folder, as the secure store's does). Nothing is written on an e-reader that is plugged in: the maintainer's Kobo often is.
+- **A data folder and a library of its own.** Every trial runs with `ARMARIUS_DATA_DIR` set and a made-up library: never the maintainer's library, never the door of the Armarius they have open (the door's name comes from the data folder, as the secure store's does). Nothing is written on an e-reader that is plugged in: the maintainer's Kobo often is. **And a window's profile of its own**: `WEBVIEW2_USER_DATA_FOLDER` is set as well, to a folder of the trial's, as `connector-run.mjs run` does. The data folder does not hold the look and the layout: the window keeps them in its own profile, which is the maintainer's unless that variable names another (the review of 2026-12-23 on the later tools, part 9).
 - What is written brings its tests. Each tool has the test that shows it refused while its area is off.
 - A line marked **[thought]** in CONNECTOR.md is tried, or read on the maker's own page, before anything is built on it; CONNECTOR.md is then put right, with the page read and its date. The pages of the protocol and of each assistant are read again by the session that builds on them: they change by the week.
 - **A session that draws looks at what it drew**: light, dark and the light oak bookcase, at 1,280 by 820 and at 900 by 600, in English and in German, on a made-up library. **C9 shows its pictures to the maintainer and waits for their word before it merges.**
@@ -2716,7 +2862,8 @@ The rules:
 | CR1 | A card's file is the book's own (**done**, 2026-12-23) | `folder/card.rs`, `folder/gather.rs`, `folder/merge.rs`, `folder/apply.rs`, `folder/undo.rs`, `bookfile/text.rs`, `connector/library.rs` | CR |
 | CR2 | What is read is said to be read (**done**, 2026-12-23) | `connector/server.rs`, `connector/tools.rs`, `connector/library.rs`, `src/connector.ts`, `Assistant.tsx`, `src/locales/`, `README.md` | CR and C5 |
 | CR3 | The relay, where it was never started (**done**, 2026-12-23) | `connector/relay.rs`, `connector/door.rs`, `connector/hosts.rs`, `connector-run.mjs`, the window's workflow | CR |
-| CR4 | The later tools reviewed (not Opus: the model that audits) | this page and CONNECTOR.md; nothing else | C5, C15 and C8; again after C14 |
+| CR4 | The later tools reviewed (not Opus: the model that audits) (**done**, 2026-12-23) | this page and CONNECTOR.md; nothing else | C5, C15 and C8; again after C14 |
+| CR5 | The later tools, bounded | `connector/` (`server.rs`, `mod.rs`, `trial.rs`, `organize.rs`, `series.rs`), `sorting/review.rs`, `sorting/proposal.rs`, `folder/gather.rs`, `src/themeTools.ts`, `src/trials.ts`, `Specimen.tsx`, `connector-run.mjs`, `README.md`, `src/locales/` | CR4 |
 | C5 | "To organize", as tools (**done**, 2026-12-23) | `connector/` (the tools), `lib.rs`, a little of `folder/gather.rs` | C3 and C4 |
 | C6 | An assistant's words on the review screen, and the user's rules (**done**, 2026-12-23) | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
 | C15 | A whole series, in the Rust and as tools (**done**, 2026-12-23) | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
@@ -2918,6 +3065,24 @@ The tools CR could not read because they were not built: `organize_*`, `rules_*`
 
 **Done when**: this page has the review and its sessions.
 
+**Done on 2026-12-23** (above, "Review of 2026-12-23, on the later tools"; the journal, "The later tools, reviewed"). Nine findings, one of them medium: a thousand different themes to try stop the connector for every assistant (12 minutes 36 seconds measured). Nothing was found that lets an assistant read, write or keep what it should not. The first review's findings are closed, but its twelfth in part (batches and guesses have no bound) and its last, which is C10's. One new session, CR5, and a line under C9, C10 and C12. **A version may hold the connector once CR5 is merged.**
+
+### CR5. The later tools, bounded
+
+From the review of 2026-12-23 on the later tools. Touches `connector/server.rs`, `connector/mod.rs`, `connector/trial.rs`, `connector/organize.rs`, `connector/series.rs`, `sorting/review.rs`, `sorting/proposal.rs`, `folder/gather.rs`, `src/themeTools.ts`, `src/trials.ts`, `Specimen.tsx`, `connector-run.mjs`, `README.md`, `src/locales/`. After CR4. **No version holds the connector before its first point is merged.** The review's scripts are kept in `D:/Armarius/work/cr4/scripts/` (`flood.mjs`, `organize.mjs`, `later.mjs`, `last.mjs`, and `sources.mjs`, the stand-in that notes what the sources are asked): each point is seen again with them.
+
+1. **One assistant cannot hold the connector, nor the window** (finding 1, medium) **[tried]**; the window's part **[thought]**. Where: `connector/server.rs:147-149` (a call given up after 25 s is still run), `connector/mod.rs:410` (four threads that may wait), `connector/trial.rs:84-88`. See it again: `flood.mjs <run> pictures`, a thousand different themes written at once, and a second client's `library_overview` each second. Done: a trying tool whose caller gave up or is gone does nothing to the window and takes no picture; one assistant has only so many calls under way, and what is over is refused at once by a code of its own; while the first floods, a second assistant's `library_overview` is answered within a second; the user reaches "Turn everything off" while trials are asked for one after the other (tried in the window, by `window-run`). CONNECTOR.md says what was chosen.
+2. **A call that waits holds no thread the others need** (finding 2) **[tried]**. Where: `connector/organize.rs:38`, `connector/series.rs:32`. See it again: `flood.mjs <run> status`. Done: 300 `organize_status` and 100 `series_lists` during a slow asking leave a second assistant's calls answered within a second.
+3. **A batch knows its library** (finding 3) **[tried]**. Where: `sorting/review.rs:98`, `:725`; `connector/organize.rs:277-286`, `:541`. See it again: `last.mjs <run> other`. Done: a batch holds its library's id, as a rule that waits does; the tools list and open the batches of the library that is open, and answer `notFound` for another's; a batch made before has none, and the session says whose it is; the window lists what it listed.
+4. **Batches are counted** (finding 4) **[tried]**. Where: `connector/organize.rs:447`, `:35`; `folder/gather.rs:114`. Done: so many batches not yet written may be an assistant's, as ten orders may wait, and the refusal says what to do; `organize_batches` reads on by a cursor; `organize-times.csv` is held to a size.
+5. **A guess is held as a series' name is, and askings are counted** (finding 5) **[tried]**. Where: `sorting/proposal.rs:139`; `connector/series.rs:110-117`; `connector/organize.rs:511`. See it again: `organize.mjs <run> again`, then `asked.log`. Done: a guess's title, authors and series are written with what a name is written with, and an address is refused with or without `://`, by one function for the guess and the name; so many askings for a batch, and so many names an hour, the refusal saying so; the user's own gestures are not held. The README and the line of "Organize books" in Settings say that the sources are asked under words the assistant gives (17 languages).
+6. **`theme_keep`'s name is checked as the file's** (finding 6) **[tried]**. Where: `src/themeTools.ts:130`, `:182`. Done: one check for both, which also refuses an address without its scheme, a path and `mailto:`; the test names each of the review's.
+7. **A trial is its assistant's** (finding 7) **[tried]**. Where: `connector/trial.rs:52`; `src/trials.ts`. See it again: `later.mjs <run> gone`. Done: `theme_keep`, `layout_keep` and the two drops from another connection than the one that tried answer `connectorNoTrial`; a trying call that is refused takes no trial; or CONNECTOR.md says why a trial is the window's.
+8. **A layout's picture without the user's own wallpaper** (finding 8) **[read]**. Where: `SpecimenLibrary.tsx:176`, `Specimen.tsx:281`. Done: tried first with a wallpaper hung; then the page pictured wears the bookcase with a plain back, or the README says what a layout's picture shows.
+9. **A trial apart** (finding 9) **[read]**. Where: `scripts/connector-run.mjs:1003`, `:1015`. Done: `ask` and `http` give the window a profile of its own; weighed and said: an Armarius with a data folder of its own keeps its window's profile under it.
+
+**Done when**: the review's two floods leave a second assistant answered within a second; the tests hold each bound and each refusal; `connector-run` and `window-run pages` pass; CONNECTOR.md, "Changed while built", says each bound, and its sentence on a version is put right.
+
 ### C5. "To organize", as tools
 
 The tools of CONNECTOR.md, "To organize", on C4's commands. Nothing under `src/`.
@@ -3044,6 +3209,8 @@ What a theme's file can say, grown: the named values the three dresses already s
 
 **Done when**: The Grid, Neon City and Omarchy are drawn as before, to the pixel, from values; a theme of none of their dresses holds on every page of `window-run look`; the maintainer has said yes.
 
+**From the review of 2026-12-23, on the later tools** (parts 1 and 6). What a theme's file can say was read as it is today. Each new key is a closed list or a number within bounds, never a text that is drawn or fetched; the one text is the name, held by CR5's check. `theme_try`'s refusals are tried on a file of version 2 with an address in each new key, and the test that holds that no word of others passes for Armarius's own is run on it. **A file of version 2 is read by a review before a version holds it**: a short one, on the format alone.
+
 ### C10. Each assistant, said and tried
 
 For each line of CONNECTOR.md's table: the maker's page read again; what to give it, in Settings › Assistant and in the guide; a test that holds every tool's name, description and answer within the smallest limits read (a name, a result's size, a call's time). **For Claude Desktop, one file to open** (**[thought]**: a bundle `.mcpb` that names the Armarius installed, made by Armarius for this computer), or said why not. Tried by the session with each command line found on the computer; the others listed for the maintainer, each with what to ask and what to look at.
@@ -3051,6 +3218,8 @@ For each line of CONNECTOR.md's table: the maker's page read again; what to give
 **Done when**: CONNECTOR.md's table has no **[thought]** left that a page could settle, and "Tried, and not tried" names each assistant with who tried it.
 
 **From the review of 2026-12-23** (parts 5 and 6). After CR3. On a Mac, an Armarius opened from where it was downloaded runs from a folder of the moment, and `connector_host` gives that path (`hosts.rs:46-49`, **[thought]**): tried first, then refused or said. The guide says in five lines how a program that only speaks HTTP is given a bridge of its maker's that starts `Armarius --mcp`, read on that maker's page. **From CR2**: the guide says what the README now does under "What an assistant can be made to do", and what is read. "What only hands can do" has the steps the review could not try.
+
+**From the review of 2026-12-23, on the later tools** (part 3, and finding 1). After CR5. The guide says, where it tells of "Organize books", that the sources are asked under titles, authors and series' names the assistant gives, so that an assistant that was steered can carry words to them and to nobody else; and that "Make themes" and "Arrange the window" are turned on for the time they are used. The limits C10's test holds (a name, a result's size, a call's time) are tried with the nineteen later tools too: a picture's answer is 150 to 260 kB of text.
 
 ### C11. HTTP on the computer
 
@@ -3067,6 +3236,8 @@ The bench of C7 at a small scale with one or two models on the maintainer's comp
 **Done when**: the journal has the figures beside C7's, and CONNECTOR.md says which models were tried and what they can be trusted with.
 
 It starts after C10 alone since the review of 2026-12-23: the programs it needs (LM Studio, Jan) start a program, and C11 is not built.
+
+**From the review of 2026-12-23, on the later tools** (part 7). After CR5. A small model repeats itself: the floods of part 7 are its ordinary day. The session writes, beside its figures, how many calls its models had refused for being too many, and whether a trial of theirs ever stood in the user's way.
 
 ### C13. The window's settings, one description
 
