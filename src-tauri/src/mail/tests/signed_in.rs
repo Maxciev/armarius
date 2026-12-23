@@ -502,14 +502,15 @@ fn a_token_ended_before_its_time_is_renewed_once() {
     at.says(|says| says.takes_from = 9);
     let e = data.carrier(None).unwrap().post(letter(bytes(100))).unwrap_err();
     assert_eq!((e.code, e.detail.as_str()), ("mailSignInLost", "401 Request had invalid authentication credentials."));
-    assert_eq!((at.letters().len(), data.leave().0.as_str()), (1, "at-3"));
+    // and the leave is over from then on, in every settings the window is given
+    assert_eq!((at.letters().len(), data.leave(), public(&data.kept()).has_mail_session), (1, ("at-3".to_string(), false), false));
+    assert_eq!(code(data.carrier(None)), "mailSignInLost");
 }
 
 #[test]
 fn each_refusal_of_gmail_is_told_for_what_it_is() {
     let at = provider(Says::default());
     let data = Data::new("refused");
-    data.signed_in(Google);
     for (takes, expected, detail) in [
         (Takes::Not(413, "Request Entity Too Large"), "mailTooLarge", "413 Request Entity Too Large"),
         (Takes::NotOnceGiven(400, "Message too large"), "mailTooLarge", "400 Message too large"),
@@ -523,9 +524,12 @@ fn each_refusal_of_gmail_is_told_for_what_it_is() {
         // something between the two gave up: Google may have the message
         (Takes::NotOnceGiven(504, ""), "mailUnsure", "504"),
     ] {
+        // (signed in again each time: one of them ends the leave)
+        data.signed_in(Google);
         at.says(|says| says.takes = takes);
         let e = data.carrier(None).unwrap().post(letter(bytes(100))).unwrap_err();
         assert_eq!((e.code, e.detail.as_str()), (expected, detail));
+        assert_eq!(data.leave().1, expected != "mailSignInLost", "{detail}");
     }
 }
 
@@ -599,9 +603,9 @@ fn a_message_over_smtp_is_sent_with_the_token() {
 fn a_token_the_server_refuses_is_renewed_once() {
     let at = provider(Says::default());
     let data = Data::new("smtp-refused");
-    data.signed_in(Microsoft);
     // refused at once, or with the reason first, which an empty line acknowledges
     for answers in [vec![("AUTH", "535 5.7.3 Authentication unsuccessful")], vec![("AUTH", "334 eyJzdGF0dXMiOiI0MDEifQ=="), ("", "535 5.7.3 Authentication unsuccessful")]] {
+        data.signed_in(Microsoft);
         let server = at_microsoft(answers);
         let renewed = at.asked("/token", |_| ()).len();
         let e = data.over_smtp(&server).post(letter(bytes(100))).unwrap_err();
@@ -609,8 +613,11 @@ fn a_token_the_server_refuses_is_renewed_once() {
         let auths = server.heard().count("AUTH");
         assert_eq!((auths, server.counts().1), (2, 0));
         assert_eq!(at.asked("/token", |_| ()).len(), renewed + 1);
+        // and it is over from then on
+        assert!(!data.leave().1);
     }
     // a server that knows no such sign-in is given nothing
+    data.signed_in(Microsoft);
     let server = starts(Manner { speaks: Speaks::Starttls, ..Manner::default() });
     assert_eq!(code(data.over_smtp(&server).post(letter(bytes(100)))), "mailFailed");
     assert_eq!(server.heard().count("AUTH"), 0);

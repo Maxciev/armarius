@@ -12,7 +12,7 @@ import type { KnownReader } from "../readers";
 import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
 import { codeOf, openApproved } from "../sending";
-import { signInAt, stopSigningIn, useSigningIn, type SigningIn } from "../mailSignIn";
+import { signInAt, signOut, stopSigningIn, useSigningIn, useSigningOut, type SigningIn } from "../mailSignIn";
 import { SignInButton } from "./SignInButton";
 import { OTHER, PROVIDERS, SIGN_IN_NAMES, accountAt, isAddress, providerAt, providerOf } from "../mailProviders";
 
@@ -29,6 +29,7 @@ export function MailAccountPart({ settings, onChange, onLost }: AccountProps) {
   const [editing, setEditing] = useState(false);
   const [checking, setChecking] = useState(false);
   const signingIn = useSigningIn();
+  const signingOut = useSigningOut();
   const saved = settings?.mail ?? null;
   // (none said: a build whose Rust side does not know the sign-in)
   const offered = settings?.mailSignIns ?? [];
@@ -72,19 +73,24 @@ export function MailAccountPart({ settings, onChange, onLost }: AccountProps) {
   const signIn = async (provider: MailSignIn) => {
     if (await signInAt(provider, onChange)) setEditing(false);
   };
-  const signOut = (
-    <button type="button" className="secondary" onClick={() => void save(null, null)}>
+  const out = (
+    <button type="button" className="secondary" onClick={() => void signOut(onChange).then(() => setEditing(false))}>
       {t("settings.signOut")}
     </button>
   );
-  const kept = signedIn ? (settings?.keysInVault ? "mail.vaultSignIn" : "mail.fileSignIn") : settings?.keysInVault ? "mail.vault" : "mail.file";
+  // (a leave that is over is kept nowhere: the form asks for a password again)
+  const kept = signedIn && settings?.hasMailSession ? (settings?.keysInVault ? "mail.vaultSignIn" : "mail.fileSignIn") : settings?.keysInVault ? "mail.vault" : "mail.file";
 
   return (
     <section className="panel settings" aria-labelledby="t-mail">
       <h2 id="t-mail">{t("mail.title")}</h2>
       {settings && !lost ? <p className="muted">{t(kept)}</p> : null}
       {signingIn ? <Waiting signingIn={signingIn} /> : null}
-      {checking && saved ? (
+      {signingOut ? (
+        <p className="muted" role="status">
+          {t("mail.signingOut")}
+        </p>
+      ) : checking && saved ? (
         <p className="muted" role="status">
           {t("mail.checking", { address: saved.address })}
         </p>
@@ -98,7 +104,7 @@ export function MailAccountPart({ settings, onChange, onLost }: AccountProps) {
             <button type="button" className="secondary" onClick={() => void check(saved)}>
               {t("mail.check")}
             </button>
-            {signOut}
+            {out}
           </div>
         )
       ) : saved && signedIn && lost ? (
@@ -109,7 +115,7 @@ export function MailAccountPart({ settings, onChange, onLost }: AccountProps) {
             </p>
             <div className="key-form">
               <SignInButton provider={signedIn} onClick={() => void signIn(signedIn)} />
-              {signOut}
+              {out}
             </div>
           </>
         )

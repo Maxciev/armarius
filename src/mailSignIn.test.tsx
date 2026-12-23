@@ -264,6 +264,39 @@ describe("an account signed in to", () => {
     expect(within(part()).getByLabelText<HTMLInputElement>("Your mail address").value).toBe("");
   });
 
+  it("signing out says so for as long as the provider is waited for, and is asked once", async () => {
+    const backend = signedIn("google");
+    let told = () => {};
+    backend.answer("set_mail_account", () => {
+      backend.mail = null;
+      backend.hasMailSession = false;
+      return new Promise((done) => (told = () => done(backendSettings(backend))));
+    });
+    const { user } = await open(backend);
+    await user.click(button("Sign out")!);
+    expect(within(part()).getByRole("status").textContent).toBe("Signing out…");
+    expect([button("Sign out"), button("Try it")]).toEqual([null, null]);
+    // (Settings left and opened again: still under way)
+    await user.click(within(screen.getByRole("navigation", { name: "Settings" })).getByRole("button", { name: "Sources" }));
+    await user.click(within(screen.getByRole("navigation", { name: "Settings" })).getByRole("button", { name: "E-readers" }));
+    expect(within(part()).getByRole("status").textContent).toBe("Signing out…");
+    await act(async () => told());
+    expect(within(part()).getByLabelText<HTMLInputElement>("Your mail address").value).toBe("");
+    expect(backend.asked("set_mail_account")).toHaveLength(1);
+    expect(said()).toEqual([]);
+  });
+
+  it("a sign-out that did not work is said, the account still there", async () => {
+    const backend = signedIn("microsoft").answer("set_mail_account", () => {
+      throw { code: "internal", detail: "made up" };
+    });
+    const { user } = await open(backend);
+    await user.click(button("Sign out")!);
+    await waitFor(() => expect(said()).toHaveLength(1));
+    expect(button("Sign out")).toBeTruthy();
+    expect(within(part()).getByText("someone@outlook.com")).toBeTruthy();
+  });
+
   it("takes the place of the account that had a password", async () => {
     const backend = able();
     backend.mail = { address: "someone@free.fr", host: "smtp.free.fr", port: 587, security: "starttls", username: "someone@free.fr", signIn: null };
@@ -301,12 +334,15 @@ describe("an account signed in to", () => {
 });
 
 describe("a leave the provider no longer takes", () => {
-  const LOST = { code: "mailSignInLost", detail: "invalid_grant" };
+  /** Signed in, and the provider has taken the leave back: Armarius finds out when it next uses it. */
+  function over(provider: MailSignIn): Backend {
+    const backend = signedIn(provider);
+    backend.leaveTaken = false;
+    return backend;
+  }
 
   it("is said when tried, with the sign-in in its place", async () => {
-    const backend = signedIn("google").answer("check_mail_account", () => {
-      throw LOST;
-    });
+    const backend = over("google");
     const { user } = await open(backend);
     await user.click(button("Try it")!);
     await waitFor(() => expect(part().textContent).toMatch(/Google no longer lets Armarius send from someone@gmail\.com\. Sign in again\./));
@@ -321,9 +357,7 @@ describe("a leave the provider no longer takes", () => {
   });
 
   it("is said after a sending, leads back to the sign-in, and is not asked again for nothing", async () => {
-    const backend = signedIn("microsoft").answer("mail_send", () => {
-      throw LOST;
-    });
+    const backend = over("microsoft");
     backend.readers = [{ key: "mail:1", name: "Kindle", owner: "Ada", profile: "kindle", seenAt: "", books: [], address: "ada@kindle.com", mailFormats: BY_MAIL }];
     const { user } = await open(backend);
     const send = async () => {
@@ -344,6 +378,20 @@ describe("a leave the provider no longer takes", () => {
     expect(backend.asked("mail_send")).toHaveLength(1);
   });
 
+  it("is still lost after another setting is changed: the settings that come back say so too", async () => {
+    const backend = over("google").answer("set_watch_frequency", () => backendSettings(backend));
+    const { user } = await open(backend);
+    await user.click(button("Try it")!);
+    await waitFor(() => expect(button(GOOGLE)).toBeTruthy());
+    const settings = within(screen.getByRole("navigation", { name: "Settings" }));
+    await user.click(settings.getByRole("button", { name: "Sources" }));
+    await user.click(await screen.findByRole("radio", { name: "Only when I ask" }));
+    await waitFor(() => expect(backend.asked("set_watch_frequency")).toHaveLength(1));
+    await user.click(settings.getByRole("button", { name: "E-readers" }));
+    expect(part().textContent).toMatch(/Google no longer lets Armarius send/);
+    expect(button("Try it")).toBeNull();
+  });
+
   it("found lost at the opening is shown so; signing out gives the form back", async () => {
     const backend = signedIn("google");
     backend.hasMailSession = false;
@@ -360,6 +408,9 @@ describe("a leave the provider no longer takes", () => {
     expect(within(part()).getByLabelText<HTMLInputElement>("Your mail address").value).toBe("someone@gmail.com");
     expect(within(part()).getByLabelText("App password")).toBeTruthy();
     expect(button(GOOGLE)).toBeNull();
+    // (a password is asked for again: it is a password's place that is said, no permission being kept)
+    expect(part().textContent).toMatch(/Its password is kept in/);
+    expect(part().textContent).not.toMatch(/permission to send is kept/);
   });
 });
 

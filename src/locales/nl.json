@@ -918,6 +918,7 @@
     "signInLeave": "Je browser gaat open: daar kies je je account en daarna kom je terug. Armarius krijgt toestemming om vanaf dat account te versturen, niet om je berichten te lezen.",
     "orPassword": "Of met een wachtwoord:",
     "signedInWith": "Aangemeld met {{provider}}.",
+    "signingOut": "Bezig met afmelden…",
     "vaultSignIn": "Boeken worden vanaf je eigen e-mailaccount verstuurd. Armarius heeft het wachtwoord niet: de toestemming om te versturen wordt bewaard in de beveiligde opslag van je systeem (Windows Referentiebeheer, macOS Sleutelhanger, de sleutelbos op Linux), die haar versleutelt.",
     "fileSignIn": "Boeken worden vanaf je eigen e-mailaccount verstuurd. Dit systeem heeft geen beveiligde opslag, of die bleef vergrendeld: de toestemming om te versturen wordt onversleuteld bewaard in het instellingenbestand van Armarius.",
     "signInEnded": "{{provider}} laat Armarius niet meer versturen vanaf {{address}}. Meld je opnieuw aan.",

@@ -227,6 +227,20 @@ impl Leave {
         Ok(self.session.access_token.clone())
     }
 
+    /// The leave is over: the token just renewed was refused too, in the words `said`. It is written
+    /// down as ended, so that the user is told to sign in again from now on, and not only this once.
+    pub fn refused(&mut self, said: impl std::fmt::Display) -> AppError {
+        self.keep(&self.session, Session { ended: true, ..self.session.clone() });
+        lost(said)
+    }
+
+    /// Keeps the leave as it is now, unless the user signed out or in again since `earlier`. (Not
+    /// kept, the sending goes on all the same.)
+    fn keep(&self, earlier: &Session, now: Session) {
+        let _turn = crate::SMALL_FILES.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = settings::renew_mail_session(&self.data, earlier, now);
+    }
+
     fn renew(&mut self, now: u64) -> AppResult<()> {
         // one renewal at a time: a check of the account may run beside a sending
         static RENEWING: Mutex<()> = Mutex::new(());
@@ -238,19 +252,14 @@ impl Leave {
             return Ok(());
         }
         let provider = provider(self.with)?;
-        let keep = |session: Session| {
-            let _turn = crate::SMALL_FILES.lock().unwrap_or_else(PoisonError::into_inner);
-            // (not kept, this sending goes on with it all the same)
-            let _ = settings::renew_mail_session(&self.data, &kept, session);
-        };
         match oauth::renew(&provider, &kept, now) {
             Ok(renewed) => {
-                keep(renewed.clone());
+                self.keep(&kept, renewed.clone());
                 self.session = renewed;
                 Ok(())
             }
             Err(TokenError::Refused(said)) => {
-                keep(Session { ended: true, ..kept.clone() });
+                self.keep(&kept, Session { ended: true, ..kept.clone() });
                 Err(lost(said))
             }
             Err(TokenError::Unreachable(said)) => Err(AppError::new("mailUnreachable", format!("{}: {said}", provider.name))),
