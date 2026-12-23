@@ -1027,7 +1027,12 @@
       "library_overview": "A biblioteca como um todo",
       "books_find": "Busca de livros",
       "book_get": "A ficha de um livro",
-      "book_first_lines": "As primeiras linhas de um livro"
+      "book_first_lines": "As primeiras linhas de um livro",
+      "theme_format": "Como se escreve um tema",
+      "themes_list": "Os temas que existem",
+      "theme_try": "Um tema testado",
+      "theme_keep": "Pediu para manter o tema testado",
+      "theme_drop": "O tema testado, descartado"
     },
     "refused": "Recusado",
     "nothing": "Nada por enquanto.",
@@ -1184,6 +1189,13 @@
       "tiles": "Omarchy",
       "grimoire": "Grimório"
     }
+  },
+  "trial": {
+    "title": "Tema em teste: {{name}}",
+    "what": "Foi feito por um assistente. Os livros mostrados aqui são inventados; os seus estão como estavam.",
+    "asks": "O assistente pergunta se deve mantê-lo. Ele só é mantido se você pressionar o botão.",
+    "keep": "Manter este tema",
+    "drop": "Descartar"
   },
   "table": {
     "columns": "Colunas",

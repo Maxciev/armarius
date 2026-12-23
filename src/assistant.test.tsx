@@ -171,11 +171,11 @@ describe("what an assistant asks", () => {
     expect(hosts.textContent).toMatch(/Claude Desktop.*1\.9\.2 · connected at 10:00/);
     expect(calls()).toHaveLength(1);
     await say("connector-call", { at: today(2), tool: "books_find", summary: "The Salt Roads", books: 11 });
-    await say("connector-call", { at: today(3), tool: "themes_list", summary: "", error: "connectorAreaOff" });
+    await say("connector-call", { at: today(3), tool: "layout_get", summary: "", error: "connectorAreaOff" });
     const shown = calls();
     expect(shown).toHaveLength(3);
     // (a tool the window does not know yet is shown by its name)
-    expect(shown[0]).toMatch(/themes_list.*Refused/);
+    expect(shown[0]).toMatch(/layout_get.*Refused/);
     expect(shown[1]).toMatch(/Books searched for.*The Salt Roads.*11 books/);
     expect(shown[2]).toMatch(/The library as a whole.*312 books/);
     expect(backend.asked("connector_state").length).toBeGreaterThan(0);
@@ -239,14 +239,14 @@ describe("the mark in the sidebar", () => {
 });
 
 describe("the bridge", () => {
-  it("answers an unknown kind as unknown, and the picture as not there yet, whichever page is shown", async () => {
+  it("answers an unknown kind as unknown, and what cannot be done as why it cannot, whichever page is shown", async () => {
     const { backend } = await open(on());
     await say("connector-ask", { id: 7, kind: "dance", payload: {} });
     await say("connector-ask", { id: 8, kind: "picture", payload: {} });
     await waitFor(() =>
       expect(backend.asked("connector_answer")).toEqual([
         { id: 7, result: { error: { code: "connectorUnknownKind", detail: "dance" } } },
-        { id: 8, result: { error: { code: "connectorNotYet", detail: "picture" } } },
+        { id: 8, result: { error: { code: "connectorNoTrial", detail: "nothing was tried" } } },
       ]),
     );
   });
