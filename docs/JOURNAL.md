@@ -3179,6 +3179,24 @@ Session C5 of the connector for an assistant (docs/CONNECTOR.md). Eight tools: a
 - **Not tried**: a real source, a real model (how well one follows the way through is C7's to measure), the window open on a batch while an assistant speaks, a Mac.
 - **Seen, and left**: `main`'s Mac job at `82869f7` passes the door's test that failed before, and fails on one ceiling of the budgets, a page of tags for a word (10.1 ms, 1.2 at most), which nothing here touches.
 
+### The connector's door, reviewed (2026-12-23)
+
+Session CR of the connector for an assistant (docs/CONNECTOR.md): the review before any version holds it, by the model that audits, as session 73 was for the window. It read all of `connector/` and what it calls, and tried C3's build on Windows 11, on a data folder and a made-up library of its own. No code changed: each finding has its session in the audit ("Review of 2026-12-23, on the connector").
+
+**What it found.**
+
+- **The door holds.** The pipe's rights were read back from the live pipe and tried: an anonymous identity and the network's way are refused; the same user at a low level of trust opens it to read and can ask nothing. Nothing malformed, too large or out of range ended Armarius, wrote a fault or kept its memory: a line of 17 MiB, 64 MiB with no end, 100,000 brackets, 600 connections at once, 30,000 calls written at once.
+- **A card can name a file outside its book's folder, and its first lines are given.** Four cards written for it had a private note beside the library, and a file of the data folder, read out by `book_first_lines`. The window's reader refuses such a name; the engine of "To organize" joins it to the folder as it is, and the connector reads through the engine. It takes a card written to do harm, which a library shared or made by somebody else can hold. This is the one finding that holds a version back (session CR1).
+- **Forty lines cost the whole file.** A text file of 278 MB, its first lines asked five times at once: 2.7 GB of memory, where Armarius had 39 MB (CR1).
+- **Decision 8 was wrong.** It said that, no tool writing, steered words could only give a wrong proposal the user sees. An assistant has other tools than ours, and a book's words can ask it to use them. A sentence written to steer came back six times in a card and its first lines, with nothing in the result that marks it as read. CONNECTOR.md is put right; CR2 marks what is read and says it in the README.
+- **The relay was started on one system, with a data folder of its own each time.** Read: it works out the usual data folder from variables where the application asks the system, and on Linux it starts Armarius with whatever variables the assistant passed. Tried: with an Armarius open on one data folder, the relay of another gets nothing of the first, and waits 45 seconds for a sentence that does not say why, since the system lets one Armarius be open whatever its data folder (CR3).
+- **HTTP on the computer (C11) should not be built now.** A port answers every account and any web page can knock at it, where the door answers the user's programs only; it serves one program, which a bridge of its own side can serve. The audit says what would have to hold if it were ever built.
+- **For the sessions being built**: a theme or a layout kept at the assistant's call is not "kept by the user" (decision 5; the maintainer's to say); a layout's picture would show the user's own library. The tools that did not exist yet are read by CR4 before a version holds them.
+
+**To know.** The session's first start of the application was refused by its own rules: the data folder was given on the relay's line and not by `ARMARIUS_DATA_DIR`. Every start after had the variable, and the trial's scripts refuse a data folder outside `D:/Armarius/work/cr/`, where they and their answers are kept.
+
+**Not tried**: a second account of the computer; the Mac and Linux (the socket, the caller's identity, `open`, a start without a display), read only; the relay starting the user's own Armarius by the desktop, which would open the maintainer's library, reasoned and left to the hands' list in CONNECTOR.md; any real assistant, so whether one obeys a book's words; what the window says of two cards with the same id; the tools of C5, C8, C14 and C15.
+
 ### A theme tried by an assistant, and seen (2026-12-23)
 
 Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.

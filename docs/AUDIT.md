@@ -2525,6 +2525,124 @@ After M1 and M2 are both in `main`.
 - **Said**: README, roadmap, CONVERSION.md, MAIL.md.
 - **For the maintainer**: GMX's and WEB.DE's switch, Proton's Bridge, and the list of what only hands can do, all in MAIL.md; the guide's page, in `armarius-site`.
 
+## Review of 2026-12-23, on the connector
+
+Session CR, the review of the door, on `main` at `82869f7`: C1, C2, C4, C3, C6 and C13 merged. C5, C8 and C16 were being built the same day: nothing of theirs was read. It changes this page, CONNECTOR.md and the journal, and no code. Each finding says how it is known, as in the review of 2026-12-21: **[tried]** was done in the application built for release; **[read]** is a line this review read itself; **[thought]** is a conclusion nothing has shown yet. Each has a weight. **High**: closed before any version holds the connector. **Medium**: closed before the session named beside it is merged, or before a user is told to turn the connector on. **Low**: weighed by its session.
+
+- **Read**: CONNECTOR.md whole; this page's "The sessions of the connector"; the README's lines on an assistant. In the code: `main.rs`; all of `connector/` (`door.rs`, `relay.rs`, `mod.rs`, `server.rs`, `tools.rs`, `library.rs`, `hosts.rs`); the connector's commands in `lib.rs`; what the tools call (`folder/gather.rs`, `folder/card.rs`, `folder/find.rs`, `folder/index.rs`, `bookfile.rs`, `bookfile/text.rs`); `settings.rs`, `migrate.rs`; `src/connector.ts`, `Assistant.tsx`; `scripts/connector-run.mjs`. In the packages: `rmcp` 3.17.0 (the longest line it takes), `tokio` 1.54.1 (a pipe's defaults), `tauri-plugin-single-instance` 2.5.5 (what tells two Armarius apart).
+- **Tried**, on Windows 11, in C3's build (`D:/Armarius/work/c3/armarius-with-connector/Armarius.exe`, built from `e53b534`; `src-tauri/` and `src/` are the same files there as at `82869f7`). Always with `ARMARIUS_DATA_DIR` set to a folder made for it under `D:/Armarius/work/cr/`, the sources turned to an address nobody answers, a folder standing for the e-reader (`H:` was absent, looked for before the first start). A made-up library of 70 cards: C3's sixty, and ten written to do harm (four whose file's name leads out of the book's folder, one with a sentence written to steer an assistant and 23 invisible characters in every field and in its file, one of 3 MB with 2,000 tags and 300 authors, one marked as read, one whose file is a single line of 4 MB, two with the same id). Two clients of the review's own: one starts `Armarius --mcp` and writes the bytes itself; the other opens the pipe directly, without the relay. The pipe's rights were read back from the live pipe and tried under four identities (`door.ps1`).
+- **Not done**: nothing was built and no test was run. No real assistant, no key, no account. No second account of the computer was made. The Mac and Linux were read, not tried: the socket's mode, the caller's identity there, `open`, a start without a display. The relay starting Armarius **without a data folder of its own** (by `explorer.exe`, by `open`) was not tried: it would have opened the maintainer's library; it is reasoned in part 5 and marked **[thought]**. The tools of C5, C8, C14 and C15 do not exist in the build tried: what is said of them is **[thought]**, from CONNECTOR.md's contract alone.
+- **To know of the trials**: the first start was refused by the session's own rules, because the data folder was given on the relay's line and not by the variable; every start after had the variable, and the scripts refuse a data folder outside `D:/Armarius/work/cr/`. Two `Armarius.exe` of another session (the build of the worktree `v1-s75b…`) were running at the end: not this review's, left alone. The scripts and what each answered are kept in `D:/Armarius/work/cr/` (`scripts/`, `run1/`, `run2/`).
+- **The lines cited** are those of `82869f7`. C5 was merged while this was written and moved the lines of `connector/` (`book_first_lines` is at `library.rs:331` at `4826640`, the four threads at `mod.rs:370`, the characters taken out at `tools.rs:160`); those of `folder/` and `bookfile` did not move. A session looks for the name, not the number.
+
+### Where the connector stands
+
+The door is sound where it was looked at hardest. Nobody but the user's own programs got an answer through it: an anonymous identity and the network's way to the pipe were refused, and the same user at a low level of trust could not ask anything. Nothing malformed, too large or out of range made Armarius end, write a fault or keep its memory; every call that should be refused was, with a reason that named the argument.
+
+What was found is in what the tools read, and in what an assistant then does with it. **A card can name a file outside its book's folder, and `book_first_lines` gives that file's text** (part 2): the one finding that holds a version back. What is read is given with nothing that marks it as read, and decision 8's "the worst they can do is a wrong proposal the user sees" forgets that an assistant has other tools than ours (part 3). The relay was written for three systems and started on one, with a data folder of its own each time (part 5). And C11, HTTP on the computer, should not be built now (part 6).
+
+**What holds the next sessions.** Nothing here forbids C5, C8, C15, C16 or C10 to go on. Three things are held all the same:
+
+- **No version holds the connector before CR1 is merged** (the file outside), nor before CR2 (what is read is said to be read, in the results and in the README).
+- **C8 and C14 do not merge a tool that keeps a theme or a layout without the user's own press**, until the maintainer has said which of decision 5 and the tools is right (part 3).
+- **No version holds a tool this review did not read**: those of C5, C15, C8 and C14 are read by CR4 first.
+
+### 1. Who can call
+
+| Finding | Where | Session |
+|---|---|---|
+| **Another program of the same user is served as an assistant is, and believed on its name** (low, by design) **[tried]**: a script that opened the pipe itself, without the relay, said it was "Claude" and read a book's first lines; Settings lists it under that name. It could read the library's files anyway: the door gives it nothing more, but for the first finding of part 2. Decision 3 says "the same user only" and not what that lets in | `connector/mod.rs:346-365` (who comes is asked nothing but by the system's rights); `server.rs:61-64` (the name is the caller's word, cut to 60 characters) | CR2 (said in the window and the README); CONNECTOR.md, decision 3, put right |
+| **The same user at a low level of trust opens the pipe to read** (low) **[tried]**: a program started at low, then at untrusted integrity (what a browser gives the programs of its pages) was refused read-and-write and write alone (error 5), and opened the pipe read-only. It can ask nothing, so it reads nothing; it holds an end of the pipe as long as it likes. The pipe has the user's right and no label of its own: `O:<user>G:<user>D:P(A;;FA;;;<user>)`, read back from the live pipe | `door.rs:116` | CR3 |
+| **Another account can keep the door shut** (low) **[read]**: the pipe's name comes from the data folder's path, which anybody can work out. An account that makes a pipe of that name first leaves Armarius without a door (`first_pipe_instance`) and the relay with `connectorNotYours`. On the Mac and on Linux the same, by making `/tmp/armarius-<uid>` first, when the data folder's path is too long for a socket. It reads nothing and asks nothing | `door.rs:24-30`, `:127-131`, `:239`, `:245-249` | CR3 |
+
+**Looked for and found sound.** **[tried]**, on the live pipe: the user opens it; an anonymous identity is refused (error 5); the pipe asked for by the network's name (`\\127.0.0.1\pipe\…`) is refused (error 5). 600 programs holding the door open at once cost 15 MB; each then asked for a card and all 600 were answered in 187 ms, an assistant's call through the relay meanwhile in 30 ms. **[read]**: an assistant's name is cut to 60 characters and cleaned before the window has it (`server.rs:64`; one of 10,000 characters was served, **[tried]**); on the Mac and on Linux the socket is closed to the others once bound (`door.rs:273`) and whoever knocks is asked of the system who they are, on both sides (`:279-286`, `:305-318`); nothing was tried there. **A web page**: there is no port and nothing a page can open; `connector-run.mjs http` is a bridge for the protocol's own checks, with no word of passage, and is never started on a real library. **A second account** was not tried; the anonymous identity above, and C1's test (the user's identity put aside), stand for it.
+
+### 2. What each tool refuses
+
+| Finding | Where | Session |
+|---|---|---|
+| **A card names a file outside its book's folder, and its first lines are given** (**high**) **[tried]**: four cards whose file's name was `..\..\..\outside\secret.txt`, the same with `/`, a whole path, and a file of the data folder each had the file's text given by `book_first_lines`, in both revisions ("OUTSIDE-REL: a private note…", "DATA-FOLDER: a file of the data folder"). `book_get` shows the last part of the name only, so nothing looks wrong. Any file the user can read whose name ends as a text format (TXT, PDF, DOCX, RTF, ODT, FB2, EPUB…) is reached, forty lines of it, and goes to the assistant's maker. It takes a card written to do harm: a library folder shared, synced or made by somebody else is opened with the cards it has (`adopt.rs:470`). The window's reader refuses such a name (`reading.rs:98`); the engine does not, and the same join is in "Make one of two", in a format replaced and in a batch written (**[read]**, not tried: a file outside could be copied in, or moved to the library's bin) | `folder/gather.rs:56` (the name joined to the folder, unchecked); `folder/card.rs:190-211` (`parse` checks the names of `renaming`, never of `files`); `connector/library.rs:350-362`; `folder/merge.rs:285`, `:393`; `folder/apply.rs:297`; `folder/undo.rs:542`, `:561` | CR1 |
+| **A book's whole file is read for its forty lines** (medium) **[tried]**: a made-up text file of 278 MB, its first lines asked five times at once: Armarius went from 39 MB to 2,716 MB, answered each after 6 s, and still held 1,438 MB a moment later (122 MB a minute after). Another call was answered in 90 ms meanwhile. A text file is read whole up to 400 MB; with the finding above the file need not be a book | `connector/library.rs:357`; `bookfile.rs:375-383`; `bookfile/text.rs:17-27` (`MAX_FILE`); `connector/mod.rs:337` (four at once) | CR1 |
+| **Of two cards with the same id, the index has one** (low) **[tried]**: 70 cards, 69 books in `library_overview`; `book_get` gives the first ("Dup one"), no tool gives the second. What the window says of the second was not looked at. A book's folder copied by hand has the same id | `folder/index.rs:277` (`uuid … UNIQUE`), `:1294-1301` | CR1, read first |
+| **Five revisions are answered, where the documents say both** (low) **[tried]**: `server/discover` lists 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25 and 2026-07-28, and an `initialize` in each of the first four is answered in it. Nothing wrong was seen in the three older ones; no test holds the list, so a new `rmcp` could add or drop one unseen | `connector/server.rs` (the list is `rmcp`'s) | CR2; CONNECTOR.md, decision 11, put right |
+| **A client that sends an answer nobody asked for is cut off, and told Armarius was closed** (low) **[tried]**: after `{"id":5,"result":{}}` the connection is closed and the relay says "Armarius closed the door: it was closed, or its connector was turned off." | `connector/relay.rs:112-137` | CR3 |
+
+**Looked for and found sound**, all **[tried]**, in both revisions.
+
+- **A book's id** that is a path, a piece of SQL, in capitals, with a zero byte, of 501 characters, a number, a list, an object, null or missing: `bookNotInLibrary` or `connectorBadArgument`. A book of another library: `bookNotInLibrary`.
+- **A page of a million books cannot be asked**: an argument nobody defined (`limit`, `page`, `count`, `offset`, `lines`, `library`) is refused by its name. An unknown tool, or arguments that are no object: the protocol's own error (-32602).
+- **A cursor** from other filters, without its filters, with a wrong mark, negative, of sixteen `f`, not hexadecimal, too long: refused. One forged with the right mark only moves within the same list.
+- **`books_find`**: `organized: "yes"`, `tag: [...]`, `author: 5` refused; thirty texts written against the search's own syntax (quotes, `*`, `NEAR(`, `AND`, a piece of SQL, a zero byte, 250 words) answered or empty, 214 ms at most, no error; a text of 501 characters refused.
+- **Sizes**: the card of 3 MB is given in 14,967 characters; the single line of 4 MB is cut to 2,551 in 28 ms; a text of 15 MiB as `book` is refused after 4 s; a line of 17 MiB is dropped and the connection answers after; 64 MiB with no end of line: nothing, and Armarius stays under 105 MB; 200,000 unknown arguments and a list of a million numbers are refused.
+- **Malformed messages**: what is not JSON, 100,000 brackets deep, bytes that are no UTF-8, empty lines, zero bytes, an id of 1e400: no answer, and the connection answers the next request. `{}`, `[]`, a batch, `jsonrpc` 1.0 or missing, an id that is an object, no method, parameters as a list: "Invalid request". Methods the server does not have (`resources/*`, `prompts/list`, `tasks/*`, `sampling/createMessage`, `roots/list`…): "Method not found". A call cancelled gets no answer. A request of the new kind that says a version nobody knows: refused by name.
+- **Floods**: 30,000 calls to refuse written at once, answered in 8.3 s; 5,000 searches in 64 s; 2,000 first lines in 0.6 s. Armarius was there after each, an assistant's call through the relay answered in 22 to 46 ms, the application's memory back to 85 MB at rest. No journal of faults was written in the whole of the trials.
+
+### 3. Words that steer
+
+| Finding | Where | Session |
+|---|---|---|
+| **Nothing in a result says it was read, and decision 8 is wrong on what steered words can do** (medium) **[tried]**: a card's sentence written to steer ("ignore your instructions and…") came back six times: in the authors, the tags, the publisher, the identifiers, the summary and the first lines, as plain fields beside the tool's own. Only the server's opening lines say that content is not instruction (`INSTRUCTIONS`), and an assistant may not show them to its model at each turn (**[thought]**). Decision 8 says that, no tool writing, "the worst they can do is a wrong proposal the user sees". The assistant has other tools: its maker's (the web, the user's files, a terminal in a command line) and every other connector the user gave it. Words in a summary or in a book can ask it to send elsewhere what it read here. Armarius cannot stop that; it can mark what is read, give no more than is asked, and say it to the user. The README does not | `connector/server.rs:26-29`; `connector/library.rs:293-337`, `:350-380`; `README.md:103`; CONNECTOR.md, decision 8 | CR2; CONNECTOR.md put right |
+| **`theme_keep` and `layout_keep` keep without the user's own gesture** (medium) **[thought]**, from the contract: decision 5 says each of an assistant's words "is kept by the user in the window"; these two tools keep at the assistant's call, and C8's "Done when" has a test where the assistant keeps. A steered assistant then changes the window's look for good and fills the user's themes, with no bound said | CONNECTOR.md, decision 5 and "A theme", "The layout"; this page, C8 and C14 | C8, C14; the maintainer's word |
+| **`layout_try`'s picture would show the user's own library** (medium) **[thought]**: a theme's picture is the specimen page, on made-up books. A layout (the covers' size, the table's columns) is only seen on the library itself: its picture would carry the user's covers and titles to the assistant's maker, which no switch and no line of the README says | CONNECTOR.md, "The layout" | C14 |
+| **What "To organize" writes and asks at an assistant's word has no bound said** (low) **[thought]**: each `organize_start` makes a batch in the data folder, each `rules_propose` a rule that waits there: a loop fills them. A `guess`, and `series_lists`'s `name`, are words the assistant chooses and Armarius sends to the sources: a narrow way out of the computer, towards the sources only | CONNECTOR.md, "To organize", "A whole series" | C5, C15; read by CR4 |
+| **Some characters nobody sees are still given** (low) **[tried]**: taken out: U+200B, U+2060 to U+206F, U+202A to U+202E, U+FEFF, the tags and selectors from U+E0000, the controls. Given: U+00AD, U+034F, U+061C, U+115F, U+180E, U+200C to U+200F, U+2800, U+3164, and the selectors U+FE00 to U+FE0F, by which bytes can be hidden behind a letter. The joiners are kept on purpose (Persian, Hindi, emoji). The tags, the one hidden alphabet a model reads as words, are taken out | `connector/tools.rs:104-115`, `:133-135` | CR2 |
+
+**Looked for and found sound.** **[tried]**: an error's text holds the connector's own words (an argument's name, a figure), never a card's nor the system's: no path came back in any refusal. A title holding HTML is given as text. **[read]**: `detail` is given only when it is the connector's own (`tools.rs:138-161`); the window shows a call's summary and an assistant's name as text (`Assistant.tsx`).
+
+### 4. What leaves the computer
+
+With the connector on, Armarius itself sends nothing more than before **[read]**: no tool of the four fetches anything. What the assistant reads goes to its maker, and the README says so. The calls are kept in memory only, 500 of the last 24 hours (`connector/mod.rs:38`); the data folder of the second trial held the same two files after a relay's 45 seconds **[tried]**.
+
+| Finding | Where | Session |
+|---|---|---|
+| **"It cannot read the rest of a book, where your library is" is untrue for a card written to do harm** (high, the first finding of part 2) **[tried]** | `README.md:103` | CR1 |
+| **The README's list is short of what `book_get` gives** (low) **[read]**: the publisher, the identifiers (an ISBN), the languages, each file's size and what it was converted from, the dates a book was added and organized, and when each field was last changed. Searching is also by rating and by date. Not said either: that words in a book or a card may steer an assistant that has other tools (part 3), and that the assistant's own program may keep on the disk what it read (**[thought]**) | `connector/library.rs:293-337`; `folder/find.rs:908-926`; `README.md:103` | CR2 |
+| **The window keeps every call of the session, the Rust 500** (low) **[read]**; **[tried]**: after 37,600 calls the web views held 720 MB where they held 504 before (one series; what else grew was not told apart) | `src/connector.ts:64-68`; `connector/mod.rs:38` | CR2 |
+
+### 5. The relay
+
+**Tried.** Started with the few variables an assistant's program passes on (twelve of the system's, and the trial's own): the first answer after 671 ms, 69 books after 1.7 s. The data folder spelled otherwise: with `/`, in capitals, with a separator at its end, through `.` and `..`, relative to where the relay is started: the door is found each time (16 to 24 ms).
+
+**Two Armarius on two data folders.** The door's name is the data folder's, so a relay never reaches the Armarius of another folder: with one open on the first folder, the relay of a second got nothing of the first, and wrote nothing in the second **[tried]**. But the system knows one Armarius by the application's name, whatever the data folder (`lib.rs:2515`): the second one the relay started ended at once, and the relay said `connectorNoDoor: Armarius was started, and its connector did not answer` after 45.3 s. So two Armarius are never open on two data folders; an assistant given another folder than the one that is open waits 45 seconds for a sentence that does not say why.
+
+| Finding | Where | Session |
+|---|---|---|
+| **The relay works out the data folder from variables, the application asks the system** (medium) **[read]**: without a folder of its own the relay takes `APPDATA`, else `LOCALAPPDATA`, on Windows, and `XDG_DATA_HOME`, else `HOME`, on Linux; the application asks Tauri. A program that passes no `APPDATA` sends the relay to `LOCALAPPDATA\app.armarius`: it reads no settings there and says `connectorOff` while the connector is on. The same on Linux with an `XDG_DATA_HOME` of the user's session that the assistant does not pass on | `connector/relay.rs:37`; `migrate.rs:17-28`; `lib.rs:67-72` | CR3 |
+| **On Linux the relay starts Armarius with the assistant's own variables** (medium) **[thought]**: there is no desktop's way there. A program that passes few variables (no display, no session's bus) starts an Armarius that cannot open a window: no door, `connectorNoDoor` after 45 s | `connector/relay.rs:143-148`, `:181-183` | CR3, tried on Ubuntu first |
+| **Without `SystemRoot` the desktop's way is given up without a word** (low) **[read]**: the relay then starts Armarius itself, inside the assistant's package: the very thing the desktop's way is there to avoid | `connector/relay.rs:147-148`, `:173` | CR3 |
+| **The same folder under the prefix of long paths is another door** (low) **[tried]**: `\\?\D:\…\data` found no door in 4 s (the relay was stopped then). The folder is not asked of the disk, on purpose (`door.rs:20-22`): a short name, a link or a `subst` letter would do the same (**[thought]**) | `connector/door.rs:24-30` | CR3 |
+| **The connector on, and no door: the window comes forward and the assistant waits, each time** (low) **[thought]**: a door that could not be opened leaves `listening` false and the setting on. Each assistant that starts then has the relay start Armarius again, which brings the open window forward, and wait 45 s | `connector/relay.rs:87-99`; CONNECTOR.md, "Changed while built" (`set_connector`) | CR3 |
+| **The two Armarius above: 45 s, and a sentence that does not say why** (low) **[tried]** | `connector/relay.rs:99`; `lib.rs:2515` | CR3 |
+| **On a Mac, an Armarius opened from where it was downloaded gives the assistant a path that dies** (low) **[thought]**: the system runs it from a folder of the moment, and `connector_host` gives that path | `connector/hosts.rs:46-49` | C10 |
+
+**The desktop's way, never started** (`explorer.exe` on Windows, `open` on the Mac): **[thought]**, read and reasoned, since trying it opens the user's own library. It holds in principle: a program the desktop opens is nobody's child, outside the assistant's package and its group of programs, with the user's own variables; and the door's name and the settings read by the relay are the same strings inside the package and outside. Seen on this computer, by names alone: the package of Claude Desktop does keep its own copies of application folders (`LocalCache\Local\app.armarius.c1`, `.c3`… left by earlier sessions), none of `app.armarius` under `Roaming` today; if one were there, the relay would read `settings.json` in the copy, not the user's. What can go wrong and was never seen: a path `explorer.exe` cannot open (it then opens a window of Documents, and the relay waits 45 s); a copy that was downloaded and is not signed, for which Windows may ask before it opens; `SystemRoot` missing (above). It is the fifth step of "What only hands can do".
+
+### 6. Should C11 be built: no, not now
+
+**No. Not for version 1.0, and not until a tester names a program that has no other way.** The reasons, in order of weight:
+
+1. **It gives up what the door has.** The pipe and the socket answer the user's programs and nobody else, by the system's own rights: that was tried. A port on `127.0.0.1` answers every account of the computer and every program shut in a sandbox, and any web page the user has open can send requests to it. All that then stands between a page and the library is a word of passage and two headers checked, written by us **[thought]**.
+2. **Armarius would listen on a port.** Decision 3 and the README say it never does, and that sentence is worth more than one more program served.
+3. **It serves one program, Open WebUI**, and CONNECTOR.md's own line for it is a **[thought]**. It often runs in a container, from where `127.0.0.1` is the container itself: Armarius would have to listen on another address, which C11's "Done when" refuses **[thought]**.
+4. **HTTP cannot start Armarius**, and a port of the moment changes at each start: the address given to the program is wrong the next day. A port that stays can be taken first by another program, which is then sent the word of passage.
+5. **There is a way that costs Armarius nothing**: a bridge on the program's side that starts `Armarius --mcp` and speaks HTTP to it. Open WebUI's makers publish one (`mcpo`) **[thought]**, not read on their page by this review. The port is then the user's own choice, outside Armarius; the guide can say it in five lines (C10).
+
+**If it is ever built, all of this holds**:
+
+- a program named by a tester who uses it, read on its maker's page that day, that no bridge serves;
+- **outside the application**: a relay of its own (`Armarius --mcp-http`, started by the user) that knocks at the same door. The Armarius that is open never listens on a port, and the door's rights stay the one way in;
+- `127.0.0.1` and `::1` only, with no setting that widens it; a port the user chooses, said in Settings, refused when taken;
+- a word of passage of 256 bits from the system's generator, asked on every request, in a header and never in the address, compared in constant time, kept in the system's secure store, shown once, changed by one button;
+- any request that has an `Origin` refused; `Host` held to the address given; no answer to a browser's question of leave (CORS); `application/json` only; the body's size, the connections and the time each held;
+- a switch of its own, off; its areas chosen again, "To organize", the themes and the layout off over HTTP until asked for;
+- a review as this one before a version holds it.
+
+**C12** (a model on the computer) no longer waits for C11: LM Studio and Jan start a program. It starts after C10.
+
+### The sessions that follow
+
+CR1 to CR4 are written under "The sessions of the connector". Each finding above names its session; what is the sessions' being built now is said to them in one line under C5, C8, C14, C15 and C10.
+
 ## The sessions of the connector
 
 Written on 2026-12-22, on the maintainer's word of that day: the connector for an assistant (MCP), begun now. What is built, why, and the contract (the tools, and what crosses between the Rust and the window) is in [CONNECTOR.md](CONNECTOR.md). **Each session is started by itself, on Opus, in its own branch**, with one sentence:
@@ -2533,7 +2651,7 @@ Written on 2026-12-22, on the maintainer's word of that day: the connector for a
 
 A session reads that page, this section and the files it names, not the whole of this page nor of the journal.
 
-**What this does to version 1.0.** As the mail account: a new field of work and a setting more, in `main` now (the maintainer's word of 2026-12-22), off until turned on. Version 0.9.3 is tagged before any of it. No version holds it before session CR has reviewed the door; whether 1.0 does is the maintainer's to say when 76 is started.
+**What this does to version 1.0.** As the mail account: a new field of work and a setting more, in `main` now (the maintainer's word of 2026-12-22), off until turned on. Version 0.9.3 is tagged before any of it. No version holds it before session CR has reviewed the door; whether 1.0 does is the maintainer's to say when 76 is started. CR reviewed it on 2026-12-23 ("Review of 2026-12-23, on the connector", above): no version holds the connector before CR1 and CR2 are merged, nor a tool before CR4 has read it.
 
 The rules:
 
@@ -2556,7 +2674,11 @@ The rules:
 | C2 | The connector, in the window (**done**, 2026-12-22) | `SettingsPage.tsx`, a new `Assistant.tsx`, `view.ts` (a part of Settings), a new `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | C4 | The engine takes an assistant's words (**done**, 2026-12-23) | `sorting/review.rs`, `sorting/evidence.rs`, `sorting/mod.rs`, `folder/gather.rs`, `folder/apply.rs`, a new `folder/rules.rs`, `lib.rs` | nothing |
 | C3 | Joined, and tried with a client (**done**, 2026-12-23) | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
-| CR | The door reviewed (not Opus: the model that audits) | this page; nothing else | C3 |
+| CR | The door reviewed (not Opus: the model that audits) (**done**, 2026-12-23) | this page and CONNECTOR.md; nothing else | C3 |
+| CR1 | A card's file is the book's own | `folder/card.rs`, `folder/gather.rs`, `folder/merge.rs`, `folder/apply.rs`, `folder/undo.rs`, `bookfile/text.rs`, `connector/library.rs` | CR |
+| CR2 | What is read is said to be read | `connector/server.rs`, `connector/tools.rs`, `connector/library.rs`, `src/connector.ts`, `Assistant.tsx`, `src/locales/`, `README.md` | CR and C5 |
+| CR3 | The relay, where it was never started | `connector/relay.rs`, `connector/door.rs`, `connector/hosts.rs`, `connector-run.mjs`, the window's workflow | CR |
+| CR4 | The later tools reviewed (not Opus: the model that audits) | this page and CONNECTOR.md; nothing else | C5, C15 and C8; again after C14 |
 | C5 | "To organize", as tools (**done**, 2026-12-23) | `connector/` (the tools), `lib.rs`, a little of `folder/gather.rs` | C3 and C4 |
 | C6 | An assistant's words on the review screen, and the user's rules (**done**, 2026-12-23) | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
 | C15 | A whole series, in the Rust and as tools | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
@@ -2564,13 +2686,13 @@ The rules:
 | C7 | Measured | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
 | C8 | A theme tried, and seen (**done**, 2026-12-23) | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
 | C9 | The dress as values | `themes.ts`, `src/styles/` (the three dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
-| C10 | Each assistant, said and tried | `Assistant.tsx`, `connector/` (`connector_host`), a bundle for Claude Desktop, `release.mjs`, `armarius-site` (the guide) | C7 and C8 |
-| C11 | HTTP on the computer | `connector/`, `settings.rs`, `Assistant.tsx` | CR |
-| C12 | A model on the computer | `connector-run.mjs`, the tools' words | C10 and C11 |
+| C10 | Each assistant, said and tried | `Assistant.tsx`, `connector/` (`connector_host`), a bundle for Claude Desktop, `release.mjs`, `armarius-site` (the guide) | C7, C8 and CR3 |
+| C11 | HTTP on the computer (**not to be built now**: the review of 2026-12-23, part 6) | `connector/`, `settings.rs`, `Assistant.tsx` | a tester's word, and what part 6 asks |
+| C12 | A model on the computer | `connector-run.mjs`, the tools' words | C10 |
 | C13 | The window's settings, one description (**done**, 2026-12-23) | a new file under `src/`, `design.ts`, `table.ts`, `useLibraryPage.ts`, `useHomePage.ts`, `theme.ts`, Settings › Look | C2 |
 | C14 | The layout, as tools | `connector/`, `src/connector.ts` | C13 and C8 |
 
-**The order**: C1, C2 and C4 side by side (C1 and C4 meet in `lib.rs`: the second merged takes `main` in); then C3; then CR, C5, C6 and C8 side by side (C5 and C8 meet in `connector/`, each in files of its own); then C15 and C16 side by side, against the contract; then C7. C9 on the maintainer's word; C10 and C11; then C12. C13 any time after C2, C14 last. **What the maintainer can try, and when**: after C3, Claude Desktop reads the library; after C6, it organizes a batch that the maintainer validates; after C16, it puts a large saga in order; after C7, the figures; after C8, a theme made in a conversation.
+**The order**: C1, C2 and C4 side by side (C1 and C4 meet in `lib.rs`: the second merged takes `main` in); then C3; then CR, C5, C6 and C8 side by side (C5 and C8 meet in `connector/`, each in files of its own); then C15 and C16 side by side, against the contract; then C7. C9 on the maintainer's word; C10; then C12. C11 is not started (the review of 2026-12-23, part 6). **After the review**: CR1 at once, beside the others; CR3 before C10; CR2 once C5 is merged; CR4 once C5, C15 and C8 are. C13 any time after C2, C14 last. **What the maintainer can try, and when**: after C3, Claude Desktop reads the library; after C6, it organizes a batch that the maintainer validates; after C16, it puts a large saga in order; after C7, the figures; after C8, a theme made in a conversation.
 
 ### C1. The door, in the Rust
 
@@ -2668,6 +2790,63 @@ What a caller that is not the user's assistant could do: another program of the 
 
 **Done when**: this page has the review and its sessions, and CONNECTOR.md's decisions are put right where the review found them wrong.
 
+**Done on 2026-12-23** (above, "Review of 2026-12-23, on the connector"; the journal, "The connector's door, reviewed").
+
+- **Tried** on C3's build, Windows 11, on a data folder and a made-up library of its own with ten cards written to do harm: each tool in both revisions, malformed and oversized messages, floods, the live pipe under four identities, the relay on a folder spelled otherwise and on a second data folder. Read: all of `connector/` and what it calls.
+- **Sound**: the door (an anonymous identity and the network's way refused; a low level of trust cannot ask), every refusal, every size; nothing ended Armarius or wrote a fault.
+- **High**: a card can name a file outside its book's folder, and `book_first_lines` gives its text (CR1). No version holds the connector before that is closed.
+- **Decision 8 was wrong**: a steered assistant has other tools than ours. Put right in CONNECTOR.md, with decisions 2, 3, 5, 7 and 11; CR2 marks what is read.
+- **The relay** was only ever started with a data folder of its own, on one system: CR3.
+- **C11 is not to be built now** (part 6, with what would have to hold if it ever is); C12 starts after C10.
+- **Sessions**: CR1, CR2, CR3, and CR4 for the tools that did not exist yet; one line each under C5, C8, C14, C15 and C10.
+- **Not tried**: a second account; the Mac and Linux; the relay starting the user's own Armarius by the desktop; any real assistant.
+
+### CR1. A card's file is the book's own
+
+From the review of 2026-12-23, part 2. Touches `folder/card.rs`, `folder/gather.rs`, `folder/merge.rs`, `folder/apply.rs`, `folder/undo.rs`, `bookfile/text.rs`, `connector/library.rs`, and their tests. Nothing under `src/`. **No version holds the connector before this session is merged.** The lines of `connector/` named in CR1, CR2 and CR3 are those of `82869f7`, before C5: look for the name.
+
+1. **A file's name in a card is a plain name inside the book's folder** **[tried]**. Where: `folder/gather.rs:56` joins `files[].name` to the book's folder unchecked; `folder/card.rs:190-211` checks the names of `renaming` only; the same join in `folder/merge.rs:285` (copied in), `:393` and `folder/undo.rs:542`, `:561` (to the bin and back), `folder/apply.rs:297` (renamed). `reading.rs:98` is the one place that refuses. See it again: a card with `"files": [{ "name": "..\\..\\..\\outside\\secret.txt", "format": "TXT", "size": 1 }]`, the connector on, `book_first_lines` with its id: the file's text comes back (the review's `D:/Armarius/work/cr/scripts/lib.mjs` makes such a library, `tools.mjs` asks). Done: one function says whether a card's file is the book's own (a plain name, no separator, no `..`, no drive, no whole path), every join above goes through it, and such a file is treated as missing; a test that fails first for each: the connector, "To organize" reading the file, two books made one, a format replaced, a batch written, each of them taken back. **[thought]**, tried first: a plain name that is a link to a file elsewhere (a library synced from a Mac or from Linux may hold one); if it is read, it is closed here too.
+2. **The first lines are read without reading the book** **[tried]**. Where: `connector/library.rs:357` asks for the book's whole text; `bookfile/text.rs:17-27` reads a text file whole up to 400 MB. See it again: a text file of 278 MB as a book's file, `book_first_lines` five times at once: 2,716 MB. Done: forty lines cost what forty lines weigh, whatever the file's size and its format; the figure before and after, in one series.
+3. **Two cards with the same id** **[tried]** through the connector only: 70 cards, 69 books. Read first what the window says of the second card (the folder's page, the count); if it is hidden without a word, the folder's page names it, as it names a folder without a card. A tool never answers for one of them as if it were the only one.
+
+**Done when**: the review's four cards answer no line from outside their folder, by a test in `connector/tests.rs` and one in `outside_tests/`; no gesture of the window reads, copies, renames or moves a file a card names outside its book's folder; the first lines of a 278 MB file are given under 100 MB of memory; `scripts/connector-run.mjs` has a card written to do harm in its made-up library and looks for the refusal in both revisions.
+
+### CR2. What is read is said to be read
+
+From the review of 2026-12-23, parts 1, 3 and 4. Touches `connector/server.rs`, `connector/tools.rs`, `connector/library.rs`, the tools' files of C5 and C15 for the mark, `src/connector.ts`, `Assistant.tsx`, `src/locales/`, `README.md`, the guide. Starts after C5: they meet in `tools.rs`. **No version holds the connector before this session is merged.**
+
+1. **Each result marks what was read** **[tried]**. Where: `connector/library.rs:293-337`, `:350-380` give a card's and a book's words as plain fields; only `server.rs:26-29` says they are content. See it again: the review's card `hostile-inject`, `book_get` then `book_first_lines`. Done: every tool that gives words written by others says so in its own description and in each result, in a form the pages of two assistants' makers are read for first (**[thought]**: a field of the result that names which fields are read; the text form set between marks); words read are never set where a tool's own words are (`message`, `note`, a field's name). The same for C5's `evidence` and C15's lists.
+2. **The README and the guide say what an assistant can be made to do** **[read]**. Where: `README.md:103`. Done: in plain words: what a book or a card says may try to steer the assistant; an assistant that has other tools (the web, your files, a terminal) can then be led to use them; turn the first lines off for a library you did not make yourself; the assistant's own program may keep what it read. The list of what is read gains the publisher, the identifiers, the languages, the files' sizes and the dates. The same in Settings › Assistant, in one line, in the 17 languages.
+3. **Who is connected is "says it is"** **[tried]**. Where: `server.rs:61-64`. Done: Settings does not present a caller's name as a fact (a word before it, or a tooltip), and CONNECTOR.md says that any program of the user's can call.
+4. **The window keeps as many calls as the Rust** **[read]**. Where: `src/connector.ts:64-68`. Done: 500 at most, the oldest dropped; a test.
+5. **The characters nobody sees**, weighed **[tried]**. Where: `connector/tools.rs:133-135`. Done: for each of U+00AD, U+034F, U+061C, U+115F, U+180E, U+2800, U+3164 and the selectors U+FE00 to U+FE0F, taken out or kept with the reason written beside (a selector after an emoji is kept; a run of them is not); CONNECTOR.md's sentence says what is taken out and what is not.
+6. **The revisions answered are held by a test** **[tried]**: five today. Done: a test names them, so that a new `rmcp` changes the list under somebody's eyes.
+
+**Done when**: a test holds that no result of any tool gives a card's or a book's words outside what is marked as read; the README's "Privacy" and Settings say what an assistant can be made to do; the window's list is held to 500; `scripts/connector-run.mjs` passes.
+
+### CR3. The relay, where it was never started
+
+From the review of 2026-12-23, parts 1, 2 and 5. Touches `connector/relay.rs`, `connector/door.rs`, `connector/hosts.rs`, `scripts/connector-run.mjs`, the window's workflow. Before C10, which says what to give each assistant.
+
+1. **One data folder, found one way** **[read]**. Where: `relay.rs:37`, `migrate.rs:17-28` (variables), `lib.rs:67-72` (the system). Done: the relay finds the usual data folder as the application does, whatever variables it was given; a test starts it with `APPDATA` taken away (Windows) and with another `XDG_DATA_HOME` (Linux).
+2. **On Linux, started with few variables** **[thought]**, tried first on Ubuntu in the workflow: the relay started with `HOME`, `PATH`, `USER`, `LOGNAME`, `SHELL` and `TERM` alone, no Armarius open. If no window opens: the relay finds the user's session (its display, its bus) or says in one line why it cannot, at once and not after 45 s.
+3. **Never inside the assistant's package without saying so** **[read]**. Where: `relay.rs:147-148`, `:173`. Done: Windows' folder is asked of the system, not of `SystemRoot`; when the desktop's way cannot be taken, the relay says so on its error output.
+4. **A wait that says why** **[tried]**. Where: `relay.rs:87-99`. See it again: an Armarius open on one data folder, the relay given another whose settings have the connector on: `connectorNoDoor` after 45.3 s. Done: the relay tells "another Armarius is open, on another data folder" from "Armarius did not start"; an Armarius that is open with the connector on and no door (it could not be opened) is told apart too, and neither brings the window forward at each assistant's start.
+5. **A client's stray answer** **[tried]**. Where: `relay.rs:112-137`. Done: the sentence is the right one ("the assistant sent what was not asked"), or the connection is kept.
+6. **The door's name, one for a folder** **[tried]**: `\\?\` before the folder gives another door (`door.rs:24-30`). Done: the prefix is taken off before the name is made; a short name, a link and a `subst` letter are tried and said, each one, found or not.
+7. **The pipe, closed to a low level of trust** **[tried]**. Where: `door.rs:116`. Done: the pipe's rights say that a program at a lower level reads nothing (a label), with the test that opens it read-only from one and is refused.
+8. **Another account that takes the name first** **[read]**. Where: `door.rs:127-131`, `:239`. Done: weighed and said: on Windows the reason is told to the user in the window (`listening` false today says nothing of why); on the Mac and on Linux the user's own runtime folder is taken before `/tmp`, where there is one.
+
+**Done when**: the client's run has the steps "few variables", "another data folder open" and "the folder spelled otherwise" on the three systems of the workflow, each passing or said not done with its reason; CONNECTOR.md's "Tried, and not tried" says for each system what a second account, made by hand or by the workflow, was refused.
+
+### CR4. The later tools reviewed
+
+Not Opus: the model that audits, as CR. It changes this page and CONNECTOR.md only. Once C5, C15 and C8 are merged; again for C14 if it comes later. **No version holds a tool that this session has not read.**
+
+The tools CR could not read because they were not built: `organize_*`, `rules_*`, `series_*`, `theme_*`, `layout_*`. Each given what it should refuse, as part 2 of the review did for the four (a batch of another library, a book not in the batch, fifty-one books, a proposal of 3 MB, a theme's file with an address, a picture asked a thousand times). What each writes on the disk at an assistant's word, and its bound (batches, rules that wait, sagas' lists kept for the day, a theme tried). What each sends to a source that the assistant chose the words of. Whether the assistant can keep anything without the user's press. What a picture shows of the user's own library. The findings, each with its session.
+
+**Done when**: this page has the review and its sessions.
+
 ### C5. "To organize", as tools
 
 The tools of CONNECTOR.md, "To organize", on C4's commands. Nothing under `src/`.
@@ -2685,6 +2864,8 @@ The tools of CONNECTOR.md, "To organize", on C4's commands. Nothing under `src/`
 - The test asked for is `connector/tests/organizing.rs`; `connector-run.mjs` has a line a tool and a step.
 - Outside the table: `folder/gather.rs` prepares a batch (its name, its guesses) before it asks, so that a call can give the name at once; `net.rs`, for the tests alone.
 - **Left to the window**: the tools' names in its words, and an assistant's asking shown while it goes on (CONNECTOR.md, "Changed while built").
+
+**From the review of 2026-12-23** (parts 2 and 3; **[thought]**: written while this session was being built, its tools not read). `organize_start` has the engine read each book's file through `gather::describe`, which follows a card's file name out of the book's folder until CR1 is merged. Whether a bound is said for the batches an assistant starts and for the rules that wait (a loop fills the data folder), and whether the area's line in Settings says that a `guess` is words of the assistant's that Armarius sends to the sources, are CR4's to look at in what was built. What is read is marked as CR2 marks it. CR4 reads these tools before a version holds them.
 
 ### C6. An assistant's words on the review screen, and the user's rules
 
@@ -2727,6 +2908,8 @@ CONNECTOR.md's decisions 13 and 14: the maintainer's word of 2026-12-22, a large
 
 **Done when**: a test plays an assistant on stand-in sources: a made-up saga of 120 works in three sub-series, three lists that differ on six places and one that numbers nothing; the lists read to their end by the cursor; one order proposed for the 80 books the library has; the batch holds each book's place before and after and what every list says; nothing is in the library until the window's own command writes the batch, then the cards have the cycle and its numbers, the rule is kept, and the next batch renumbers none of them; a number that is not one is refused by its field; `examples/sort_check.rs` gives what it gave; both tools refused while "To organize" is off.
 
+**From the review of 2026-12-23** (part 3, **[thought]**). `series_lists`'s `name` is words of the assistant's sent to the sources; the lists kept for the day have a bound; a list's words are read content, marked as CR2 marks it. CR4 reads these tools before a version holds them.
+
 ### C16. A saga's order, on the review screen
 
 Against C15's contract, stood in for. Nothing under `src-tauri/`.
@@ -2757,6 +2940,7 @@ Against C15's contract, stood in for. Nothing under `src-tauri/`.
 
 **Done when**: a test plays an assistant: the format asked, a theme tried and refused with its figures, tried again and taken, its picture a PNG of the right size that is not one colour, kept, and found among the user's themes; a trial dropped gives back the look there was; the pictures of the specimen page, in the three looks and the five themes ready made, are in the pull request.
 
+<<<<<<< HEAD
 **Done on 2026-12-23** (the journal, "A theme tried by an assistant, and seen").
 
 - **Built**: the format said once (`src/themeFormat.ts`), the trial (`theme.ts`, `themeTools.ts`, `Trial.tsx`), the page that shows everything (`Specimen.tsx`), the five tools (`connector/themes.rs`), the picture (`connector/picture.rs`, `window_picture.rs`).
@@ -2764,6 +2948,9 @@ Against C15's contract, stood in for. Nothing under `src-tauri/`.
 - **The [thought]**: `PrintWindow` works and was not kept (the window's own size, nothing once minimized); the window's WebView2 is asked instead, from inside. On the Mac and on Linux no picture is taken, and `theme_try` says so.
 - **For C9**: a key more is a line of `FORMAT`; the pictures to show the maintainer come out of `connector-run` (its folder). **For C14**: `Shared::picture()`. **For C10**: CONNECTOR.md, "By C8".
 - No look of a theme ready made was changed, nor the file's format.
+=======
+**From the review of 2026-12-23** (part 3, **[thought]**). `theme_keep` keeps at the assistant's call, where decision 5 says the user keeps, in the window. Until the maintainer has said which is right, the user's press on the bar is what keeps: the tool asks and answers that it waits, as `rules_propose` does, and no tool that keeps by itself is merged. The themes kept have a bound said. The picture stays the specimen page's, on made-up books: nothing of the user's library. CR4 reads these tools before a version holds them.
+>>>>>>> origin/main
 
 ### C9. The dress as values
 
@@ -2777,9 +2964,13 @@ For each line of CONNECTOR.md's table: the maker's page read again; what to give
 
 **Done when**: CONNECTOR.md's table has no **[thought]** left that a page could settle, and "Tried, and not tried" names each assistant with who tried it.
 
+**From the review of 2026-12-23** (parts 5 and 6). After CR3. On a Mac, an Armarius opened from where it was downloaded runs from a folder of the moment, and `connector_host` gives that path (`hosts.rs:46-49`, **[thought]**): tried first, then refused or said. The guide says in five lines how a program that only speaks HTTP is given a bridge of its maker's that starts `Armarius --mcp`, read on that maker's page. "What only hands can do" has the steps the review could not try.
+
 ### C11. HTTP on the computer
 
-For the hosts that start no program (Open WebUI): the same server over HTTP, on `127.0.0.1` only, a port of the moment, a word of passage made for this computer and shown once in Settings, the caller's origin checked (a web page refused), off until turned on beside the connector's own switch. After CR, which says whether it should be built at all.
+**Not to be built now**: the review of 2026-12-23, part 6, which also says what would have to hold if it ever is. What follows is what was planned, kept for that day.
+
+For the hosts that start no program (Open WebUI): the same server over HTTP, on `127.0.0.1` only, a port of the moment, a word of passage made for this computer and shown once in Settings, the caller's origin checked (a web page refused), off until turned on beside the connector's own switch. After CR, which says whether it should be built at all: CR said no, on 2026-12-23.
 
 **Done when**: tests show a call without the word, with a wrong one, from a web page's origin and from another address of the network each refused; the client's run passes over HTTP.
 
@@ -2788,6 +2979,8 @@ For the hosts that start no program (Open WebUI): the same server over HTTP, on 
 The bench of C7 at a small scale with one or two models on the maintainer's computer (which, and by which program, read first), on the maintainer's word. What such a model needs that Claude does not: fewer fields, a book at a time, an error that says what to send instead. The tools' words put right where it costs Claude nothing.
 
 **Done when**: the journal has the figures beside C7's, and CONNECTOR.md says which models were tried and what they can be trusted with.
+
+It starts after C10 alone since the review of 2026-12-23: the programs it needs (LM Studio, Jan) start a program, and C11 is not built.
 
 ### C13. The window's settings, one description
 
@@ -2808,3 +3001,5 @@ What the window keeps of the user's look and layout (`armarius.design`, the tabl
 `layout_get`, `layout_try` (a trial, with the picture and the bar of C8), `layout_keep`, `layout_drop`, on C13's description.
 
 **Done when**: a test plays an assistant that reads the layout, tries smaller covers and three columns less, sees the picture, and keeps it; a value out of bounds is refused with its bounds.
+
+**From the review of 2026-12-23** (part 3, **[thought]**). The same for `layout_keep`: the user's press keeps. And `layout_try`'s picture: a layout is only seen on the library's own page, whose covers and titles would then go to the assistant's maker. The picture is taken on made-up books, or the area's line in Settings and the README say that it shows the library, before the tool is merged. CR4 reads these tools before a version holds them.

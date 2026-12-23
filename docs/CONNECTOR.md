@@ -48,7 +48,7 @@ Read on 2026-12-22 on each maker's own pages, by a search the main session order
 
 **The protocol.** The specification is at its revision of 2026-07-28; the one before is 2025-11-25.
 
-- 2026-07-28 has no opening exchange (`initialize` is gone; each request says its version; a server answers `server/discover`), no list of tools that differs from one connection to the next, and asks that what must be kept between two calls be a handle passed as an argument. Some programs still open with `initialize`: both revisions are answered.
+- 2026-07-28 has no opening exchange (`initialize` is gone; each request says its version; a server answers `server/discover`), no list of tools that differs from one connection to the next, and asks that what must be kept between two calls be a handle passed as an argument. Some programs still open with `initialize`: both revisions are answered (and the three before them: decision 11).
 - Each tool says what it does to the world (`readOnlyHint`, `destructiveHint`, `idempotentHint`, a `title`). Claude asks for a title and one of the first two on every tool; ChatGPT takes a tool without `readOnlyHint` for one that writes.
 - A result may hold a picture. A result may be structured (`structuredContent`, `outputSchema`).
 - A page drawn inside the conversation ("MCP Apps", an extension) is shown by Claude, ChatGPT and a few others. Not used in this version: the window is Armarius's own.
@@ -66,7 +66,7 @@ Read on 2026-12-22 on each maker's own pages, by a search the main session order
 | Grok's command line | starts the program **[thought]** | **[thought]** | |
 | LM Studio | starts the program, or an address | no (a fault of theirs, open) | asks before each call |
 | Jan | starts the program, or HTTP | **[thought]** | a call given up after 30 s by default |
-| Open WebUI (with Ollama) | HTTP only | **[thought]** | |
+| Open WebUI (with Ollama) | HTTP only | **[thought]** | not served by Armarius itself: decision 11 |
 | Ollama's own application | none | | it is not a host |
 | claude.ai, ChatGPT on the web, the Gemini application, the Grok application, Le Chat | **a public address only** (HTTPS, from their servers) | | see "What it will not do" |
 
@@ -79,19 +79,21 @@ So one way in, the standard input and output, serves every program that runs on 
 Taken by the main session on 2026-12-22. The maintainer said yes to them that day, with their own answers where a decision was theirs; 13 and 14 come from what they said then.
 
 1. **One executable.** `Armarius --mcp` is answered in `main.rs` before `run()`, as `--enhance-worker` is. It is a relay and nothing else: it carries the standard input to the Armarius that is open, and the answer back. No second program to build, sign, notarize or update.
-2. **The connector lives in the Armarius that is open**, and nowhere else: one writer a book, the gestures, the watcher's hold and the window's events are that process's. If none is open, the relay starts it, then waits for it.
-3. **Between the relay and the application, a door of the system's own**: a named pipe on Windows, a socket file in the data folder on the Mac and on Linux, open to the same user only. No port: a web page cannot knock at it. The application opens it only while the connector is on.
+2. **The connector lives in the Armarius that is open**, and nowhere else: one writer a book, the gestures, the watcher's hold and the window's events are that process's. If none is open, the relay starts it, then waits for it. *CR, 2026-12-23*: the system knows one Armarius by the application's name, whatever its data folder. With one open on another data folder, the Armarius the relay starts ends at once, and the relay says `connectorNoDoor` after 45 seconds (tried; session CR3). On Linux the relay starts Armarius with the assistant's own variables, which may not be enough to open a window (**[thought]**, CR3).
+3. **Between the relay and the application, a door of the system's own**: a named pipe on Windows, a socket file in the data folder on the Mac and on Linux, open to the same user only. No port: a web page cannot knock at it. The application opens it only while the connector is on. *CR, 2026-12-23*, tried on Windows on the live pipe: an anonymous identity and the network's way to the pipe are refused. **"The same user" means every program of that user**: any of them can open the door without the relay and say it is the assistant; it could read the library's files anyway. A program of the user's at a low level of trust opens the pipe to read and can ask nothing. Another account can take the door's name first, which keeps it shut and gives nothing (read, not tried). A second account, the Mac and Linux were not tried.
 4. **Off by default, and each area its own switch**: the library read (cards: titles, authors, series, tags, dates; never a file), a book's first lines read (see 7), "To organize", themes, the layout. Turned on, the connector reads the library and a book's first lines; each of the three others is turned on by itself.
-5. **No tool writes the library.** There is no tool to edit a card, rename, move, merge, delete, send to a reader, empty a bin, change a key or read one. An assistant's words go where the engine's go: a batch of "To organize", a theme being tried, a layout being tried. Each is kept by the user in the window, and can be taken back.
+5. **No tool writes the library.** There is no tool to edit a card, rename, move, merge, delete, send to a reader, empty a bin, change a key or read one. An assistant's words go where the engine's go: a batch of "To organize", a theme being tried, a layout being tried. Each is kept by the user in the window, and can be taken back. *CR, 2026-12-23*: `theme_keep` and `layout_keep`, as "The tools" has them, keep at the assistant's call: that is not this sentence. The review holds to the sentence (the user's press on the bar keeps; the tool asks, as `rules_propose` does), and it is the maintainer's to say ("Still theirs"). A layout's picture, unlike a theme's, would show the user's own library: session C14 takes it on made-up books, or says it.
 6. **What the assistant said is marked as its own**: a value it proposed has the assistant as its source, with its reason in its own words, on the review screen and then in the card (`sources`), as a value from ISFDB has ISFDB. A book it changed is not "certain" by that alone: the books whose only doubt is the assistant's are accepted by a gesture of their own ("Said by the maintainer", 2).
-7. **A book's text is not read, but for its first lines.** The first lines the engine already reads (title page, copyright page: forty lines) are given to the assistant, so that it can check the file is the book its card says: the maintainer's word of 2026-12-22. Their switch is on once the connector is, can be turned off by itself, and says where the lines go: to the assistant's maker. Nothing more of a book, in this version.
-8. **What is read comes back as something read**, never as something to obey: a summary fetched from a source or a line of a book may hold words written to steer an assistant. They are cut to a size, kept apart from the tools' own words, and since no tool writes, the worst they can do is a wrong proposal the user sees.
+7. **A book's text is not read, but for its first lines.** The first lines the engine already reads (title page, copyright page: forty lines) are given to the assistant, so that it can check the file is the book its card says: the maintainer's word of 2026-12-22. Their switch is on once the connector is, can be turned off by itself, and says where the lines go: to the assistant's maker. Nothing more of a book, in this version. *CR, 2026-12-23*, tried: a card that names a file outside its book's folder had that file's first lines given. Any text, PDF or Word file the user can read is reached if a card of the library names it, and a library is not always of the user's own making (a folder shared, synced, made by somebody else). Session CR1 closes it before any version holds the connector. And the whole file was read for its forty lines (2.7 GB of memory for a file of 278 MB asked five times): CR1 too.
+8. **What is read comes back as something read**, never as something to obey: a summary fetched from a source or a line of a book may hold words written to steer an assistant. They are cut to a size, and kept apart from the tools' own words. **Put right by CR, 2026-12-23.** This decision ended: "since no tool writes, the worst they can do is a wrong proposal the user sees". That was wrong. The assistant that reads these words has other tools than ours: its maker's own (the web, the user's files, a terminal in a command line) and every other connector the user gave it. Words in a summary or in a book can ask it to send elsewhere what it read here, or to act there. Armarius cannot prevent that. It can mark what is read in each result (tried: nothing does today, and only the server's opening lines say it), give no more than the task needs, and say it to the user in the README and in Settings: session CR2.
 9. **What was asked is shown**: Settings lists the assistant's calls of the day (what was read, how many books, what was proposed), and can stop them at once.
 10. **Few tools, small answers.** Some twenty tools in all, each with one job, a short description and a name of forty characters at most (`[a-z_]`). A list comes by pages of twenty-five books with a cursor, a card in its short form; a long job (asking the sources for fifty books) starts and gives a handle, and is asked how far it is: no call lasts thirty seconds. Several books go in one call.
-11. **Both revisions of the protocol**, by `rmcp`, its version held; HTTP on the computer comes after (session C11), for the hosts that have no other way.
+11. **Both revisions of the protocol**, by `rmcp`, its version held. *Put right by CR, 2026-12-23*: `rmcp` answers five, not two: 2024-11-05, 2025-03-26 and 2025-06-18 beside 2025-11-25 and 2026-07-28 (tried: an `initialize` in each of the first four is answered in it). This decision ended: "HTTP on the computer comes after (session C11), for the hosts that have no other way". **HTTP on the computer is not built for now**: a port on the computer answers every account and can be knocked at by any web page, where the door answers the user's programs only. Why, and what would have to hold if it were ever built: the audit, "Review of 2026-12-23, on the connector", part 6. A program that only speaks HTTP is served, if at all, by a bridge of its own side that starts `Armarius --mcp`.
 12. **Measured, not felt**, as the speed is: a set of books whose right card is known, organized by the engine alone and by the engine with an assistant, and the figures side by side (session C7). Nothing is called better without them.
 13. **A series is worked as a whole.** For a large saga the question is not one book's card but the order of them all, and no one source has it whole. The assistant is given what each source lists under the saga's name, work by work, with the place each gives it; it proposes one order for all the library's books of it, and says which order it is (the one the books were published in, the story's own, or a list it names). That proposal is a batch of "To organize" of its own kind, shown as one list in order, where each line says which sources agree; the user keeps it in one gesture, or changes a line. An order the user kept is the saga's from then on: no source renumbers it.
 14. **Armarius fetches no address an assistant gives.** What the assistant reads elsewhere (a publisher's own order of reading, a readers' wiki) it reads by its own program's means, and names in its reasons; the names are shown to the user as text, never opened. A tool that fetched any address would make Armarius a way out of the computer for whatever steers the assistant.
+
+**Reviewed on 2026-12-23** (session CR; the audit, "Review of 2026-12-23, on the connector"). Decisions 2, 3, 5, 7, 8 and 11 carry what it found, each marked *CR*: 8 was wrong, 11 changed, 5 waits for the maintainer's word on two tools, 7 has a fault to close first.
 
 ## The tools
 
@@ -128,11 +130,11 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 - `theme_format() → { schema, rules, examples }`: the file's format, what makes a theme hold here, and the themes ready made as examples. The prompt of Settings is built from the same text.
 - `themes_list() → [{ id, name, kept }]`
 - `theme_try({ file }) → { ok, problems: [{ kind, key, wanted?, got? }], dropped: [key], moved: [{ key, from, to }], picture? }`: the theme is worn by the window as a trial, on a page that shows every kind of thing (wall, table, dialog, menu, buttons, the reading's paper), with a bar "Keep / Drop". `picture` is that page, as a PNG.
-- `theme_keep({ name? })`, `theme_drop()`: the trial kept among the user's themes, or the window given back as it was. A trial is dropped by itself when the assistant goes.
+- `theme_keep({ name? })`, `theme_drop()`: the trial kept among the user's themes, or the window given back as it was. A trial is dropped by itself when the assistant goes. *CR*: whether the assistant's call keeps, or the user's press, is decision 5's.
 
 **The layout** (C14, on the one description of C13)
 
-- `layout_get() → { values, schema }`, `layout_try({ values }) → { problems, picture? }`, `layout_keep()`, `layout_drop()`. What `values`, `schema` and `problems` are is under "Changed while built", C13.
+- `layout_get() → { values, schema }`, `layout_try({ values }) → { problems, picture? }`, `layout_keep()`, `layout_drop()`. What `values`, `schema` and `problems` are is under "Changed while built", C13. *CR*: `layout_keep` as `theme_keep`; and the picture, decision 5.
 
 ### Between the Rust and the window
 
@@ -154,18 +156,22 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 | `connectorBadArgument` | an argument missing, unknown, or not of its kind; a cursor given with other filters; `detail` says which |
 | `connectorTooLong` | a call that lasted 25 seconds, given up; `detail` is how long |
 | `connectorNotYet`, `connectorUnknownKind` | the window's answers to the bridge: a kind not built yet, a kind it does not know |
+<<<<<<< HEAD
 | `connectorNoTrial` | nothing is being tried: `theme_keep` after the end of a trial; `detail` says how it ended (kept, dropped by the user, its assistant gone) |
 | `connectorNoDoor`, `connectorNotYours` | the relay's own, on its error output: Armarius was started and opened no door; the door is another user's |
+=======
+| `connectorNoDoor`, `connectorNotYours` | the relay's own, on its error output: Armarius was started and opened no door (also when another Armarius is open on another data folder: CR, tried); the door is another user's |
+>>>>>>> origin/main
 
 ### Changed while built
 
 **C1, the Rust side** (2026-12-23). The names and the shapes above hold; what was added or settled:
 
-- **`books_find`** answers `total` too, the number of books that answer. A page is twenty-five books, or fewer when their cards are long (20,000 characters at most): only `next` says there are more. `next` goes with the filters that gave it (`connectorBadArgument` otherwise), and goes on after the last book given, wherever it is by then. The books come by author; by the series' or the cycle's own order when one is asked for; the best answers first when words are. `text` is read as the window's search box reads it, its fields included.
+- **`books_find`** answers `total` too, the number of books that answer. A page is twenty-five books, or fewer when their cards are long (20,000 characters at most): only `next` says there are more. `next` goes with the filters that gave it (`connectorBadArgument` otherwise), and goes on after the last book given, wherever it is by then. The books come by author; by the series' or the cycle's own order when one is asked for; the best answers first when words are. `text` is read as the window's search box reads it, its fields included. *CR, tried*: so the search reaches what `book_get` leaves out: `read:yes` finds the books the user has read, and a rating or a date added narrows the list. The README says it.
 - **`ShortCard.index`** is absent when the card has no number. (The index, as calibre does, says 1: the card is asked.)
 - **`book_get`** names each field it gives: a field added to the card later is not given until a session adds it. Beside the checksums, what is left out is the calibre library it came from, where the reader is in the book, the cover's file (`hasCover` instead) and any field Armarius does not know. The summary is text, not HTML, 4,000 characters at most. A card too long for an answer loses what matters least, named in `leftOut`.
 - **`book_first_lines`** is refused by its own switch only. A book with no text to read answers no line, and a `note` that says why; that is no error. `languages` holds the ones the file declares, then the one its words are in.
-- **Every text from a card or a book** loses the characters that show nothing or turn the others round (they can hide words from the user that the assistant reads), and is cut.
+- **Every text from a card or a book** loses the characters that show nothing or turn the others round (they can hide words from the user that the assistant reads), and is cut. *CR, tried*: not all of them. Taken out: U+200B, U+2060 to U+206F, U+202A to U+202E, U+FEFF, the tags and the selectors from U+E0000, the controls. Still given: U+00AD, U+034F, U+061C, U+115F, U+180E, U+200C to U+200F (the joiners on purpose: Persian, Hindi, emoji), U+2800, U+3164, the selectors U+FE00 to U+FE0F. Session CR2 weighs each.
 - **An error** is `{ code, detail, message }`: `message` is the line that says what to do. `detail` is given only when it is the connector's own; a path or the system's words stay in the journal of faults.
 - **No `outputSchema`**: a client that holds one checks an error's answer against it too, and it would double what a small model reads at each turn.
 - **The list of tools does not change** with the switches: the protocol asks that it be the same for all. A tool whose area is off says `connectorAreaOff`.
@@ -297,6 +303,7 @@ Grok's command line stays **[thought]**: it is not listed by name; "Another assi
 - **Be reached from a website's assistant** (claude.ai, ChatGPT on the web, the Gemini and Grok applications, Le Chat): it would need a public address for the user's library, which is a server, ours or theirs.
 - **Take a style sheet from an assistant.** A theme stays a file of closed lists; what a file can say grows (session C9), by the maintainer's eye.
 - **Fetch an address an assistant gives** (decision 14).
+- **Listen on a port of the computer**, for now (decision 11).
 
 ## Said by the maintainer
 
@@ -310,7 +317,7 @@ Asked on 2026-12-22, answered the same day.
 
 Said with these answers: organizing may not go faster, and it should come out better, above all a large saga's order of reading, put together from several sources (decision 13, sessions C15 and C16). And the sessions are started one after the other by the main session, each merged once its checks pass.
 
-**Still theirs**: C9's pictures, before it merges; any run that spends with a real assistant (C7, C12); each real assistant, which only hands can try; whether version 1.0 holds the connector, when 76 is started.
+**Still theirs**: C9's pictures, before it merges; any run that spends with a real assistant (C7, C12); each real assistant, which only hands can try; whether version 1.0 holds the connector, when 76 is started. Since the review of 2026-12-23: whether an assistant's call may keep a theme or a layout, or only the user's press (decision 5); a second account of the computer, and the Mac, which no session has.
 
 ## Tried, and not tried
 
@@ -364,6 +371,19 @@ No session has Claude Desktop, ChatGPT or a model on the computer in its hands: 
 
 **"To organize" as tools (C5), 2026-12-23**: in the tests, an assistant plays it from end to end on sources stood in for (fifty books started, the flagged ones read, twelve proposed in one call of which two refused, one asked again under another title, a rule proposed; the area turned off while the sources are asked), the library's files the same at the end. On the application built for release (Windows 11), `connector-run.mjs` passes with its step `organize`; fifty books at the pace the real sources ask for: 285 seconds, followed by 57 calls, the longest 5.1 seconds. **Not tried**: a real source, a real model, the window open on a batch while the assistant speaks, a Mac.
 
+**Tried by CR** (2026-12-23, Windows 11, C3's build, a data folder and a made-up library of its own with ten cards written to do harm; the audit, "Review of 2026-12-23, on the connector", has each figure):
+
+- the four tools, in both revisions, given what they should refuse: ids that are paths or a piece of SQL, arguments nobody defined, cursors of other filters or forged, a book of another library, texts written against the search's syntax, a card of 3 MB, a line of 4 MB. All refused or cut, **but one**: a card's file name that leads out of the book's folder is followed (decision 7);
+- malformed and oversized messages (not JSON, 100,000 brackets deep, a line of 17 MiB, 64 MiB with no end of line), methods the server does not have, versions nobody knows, a call cancelled: Armarius stayed, wrote no fault and gave its memory back;
+- floods written at once: 600 connections, 30,000 calls to refuse, 5,000 searches, 2,000 first lines; an assistant's call through the relay was answered in under 50 ms after each;
+- the live pipe: its rights read back; opened by the user; refused to an anonymous identity and through the network's name; at a low level of trust, opened to read only;
+- a program that is not the relay, at the pipe itself, saying it is "Claude": served;
+- the relay started with the twelve variables an assistant's program passes on, and a data folder of its own: Armarius started, the first answer after 0.7 s;
+- the data folder spelled otherwise (slashes, capitals, a separator at its end, `.` and `..`, relative): the door found; under `\\?\`: another door;
+- an Armarius open on one data folder and a relay given another: nothing of the first given, nothing written in the second, `connectorNoDoor` after 45 s.
+
+**Not tried by CR**: a second account of the computer (none was made); the Mac and Linux, read only (the socket's mode, the caller's identity, `open`, a start without a display); the relay starting the user's own Armarius by the desktop, reasoned in the audit and left to step 8 below; any real assistant, so whether one obeys a book's words; the tools of C5, C8, C14 and C15, which were not built (session CR4).
+
 ### What only hands can do
 
 Claude Desktop, on Windows, with an Armarius built from `main` (no published version has the connector). Some ten minutes.
@@ -375,6 +395,7 @@ Claude Desktop, on Windows, with an Armarius built from `main` (no published ver
 5. **First with Armarius open.** Settings › Assistant says who is connected. Ask Claude: "How many books are in my Armarius library, and in which languages?", then "List the books of the series X in order, and tell me which are missing", then "Read the first lines of the book Y: is it the book its card says?". Claude asks leave before each tool. **Then with Armarius closed**: quit both, open Claude Desktop, ask the first question again. Armarius has to open by itself, on the usual library, and answer within a minute.
 6. **Look, meanwhile**, at Settings › Assistant in Armarius: each call listed with its time, the book's title, the number of books. Turn "Read a book's first lines" off and ask for them again: Claude has to say that it is not allowed. Then "Turn everything off": Claude no longer reaches Armarius.
 7. **What to write down**: whether Armarius opened by itself, and on which library; whether an answer was cut or misread; the words of any error (Claude Desktop, Settings › Developer, the line "armarius", its journal: a line there begins with a code such as `connectorOff` or `connectorNoDoor`).
+8. **What the review of 2026-12-23 could not try.** In step 5, with Armarius closed: it opens once, not twice; on the usual library; and Settings shows the connector still on (the settings and the index are the usual ones, not a copy kept for Claude Desktop). If a window of Documents opens instead, or Windows asks whether to open the file, write it down. With a second account of the computer, if there is one: there, in a terminal, `Armarius.exe --mcp --data-dir "<the first account's data folder>"` while the first account's Armarius is open with its connector on has to end with a line that begins `connectorNotYours`, and never answer.
 
 To undo it: take the `"armarius"` part out of the file, turn the connector off.
 
