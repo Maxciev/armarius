@@ -49,4 +49,4 @@ jobs:
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     steps:
-      - run: echo "not cancelled, not failure: ran"
+      - run: echo "not cancelled, not failure, ran"
