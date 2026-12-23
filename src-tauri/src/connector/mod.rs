@@ -30,7 +30,7 @@ use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock, Weak, mpsc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
 /// How long the window has to answer what is asked of it.
@@ -172,6 +172,8 @@ pub struct Shared {
     trying: Mutex<Option<u64>>,
     /// What takes the window's picture, where something does (`picture`).
     takes: OnceLock<picture::Takes>,
+    /// The last theme pictured, its picture, and when (`themes`).
+    pictured: Mutex<Option<(Value, Value, Instant)>>,
 }
 
 impl Shared {
@@ -346,6 +348,7 @@ impl Connector {
             tell: Box::new(tell),
             trying: Mutex::default(),
             takes: OnceLock::new(),
+            pictured: Mutex::default(),
         });
         Connector { shared, open: Mutex::new(None) }
     }

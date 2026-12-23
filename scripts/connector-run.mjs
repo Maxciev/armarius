@@ -491,6 +491,8 @@ const STEPS = [
       const grey = await assistant.call("theme_try", { file: theme("Estuary", "#8a9a92") });
       const [problem] = grey.problems;
       must(!grey.ok && !grey.picture && problem.key === "colors.ink" && problem.wanted === 7 && problem.got > 1 && problem.got < 7, "a theme that does not read", grey);
+      const addressed = await assistant.call("theme_try", { file: { ...theme("Estuary"), wallpaper: { url: "https://example.org/a.png" } } });
+      must(!addressed.ok && addressed.problems[0].wanted === "no address", "a theme with an address", addressed);
       const pictures = [];
       for (const file of [theme("Estuary"), ...examples]) {
         const tried = await assistant.call("theme_try", { file });

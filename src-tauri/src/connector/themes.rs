@@ -10,9 +10,14 @@ use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, text, tidy};
 use super::{Answer, Area, Shared, Told, lock};
 use crate::error::{AppError, AppResult};
 use serde_json::{Map, Value, json};
+use std::time::{Duration, Instant};
 
 /// What changes the window's look: nothing is lost by it, nor asked of the network.
 const WEARS: Effect = Effect { read_only: false, idempotent: true, open_world: false };
+
+/// How long the picture of a theme does for the same theme tried again: an assistant that asks a
+/// thousand times has the window pictured once a minute.
+const SAME_PICTURE: Duration = Duration::from_secs(60);
 
 pub static TOOLS: [Tool; 5] = [
     Tool {
@@ -49,7 +54,7 @@ pub static TOOLS: [Tool; 5] = [
         name: "theme_try",
         title: "Try a theme",
         description: "Shows a theme in the user's window, on a page of made-up books, without keeping it, and gives its picture (1280 x 820). \
-                      `ok` false: not shown, and `problems` says each key at fault, with the contrast `wanted` and `got`. `dropped`: keys not understood. `moved`: colours changed until they read. \
+                      `ok` false: not shown, and `problems` says each key at fault, with the contrast `wanted` and `got`. A file that holds an address is refused. `dropped`: keys not understood. `moved`: colours changed until they read. \
                       Look at the picture, correct the whole theme and try again. The user keeps or drops it with the buttons of the window.",
         area: Area::Themes,
         effect: WEARS,
@@ -100,9 +105,9 @@ fn theme_try(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         return Err(bad(format!("`file` is the theme itself, an object of {LONGEST_ANSWER} characters at most")));
     }
     let name = tidy(file["name"].as_str().unwrap_or_default(), 60);
-    let mut value = shared.ask_window("themeTry", json!({ "file": file }))?;
+    let mut value = shared.ask_window("themeTry", json!({ "file": &file }))?;
     if value["ok"] == true {
-        match shared.picture() {
+        match shared.picture_of(file) {
             Ok(picture) => value["picture"] = picture,
             Err(why) => value["noPicture"] = why.into(),
         }
@@ -121,6 +126,21 @@ impl Shared {
         if tool.name == "theme_try" && self.allowed(tool.area).is_ok() {
             *lock(&self.trying) = Some(connection);
         }
+    }
+
+    /// The picture of the theme being tried: the last one, when it is of this very theme and of a
+    /// moment ago. One is taken at a time, whoever asks.
+    fn picture_of(&self, file: Value) -> Result<Value, String> {
+        let mut last = lock(&self.pictured);
+        if let Some((of, picture, taken)) = &*last
+            && *of == file
+            && taken.elapsed() < SAME_PICTURE
+        {
+            return Ok(picture.clone());
+        }
+        let picture = self.picture()?;
+        *last = Some((file, picture.clone(), Instant::now()));
+        Ok(picture)
     }
 
     /// The window is given back when its assistant (`Some`), or whichever tried a theme (`None`),

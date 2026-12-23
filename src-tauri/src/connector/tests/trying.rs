@@ -123,6 +123,12 @@ fn a_theme_is_tried_seen_and_kept() {
             let given = base64::prelude::BASE64_STANDARD.decode(result["content"][1]["data"].as_str().unwrap()).unwrap();
             assert_eq!(image::load_from_memory(&given).unwrap().into_rgb8(), image::load_from_memory(&a_picture()).unwrap().into_rgb8());
         }
+        // (the same theme again: its picture is the same, and the window is not pictured again)
+        for _ in 0..50 {
+            assert_eq!(assistant.call("theme_try", json!({ "file": a_theme("Night", "#ffffff") })).unwrap()["picture"]["width"], 1280);
+        }
+        assert_eq!(*zooms.lock().unwrap(), [1.25]);
+        assistant.call("theme_try", json!({ "file": a_theme("Dusk", "#ffffff") })).unwrap();
         assert_eq!(*zooms.lock().unwrap(), [1.25, 1.25]);
 
         let before = assistant.call("themes_list", json!({})).unwrap();
@@ -139,7 +145,7 @@ fn a_theme_is_tried_seen_and_kept() {
         for wrong in [json!({}), json!({ "file": "not a theme" }), json!({ "file": [1] }), json!({ "file": { "name": "x".repeat(30_000) } })] {
             assert_eq!(assistant.refusal("theme_try", wrong).0, "connectorBadArgument");
         }
-        assert_eq!(connector.state().calls.iter().filter(|call| call.tool == "theme_try" && call.summary == "Night").count(), 2);
+        assert_eq!(connector.state().calls.iter().filter(|call| call.tool == "theme_try" && call.summary == "Night").count(), 52);
     }
 }
 

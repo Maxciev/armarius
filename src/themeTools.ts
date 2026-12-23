@@ -126,8 +126,23 @@ const CHECKED: Record<string, { key: string; on: string }> = {
 // (never rounded up: 6.96 is not 7)
 const figure = (ratio: number) => Math.floor(ratio * 100) / 100;
 
+const ADDRESS = /[a-z][a-z0-9+.-]*:\/\/|^\s*\/\/|\burl\s*\(|\bwww\.|\b(data|javascript|file|blob):\S/i;
+
+/**
+ * The values that hold an address (a picture's, a style sheet's, a page's), wherever they are. A
+ * theme has none to give, and Armarius would ask nothing of it; an assistant steered into putting
+ * one there is told no, rather than shown a theme without it.
+ */
+function addresses(value: unknown, path = ""): Problem[] {
+  if (typeof value === "string") return ADDRESS.test(value) ? [{ kind: "format", key: path.slice(0, 60), wanted: "no address", got: short(value) }] : [];
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([name, one]) => addresses(one, path ? `${path}.${name}` : name));
+}
+
 /** Reads a theme an assistant gives: the theme when it is taken, and what is to be said of it. */
 export function readTried(raw: unknown): { theme: ThemeFile | null; report: Report } {
+  const held = addresses(raw).slice(0, 30);
+  if (held.length) return { theme: null, report: { problems: held, dropped: [], moved: [], measured: [] } };
   const read = readThemeFile(raw);
   const measured: Report["measured"] = [];
   for (const check of CONTRAST_CHECKS) {

@@ -205,6 +205,21 @@ describe("what is said of a theme's file", () => {
     );
   });
 
+  it("refuses a file that holds an address, wherever it is", () => {
+    const at = "https://example.org/a.png";
+    for (const [key, more] of [
+      ["wallpaper.url", { wallpaper: { url: at, width: 200 } }],
+      ["name", { name: "Seen at www.example.org" }],
+      ["texture.page", { texture: { page: "url(//example.org/a)" } }],
+      ["notes.0.deep", { notes: [{ deep: "data:image/png;base64,AAAA" }] }],
+    ] as const) {
+      const { theme, report } = readTried({ ...NEON, ...more });
+      expect(theme).toBeNull();
+      expect(report.problems).toMatchObject([{ kind: "format", key, wanted: "no address" }]);
+    }
+    for (const name of ["Night: the river", "Data: blue", "50 // 50"]) expect(readTried({ ...NEON, name }).theme).not.toBeNull();
+  });
+
   it("says a figure under its least, never one rounded up to it", () => {
     // (4.48 to 1 on white: "4.5 where 4.5 is asked" would say nothing)
     const { report } = readTried({ ...PRINTOUT, colors: { ...PRINTOUT.colors, bg: "#ffffff", muted: "#777777" } });
