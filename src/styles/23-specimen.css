@@ -17,6 +17,10 @@ body:has(> .specimen) > :not(.specimen) {
   flex-direction: column;
   outline: none;
 }
+/* (over the wallpaper, which the window's own ground wears) */
+.specimen[data-plain] {
+  background: var(--bg);
+}
 /* (while its picture is taken) */
 .specimen[data-still],
 .specimen[data-still] *,
@@ -174,7 +178,7 @@ body:has(> .specimen) > :not(.specimen) {
 .specimen-said {
   margin: var(--space-2) 0;
   padding: 0;
-  max-height: 5.4em;
+  max-height: 6.2em;
   overflow: auto;
   list-style: none;
   display: flex;

@@ -5,7 +5,8 @@
 //! The list is the same whatever is turned off: the protocol asks that it not change from one
 //! connection to the next, and a tool whose area is off says so when it is called.
 
-use super::{Answer, Area, Shared};
+use super::caller::Caller;
+use super::{Answer, Area};
 use crate::error::{AppError, AppResult};
 use serde_json::{Map, Value, json};
 
@@ -29,7 +30,7 @@ pub struct Tool {
     /// Any other is told as written by others: say here only what no card, book or source can fill.
     pub ours: &'static [&'static str],
     /// Runs it, on a thread that may wait.
-    pub run: fn(&Shared, &Map<String, Value>) -> AppResult<Answer>,
+    pub run: fn(&Caller, &Map<String, Value>) -> AppResult<Answer>,
 }
 
 /// What a tool does to the world. None destroys anything (docs/CONNECTOR.md, decision 5).
@@ -223,7 +224,9 @@ pub fn advice(error: &AppError) -> String {
         "connectorBadArgument" => "The arguments are not right: see `detail`, correct them and call again.",
         "connectorNoWindow" => "Armarius's window did not answer. Ask the user to bring it to the front, then call again.",
         "connectorNotYet" => "This version of Armarius cannot do this.",
-        "connectorNoTrial" => "Nothing is being tried now: `detail` says how the last trial ended. If the user dropped it, ask them before trying again.",
+        "connectorBusy" => "You have too many calls under way: `detail` is the most. Wait for the answers of those, then call again.",
+        "connectorEnough" => "Not done: `detail` says which bound was reached, and what makes room. Do not call again before that; tell the user if they wait for it.",
+        "connectorNoTrial" => "Nothing of yours is being tried now: `detail` says why. If the user dropped it, ask them before trying again.",
         "connectorTooLong" => "This took too long and was given up. Ask for less, or call again later.",
         "bookNotInLibrary" => "No book of the library has this id. Find the book with books_find and use its `id`.",
         "searchNotReady" => "Armarius is still reading the library's folder. Call again in a minute.",
@@ -254,6 +257,8 @@ pub fn detail_is_ours(code: &str) -> bool {
             | "connectorNotYet"
             | "connectorUnknownKind"
             | "connectorTooMany"
+            | "connectorBusy"
+            | "connectorEnough"
             | "connectorNoTrial"
             | "proposalRefused"
             | "alreadyRunning"

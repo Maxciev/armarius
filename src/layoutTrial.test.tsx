@@ -202,6 +202,18 @@ describe("the made-up library", () => {
   });
 });
 
+it("is seen without the user's own wallpaper, which may be a picture of theirs", async () => {
+  localStorage.setItem("armarius.wallpapers", JSON.stringify([{ id: "mine", name: "holidays.jpg", width: 0, average: "#4a6b5d", cover: true }]));
+  act(() => wearSettings({ theme: "compose:walnut:wall-own-mine" }));
+  const { ask, attempt } = await open();
+  await attempt({ density: "small" });
+  expect((await page()).dataset.plain).toBe("true");
+  await ask("layoutDrop");
+  act(() => wearSettings({ theme: "compose:walnut:same" }));
+  await attempt({ density: "small" });
+  expect((await page()).dataset.plain).toBeUndefined();
+});
+
 it("every setting of the layout is said in words", async () => {
   const { layoutSaid } = await import("./layoutWords");
   const { default: i18n } = await import("./i18n");
