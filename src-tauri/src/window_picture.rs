@@ -50,7 +50,7 @@ fn ask(window: &WebviewWindow, method: &'static str, given: &Value) -> AppResult
 }
 
 /// A PNG of the page as it would be in a window of `WIDTH` by `HEIGHT`, the interface at its usual
-/// size (`zoom`: the one it is shown at).
+/// size (`zoom`: the one it is shown at; 1 to have it pictured as large as it is shown).
 pub fn take(window: &WebviewWindow, zoom: f64) -> AppResult<Vec<u8>> {
     let at_zoom = |length: u32| (f64::from(length) * zoom).round();
     ask(window, "Emulation.setDeviceMetricsOverride", &json!({ "width": at_zoom(WIDTH), "height": at_zoom(HEIGHT), "deviceScaleFactor": 1.0 / zoom, "mobile": false }))?;

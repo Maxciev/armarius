@@ -1,5 +1,6 @@
-//! A theme tried through the door, as an assistant makes one: the format, a refusal with its figures,
-//! a trial with its picture, kept by the user or dropped; and the window given back when the assistant goes.
+//! A theme and a layout tried through the door, as an assistant makes them: the format, a refusal with
+//! its figures, a trial with its picture, kept by the user or dropped; and the window given back when
+//! the assistant goes.
 
 use super::*;
 
@@ -28,13 +29,15 @@ fn connector(data: &Path) -> (Arc<Connector>, Heard, Arc<Mutex<Window>>) {
     (connector, told, window)
 }
 
-/// The window's side of the themes (`src/themeTools.ts`), in small: a theme holds when its ink is
-/// far from its ground.
+/// The window's side of the themes and of the layout (`src/themeTools.ts`, `src/layoutTools.ts`), in
+/// small: a theme holds when its ink is far from its ground, a layout when its size is one of three.
 #[derive(Default)]
 struct Window {
     tried: Option<String>,
     kept: Vec<String>,
     turn: u64,
+    layout: Map<String, Value>,
+    trying: Option<Map<String, Value>>,
 }
 
 impl Window {
@@ -60,16 +63,34 @@ impl Window {
             }
             "themeKeep" => no_trial,
             "themeDrop" => ok(json!({ "dropped": self.tried.take().is_some() })),
-            "picture" if self.tried.is_some() => ok(json!({ "turn": self.turn, "zoom": 1.25 })),
+            "layoutGet" => {
+                let mut value = json!({ "values": self.layout, "schema": { "properties": { "size": { "enum": [90, 100, 115] } } } });
+                if let Some(trying) = &self.trying {
+                    value["trying"] = trying.clone().into();
+                }
+                ok(value)
+            }
+            "layoutTry" if payload["values"].get("size").is_none_or(|size| [90, 100, 115].iter().any(|one| size == one)) => {
+                let values = payload["values"].as_object().unwrap().clone();
+                (self.tried, self.trying) = (None, Some(values.clone()));
+                self.turn += 1;
+                ok(json!({ "ok": true, "problems": [], "changed": values.keys().collect::<Vec<_>>(), "notSeen": [], "look": payload["values"].to_string() }))
+            }
+            "layoutTry" => ok(json!({ "ok": false, "problems": [{ "key": "size", "wanted": { "enum": [90, 100, 115] }, "got": payload["values"]["size"] }], "changed": [], "notSeen": [] })),
+            "layoutKeep" if self.trying.is_some() => ok(json!({ "waiting": true })),
+            "layoutKeep" => no_trial,
+            "layoutDrop" => ok(json!({ "dropped": self.trying.take().is_some() })),
+            "picture" if self.tried.is_some() || self.trying.is_some() => ok(json!({ "turn": self.turn, "zoom": 1.25 })),
             "picture" => no_trial,
-            "pictured" => ok(json!({ "whole": self.tried.is_some() && payload["turn"] == self.turn })),
+            "pictured" => ok(json!({ "whole": (self.tried.is_some() || self.trying.is_some()) && payload["turn"] == self.turn })),
             _ => json!({ "error": { "code": "connectorUnknownKind", "detail": kind } }),
         }
     }
 
-    /// The user presses "Keep this theme".
+    /// The user presses "Keep this theme", or "Keep this layout".
     fn keep(&mut self) {
         self.kept.extend(self.tried.take());
+        self.layout.extend(self.trying.take().unwrap_or_default());
     }
 }
 
@@ -151,6 +172,53 @@ fn a_theme_is_tried_seen_and_kept() {
         assert_eq!(connector.state().calls.iter().filter(|call| call.tool == "theme_try" && call.summary == "Night").count(), 52);
         // (a thread that answers may hold the connector a moment longer: its door is closed now)
         connector.follow(&ConnectorSettings::default());
+    }
+}
+
+/// An assistant reads the layout, tries smaller covers and three columns less, sees the picture and
+/// asks to keep it; the user's press keeps. A value out of bounds is refused with its bounds.
+#[test]
+fn a_layout_is_read_tried_seen_and_kept() {
+    let made = made("layouts");
+    for revision in BOTH {
+        let (connector, _, window) = connector(&made.data);
+        window.lock().unwrap().layout = json!({ "density": "medium", "columns": ["title", "authors", "series", "tags", "formats"], "size": 100 }).as_object().unwrap().clone();
+        connector.follow(&everything_on());
+        let taken = Arc::new(Mutex::new(0));
+        let count = taken.clone();
+        connector.pictured_by(move |_| {
+            *count.lock().unwrap() += 1;
+            Ok(a_picture())
+        });
+        let mut assistant = Assistant::at(&made.data, revision);
+        let before = assistant.call("layout_get", json!({})).unwrap();
+        assert!(before["schema"]["properties"]["size"].is_object() && before["values"]["columns"].as_array().unwrap().len() == 5);
+
+        let refused = assistant.call("layout_try", json!({ "values": { "density": "small", "size": 300 } })).unwrap();
+        assert_eq!(refused, json!({ "ok": false, "problems": [{ "key": "size", "wanted": { "enum": [90, 100, 115] }, "got": 300 }], "changed": [], "notSeen": [] }));
+
+        let fewer = json!({ "density": "small", "columns": ["title", "authors"] });
+        for values in [fewer.clone(), fewer.to_string().into(), fewer.clone()] {
+            let result = assistant.ask("tools/call", json!({ "name": "layout_try", "arguments": { "values": values } }))["result"].clone();
+            // (what the picture is known by is not the assistant's)
+            let picture = json!({ "mimeType": "image/png", "width": 1280, "height": 820 });
+            assert_eq!(result["structuredContent"], json!({ "ok": true, "problems": [], "changed": ["columns", "density"], "notSeen": [], "picture": picture }));
+            assert_eq!((&result["content"][1]["type"], result["content"].as_array().unwrap().len()), (&json!("image"), 2));
+        }
+        assert_eq!(*taken.lock().unwrap(), 1);
+        for _ in 0..3 {
+            assert_eq!(assistant.call("layout_keep", json!({})).unwrap(), json!({ "waiting": true }));
+        }
+        let asked = assistant.call("layout_get", json!({})).unwrap();
+        assert_eq!((&asked["values"], &asked["trying"]), (&before["values"], &fewer));
+        window.lock().unwrap().keep();
+        let kept = assistant.call("layout_get", json!({})).unwrap();
+        assert_eq!(kept, json!({ "values": { "density": "small", "columns": ["title", "authors"], "size": 100 }, "schema": before["schema"] }));
+        assert_eq!(assistant.refusal("layout_keep", json!({})).0, "connectorNoTrial");
+        assert_eq!(assistant.call("layout_drop", json!({})).unwrap(), json!({ "dropped": false }));
+        for wrong in [json!({}), json!({ "values": "small" }), json!({ "values": ["small"] }), json!({ "values": { "columns": vec!["title"; 5_000] } })] {
+            assert_eq!(assistant.refusal("layout_try", wrong).0, "connectorBadArgument");
+        }
     }
 }
 
@@ -236,6 +304,51 @@ fn a_trial_does_not_outlast_its_assistant() {
     dropped(5);
 }
 
+/// The same of a layout: it goes with its assistant, and with its own switch, not with the
+/// themes'. A theme and a layout tried by two assistants are each given back by its own.
+#[test]
+fn a_layout_tried_does_not_outlast_its_assistant() {
+    let made = made("layout-trials");
+    let (connector, told, _) = connector(&made.data);
+    let left = || asked(&told).into_iter().filter(|kind| kind.ends_with("Drop")).collect::<Vec<_>>();
+    let ended = |wanted: &[&str]| {
+        let until = Instant::now() + Duration::from_secs(5);
+        while left().len() < wanted.len() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(left(), wanted);
+    };
+    let small = || json!({ "values": { "density": "small" } });
+    connector.follow(&everything_on());
+    let (mut one, mut two) = (Assistant::at(&made.data, Revision::Of2025), Assistant::at(&made.data, Revision::Of2026));
+    one.call("theme_try", json!({ "file": a_theme("Night", "#ffffff") })).unwrap();
+    two.call("layout_try", small()).unwrap();
+    two.call("layout_keep", json!({})).unwrap();
+    drop(one);
+    ended(&["themeDrop"]);
+    drop(two);
+    ended(&["themeDrop", "layoutDrop"]);
+
+    let mut three = Assistant::at(&made.data, Revision::Of2026);
+    three.call("layout_try", small()).unwrap();
+    let mut off = everything_on();
+    off.areas.themes = false;
+    connector.follow(&off);
+    assert_eq!(left().len(), 2);
+    off.areas.layout = false;
+    connector.follow(&off);
+    ended(&["themeDrop", "layoutDrop", "layoutDrop"]);
+    for (tool, arguments) in [("layout_get", json!({})), ("layout_try", small()), ("layout_keep", json!({})), ("layout_drop", json!({}))] {
+        assert_eq!(three.refusal(tool, arguments), ("connectorAreaOff".into(), "layout".into()));
+    }
+    // (one refused by its switch is nobody's trial)
+    drop(three);
+    while !connector.state().hosts.is_empty() {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(left().len(), 3);
+}
+
 /// A trial is the window's: nothing of it is written in the library nor in the data folder.
 #[test]
 fn a_trial_writes_nothing_here() {
@@ -246,6 +359,8 @@ fn a_trial_writes_nothing_here() {
     let mut assistant = Assistant::at(&made.data, Revision::Of2026);
     for (tool, arguments) in
         [("theme_format", json!({})), ("themes_list", json!({})), ("theme_try", json!({ "file": a_theme("Night", "#ffffff") })), ("theme_keep", json!({})), ("theme_drop", json!({}))]
+            .into_iter()
+            .chain([("layout_get", json!({})), ("layout_try", json!({ "values": { "density": "small" } })), ("layout_keep", json!({})), ("layout_drop", json!({}))])
     {
         assistant.call(tool, arguments).unwrap();
     }

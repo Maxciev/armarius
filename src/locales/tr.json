@@ -947,7 +947,7 @@
       "firstLines": "Dosyanın doğru kitap olup olmadığını denetlemek için. En çok kırk olan bu satırlar asistanın üreticisine gider.",
       "organize": "Başlık, yazar, seri ve sıra önerir. Her öneriyi “Düzenlenecekler” sayfasında kabul eder ya da geri çevirirsiniz.",
       "themes": "Bu pencerede bir tema dener. Tutup tutmamak size kalır.",
-      "layout": "Sütunların, kapakların ve bölmelerin başka bir yerleşimini dener. Sonucu tutup tutmamak size kalır."
+      "layout": "Kapakları, sütunları ve kitapların sırasını başka türlü dener. Sonucu tutup tutmamak size kalır."
     },
     "connect": "Bir asistan bağla",
     "other": "Başka bir asistan",
@@ -993,7 +993,11 @@
       "themes_list": "Var olan temalar",
       "theme_try": "Denenen bir tema",
       "theme_keep": "Denenen temanın saklanması istendi",
-      "theme_drop": "Denenen temadan vazgeçildi"
+      "theme_drop": "Denenen temadan vazgeçildi",
+      "layout_get": "Pencerenin yerleşimi",
+      "layout_try": "Denenen bir yerleşim",
+      "layout_keep": "Denenen yerleşimin saklanması istendi",
+      "layout_drop": "Denenen yerleşimden vazgeçildi"
     },
     "refused": "Geri çevrildi",
     "nothing": "Henüz bir şey yok.",
@@ -1145,7 +1149,15 @@
     "what": "Bunu bir asistan yaptı. Burada görünen kitaplar uydurmadır; sizinkiler olduğu gibi duruyor.",
     "asks": "Asistan bunu saklamak isteyip istemediğinizi soruyor. Yalnızca düğmeye basarsanız saklanır.",
     "keep": "Bu temayı sakla",
-    "drop": "Vazgeç"
+    "drop": "Vazgeç",
+    "layoutTitle": "Denenen yerleşim",
+    "layoutWhat": "Bunu bir asistan yaptı. Burada görünen kitaplar uydurmadır; sizinkiler olduğu gibi duruyor.",
+    "layoutAsks": "Asistan bunu saklamak isteyip istemediğinizi soruyor. Yalnızca düğmeye basarsanız saklanır.",
+    "layoutKeep": "Bu yerleşimi sakla",
+    "layoutDrop": "Vazgeç",
+    "layoutKept": "Yeni yerleşim saklandı.",
+    "layoutChanges": "Neyi değiştiriyor",
+    "widths": "Sütun genişlikleri"
   },
   "table": {
     "columns": "Sütunlar",

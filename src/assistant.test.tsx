@@ -180,11 +180,11 @@ describe("what an assistant asks", () => {
     expect(screen.getByText(/A name here is what the program says it is/)).toBeTruthy();
     expect(calls()).toHaveLength(1);
     await say("connector-call", { at: today(2), tool: "books_find", summary: "The Salt Roads", books: 11 });
-    await say("connector-call", { at: today(3), tool: "layout_get", summary: "", error: "connectorAreaOff" });
+    await say("connector-call", { at: today(3), tool: "not_known_yet", summary: "", error: "connectorAreaOff" });
     const shown = calls();
     expect(shown).toHaveLength(3);
     // (a tool the window does not know yet is shown by its name)
-    expect(shown[0]).toMatch(/layout_get.*Refused/);
+    expect(shown[0]).toMatch(/not_known_yet.*Refused/);
     expect(shown[1]).toMatch(/Books searched for.*The Salt Roads.*11 books/);
     expect(shown[2]).toMatch(/The library as a whole.*312 books/);
     expect(backend.asked("connector_state").length).toBeGreaterThan(0);

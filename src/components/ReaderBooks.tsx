@@ -27,7 +27,7 @@ const READER_TABLE: ColumnSet<ReaderColumn> = {
   kept: { columns: "readerColumns", widths: "readerWidths" },
 };
 
-const READER_LOOK: TableLook<ReaderRow, ReaderColumn> = {
+export const READER_LOOK: TableLook<ReaderRow, ReaderColumn> = {
   set: READER_TABLE,
   labels: { title: "sort.fields.title", authors: "sort.fields.authors", series: "sort.fields.series", format: "readerBooks.format", size: "readerBooks.size", library: "readerBooks.inLibrary" },
   widths: { title: "minmax(200px, 2fr)", authors: "minmax(120px, 1.5fr)", series: "minmax(0, 1.6fr)", format: "6rem", size: "6.5rem", library: "minmax(7.5rem, 0.8fr)" },

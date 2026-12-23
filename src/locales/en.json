@@ -947,7 +947,7 @@
       "firstLines": "So that it can check that the file is the right book. These lines, forty at most, go to the assistant’s maker.",
       "organize": "It proposes titles, authors, series and their order. You accept or refuse each one in “To organize”.",
       "themes": "It tries a theme in this window. You keep it or not.",
-      "layout": "It tries the columns, the covers and the panels arranged another way. You keep the result or not."
+      "layout": "It tries the covers, the columns and the order of the books another way. You keep the result or not."
     },
     "connect": "Connect an assistant",
     "other": "Another assistant",
@@ -993,7 +993,11 @@
       "themes_list": "The themes there are",
       "theme_try": "A theme tried",
       "theme_keep": "Asked to keep the theme tried",
-      "theme_drop": "The theme tried, dropped"
+      "theme_drop": "The theme tried, dropped",
+      "layout_get": "How the window is laid out",
+      "layout_try": "A layout tried",
+      "layout_keep": "Asked to keep the layout tried",
+      "layout_drop": "The layout tried, dropped"
     },
     "refused": "Refused",
     "nothing": "Nothing yet.",
@@ -1145,7 +1149,15 @@
     "what": "An assistant made it. The books shown here are made up; yours are as they were.",
     "asks": "The assistant asks whether to keep it. It is kept only if you press the button.",
     "keep": "Keep this theme",
-    "drop": "Drop it"
+    "drop": "Drop it",
+    "layoutTitle": "Layout tried",
+    "layoutWhat": "An assistant arranged it. The books shown here are made up; yours are as they were.",
+    "layoutAsks": "The assistant asks whether to keep it. It is kept only if you press the button.",
+    "layoutKeep": "Keep this layout",
+    "layoutDrop": "Drop it",
+    "layoutKept": "The new layout is kept.",
+    "layoutChanges": "What it changes",
+    "widths": "Column widths"
   },
   "table": {
     "columns": "Columns",

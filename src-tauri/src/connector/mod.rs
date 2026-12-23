@@ -11,6 +11,7 @@
 pub mod door;
 mod evidence;
 pub mod hosts;
+mod layout;
 mod library;
 mod organize;
 pub mod picture;
@@ -24,6 +25,7 @@ mod session;
 mod tests;
 mod themes;
 mod tools;
+mod trial;
 mod written;
 
 use crate::error::{AppError, AppResult};
@@ -177,11 +179,11 @@ pub struct Shared {
     /// would lose a call or show one twice (a state takes the place of all it knew).
     telling: Mutex<()>,
     tell: Box<dyn Fn(Told) + Send + Sync>,
-    /// The connection whose theme is being tried (`themes`).
-    trying: Mutex<Option<u64>>,
+    /// The connections whose theme and whose layout are being tried (`trial`).
+    trying: Mutex<trial::Owners>,
     /// What takes the window's picture, where something does (`picture`).
     takes: OnceLock<picture::Takes>,
-    /// The last theme pictured, its picture, and when (`themes`).
+    /// What was pictured last, its picture, and when (`trial`).
     pictured: Mutex<Option<(Value, Value, Instant)>>,
 }
 
@@ -241,7 +243,7 @@ impl Shared {
     }
 
     fn gone(&self, connection: u64) {
-        self.trial_left(Some(connection));
+        self.trials_left(connection);
         let left = {
             let mut hosts = lock(&self.hosts);
             let before = hosts.len();
@@ -373,9 +375,7 @@ impl Connector {
     /// faults, and the state says that nothing listens.
     pub fn follow(&self, settings: &ConnectorSettings) {
         *self.shared.settings.write().unwrap_or_else(PoisonError::into_inner) = settings.clone();
-        if self.shared.allowed(Area::Themes).is_err() {
-            self.shared.trial_left(None);
-        }
+        self.shared.trials_allowed();
         let mut open = lock(&self.open);
         if settings.on == open.is_some() {
             // (turned off after a door that could not be opened: nothing holds it any more)

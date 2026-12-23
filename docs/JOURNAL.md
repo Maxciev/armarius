@@ -3278,6 +3278,21 @@ Session CR2 of the connector for an assistant, from the review of its door. A bo
 
 **Not tried**: any real assistant, so whether one heeds the mark; the new words by a speaker of each language. **Not done**: the guide, in the website's repository (session C10).
 
+### A layout tried by an assistant (2026-12-23)
+
+Session C14 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how the window is laid out, tries the covers, the columns, the order or the groups another way, sees a picture of it, and asks to keep it; the user keeps it or drops it. It was the last of the areas whose switch opened nothing.
+
+- **The page is the library's, and its books are nobody's.** A layout is only seen on a library, and a picture of the user's would have gone to the assistant's maker. So there are forty made-up books, really sorted, grouped and put in columns, measured as the library's own: the covers fall on the same pixels. The wall alone, the table alone, or both when the trial changes both.
+- **The bar says each thing the press would change**, in the words Settings has for it, those the page cannot show included (the opening page, an e-reader's columns).
+- **One thing is tried at a time**, a theme or a layout. The two now share what they had each to know: whose the trial is, how it ended, its picture.
+- **Nothing is written by a trial.** The interface's size and colours change in the window for the time of it, and the library under it is found at the same place.
+
+**What the trials found.** The picture hid the very size being tried, 130 % looking as 100 %: put right. The hang of a picture asked over the debugging port on a bookcase, known since session 57, came back, and it freezes the page, not the picture alone; the application's own pictures were then asked 260 times on two bookcases, and none hung.
+
+**Checked**: 977 tests of the window and 620 of the Rust (session CR2 merged in, the layout's tools under its mark and its test of hostile words), clippy, the formats, the types, the examples, the licences (no work added); the first file 516 kB (ceiling 600); the page looked at in light, dark, light oak, brushed steel and Neon City, 1,280 by 820 and 900 by 600, in English and German, in Arabic too. On the application built for release, `connector-run` whole (twenty-three tools, 19,475 characters of list), and a trial of the session's own: fifteen layouts, a theme then a layout then a theme, the button pressed while the picture was taken, an assistant killed, a layout kept by the button and undone, the window loaded again on a trial.
+
+**Not tried**: any real assistant; a Mac or Linux by hand, where there is no picture and the tool says so; the bar with a screen reader; the new words by a speaker of each language.
+
 ### The relay, where it was never started (2026-12-23)
 
 Session CR3 of the connector for an assistant, the last of those the review asked for. The relay is the small program an assistant starts (`Armarius --mcp`): it finds the Armarius that is open, or opens it. It had been started on one computer, always with a data folder of its own.
@@ -3285,6 +3300,7 @@ Session CR3 of the connector for an assistant, the last of those the review aske
 - **It asks the system where the data folder is**, as the application does, not the variables the assistant passed on. On Linux it asks the user's session for the screen, too: assistants start their programs with six variables, none of which names one. Where there is no screen it says so in a line, at once.
 - **Armarius says that it is open.** The relay knocked, waited 45 seconds and gave one sentence for four different things; and each try brought the window forward. An open Armarius now holds a name given by the system, and one for its data folder, which go with it however it ends. The relay reads them and says at once which it is.
 - **One that is closing is waited for.** Found on GitHub's Windows, slower than this computer: an assistant that came while Armarius was closing was told that its connector could not be opened. The relay starts the next one once the first is gone.
+- **One that is opening is not another's.** Found on GitHub's Mac, once in five runs: the relay looked for an Armarius on its folder, then for any other, and one that opened between the two looks was taken for another's. The looks are now in the order that cannot be wrong, and a test opens one five hundred times under the relay's eyes (it failed at once on the looks as they were).
 - **The door** is closed to programs at a low level of trust, which could hold an end of it and read nothing. The same folder written with the prefix of long paths leads to it. If another program, or another user's Armarius, holds its name, Settings says so and what to do.
 - **An answer nobody had asked for** ended the connection, with the words of an Armarius that was closed. It is left aside.
 

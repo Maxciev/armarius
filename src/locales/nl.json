@@ -947,7 +947,7 @@
       "firstLines": "Om na te gaan of het bestand het juiste boek is. Deze regels, hooguit veertig, gaan naar de maker van de assistent.",
       "organize": "Hij stelt titels, auteurs, reeksen en hun volgorde voor. Jij aanvaardt of weigert elk voorstel in ‘Te ordenen’.",
       "themes": "Hij probeert een thema in dit venster. Jij houdt het of niet.",
-      "layout": "Hij probeert een andere indeling van de kolommen, de omslagen en de panelen. Jij houdt het resultaat of niet."
+      "layout": "Hij probeert de omslagen, de kolommen en de volgorde van de boeken anders. Jij houdt het resultaat of niet."
     },
     "connect": "Een assistent verbinden",
     "other": "Een andere assistent",
@@ -993,7 +993,11 @@
       "themes_list": "De thema’s die er zijn",
       "theme_try": "Een thema geprobeerd",
       "theme_keep": "Gevraagd om het geprobeerde thema te houden",
-      "theme_drop": "Het geprobeerde thema, niet gehouden"
+      "theme_drop": "Het geprobeerde thema, niet gehouden",
+      "layout_get": "Hoe het venster is ingedeeld",
+      "layout_try": "Een indeling geprobeerd",
+      "layout_keep": "Gevraagd om de geprobeerde indeling te houden",
+      "layout_drop": "De geprobeerde indeling, niet gehouden"
     },
     "refused": "Geweigerd",
     "nothing": "Nog niets.",
@@ -1145,7 +1149,15 @@
     "what": "Een assistent heeft het gemaakt. De boeken hier zijn verzonnen; die van jou zijn zoals ze waren.",
     "asks": "De assistent vraagt of je het wilt houden. Het blijft alleen als je op de knop drukt.",
     "keep": "Dit thema houden",
-    "drop": "Niet houden"
+    "drop": "Niet houden",
+    "layoutTitle": "Indeling op proef",
+    "layoutWhat": "Een assistent heeft ze gemaakt. De boeken hier zijn verzonnen; die van jou zijn zoals ze waren.",
+    "layoutAsks": "De assistent vraagt of je deze indeling wilt houden. Ze blijft alleen als je op de knop drukt.",
+    "layoutKeep": "Deze indeling houden",
+    "layoutDrop": "Niet houden",
+    "layoutKept": "De nieuwe indeling blijft.",
+    "layoutChanges": "Wat er verandert",
+    "widths": "Kolombreedtes"
   },
   "table": {
     "columns": "Kolommen",

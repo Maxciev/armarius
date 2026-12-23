@@ -72,7 +72,10 @@ fn window(kind: &str, asked: &Value) -> Value {
         "themesList" => json!({ "themes": [{ "id": format!("custom:{HOSTILE}"), "name": words(0), "kept": true }], "worn": format!("custom:{HOSTILE}") }),
         "themeTry" => json!({ "ok": true, "problems": [{ "kind": "format", "key": words(1), "wanted": "a colour", "got": words(1) }], "dropped": [words(1)], "moved": [words(1)] }),
         "themeKeep" => json!({ "waiting": true, "name": asked["name"] }),
-        "themeDrop" => json!({ "dropped": true }),
+        "themeDrop" | "layoutDrop" => json!({ "dropped": true }),
+        "layoutGet" => json!({ "values": { "density": "medium" }, "schema": { "type": "object" } }),
+        "layoutTry" => json!({ "ok": false, "problems": [{ "key": words(1), "got": words(1) }, { "key": "density", "wanted": { "enum": ["small"] }, "got": words(1) }], "changed": [], "notSeen": [] }),
+        "layoutKeep" => json!({ "waiting": true }),
         _ => json!({}),
     } })
 }
@@ -159,6 +162,11 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
     every.call("theme_keep", json!({ "name": HOSTILE }));
     every.call("theme_drop", json!({}));
 
+    every.call("layout_get", json!({}));
+    every.call("layout_try", json!({ "values": { "density": words(1), words(1): 1 } }));
+    every.call("layout_keep", json!({}));
+    every.call("layout_drop", json!({}));
+
     // what is refused names the id it was given
     for (tool, asked) in [
         ("book_get", json!({ "book": format!("{HOSTILE} of nowhere") })),
@@ -172,7 +180,11 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
     let all: HashSet<String> = tools::all().map(|tool| tool.name.to_string()).collect();
     assert_eq!(every.1, all, "a tool is not asked here");
     let quiet: Vec<_> = all.difference(&every.2).cloned().collect();
-    assert_eq!(quiet.iter().map(String::as_str).collect::<HashSet<_>>(), HashSet::from(["organize_ask_again", "rules_propose", "theme_format", "theme_drop"]), "a tool that gave no hostile word");
+    assert_eq!(
+        quiet.iter().map(String::as_str).collect::<HashSet<_>>(),
+        HashSet::from(["organize_ask_again", "rules_propose", "theme_format", "theme_drop", "layout_get", "layout_keep", "layout_drop"]),
+        "a tool that gave no hostile word"
+    );
 }
 
 /// What is said of an answer is a statement of Armarius's own, in each tool's description too.
@@ -184,7 +196,8 @@ fn each_tool_says_that_words_of_others_are_named() {
     let mut assistant = Assistant::at(&made.data, Revision::Of2026);
     let listed = assistant.ask("tools/list", json!({}))["result"]["tools"].take();
     for tool in listed.as_array().unwrap() {
-        assert_eq!(tool["description"].as_str().unwrap().contains("`writtenByOthers`"), tool["name"] != "theme_format", "{tool}");
+        let own = ["theme_format", "layout_get", "layout_keep", "layout_drop"].iter().any(|name| tool["name"] == *name);
+        assert_eq!(tool["description"].as_str().unwrap().contains("`writtenByOthers`"), !own, "{tool}");
     }
     let raw = &assistant.ask("tools/call", json!({ "name": "book_get", "arguments": { "book": "card-07" } }))["result"]["structuredContent"];
     let fields = raw[written::FIELD]["fields"].as_array().unwrap();

@@ -2690,7 +2690,7 @@ The rules:
 | C11 | HTTP on the computer (**not to be built now**: the review of 2026-12-23, part 6) | `connector/`, `settings.rs`, `Assistant.tsx` | a tester's word, and what part 6 asks |
 | C12 | A model on the computer | `connector-run.mjs`, the tools' words | C10 |
 | C13 | The window's settings, one description (**done**, 2026-12-23) | a new file under `src/`, `design.ts`, `table.ts`, `useLibraryPage.ts`, `useHomePage.ts`, `theme.ts`, Settings › Look | C2 |
-| C14 | The layout, as tools | `connector/`, `src/connector.ts` | C13 and C8 |
+| C14 | The layout, as tools (**done**, 2026-12-23) | `connector/` (`layout.rs`, `trial.rs`), `src/connector.ts`, `src/layoutTools.ts`, `src/trials.ts`, `Specimen.tsx`, `design.ts`, `src/locales/` | C13 and C8 |
 
 **The order**: C1, C2 and C4 side by side (C1 and C4 meet in `lib.rs`: the second merged takes `main` in); then C3; then CR, C5, C6 and C8 side by side (C5 and C8 meet in `connector/`, each in files of its own); then C15 and C16 side by side, against the contract; then C7. C9 on the maintainer's word; C10; then C12. C11 is not started (the review of 2026-12-23, part 6). **After the review**: CR1 at once, beside the others; CR3 before C10; CR2 once C5 is merged; CR4 once C5, C15 and C8 are. C13 any time after C2, C14 last. **What the maintainer can try, and when**: after C3, Claude Desktop reads the library; after C6, it organizes a batch that the maintainer validates; after C16, it puts a large saga in order; after C7, the figures; after C8, a theme made in a conversation.
 
@@ -3043,3 +3043,12 @@ What the window keeps of the user's look and layout (`armarius.design`, the tabl
 **Done when**: a test plays an assistant that reads the layout, tries smaller covers and three columns less, sees the picture, and keeps it; a value out of bounds is refused with its bounds.
 
 **From the review of 2026-12-23** (part 3, **[thought]**). The same for `layout_keep`: the user's press keeps. And `layout_try`'s picture: a layout is only seen on the library's own page, whose covers and titles would then go to the assistant's maker. The picture is taken on made-up books, or the area's line in Settings and the README say that it shows the library, before the tool is merged. CR4 reads these tools before a version holds them.
+
+**Done on 2026-12-23** (the journal, "A layout tried by an assistant").
+
+- **Built**: the four tools (`connector/layout.rs`); what a theme's trial and a layout's have in common (`connector/trial.rs`, `src/trials.ts`), one thing tried at a time; the library's page on forty made-up books, put in the order, the groups and the columns tried (`SpecimenLibrary.tsx`); the bar, which says each setting the press would change.
+- **From the review**: `layout_keep` asks and the user's press keeps; the picture is of made-up books, and the README says so.
+- **"Done when"**: played by `connector/tests/trying.rs` with a window stood in for (the press too), by `layoutTrial.test.tsx` on the window's side, and on the application by `connector-run` and a trial of the session's own, the press included.
+- One value out of bounds refuses the whole trial; each trial starts from the user's own settings.
+- **Put right**: Settings said that the layout's switch moves "the panels": no setting does.
+- **Left**: no picture on a Mac nor on Linux, as for a theme; no real assistant. **For CR4**: CONNECTOR.md, "By C14". **For C7**: twenty-three tools.

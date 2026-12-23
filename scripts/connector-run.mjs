@@ -394,6 +394,10 @@ const TOOLS = [
   { tool: "theme_try", area: "themes", args: { file: theme("Tried") }, wears: true, holds: (a) => a.ok && !a.problems.length && !!a.picture === (process.platform === "win32") },
   { tool: "theme_keep", area: "themes", args: { name: "Kept" }, wears: true, holds: (a) => a.waiting === true && a.name === "Kept" },
   { tool: "theme_drop", area: "themes", args: {}, wears: true, holds: (a) => a.dropped === true },
+  { tool: "layout_get", area: "layout", args: {}, holds: (a) => a.values.columns.length > 3 && !!a.schema.properties.columns.items.enum },
+  { tool: "layout_try", area: "layout", args: { values: { density: "large" } }, wears: true, holds: (a) => a.ok && a.changed.join() === "density" && !a.look },
+  { tool: "layout_keep", area: "layout", args: {}, wears: true, holds: (a) => a.waiting === true },
+  { tool: "layout_drop", area: "layout", args: {}, wears: true, holds: (a) => a.dropped === true },
 ];
 
 /** Where a batch is, asked until its sources are: the last answer, and how long the longest call took. */
@@ -432,6 +436,9 @@ const REFUSED = [
   ["theme_try", {}, "connectorBadArgument"],
   ["theme_try", { file: "a text" }, "connectorBadArgument"],
   ["theme_keep", {}, "connectorNoTrial"],
+  ["layout_try", {}, "connectorBadArgument"],
+  ["layout_try", { values: ["small"] }, "connectorBadArgument"],
+  ["layout_keep", {}, "connectorNoTrial"],
 ];
 
 /**
@@ -711,6 +718,52 @@ const STEPS = [
       for (let i = 0; i < 50 && (await other.call("themes_list")).trying; i++) await sleep(100);
       must(same(await other.call("themes_list"), before), "the trial outlasted its assistant");
       must((await other.refusal("theme_keep")) === "connectorNoTrial: the assistant that tried it was gone", "a trial that is over, kept");
+      await other.leave();
+      return pictures.length ? `pictures: ${pictures.join(", ")}` : "no picture on this system, and said";
+    },
+  ],
+  [
+    "layout",
+    "a layout arranged by an assistant: read, refused with its bounds, tried with smaller covers and three columns less, seen, asked to be kept and not kept by that; dropped, and dropped as the assistant goes",
+    async (t) => {
+      const assistant = await t.assistant();
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const before = await assistant.call("layout_get");
+      const { properties } = before.schema;
+      const wide = await assistant.call("layout_try", { values: { density: "small", size: 300 } });
+      must(!wide.ok && !wide.picture && wide.problems.length === 1 && same(wide.problems[0], { got: 300, key: "size", wanted: properties.size }), "a size out of its bounds", wide);
+      const fewer = before.values.columns.filter((column) => !["cycle", "cycleIndex", "formats"].includes(column));
+      must(before.values.columns.length - fewer.length === 3 && Object.keys(properties).length === Object.keys(before.values).length, "the layout as it is", before);
+      const pictures = [];
+      for (const [name, values] of Object.entries({
+        "smaller, three columns less": { density: "small", columns: fewer },
+        "the table by title": { view: "table", order: "title", descending: false },
+        "by series": { group: "series", density: "large" },
+      })) {
+        const tried = await assistant.call("layout_try", { values });
+        const picture = assistant.picture;
+        must(tried.ok && same([...tried.changed].sort(), Object.keys(values).sort()) && !tried.notSeen.length, "a layout that holds", tried);
+        must(same(Object.keys((await assistant.call("layout_get")).trying).sort(), Object.keys(values).sort()), "what is being tried");
+        if (process.platform !== "win32") must(!picture && tried.noPicture, "no picture, and why", tried);
+        else {
+          must(picture, "no picture", tried);
+          const seen = readPng(picture);
+          must(seen.width === 1280 && seen.height === 820 && seen.colours > 100, "the picture", seen);
+          writeFileSync(join(t.out, `layout-${name.replaceAll(/\W+/g, "-")}.png`), picture);
+          pictures.push(`${name} ${Math.round(picture.length / 1024)} KB`);
+        }
+      }
+      // (nobody presses the button here: the assistant's word alone keeps nothing)
+      must((await assistant.call("layout_keep")).waiting === true, "asked to be kept");
+      must(same((await assistant.call("layout_get")).values, before.values), "a layout kept without the user's press");
+      must((await assistant.call("layout_drop")).dropped, "nothing to drop");
+      must(same(await assistant.call("layout_get"), before), "the layout is not what it was before the trials");
+      await assistant.call("layout_try", { values: { density: "small" } });
+      await assistant.leave();
+      const other = await t.assistant();
+      for (let i = 0; i < 50 && (await other.call("layout_get")).trying; i++) await sleep(100);
+      must(same(await other.call("layout_get"), before), "the trial outlasted its assistant");
+      must((await other.refusal("layout_keep")) === "connectorNoTrial: the assistant that tried it was gone", "a trial that is over, kept");
       await other.leave();
       return pictures.length ? `pictures: ${pictures.join(", ")}` : "no picture on this system, and said";
     },
