@@ -10,12 +10,14 @@ import { Duplicates } from "./Duplicates";
 import { Overlaps } from "./Overlaps";
 import { confirmFirst } from "../dialogs";
 import { fmtDateTime } from "../releases";
-import { changeSummary, choiceOf, chosenCover, isAssisted, isCertain, isSettled, renderMessage, revisionOf, type BatchSummary, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
+import { changeSummary, choiceOf, chosenCover, isAssisted, isCertain, isSettled, revisionOf, type BatchSummary, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
 import { useBatch, type SetBatch } from "../useBatch";
 import type { RuleWaiting } from "../types";
 import { enhancing, useEnhanceLine } from "../enhancing";
 import { SMALL_BELOW } from "./CoverSharpen";
 import { enhanceMany } from "./EnhanceBar";
+import { BatchSaid } from "./BatchSaid";
+import { OrderView } from "./OrderView";
 import { SortBook } from "./SortBook";
 import { SortCollect } from "./SortCollect";
 import { takeEnded, useCollecting } from "../collecting";
@@ -205,19 +207,19 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
   ) : null;
 
   if (batch) {
-    return (
-      <BatchView
-        lib={lib}
-        batch={batch}
-        onChange={setBatch}
-        onLibraryChanged={onLibraryChanged}
-        onOpenSettings={onOpenSettings}
-        onBack={() => {
-          setBatch(null);
-          refresh();
-        }}
-      />
-    );
+    const shown: BatchProps = {
+      lib,
+      batch,
+      onChange: setBatch,
+      onLibraryChanged,
+      onOpenSettings,
+      onBack: () => {
+        setBatch(null);
+        refresh();
+      },
+    };
+    // (an order that does not say which it is is reviewed as any batch, book by book)
+    return batch.kind === "order" && batch.order ? <OrderView {...shown} order={batch.order} /> : <BatchView {...shown} />;
   }
 
   // (the page come back to while the sources are asked, or after the asking was stopped or failed:
@@ -344,7 +346,8 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
                     <bdi>{b.name}</bdi>
                   </span>
                   <span className="muted small">
-                    {t("sort.bookCount", { count: b.books, n: nf.format(b.books) })} · {t("sort.validatedCount", { count: b.validated, n: nf.format(b.validated) })} ·{" "}
+                    {b.kind === "order" ? `${t("order.inList")} · ` : ""}
+                    {t("sort.bookCount", { count: b.books, n: nf.format(b.books) })} · {b.kind === "order" ? "" : `${t("sort.validatedCount", { count: b.validated, n: nf.format(b.validated) })} · `}
                     {b.applied ? `${t("sort.appliedCount", { count: b.applied, n: nf.format(b.applied) })} · ` : ""}
                     {t("sort.openedAt", { date: fmtDateTime(b.openedAt) })}
                   </span>
@@ -381,10 +384,8 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<Filter>("pending");
   const [current, setCurrent] = useState<number>(batch.batch.books[0]?.id ?? 0);
-  const { error, setError, save, refused, accept, accepting, leftToCheck, apply, applying, outcome, takeBack, takingBack, takenBack, revert } = useBatch(batch, onChange, onLibraryChanged);
-  // a book written whose choice could not be noted is not among those that could not be written
-  const notNoted = outcome?.failed.filter((f) => f.code === "choiceNotNoted") ?? [];
-  const notWritten = outcome?.failed.filter((f) => f.code !== "choiceNotNoted") ?? [];
+  const work = useBatch(batch, onChange, onLibraryChanged);
+  const { setError, save, refused, accept, accepting, apply, applying, takingBack, revert } = work;
   // the book whose choices were just saved: said under it until another is opened
   const [savedBook, setSavedBook] = useState<number | null>(null);
   const books = batch.batch.books;
@@ -558,66 +559,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
           ) : null}
         </div>
       ) : null}
-      {batch.warnings?.length ? (
-        <div className="banner banner-error" role="alert">
-          <ul className="sort-warnings">
-            {batch.warnings.map((warning, i) => (
-              <li key={i}>{renderMessage(t, warning)}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {outcome && outcome.applied.length ? (
-        // how to take it back, said where it was done
-        <div className="banner banner-ok sort-written" role="status">
-          <span>{t("sort.applied", { count: outcome.applied.length, n: nf.format(outcome.applied.length) })}</span>
-          <button type="button" className="secondary" onClick={() => takeBack(outcome.applied.map((w) => w.book))} disabled={!!takingBack || !!applying}>
-            {t("sort.takeBack", { count: outcome.applied.length, n: nf.format(outcome.applied.length) })}
-          </button>
-        </div>
-      ) : null}
-      {takenBack && takenBack.back ? (
-        <p className="banner banner-ok" role="status">
-          {t("sort.takenBack", { count: takenBack.back, n: nf.format(takenBack.back) })}
-        </p>
-      ) : null}
-      {takenBack && takenBack.failed.length ? (
-        <div className="banner banner-error" role="alert">
-          <p>{t("sort.takeBackFailed", { count: takenBack.failed.length, n: nf.format(takenBack.failed.length) })}</p>
-          <ul>
-            {takenBack.failed.map((f) => (
-              <li key={f.book}>
-                <bdi>{f.title}</bdi> — {errorMessage(f)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {/* the books not written, then those written whose choice the batch could not note (session 75g) */}
-      {[notWritten, notNoted].map((failed, i) =>
-        failed.length ? (
-          <div key={i} className="banner banner-error" role="alert">
-            <p>{t(i ? "sort.notNoted" : "sort.applyFailed", { count: failed.length, n: nf.format(failed.length) })}</p>
-            <ul>
-              {failed.map((f) => (
-                <li key={f.book}>
-                  <bdi>{f.title}</bdi> — {errorMessage(f)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null,
-      )}
-      {leftToCheck ? (
-        <p className="banner" role="status">
-          {t("sort.changedMeanwhile", { count: leftToCheck, n: nf.format(leftToCheck) })}
-        </p>
-      ) : null}
-      {error ? (
-        <p className="banner banner-error" role="alert">
-          {errorMessage(error)}
-        </p>
-      ) : null}
+      <BatchSaid batch={batch} work={work} written />
       <div className="sort-layout">
         <aside className="panel sort-queue" aria-label={t("sort.queue")}>
           <div className="chips" role="radiogroup" aria-label={t("sort.filterLabel")}>

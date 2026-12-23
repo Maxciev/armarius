@@ -1782,6 +1782,47 @@
     "tag": "Schlagwort",
     "taken": "Für „{{name}}“ gibt es schon eine Regel.",
     "notRead": "Ihre Regeln konnten nicht gelesen werden.",
-    "notSaved": "Diese Regel konnte nicht gespeichert werden."
+    "notSaved": "Diese Regel konnte nicht gespeichert werden.",
+    "sagas": "Sagas, deren Reihenfolge Sie behalten haben",
+    "sagasHint": "Keine Quelle nummeriert ihre Bücher neu. Wenn Sie eine vergessen, ändert sich kein Buch: Die Quellen dürfen sie nur beim nächsten Ordnen wieder nummerieren."
+  },
+  "order": {
+    "inList": "Reihenfolge einer Saga",
+    "numbers": {
+      "published": "In der Reihenfolge des Erscheinens",
+      "story": "In der Reihenfolge der Handlung",
+      "listed": "In der Reihenfolge einer Liste, der der Assistent folgt"
+    },
+    "note": "In Ihre Bibliothek wird nichts geschrieben, bis Sie auf „Diese Reihenfolge behalten“ drücken. Danach ändert keine Quelle mehr diese Nummern.",
+    "keep": "Diese Reihenfolge behalten",
+    "out_one": "{{n}} ausgelassen",
+    "out_other": "{{n}} ausgelassen",
+    "changed": "Der Assistent hat diese Reihenfolge gerade geändert. Ihre eingegebenen Nummern und die ausgelassenen Bücher bleiben erhalten.",
+    "read": "Was der Assistent gelesen hat",
+    "list": "Die Bücher in dieser Reihenfolge",
+    "onlyDiffer": "Nur wo die Listen abweichen ({{n}})",
+    "place": "Nummer",
+    "book": "Buch",
+    "part": "Reihe",
+    "before": "Vorher",
+    "lists": "Listen der Quellen",
+    "include": "„{{title}}“ in diese Reihenfolge aufnehmen",
+    "leftOut": "Ausgelassen",
+    "gone": "Nicht mehr in Ihrer Bibliothek",
+    "agree_one": "{{n}} Liste stimmt überein",
+    "agree_other": "{{n}} Listen stimmen überein",
+    "differ_one": "{{n}} Liste weicht ab",
+    "differ_other": "{{n}} Listen weichen ab",
+    "noList": "Keine Liste nennt den Platz",
+    "beside": "Gleiche Nummer wie „{{title}}“",
+    "was": "vorher: {{value}}",
+    "why": "Warum, in den Worten des Assistenten",
+    "said": "Was jede Liste sagt",
+    "same": "Dieselbe Reihenfolge wie hier",
+    "after": "Setzt es hinter „{{title}}“",
+    "first": "Setzt es vor die anderen",
+    "unplaced": "Nennt es ohne Nummer",
+    "number": "Seine Nummer",
+    "back": "Zurück zu {{n}}"
   }
 }

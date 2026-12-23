@@ -765,6 +765,9 @@ export interface OrganizeRules {
   /** A series' name as a source or a book spells it → the name the user keeps. */
   seriesAliases: Record<string, string>;
   tagsProtected: string[];
+  /** The sagas whose order the user kept, by name: which order it is and what was read for it.
+   * No source renumbers their books. */
+  sagas?: Record<string, { numbers: "published" | "story" | "listed"; read: string[] }>;
 }
 
 /** A rule an assistant proposed, which waits for the user's word (`rules_waiting`). */
