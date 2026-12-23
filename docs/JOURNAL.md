@@ -3197,6 +3197,24 @@ Session CR of the connector for an assistant (docs/CONNECTOR.md): the review bef
 
 **Not tried**: a second account of the computer; the Mac and Linux (the socket, the caller's identity, `open`, a start without a display), read only; the relay starting the user's own Armarius by the desktop, which would open the maintainer's library, reasoned and left to the hands' list in CONNECTOR.md; any real assistant, so whether one obeys a book's words; what the window says of two cards with the same id; the tools of C5, C8, C14 and C15.
 
+### A whole series, as tools (2026-12-23)
+
+Session C15 of the connector for an assistant (docs/CONNECTOR.md, decision 13): the maintainer's word of 2026-12-22, a large saga's order of reading put together from several sources. Two tools, `series_lists` and `series_propose`, under C16's screen, which did not have to change.
+
+- **What the sources really number was asked first.** ISFDB numbers each sub-series by itself; Wikidata numbers far more than was thought (40 of The Horus Heresy's 41 works); none says by what order. So a source's list is only "numbered" or "not", and which order it is, is the assistant's to say and the user's to judge.
+- **ISFDB is slow**: 20 to 45 seconds a page that day. The lists are asked behind the first call and kept for the day. "Look for the series online", where somebody waits before the screen, does not ask it.
+- **An order writes what it shows and nothing else.** The screen lists places only: every other field is refused at the writing, even one the user changed on a card since.
+- **An order kept holds.** The rule comes with the first book written and goes with the last taken back. A new book of the saga gets no number from a source, and a note says why; it was about to be written as number 1, which the writing gave to any book of a series without a number.
+- **Two volumes a figure apart were one work**: "Vol. 101" and "Vol. 102" are a letter from each other, and a small difference of spelling is forgiven. Found by a test of the pages; it was so in "Look for the series online" too.
+- **A stand-in that was wrong**: the run's ISFDB wrote in UTF-8, the site writes in Latin-1, and 21 books of 48 were not found. The stand-in was put right, not the reader.
+- **From the review of the door**: the name an assistant has asked is the one thing it chooses that leaves the computer. It is refused when it is longer than a name, holds an address or a sign no name has. A loop of proposals made a batch each: ten that wait, and no more.
+- **Nothing changes without an order**: 4,608 made-up books in the scripts' form (every combination of a title, a series, a saga, a guess and what was decided by hand), decided by `main` before this session and by this branch: the same file, by its sum. They have no saga given by ISFDB to a batch of the application's own: tests hold that.
+- **Time**: a list of 2,100 works looked for among 100,000 books by 3,000 authors: 0.7 s. The hardest that was thought of, a thousand books of the library and the whole list by one author: 6.3 s, where a call has 25.
+- **Tried**: the "Done when" play in the tests; the application built for release, by `connector-run.mjs` and in its own window by `window-run pages`; Wikidata and ISFDB for real, on The Horus Heresy (69 s) and Discworld (81 s). CONNECTOR.md, "Tried, and not tried", has the detail.
+- **Checked**, with C8 merged in: 595 tests in the Rust, clippy, format, the examples; 967 in the window, format, lint, types.
+- **Not tried**: `examples/sort_check.rs`, whose reference batches are not on this computer; Hardcover for real (it takes a key); a real model; a Mac and Linux but in the workflow; the words of fifteen languages by a speaker.
+- **Seen, and left**: a test of the mail (`a_book_that_may_have_left_is_told_apart_from_those_that_did_not`) failed once in three runs, while another session was compiling: it gives the server 300 ms.
+
 ### A theme tried by an assistant, and seen (2026-12-23)
 
 Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, asks to keep it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.
@@ -3242,3 +3260,20 @@ Session CR1 of the connector for an assistant, from the review of its door. A ca
 **Put right the same day**: merged with a test and a step of `connector-run` that failed on Linux, where the pull request's checks do not run the tests. There a `\` is a letter: `..\..\private.txt` is a plain name, of a file that is not there; `book_get` shows it, and no line is given. The protection held; what the two expected was wrong.
 
 **Seen, not of this session**: a format replaced whose earlier file did not have the book's own name leaves the new one called "… (2)".
+
+### What is read is said to be read (2026-12-23)
+
+Session CR2 of the connector for an assistant, from the review of its door. A book, its card or a source can hold words written to steer whoever reads them. An assistant was given them beside Armarius's own, with nothing to tell one from the other.
+
+- **Each answer now names the fields whose words were written by others** (`writtenByOthers`). It is worked out in one place, as the answer leaves, and the other way round from what was first thought of: every text is said to be others' unless its tool has named it as Armarius's own. A session that adds a tool and forgets to say anything has all of it marked.
+- **The form was chosen on the makers' pages.** Anthropic's and OpenAI's both ask for such words inside JSON, in a tool's result, their nature said by the structure. Marks set around a text, the audit's first idea, can be imitated by the text; the end of a JSON string cannot. The sentence beside the names says what the words are, and gives no order: a result that gives orders is what these assistants are taught to mistrust.
+- **A word read is never the name of a field.** A card's identifiers, sources and dates of change, the user's rules, and the answers given book by book were maps whose names came from a card. They are lists.
+- **A test asks every tool** about a library, sources and themes of which every word is hostile, and fails for a tool it does not ask. The two tools of a whole series, merged the same day, came under it: one repeated a book's identifier in its own sentence, and no longer does.
+
+**The characters nobody sees** are weighed one by one. Those that only change how a letter is drawn are taken out; the letters drawn as nothing are given as a space; the joiners, the marks of direction and an emoji's selector are kept, one beside a letter and never two in a row, since a run of them can carry a hidden text.
+
+**In the window and the README**: words in a book or on its card may try to steer the assistant, which may have other tools; for a library somebody else made, turn the first lines off. A name in the list of assistants is what the program says it is. The window kept every call of the day; it keeps 500, as the Rust does.
+
+**Checked**: 618 tests of the Rust and 969 of the window, the linters, the types, the formats, the licences; in the application built for release, `connector-run` whole and every gesture of `window-run pages`, with no error in the page; Settings looked at in seven languages.
+
+**Not tried**: any real assistant, so whether one heeds the mark; the new words by a speaker of each language. **Not done**: the guide, in the website's repository (session C10).

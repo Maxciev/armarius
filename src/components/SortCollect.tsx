@@ -38,7 +38,7 @@ interface OnlineFound {
   failed: string[];
 }
 
-const SOURCE_NAMES: Record<string, string> = { wikidata: "Wikidata", hardcover: "Hardcover" };
+const SOURCE_NAMES: Record<string, string> = { wikidata: "Wikidata", hardcover: "Hardcover", isfdb: "ISFDB" };
 const sourceName = (source: string) => SOURCE_NAMES[source] ?? source;
 
 interface Props {

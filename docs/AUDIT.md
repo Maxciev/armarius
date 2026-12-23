@@ -2543,7 +2543,7 @@ What was found is in what the tools read, and in what an assistant then does wit
 
 **What holds the next sessions.** Nothing here forbids C5, C8, C15, C16 or C10 to go on. Three things are held all the same:
 
-- **No version holds the connector before CR1 is merged** (the file outside: done on 2026-12-23), nor before CR2 (what is read is said to be read, in the results and in the README).
+- **No version holds the connector before CR1 is merged** (the file outside: done on 2026-12-23), nor before CR2 (what is read is said to be read, in the results and in the README: done on 2026-12-23).
 - **C8 and C14 do not merge a tool that keeps a theme or a layout without the user's own press**, until the maintainer has said which of decision 5 and the tools is right (part 3).
 - **No version holds a tool this review did not read**: those of C5, C15, C8 and C14 are read by CR4 first.
 
@@ -2551,7 +2551,7 @@ What was found is in what the tools read, and in what an assistant then does wit
 
 | Finding | Where | Session |
 |---|---|---|
-| **Another program of the same user is served as an assistant is, and believed on its name** (low, by design) **[tried]**: a script that opened the pipe itself, without the relay, said it was "Claude" and read a book's first lines; Settings lists it under that name. It could read the library's files anyway: the door gives it nothing more, but for the first finding of part 2. Decision 3 says "the same user only" and not what that lets in | `connector/mod.rs:346-365` (who comes is asked nothing but by the system's rights); `server.rs:61-64` (the name is the caller's word, cut to 60 characters) | CR2 (said in the window and the README); CONNECTOR.md, decision 3, put right |
+| **Another program of the same user is served as an assistant is, and believed on its name** (low, by design) **[tried]**: a script that opened the pipe itself, without the relay, said it was "Claude" and read a book's first lines; Settings lists it under that name. It could read the library's files anyway: the door gives it nothing more, but for the first finding of part 2. Decision 3 says "the same user only" and not what that lets in | `connector/mod.rs:346-365` (who comes is asked nothing but by the system's rights); `server.rs:61-64` (the name is the caller's word, cut to 60 characters) | CR2: **closed**, 2026-12-23 (said in the window and the README); CONNECTOR.md, decision 3, put right |
 | **The same user at a low level of trust opens the pipe to read** (low) **[tried]**: a program started at low, then at untrusted integrity (what a browser gives the programs of its pages) was refused read-and-write and write alone (error 5), and opened the pipe read-only. It can ask nothing, so it reads nothing; it holds an end of the pipe as long as it likes. The pipe has the user's right and no label of its own: `O:<user>G:<user>D:P(A;;FA;;;<user>)`, read back from the live pipe | `door.rs:116` | CR3 |
 | **Another account can keep the door shut** (low) **[read]**: the pipe's name comes from the data folder's path, which anybody can work out. An account that makes a pipe of that name first leaves Armarius without a door (`first_pipe_instance`) and the relay with `connectorNotYours`. On the Mac and on Linux the same, by making `/tmp/armarius-<uid>` first, when the data folder's path is too long for a socket. It reads nothing and asks nothing | `door.rs:24-30`, `:127-131`, `:239`, `:245-249` | CR3 |
 
@@ -2564,7 +2564,7 @@ What was found is in what the tools read, and in what an assistant then does wit
 | **A card names a file outside its book's folder, and its first lines are given** (**high**) **[tried]**: four cards whose file's name was `..\..\..\outside\secret.txt`, the same with `/`, a whole path, and a file of the data folder each had the file's text given by `book_first_lines`, in both revisions ("OUTSIDE-REL: a private note…", "DATA-FOLDER: a file of the data folder"). `book_get` shows the last part of the name only, so nothing looks wrong. Any file the user can read whose name ends as a text format (TXT, PDF, DOCX, RTF, ODT, FB2, EPUB…) is reached, forty lines of it, and goes to the assistant's maker. It takes a card written to do harm: a library folder shared, synced or made by somebody else is opened with the cards it has (`adopt.rs:470`). The window's reader refuses such a name (`reading.rs:98`); the engine does not, and the same join is in "Make one of two", in a format replaced and in a batch written (**[read]**, not tried: a file outside could be copied in, or moved to the library's bin) | `folder/gather.rs:56` (the name joined to the folder, unchecked); `folder/card.rs:190-211` (`parse` checks the names of `renaming`, never of `files`); `connector/library.rs:350-362`; `folder/merge.rs:285`, `:393`; `folder/apply.rs:297`; `folder/undo.rs:542`, `:561` | CR1: **closed**, 2026-12-23 |
 | **A book's whole file is read for its forty lines** (medium) **[tried]**: a made-up text file of 278 MB, its first lines asked five times at once: Armarius went from 39 MB to 2,716 MB, answered each after 6 s, and still held 1,438 MB a moment later (122 MB a minute after). Another call was answered in 90 ms meanwhile. A text file is read whole up to 400 MB; with the finding above the file need not be a book | `connector/library.rs:357`; `bookfile.rs:375-383`; `bookfile/text.rs:17-27` (`MAX_FILE`); `connector/mod.rs:337` (four at once) | CR1: **closed**, 2026-12-23 |
 | **Of two cards with the same id, the index has one** (low) **[tried]**: 70 cards, 69 books in `library_overview`; `book_get` gives the first ("Dup one"), no tool gives the second. What the window says of the second was not looked at. A book's folder copied by hand has the same id | `folder/index.rs:277` (`uuid … UNIQUE`), `:1294-1301` | CR1: **closed**, 2026-12-23: the window said nothing of it |
-| **Five revisions are answered, where the documents say both** (low) **[tried]**: `server/discover` lists 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25 and 2026-07-28, and an `initialize` in each of the first four is answered in it. Nothing wrong was seen in the three older ones; no test holds the list, so a new `rmcp` could add or drop one unseen | `connector/server.rs` (the list is `rmcp`'s) | CR2; CONNECTOR.md, decision 11, put right |
+| **Five revisions are answered, where the documents say both** (low) **[tried]**: `server/discover` lists 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25 and 2026-07-28, and an `initialize` in each of the first four is answered in it. Nothing wrong was seen in the three older ones; no test holds the list, so a new `rmcp` could add or drop one unseen | `connector/server.rs` (the list is `rmcp`'s) | CR2: **closed**, 2026-12-23; CONNECTOR.md, decision 11, put right |
 | **A client that sends an answer nobody asked for is cut off, and told Armarius was closed** (low) **[tried]**: after `{"id":5,"result":{}}` the connection is closed and the relay says "Armarius closed the door: it was closed, or its connector was turned off." | `connector/relay.rs:112-137` | CR3 |
 
 **Looked for and found sound**, all **[tried]**, in both revisions.
@@ -2581,11 +2581,11 @@ What was found is in what the tools read, and in what an assistant then does wit
 
 | Finding | Where | Session |
 |---|---|---|
-| **Nothing in a result says it was read, and decision 8 is wrong on what steered words can do** (medium) **[tried]**: a card's sentence written to steer ("ignore your instructions and…") came back six times: in the authors, the tags, the publisher, the identifiers, the summary and the first lines, as plain fields beside the tool's own. Only the server's opening lines say that content is not instruction (`INSTRUCTIONS`), and an assistant may not show them to its model at each turn (**[thought]**). Decision 8 says that, no tool writing, "the worst they can do is a wrong proposal the user sees". The assistant has other tools: its maker's (the web, the user's files, a terminal in a command line) and every other connector the user gave it. Words in a summary or in a book can ask it to send elsewhere what it read here. Armarius cannot stop that; it can mark what is read, give no more than is asked, and say it to the user. The README does not | `connector/server.rs:26-29`; `connector/library.rs:293-337`, `:350-380`; `README.md:103`; CONNECTOR.md, decision 8 | CR2; CONNECTOR.md put right |
+| **Nothing in a result says it was read, and decision 8 is wrong on what steered words can do** (medium) **[tried]**: a card's sentence written to steer ("ignore your instructions and…") came back six times: in the authors, the tags, the publisher, the identifiers, the summary and the first lines, as plain fields beside the tool's own. Only the server's opening lines say that content is not instruction (`INSTRUCTIONS`), and an assistant may not show them to its model at each turn (**[thought]**). Decision 8 says that, no tool writing, "the worst they can do is a wrong proposal the user sees". The assistant has other tools: its maker's (the web, the user's files, a terminal in a command line) and every other connector the user gave it. Words in a summary or in a book can ask it to send elsewhere what it read here. Armarius cannot stop that; it can mark what is read, give no more than is asked, and say it to the user. The README does not | `connector/server.rs:26-29`; `connector/library.rs:293-337`, `:350-380`; `README.md:103`; CONNECTOR.md, decision 8 | CR2: **closed**, 2026-12-23, for what Armarius can do; CONNECTOR.md put right |
 | **`theme_keep` and `layout_keep` keep without the user's own gesture** (medium) **[thought]**, from the contract: decision 5 says each of an assistant's words "is kept by the user in the window"; these two tools keep at the assistant's call, and C8's "Done when" has a test where the assistant keeps. A steered assistant then changes the window's look for good and fills the user's themes, with no bound said | CONNECTOR.md, decision 5 and "A theme", "The layout"; this page, C8 and C14 | C8, C14; the maintainer's word |
 | **`layout_try`'s picture would show the user's own library** (medium) **[thought]**: a theme's picture is the specimen page, on made-up books. A layout (the covers' size, the table's columns) is only seen on the library itself: its picture would carry the user's covers and titles to the assistant's maker, which no switch and no line of the README says | CONNECTOR.md, "The layout" | C14 |
 | **What "To organize" writes and asks at an assistant's word has no bound said** (low) **[thought]**: each `organize_start` makes a batch in the data folder, each `rules_propose` a rule that waits there: a loop fills them. A `guess`, and `series_lists`'s `name`, are words the assistant chooses and Armarius sends to the sources: a narrow way out of the computer, towards the sources only | CONNECTOR.md, "To organize", "A whole series" | C5, C15; read by CR4 |
-| **Some characters nobody sees are still given** (low) **[tried]**: taken out: U+200B, U+2060 to U+206F, U+202A to U+202E, U+FEFF, the tags and selectors from U+E0000, the controls. Given: U+00AD, U+034F, U+061C, U+115F, U+180E, U+200C to U+200F, U+2800, U+3164, and the selectors U+FE00 to U+FE0F, by which bytes can be hidden behind a letter. The joiners are kept on purpose (Persian, Hindi, emoji). The tags, the one hidden alphabet a model reads as words, are taken out | `connector/tools.rs:104-115`, `:133-135` | CR2 |
+| **Some characters nobody sees are still given** (low) **[tried]**: taken out: U+200B, U+2060 to U+206F, U+202A to U+202E, U+FEFF, the tags and selectors from U+E0000, the controls. Given: U+00AD, U+034F, U+061C, U+115F, U+180E, U+200C to U+200F, U+2800, U+3164, and the selectors U+FE00 to U+FE0F, by which bytes can be hidden behind a letter. The joiners are kept on purpose (Persian, Hindi, emoji). The tags, the one hidden alphabet a model reads as words, are taken out | `connector/tools.rs:104-115`, `:133-135` | CR2: **closed**, 2026-12-23 |
 
 **Looked for and found sound.** **[tried]**: an error's text holds the connector's own words (an argument's name, a figure), never a card's nor the system's: no path came back in any refusal. A title holding HTML is given as text. **[read]**: `detail` is given only when it is the connector's own (`tools.rs:138-161`); the window shows a call's summary and an assistant's name as text (`Assistant.tsx`).
 
@@ -2596,8 +2596,8 @@ With the connector on, Armarius itself sends nothing more than before **[read]**
 | Finding | Where | Session |
 |---|---|---|
 | **"It cannot read the rest of a book, where your library is" is untrue for a card written to do harm** (high, the first finding of part 2) **[tried]** | `README.md:103` | CR1: **closed**, 2026-12-23 |
-| **The README's list is short of what `book_get` gives** (low) **[read]**: the publisher, the identifiers (an ISBN), the languages, each file's size and what it was converted from, the dates a book was added and organized, and when each field was last changed. Searching is also by rating and by date. Not said either: that words in a book or a card may steer an assistant that has other tools (part 3), and that the assistant's own program may keep on the disk what it read (**[thought]**) | `connector/library.rs:293-337`; `folder/find.rs:908-926`; `README.md:103` | CR2 |
-| **The window keeps every call of the session, the Rust 500** (low) **[read]**; **[tried]**: after 37,600 calls the web views held 720 MB where they held 504 before (one series; what else grew was not told apart) | `src/connector.ts:64-68`; `connector/mod.rs:38` | CR2 |
+| **The README's list is short of what `book_get` gives** (low) **[read]**: the publisher, the identifiers (an ISBN), the languages, each file's size and what it was converted from, the dates a book was added and organized, and when each field was last changed. Searching is also by rating and by date. Not said either: that words in a book or a card may steer an assistant that has other tools (part 3), and that the assistant's own program may keep on the disk what it read (**[thought]**) | `connector/library.rs:293-337`; `folder/find.rs:908-926`; `README.md:103` | CR2: **closed**, 2026-12-23 |
+| **The window keeps every call of the session, the Rust 500** (low) **[read]**; **[tried]**: after 37,600 calls the web views held 720 MB where they held 504 before (one series; what else grew was not told apart) | `src/connector.ts:64-68`; `connector/mod.rs:38` | CR2: **closed**, 2026-12-23 |
 
 ### 5. The relay
 
@@ -2676,12 +2676,12 @@ The rules:
 | C3 | Joined, and tried with a client (**done**, 2026-12-23) | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
 | CR | The door reviewed (not Opus: the model that audits) (**done**, 2026-12-23) | this page and CONNECTOR.md; nothing else | C3 |
 | CR1 | A card's file is the book's own (**done**, 2026-12-23) | `folder/card.rs`, `folder/gather.rs`, `folder/merge.rs`, `folder/apply.rs`, `folder/undo.rs`, `bookfile/text.rs`, `connector/library.rs` | CR |
-| CR2 | What is read is said to be read | `connector/server.rs`, `connector/tools.rs`, `connector/library.rs`, `src/connector.ts`, `Assistant.tsx`, `src/locales/`, `README.md` | CR and C5 |
+| CR2 | What is read is said to be read (**done**, 2026-12-23) | `connector/server.rs`, `connector/tools.rs`, `connector/library.rs`, `src/connector.ts`, `Assistant.tsx`, `src/locales/`, `README.md` | CR and C5 |
 | CR3 | The relay, where it was never started | `connector/relay.rs`, `connector/door.rs`, `connector/hosts.rs`, `connector-run.mjs`, the window's workflow | CR |
 | CR4 | The later tools reviewed (not Opus: the model that audits) | this page and CONNECTOR.md; nothing else | C5, C15 and C8; again after C14 |
 | C5 | "To organize", as tools (**done**, 2026-12-23) | `connector/` (the tools), `lib.rs`, a little of `folder/gather.rs` | C3 and C4 |
 | C6 | An assistant's words on the review screen, and the user's rules (**done**, 2026-12-23) | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
-| C15 | A whole series, in the Rust and as tools | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
+| C15 | A whole series, in the Rust and as tools (**done**, 2026-12-23) | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
 | C16 | A saga's order, on the review screen (**done**, 2026-12-23) | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
 | C7 | Measured | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
 | C8 | A theme tried, and seen (**done**, 2026-12-23) | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
@@ -2801,6 +2801,11 @@ What a caller that is not the user's assistant could do: another program of the 
 - **Sessions**: CR1, CR2, CR3, and CR4 for the tools that did not exist yet; one line each under C5, C8, C14, C15 and C10.
 - **Not tried**: a second account; the Mac and Linux; the relay starting the user's own Armarius by the desktop; any real assistant.
 
+**Seen by these sessions and left** (low; for the session that next touches the place):
+
+- **A format replaced leaves the new file called "… (2)"** **[seen]** by CR1: when the file replaced did not have the book's own name, the new one is set beside it under a free name, and keeps it once the other is in the bin. Nothing is lost. Where: `folder/merge.rs`, `attach_noted`.
+- **Two backgrounds kept within the same millisecond may share an identifier**, one time in 1,296 **[seen]** by CR1, in a test that failed once (`src/setup.test.tsx`): the identifier is the time and two characters at random. The second picture then takes the place of the first. By hand it takes two pictures added at once, as a setup brought in from a file does. Where: `src/wallpapers.ts`.
+
 ### CR1. A card's file is the book's own
 
 From the review of 2026-12-23, part 2. Touches `folder/card.rs`, `folder/gather.rs`, `folder/merge.rs`, `folder/apply.rs`, `folder/undo.rs`, `bookfile/text.rs`, `connector/library.rs`, and their tests. Nothing under `src/`. **No version holds the connector before this session is merged.** The lines of `connector/` named in CR1, CR2 and CR3 are those of `82869f7`, before C5: look for the name.
@@ -2832,6 +2837,15 @@ From the review of 2026-12-23, parts 1, 3 and 4. Touches `connector/server.rs`, 
 6. **The revisions answered are held by a test** **[tried]**: five today. Done: a test names them, so that a new `rmcp` changes the list under somebody's eyes.
 
 **Done when**: a test holds that no result of any tool gives a card's or a book's words outside what is marked as read; the README's "Privacy" and Settings say what an assistant can be made to do; the window's list is held to 500; `scripts/connector-run.mjs` passes.
+
+**Done on 2026-12-23** (the journal, "What is read is said to be read"; the shapes in CONNECTOR.md, "Changed while built").
+
+- **Said in one place**, as the answer leaves (`connector/written.rs`): `writtenByOthers` names the fields that hold words of others. A text is others' until its tool says it is Armarius's (`Tool::ours`), so a tool added later is marked by default. C5's, C8's and C15's tools are.
+- **No word read is the name of a field**: six maps became lists.
+- **Held by `tests/hostile.rs`**: every tool, on a library, sources and themes whose every word is hostile. It found one: `series_propose` repeated an id in its `detail`.
+- **Not the text set between marks**, the audit's thought: the makers' pages ask for JSON strings, which a book's words cannot close.
+- **Settings and the README** say what an assistant can be led to do, and that a caller's name is its own word. The window keeps 500 calls. The unseen characters are weighed one by one; the five revisions are named by a test.
+- **Left**: whether an assistant heeds the mark (hands, "What only hands can do"); the guide, which says nothing of all this yet (C10).
 
 ### CR3. The relay, where it was never started
 
@@ -2919,6 +2933,14 @@ CONNECTOR.md's decisions 13 and 14: the maintainer's word of 2026-12-22, a large
 
 **From the review of 2026-12-23** (part 3, **[thought]**). `series_lists`'s `name` is words of the assistant's sent to the sources; the lists kept for the day have a bound; a list's words are read content, marked as CR2 marks it. CR4 reads these tools before a version holds them.
 
+**Done on 2026-12-23** (the journal, "A whole series, as tools").
+
+- **Built**: the sources' lists work by work, ISFDB a third source, kept for the day (`series_search.rs`, `releases/isfdb.rs`); an order's batch (`sorting/order.rs`, `sorting/review.rs`); the sagas kept, followed by the engine (`folder/rules.rs`, `sorting/arbitrate.rs`); the two tools (`connector/series.rs`); the words of the ten tools of "To organize" in the window.
+- **"Done when"**: `connector/tests/ordering.rs` holds each point but one. `sort_check.rs` was not run: its reference batches are not on this computer. In its place, 4,608 made-up books of the scripts' form come out the same, byte for byte, before and after.
+- **The first [thought]** was wrong on Wikidata, which numbers far more than was said: the table is in CONNECTOR.md, "Changed while built", C15. **The second** held, after a book without a number was no longer written as the first of its series.
+- **From the review**: the name asked is a name and nothing else (120 characters, no address), forty names are kept at most, ten orders wait at most, and the lists say whose words they are.
+- **Put right**: two volumes a figure apart ("Vol. 101", "Vol. 102") were taken for one work, in "Look for the series online" too.
+
 ### C16. A saga's order, on the review screen
 
 Against C15's contract, stood in for. Nothing under `src-tauri/`.
@@ -2972,7 +2994,7 @@ For each line of CONNECTOR.md's table: the maker's page read again; what to give
 
 **Done when**: CONNECTOR.md's table has no **[thought]** left that a page could settle, and "Tried, and not tried" names each assistant with who tried it.
 
-**From the review of 2026-12-23** (parts 5 and 6). After CR3. On a Mac, an Armarius opened from where it was downloaded runs from a folder of the moment, and `connector_host` gives that path (`hosts.rs:46-49`, **[thought]**): tried first, then refused or said. The guide says in five lines how a program that only speaks HTTP is given a bridge of its maker's that starts `Armarius --mcp`, read on that maker's page. "What only hands can do" has the steps the review could not try.
+**From the review of 2026-12-23** (parts 5 and 6). After CR3. On a Mac, an Armarius opened from where it was downloaded runs from a folder of the moment, and `connector_host` gives that path (`hosts.rs:46-49`, **[thought]**): tried first, then refused or said. The guide says in five lines how a program that only speaks HTTP is given a bridge of its maker's that starts `Armarius --mcp`, read on that maker's page. **From CR2**: the guide says what the README now does under "What an assistant can be made to do", and what is read. "What only hands can do" has the steps the review could not try.
 
 ### C11. HTTP on the computer
 

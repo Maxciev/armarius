@@ -55,7 +55,12 @@ fn hostile_library(name: &str) -> (Made, Vec<String>) {
     }
     crate::folder::index::scan(&made.library, &made.data, |_, _| {}).unwrap();
     crate::folder::index::wait_for_thumbs(&made.data);
-    let rules = crate::folder::rules::Rules { series_aliases: BTreeMap::from([(format!("{HOSTILE} 1"), format!("{HOSTILE} 2"))]), tags_protected: vec![HOSTILE.into()] };
+    use crate::folder::rules::{Rules, Saga};
+    let rules = Rules {
+        series_aliases: BTreeMap::from([(format!("{HOSTILE} 1"), format!("{HOSTILE} 2"))]),
+        tags_protected: vec![HOSTILE.into()],
+        sagas: BTreeMap::from([(words(6), Saga { numbers: "story".into(), read: vec![words(6)] })]),
+    };
     crate::folder::rules::set(&made.library, &rules).unwrap();
     (made, ids)
 }
@@ -93,7 +98,7 @@ impl Every {
 #[test]
 fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
     let (made, ids) = hostile_library("written-by-others");
-    let at = sources_saying(&words(3));
+    let at = sources_saying(&words(0));
     crate::net::testing::stand_in_for_searches_of(&made.data, &at);
     let connector = Arc::new_cyclic(|me: &std::sync::Weak<Connector>| {
         let me = me.clone();
@@ -136,6 +141,16 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
     until_done(|| every.call("organize_status", status.clone()));
     every.call("rules_get", json!({}));
     every.call("rules_propose", json!({ "tagsProtected": [HOSTILE], "reason": words(6) }));
+
+    until_done(|| every.call("series_lists", json!({ "name": HOSTILE })));
+    let lists = every.call("series_lists", json!({ "name": HOSTILE }));
+    assert!(lists["lists"][0]["works"][0]["title"].as_str().is_some_and(hostile), "{lists}");
+    let nowhere = format!("{HOSTILE} of nowhere");
+    let order = json!({ "name": HOSTILE, "numbers": "listed", "read": [words(3)], "books": { ids[0].clone(): { "cycleIndex": 1, "reason": words(3) }, nowhere: { "reason": words(3) } } });
+    let put = every.call("series_propose", order);
+    assert_eq!((&put["taken"], put["refused"].as_array().unwrap().len()), (&json!(1), 1), "{put}");
+    let placed = every.call("organize_book", json!({ "batch": put["batch"], "book": ids[0] }));
+    assert!(placed["places"].is_array(), "{placed}");
 
     every.call("theme_format", json!({}));
     every.call("themes_list", json!({}));

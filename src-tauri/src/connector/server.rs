@@ -35,7 +35,13 @@ To organize books, when the user asks for it:
 3. organize_status until `finished` is true: some seconds a book. Leave ten seconds between two calls.
 4. organize_book for each book it lists: those have a flag, which says what is in doubt.
 5. organize_propose what you are sure of, with a reason for each field; organize_ask_again when the sources were asked under a wrong title.
-6. Tell the user to look at \"To organize\" in Armarius: only they accept a book and write it.";
+6. Tell the user to look at \"To organize\" in Armarius: only they accept a book and write it.
+
+To put a whole series or a saga in order, when the user asks for it:
+1. series_lists with its name: what each source lists, work by work, with its own numbers. They do not agree: compare the works in the order each puts them, not the numbers.
+2. Read what else you can: a publisher's or an author's page, what you know. Ask the user which order they want, of publication or of the story, if they did not say.
+3. series_propose one order for every book the library has of it, saying which it is, with a reason for each book and what you read; the rest of a large saga with the same `batch`.
+4. Tell the user to look at \"To organize\": they keep the order or not. Once kept, no source numbers those books again.";
 
 /// One assistant's connection.
 struct Server {

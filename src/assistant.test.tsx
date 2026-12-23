@@ -185,6 +185,18 @@ describe("what an assistant asks", () => {
     expect(backend.asked("connector_state").length).toBeGreaterThan(0);
   });
 
+  it("the tools of “To organize” and of a whole series are said in words", async () => {
+    await openPart(on({ hosts: [CLAUDE] }));
+    await say("connector-call", { at: today(1), tool: "organize_start", summary: "Fifty books", books: 50 });
+    await say("connector-call", { at: today(2), tool: "series_lists", summary: "The Estuary", books: 100 });
+    await say("connector-call", { at: today(3), tool: "series_propose", summary: "The Estuary", books: 80 });
+    expect(calls()).toEqual([
+      expect.stringMatching(/A saga’s order proposed.*The Estuary.*80 books/),
+      expect.stringMatching(/The sources’ lists for a series.*The Estuary.*100 books/),
+      expect.stringMatching(/The sources asked about books.*Fifty books/),
+    ]);
+  });
+
   it("a call told while the state is being asked for is neither lost nor shown twice", async () => {
     const early = { at: today(5), tool: "book_get", summary: "Ada", books: 1 };
     const late = { at: today(6), tool: "book_get", summary: "Bea", books: 1 };

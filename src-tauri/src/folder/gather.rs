@@ -5,12 +5,15 @@
 use super::card::{COVER_FILE, Card, own_file};
 use super::{apply, index, rules};
 use crate::error::{AppError, AppResult};
+use crate::series_search::{self, Lists};
 use crate::sorting::collect::{Authors, Net, collect_book};
 use crate::sorting::evidence::{Current, Guess};
+use crate::sorting::order::{self, OrderList, OrderProposed};
 use crate::sorting::proposal::checked_guess;
-use crate::sorting::review::{self, ReviewBatch};
+use crate::sorting::review::{self, Answer, Ordered, ReviewBatch, ToOrder};
+use crate::sorting::{ListPlace, Message};
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -55,6 +58,55 @@ pub fn describe(library: &Path, id: i64, folder: &str, card: &Card, guess: Optio
     // give the ISBN and the language
     let readable = crate::bookfile::TEXT_FORMATS.iter().filter_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format))).find_map(|f| own_file(&dir, &f.name));
     (current, readable)
+}
+
+/// The most books of a saga put in order in one call.
+pub const MOST_IN_ORDER: usize = 200;
+
+/// Puts books of the library (by their numbers there) in a saga's order, as an assistant says it: a
+/// batch to review, or more books in one (`sorting::order`). No source is asked: the places are those
+/// of the lists read before (`series_search::ask`), without which an order is refused.
+pub fn put_in_order(library: &Path, data: &Path, said: &OrderProposed, now: i64) -> AppResult<Ordered> {
+    let refused = |why: String| AppError::new("proposalRefused", why);
+    if said.books.is_empty() || said.books.len() > MOST_IN_ORDER {
+        return Err(refused(format!("books: {}, from 1 to {MOST_IN_ORDER} a call", said.books.len())));
+    }
+    let rules = rules::for_a_book(library)?;
+    let mut order = order::checked(said, &review::own_config(&rules, now))?;
+    if order.listed_as.is_empty()
+        && let Some(batch) = &said.batch
+    {
+        order.listed_as = review::load(data, batch)?.order.map(|order| order.listed_as).unwrap_or_default();
+    }
+    let names = if order.listed_as.is_empty() { vec![order.name.clone()] } else { order.listed_as.clone() };
+    let Lists { lists, failed } = series_search::read_under(data, &names, now)
+        .map_err(|name| refused(format!("listedAs: no source was asked about \"{name}\" these last days: read the lists of the series first, and say here the name they were read under")))?;
+    order.lists = lists.iter().map(|list| OrderList { source: list.source.clone(), name: list.name.clone(), numbers: list.numbers.clone(), works: list.works.len() }).collect();
+
+    let numbers: Vec<i64> = said.books.keys().copied().collect();
+    let books = index::books(data, &numbers)?;
+    let finder = series_search::Finder::new(&books);
+    let placed: Vec<_> = lists.iter().map(|list| (list, series_search::works_of(list, &finder))).collect();
+    let (mut to_order, mut answers) = (BTreeMap::new(), BTreeMap::new());
+    for (book, words) in &said.books {
+        let found = (|| -> AppResult<ToOrder> {
+            let location = index::by_id(data, *book)?.ok_or_else(|| AppError::new("bookNotInLibrary", book))?;
+            let card = Card::read(&library.join(&location.folder))?;
+            let (current, _) = describe(library, *book, &location.folder, &card, None);
+            let places = placed
+                .iter()
+                .filter_map(|(list, works)| works.get(book).map(|work| ListPlace { source: list.source.clone(), name: list.name.clone(), place: work.place, part: work.part.clone() }))
+                .collect();
+            Ok(ToOrder { found: json!({ "id": book, "card": card.id, "current": current }), places, said: words.clone() })
+        })();
+        match found {
+            Ok(found) => drop(to_order.insert(*book, found)),
+            Err(e) => drop(answers.insert(*book, Answer::Refused { code: e.code, detail: e.detail })),
+        }
+    }
+    // (a list that could not be read is missing beside the others, which the review says)
+    let warnings = failed.iter().map(|source| Message::new("sourceFailed").with("source", series_search::shown(source))).collect();
+    review::put_in_order(data, order, warnings, said.batch.as_deref(), to_order, answers, &rules, now)
 }
 
 /// The log of how long organizing each book took, kept from one version to the next so that

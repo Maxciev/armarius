@@ -47,7 +47,7 @@ impl Effect {
 
 /// Every tool, in the order an assistant is told of them.
 pub fn all() -> impl Iterator<Item = &'static Tool> {
-    super::library::TOOLS.iter().chain(&super::organize::TOOLS).chain(&super::themes::TOOLS)
+    super::library::TOOLS.iter().chain(&super::organize::TOOLS).chain(&super::series::TOOLS).chain(&super::themes::TOOLS)
 }
 
 impl Tool {

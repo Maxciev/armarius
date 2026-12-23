@@ -351,6 +351,14 @@ const theme = (name, ink = "#f2f4f0") => ({
 
 /** The batch the step "organize" makes, by its name in the data folder, which the tools of "To organize" then read. */
 const BATCH = "the-keeper-s-books";
+/** The saga the sources list: the library's sixty books, two of which they do not put in the same order. */
+const SAGA = {
+  name: "The Estuary",
+  author: "Ada Lune",
+  works: Array.from({ length: 60 }, (_, n) => ({ title: `Lantern ${n}`, isfdb: n + 1, wikidata: { 4: 6, 5: 5 }[n] ?? n + 1, year: 1950 + n })),
+};
+const IN_ORDER = { name: SAGA.name, numbers: "story", read: ["ISFDB", "Wikidata"] };
+const placed = (from, to) => Object.fromEntries(Array.from({ length: to - from }, (_, i) => [`card-${from + i}`, { cycleIndex: from + i + 1, reason: "ISFDB puts it there." }]));
 const KEEPERS = { proposed: { series: "The Keepers", seriesIndex: 7 }, reasons: { series: "The title page says: The Keepers, 7." } };
 
 /**
@@ -377,6 +385,9 @@ const TOOLS = [
   },
   { tool: "rules_get", area: "organize", args: {}, holds: (a) => a.seriesAliases.length === 0 && a.waiting <= 1 },
   { tool: "rules_propose", area: "organize", args: { tagsProtected: ["Signed"], reason: "The user signs with it." }, holds: (a) => a.waiting === 1 },
+  // (the lists read by the step "saga" and kept for the day: answered at once)
+  { tool: "series_lists", area: "organize", args: { name: SAGA.name, mine: true }, holds: (a) => a.finished && a.lists.length === 2 && a.lists[0].works.length === 60 },
+  { tool: "series_propose", area: "organize", args: { ...IN_ORDER, books: placed(0, 3) }, holds: (a) => a.batch.startsWith("the-estuary") && a.taken === 3 },
   { tool: "theme_format", area: "themes", args: {}, holds: (a) => a.schema.type === "object" && a.rules.length > 5 && a.examples.length === 5 },
   { tool: "themes_list", area: "themes", args: {}, holds: (a) => a.themes.length > 10 && !!a.worn },
   { tool: "theme_try", area: "themes", args: { file: theme("Tried") }, wears: true, holds: (a) => a.ok && !a.problems.length && !!a.picture === (process.platform === "win32") },
@@ -469,6 +480,46 @@ const STEPS = [
       must(one.pending === 3 && !one.validated && !one.written, "nothing is accepted for the user", one);
       await assistant.leave();
       return `started in ${Math.round(started)} ms, asked for ${took} s, the longest call ${Math.round(longest)} ms`;
+    },
+  ],
+  [
+    "saga",
+    "a saga's lists asked in the background and read; one order proposed for its sixty books; the batch waits for the user",
+    async (t) => {
+      const assistant = await t.assistant();
+      const early = await assistant.refusal("series_propose", { ...IN_ORDER, books: placed(0, 1) });
+      must(early.startsWith("proposalRefused: listedAs: no source was asked"), "an order proposed before the lists", early);
+      const from = performance.now();
+      let [longest, first] = [0, null];
+      for (let i = 0; !first?.finished; i++) {
+        must(i < 200, "the lists are still asked", first);
+        const at = performance.now();
+        first = await assistant.call("series_lists", { name: SAGA.name });
+        longest = Math.max(longest, performance.now() - at);
+      }
+      const took = Math.round((performance.now() - from) / 100) / 10;
+      const asked = t.asked.length;
+      const { items, pages } = await assistant.list("series_lists", { name: SAGA.name }, "lists");
+      const works = (source) => items.filter((list) => list.source === source).flatMap((list) => list.works);
+      must(!first.failed.length && works("isfdb").length === 60 && works("wikidata").length === 60, "the lists", items);
+      must(
+        works("isfdb").every((work) => work.book),
+        "a book of the library was not found in a list",
+        works("isfdb"),
+      );
+      const apart = works("isfdb").filter((work) => works("wikidata").find((other) => other.book === work.book).place !== work.place);
+      must(apart.map((work) => work.book).join() === "card-4,card-5", "where the lists differ", apart);
+      must(t.asked.length === asked, "a page was asked of the sources again");
+      const { batch, taken } = await assistant.call("series_propose", { ...IN_ORDER, books: placed(0, 40) });
+      must(taken === 40, "the books taken", taken);
+      const more = await assistant.call("series_propose", { ...IN_ORDER, batch, books: { ...placed(40, 59), "card-59": { cycleIndex: "last", reason: "?" } } });
+      must(more.batch === batch && more.taken === 19 && more.refused[0].id === "card-59" && more.refused[0].detail.startsWith("cycleIndex: "), "a number that is not one", more);
+      const { places } = await assistant.call("organize_book", { batch, book: "card-4" });
+      must(places.length === 2, "what each list says of a book", places);
+      const one = (await assistant.call("organize_batches")).batches.find((one) => one.batch === batch);
+      must(one.books === 59 && one.pending === 59 && !one.written, "nothing is accepted for the user", one);
+      await assistant.leave();
+      return `the lists after ${took} s, in ${pages} pages, the longest call ${Math.round(longest)} ms`;
     },
   ],
   ...REVISIONS.map((revision) => [
@@ -643,6 +694,7 @@ async function run(options) {
   const place = madeUp(out);
   const before = filesOf(place.library);
   const sources = await sourcesStandIn();
+  sources.saga = SAGA;
   const env = { WEBVIEW2_USER_DATA_FOLDER: place.webview, ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: place.reader };
   const t = {
     app,

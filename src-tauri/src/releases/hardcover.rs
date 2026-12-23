@@ -30,7 +30,7 @@ const SERIES: &str = r#"query($id: Int!) {
 }"#;
 
 /// Titles that are not the work itself: split editions, adaptations, box sets.
-fn is_side_edition(title: &str) -> bool {
+pub(crate) fn is_side_edition(title: &str) -> bool {
     let t = title.to_lowercase();
     ["dramatized", "dramatised", "adaptation", "graphic novel", "box set", "boxed set", "omnibus", "collection", "bundle", "audio drama", "screenplay"].iter().any(|w| t.contains(w)) || {
         // "(1 of 2)", "(2 of 3)"…

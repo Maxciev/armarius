@@ -24,6 +24,17 @@ fn saying(address: &str, words: &str) -> (u16, String) {
             let sold = json!({ "trackId": 3, "trackName": words, "artistName": words, "releaseDate": "2009-10-13T07:00:00Z", "description": words, "genres": [words] });
             (200, json!({ "resultCount": 1, "results": [sold] }).to_string())
         }
+        "www.wikidata.org/w/api.php" => (200, json!({ "search": [{ "id": "Q900", "label": HOSTILE, "description": "book series" }] }).to_string()),
+        "query.wikidata.org/sparql" => {
+            let row = |n: usize| {
+                json!({
+                    "root": { "value": "http://www.wikidata.org/entity/Q900" }, "book": { "value": format!("http://www.wikidata.org/entity/Q{n}") },
+                    "bookLabel": { "value": words }, "authors": { "value": words }, "direct": { "value": "http://www.wikidata.org/entity/Q901" }, "directLabel": { "value": words },
+                    "ordinal": { "value": n.to_string() }, "published": { "value": "1901-03-01T00:00:00Z" },
+                })
+            };
+            (200, json!({ "results": { "bindings": [row(1), row(2)] } }).to_string())
+        }
         _ => answer(address),
     }
 }

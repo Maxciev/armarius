@@ -46,7 +46,7 @@ const BY_AN_ASSISTANT: &str = "aiPlacement";
 
 /// Asks the sources, or changes a batch; what it changes is not the library.
 const ASKS: Effect = Effect { read_only: false, idempotent: false, open_world: true };
-const PROPOSES: Effect = Effect { read_only: false, idempotent: true, open_world: false };
+pub(super) const PROPOSES: Effect = Effect { read_only: false, idempotent: true, open_world: false };
 
 pub static TOOLS: [Tool; 8] = [
     Tool {
@@ -144,7 +144,7 @@ pub static TOOLS: [Tool; 8] = [
     Tool {
         name: "rules_get",
         title: "Read the user's rules",
-        description: "The user's own rules for organizing: the series' names they keep (`from` another name, `to` theirs), the tags never replaced. `waiting` is how many proposed rules wait for their word.",
+        description: "The user's own rules for organizing: the series' names they keep (`from` another name, `to` theirs), the tags never replaced, the sagas whose order they keep (`sagas`, with what its numbers are). `waiting` is how many proposed rules wait for their word.",
         area: Area::Organize,
         effect: Effect::READS,
         takes: || json!({}),
@@ -256,7 +256,7 @@ fn proposal(value: &Value) -> AppResult<Proposal> {
     read_as("a proposal", known("a proposal", value, &PROPOSAL)?)
 }
 
-fn needed<'a>(given: &'a Map<String, Value>, name: &str) -> AppResult<&'a str> {
+pub(super) fn needed<'a>(given: &'a Map<String, Value>, name: &str) -> AppResult<&'a str> {
     text(given, name)?.ok_or_else(|| bad(format!("`{name}` is empty")))
 }
 
@@ -267,7 +267,7 @@ fn too_many() -> AppError {
 // ---------------------------------------------------------------- A batch, by its books' cards
 
 /// The library, there to be read.
-fn library_of(shared: &Shared) -> AppResult<PathBuf> {
+pub(super) fn library_of(shared: &Shared) -> AppResult<PathBuf> {
     let library = crate::library_folder(&shared.data)?;
     if library.is_dir() { Ok(library) } else { Err(AppError::new("libraryUnreachable", library.display())) }
 }
@@ -328,14 +328,15 @@ fn proposed(d: &Decision) -> Value {
 
 /// An asking of the sources, as it stands.
 #[derive(Clone, Default)]
-struct Search {
+pub(super) struct Search {
     batch: String,
-    done: usize,
-    total: usize,
+    pub(super) done: usize,
+    pub(super) total: usize,
     /// The book that last moved, and the source asked: "Mort · ISFDB".
-    title: String,
-    finished: bool,
-    failed: Option<&'static str>,
+    pub(super) title: String,
+    pub(super) finished: bool,
+    pub(super) failed: Option<&'static str>,
+    pub(super) ended: Option<Instant>,
 }
 
 /// The askings an assistant started, the last ones, by their batch.
@@ -354,7 +355,7 @@ impl Searches {
         search
     }
 
-    fn of(&self, batch: &str) -> Option<Search> {
+    pub(super) fn of(&self, batch: &str) -> Option<Search> {
         lock(&self.0).iter().map(|one| lock(one).clone()).find(|one| one.batch == batch)
     }
 
@@ -366,7 +367,13 @@ impl Searches {
 /// Starts asking the sources for a batch, on a thread of its own: `work` is given what to call as it
 /// goes. `turn` is held until it ends. For the tools of a whole series too, whose batches are asked
 /// about the same way.
-fn search(shared: &Shared, turn: crate::Running, batch: &str, total: usize, work: impl FnOnce(&Shared, &(dyn Fn(usize, usize, &str) + Sync)) -> AppResult<()> + Send + 'static) -> AppResult<()> {
+pub(super) fn search(
+    shared: &Shared,
+    turn: crate::Running,
+    batch: &str,
+    total: usize,
+    work: impl FnOnce(&Shared, &(dyn Fn(usize, usize, &str) + Sync)) -> AppResult<()> + Send + 'static,
+) -> AppResult<()> {
     let shared = shared.me.upgrade().ok_or_else(|| AppError::new("internal", "the connector is gone"))?;
     let search = shared.searches.begin(batch, total);
     let at = search.clone();
@@ -399,6 +406,7 @@ fn search(shared: &Shared, turn: crate::Running, batch: &str, total: usize, work
         drop(turn);
         let mut at = lock(&at);
         at.failed = result.err().map(|error| error.code).or(stopped.then_some("cancelled"));
+        at.ended = Some(Instant::now());
         at.finished = true;
     });
     started.map(drop).map_err(|error| {
@@ -409,13 +417,13 @@ fn search(shared: &Shared, turn: crate::Running, batch: &str, total: usize, work
 }
 
 /// The user's own keys for the sources that ask for one.
-fn keys(data: &Path) -> (Option<String>, Option<String>) {
+pub(super) fn keys(data: &Path) -> (Option<String>, Option<String>) {
     let saved = settings::load_for_sources(data);
     (settings::hardcover_token(&saved), settings::google_books_key(&saved))
 }
 
 /// What is said of a book, with its id in it.
-fn named(id: &str, mut said: Value) -> Value {
+pub(super) fn named(id: &str, mut said: Value) -> Value {
     said["id"] = id.into();
     said
 }
@@ -526,8 +534,8 @@ fn batches(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
         })
         .collect();
     let mut value = json!({ "batches": listed, "total": all.len() });
-    // (one whose sources are still asked is in no list yet)
-    if let Some(search) = shared.searches.running() {
+    // (one whose sources are still asked is in no list yet; a saga's lists are no batch)
+    if let Some(search) = shared.searches.running().filter(|search| !search.batch.contains(':')) {
         value["asking"] = search.batch.into();
     }
     Ok(Answer { value, summary: String::new(), books: None })
@@ -612,6 +620,10 @@ fn book(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         "sources": tidied(&json!(d.sources)), "flags": tidied(&json!(d.flags)), "notes": tidied(&json!(d.notes)),
         "evidence": evidence::cut(&raw, &read, shared.allowed(Area::FirstLines).is_ok()),
     });
+    // in a saga's order: what each source's list says of its place
+    if !d.places.is_empty() {
+        value["places"] = tidied(&json!(d.places));
+    }
     if let Some(question) = &d.title_question {
         value["titleQuestion"] = tidied(&json!(question));
     }
@@ -620,6 +632,12 @@ fn book(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
 }
 
 // ---------------------------------------------------------------- Proposing
+
+/// Why what was said of one book was not taken.
+pub(super) fn refused(error: &AppError) -> Value {
+    let detail = if super::tools::detail_is_ours(error.code) { tidy(&error.detail, 300) } else { String::new() };
+    json!({ "code": error.code, "detail": detail })
+}
 
 fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
@@ -630,10 +648,6 @@ fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         return Err(too_many());
     }
     let batch = opened(shared, id)?;
-    let refused = |error: &AppError| {
-        let detail = if super::tools::detail_is_ours(error.code) { tidy(&error.detail, 300) } else { String::new() };
-        json!({ "code": error.code, "detail": detail })
-    };
     let mut answers: Vec<Value> = Vec::new();
     let mut proposals: BTreeMap<i64, Proposal> = BTreeMap::new();
     for (book, said) in said {
@@ -694,6 +708,12 @@ fn rules_get(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
         kept.series_aliases.iter().map(|(from, to)| (tidy(from, 200), Value::from(tidy(to, 200)))).filter(|(from, to)| fits(length(&json!(from)) + length(to) + 20)).collect();
     value["seriesAliases"] = listed(aliases, "from", "to");
     value["tagsProtected"] = json!(tags);
+    // (as many as fit too, after the rest)
+    let sagas: Vec<(String, Value)> =
+        kept.sagas.iter().map(|(name, saga)| (tidy(name, 200), Value::from(tidy(&saga.numbers, 20)))).filter(|(name, numbers)| fits(length(&json!(name)) + length(numbers) + 25)).collect();
+    if !sagas.is_empty() {
+        value["sagas"] = listed(sagas, "name", "numbers");
+    }
     if left_out > 0 {
         value["leftOut"] = left_out.into();
     }

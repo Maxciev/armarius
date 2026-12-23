@@ -6,8 +6,9 @@
 //! only read. Nothing here writes to a library: `folder::apply` does, for validated books.
 
 use super::evidence::{Evidence, Override, read_overrides};
+use super::order::{self, Order};
 use super::proposal::{self, Proposal};
-use super::{Batch, Decision, SortConfig, TagsConfig, arbitrate, arbitrate_batch};
+use super::{Batch, Decision, ListPlace, SortConfig, TagsConfig, arbitrate, arbitrate_batch};
 use crate::error::{AppError, AppResult};
 use crate::folder::lock;
 use crate::folder::rules::Rules;
@@ -129,7 +130,16 @@ pub struct ReviewBatch {
     /// is told by it (`set_choice`). A book decided once is not in it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub revisions: BTreeMap<i64, u32>,
+    /// "order" for a saga put in order by an assistant (`sorting::order`), whose words `order`
+    /// holds. Neither for the batches the sources were asked for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<Order>,
 }
+
+/// What a saga's order is called among the kinds of batches.
+pub const ORDER: &str = "order";
 
 /// How long the sources took for one book: in all, and source by source, in seconds.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -150,6 +160,9 @@ pub struct BatchSummary {
     /// Books whose choices are written into the library.
     pub applied: usize,
     pub flagged: usize,
+    /// "order" for a saga's order.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 
 fn root(data: &Path) -> PathBuf {
@@ -340,13 +353,14 @@ pub(crate) fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> 
 /// What the engine follows for a batch made in the application at `made`: the user's rules, the
 /// library's. Tags found in the sources are proposed in addition to the book's own, never in their
 /// place.
-fn own_config(rules: &Rules, made: i64) -> SortConfig {
+pub(crate) fn own_config(rules: &Rules, made: i64) -> SortConfig {
     let today = crate::folder::card::iso(made)[..10].to_string();
     SortConfig {
         tags: Some(TagsConfig { replace: false, protected: rules.tags_protected.clone() }),
         series_aliases: rules.series_aliases.clone().into_iter().collect(),
         own_rules: true,
         today: Some(today),
+        sagas: rules.sagas.keys().cloned().collect(),
     }
 }
 
@@ -395,7 +409,7 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64, rules: &Rul
         in_library: None,
         warnings,
         timings,
-        revisions: BTreeMap::new(),
+        ..Default::default()
     };
     write_json(&batch_file(data, id)?, &review)?;
     Ok(review)
@@ -504,15 +518,20 @@ pub fn propose(data: &Path, id: &str, proposals: &BTreeMap<i64, Proposal>, rules
         let mut decide = || -> AppResult<Answer> {
             still_to_write(&batch, *book)?;
             let evidence = evidence_of(data, id, *book)?;
-            let alone = arbitrate(&evidence, &Override::default(), &config);
+            // (a book of an order is its card, with the assistant's words alone; the lists stay)
+            let places = batch.batch.books.iter().find(|d| d.id == *book).map(|d| d.places.clone()).unwrap_or_default();
+            let decided = |said: &Override| if batch.order.is_some() { order::decide(&evidence, said, places.clone(), &config) } else { arbitrate(&evidence, said, &config) };
             let decision = if proposal.is_empty() {
                 overrides.remove(&book.to_string());
-                alone
+                decided(&Override::default())
             } else {
-                let kept = proposal::checked(proposal, &evidence.current, &alone.proposed)?;
+                let kept = match &batch.order {
+                    Some(order) => order::checked_words(order, proposal, &evidence)?,
+                    None => proposal::checked(proposal, &evidence.current, &decided(&Override::default()).proposed)?,
+                };
                 let said: Override = serde_json::from_value(kept.clone()).map_err(|e| AppError::new("internal", e))?;
                 overrides.insert(book.to_string(), kept);
-                arbitrate(&evidence, &said, &config)
+                decided(&said)
             };
             let changed = put_in_place(&mut batch, decision);
             let decision = batch.batch.books.iter().find(|d| d.id == *book).cloned().unwrap_or_default();
@@ -527,10 +546,136 @@ pub fn propose(data: &Path, id: &str, proposals: &BTreeMap<i64, Proposal>, rules
     Ok(answers)
 }
 
+/// A book for a saga's order: its evidence (its number, its card's id and what the card says), the
+/// place each list gives it, and what the assistant says of it.
+pub struct ToOrder {
+    pub found: Value,
+    pub places: Vec<ListPlace>,
+    pub said: Map<String, Value>,
+}
+
+/// What came of an order proposed: its batch, unless every book was refused, and those refused, by
+/// their numbers in the library.
+#[derive(Serialize, Clone, Debug, Default)]
+pub struct Ordered {
+    pub batch: Option<String>,
+    pub refused: BTreeMap<i64, Answer>,
+}
+
+/// The batch an order adds books to: the same saga, by the same numbers, in the same field.
+fn same_order(data: &Path, id: &str, order: &Order) -> AppResult<ReviewBatch> {
+    let batch = to_decide_again(data, id)?;
+    let refused = |why: String| Err(AppError::new("proposalRefused", format!("batch: {why}")));
+    match &batch.order {
+        None => refused("not a saga's order".into()),
+        Some(had) if had.name != order.name => refused(format!("the order of \"{}\", not of \"{}\"", had.name, order.name)),
+        Some(had) if had.numbers != order.numbers => refused(format!("its numbers are \"{}\", not \"{}\"", had.numbers, order.numbers)),
+        Some(had) if had.field != order.field => refused(format!("its numbers are the {}'s, not the {}'s", had.field, order.field)),
+        Some(_) => Ok(batch),
+    }
+}
+
+/// Makes the batch of a saga's order, or adds books to it (`batch`): a book said again takes its new
+/// words. The books that cannot be taken are refused one by one, those in `refused` already.
+#[allow(clippy::too_many_arguments)]
+pub fn put_in_order(
+    data: &Path,
+    mut order: Order,
+    warnings: Vec<super::Message>,
+    batch: Option<&str>,
+    books: BTreeMap<i64, ToOrder>,
+    refused: BTreeMap<i64, Answer>,
+    rules: &Rules,
+    now: i64,
+) -> AppResult<Ordered> {
+    let id = batch.map_or_else(|| new_id(data, &order.name), String::from);
+    let _turn = turn(data, &id);
+    let mut review = match batch {
+        Some(id) => same_order(data, id, &order)?,
+        None => ReviewBatch {
+            id: id.clone(),
+            name: order.name.clone(),
+            opened_at: now,
+            batch: Batch { min_cover_height: super::MIN_H, mid_cover_height: super::MID_H, ..Default::default() },
+            library_ids: true,
+            kind: Some(ORDER.into()),
+            ..Default::default()
+        },
+    };
+    review.warnings.extend(warnings.into_iter().filter(|warning| !review.warnings.contains(warning)).collect::<Vec<_>>());
+    let had = review.order.take().unwrap_or_default();
+    let (more_read, more_lists) = (std::mem::replace(&mut order.read, had.read), std::mem::replace(&mut order.lists, had.lists));
+    for read in more_read {
+        if !order.read.contains(&read) && order.read.len() < order::READ {
+            order.read.push(read);
+        }
+    }
+    for list in more_lists {
+        match order.lists.iter_mut().find(|l| l.source == list.source && l.name == list.name) {
+            Some(known) => *known = list,
+            None => order.lists.push(list),
+        }
+    }
+    let config = own_config(rules, review.opened_at);
+    let chosen_before = review.choices.clone();
+    let mut overrides = all_overrides(data, &id)?;
+    let mut added: Vec<Decision> = Vec::new();
+    let mut answers = refused;
+    let mut taken = false;
+    for (book, ToOrder { mut found, places, said }) in books {
+        let card = found["card"].as_str().unwrap_or_default().to_string();
+        let known = review.cards.iter().find(|(_, c)| **c == card).map(|(number, _)| *number);
+        // (a book keeps its number in the batch, whatever the library calls it now)
+        let free = |n: &i64| !review.cards.contains_key(n);
+        let number = known.or_else(|| Some(book).filter(free)).unwrap_or_else(|| review.cards.keys().max().map_or(1, |last| last + 1));
+        let take = || -> AppResult<Decision> {
+            if known.is_some() && !added.iter().any(|d| d.id == number) {
+                still_to_write(&review, number)?;
+            }
+            found["id"] = number.into();
+            found["current"]["id"] = number.into();
+            let evidence: Evidence = serde_json::from_value(found.clone()).map_err(|e| AppError::new("internal", e))?;
+            let kept = order::checked_words(&order, &order::proposal_of(&order, &said)?, &evidence)?;
+            let words: Override = serde_json::from_value(kept.clone()).map_err(|e| AppError::new("internal", e))?;
+            write_json(&cand_dir(data, &id).join(format!("{number}.json")), &found)?;
+            overrides.insert(number.to_string(), kept);
+            Ok(order::decide(&evidence, &words, places, &config))
+        };
+        match take() {
+            Ok(decision) => {
+                taken = true;
+                if known.is_some() {
+                    put_in_place(&mut review, decision);
+                } else {
+                    review.cards.insert(number, card);
+                    added.push(decision);
+                }
+            }
+            Err(e) => drop(answers.insert(book, Answer::Refused { code: e.code, detail: e.detail })),
+        }
+    }
+    if !taken {
+        return Ok(Ordered { batch: batch.map(String::from), refused: answers });
+    }
+    // in the saga's order, those added to it after those that were there
+    let place = |d: &Decision| if order.field == order::CYCLE { d.proposed.cycle_index } else { d.proposed.series_index }.unwrap_or(f64::INFINITY);
+    added.sort_by(|a, b| place(a).total_cmp(&place(b)).then_with(|| a.current.title.cmp(&b.current.title)));
+    if added.iter().any(|d| d.proposed.has_cycle) {
+        review.batch.cycle_column.get_or_insert_with(|| "#cycle".into());
+    }
+    review.batch.books.extend(added);
+    review.order = Some(order);
+    write_decided(data, &id, review, &chosen_before, Some(&overrides))?;
+    Ok(Ordered { batch: Some(id), refused: answers })
+}
+
 /// The batch and the book, when the sources can be asked again about it.
 pub fn to_ask_again(data: &Path, id: &str, book: i64) -> AppResult<ReviewBatch> {
     let _turn = turn(data, id);
     let batch = to_decide_again(data, id)?;
+    if batch.order.is_some() {
+        return Err(AppError::new("proposalRefused", "batch: a saga's order, for which no source is asked about a book"));
+    }
     still_to_write(&batch, book)?;
     Ok(batch)
 }
@@ -582,6 +727,7 @@ pub fn list(data: &Path) -> Vec<BatchSummary> {
                 name: b.name,
                 source: b.source,
                 opened_at: b.opened_at,
+                kind: b.kind,
             })
         })
         .collect();
