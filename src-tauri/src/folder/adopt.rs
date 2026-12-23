@@ -477,10 +477,14 @@ fn card_calibre_book(target: &Path, book: &calibre::Book, details: &Details, lib
     let mut missing = Vec::new();
     for file in &details.files {
         let name = file.file_name();
-        match hash_file(&dir.join(&name)) {
+        let Some(path) = card::own_file(&dir, &name) else {
+            missing.push(name);
+            continue;
+        };
+        match hash_file(&path) {
             Ok((sha256, size)) => card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: None }),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => missing.push(name),
-            Err(e) => return Outcome::Failed(format!("{}: {e}", dir.join(&name).display())),
+            Err(e) => return Outcome::Failed(format!("{}: {e}", path.display())),
         }
     }
     if dir.join(COVER_FILE).is_file() {

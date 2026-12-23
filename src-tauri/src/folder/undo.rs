@@ -538,7 +538,11 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             let named: Vec<BookFile> = files.iter().map(|file| open.card.files.iter().find(|f| same_file(f, file)).cloned().unwrap_or_else(|| file.clone())).collect();
             if present {
                 // out of the library's bin, back into the folder, then on the card
-                for (file, entry) in files.iter().zip(entries) {
+                // (one that was not there when it was taken off comes back to the card alone)
+                for (file, entry) in files.iter().zip(entries).filter(|(_, entry)| !entry.is_empty()) {
+                    if !card::plain_name(&file.name) {
+                        return Err(AppError::new("notInBin", &file.name));
+                    }
                     bin::take_out(library, entry, &dir.join(&file.name)).map_err(|e| AppError::new("notInBin", e))?;
                 }
                 open.write(|card| {
@@ -556,10 +560,8 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
                     card.files.retain(|f| !files.iter().any(|file| same_file(f, file)));
                     set_changed(card, back_changed);
                 })?;
-                let keep_here = |_: &Path| Err("kept in the library, to be put back".to_string());
                 for file in &named {
-                    let (_, entry) = bin::away_noted(library, &dir.join(&file.name), None, bin::Kind::File, title, &keep_here).map_err(|e| AppError::new("trashFailed", e))?;
-                    next_entries.push(entry.unwrap_or_default());
+                    next_entries.push(bin::file_away(library, &dir, file, title)?);
                 }
             }
             let next = Way::Files { id: *id, book: book.clone(), title: title.clone(), files: named, on: *on, entries: next_entries, back_changed: changed_now };

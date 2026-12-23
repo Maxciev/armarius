@@ -33,7 +33,7 @@ function cardConflict(): Conflict {
   };
 }
 
-function made(): { conflicts: Conflict[]; unfinished: Unfinished[]; unreadable: string[]; bin: Binned[] } {
+function made(): { conflicts: Conflict[]; unfinished: Unfinished[]; unreadable: string[]; copies: Found["copies"]; bin: Binned[] } {
   return {
     conflicts: [
       cardConflict(),
@@ -84,6 +84,7 @@ function made(): { conflicts: Conflict[]; unfinished: Unfinished[]; unreadable: 
       },
     ],
     unreadable: ["Ursula K. Le Guin/The Lathe of Heaven"],
+    copies: [{ folder: "Terry Pratchett/Mort - Copy", of: "Terry Pratchett/Mort" }],
     bin: [
       { entry: "20261205T183000Z-1a2b3c4d", kind: "book", name: "Mort", from: "Terry Pratchett/Mort", binned: "2026-12-05T18:30:00Z", why: "this disk has no recycle bin", size: 612_004 },
       { entry: "20261204T090000Z-5e6f7a8b", kind: "book", name: "Eric", from: "Terry Pratchett/Eric", binned: "2026-12-04T09:00:00Z", why: "this disk has no recycle bin", size: 380_552 },
@@ -95,7 +96,7 @@ function made(): { conflicts: Conflict[]; unfinished: Unfinished[]; unreadable: 
 /** The made-up state, and the answers to the commands of "My library" that read and change it. */
 export function foundStandIn() {
   const nothing = new URLSearchParams(location.search).has("nothingfound");
-  const state = nothing ? { conflicts: [], unfinished: [], unreadable: [], bin: [] } : made();
+  const state = nothing ? { conflicts: [], unfinished: [], unreadable: [], copies: [], bin: [] } : made();
   let historyKept = 20;
   const toBin = (path: string, kind: Binned["kind"]): Gone => {
     // (the library of the tests is on a disk without a recycle bin, as a network share)
@@ -113,7 +114,7 @@ export function foundStandIn() {
   };
   const nothingChanged = { books: [], gone: [], whole: false };
   const answers: Record<string, (args: Record<string, unknown>) => unknown> = {
-    library_found: (): Found => ({ conflicts: [...state.conflicts], unfinished: [...state.unfinished], unreadable: [...state.unreadable] }),
+    library_found: (): Found => ({ conflicts: [...state.conflicts], unfinished: [...state.unfinished], unreadable: [...state.unreadable], copies: [...state.copies] }),
     library_settle_conflict: (args) => {
       const conflict = state.conflicts.find((c) => c.copy.path === args.copy);
       if (!conflict) throw { code: "notAStray", detail: String(args.copy) };

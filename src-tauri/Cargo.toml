@@ -66,6 +66,8 @@ flate2 = "1"
 # reading PDFs: fonts, encodings and the place of each run of text, in pure Rust
 pdfboss-core = "2.16"
 pdfboss-text = "2.16"
+# the same, reading a file by its parts: the first pages of a large PDF without the rest
+pdfboss-aio = "2.16"
 # e-readers that speak MTP instead of showing up as a disk (recent Kindles, Boox…): Windows' own
 # MTP stack on Windows, USB on macOS and Linux, in pure Rust
 mtp-rs = "0.38"

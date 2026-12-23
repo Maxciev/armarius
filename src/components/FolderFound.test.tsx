@@ -38,6 +38,14 @@ describe("the folder's page", () => {
     expect(screen.queryByText(/could not be taken in/)).toBeNull();
   });
 
+  it("names a folder whose card has another book's identifier, with the one that is shown", async () => {
+    open([]);
+    const head = await screen.findByRole("heading", { name: "Folders that hold the card of another book: 1" });
+    const list = head.nextElementSibling?.nextElementSibling as HTMLElement;
+    expect(within(list).getByText("Terry Pratchett/Mort - Copy")).toBeTruthy();
+    expect(list.textContent).toContain("The one shown is in Terry Pratchett/Mort.");
+  });
+
   it("dresses “Keep both changes” and “Add it as a book” as the main buttons they are", async () => {
     open([]);
     const both = await screen.findByRole("button", { name: "Keep both changes" });

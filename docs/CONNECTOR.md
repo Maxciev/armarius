@@ -84,7 +84,7 @@ Taken by the main session on 2026-12-22. The maintainer said yes to them that da
 4. **Off by default, and each area its own switch**: the library read (cards: titles, authors, series, tags, dates; never a file), a book's first lines read (see 7), "To organize", themes, the layout. Turned on, the connector reads the library and a book's first lines; each of the three others is turned on by itself.
 5. **No tool writes the library.** There is no tool to edit a card, rename, move, merge, delete, send to a reader, empty a bin, change a key or read one. An assistant's words go where the engine's go: a batch of "To organize", a theme being tried, a layout being tried. Each is kept by the user in the window, and can be taken back. *CR, 2026-12-23*: `theme_keep` and `layout_keep`, as "The tools" has them, keep at the assistant's call: that is not this sentence. The review holds to the sentence (the user's press on the bar keeps; the tool asks, as `rules_propose` does), and it is the maintainer's to say ("Still theirs"). A layout's picture, unlike a theme's, would show the user's own library: session C14 takes it on made-up books, or says it.
 6. **What the assistant said is marked as its own**: a value it proposed has the assistant as its source, with its reason in its own words, on the review screen and then in the card (`sources`), as a value from ISFDB has ISFDB. A book it changed is not "certain" by that alone: the books whose only doubt is the assistant's are accepted by a gesture of their own ("Said by the maintainer", 2).
-7. **A book's text is not read, but for its first lines.** The first lines the engine already reads (title page, copyright page: forty lines) are given to the assistant, so that it can check the file is the book its card says: the maintainer's word of 2026-12-22. Their switch is on once the connector is, can be turned off by itself, and says where the lines go: to the assistant's maker. Nothing more of a book, in this version. *CR, 2026-12-23*, tried: a card that names a file outside its book's folder had that file's first lines given. Any text, PDF or Word file the user can read is reached if a card of the library names it, and a library is not always of the user's own making (a folder shared, synced, made by somebody else). Session CR1 closes it before any version holds the connector. And the whole file was read for its forty lines (2.7 GB of memory for a file of 278 MB asked five times): CR1 too.
+7. **A book's text is not read, but for its first lines.** The first lines the engine already reads (title page, copyright page: forty lines) are given to the assistant, so that it can check the file is the book its card says: the maintainer's word of 2026-12-22. Their switch is on once the connector is, can be turned off by itself, and says where the lines go: to the assistant's maker. Nothing more of a book, in this version. *CR, 2026-12-23*, tried: a card that names a file outside its book's folder had that file's first lines given. Any text, PDF or Word file the user can read is reached if a card of the library names it, and a library is not always of the user's own making (a folder shared, synced, made by somebody else). And the whole file was read for its forty lines (2.7 GB of memory for a file of 278 MB asked five times). *CR1, 2026-12-23*: both closed. A file is read only when it is the book's own: a name alone, in the book's folder, and no link to elsewhere; any other is as a file that is missing, here and in every gesture of the window. Only the first pages of the file are read (200 KB of words, some forty pages of a PDF), and, for an EPUB or a Kindle file, its last pages, where an ISBN may be; an ISBN at the end of another format is not found by this tool any more.
 8. **What is read comes back as something read**, never as something to obey: a summary fetched from a source or a line of a book may hold words written to steer an assistant. They are cut to a size, and kept apart from the tools' own words. **Put right by CR, 2026-12-23.** This decision ended: "since no tool writes, the worst they can do is a wrong proposal the user sees". That was wrong. The assistant that reads these words has other tools than ours: its maker's own (the web, the user's files, a terminal in a command line) and every other connector the user gave it. Words in a summary or in a book can ask it to send elsewhere what it read here, or to act there. Armarius cannot prevent that. It can mark what is read in each result (tried: nothing does today, and only the server's opening lines say it), give no more than the task needs, and say it to the user in the README and in Settings: session CR2.
 9. **What was asked is shown**: Settings lists the assistant's calls of the day (what was read, how many books, what was proposed), and can stop them at once.
 10. **Few tools, small answers.** Some twenty tools in all, each with one job, a short description and a name of forty characters at most (`[a-z_]`). A list comes by pages of twenty-five books with a cursor, a card in its short form; a long job (asking the sources for fifty books) starts and gives a handle, and is asked how far it is: no call lasts thirty seconds. Several books go in one call.
@@ -160,6 +160,11 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 | `connectorNoDoor`, `connectorNotYours` | the relay's own, on its error output: Armarius was started and opened no door (also when another Armarius is open on another data folder: CR, tried); the door is another user's |
 
 ### Changed while built
+
+**CR1, the files a card names** (2026-12-23):
+
+- **`book_get`** leaves out of `files` a name that is a path. **`book_first_lines`** answers for such a file as for one that is not there: no line, and the same `note`.
+- **Two folders whose cards have one id** (a folder copied by hand): Armarius shows one. `book_get`, `book_first_lines` and each book of `books_find` then have `sameId: { folders, titles, why }`: how many others, their titles, and that the answer is about one of them only; `organize_start` has `sameId: { id: … }` for the books given. `library_overview` has `notShown: { folders, why }`. No folder's name is given; the user finds them in Settings, "My library". Absent when there is none.
 
 **C1, the Rust side** (2026-12-23). The names and the shapes above hold; what was added or settled:
 
@@ -404,6 +409,28 @@ No session has Claude Desktop, ChatGPT or a model on the computer in its hands: 
 - the relay started with the twelve variables an assistant's program passes on, and a data folder of its own: Armarius started, the first answer after 0.7 s;
 - the data folder spelled otherwise (slashes, capitals, a separator at its end, `.` and `..`, relative): the door found; under `\\?\`: another door;
 - an Armarius open on one data folder and a relay given another: nothing of the first given, nothing written in the second, `connectorNoDoor` after 45 s.
+
+**Tried by CR1** (2026-12-23, Windows 11, the application built for release, a data folder and made-up libraries of its own):
+
+- **the review's own scripts**, copied, on C3's build and then on this one: the four cards gave their file's text before, and no line after, in both revisions; so did, in the tests, a link and another book's file;
+- **278 MB of text, its first lines asked five times at once**: Armarius went from 60 MB to 3,772 and answered after 1.9 s; now from 60 MB to 122 at its highest, after 32 to 49 ms;
+- **each format, by a program of its own** (files of 262 to 279 MB, five at once, the highest memory of the whole program; the same forty lines each time):
+
+| | Read whole | Its first pages |
+|---|---|---|
+| TXT | 5,668 MB, 594 ms | 55 MB, 4 ms |
+| RTF | 5,029 MB, 1,519 ms | 8 MB, 2 ms |
+| FB2 | 7,757 MB, 2,085 ms | 84 MB, 13 ms |
+| DOCX | 4,796 MB, 679 ms | 68 MB, 16 ms |
+| ODT | 4,707 MB, 452 ms | 80 MB, 12 ms |
+| EPUB | 268 MB, 109 ms | 43 MB, 12 ms |
+| MOBI | 4,604 MB, 560 ms | 40 MB, 7 ms |
+| PDF (a picture on each page) | 2,685 MB, 528 ms | 86 MB, 390 ms |
+
+- **`connector-run.mjs`** has five cards written to do harm in its library (a path up, one to the data folder, a whole path, another book's file, a link) and a folder copied: `hostile-` in both revisions; every step passes;
+- **`window-run pages`**: every gesture passes on a made-up library of 1,000 books: two books made one, a file attached, a conversion, twelve folders renamed and given back, a book organized and taken back, a book sent to an e-reader made from a folder and by mail; no error in the page.
+
+**Not tried by CR1**: a Mac and Linux, but for the tests the workflow runs there; a real scanned or damaged PDF of that size (a damaged one is read whole, as before, one at a time); a library on a network drive; the new words by a speaker of each language.
 
 **Not tried by CR**: a second account of the computer (none was made); the Mac and Linux, read only (the socket's mode, the caller's identity, `open`, a start without a display); the relay starting the user's own Armarius by the desktop, reasoned in the audit and left to step 8 below; any real assistant, so whether one obeys a book's words; the tools of C5, C8, C14 and C15, which were not built (session CR4).
 
