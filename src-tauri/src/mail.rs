@@ -446,7 +446,10 @@ impl Carrier {
             return gmail::deliver(leave, message, self.server.silence, taking.max(self.server.silence), cancel);
         }
         // (there is no password to refuse: it is the leave that is no longer taken)
-        self.give(to, file, &message, taking, cancel).map_err(|e| if e.code == "mailRefused" { AppError::new("mailSignInLost", e.detail) } else { e })
+        match (self.give(to, file, &message, taking, cancel), &mut self.leave) {
+            (Err(e), Some(leave)) if e.code == "mailRefused" => Err(leave.refused(e.detail)),
+            (outcome, _) => outcome,
+        }
     }
 
     /// Gives the server one message, made around a file of `file` bytes: see `deliver`.

@@ -969,6 +969,7 @@
     "signInLeave": "Votre navigateur s’ouvre : vous y choisissez votre compte, puis vous revenez. Armarius reçoit l’autorisation d’envoyer depuis ce compte, pas celle de lire vos messages.",
     "orPassword": "Ou avec un mot de passe :",
     "signedInWith": "Connecté avec {{provider}}.",
+    "signingOut": "Déconnexion en cours…",
     "vaultSignIn": "Les livres partent de votre propre compte de messagerie. Armarius n’en a pas le mot de passe : l’autorisation d’envoyer est gardée dans le coffre de votre système (Gestionnaire d’identification de Windows, Trousseau de macOS, trousseau sous Linux), qui la chiffre.",
     "fileSignIn": "Les livres partent de votre propre compte de messagerie. Ce système n’a pas de coffre, ou il est resté verrouillé : l’autorisation d’envoyer est gardée dans le fichier de paramètres d’Armarius, sans chiffrement.",
     "signInEnded": "{{provider}} ne laisse plus Armarius envoyer depuis {{address}}. Reconnectez-vous.",

@@ -917,6 +917,7 @@
     "signInLeave": "Your browser opens: you choose your account there, then come back. Armarius is given permission to send from it, not to read your messages.",
     "orPassword": "Or with a password:",
     "signedInWith": "Signed in with {{provider}}.",
+    "signingOut": "Signing out…",
     "vaultSignIn": "Books are sent from your own mail account. Armarius does not have its password: the permission to send is kept in your system’s secure store (Windows Credential Manager, macOS Keychain, the keyring on Linux), which encrypts it.",
     "fileSignIn": "Books are sent from your own mail account. This system has no secure store, or it stayed locked: the permission to send is kept in Armarius’s settings file, not encrypted.",
     "signInEnded": "{{provider}} no longer lets Armarius send from {{address}}. Sign in again.",

@@ -865,6 +865,7 @@
     "signInLeave": "瀏覽器將會開啟：請在那裡選擇您的帳戶，然後返回。Armarius 只獲准從該帳戶寄送，不能讀取您的郵件。",
     "orPassword": "或使用密碼：",
     "signedInWith": "已使用 {{provider}} 登入。",
+    "signingOut": "正在登出…",
     "vaultSignIn": "書從您自己的信箱寄出。Armarius 沒有信箱密碼：寄送許可保存在系統的安全儲存區中（Windows 認證管理員、macOS 鑰匙圈、Linux 金鑰圈），並由系統加密。",
     "fileSignIn": "書從您自己的信箱寄出。此系統沒有安全儲存區，或者它仍處於鎖定狀態：寄送許可以未加密的方式保存在 Armarius 的設定檔中。",
     "signInEnded": "{{provider}} 不再允許 Armarius 從 {{address}} 寄送。請重新登入。",

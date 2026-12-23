@@ -3326,7 +3326,7 @@ The rules of "The sessions of the mail account" hold, all of them (one branch, o
 |---|---|---|---|
 | M4 | The sign-in and the two ways of sending with it, in the Rust (**done**, 2026-12-23) | a new `src-tauri/src/oauth.rs` (lifted from `hardcover_auth.rs`), `hardcover_auth.rs`, `mail.rs` and new files under `mail/`, `settings.rs`, `lib.rs`, `net.rs` where a stand-in asks for it | nothing |
 | M5 | The sign-in, in the window (**done**, 2026-12-23) | `mailProviders.ts`, `components/ByMail.tsx`, `types.ts`, `sending.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
-| M6 | Joined, tried in the window, and said | `scripts/` (the two providers stood in for, `window-run.mjs`), what M4 and M5 left apart, `README.md`, the documents | M4 and M5 |
+| M6 | Joined, tried in the window, and said (**done**, 2026-12-23) | `scripts/` (the two providers stood in for, `window-run.mjs`), what M4 and M5 left apart, `README.md`, the documents | M4 and M5 |
 
 The maintainer's steps are beside these, not after them: the two registrations, then each identifier put in the source by a pull request of one line, then, for Google, the review. They are listed in MAIL.md and in the roadmap.
 
@@ -3388,3 +3388,11 @@ After M4 and M5 are both in `main`.
 - **For the review**: what the video has to show, step by step, and the reason for `gmail.send` in a few sentences, ready to be given to Google.
 
 **Done when**: `window-run pages` passes with the new steps and its pictures are looked at; the README says what each provider learns; MAIL.md lists what only hands can do (a real sign-in at each provider, a book received on a Kindle sent that way, a password changed and the leave lost, the warning screen while Google has not reviewed, a Mac and Linux) and holds the privacy page's lines.
+
+**Done on 2026-12-23** (the journal, "Signing in to the mailbox without a password, joined").
+
+- **What did not fit** (MAIL.md, "Joined"): a leave refused just after its renewal was not written down as lost, and the next settings showed the account signed in again; a sign-out of 30 seconds said nothing. Both put right, with their tests; the types fitted.
+- **The runs**: a Google and a Microsoft of the run's (`scripts/mail-providers-stand-in.mjs`), five steps more in `window-run pages`, passed in the dark theme and in the light one, their pictures looked at. The words: nothing listed, in the 17 languages.
+- **Said**: the README; the website's lines and Google's review in MAIL.md, from Google's pages read that day.
+- **For the maintainer**: Google's list of allowed uses does not name one like this, so the review may be refused; which "G"; a privacy page and, in Settings, a link to it before the review (MAIL.md).
+- **Not tried**: a real sign-in, a real Kindle, a Mac, Linux: MAIL.md, "What only hands can do".

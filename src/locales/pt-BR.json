@@ -969,6 +969,7 @@
     "signInLeave": "O navegador é aberto: lá você escolhe sua conta e depois volta. O Armarius recebe permissão para enviar por ela, não para ler suas mensagens.",
     "orPassword": "Ou com uma senha:",
     "signedInWith": "Conectado com {{provider}}.",
+    "signingOut": "Saindo…",
     "vaultSignIn": "Os livros são enviados da sua própria conta de e-mail. O Armarius não tem a senha dela: a permissão para enviar fica guardada no cofre seguro do sistema (Gerenciador de Credenciais do Windows, Chaves do macOS, o chaveiro no Linux), que a criptografa.",
     "fileSignIn": "Os livros são enviados da sua própria conta de e-mail. Este sistema não tem um cofre seguro, ou ele continuou bloqueado: a permissão para enviar fica no arquivo de ajustes do Armarius, sem criptografia.",
     "signInEnded": "{{provider}} não deixa mais o Armarius enviar por {{address}}. Entre de novo.",

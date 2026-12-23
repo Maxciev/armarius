@@ -210,6 +210,8 @@ export class Backend {
   hasMailPassword = false;
   /** Whether the leave given by signing in is kept, and the providers the build can sign in at: a build that cannot, unless a test says so. */
   hasMailSession = false;
+  /** False: the provider no longer takes the leave, which is found out when it is next used. */
+  leaveTaken = true;
   mailSignIns: MailSignIn[] = [];
   /** The connector for an assistant (docs/CONNECTOR.md): off, as it is until turned on. */
   connector: ConnectorSettings = CONNECTOR_OFF;
@@ -315,6 +317,14 @@ export class Backend {
     return null;
   }
 
+  /** What the mail account lacks to send, thrown as the Rust side answers it. A leave lost is lost from then on. */
+  private mailReady(): void {
+    if (!this.mail) throw { code: "mailNoAccount", detail: "" };
+    if (this.mail.signIn && !this.leaveTaken) this.hasMailSession = false;
+    if (this.mail.signIn && !this.hasMailSession) throw { code: "mailSignInLost", detail: "invalid_grant" };
+    if (!this.mail.signIn && !this.hasMailPassword) throw { code: "mailNoPassword", detail: this.mail.address };
+  }
+
   private ownAnswer(cmd: string, args: Record<string, unknown>): unknown {
     switch (cmd) {
       case "get_library":
@@ -365,7 +375,8 @@ export class Backend {
         return null;
       // books sent by mail (docs/MAIL.md): the password is kept, never given back
       case "set_mail_account":
-        this.mail = args.account as MailAccount | null;
+        // (an account saved this way is one with a password, whatever `signIn` it is given with)
+        this.mail = args.account ? { ...(args.account as MailAccount), signIn: null } : null;
         this.hasMailPassword = !!this.mail && (!!args.password || this.hasMailPassword);
         this.hasMailSession = false;
         return this.ownAnswer("get_settings", {});
@@ -376,16 +387,18 @@ export class Backend {
         this.mail = signedInAt(provider);
         this.hasMailPassword = false;
         this.hasMailSession = true;
+        this.leaveTaken = true;
         return this.ownAnswer("get_settings", {});
       }
       case "cancel_mail_sign_in":
         return null;
       case "check_mail_account":
-        if (!this.mail) throw { code: "mailNoAccount", detail: "" };
+        this.mailReady();
         return null;
       case "mail_plans":
         return [];
       case "mail_send": {
+        this.mailReady();
         const books = (args.books as number[]) ?? [];
         return { sent: books, bytes: books.length * 1e6, noFormat: [], converted: [], drawnPages: 0, failed: [], cancelled: false };
       }

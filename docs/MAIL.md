@@ -1,6 +1,6 @@
 # Books sent by mail
 
-How Armarius sends a book to an e-reader without the cable: by e-mail, from the user's own mail account, to the address the reader has (Send to Kindle, Send-to-PocketBook). What each session has to do is in the [audit](AUDIT.md), "The sessions of the mail account"; this page is what they build, and it is kept up to date as they build it. A second way to set the account up, signing in at Google or at Microsoft without a password, is being built: "Signing in without a password", further down, with its own sessions (M4 to M6).
+How Armarius sends a book to an e-reader without the cable: by e-mail, from the user's own mail account, to the address the reader has (Send to Kindle, Send-to-PocketBook). What each session has to do is in the [audit](AUDIT.md), "The sessions of the mail account"; this page is what they build, and it is kept up to date as they build it. A second way to set the account up, signing in at Google or at Microsoft without a password, is built and waits for Armarius to be registered there: "Signing in without a password", further down, with its own sessions (M4 to M6).
 
 Written on 2026-12-22, from a tester's note: a Kindle his Mac does not see by USB, filled by mail, each file fetched by hand from the library's folder.
 
@@ -164,14 +164,14 @@ Nothing on the screen was changed for these; the words of the errors do not name
 
 ## Signing in without a password
 
-Written on 2026-12-23, on the maintainer's word of that day: Gmail is among the mailboxes most used, a password made for one application is the hard step of setting the account up, and Outlook.com and Hotmail cannot be set up at all. Both sides are built, the Rust (M4) and the window (M5), which shows nothing until a build can sign in; M6 joins them. The sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in" (M4 to M6).
+Written on 2026-12-23, on the maintainer's word of that day: Gmail is among the mailboxes most used, a password made for one application is the hard step of setting the account up, and Outlook.com and Hotmail cannot be set up at all. It is built: the Rust (M4), the window (M5), and the two joined and tried against stand-ins of both providers (M6). Nothing shows until a build has an identifier. **Nobody has signed in for real yet.** The sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in" (M4 to M6).
 
 ### What it is
 
 - **A second way to set up the one mail account**: "Sign in with Google" or "Sign in with Microsoft", in place of a password. The browser opens on the provider's own page, the user chooses their account and says yes there, and comes back to Armarius. Armarius never sees the password and keeps none.
 - **What Armarius is given is a leave to send, and nothing else.** At Google, the scope `gmail.send`: Armarius cannot read, list nor delete a message. At Microsoft, `SMTP.Send`. The leave is kept in the system's secure store, where the password would be. "Sign out" takes it back, and so can the user on the provider's own page.
 - **The password stays.** Every provider keeps the way that exists, and Gmail has both.
-- **Still no server of ours.** What is new: Armarius has a name at Google and at Microsoft (an identifier built into the application, public as Hardcover's is), so each of them knows that a sending comes from Armarius. The README's "Privacy" has to say so (M6), and so has the website's privacy page, which Google asks for.
+- **Still no server of ours.** What is new: Armarius has a name at Google and at Microsoft (an identifier built into the application, public as Hardcover's is), so each of them knows that a sending comes from Armarius. The README's "Privacy" says so; the website's privacy page, which Google asks for, has to ("For the website", below).
 - **Not shown in a build that has no identifier.** Until the maintainer has registered Armarius at a provider, nothing of this shows for that provider: Gmail is set up with a password as today, Outlook.com is said not possible as today. So the sessions can be merged before any registration exists, and a release changes only when an identifier is put in.
 
 ### What was read
@@ -265,7 +265,7 @@ PublicSettings gains  hasMailSession: boolean,  mailSignIns: ("google" | "micros
 | `mailSignInLost` | the provider no longer takes the leave (taken back, too old, the password changed). It stops `mail_send` whole, as `mailNoPassword` does |
 | `mailSignInFailed` | anything else at the sign-in; `detail` is the provider's own words |
 
-**What the contract leaves unsaid, and what the window does** (M5, for M6 to settle once the two are together):
+**What the contract leaves unsaid, and what the window does** (M5; all of it settled since, "Joined", below):
 
 - **`hasMailSession` once the leave is lost.** Nothing says that the Rust turns it to false after `mailSignInLost`. The window does so by itself, and shows the sign-in again; but the next settings the Rust gives, for whatever setting, are taken as they come. The Rust should say false from then on, and at the next opening.
 - **An account signed in, in a build with no identifier for it**: `check_mail_account` and `mail_send` are taken to answer `mailSignInUnavailable`, said as a fault of the account.
@@ -281,7 +281,7 @@ PublicSettings gains  hasMailSession: boolean,  mailSignIns: ("google" | "micros
 
 By M4, on 2026-12-23. The commands, the event and the codes are as written above; what follows is what the window (M5) and the joining (M6) have to know besides.
 
-- **`hasMailSession` is false once the provider no longer takes the leave**, the account staying with its `signIn`: `signIn` set and `hasMailSession` false is "sign in again". `signIn` is `null`, not missing, for an account with a password.
+- **`hasMailSession` is false once the provider no longer takes the leave** (on every path since M6: "Joined"), the account staying with its `signIn`: `signIn` set and `hasMailSession` false is "sign in again". `signIn` is `null`, not missing, for an account with a password.
 - **`signIn` given to `set_mail_account` is not looked at**: an account saved that way is one with a password, and the leave there was is removed and taken back.
 - **`mailSignInLost` stops `mail_send` whole as long as no book has left.** Once one has, the report comes, with the code in `failed` for that book and for each one left. It is also what an account signed in to whose leave is missing says, in place of `mailNoPassword`.
 - **The provider out of reach**: `mailSignInFailed` at the sign-in; at a renewal before a sending, `mailUnreachable` (the leave is kept, and the token used while it lasts).
@@ -302,7 +302,7 @@ What the window found unsaid ("What the contract leaves unsaid", above), as the 
 - **The address typed** is not given to the provider: its page asks which account, each time.
 - **Signing out with no network** removes the account and the leave first, and says nothing of a provider not told. The command only answers once the provider has, or could not be reached: **30 seconds at worst**, which the window may have to show.
 
-For the stand-ins of M6, under `ARMARIUS_SOURCES_AT=http://127.0.0.1:<port>`:
+For a stand-in (the runs' is `scripts/mail-providers-stand-in.mjs`), under `ARMARIUS_SOURCES_AT=http://127.0.0.1:<port>`:
 
 - the event gives the stand-in's own address, `http://127.0.0.1:<port>/accounts.google.com/o/oauth2/v2/auth?…` (or `/login.microsoftonline.com/consumers/oauth2/v2.0/authorize?…`), to be followed to the `redirect_uri` with `code`, `state` and, for Google, `iss=https://accounts.google.com`;
 - the exchange (`/oauth2.googleapis.com/token`, `/login.microsoftonline.com/consumers/oauth2/v2.0/token`) answers `access_token`, `refresh_token`, `expires_in`, an `id_token` with `email`, and `scope`, which must hold the leave to send when it is there; Google's taking back is `/oauth2.googleapis.com/revoke`;
@@ -311,6 +311,17 @@ For the stand-ins of M6, under `ARMARIUS_SOURCES_AT=http://127.0.0.1:<port>`:
 - with `ARMARIUS_MAIL_AT` as well, Gmail's messages still go to the upload; with it alone, to that mail server. Microsoft's go to `ARMARIUS_MAIL_AT`, without the token; under `ARMARIUS_SOURCES_AT` alone nothing is sent (`mailUnreachable`).
 
 The tests' own stand-in, of both providers, is in `src-tauri/src/mail/tests/signed_in.rs`.
+
+### Joined
+
+By M6, on 2026-12-23. The window's types were put beside the Rust's, field by field: `MailAccount`, `PublicSettings`, the three commands, the event and the five codes are the same on both sides. Of the seven points M5 found unsaid, these did not fit:
+
+- **A leave lost was not always written down as lost.** The Rust did so when a renewal was refused, and not when a token just renewed was refused in its turn (by Gmail, or by Microsoft's mail server): the window was told `mailSignInLost`, showed the sign-in, and the next setting changed brought "signed in" back. Every `mailSignInLost` now ends the leave for good (`Leave::refused`), and a test on each side holds it.
+- **Signing out may take 30 seconds** where the provider cannot be reached, and the window showed nothing. It says "Signing out…" for as long as it lasts, Settings left and opened again included, and it is asked once.
+- **An account whose leave is over, in a build that cannot sign in there any more**, showed the form for a password under a sentence that said a permission was kept. The sentence is the password's.
+- **The stand-ins** of the window's tests and of `pnpm dev` kept an account signed in after its leave was lost, and kept a `signIn` given with a password. They answer as the Rust does.
+
+The four other points (no identifier, the detail never empty, a second sign-in, `null` or an error changing nothing) and the address typed fitted as they were: the window says each as the Rust gives it.
 
 ### The registrations, which only the maintainer can make
 
@@ -324,13 +335,13 @@ No session makes an account, nor agrees to a provider's terms. These steps wait 
 
 **At Google**:
 
-1. On the website first: the home page says what Armarius does and links to a privacy page on `armarius.app`, which says what is done with what comes from Google (the address, shown and written on the message; the leave to send, kept on the user's computer; nothing sent to us). M6 drafts those lines here; the page is in `armarius-site`.
+1. On the website first: the home page says what Armarius does and links to a privacy page on `armarius.app`, which says what is done with what comes from Google (the address, shown and written on the message; the leave to send, kept on the user's computer; nothing sent to us). Those lines are drafted below ("For the website"); the page is in `armarius-site`.
 2. A Google Cloud project, the Gmail API turned on in it.
 3. "Branding": the name, the logo, an address for support, the home page and the privacy page; `armarius.app` shown to be the maintainer's in Search Console.
 4. "Data access": `gmail.send`, `openid`, `email`. "Clients": one "Desktop app" (it asks for no address to come back to).
 5. "Audience": external, in "Testing", with the maintainer's and the testers' addresses listed. Tried with `ARMARIUS_GOOGLE_CLIENT_ID`; a leave ends after 7 days there.
    Before the review is asked: which "G" the button has to bear ("The buttons, as their owners ask").
-6. Once M6 is merged and the trial is good: production, and the review asked, with the reason for `gmail.send` and the video.
+6. Once the trial is good: production, and the review asked, with the reason for `gmail.send` and the video ("For Google's review", below).
 7. Once the review has passed: the identifier put in the source.
 
 ### To be said by the maintainer
@@ -340,6 +351,78 @@ No session makes an account, nor agrees to a provider's terms. These steps wait 
 3. **Google's "client secret", if its address asks for one.** Google does not hold it for a secret in an application installed, but it reads as one to whoever opens the source and to the tools that look for secrets there. Until said: tried without, and none in the source.
 4. **Work and school accounts at Microsoft**: left out (decision 3).
 5. **Version 1.0**: as for the mail account, whether it holds this is the maintainer's. Nothing shows without an identifier, so merging the sessions changes no release.
+6. **Which "G" Google's button bears.** Google's page contradicts itself: its text asks for the "G" in a gradient and refuses an outdated one, and the button it generates on the same page has the flat one. M5 took the flat one, and M6 changed nothing. Until said: the flat one. The gradient one is in the archive that page offers.
+7. **Whether Google's review is worth asking.** Its list of the uses allowed for Gmail's scopes (read by M6, "For Google's review") names mail programs and applications that make mailing handier, not one that sends a file to an e-reader. It may be refused. Microsoft asks for no review, and Gmail keeps its password. Until said: the maintainer asks once the trial is good, and nothing is lost by a refusal.
+
+### For the website
+
+Drafted by M6, to be put in `armarius-site` **before** the review is asked. Read on 2026-12-23: Google wants the [home page](https://support.google.com/cloud/answer/13807376) to describe the application, to say why it asks for the user's data, and to link to a [privacy page](https://support.google.com/cloud/answer/13806988) that is not the home page, on the same domain, saying what is accessed, how it is used, with whom it is shared, how it is protected, how long it is kept and how it is deleted.
+
+**What does not hold today.** The site has a legal notice, whose words on the application ("needs no account and passes nothing about you or your books to its publisher") stay true; its link "How the application uses the network" leads to the README, which is on another domain. So a page of its own is needed, `/privacy/` and `/fr/confidentialite/`, linked from the foot of every page. The home page's "No account" stays true of Armarius, and the line on sending should say whose account is used.
+
+**The privacy page**, in English (the French says the same). It is only true in a version that has the identifiers: it goes on the site with the review, not before.
+
+> **Armarius and your Google or Microsoft account**
+>
+> Armarius is an application for your computer. It has no server: what it knows stays on your computer, and its publisher receives none of it.
+>
+> You can let Armarius send books to your e-reader from your own mail account. If you choose "Sign in with Google" or "Sign in with Microsoft" for this:
+>
+> **What Armarius accesses.** Your e-mail address, and the permission to send messages from it. With Google, that is `gmail.send`, `openid` and `email`: Armarius cannot read, list, change or delete your messages, nor see your contacts. Your password is typed on Google's or Microsoft's own page; Armarius never sees it.
+>
+> **How it is used.** Only to send a book you chose to the address you gave your e-reader, when you ask for it, and a short message to yourself when you press "Try it". Your address is shown in Armarius's settings and written on those messages as their sender. It is used for nothing else: no advertising, no profile, no training of any artificial intelligence.
+>
+> **Who it is shared with.** Nobody. The messages go from your computer to Google or Microsoft, which carry them to the address you gave (Amazon, for a Kindle). Neither your address, nor the permission, nor the messages pass through us, and no person here can read them.
+>
+> **How it is kept and protected.** On your computer alone. The permission is kept in your system's secure store (Windows Credential Manager, macOS Keychain, the keyring on Linux), which encrypts it; on a system that has none, it is kept in Armarius's settings file, which is not encrypted, and Armarius says so on screen. Everything is sent over encrypted connections.
+>
+> **How long, and how to delete it.** Until you press "Sign out" in Settings › E-readers: your address and the permission are then removed from your computer, and Google is told that the permission has ended. You can also end it at any time [among your linked apps at Google](https://myaccount.google.com/linkedapps), or on your Microsoft account's page. There is nothing to delete on our side, since we hold nothing.
+>
+> The use of information received from Google Workspace scopes will adhere to the [Google User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+>
+> If this changes, this page will say so, with the date, and Armarius will ask you again.
+>
+> Questions: contact@armarius.app.
+
+(The sentence on Limited Use is the one [Google's policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy) gives as its example: it is to be left as it is.)
+
+**The home page** has to say what it says of the library, and besides:
+
+> **Send a book to your e-reader, with or without its cable.** Armarius can send books by mail to a Kindle or a PocketBook, from your own mail account. Sign in with Google or Microsoft, or use a password: Armarius asks only for the permission to send, never to read your messages. ([Privacy](https://armarius.app/privacy/))
+
+**The guide** needs a line on how a user ends the leave and removes their address: Google's policy asks for help that says so. It is the third paragraph from the end, above.
+
+### For Google's review
+
+Read by M6 on 2026-12-23: [what is to be sent](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification), [the video](https://support.google.com/cloud/answer/13804565), [the policy on Gmail's scopes](https://developers.google.com/workspace/workspace-api-user-data-developer-policy). Google wants a reason for each sensitive scope, with why a narrower one is not enough, and a video on YouTube, "Unlisted".
+
+**The risk.** The policy lists the uses allowed for Gmail's scopes: mail programs; backing mail up; what "enhances the email experience for productivity purposes", delayed sending or mail merge for instance; reports drawn from messages. Armarius is none of them to the letter; it is nearest to the third, and the reason below says so. The uses refused (exporting mail, storing other things in Gmail, sending in bulk what nobody asked for) are not Armarius's.
+
+**The reason for `gmail.send`**, to be given as it is:
+
+> Armarius is a free, open-source library for e-books that runs on the user's own computer. Many e-readers, Amazon's Kindle first, receive books by e-mail: the user sends the file from their own address to the address of their reader. Armarius does this for them. The user picks a book, chooses "Send by mail to my Kindle", and Armarius sends one message from their Gmail address, with that book attached, to the address they typed for their reader.
+>
+> Armarius uses https://www.googleapis.com/auth/gmail.send only for this: to send a message the user has just asked for, to a reader of their own, and one short message to themselves when they press "Try it". It sends nothing by itself and nothing in bulk.
+>
+> No narrower scope allows a message with an attachment to be sent. We do not use https://mail.google.com/, which SMTP would need, because it would let Armarius read the mailbox, and Armarius does not need to. The scopes openid and email give the address the messages leave from, which is shown to the user in the settings.
+>
+> Armarius has no server. The token stays on the user's computer, in the system's secure store, and the messages go directly from that computer to Gmail. Its source code is public: https://github.com/Maxciev/armarius.
+
+**The video, step by step.** The application and Google's page in English; what each step shows written on the picture, or said. No real customer's address: an account made for this by the maintainer, and their own Kindle.
+
+1. The website's home page, then its privacy page: the name Armarius and the same logo as on Google's page.
+2. Armarius opened on its library: "This is Armarius, an e-book library for the computer."
+3. Settings › E-readers. The Kindle's address, already typed. Under "By mail", the button "Sign in with Google" and the sentence under it, which says that Armarius is given permission to send and not to read: stay on it long enough to be read.
+4. The button pressed. The browser opens: **its address bar whole, so that `client_id=…` can be read**. (It is long: widen the window, or put the pointer in the bar and move along it.)
+5. The account chosen, then the consent page, **its language set to English at the foot of the page**, showing the name Armarius and the permission "Send email on your behalf". Stay on it. Then say yes.
+6. The tab that says one can go back to Armarius; Armarius, with the address signed in and "Signed in with Google".
+7. "Try it", then Gmail in the browser with the short message received.
+8. The library: a book, the menu of its cover, "Send by mail to Kindle"; what Armarius says once it has left. Then Gmail's "Sent" with the message and its attachment, and the book on the Kindle.
+9. Settings › E-readers, "Sign out": the address gone. Then Google's page of linked apps, where Armarius no longer is.
+
+What Google refuses a video for: a link that does not open, another application than the one sent for review, no consent page, the use of the scope not shown.
+
+**To look at before asking**: the policy also wants the privacy page easy to find in the application itself. Settings has no link to it, the page not being written: to be added with the page, beside the button.
 
 ## Tried, and not tried
 
@@ -365,12 +448,16 @@ Not tried, for the Rust:
 Not tried:
 
 - **Google and Microsoft themselves**: nobody has signed in at either. Whether Google's exchange asks for the secret, what each page looks like, the words Gmail refuses an address with, a file between 25 MB and what 35 MB of message holds.
-- **The commands in the application**: `mail_sign_in` was compiled and not called, the browser never opened by it (M6 joins the two).
+- **The commands in the application**: called since (M6, below); the browser itself was opened by no run.
 - **A Mac's and a Linux's store with a long leave**: they set no limit, so it is kept there in one key.
 
 **Signing in without a password, the window (session M5, 2026-12-23)**, against stand-ins of the commands and of the event, never the Rust side: tried by tests (`mailSignIn.test.tsx`) and looked at in a browser, on a made-up library, in light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German: no provider chosen, Gmail, Outlook.com, the wait, an account signed in, a leave lost. The buttons and the account's line measured at 900 in the 17 languages: nothing runs out of its panel. `?mailsignin` in the address of `pnpm dev` is a build that can sign in (`=google`, `=microsoft`: signed in; `=lost`: the leave lost once tried; with `&mailwaits`, nobody comes back; with `&mailsaysno`, the user refuses).
 
-Not tried: a real sign-in, at either provider; the application's own window; what the browser's tab says at the end; the ten minutes; a Mac and Linux, where Segoe UI is not and the buttons take another typeface; the new words by a speaker of each language; what Google's review says of the button.
+Not tried: a real sign-in, at either provider; the application's own window and what the browser's tab says at the end (both tried since, by M6, below); the ten minutes; a Mac and Linux, where Segoe UI is not and the buttons take another typeface; the new words by a speaker of each language; what Google's review says of the button.
+
+**Signing in without a password, joined (session M6, 2026-12-23)**: the application built for release, on Windows, on a copy of a made-up library of 1,000 books, with a Google and a Microsoft of the run's (`scripts/mail-providers-stand-in.mjs`, through `ARMARIUS_SOURCES_AT`) and two made-up identifiers: `node scripts/window-run.mjs pages`, its steps `mail-google…` and `mail-microsoft`, in the dark theme at 1,280 by 820 and in the light one at 900 by 600, in French, each picture looked at. No browser is opened: the run follows the provider's page itself, and reads what Armarius's own page says at the end. At Google: a sign-in stopped, then one gone through; the account tried; a book sent from its cover's menu through Gmail and received whole; the leave taken back, the book refused and said, the way back to the sign-in, the book sent again; signed out, and Google told. At Microsoft: signed in, tried, signed out. Each time the leave was looked for in what the window is given and in the files: it was in neither. The words M5 drew, and "Signing out…", were looked at in the 17 languages, at both sizes: nothing is listed.
+
+Not tried: Google and Microsoft themselves; the browser opened by the application; Microsoft's mail server taking the token (the run's server has no sign-in: it is in the Rust's tests); a sign-out with no answer, in the window (it is in its tests, on a stand-in); a Mac and Linux; the new words by a speaker of each language.
 
 ### What only hands can do
 
@@ -381,6 +468,9 @@ With a real account and a real reader, which no session has. For each, what to l
 3. **A provider that refuses**: a wrong password, the account's own password where an app password is wanted, GMX or WEB.DE with "POP3/IMAP" off. The words shown should fit what happened.
 4. **A book over 18 MB through Gmail, set up with a password** (25 MB once in a message): Armarius should say it is too large, and send nothing.
 5. **A PocketBook**, by its Send-to-PocketBook address: whether the book arrives, and what is asked of a sender it does not know.
-6. **Signed in at Google, then at Microsoft**, once each has its identifier (the variables): the page shown, the account chosen, the way back to Armarius; "Try", then a book. If Google's exchange fails with words about a `client_secret`, that is question 3 above.
+6. **Signed in at Google, then at Microsoft**, once each has its identifier (the variables): the page shown, the account chosen, the way back to Armarius; "Try", then a book, **received on a real Kindle**. If Google's exchange fails with words about a `client_secret`, that is question 3 above.
 7. **Signed in at Google, a book of some 24 MB, then one over 26 MB**: the first arrives; the second is said to be too large, by Armarius or by Google.
-8. **The leave taken back on the provider's own page**, or the password changed: the next sending says to sign in again, and sends nothing.
+8. **The leave taken back on the provider's own page**, then, another time, **the account's password changed** (Google ends a leave on Gmail with it): the next sending says to sign in again, and sends nothing; signed in again, the book leaves.
+9. **Google's warning screen**, for as long as the review is not passed: what it says, how many presses lead past it, and whether somebody who was not told would go on. That is question 2 above.
+10. **Signed out with no network**: "Signing out…" for half a minute at most, then the form; at Google, Armarius is still among the linked apps, to be removed there.
+11. **On a Mac and on Linux**: the sign-in, the browser opened by Armarius, the tab that comes back to it, the leave in the Keychain and in the keyring (found again after Armarius is closed), the two buttons in that system's typeface.

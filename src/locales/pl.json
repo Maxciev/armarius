@@ -1021,6 +1021,7 @@
     "signInLeave": "Otworzy się przeglądarka: wybierzesz tam swoje konto, a potem wrócisz. Armarius dostaje zgodę na wysyłanie z tego konta, ale nie na czytanie Twoich wiadomości.",
     "orPassword": "Albo za pomocą hasła:",
     "signedInWith": "Zalogowano przez {{provider}}.",
+    "signingOut": "Wylogowywanie…",
     "vaultSignIn": "Książki są wysyłane z Twojego własnego konta pocztowego. Armarius nie ma jego hasła: zgoda na wysyłanie jest przechowywana w bezpiecznym magazynie systemu (Menedżer poświadczeń Windows, Pęk kluczy macOS, pęk kluczy w Linuksie), który ją szyfruje.",
     "fileSignIn": "Książki są wysyłane z Twojego własnego konta pocztowego. Ten system nie ma bezpiecznego magazynu albo pozostał on zablokowany: zgoda na wysyłanie jest przechowywana w pliku ustawień Armarius, bez szyfrowania.",
     "signInEnded": "{{provider}} nie pozwala już Armariusowi wysyłać z adresu {{address}}. Zaloguj się ponownie.",
