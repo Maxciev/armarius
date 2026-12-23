@@ -98,7 +98,12 @@
 //         message received holding its file whole; a book that has only an FB2 converted first; its
 //         PDF alone sent from that file's own menu; two books sent and stopped after the first; a
 //         book whose sending the server never confirms, said apart; then the account removed (its
-//         made-up password leaves the system's store). These steps write on no e-reader.
+//         made-up password leaves the system's store). These steps write on no e-reader;
+//       - an assistant connected (docs/CONNECTOR.md): the connector turned on in Settings ›
+//         Assistant, a client of the run's own (scripts/connector-run.mjs) that reads the library
+//         through it as an assistant does, in both revisions of the protocol, each call then shown
+//         in Settings; a book's first lines refused once their switch is off; everything turned off
+//         by its button: the assistant is cut off, and the next one refused.
 //       What the program asks of the sources goes to that server for the whole run; the check for
 //       an update (the updater plugin, its own client) still asks armarius.app.
 //       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
@@ -217,6 +222,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Assistant } from "./connector-run.mjs";
 import { guide } from "./guide.mjs";
 import { lookInWebView2 } from "./look.mjs";
 import { epubDifferences, mailStandIn } from "./mail-stand-in.mjs";
@@ -1342,7 +1348,9 @@ async function pages(options) {
   cpSync(attached, attachCopy);
   // A dozen folders numbered as calibre numbers them (`Title (12)`), for the renaming to name
   // `Author/Title` again: the made-up library's are named so already. Moved while Armarius is
-  // closed: its opening finds them where they are now, as it would after calibre.
+  // closed; its opening reads the folders again only when it has no index of them (or an earlier
+  // version's), so the copy starts without one.
+  for (const name of ["index.db", "index.db-shm", "index.db-wal"]) rmSync(join(copy.data, name), { force: true });
   const numbered = [];
   for (const author of readdirSync(copy.library, { withFileTypes: true })) {
     if (numbered.length >= 12) break;
@@ -2317,6 +2325,98 @@ ConvertTo-Json -Compress @($out)`;
     if (!(await until(`${W}.invoke("get_settings").then((s) => s.mail === null && s.hasMailPassword === false)`))) throw new Error("the account is still kept");
     await picture("mail-removed");
   });
+  // ---- An assistant (docs/CONNECTOR.md): a client of the run's own, on the copy's data folder
+
+  const assistants = [];
+  /** An assistant that starts `Armarius --mcp`, as the real ones do. */
+  const assistant = async (name, revision) => {
+    const one = await Assistant.start(app, { ...assistantHow, name, version: "1.0", revision });
+    assistants.push(one);
+    return one;
+  };
+  const assistantHow = { data: copy.data, env: { WEBVIEW2_USER_DATA_FOLDER: copy.webview } };
+  const connectorNow = () => page.eval(`${W}.invoke("get_settings").then((s) => s.connector)`);
+  const toAssistant = async () => {
+    await page.key("Escape");
+    await toLibrary();
+    await clearSaid();
+    await page.clickOn(".sidebar .settings-entry");
+    if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
+    await press(".settings-parts button", "settings.parts.assistant");
+    if (!(await until(`document.querySelector("#t-assistant")`))) throw new Error("Settings › Assistant was not drawn");
+  };
+  /** The lines of "Asked today", the newest first. */
+  const askedToday = () => page.eval(`[...document.querySelectorAll(".connector-calls li")].map((li) => li.innerText.replace(/\\s+/g, " ").trim())`);
+  /** The end of the part, where what is asked is shown. */
+  const toItsEnd = () => page.eval(`(document.querySelector(".connector-calls li:last-child, #t-calls").scrollIntoView({ block: "center" }), 0)`);
+
+  await step("connector-on", "the connector turned on (Settings › Assistant)", async () => {
+    const refused = new Assistant(app, assistantHow);
+    const end = await refused.leave();
+    if (end.code !== 1 || !end.said.startsWith("connectorOff:")) throw new Error(`an assistant was not refused while the connector is off: ${JSON.stringify(end)}`);
+    await toAssistant();
+    if ((await connectorNow()).on) throw new Error("the connector is on before it is turned on");
+    await picture("connector-off");
+    await page.clickOn(".connector-switch input");
+    if (!(await until(`${W}.invoke("connector_state").then((s) => s.listening)`))) throw new Error("nothing listens once it is turned on");
+    const { on, areas } = await connectorNow();
+    if (!on || !areas.library || !areas.firstLines || areas.organize || areas.themes || areas.layout) throw new Error(`turned on, it allows ${JSON.stringify(areas)}`);
+    if (!(await until(`document.querySelector(".connector-copy pre")?.textContent.includes("--mcp")`, 5000))) throw new Error("what to give Claude Desktop is not shown");
+    await picture("connector-on");
+    const given = JSON.parse(await page.eval(`document.querySelector(".connector-copy pre").textContent`)).mcpServers.armarius;
+    if (resolve(given.command) !== app || given.args.join() !== ["--mcp", "--data-dir", copy.data].join())
+      throw new Error(`what is given to Claude Desktop does not start this Armarius: ${JSON.stringify(given)}`);
+  });
+
+  await step("connector-read", "the library read by two assistants, each call shown in Settings", async () => {
+    const [today, before] = [await assistant("The run's assistant"), await assistant("An older one", "2025-11-25")];
+    const count = await page.eval(`${W}.count()`);
+    const overview = await today.call("library_overview");
+    if (overview.books !== count) throw new Error(`the assistant reads ${overview.books} books, the window ${count}`);
+    const first = await today.call("books_find", {});
+    if (first.books.length !== 25 || first.total !== count || !first.next) throw new Error(`a page of ${first.books.length} books of ${first.total}`);
+    const title = (await page.eval(`${W}.lines([${added.id}])`))[0].title;
+    const found = (await before.call("books_find", { text: `title:"${title}"` })).books[0];
+    if (found?.title !== title) throw new Error(`the book added, “${title}”, was not found: ${JSON.stringify(found)}`);
+    const card = await before.call("book_get", { book: found.id });
+    if (card.title !== title || JSON.stringify(card).includes("sha256")) throw new Error(`its card: ${JSON.stringify(card).slice(0, 300)}`);
+    const { lines } = await before.call("book_first_lines", { book: found.id });
+    if (!lines.length) throw new Error("no first line of the book added");
+    if (!(await until(`document.querySelectorAll(".connector-calls li").length === 5 && document.querySelectorAll(".connector-hosts li").length === 2`, 5000)))
+      throw new Error(`Settings shows ${JSON.stringify(await askedToday())}`);
+    const shown = await askedToday();
+    if (!shown[0].includes(words.text("connector.tools.book_first_lines")) || !shown[0].includes(title.slice(0, 20))) throw new Error(`the newest call shown is “${shown[0]}”`);
+    if (!(await page.eval(`document.querySelector(".under-way")?.textContent.includes("The run's assistant") || !!document.querySelector(".under-way .connector-dot")`)))
+      throw new Error("the sidebar does not say that an assistant is connected");
+    await toItsEnd();
+    await picture("connector-asked");
+    // one of the switches turned off counts from the next call
+    await page.clickOn(".connector-areas li:nth-child(2) input");
+    if (!(await until(`${W}.invoke("get_settings").then((s) => !s.connector.areas.firstLines)`))) throw new Error("the switch of the first lines was not kept");
+    const refusal = await before.refusal("book_first_lines", { book: found.id });
+    if (refusal !== "connectorAreaOff: firstLines") throw new Error(`the first lines turned off: ${refusal}`);
+    if (!(await until(`document.querySelector(".connector-calls li:first-child .connector-refused")`, 5000))) throw new Error("the refusal is not shown");
+    await before.leave();
+    if (!(await until(`document.querySelectorAll(".connector-hosts li").length === 1`, 5000))) throw new Error("the assistant that left is still shown");
+    await toItsEnd();
+    await picture("connector-refused");
+    return shown.reverse().join("; ");
+  });
+
+  await step("connector-stopped", "everything turned off by its button: the assistant cut off, the next one refused", async () => {
+    await press('section[aria-labelledby="t-asked"] button', "connector.stop");
+    const end = await assistants[0].over();
+    if (!end.said.includes("closed the door")) throw new Error(`the assistant's end: ${JSON.stringify(end)}`);
+    if ((await connectorNow()).on) throw new Error("the connector is still on");
+    const next = await new Assistant(app, assistantHow).leave();
+    if (next.code !== 1 || !next.said.startsWith("connectorOff:")) throw new Error(`the next assistant was not refused: ${JSON.stringify(next)}`);
+    if (!(await until(`!document.querySelector(".connector-hosts") && document.querySelectorAll(".connector-calls li").length === 6`, 5000)))
+      throw new Error("what was asked today did not stay, or the assistant is still shown");
+    await page.eval(`(document.querySelector("main.content").scrollTop = 0, 0)`);
+    await picture("connector-stopped");
+    return next.said;
+  });
+  for (const one of assistants) one.child.kill();
   // (whatever failed before: the made-up password does not stay in the system's store)
   await page.eval(`${W}.invoke("set_mail_account", { account: null, password: null }).then(() => 0)`).catch(() => {});
 

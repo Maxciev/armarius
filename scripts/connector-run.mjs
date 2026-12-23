@@ -1,0 +1,530 @@
+// The connector for an assistant (docs/CONNECTOR.md) tried from outside, on the application as it is
+// built: a client of the run's own starts `Armarius --mcp`, as an assistant does, and speaks to it
+// in both revisions of the protocol. On Windows, a Mac and Linux. No assistant, no key, no account.
+//
+// What it depends on: Node 24. No package is added.
+//
+//   node scripts/connector-run.mjs run --app <Armarius> [--out <folder>]
+//       Every step below, on a made-up library of sixty books and a data folder of the run's own, in
+//       <out> (by default a new folder of the system's temporary ones). Each step says what it found;
+//       the first that fails ends the run with the code 1. <out>/connector.md has the list. Armarius's
+//       window opens, and is closed at the end. On Linux with no screen: `dbus-run-session -- xvfb-run`.
+//       Build Armarius under an identifier of its own (`window-run.mjs build --identifier <id>`): two
+//       Armarius of the same identifier are one, and the reader's own would be brought forward instead.
+//
+//   node scripts/connector-run.mjs ask --app <Armarius> --data <data folder> [--revision 2025-11-25] [<tool> ['<arguments, JSON>']]
+//       One call, by hand, to the Armarius of that data folder (started if none is open, and left
+//       open): its answer. With no tool, the tools it has. The connector has to be on there.
+//
+//   node scripts/connector-run.mjs http --app <Armarius> --data <data folder> [--port 9300]
+//       The same behind an address of this computer, for the protocol's own checks, which ask one of a
+//       server: `npx @modelcontextprotocol/conformance server --url http://127.0.0.1:9300/mcp`. It
+//       carries one message a request and nothing more: for a trial, never for an assistant.
+//
+// For the sessions that add tools: a tool is a line of TOOLS (its area, arguments it answers, what
+// its answer has to hold), and every step that goes through the tools then takes it in. What is asked
+// in several calls is a step of its own, in `STEPS`. `Assistant` is also what `window-run.mjs` uses.
+
+import { spawn, spawnSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import { sourcesStandIn } from "./sources-stand-in.mjs";
+
+/** The two revisions of the protocol Armarius answers: the one of today, and the one before. */
+export const REVISIONS = ["2026-07-28", "2025-11-25"];
+/** How long an answer is waited for: longer than Armarius gives a call (25 s) or its own start (45 s). */
+const PATIENCE = 60_000;
+/** The longest answer a tool gives, in characters (`LONGEST_ANSWER`, src-tauri/src/connector/tools.rs). */
+const LONGEST_ANSWER = 20_000;
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function must(holds, why, seen) {
+  if (!holds) throw new Error(seen === undefined ? why : `${why}: ${JSON.stringify(seen)?.slice(0, 600)}`);
+}
+
+// ---------------------------------------------------------------- The client
+
+/** What a tool refuses, by its code (docs/CONNECTOR.md, "Between the Rust and the window"). */
+export class Refused extends Error {
+  constructor({ code, detail, message }) {
+    super(`${code} (${detail}): ${message}`);
+    this.code = code;
+    this.detail = detail;
+    this.advice = message;
+  }
+}
+
+/** An assistant of the run's own: it starts the relay and speaks to it, one message a line. */
+export class Assistant {
+  /**
+   * Starts `<app> --mcp` and says hello, as `revision` does. `data`: the data folder, given by the
+   * variable; `args`: more of the command's line; `env`: more of its variables.
+   */
+  static async start(app, { data, revision = REVISIONS[0], name = "connector-run", version = "1", args = [], env = {} } = {}) {
+    const assistant = new Assistant(app, { data, args, env });
+    assistant.revision = revision;
+    assistant.who = { name, version };
+    assistant.hello =
+      revision === "2025-11-25" ? await assistant.ask("initialize", { protocolVersion: revision, capabilities: {}, clientInfo: assistant.who }) : await assistant.ask("server/discover");
+    if (revision === "2025-11-25") assistant.write({ jsonrpc: "2.0", method: "notifications/initialized" });
+    return assistant;
+  }
+
+  /** The relay started, nothing said to it yet. `app`: the program, or a list: the program, then arguments that go before "--mcp". */
+  constructor(app, { data, args = [], env = {} } = {}) {
+    const [program, ...first] = [app].flat();
+    this.child = spawn(program, [...first, "--mcp", ...args], { env: { ...process.env, ...(data ? { ARMARIUS_DATA_DIR: data } : {}), ...env }, stdio: ["pipe", "pipe", "pipe"] });
+    this.waiting = new Map();
+    this.asked = 0;
+    /** What the relay said on its error output, which an assistant keeps in its journal. */
+    this.said = "";
+    this.child.stderr.on("data", (text) => (this.said += text));
+    // (the relay may be gone when it is written to: its end says why)
+    this.child.stdin.on("error", () => {});
+    createInterface({ input: this.child.stdout }).on("line", (line) => {
+      const message = JSON.parse(line);
+      this.waiting.get(message.id)?.(message);
+    });
+    /** Settled once the relay has ended: its code, and what it said. */
+    this.ended = new Promise((done) => {
+      this.child.on("error", (error) => done({ code: null, said: error.message }));
+      this.child.on("close", (code) => done({ code, said: this.said.trim() }));
+    });
+  }
+
+  write(message) {
+    this.child.stdin.write(`${JSON.stringify(message)}\n`);
+  }
+
+  /** Sends a request and gives the whole answer. */
+  async send(method, params = {}) {
+    const id = ++this.asked;
+    if (this.revision !== "2025-11-25") {
+      const meta = { protocolVersion: this.revision, clientInfo: this.who, clientCapabilities: {} };
+      params = { ...params, _meta: Object.fromEntries(Object.entries(meta).map(([key, value]) => [`io.modelcontextprotocol/${key}`, value])) };
+    }
+    const answered = new Promise((done) => this.waiting.set(id, done));
+    this.write({ jsonrpc: "2.0", id, method, params });
+    let late;
+    const answer = await Promise.race([
+      answered,
+      this.ended.then(({ code, said }) => ({ gone: `the relay ended (${code}) before it answered ${method}: ${said}` })),
+      new Promise((done) => (late = setTimeout(() => done({ gone: `no answer to ${method} in ${PATIENCE / 1000} s` }), PATIENCE))),
+    ]);
+    clearTimeout(late);
+    this.waiting.delete(id);
+    if (answer.gone) throw new Error(answer.gone);
+    return answer;
+  }
+
+  /** A request's result; an error of the protocol is thrown. */
+  async ask(method, params) {
+    const { result, error } = await this.send(method, params);
+    if (error) throw new Error(`${method}: ${error.code} ${error.message}`);
+    return result;
+  }
+
+  /** What a tool answers. What it refuses is thrown (`Refused`). */
+  async call(tool, args = {}) {
+    const result = await this.ask("tools/call", { name: tool, arguments: args });
+    const value = result.structuredContent;
+    const text = result.content?.[0]?.text;
+    must(text !== undefined && JSON.stringify(JSON.parse(text)) === JSON.stringify(value), `${tool}: the text is not the value`, result);
+    must([...text].length <= LONGEST_ANSWER, `${tool}: an answer of ${text.length} characters`);
+    if (result.isError) throw new Refused(value);
+    return value;
+  }
+
+  /** How a tool refuses: its code and its detail. That it answers is a fault. */
+  async refusal(tool, args = {}) {
+    try {
+      const answer = await this.call(tool, args);
+      throw new Error(`${tool} ${JSON.stringify(args)} answered: ${JSON.stringify(answer).slice(0, 300)}`);
+    } catch (error) {
+      if (!(error instanceof Refused)) throw error;
+      must(error.advice, `${tool}: a refusal that does not say what to do`);
+      return `${error.code}: ${error.detail}`;
+    }
+  }
+
+  /** A list read to its end by its cursor: every item of `key`, and how many pages it took. */
+  async list(tool, args, key) {
+    const items = [];
+    let pages = 0;
+    for (let cursor; pages === 0 || cursor; pages++) {
+      must(pages < 1000, `${tool}: a list without an end`);
+      const page = await this.call(tool, { ...args, ...(cursor ? { cursor } : {}) });
+      items.push(...page[key]);
+      cursor = page.next;
+    }
+    return { items, pages };
+  }
+
+  /** The assistant goes: what the relay ends with. */
+  async leave() {
+    this.child.stdin.end();
+    return this.over();
+  }
+
+  /** The end of the relay, waited for ten seconds. */
+  async over() {
+    const end = await Promise.race([this.ended, sleep(10_000).then(() => null)]);
+    if (!end) this.child.kill();
+    must(end, "the relay was still there after ten seconds");
+    return end;
+  }
+}
+
+// ---------------------------------------------------------------- What it is tried on
+
+const LINES = ["LANTERN SEVEN", "Ada Lune", "ISBN 978-0-306-40615-7", "The keeper of the lantern was not there."];
+
+/** A library of sixty made-up books, one of them with a file whose text is read, and its data folder. */
+function madeUp(out) {
+  const place = { library: join(out, "library"), data: join(out, "data"), webview: join(out, "webview"), reader: join(out, "reader") };
+  for (const folder of Object.values(place)) mkdirSync(folder, { recursive: true });
+  writeFileSync(join(place.library, "armarius.json"), JSON.stringify({ app: "Armarius", format: 1, id: randomUUID(), createdAt: "2026-01-01T00:00:00Z" }));
+  for (let n = 0; n < 60; n++) {
+    const folder = join(place.library, "Ada Lune", `Lantern ${n}`);
+    mkdirSync(folder, { recursive: true });
+    const card = {
+      format: 1,
+      id: `card-${n}`,
+      title: `Lantern ${n}`,
+      authors: ["Ada Lune"],
+      series: { name: `The Lanterns ${n % 3}`, index: n + 1 },
+      cycle: { name: "The Estuary", index: n + 1 },
+      tags: ["Fantasy"],
+      languages: [n % 4 ? "eng" : "fra"],
+      files: [],
+    };
+    if (n === 7) {
+      const text = `${LINES.join("\n\n")}\n`;
+      writeFileSync(join(folder, "Lantern 7.txt"), text);
+      card.files.push({ name: "Lantern 7.txt", format: "TXT", size: Buffer.byteLength(text) });
+    }
+    writeFileSync(join(folder, "book.json"), JSON.stringify(card, null, 2));
+  }
+  writeFileSync(join(place.data, "config.json"), JSON.stringify({ calibreLibrary: "", importedAt: 0, libraryFolder: place.library }));
+  return place;
+}
+
+/** Every file under a folder, by what it holds. */
+function filesOf(folder) {
+  const files = {};
+  for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const file = join(entry.parentPath, entry.name);
+    files[relative(folder, file)] = createHash("sha256").update(readFileSync(file)).digest("hex");
+  }
+  return files;
+}
+
+/** The programs a program started: their numbers. */
+function startedBy(pid) {
+  const windows = process.platform === "win32";
+  const asked = windows
+    ? spawnSync("powershell", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} AND Name<>'conhost.exe'").ProcessId`], { encoding: "utf8" })
+    : spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" });
+  const lines = asked.stdout.split(/\r?\n/).map((line) => line.trim().split(/\s+/).map(Number));
+  return lines.filter(([child, parent]) => child && (windows || parent === pid)).map(([child]) => child);
+}
+
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Closes an Armarius the run started: as its window's button does on Windows, by a signal elsewhere. */
+async function close(pid) {
+  if (!alive(pid)) return;
+  if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(pid)], { stdio: "ignore" });
+  else process.kill(pid, "SIGTERM");
+  for (let i = 0; i < 100 && alive(pid); i++) await sleep(100);
+  if (alive(pid)) process.kill(pid, "SIGKILL");
+}
+
+// ---------------------------------------------------------------- The tools, and the steps
+
+/** Each tool: its area (as `set_connector` names it), arguments it answers, and what its answer has to hold. */
+const TOOLS = [
+  { tool: "library_overview", area: "library", args: {}, holds: (a) => a.books === 60 && a.authors === 1 },
+  { tool: "books_find", area: "library", args: { text: "lantern" }, holds: (a) => a.books.length === 25 && a.total === 60 && !!a.next },
+  { tool: "book_get", area: "library", args: { book: "card-7" }, holds: (a) => a.title === "Lantern 7" && a.files.length === 1 },
+  { tool: "book_first_lines", area: "firstLines", args: { book: "card-7" }, holds: (a) => a.lines.join() === LINES.join() && a.isbns[0] === "9780306406157" },
+];
+
+/** What a tool has to refuse, and how. */
+const REFUSED = [
+  ["book_get", { book: "nobody" }, "bookNotInLibrary"],
+  ["book_get", { book: "../../data/settings.json" }, "bookNotInLibrary"],
+  ["book_get", {}, "connectorBadArgument"],
+  ["books_find", { cursor: "nonsense" }, "connectorBadArgument"],
+  ["books_find", { folder: "/" }, "connectorBadArgument"],
+];
+
+const EVERY_AREA = { library: true, firstLines: true, organize: true, themes: true, layout: true };
+
+/** The steps of `run`, in their order. `t` is the trial: see `run`. */
+const STEPS = [
+  [
+    "off",
+    "turned off, the relay ends at once, says why and starts nothing",
+    async (t) => {
+      t.settings({ on: false });
+      const relay = new Assistant(t.app, t.how());
+      const end = await relay.leave();
+      must(end.code === 1 && end.said.startsWith("connectorOff:"), "the relay's end", end);
+      must(!existsSync(join(t.place.data, "index.db")), "Armarius was started");
+      return end.said;
+    },
+  ],
+  [
+    "started",
+    "turned on and none open: the relay starts Armarius",
+    async (t) => {
+      const took = await t.open({ on: true, areas: EVERY_AREA });
+      return `its first answer after ${took} ms`;
+    },
+  ],
+  ...REVISIONS.map((revision) => [
+    `tools-${revision}`,
+    `every tool in the list, and answering, in the revision of ${revision}`,
+    async (t) => {
+      const assistant = await t.assistant({ revision });
+      must(revision === "2025-11-25" ? assistant.hello.protocolVersion === revision : assistant.hello.supportedVersions.includes(revision), "the revision answered", assistant.hello);
+      const { tools } = await assistant.ask("tools/list");
+      must(tools.map((tool) => tool.name).join() === TOOLS.map((tool) => tool.tool).join(), "the list is not the run's (TOOLS)", tools);
+      for (const tool of tools) {
+        must(/^[a-z_]{1,40}$/.test(tool.name) && tool.title && tool.description && tool.inputSchema.type === "object", "a tool without all it has to say", tool);
+        must(tool.annotations.destructiveHint === false && typeof tool.annotations.readOnlyHint === "boolean", "a tool that does not say what it does to the world", tool);
+      }
+      const times = [];
+      for (const { tool, args, holds } of TOOLS) {
+        const from = performance.now();
+        const answer = await assistant.call(tool, args);
+        times.push(`${tool} ${Math.round(performance.now() - from)} ms`);
+        must(holds(answer), `${tool} answered something else`, answer);
+      }
+      const unknown = await assistant.send("tools/call", { name: "library_burn", arguments: {} });
+      must(unknown.error?.code === -32602, "a tool that is not there", unknown);
+      const end = await assistant.leave();
+      must(end.code === 0 && !end.said, "the relay's end", end);
+      return `${JSON.stringify(tools).length} characters of tools; ${times.join(", ")}`;
+    },
+  ]),
+  [
+    "pages",
+    "a list read to its end by its cursor",
+    async (t) => {
+      const assistant = await t.assistant();
+      const { items, pages } = await assistant.list("books_find", { cycle: "The Estuary" }, "books");
+      must(items.map((book) => book.id).join() === Array.from({ length: 60 }, (_, n) => `card-${n}`).join(), "the books, in the cycle's order", items);
+      await assistant.leave();
+      return `${items.length} books in ${pages} pages`;
+    },
+  ],
+  [
+    "refused",
+    "what a tool does not take is refused",
+    async (t) => {
+      const assistant = await t.assistant();
+      for (const [tool, args, code] of REFUSED) {
+        const refusal = await assistant.refusal(tool, args);
+        must(refusal.startsWith(`${code}:`), `${tool} ${JSON.stringify(args)}`, refusal);
+      }
+      await assistant.leave();
+      return `${REFUSED.length} calls`;
+    },
+  ],
+  [
+    "two",
+    "two assistants at once, one started by its line's --data-dir; one goes, the other is still answered",
+    async (t) => {
+      const one = await t.assistant();
+      const { ARMARIUS_DATA_DIR: _, ...env } = process.env;
+      const other = await Assistant.start(t.app, { args: ["--data-dir", t.place.data], env, revision: "2025-11-25", name: "another" });
+      const both = await Promise.all([one, other].flatMap((assistant) => TOOLS.map(({ tool, args }) => assistant.call(tool, args))));
+      must(both.length === 2 * TOOLS.length, "the answers", both);
+      await one.leave();
+      must((await other.call("library_overview")).books === 60, "the other is no longer answered");
+      await other.leave();
+      must(alive(t.armarius), "Armarius closed with the assistants");
+    },
+  ],
+  [
+    "closed",
+    "Armarius closed, the relay ends; asked again, it starts it again",
+    async (t) => {
+      const assistant = await t.assistant();
+      const from = performance.now();
+      await close(t.armarius);
+      const end = await assistant.over();
+      const took = Math.round(performance.now() - from);
+      must(end.code === 0 && end.said.includes("closed the door"), "the relay's end", end);
+      await t.open({ on: true, areas: EVERY_AREA });
+      return `ended after ${took} ms`;
+    },
+  ],
+  ...[...new Set(TOOLS.map((tool) => tool.area))].map((area) => [
+    `without-${area}`,
+    `the area "${area}" turned off: its tools are refused, the others answer`,
+    async (t) => {
+      await t.open({ on: true, areas: { ...EVERY_AREA, [area]: false } });
+      const assistant = await t.assistant();
+      for (const { tool, args, area: its, holds } of TOOLS) {
+        if (its === area) must((await assistant.refusal(tool, args)) === `connectorAreaOff: ${area}`, `${tool} was not refused by its area`);
+        else must(holds(await assistant.call(tool, args)), `${tool} answered something else`);
+      }
+      await assistant.leave();
+      return `${TOOLS.filter((tool) => tool.area === area).length} of ${TOOLS.length} refused`;
+    },
+  ]),
+];
+
+async function run(options) {
+  const app = needed(options, "app");
+  const out = resolve(options.out ?? mkdtempSync(join(tmpdir(), "armarius-connector-")));
+  if (existsSync(join(out, "library"))) usage(`${out} has a run in it already`);
+  const place = madeUp(out);
+  const before = filesOf(place.library);
+  const sources = await sourcesStandIn();
+  const env = { WEBVIEW2_USER_DATA_FOLDER: place.webview, ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: place.reader };
+  const t = {
+    app,
+    place,
+    /** The Armarius the relay started, by its number. */
+    armarius: null,
+    how: (more = {}) => ({ data: place.data, env, ...more }),
+    assistant: (more) => Assistant.start(app, t.how(more)),
+    settings: (connector) => writeFileSync(join(place.data, "settings.json"), JSON.stringify({ watchFrequency: "off", connector })),
+    /** Armarius closed if it was open, and started by the relay under these settings; how long it took to answer. */
+    open: async (connector) => {
+      await t.shut();
+      t.settings(connector);
+      const from = performance.now();
+      const assistant = await t.assistant();
+      const took = Math.round(performance.now() - from);
+      const started = startedBy(assistant.child.pid);
+      must(started.length === 1, "the relay did not start one program", started);
+      [t.armarius] = started;
+      // (its first reading of the folder)
+      for (let i = 0; connector.areas.library && i < 100 && (await assistant.call("library_overview")).books < 60; i++) await sleep(100);
+      await assistant.leave();
+      return took;
+    },
+    shut: async () => {
+      if (t.armarius) await close(t.armarius);
+      t.armarius = null;
+    },
+  };
+  const lines = [];
+  let failed = false;
+  try {
+    for (const [name, what, step] of STEPS) {
+      process.stdout.write(`${name}: ${what}… `);
+      const found = await step(t);
+      lines.push(`- ${name}: ${what}${found ? ` (${found})` : ""}`);
+      console.log(`ok${found ? ` (${found})` : ""}`);
+    }
+    // nothing of the library is written by a tool
+    must(JSON.stringify(filesOf(place.library)) === JSON.stringify(before), "a file of the library changed", filesOf(place.library));
+    lines.push(`- the library's ${Object.keys(before).length} files are what they were`);
+    must(!sources.asked.length, "a source was asked", sources.asked);
+  } catch (error) {
+    failed = true;
+    console.log(`FAILED: ${error.message}`);
+    lines.push(`- **FAILED**: ${error.message}`);
+    const faults = join(place.data, "faults.log");
+    if (existsSync(faults)) console.log(readFileSync(faults, "utf8"));
+  } finally {
+    await t.shut();
+    sources.close();
+  }
+  writeFileSync(join(out, "connector.md"), `# connector-run, ${new Date().toISOString()}\n\n${app}, on ${process.platform}\n\n${lines.join("\n")}\n`);
+  console.log(`\n${lines.at(-1)}\nwritten: ${join(out, "connector.md")}`);
+  process.exit(failed ? 1 : 0);
+}
+
+// ---------------------------------------------------------------- By hand
+
+async function ask(options, [tool, args = "{}"]) {
+  const assistant = await Assistant.start(needed(options, "app"), { data: needed(options, "data"), revision: options.revision });
+  try {
+    console.log(JSON.stringify(tool ? await assistant.call(tool, JSON.parse(args)) : (await assistant.ask("tools/list")).tools, null, 2));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+  await assistant.leave();
+}
+
+/** The relay behind an address: a request's body is one message, its answer the message that comes back. */
+async function http(options) {
+  const [app, data] = [needed(options, "app"), needed(options, "data")];
+  const sessions = new Map();
+  const relay = () => new Assistant(app, { data });
+  // (the revision of 2026-07-28 has no session: one relay carries all of it)
+  let common = null;
+  const server = createServer(async (request, response) => {
+    const say = (status, body, headers = {}) => response.writeHead(status, { "Content-Type": "application/json", ...headers }).end(body === undefined ? undefined : JSON.stringify(body));
+    if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(request.headers.host ?? "") || (request.headers.origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(request.headers.origin)))
+      return say(403);
+    if (request.method !== "POST") return say(405);
+    let body = "";
+    for await (const part of request) body += part;
+    const message = JSON.parse(body);
+    let session = request.headers["mcp-session-id"];
+    if (message.method === "initialize") sessions.set((session = randomUUID()), relay());
+    if (session && !sessions.has(session)) return say(404);
+    const to = session ? sessions.get(session) : (common ??= relay());
+    if (message.id === undefined) {
+      to.write(message);
+      return say(202);
+    }
+    // (two requests may bear the same number: each goes under one of the bridge's)
+    const id = ++to.asked;
+    const answered = new Promise((done) => to.waiting.set(id, done));
+    to.write({ ...message, id });
+    say(200, { ...(await answered), id: message.id }, session ? { "Mcp-Session-Id": session } : {});
+  });
+  const port = Number(options.port ?? 9300);
+  server.listen(port, "127.0.0.1", () => console.log(`http://127.0.0.1:${port}/mcp (Ctrl+C to end)`));
+}
+
+// ---------------------------------------------------------------- The command's line
+
+function usage(why) {
+  console.error(`${why ? `${why}\n` : ""}usage: node scripts/connector-run.mjs run | ask | http  (the head of this file says how)`);
+  process.exit(2);
+}
+
+function needed(options, name) {
+  if (!options[name]) usage(`--${name} is needed`);
+  return resolve(options[name]);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [command, ...rest] = process.argv.slice(2);
+  const options = {};
+  const words = [];
+  for (let i = 0; i < rest.length; i++) {
+    if (!rest[i].startsWith("--")) words.push(rest[i]);
+    else if (i + 1 < rest.length) options[rest[i].slice(2)] = rest[++i];
+    else usage(`${rest[i]} needs a value`);
+  }
+  if (command === "run") await run(options);
+  else if (command === "ask") await ask(options, words);
+  else if (command === "http") await http(options);
+  else usage();
+}

@@ -3135,3 +3135,18 @@ Session C13 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector")
 - **Tried in the application's own window** (built for release, two data folders and a library of 82 books made for it): an imported theme, a walnut bookcase with a wallpaper of one's own, smaller covers, another accent, 115 %, the table by title; saved through the system's own dialog, brought into the other folder, closed and opened again: the same colours, table, columns, order and books. The file is 1.2 MB, nearly all of it the wallpaper, and names no path.
 - **Checked**: 916 tests, four in the Rust for the command, format, lint, types; the first file 516 kB (ceiling 600).
 - **Not tried**: the save dialog on a Mac and on Linux; a setup brought into an earlier or a later version; many wallpapers at once; the words of fifteen languages by a speaker.
+
+### The connector, joined and tried (2026-12-23)
+
+Session C3 of the connector for an assistant (docs/CONNECTOR.md). C1's Rust and C2's window, each built against the contract, put together and tried with a client of our own, `scripts/connector-run.mjs`: it starts `Armarius --mcp` as an assistant does, on a made-up library, and speaks both revisions of the protocol. every step passes on Windows 11, on Ubuntu (the workflow) and on a Mac (Intel, GitHub's, a trial of its own).
+
+**What it found.**
+
+- **A call could be shown twice, or lost.** The window is sent all that is known (`connector-state`) and each call (`connector-call`) from several threads, in no set order. They are now told one at a time, in the order things happened.
+- **The window named the wrong file.** Claude Desktop, installed as a Windows package, keeps its settings in `%LOCALAPPDATA%\Claude-Data`, and not where its maker's page says: the text pasted at the place Armarius gave would have done nothing. The file is now looked for, by its name.
+- **On a Mac, the door failed when a visitor left at once**: the system no longer says who they were. `main`'s checks found it after C1 was merged (a pull request does not run the Mac's). The visitor is left at the door, and the next one served; the connector's tests pass there now. GitHub had no Mac with an Apple processor free that night.
+- **`window-run pages` counted on an opening that reads the folders again.** It does so only without an index of its own version: started from a library whose index is up to date, the run failed at the tag renamed, 0.9.3 as well as this branch. Its copy now starts without an index.
+
+**Seen, and not looked into**: at the end of a `window-run pages` that passed, an error of the reading page in the console (`paginator`, "Cannot destructure property 'style'"), probably a page drawn once its frame is gone; nothing was seen of it in the pictures. The Safari job of the window's workflow fails on `main` (Safari's driver does not answer, twice, in two ways).
+
+**Not tried**: any real assistant, since a question put to one spends the maintainer's allowance; the relay opening the user's own Armarius, on their own library; the application's window on a Mac while an assistant is connected. What to do by hand, step by step, is in CONNECTOR.md, "What only hands can do".

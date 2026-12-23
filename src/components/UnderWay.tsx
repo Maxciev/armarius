@@ -195,7 +195,7 @@ export function UnderWay({ lib, watch, onReadAgain, readBusy, onAssistant, onSho
   }));
   if (enhancing(covers)) lines.push(coversLine(t, i18n.language, covers));
   const folder = lib ? folderState(t, lib, watch) : null;
-  const assistants = [...new Set(useConnector()?.hosts.map((host) => host.name))];
+  const assistants = [...new Set(useConnector()?.hosts.map((host) => host.name || t("connector.other")))];
   const here = assistants.length ? t("connector.here", { names: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(assistants) }) : "";
   // what is read out when a work begins or ends: the works by their names, not their steps (the
   // folder's state is read out by its own line, and how a work ended by the list of messages)

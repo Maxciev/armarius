@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tries the Mac application of a disk image, on a Mac nobody sits at: what it holds, the cover engine
-# at work on both kinds of Mac, the book formats of "Open with", the menu and its keys. Run by the
+# at work on both kinds of Mac, the book formats of "Open with", an assistant connected
+# (scripts/connector-run.mjs), the menu and its keys. Run by the
 # release workflow (.github/workflows/release.yml, the job "macos-started").
 #
 #   bash scripts/mac-started.sh <the disk image, .dmg> <a folder for the pictures>
@@ -94,9 +95,16 @@ open_with() {
   done
 }
 
+# (before the application is started for the rest: two of them would be one)
+assistant() {
+  node "$here/scripts/connector-run.mjs" run --app "$program" --out "$work/connector"
+  cp "$work/connector/connector.md" "$pictures/"
+}
+
 part "What the application holds" holds
 part "A cover made sharp, by the application itself" sharp
 part "Open with" open_with
+part "An assistant connected" assistant
 
 echo "== The window"
 export ARMARIUS_DATA_DIR="$work/data"

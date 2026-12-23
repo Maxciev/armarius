@@ -228,6 +228,9 @@ describe("the mark in the sidebar", () => {
     expect(mark()).toBeNull();
     await say("connector-state", { listening: true, hosts: [CLAUDE, { ...CLAUDE, name: "LM Studio" }], calls: [] });
     expect(mark()!.textContent).toBe("Connected: Claude Desktop and LM Studio");
+    // (the protocol lets an assistant give no name)
+    await say("connector-state", { listening: true, hosts: [{ ...CLAUDE, name: "", version: "" }], calls: [] });
+    expect(mark()!.textContent).toBe("Connected: Another assistant");
     await user.click(mark()!);
     expect(await screen.findByRole("region", { name: "Assistant" })).toBeTruthy();
     await say("connector-state", { listening: true, hosts: [], calls: [] });

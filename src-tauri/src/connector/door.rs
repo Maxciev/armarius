@@ -274,11 +274,12 @@ mod system {
             Ok(Listener { listener, name: name.clone() })
         }
 
-        /// Waits for somebody to knock; who is not the user is left at the door.
+        /// Waits for somebody to knock; who is not the user is left at the door. So is who left
+        /// before it was opened to them: a Mac does not say who they were.
         pub async fn accept(&mut self) -> io::Result<Visitor> {
             loop {
                 let (visitor, _) = self.listener.accept().await?;
-                if may_enter(visitor.peer_cred()?.uid(), myself()) {
+                if visitor.peer_cred().is_ok_and(|who| may_enter(who.uid(), myself())) {
                     return Ok(visitor);
                 }
             }

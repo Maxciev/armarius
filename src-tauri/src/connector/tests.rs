@@ -425,6 +425,45 @@ fn files_of(folders: [&Path; 2]) -> BTreeMap<PathBuf, Vec<u8>> {
     out
 }
 
+/// The window keeps what it is told: a state takes the place of what it knew, a call is added to
+/// it (`src/connector.ts`). Told in another order than things happened, it would lose a call or
+/// show one twice.
+#[test]
+fn the_window_is_told_in_the_order_things_happened() {
+    let shown = Arc::new(Mutex::new(Vec::<Call>::new()));
+    let twice = Arc::new(Mutex::new(Vec::new()));
+    let (window, seen_twice) = (shown.clone(), twice.clone());
+    let connector = Connector::new(Path::new("nowhere"), move |told| match told {
+        Told::State(state) => *window.lock().unwrap() = state.calls,
+        Told::Call(call) => {
+            // (an event takes a moment to be sent)
+            std::thread::sleep(Duration::from_millis(1));
+            let mut shown = window.lock().unwrap();
+            if shown.contains(&call) {
+                seen_twice.lock().unwrap().push(call.tool.clone());
+            }
+            shown.push(call);
+        }
+        Told::Ask { .. } => {}
+    });
+    std::thread::scope(|scope| {
+        for assistant in 0..4 {
+            let shared = &connector.shared;
+            scope.spawn(move || {
+                for n in 0..25 {
+                    shared.seen(assistant, &format!("assistant {n}"), "1");
+                    shared.note(&format!("tool {assistant} {n}"), Err(&crate::error::AppError::new("connectorOff", "")));
+                }
+                shared.gone(assistant);
+            });
+        }
+    });
+    let kept = connector.state().calls;
+    assert_eq!(kept.len(), 100);
+    assert_eq!(*shown.lock().unwrap(), kept);
+    assert_eq!(*twice.lock().unwrap(), Vec::<String>::new());
+}
+
 #[test]
 fn no_tool_writes_in_the_library_nor_in_the_data_folder() {
     let made = made("written");
