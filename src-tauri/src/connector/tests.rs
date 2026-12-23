@@ -694,8 +694,26 @@ fn a_relay_that_finds_no_door_says_which_armarius_is_open() {
     ends("connectorNoDoor: Armarius is open, and its connector could not be", 6);
     drop(open);
     assert!(!started.exists(), "an Armarius was started beside the one that is open");
-    // one that ends as it is started
+    // one that was closing as the assistant came: the next is started once it is gone
     std::fs::remove_file(made.data.join("impatient")).unwrap();
+    let closing = presence::here(&identifier(&made.data), &made.data).unwrap();
+    let gone = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(1));
+        drop(closing);
+    });
+    let mut relay = Relay::of(&made.data);
+    let answer = relay.ask(&request(Revision::Of2026, 1, "tools/call", json!({ "name": "library_overview", "arguments": {} })));
+    assert_eq!(answer["result"]["structuredContent"]["books"], 60);
+    gone.join().unwrap();
+    relay.ended();
+    std::fs::write(made.data.join("stop"), "").unwrap();
+    let until = Instant::now() + Duration::from_secs(20);
+    while presence::who(&identifier(&made.data), &made.data) != presence::Who::Nobody {
+        assert!(Instant::now() < until, "the Armarius started is still there");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    std::fs::remove_file(made.data.join("asked to start")).unwrap();
+    // one that ends as it is started
     std::fs::write(made.data.join("ends"), "").unwrap();
     ends("connectorNoDoor: Armarius was started, and ended at once", 12);
     assert!(started.exists());

@@ -114,14 +114,23 @@ async fn find(data: &Path, identifier: &str, opens_in: Duration, start: impl FnO
     if !settings::load_file(data).connector.on {
         return Err(("connectorOff", "turn it on in Armarius, Settings, Assistant".into()));
     }
-    // (one that is open is not started again: that would bring its window forward, for nothing)
-    let open = who(identifier, data) == Who::OnThisFolder;
-    let mut started = if open || who(identifier, data) == Who::OnAnother { None } else { start()? };
-    let until = Instant::now() + if open { opens_in.min(OPEN_ALREADY) } else { opens_in };
+    // one that is open is not started again: that would bring its window forward, for nothing. (It
+    // may be closing: the next is started once it is gone)
+    let mut start = Some(start);
+    let mut started: Option<Child> = None;
+    let mut since = Instant::now();
     let mut ended: Option<(Instant, String)> = None;
     loop {
-        if who(identifier, data) == Who::OnAnother {
-            return Err(("connectorNoDoor", "another Armarius is open, on another data folder (or on this one, written another way): close it, then start the assistant again".into()));
+        let open = who(identifier, data);
+        if open == Who::OnAnother {
+            let why = "another Armarius is open, on another data folder (or on this one, written another way): close it, then start the assistant again";
+            return Err(("connectorNoDoor", why.into()));
+        }
+        if open == Who::Nobody
+            && let Some(start) = start.take()
+        {
+            started = start()?;
+            since = Instant::now();
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
         match door::knock(&name).await {
@@ -135,12 +144,15 @@ async fn find(data: &Path, identifier: &str, opens_in: Duration, start: impl FnO
         }
         if let Some((when, how)) = &ended
             && when.elapsed() > ENDED
-            && who(identifier, data) == Who::Nobody
+            && open == Who::Nobody
         {
             return Err(("connectorNoDoor", format!("Armarius was started, and ended at once ({how})")));
         }
-        if Instant::now() >= until {
-            let why = if open { "Armarius is open, and its connector could not be: Settings, Assistant, says why" } else { "Armarius was started, and its connector did not answer" };
+        let (long, why) = match start {
+            Some(_) => (opens_in.min(OPEN_ALREADY), "Armarius is open, and its connector could not be: Settings, Assistant, says why"),
+            None => (opens_in, "Armarius was started, and its connector did not answer"),
+        };
+        if since.elapsed() >= long {
             return Err(("connectorNoDoor", why.into()));
         }
     }

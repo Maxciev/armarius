@@ -149,6 +149,8 @@ fn a_theme_is_tried_seen_and_kept() {
             assert_eq!(assistant.refusal("theme_try", wrong).0, "connectorBadArgument");
         }
         assert_eq!(connector.state().calls.iter().filter(|call| call.tool == "theme_try" && call.summary == "Night").count(), 52);
+        // (a thread that answers may hold the connector a moment longer: its door is closed now)
+        connector.follow(&ConnectorSettings::default());
     }
 }
 
