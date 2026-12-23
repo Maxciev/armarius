@@ -95,16 +95,117 @@ pub fn text(path: &Path) -> Option<String> {
     if !has_text(&doc, &pages) {
         return None;
     }
-    let flow = reflow(&details(&doc), &pages);
+    let out = lines_of(&reflow(&details(&doc), &pages), TEXT_BYTES);
+    (!out.is_empty()).then_some(out)
+}
+
+/// Pages `beginning` reads at most: a title page, a copyright page, a table of contents, and words
+/// enough to tell a book from a comic.
+const FRONT_PAGES: usize = 40;
+/// Pages it reads at least.
+const FEWEST_PAGES: usize = 12;
+
+/// The first words of a PDF, as `text` gives them, `most` bytes at most, and the language it says
+/// it is in: from its first pages, the parts of the file that hold them read alone. Only a file
+/// whose table of its parts is damaged is read whole. One PDF at a time, whoever asks.
+pub fn beginning(path: &Path, most: usize) -> Option<(String, Option<String>)> {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let front = std::thread::scope(|scope| {
+        // (a thread of its own: whoever asks may be on one that waits for something else already)
+        let reading = scope.spawn(|| {
+            let runtime = tokio::runtime::Builder::new_current_thread().build().map_err(|_| ())?;
+            runtime.block_on(front(path, most))
+        });
+        reading.join().unwrap_or(Err(()))
+    });
+    front.unwrap_or_else(|()| {
+        let mut text = text(path)?;
+        text.truncate(text.floor_char_boundary(most));
+        Some((text, details_of(path).and_then(|(meta, _)| meta.language)))
+    })
+}
+
+/// A document open by its parts, and the bytes taken from its file since: it keeps all it has read,
+/// the pictures of a page too.
+struct Parts {
+    doc: pdfboss_aio::AsyncDocument,
+    taken: std::sync::Arc<std::sync::atomic::AtomicU64>,
+}
+
+impl Parts {
+    /// What it may keep before it is opened again.
+    const KEPT: u64 = 8 << 20;
+
+    /// `Ok(None)`: a password is asked. `Err`: its parts cannot be found.
+    async fn open(path: &Path) -> Result<Option<Parts>, ()> {
+        use pdfboss_aio::{AsyncDocument, CachedBackend, Error, FileBackend};
+        use std::sync::atomic::Ordering::Relaxed;
+        let taken = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let count = taken.clone();
+        let file = CachedBackend::with_capacity(FileBackend::open(path).await.map_err(|_| ())?, 64 << 10, 4 << 20).on_fetch(move |_, length| {
+            count.fetch_add(length, Relaxed);
+        });
+        match AsyncDocument::with_backend(file).await {
+            Ok(doc) if doc.page_count() > 0 => {
+                // (opening takes what it takes, each time)
+                taken.store(0, Relaxed);
+                Ok(Some(Parts { doc, taken }))
+            }
+            Err(Error::Core(pdfboss_core::Error::Encrypted)) => Ok(None),
+            _ => Err(()),
+        }
+    }
+
+    fn full(&self) -> bool {
+        self.taken.load(std::sync::atomic::Ordering::Relaxed) > Parts::KEPT
+    }
+}
+
+/// `beginning`, from the parts of the file; `Err` when they cannot be found.
+async fn front(path: &Path, most: usize) -> Result<Option<(String, Option<String>)>, ()> {
+    let Some(mut parts) = Parts::open(path).await? else { return Ok(None) };
+    let hidden = parts.doc.oc_state().await;
+    let (mut pages, mut pictured) = (Vec::new(), 0);
+    let mut found = 0;
+    for n in 0..parts.doc.page_count().min(FRONT_PAGES) {
+        if n >= FEWEST_PAGES && found > most / 4 {
+            break;
+        }
+        if parts.full() {
+            parts = Parts::open(path).await?.ok_or(())?;
+        }
+        let doc = &parts.doc;
+        let Ok(page) = doc.page(n) else { continue };
+        let spans = pdfboss_text::extract_spans_with(doc.clone(), &page, hidden.as_ref(), None, ReadingOrder::Content).await.unwrap_or_default();
+        pictured += usize::from(covered(&page, &pdfboss_text::placed_images_with(doc.clone(), &page, hidden.as_ref()).await.unwrap_or_default()));
+        let page = page_of(&page, spans);
+        found += letters(&page);
+        pages.push(page);
+    }
+    if !is_text(&pages, || pictured) {
+        return Ok(None);
+    }
+    let doc = &parts.doc;
+    let info = doc.metadata().await.map_err(|_| ())?;
+    let meta = Meta { title: info.title.unwrap_or_default(), authors: info.author.map(|a| split_authors(&a)).unwrap_or_default(), ..Meta::default() };
+    let mut text = lines_of(&reflow(&meta, &pages), usize::MAX);
+    text.truncate(text.floor_char_boundary(most));
+    let language = doc.language().await.map(|l| l.trim().to_string()).filter(|l| !l.is_empty() && l.len() <= 35 && l.to_lowercase() != "x-unknown");
+    Ok((!text.is_empty()).then_some((text, language)))
+}
+
+/// The text of the paragraphs, a line for each, `most` bytes at most.
+fn lines_of(flow: &Flow, most: usize) -> String {
     let mut out = String::new();
     for block in &flow.blocks {
-        if out.len() + block.text.len() + 1 > TEXT_BYTES {
+        if out.len() + block.text.len() + 1 > most {
             break;
         }
         out.push_str(&block.text);
         out.push('\n');
     }
-    (!out.is_empty()).then_some(out)
+    out
 }
 
 /// The text of every page, read on all the processor's cores.
@@ -136,9 +237,12 @@ pub fn details_of(path: &Path) -> Option<(Meta, Option<Vec<u8>>)> {
 /// The runs of text of a page, upright, measured from its top left corner. Running heads and
 /// page numbers a tagged PDF marks as such are left out here already.
 fn page_text(doc: &Document, page: &pdfboss_core::Page) -> layout::Page {
+    page_of(page, pdfboss_text::extract_spans(doc, page, ReadingOrder::Content).unwrap_or_default())
+}
+
+fn page_of(page: &pdfboss_core::Page, spans: Vec<pdfboss_text::TextSpan>) -> layout::Page {
     let crop = page.crop_box;
     let (width, height) = (crop.x1 - crop.x0, crop.y1 - crop.y0);
-    let spans = pdfboss_text::extract_spans(doc, page, ReadingOrder::Content).unwrap_or_default();
     let runs = spans
         .into_iter()
         .filter(|s| s.rotate == 0 && !s.vertical && s.artifact.as_ref().is_none_or(|a| a.kind != ArtifactKind::Pagination))
@@ -170,6 +274,22 @@ fn letters(page: &layout::Page) -> usize {
 /// Whether the PDF has text to flow: not a scan without text, nor pages of pictures with a few
 /// words on them (a comic's bubbles, a picture book).
 fn has_text(doc: &Document, pages: &[layout::Page]) -> bool {
+    is_text(pages, || {
+        let pictured = pdfboss_core::map_pages(doc, |doc, page| Ok(covered(page, &pdfboss_text::placed_images(doc, page).unwrap_or_default())));
+        pictured.into_iter().filter(|p| matches!(p, Ok(true))).count()
+    })
+}
+
+/// Whether pictures cover a good part of the page.
+fn covered(page: &pdfboss_core::Page, images: &[pdfboss_text::PlacedImage]) -> bool {
+    let area = (page.crop_box.x1 - page.crop_box.x0) * (page.crop_box.y1 - page.crop_box.y0);
+    let covered: f32 = images.iter().filter(|i| !i.stencil).map(|i| (i.bbox.x1 - i.bbox.x0).abs() * (i.bbox.y1 - i.bbox.y0).abs()).sum();
+    area > 0.0 && covered >= 0.4 * area
+}
+
+/// `has_text`, of these pages; `pictured` counts those pictures cover, asked only when their words
+/// do not say enough.
+fn is_text(pages: &[layout::Page], pictured: impl FnOnce() -> usize) -> bool {
     let counts: Vec<usize> = pages.iter().map(letters).collect();
     let total: usize = counts.iter().sum();
     if total < 200 || total < 40 * pages.len() {
@@ -183,14 +303,7 @@ fn has_text(doc: &Document, pages: &[layout::Page]) -> bool {
         return true;
     }
     // little text on each page: pictures on most of them make it a comic or a picture book
-    let pictured = pdfboss_core::map_pages(doc, |doc, page| {
-        let area = (page.crop_box.x1 - page.crop_box.x0) * (page.crop_box.y1 - page.crop_box.y0);
-        let images = pdfboss_text::placed_images(doc, page).unwrap_or_default();
-        let covered: f32 = images.iter().filter(|i| !i.stencil).map(|i| (i.bbox.x1 - i.bbox.x0).abs() * (i.bbox.y1 - i.bbox.y0).abs()).sum();
-        Ok(area > 0.0 && covered >= 0.4 * area)
-    });
-    let pictured = pictured.into_iter().filter(|p| matches!(p, Ok(true))).count();
-    pictured * 2 < pages.len()
+    pictured() * 2 < pages.len()
 }
 
 // ------------------------------------------------------------------ details
@@ -764,6 +877,68 @@ pub(crate) mod tests {
         assert!(text.contains("Line 0 of a story") && text.contains("Line 29 of a story"), "{text}");
         let page = String::from_utf8(book.item(&book.spine[0]).unwrap().data.clone()).unwrap();
         assert!(page.contains("<i>emphasis</i> and the end."), "{page}");
+    }
+
+    /// A PDF of so many pages of words, in English as its catalog says; `beside`: bytes no page
+    /// needs, in an object of their own.
+    fn pages_of(pages: usize, beside: usize) -> Vec<u8> {
+        let kids: String = (0..pages).map(|n| format!("{} 0 R ", 5 + 2 * n)).collect();
+        let mut objects = vec![
+            "<< /Type /Catalog /Pages 2 0 R /Lang (en-GB) >>".to_string(),
+            format!("<< /Type /Pages /Kids [{kids}] /Count {pages} >>"),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>".to_string(),
+            format!("<< /Length {beside} >>\nstream\n{}\nendstream", "0".repeat(beside)),
+        ];
+        for n in 0..pages {
+            objects.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents {} 0 R >>", 6 + 2 * n));
+            let mut content = String::from("BT /F1 12 Tf 14 TL 72 720 Td ");
+            for k in 0..30 {
+                if k % 3 == 0 {
+                    content.push_str("0 -14 Td ");
+                }
+                content.push_str(&format!("(Line {k} of page {n}, told in plain words as books are.) ' "));
+            }
+            content.push_str("ET");
+            objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
+        }
+        pdf(&objects.iter().map(String::as_str).collect::<Vec<_>>(), "")
+    }
+
+    #[test]
+    fn the_beginning_of_a_pdf_is_its_first_pages() {
+        let dir = std::env::temp_dir().join(format!("armarius-pdf-beginning-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let forty = |text: &str| text.lines().take(40).map(str::to_string).collect::<Vec<_>>();
+        let write = |name: &str, data: &[u8]| {
+            std::fs::write(dir.join(name), data).unwrap();
+            dir.join(name)
+        };
+        let small = write("small.pdf", &pages_of(3, 0));
+        assert_eq!(beginning(&small, 200_000), Some((text(&small).unwrap(), Some("en-GB".into()))));
+
+        let large = write("large.pdf", &pages_of(120, 1 << 20));
+        let (first, _) = beginning(&large, 200_000).unwrap();
+        assert_eq!(forty(&first), forty(&text(&large).unwrap()));
+        assert!(first.contains("Line 0 of page 11,") && !first.contains("Line 0 of page 40,"), "{}", first.len());
+
+        // the table of its parts cannot be found: read whole, the same words
+        let mut damaged = pages_of(3, 0);
+        let at = damaged.windows(9).rposition(|w| w == b"startxref").unwrap();
+        damaged.truncate(at);
+        let damaged = write("damaged.pdf", &damaged);
+        let whole = text(&damaged).expect("the engine finds the parts again");
+        assert_eq!(beginning(&damaged, 200_000).unwrap().0, whole);
+
+        // no words, and no PDF
+        assert_eq!(
+            beginning(
+                &write("empty.pdf", &pdf(&["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>"], "")),
+                1000
+            ),
+            None
+        );
+        assert_eq!(beginning(&write("not.pdf", b"not a PDF"), 1000), None);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     // ------------------------------------------------------------------ pictures

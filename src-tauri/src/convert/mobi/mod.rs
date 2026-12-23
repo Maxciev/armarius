@@ -165,6 +165,12 @@ pub fn details_of(data: &[u8]) -> Option<Details> {
     Some(Details { meta, asin, cover })
 }
 
+/// The language a MOBI-family file says it is in, from its first record alone (`details_of` for the
+/// rest).
+pub fn language_of(first: &[u8]) -> Option<String> {
+    details(&Header::parse(first, first.get(16..20) != Some(b"MOBI")), None, "").language
+}
+
 /// How many bytes at the end of a text record are trailing entries, not text: one entry for each
 /// flag above the first, each ending with its size written backwards; then, with the first flag,
 /// the bytes of a character cut by the end of the record.

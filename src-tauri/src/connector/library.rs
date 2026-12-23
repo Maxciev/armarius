@@ -335,11 +335,13 @@ fn book_first_lines(shared: &Shared, given: &Map<String, Value>) -> AppResult<An
     let (_, file) = crate::folder::gather::describe(&library, 0, &folder, &card, None);
     let read = file.and_then(|file| {
         let format = crate::bookfile::format_of(&file).map(|(format, _)| format).unwrap_or_default();
-        let text = crate::bookfile::text(&file)?;
+        // (its first pages alone: a book of 300 MB costs what forty lines cost)
+        let beginning = crate::bookfile::beginning(&file)?;
+        let text = beginning.text;
         // (line by line, where the engine has them in one: a title page is read by its lines)
         let first: Vec<&str> = text.lines().filter(|line| !line.trim().is_empty()).take(FIRST_LINES).collect();
         let lines = tidy_lines(&first.join("\n"), FIRST_LINES_LONG);
-        Some((lines, file_excerpt(&format, &text, &crate::bookfile::read(&file).languages)))
+        Some((lines, file_excerpt(&format, &text, &beginning.languages)))
     });
     let (first, read) = read.unzip();
     let texts = |name: &str| -> Vec<String> { read.as_ref().and_then(|read| read[name].as_array()).map(|list| list.iter().filter_map(|v| v.as_str()).map(String::from).collect()).unwrap_or_default() };

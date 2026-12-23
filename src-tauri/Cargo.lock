@@ -93,6 +93,7 @@ dependencies = [
  "mimalloc",
  "mtp-rs",
  "notify 9.0.0",
+ "pdfboss-aio",
  "pdfboss-core",
  "pdfboss-text",
  "rayon",
@@ -3563,6 +3564,20 @@ name = "pastey"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
+
+[[package]]
+name = "pdfboss-aio"
+version = "2.16.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3b9df2523e1abf544be4980a598fcd8b65690902fff39f989194447f4f2c20fe"
+dependencies = [
+ "bytes",
+ "futures-core",
+ "futures-util",
+ "pdfboss-core",
+ "thiserror 2.0.21",
+ "tokio",
+]
 
 [[package]]
 name = "pdfboss-core"

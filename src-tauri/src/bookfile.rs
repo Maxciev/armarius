@@ -382,10 +382,41 @@ pub fn text(path: &Path) -> Option<String> {
     }
 }
 
-/// The text of an EPUB file, chapter after chapter.
-fn epub_text(path: &Path) -> Option<String> {
-    const MAX_CHAPTER: u64 = 8 << 20;
-    const MAX_TEXT: usize = 20 << 20;
+/// The text `beginning` gives of a book, in bytes: its title and copyright pages are in it, and
+/// words enough to tell its language.
+const BEGINNING: usize = 200_000;
+
+/// What the beginning of a book's file says.
+pub struct Beginning {
+    /// Its first words, a line for each paragraph; then, for an EPUB or a Kindle file, those of its
+    /// last pages, where a copyright page may be.
+    pub text: String,
+    /// The languages the file says it is in, as `read` gives them.
+    pub languages: Vec<String>,
+}
+
+/// The first words of the book, for its first lines: `text` and the languages of `read`, of the
+/// parts of the file that hold them alone. What it costs does not grow with the file; nothing for
+/// what `text` gives nothing for.
+///
+/// A PDF whose table of its own parts is damaged is the one file still read whole; one PDF at a time.
+pub fn beginning(path: &Path) -> Option<Beginning> {
+    let (format, _) = format_of(path)?;
+    let (text, language) = match format.as_str() {
+        "EPUB" | "KEPUB" => return epub_beginning(path),
+        "PDF" => std::panic::catch_unwind(|| crate::convert::pdf::beginning(path, BEGINNING)).ok().flatten()?,
+        other => text::beginning(path, other)?,
+    };
+    Some(Beginning { text, languages: language.as_deref().and_then(language_code).into_iter().collect() })
+}
+
+/// Cuts a text to `most` bytes, at the edge of a character.
+fn cut_at(text: &mut String, most: usize) {
+    text.truncate(text.floor_char_boundary(most));
+}
+
+/// An EPUB open: its archive, the path of its record and the record.
+fn open_epub(path: &Path) -> Option<(zip::ZipArchive<File>, String, String)> {
     let mut archive = zip::ZipArchive::new(File::open(path).ok()?).ok()?;
     let container = zip_text(&mut archive, "META-INF/container.xml", 1 << 20)?;
     let opf_path = {
@@ -393,13 +424,70 @@ fn epub_text(path: &Path) -> Option<String> {
         doc.descendants().find(|n| n.has_tag_name("rootfile")).and_then(|n| n.attribute("full-path")).map(percent_decode)?
     };
     let opf = zip_text(&mut archive, &opf_path, MAX_OPF_BYTES)?;
-    // the chapters, in reading order
-    let chapters: Vec<(String, String)> = {
+    Some((archive, opf_path, opf))
+}
+
+/// The chapters of an EPUB, in reading order: the path of each in the archive, taken as it is
+/// written, then without what follows its "#".
+fn chapters(opf: &roxmltree::Document, opf_path: &str) -> Vec<(String, String)> {
+    let element = |name: &'static str| opf.descendants().filter(move |n| n.is_element() && n.tag_name().name() == name);
+    let hrefs: std::collections::HashMap<&str, &str> = element("item").filter_map(|n| Some((n.attribute("id")?, n.attribute("href")?))).collect();
+    element("itemref").filter_map(|n| hrefs.get(n.attribute("idref")?).map(|href| (resolve_whole(opf_path, href), resolve(opf_path, href)))).collect()
+}
+
+/// The languages an EPUB's record names.
+fn epub_languages(opf: &roxmltree::Document) -> Vec<String> {
+    let mut languages = Vec::new();
+    for language in opf.descendants().filter(|n| n.is_element() && n.tag_name().name() == "language").filter_map(|n| n.text()).filter_map(|l| language_code(l.trim())) {
+        if !languages.contains(&language) {
+            languages.push(language);
+        }
+    }
+    languages
+}
+
+/// The first chapters of an EPUB, and its last.
+fn epub_beginning(path: &Path) -> Option<Beginning> {
+    // (a chapter may be a whole book: of a larger one, its first part)
+    const MAX_CHAPTER: u64 = 1 << 20;
+    const LAST_CHAPTERS: usize = 3;
+    let (mut archive, opf_path, opf) = open_epub(path)?;
+    let (chapters, languages) = {
         let doc = parse(&opf)?;
-        let element = |name: &'static str| doc.descendants().filter(move |n| n.is_element() && n.tag_name().name() == name);
-        let hrefs: std::collections::HashMap<&str, &str> = element("item").filter_map(|n| Some((n.attribute("id")?, n.attribute("href")?))).collect();
-        element("itemref").filter_map(|n| hrefs.get(n.attribute("idref")?).map(|href| (resolve_whole(&opf_path, href), resolve(&opf_path, href)))).collect()
+        (chapters(&doc, &opf_path), epub_languages(&doc))
     };
+    let mut words = |(whole, chapter): &(String, String)| -> String {
+        let html = zip_text(&mut archive, whole, MAX_CHAPTER).or_else(|| zip_text(&mut archive, chapter, MAX_CHAPTER)).unwrap_or_default();
+        // (a mark cut in two is not words)
+        let whole = html.rfind('<').filter(|open| !html[*open..].contains('>')).unwrap_or(html.len());
+        plain(&html[..whole])
+    };
+    let mut text = String::new();
+    let mut read = 0;
+    for chapter in &chapters {
+        if text.len() > BEGINNING {
+            break;
+        }
+        text.push_str(&words(chapter));
+        text.push('\n');
+        read += 1;
+    }
+    cut_at(&mut text, BEGINNING * 2);
+    for chapter in &chapters[read.max(chapters.len().saturating_sub(LAST_CHAPTERS))..] {
+        let mut last = words(chapter);
+        cut_at(&mut last, BEGINNING / 4);
+        text.push_str(&last);
+        text.push('\n');
+    }
+    (!text.trim().is_empty()).then_some(Beginning { text, languages })
+}
+
+/// The text of an EPUB file, chapter after chapter.
+fn epub_text(path: &Path) -> Option<String> {
+    const MAX_CHAPTER: u64 = 8 << 20;
+    const MAX_TEXT: usize = 20 << 20;
+    let (mut archive, opf_path, opf) = open_epub(path)?;
+    let chapters = chapters(&parse(&opf)?, &opf_path);
     let mut out = String::new();
     for (whole, chapter) in chapters {
         if let Some(html) = zip_text(&mut archive, &whole, MAX_CHAPTER).or_else(|| zip_text(&mut archive, &chapter, MAX_CHAPTER)) {
@@ -432,13 +520,7 @@ fn cover_item(doc: &roxmltree::Document, opf_path: &str) -> Option<(String, Stri
 }
 
 fn read_epub(path: &Path) -> Option<FileMeta> {
-    let mut archive = zip::ZipArchive::new(File::open(path).ok()?).ok()?;
-    let container = zip_text(&mut archive, "META-INF/container.xml", 1 << 20)?;
-    let opf_path = {
-        let doc = parse(&container)?;
-        doc.descendants().find(|n| n.has_tag_name("rootfile")).and_then(|n| n.attribute("full-path")).map(percent_decode)?
-    };
-    let opf = zip_text(&mut archive, &opf_path, MAX_OPF_BYTES)?;
+    let (mut archive, opf_path, opf) = open_epub(path)?;
     let doc = parse(&opf)?;
     let named = |name: &'static str| doc.descendants().filter(move |n| n.is_element() && n.tag_name().name() == name);
     let text = |n: roxmltree::Node| n.text().map(|t| t.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|t| !t.is_empty());
@@ -461,11 +543,7 @@ fn read_epub(path: &Path) -> Option<FileMeta> {
     meta.authors = if authors.is_empty() { creators.into_iter().map(|(name, _)| name).collect() } else { authors };
     meta.authors.dedup();
 
-    for language in named("language").filter_map(text).filter_map(|l| language_code(&l)) {
-        if !meta.languages.contains(&language) {
-            meta.languages.push(language);
-        }
-    }
+    meta.languages = epub_languages(&doc);
     meta.publisher = named("publisher").find_map(text);
     meta.published = named("date").filter_map(|n| n.text()).find_map(date);
     meta.description = named("description")
@@ -534,6 +612,94 @@ pub(crate) mod tests {
             zip.write_all(bytes).unwrap();
         }
         zip.finish().unwrap();
+    }
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("armarius-beginning-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn zip_of(path: &Path, files: &[(&str, &str)]) {
+        let mut zip = zip::ZipWriter::new(File::create(path).unwrap());
+        for (name, text) in files {
+            zip.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+            zip.write_all(text.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+    }
+
+    /// An EPUB in French of so many chapters.
+    fn chaptered(path: &Path, chapters: &[String]) {
+        let items: String = (0..chapters.len()).map(|n| format!(r#"<item id="c{n}" href="c{n}.xhtml" media-type="application/xhtml+xml"/>"#)).collect();
+        let spine: String = (0..chapters.len()).map(|n| format!(r#"<itemref idref="c{n}"/>"#)).collect();
+        let opf = format!(
+            r#"<package xmlns="http://www.idpf.org/2007/opf" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>T</dc:title><dc:language>fr</dc:language></metadata><manifest>{items}</manifest><spine>{spine}</spine></package>"#
+        );
+        let container = r#"<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf"/></rootfiles></container>"#;
+        let names: Vec<String> = (0..chapters.len()).map(|n| format!("c{n}.xhtml")).collect();
+        let mut files = vec![("META-INF/container.xml", container), ("content.opf", opf.as_str())];
+        files.extend(names.iter().map(String::as_str).zip(chapters.iter().map(String::as_str)));
+        zip_of(path, &files);
+    }
+
+    #[test]
+    fn the_beginning_of_a_small_book_is_the_whole_of_it() {
+        let dir = scratch("small");
+        std::fs::write(dir.join("a.txt"), "The first paragraph runs\nover two lines.\n\nThe second one\ndoes too.\n").unwrap();
+        std::fs::write(dir.join("old.txt"), b"Caf\xe9 noir\n").unwrap();
+        std::fs::write(dir.join("wide.txt"), b"\xff\xfeH\x00i\x00").unwrap();
+        std::fs::write(dir.join("a.rtf"), br"{\rtf1\ansi{\fonttbl{\f0 Times;}}Caf\'e9 \u8220?noir\u8221?.\par Second line.\par}").unwrap();
+        let fb2 = "<?xml version=\"1.0\" encoding=\"utf-8\"?><FictionBook><description><title-info/></description><body><p>Глава</p><v>Привет</v></body><binary id=\"c\">QUJD</binary></FictionBook>";
+        std::fs::write(dir.join("a.fb2"), fb2).unwrap();
+        zip_of(&dir.join("zipped.fb2"), &[("a.fb2", fb2)]);
+        zip_of(&dir.join("a.docx"), &[("word/document.xml", "<w:p><w:t>First</w:t></w:p><w:p><w:t>Second</w:t></w:p>")]);
+        zip_of(&dir.join("a.odt"), &[("content.xml", "<text:h>Title</text:h><text:p>One<text:line-break/>two.</text:p>")]);
+        chaptered(&dir.join("a.epub"), &["<p>Un.</p>".into(), "<p>Deux.</p>".into(), "<p>Trois.</p>".into(), "<p>Quatre.</p>".into()]);
+        for name in ["a.txt", "old.txt", "wide.txt", "a.rtf", "a.fb2", "zipped.fb2", "a.docx", "a.odt", "a.epub"] {
+            let whole = text(&dir.join(name)).expect(name);
+            assert_eq!(beginning(&dir.join(name)).expect(name).text, whole, "{name}");
+        }
+        assert_eq!(beginning(&dir.join("a.epub")).unwrap().languages, read(&dir.join("a.epub")).languages);
+        // what `text` gives nothing for
+        std::fs::write(dir.join("not.docx"), "not a zip").unwrap();
+        std::fs::write(dir.join("not.pdf"), "not a PDF").unwrap();
+        std::fs::write(dir.join("empty.txt"), "").unwrap();
+        for name in ["not.docx", "not.pdf", "empty.txt", "missing.epub", "a.cbz"] {
+            assert!(beginning(&dir.join(name)).is_none(), "{name}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_beginning_of_a_large_book_is_its_first_words() {
+        let dir = scratch("large");
+        // letters of two bytes: the text is cut in the middle of one, whatever its length
+        let line = "Été après été, la même phrase, écrite à la façon d'un très long livre.";
+        let long = |before: &str, after: &str| format!("{before}{line}{after}").repeat(60_000);
+        std::fs::write(dir.join("a.txt"), long("", "\n\n")).unwrap();
+        std::fs::write(dir.join("shifted.txt"), format!("x{}", long("", "\n\n"))).unwrap();
+        std::fs::write(dir.join("a.fb2"), format!("<?xml version=\"1.0\" encoding=\"utf-8\"?><FictionBook><body>{}</body></FictionBook>", long("<p>", "</p>"))).unwrap();
+        // a picture that begins and does not end in what is read
+        std::fs::write(dir.join("pictured.fb2"), format!("<FictionBook><body>{}</body><binary id=\"c\">{}</binary></FictionBook>", format!("<p>{line}</p>").repeat(100), "QUJD".repeat(1 << 20)))
+            .unwrap();
+        zip_of(&dir.join("a.docx"), &[("word/document.xml", &long("<w:p><w:t>", "</w:t></w:p>"))]);
+        zip_of(&dir.join("a.odt"), &[("content.xml", &long("<text:p>", "</text:p>"))]);
+        chaptered(&dir.join("one.epub"), &[long("<p>", "</p>")]);
+        let mut chapters = vec![format!("<p>{line}</p>").repeat(1000); 60];
+        chapters.push("<p>ISBN 978-0-306-40615-7</p>".into());
+        chaptered(&dir.join("many.epub"), &chapters);
+        for name in ["a.txt", "shifted.txt", "a.fb2", "pictured.fb2", "a.docx", "a.odt", "one.epub", "many.epub"] {
+            let whole = text(&dir.join(name)).expect(name);
+            let first = beginning(&dir.join(name)).expect(name).text;
+            let forty = |text: &str| text.lines().filter(|l| !l.trim().is_empty()).take(40).map(str::to_string).collect::<Vec<_>>();
+            assert_eq!(forty(&first), forty(&whole), "{name}");
+            assert!(first.len() < 3 * BEGINNING && !first.contains(['<', '>', '\u{fffd}', 'Ã']) && !first.contains("QUJD"), "{name}: {}", first.len());
+        }
+        // the copyright page of an EPUB may be its last
+        assert!(beginning(&dir.join("many.epub")).unwrap().text.trim_end().ends_with("ISBN 978-0-306-40615-7"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     pub(crate) fn png(w: u32, h: u32) -> Vec<u8> {
