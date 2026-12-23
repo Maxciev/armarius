@@ -22,7 +22,7 @@
 //       carries one message a request and nothing more: for a trial, never for an assistant.
 //
 // For the sessions that add tools: a tool is a line of TOOLS (its area, arguments it answers, what
-// its answer has to hold), and every step that goes through the tools then takes it in. What is asked
+// its answer has to hold, whether it asks the sources), and every step that goes through the tools then takes it in. What is asked
 // in several calls is a step of its own, in `STEPS`. `Assistant` is also what `window-run.mjs` uses.
 
 import { spawn, spawnSync } from "node:child_process";
@@ -256,13 +256,56 @@ async function close(pid) {
 
 // ---------------------------------------------------------------- The tools, and the steps
 
-/** Each tool: its area (as `set_connector` names it), arguments it answers, and what its answer has to hold. */
+/** The batch the step "organize" makes, by its name in the data folder, which the tools of "To organize" then read. */
+const BATCH = "the-keeper-s-books";
+const KEEPERS = { proposed: { series: "The Keepers", seriesIndex: 7 }, reasons: { series: "The title page says: The Keepers, 7." } };
+
+/**
+ * Each tool: its area (as `set_connector` names it), arguments it answers, and what its answer has to hold. `asks`: it has the
+ * sources asked, one asking at a time, whose end is waited for before anything else is called.
+ */
 const TOOLS = [
   { tool: "library_overview", area: "library", args: {}, holds: (a) => a.books === 60 && a.authors === 1 },
   { tool: "books_find", area: "library", args: { text: "lantern" }, holds: (a) => a.books.length === 25 && a.total === 60 && !!a.next },
   { tool: "book_get", area: "library", args: { book: "card-7" }, holds: (a) => a.title === "Lantern 7" && a.files.length === 1 },
   { tool: "book_first_lines", area: "firstLines", args: { book: "card-7" }, holds: (a) => a.lines.join() === LINES.join() && a.isbns[0] === "9780306406157" },
+  { tool: "organize_batches", area: "organize", args: {}, holds: (a) => a.batches.some((one) => one.batch === BATCH && one.books === 3 && one.pending === 3 && !one.written) },
+  { tool: "organize_start", area: "organize", args: { books: ["card-12"], name: "One more" }, holds: (a) => a.batch.startsWith("one-more"), asks: true },
+  { tool: "organize_status", area: "organize", args: { batch: BATCH, all: true }, holds: (a) => a.finished && a.books.length === 3 },
+  { tool: "organize_book", area: "organize", args: { batch: BATCH, book: "card-8" }, holds: (a) => a.current.title === "Lantern 8" && a.evidence.read.some((read) => read.year === 1901) },
+  { tool: "organize_propose", area: "organize", args: { batch: BATCH, books: { "card-7": KEEPERS } }, holds: (a) => a["card-7"].proposed.series === "The Keepers" },
+  {
+    tool: "organize_ask_again",
+    area: "organize",
+    args: { batch: BATCH, book: "card-9", guess: { title: "Lantern 9", authors: ["Ada Lune"] } },
+    holds: (a) => a.batch === BATCH,
+    asks: true,
+  },
+  { tool: "rules_get", area: "organize", args: {}, holds: (a) => Object.keys(a.seriesAliases).length === 0 && a.waiting <= 1 },
+  { tool: "rules_propose", area: "organize", args: { tagsProtected: ["Signed"], reason: "The user signs with it." }, holds: (a) => a.waiting === 1 },
 ];
+
+/** Where a batch is, asked until its sources are: the last answer, and how long the longest call took. */
+async function finished(assistant, batch) {
+  let longest = 0;
+  for (let i = 0; i < 200; i++) {
+    const from = performance.now();
+    const at = await assistant.call("organize_status", { batch });
+    longest = Math.max(longest, performance.now() - from);
+    if (at.finished) {
+      must(!at.failed, "the sources' asking failed", at);
+      return { at, longest };
+    }
+  }
+  throw new Error(`${batch}: the sources are still asked`);
+}
+
+/** Calls a tool of the list and looks at its answer; what it has asked of the sources is waited for. */
+async function answers(assistant, { tool, args, holds, asks }) {
+  const answer = await assistant.call(tool, args);
+  must(holds(answer), `${tool} answered something else`, answer);
+  if (asks) await finished(assistant, answer.batch);
+}
 
 /** What a tool has to refuse, and how. */
 const REFUSED = [
@@ -271,6 +314,10 @@ const REFUSED = [
   ["book_get", {}, "connectorBadArgument"],
   ["books_find", { cursor: "nonsense" }, "connectorBadArgument"],
   ["books_find", { folder: "/" }, "connectorBadArgument"],
+  ["organize_start", { books: Array.from({ length: 51 }, (_, n) => `card-${n}`) }, "connectorTooMany"],
+  ["organize_start", { books: ["nobody"] }, "bookNotInLibrary"],
+  ["organize_status", { batch: "../settings" }, "notFound"],
+  ["organize_book", { batch: BATCH, book: "card-1" }, "notFound"],
 ];
 
 const EVERY_AREA = { library: true, firstLines: true, organize: true, themes: true, layout: true };
@@ -297,6 +344,30 @@ const STEPS = [
       return `its first answer after ${took} ms`;
     },
   ],
+  [
+    "organize",
+    "three books asked about in the background, read, proposed; the batch waits for the user",
+    async (t) => {
+      must(!t.asked.length, "a source was asked before", t.asked);
+      const assistant = await t.assistant();
+      const from = performance.now();
+      const { batch } = await assistant.call("organize_start", { books: ["card-7", "card-8", "card-9"], name: "The keeper's books" });
+      const started = performance.now() - from;
+      must(batch === BATCH, "the batch's name", batch);
+      must((await assistant.refusal("organize_start", { books: ["card-1"] })).startsWith("alreadyRunning"), "asked twice at once");
+      const { at, longest } = await finished(assistant, batch);
+      const took = Math.round((performance.now() - from) / 100) / 10;
+      must(at.done === 3 && at.total === 3 && t.asked.length, "the asking's end", at);
+      for (const { id } of at.books) must((await assistant.call("organize_book", { batch, book: id })).flags.length, `${id} is to read, with no flag`);
+      const told = await assistant.call("organize_propose", { batch, books: { "card-7": KEEPERS, "card-8": { proposed: { pubdate: "soon" }, reasons: { pubdate: "?" } } } });
+      must(told["card-7"].changed && told["card-7"].flags.includes("aiPlacement"), "a proposal taken", told);
+      must(told["card-8"].code === "proposalRefused" && told["card-8"].detail.startsWith("pubdate: "), "a proposal refused", told);
+      const [one] = (await assistant.call("organize_batches")).batches;
+      must(one.pending === 3 && !one.validated && !one.written, "nothing is accepted for the user", one);
+      await assistant.leave();
+      return `started in ${Math.round(started)} ms, asked for ${took} s, the longest call ${Math.round(longest)} ms`;
+    },
+  ],
   ...REVISIONS.map((revision) => [
     `tools-${revision}`,
     `every tool in the list, and answering, in the revision of ${revision}`,
@@ -310,11 +381,10 @@ const STEPS = [
         must(tool.annotations.destructiveHint === false && typeof tool.annotations.readOnlyHint === "boolean", "a tool that does not say what it does to the world", tool);
       }
       const times = [];
-      for (const { tool, args, holds } of TOOLS) {
+      for (const tool of TOOLS) {
         const from = performance.now();
-        const answer = await assistant.call(tool, args);
-        times.push(`${tool} ${Math.round(performance.now() - from)} ms`);
-        must(holds(answer), `${tool} answered something else`, answer);
+        await answers(assistant, tool);
+        times.push(`${tool.tool} ${Math.round(performance.now() - from)} ms${tool.asks ? " with the sources" : ""}`);
       }
       const unknown = await assistant.send("tools/call", { name: "library_burn", arguments: {} });
       must(unknown.error?.code === -32602, "a tool that is not there", unknown);
@@ -354,8 +424,8 @@ const STEPS = [
       const one = await t.assistant();
       const { ARMARIUS_DATA_DIR: _, ...env } = process.env;
       const other = await Assistant.start(t.app, { args: ["--data-dir", t.place.data], env, revision: "2025-11-25", name: "another" });
-      const both = await Promise.all([one, other].flatMap((assistant) => TOOLS.map(({ tool, args }) => assistant.call(tool, args))));
-      must(both.length === 2 * TOOLS.length, "the answers", both);
+      const tools = TOOLS.filter((tool) => !tool.asks);
+      await Promise.all([one, other].flatMap((assistant) => tools.map((tool) => answers(assistant, tool))));
       await one.leave();
       must((await other.call("library_overview")).books === 60, "the other is no longer answered");
       await other.leave();
@@ -382,9 +452,9 @@ const STEPS = [
     async (t) => {
       await t.open({ on: true, areas: { ...EVERY_AREA, [area]: false } });
       const assistant = await t.assistant();
-      for (const { tool, args, area: its, holds } of TOOLS) {
-        if (its === area) must((await assistant.refusal(tool, args)) === `connectorAreaOff: ${area}`, `${tool} was not refused by its area`);
-        else must(holds(await assistant.call(tool, args)), `${tool} answered something else`);
+      for (const tool of TOOLS) {
+        if (tool.area === area) must((await assistant.refusal(tool.tool, tool.args)) === `connectorAreaOff: ${area}`, `${tool.tool} was not refused by its area`);
+        else await answers(assistant, tool);
       }
       await assistant.leave();
       return `${TOOLS.filter((tool) => tool.area === area).length} of ${TOOLS.length} refused`;
@@ -403,6 +473,8 @@ async function run(options) {
   const t = {
     app,
     place,
+    /** What the sources were asked. */
+    asked: sources.asked,
     /** The Armarius the relay started, by its number. */
     armarius: null,
     how: (more = {}) => ({ data: place.data, env, ...more }),
@@ -440,7 +512,6 @@ async function run(options) {
     // nothing of the library is written by a tool
     must(JSON.stringify(filesOf(place.library)) === JSON.stringify(before), "a file of the library changed", filesOf(place.library));
     lines.push(`- the library's ${Object.keys(before).length} files are what they were`);
-    must(!sources.asked.length, "a source was asked", sources.asked);
   } catch (error) {
     failed = true;
     console.log(`FAILED: ${error.message}`);
