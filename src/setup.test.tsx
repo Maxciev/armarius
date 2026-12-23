@@ -138,6 +138,29 @@ describe("a setup saved, and brought to another device", () => {
     expect([image.type, image.size]).toEqual(["image/webp", 4]);
   });
 
+  it("keeps two wallpapers as two when both come within one millisecond", async () => {
+    // (the clock stopped; chance gives the same thing each time, as it once could)
+    const stopped = [vi.spyOn(Date, "now").mockReturnValue(1_795_500_000_000), vi.spyOn(Math, "random").mockReturnValue(0.5)];
+    try {
+      // both asked for before either is kept
+      const [fern, rose] = await Promise.all([
+        keepWallpaper(picture("fern"), { name: "Fern", width: 200, average: "#445533" }),
+        keepWallpaper(picture("the rose"), { name: "Rose", width: 0, average: "#aa5566", cover: true }),
+      ]);
+      expect(fern!.id).not.toBe(rose!.id);
+      expect([(await wallpaperImage(fern!.id))!.size, (await wallpaperImage(rose!.id))!.size]).toEqual([4, 8]);
+      // brought from a file: one after the other
+      const file = await setupText();
+      await elsewhere();
+      await bringSetup(readSetup(file)!);
+      const here = keptWallpapers();
+      expect(here.map((w) => w.name)).toEqual(["Fern", "Rose"]);
+      expect(await Promise.all(here.map(async (w) => (await wallpaperImage(w.id))!.size))).toEqual([4, 8]);
+    } finally {
+      for (const spy of stopped) spy.mockRestore();
+    }
+  });
+
   it("holds nothing but the look and the layout", async () => {
     localStorage.setItem("armarius.language", "fr");
     localStorage.setItem("armarius.library.filters", '{"read":"unread"}');
