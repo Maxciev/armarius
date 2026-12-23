@@ -955,6 +955,14 @@ export const BEGINNINGS = [
       `document.querySelector('.mail-form input[type="email"]').dispatchEvent(new FocusEvent("focusout", { bubbles: true }))`,
     ],
   },
+  // an assistant's words in a batch, and the user's rules (`src/devAssistant.ts`)
+  { name: "organize-rules", at: "?assistant", does: [page("organize"), `await __words.at(".batch-row")`] },
+  ...[1, 2, 3].map((n) => ({
+    name: `batch-assistant-${n}`,
+    at: "?assistant",
+    does: [page("organize"), press(".batch-row .secondary"), press(`.sort-queue li:nth-of-type(${n}) .queue-item`)],
+  })),
+  { name: "rules", at: "?assistant", does: [page("settings"), part(2), `await __words.at(".rule-tags")`] },
   // the connector for an assistant (docs/CONNECTOR.md): off is `settings-6`
   { name: "assistant", at: "?connector", does: [page("settings"), part(6), `await __words.at(".connector-hosts")`] },
   { name: "assistant-form", at: "?connector=nobody", does: [page("settings"), part(6), press('[aria-labelledby="t-connect"] .chip:nth-of-type(3)'), `await __words.at(".connector-fields")`] },

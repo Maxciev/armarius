@@ -6,6 +6,7 @@ import { FolderFound } from "./FolderFound";
 import { HistoryKept } from "./HistoryKept";
 import { LibraryBinPanel } from "./LibraryBinPanel";
 import { LibraryChooser, type Adoption } from "./LibraryChooser";
+import { OrganizeRules } from "./OrganizeRules";
 import { RenameFolders } from "./RenameFolders";
 
 interface Props {
@@ -21,8 +22,8 @@ interface Props {
 
 /**
  * "My library" in Settings: where the library is, reading it again, what the last reading found
- * that is no book and what to do with it, the library's own bin, how many earlier versions each
- * book keeps, every folder renamed Author/Title, choosing another folder.
+ * that is no book and what to do with it, the library's own bin, the rules for "To organize", how
+ * many earlier versions each book keeps, every folder renamed Author/Title, choosing another folder.
  */
 export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShelvesChanged }: Props) {
   const { t } = useTranslation();
@@ -69,6 +70,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
         <>
           <FolderFound readings={readings} onChanged={onChanged} onBinned={() => setBinned((n) => n + 1)} />
           <LibraryBinPanel asked={binned + readings} onChanged={onChanged} onShelvesChanged={onShelvesChanged} />
+          <OrganizeRules />
           <HistoryKept />
           <RenameFolders onChanged={onChanged} />
         </>

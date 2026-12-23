@@ -2558,7 +2558,7 @@ The rules:
 | C3 | Joined, and tried with a client | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
 | CR | The door reviewed (not Opus: the model that audits) | this page; nothing else | C3 |
 | C5 | "To organize", as tools | `connector/` (the tools), `lib.rs` | C3 and C4 |
-| C6 | An assistant's words on the review screen, and the user's rules | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
+| C6 | An assistant's words on the review screen, and the user's rules (**done**, 2026-12-23) | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
 | C15 | A whole series, in the Rust and as tools | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
 | C16 | A saga's order, on the review screen | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
 | C7 | Measured | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
@@ -2680,6 +2680,13 @@ Against C4's commands, stood in for. Nothing under `src-tauri/`.
 - The words, in the 17 languages.
 
 **Done when**: tests show an assistant's value with its reason, the mark, a book changed under the user's eyes without losing what they typed, the gesture apart, a rule added by hand and one proposed then kept. The pictures are in the pull request.
+
+**Done on 2026-12-23** (the journal, "An assistant's words on the review screen").
+
+- **Built**: the source, the reasons, the mark and the alerts set aside (`SortBook.tsx`, `SortPage.tsx`, `sorting.ts`); the second gesture; `useBatch.ts`, all that a batch does apart from what draws it; the rules (`OrganizeRules.tsx`), and a line on "To organize" while some wait.
+- **"Done when"**: `src/assistantsWords.test.tsx` holds each point.
+- **The contract**: CONNECTOR.md, "Changed while built", with what C5, C7 and C16 build on.
+- **Seen and left**: on the review screen the panel of the book's cover and title is taller than what it holds (`.panel` stacks what `.book-head` means to set side by side), before this session as after.
 
 ### C7. Measured
 

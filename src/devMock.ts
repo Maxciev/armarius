@@ -1,6 +1,7 @@
 // Development-only test mode: when the interface runs in a regular browser
 // (without Tauri), it reads public/dev/library.json, public/dev/releases.json and
 // public/dev/thumbs/. These files are never committed (see .gitignore).
+import { assistantStandIn } from "./devAssistant";
 import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, ConnectorSettings, ConnectorState, MailAccount } from "./types";
@@ -22,6 +23,7 @@ import {
   type Question,
 } from "./questions";
 import type { KnownReader } from "./readers";
+import type { ReviewBatch } from "./sorting";
 import { applied, unchanged, type Change } from "./editBooks";
 
 type Internals = {
@@ -123,12 +125,15 @@ export function installDevMock() {
     choices: Record<string, { status: string }>;
     warnings?: unknown[];
   } | null = null;
-  let sortOpened = false;
+  let sortOpened = new URLSearchParams(location.search).has("assistant");
   let sortCollected: { name: string; libraryIds: boolean } | null = null;
+  // an assistant's words in it, and the user's rules (?assistant in the address, see devAssistant.ts)
+  const assistant = assistantStandIn(new URLSearchParams(location.search).get("assistant"));
   // "Stop" pressed while the sources are asked (`cancel_sort_collect`)
   let collectStopped = false;
   const loadSortBatch = async () => {
     if (!sortBatch) sortBatch = (await readJson("/dev/sort-batch.json")) as typeof sortBatch;
+    assistant.speak(sortBatch as unknown as ReviewBatch | null);
     return sortBatch;
   };
   // ?welcome in the address: no library yet, as at the very first opening
@@ -343,6 +348,7 @@ export function installDevMock() {
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       if (found.answers(cmd)) return found.answer(cmd, args);
+      if (assistant.answers(cmd)) return assistant.answer(cmd, args);
       switch (cmd) {
         // ?reading in the address: the first opening after an update, the folder read again with
         // its progress; ?readingfailed: that reading failed, the books known before are shown
@@ -1303,6 +1309,10 @@ export function installDevMock() {
         case "sort_batch": {
           sortOpened = true;
           const again = structuredClone(await loadSortBatch());
+          setTimeout(() => {
+            const book = assistant.speakAgain(sortBatch as unknown as ReviewBatch | null);
+            if (book !== null) emit("sort-batch-changed", [sortBatch?.id, book]);
+          }, 8000);
           // (a batch made in the app stays one when it is read again)
           return again && sortCollected ? Object.assign(again, sortCollected) : again;
         }

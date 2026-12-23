@@ -221,7 +221,8 @@
     "connectorAreaOff": "アシスタントには許可されていません。「設定 › アシスタント」で「{{detail}}」がオフになっています。",
     "connectorNoWindow": "Armarius のウィンドウがアシスタントに応答しませんでした。ウィンドウを手前に出して、もう一度頼んでください。",
     "connectorTooMany": "アシスタントが一度に求めた本が多すぎます（最大 {{detail}} 冊）。",
-    "proposalRefused": "アシスタントの提案は採用されませんでした：{{detail}}"
+    "proposalRefused": "受け付けられませんでした：{{detail}}",
+    "batchChanged": "その間にアシスタントがこの本の提案を変更しました。内容を確認して、もう一度お試しください。"
   },
   "missing": {
     "title": "未所持の本",
@@ -645,7 +646,7 @@
       "yearConfirmedHcOl": "ISFDB に記載なし。{{year}} 年は Hardcover と Open Library で確認済み。",
       "isbnMatchesApple": "ファイル内の ISBN（{{isbn}}）= Apple Books {{store}} の版。",
       "languageMismatch": "ファイルには{{declared}}と記載されていますが、本文は{{text}}です。",
-      "aiPlacement": "AI が決めた読む順番での位置：{{note}}",
+      "aiPlacement": "アシスタントの判断：{{note}}",
       "isfdbCycleRank": "サブシリーズ内の番号：ISFDB では {{isfdb}}（シリーズ「{{series}}」）、こちらでは {{mine}}。",
       "isfdbSagaPlace": "ISFDB 上の {{saga}} サーガ全体での位置：{{total}} 冊中 {{position}} 番目（刊行順）",
       "omnibus": "このファイルは合本（複数の長編）です。",
@@ -681,7 +682,8 @@
       "singleBookSeries": "「{{series}}」の唯一の本のため、シリーズは設定しません",
       "sourceKeyRefused": "{{source}} がキーを拒否しました。設定で確認してください。このソースの結果はありません。",
       "sourceBusy": "{{source}} が「リクエストが多すぎます」と応答しています。このソースの結果はありません。後でもう一度お試しください。",
-      "sourceFailed": "{{source}} に接続できませんでした。このソースの結果はありません。"
+      "sourceFailed": "{{source}} に接続できませんでした。このソースの結果はありません。",
+      "assistant": "アシスタント"
     },
     "needLibrary": "確認済みの選択を書き込むには、まず Armarius ライブラリを作成してください。",
     "apply_other": "確認済みの {{n}} 冊を書き込む",
@@ -701,7 +703,15 @@
     "todo_other": "ライブラリの本のうち {{n}} 冊がまだ整理されていません。",
     "todoNone": "ライブラリの本はすべて整理済みです。",
     "coverReserve": "予備として残す",
-    "timing": "出典への問い合わせ時間 {{duration}}："
+    "timing": "出典への問い合わせ時間 {{duration}}：",
+    "settledByAssistant": "アシスタントの判断です。",
+    "dropped": "アシスタントが外した警告：",
+    "droppedOn": "{{field}}：要確認",
+    "changedNow": "アシスタントがこの本の提案を変更しました。あなたが選んだ内容と入力した内容はそのままです。",
+    "changedRefused": "保存されませんでした：アシスタントがこの本の提案を変更しました。内容を確認して、もう一度お試しください。",
+    "acceptSettled_other": "アシスタントが判断した {{n}} 冊を承認",
+    "changedMeanwhile_other": "{{n}} 冊が確認待ちのままです：アシスタントが提案を変更しました。",
+    "rulesWaiting_other": "アシスタントが提案したルール {{n}} 件が、あなたの返答を待っています。"
   },
   "folder": {
     "title": "マイライブラリ",
@@ -1666,5 +1676,24 @@
     "stopped": "停止しました。Ctrl+Z で変更済みのフォルダーを元に戻せます。",
     "left": "そのままにしたもの：{{folders}}",
     "notStopped": "名前の変更を停止できませんでした"
+  },
+  "rules": {
+    "title": "「整理待ち」のルール",
+    "hint": "ライブラリと一緒に保存され、本を整理するたびに適用されます。あなたが書き込むまで、本は変わりません。",
+    "waiting": "アシスタントの提案",
+    "aliasSays": "「{{from}}」は「{{to}}」の別名",
+    "tagSays": "タグ「{{tag}}」は置き換えない",
+    "keep": "残す",
+    "drop": "却下",
+    "series": "シリーズの別名",
+    "seriesHint": "最初の名前で見つかったシリーズは、2 番目の名前で提案されます。",
+    "from": "見つかる名前",
+    "to": "残す名前",
+    "tags": "置き換えないタグ",
+    "tagsHint": "アシスタントの提案でも、付いている本にはそのまま残ります。",
+    "tag": "タグ",
+    "taken": "「{{name}}」にはすでにルールがあります。",
+    "notRead": "ルールを読み込めませんでした。",
+    "notSaved": "このルールを保存できませんでした。"
   }
 }

@@ -458,6 +458,52 @@ button.compare-tile {
   align-items: center;
   gap: var(--space-5);
 }
+/* ---- My library: the user's rules for "To organize" ---- */
+/* (each kind of rule apart from the form of the one before) */
+.found .rule-kind {
+  margin-block-start: var(--space-6);
+}
+.rule-reason {
+  display: block;
+  margin-block-start: var(--space-2);
+}
+.rule-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+.rule-actions .secondary {
+  margin-top: 0;
+}
+.rule-list {
+  gap: var(--space-3);
+}
+.rule-form {
+  align-items: flex-end;
+}
+.rule-form label {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.rule-tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.rule-tags .pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .sort-write {
   display: flex;
   flex-wrap: wrap;
