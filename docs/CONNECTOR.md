@@ -29,7 +29,7 @@ Read in the code on 2026-12-22 (`main` at `7be22bc`; the themes again at `9bed74
 
 **Themes.**
 
-- A theme is a file of closed lists (`ThemeFile`, `readThemeFile` in `src/themes.ts`): eleven colours as `#rrggbb`, contrasts held (7 for the text, 4.5 for the muted text and the accent's own, 3 for the accent on the page), nine textures, three dresses (`grid`, `street`, `tiles`), eight scenes, ten typefaces, three papers. No address, no picture, no style sheet. The five themes ready made are such files and nothing more (`readyMade.test.ts` holds it).
+- *As it was read on 2026-12-22; since session C9 a file of version 2 says the drawing itself, value by value: "By C9" below.* A theme is a file of closed lists (`ThemeFile`, `readThemeFile` in `src/themes.ts`): eleven colours as `#rrggbb`, contrasts held (7 for the text, 4.5 for the muted text and the accent's own, 3 for the accent on the page), nine textures, three dresses (`grid`, `street`, `tiles`), eight scenes, ten typefaces, three papers. No address, no picture, no style sheet. The five themes ready made are such files and nothing more (`readyMade.test.ts` holds it).
 - So a file chooses among pieces made by hand: a dress is 370 to 690 lines of style sheet that a file switches on and cannot change. That is the distance between "a theme to measure" and what a file can say today.
 - The prompt of "Make your own with your AI" (`themePrompt`) names five of the nine textures, and neither strength; the validator takes them all.
 - Themes, and everything of the window's look and layout, are kept by the window alone (`localStorage`: `armarius.theme`, `armarius.customThemes`, `armarius.design`, `armarius.table.*`, `armarius.library.*`…), each key read and checked by its own module (by one description since session C13, `src/windowSettings.ts`). The Rust knows nothing of them, and no command applies a theme.
@@ -345,6 +345,16 @@ A universe's name is not always a series there: "Warhammer 40,000" gives Wikidat
 - **For C14**: `Shared::picture()` takes the picture of the page that shows everything, and is for the layout too, once `Specimen.tsx` wears a layout. `Shared::trying` and `trial_left` (`connector/themes.rs`) are a theme's alone; two trials at once are not thought of. In the window a trial is `tryOn` (`theme.ts`).
 - **For C10**: some assistants show the user a tool's picture, others give it to the model only; none is tried. A picture is held under 650,000 bytes, some 870 KB once written in an answer, since some programs are said to refuse a megabyte (what C10 read of it: "The limits read").
 
+**By C9** (2026-12-23), the dress as values. *Not merged before the maintainer's word on its pictures.*
+
+- **A theme's file of version 2** (`armariusTheme: 2`) says how the window is drawn: twenty-eight closed lists, eight numbers within bounds and the three sizes of its corners, in parts (`window`, `frames`, `corners`, `column`, `titles`, `covers`, `panels`, `buttons`, `fields`, `shape.size`, `motion`, `states`), and one more colour, `marks.lamp`. All of it may be left out. **Version 1 is read as before**: a key of the drawing in it is dropped, and said to be. The themes ready made are still of version 1. An Armarius from before says of a file of version 2 that it does not read it.
+- **The three dresses are three sets of these values** (`SETS`, `src/dress.ts`). `dress` still names one, and what else a file of version 2 says goes over it. The style sheets ask for values (`data-panels-frame="double"`), never for a dress; a test holds it.
+- **`theme_format`** says each value and what it draws. Its examples are four, two of them of version 2: Grimoire written so, and one whose drawing is its own ("Night train"). Its answer is some 18,500 characters.
+- **What is asked of the colours holds for the drawing.** Every ink a value brings is worked out from the file's colours and reads at 4.5 to 1 where it stands, on the page and on a panel apart, since the one may be dark and the other light. `readable.test.ts` tries each value on five sets of colours. A lamp or bright states that would not read are dropped, and said to be; so is a corner too large for its shape brought down.
+- **Refused, in each key of version 2, by `theme_try`**: an address (tried on the application by `connector-run`, on each key of the schema). No key takes a text but the name, held by CR5's check; none is a path, a style sheet or a picture.
+- **The short review of the format**, asked for before a version holds it, was done in the session by a reader of its own, on the format alone: no text, address or script gets through; six faults, all of them put right and held by tests. The two heavy ones: on a dark page with pale panels, words of a panel written in the page's colour (1.27 to 1), the yes that takes something away among them; the keyboard's ring drawn in the second colour, which may be the page's own.
+- **For the next key**: a line of `LISTS` or `NUMBERS` (`dress.ts`), one of `DRAWS` or `COUNTS` (`themeFormat.ts`), its rule by its attribute. It does not compile, or a test fails, until all three are there.
+
 **By C14** (2026-12-23), a layout tried:
 
 - **`layout_get`** answers `{ values, schema, trying? }`, C13's two and, while a layout is tried, the settings that differ from the user's.
@@ -482,7 +492,10 @@ Said with these answers: organizing may not go faster, and it should come out be
 - **The start of 12:32** (below): they noticed no change in their own Armarius.
 - **The trials' folders** under `D:\Armarius\work\` are kept for later sessions.
 
-**Still theirs**: the pictures of C8 and C14, not judged yet (they asked where to see them), so C9 still waits, and its own pictures before it merges; HTTP on the computer (C11), not decided (they asked how hard it is to build); each real assistant, which only hands can try, and after it whether version 1.0 holds the connector; a second account of the computer. **A version may hold the connector since session CR5** (until it, one assistant could stop the connector for every other and hold the window under its trials).
+- **C8's and C14's pictures**, seen the same evening: yes. C9 could start.
+- **Safari's pages**, not run on the last commits when that was accepted, have passed since, at `241d9a1`.
+
+**Still theirs**: C9's own pictures, before it merges; HTTP on the computer (C11), not decided (they asked how hard it is to build); each real assistant, which only hands can try, and after it whether version 1.0 holds the connector; a second account of the computer. **A version may hold the connector since session CR5** (until it, one assistant could stop the connector for every other and hold the window under its trials).
 
 ## Tried, and not tried
 

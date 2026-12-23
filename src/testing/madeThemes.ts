@@ -1,6 +1,6 @@
 // Three themes' files of version 2, each drawn value by value and of none of the three dresses, two for the
-// light and one for the dark. They were made through the connector's tools by a script in an assistant's
-// place (session C9, `scripts/connector-run.mjs`), and are kept here as what the format's tests are run on.
+// light and one for the dark. The session C9 wrote them, and a script in an assistant's place carried them
+// through the connector's tools; no real assistant did. Kept here as what the format's tests are run on.
 
 /** A plant's label on a sheet of a herbarium: hollow corners, mounts, titles between two lines. */
 const HERBARIUM = {

@@ -410,7 +410,7 @@ const TOOLS = [
   { tool: "series_lists", area: "organize", args: { name: SAGA.name, mine: true }, holds: (a) => a.finished && a.lists.length === 2 && a.lists[0].works.length === 60 },
   // (said again in the order of the step "saga": one more order at each pass would reach the most that may wait)
   { tool: "series_propose", area: "organize", args: { ...IN_ORDER, batch: "the-estuary", books: placed(0, 3) }, holds: (a) => a.batch === "the-estuary" && a.taken === 3 },
-  { tool: "theme_format", area: "themes", args: {}, holds: (a) => a.schema.type === "object" && a.rules.length > 5 && a.examples.length === 5 },
+  { tool: "theme_format", area: "themes", args: {}, holds: (a) => a.schema.type === "object" && a.rules.length > 5 && a.examples.length === 4 },
   { tool: "themes_list", area: "themes", args: {}, holds: (a) => a.themes.length > 10 && !!a.worn },
   { tool: "theme_try", area: "themes", args: { file: theme("Tried") }, wears: true, holds: (a) => a.ok && !a.problems.length && !!a.picture === (process.platform === "win32") },
   { tool: "theme_keep", area: "themes", args: { name: "Kept" }, wears: true, holds: (a) => a.waiting === true && a.name === "Kept" },
