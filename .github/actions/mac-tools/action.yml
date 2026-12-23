@@ -1,0 +1,59 @@
+# What the Mac's jobs of the release workflow (.github/workflows/release.yml) start with, once the
+# repository is checked out: the version, checked against the tag; Node and pnpm; Rust for both
+# kinds of Mac; the packages. The same on every Mac they run on, Apple silicon or Intel.
+name: The Mac's tools
+description: The version, Node, pnpm, Rust for both kinds of Mac, and the packages, for the release's Mac jobs.
+
+inputs:
+  cache:
+    description: Keep Rust's compiled crates between runs ("yes" where Rust compiles).
+    default: "no"
+
+outputs:
+  version:
+    description: The version being built.
+    value: ${{ steps.version.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Version
+      id: version
+      shell: bash
+      run: |
+        conf=$(node -p "require('./src-tauri/tauri.conf.json').version")
+        if [ "${{ github.ref_type }}" = "tag" ]; then
+          version="${GITHUB_REF_NAME#v}"
+          if [ "$conf" != "$version" ]; then
+            echo "::error::The tag says $version but src-tauri/tauri.conf.json says $conf; run node scripts/release.mjs prepare $version and commit first."
+            exit 1
+          fi
+        else
+          version="$conf"
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      with:
+        version: 11
+
+    - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      with:
+        node-version: 24
+        cache: pnpm
+
+    # Both kinds of Mac in one application, compiled on either kind.
+    - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # the branch "stable" on 2026-12-21
+      with:
+        toolchain: stable
+        targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+    # (one cache for every attempt; the action tells an Intel Mac's from an Apple one's by itself)
+    - if: inputs.cache == 'yes'
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: src-tauri
+        shared-key: macos-universal
+
+    - shell: bash
+      run: pnpm install --frozen-lockfile

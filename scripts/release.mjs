@@ -38,13 +38,22 @@
 //       The run must be the one the push of the tag started, and have built the commit the tag
 //       names on GitHub: any other (a build started by hand, on main or elsewhere) is refused
 //       before anything is downloaded or signed. --run names it, when the tag has more than one
-//       (the latest is taken otherwise); its failed jobs can be run again (gh run rerun <id> --failed),
-//       which keeps it the tag's run.
+//       (the latest is taken otherwise); its jobs can be run again (gh run rerun <id> --job <job>,
+//       or --failed), which keeps it the tag's run. When the Mac's files are missing, publish says
+//       which job to run again: the program's first attempt when no Mac compiled it (no approval
+//       asked until one has), the job "macos" when one did.
 //
 //   node scripts/release.mjs build
 //       Builds the version in tauri.conf.json, without the update signature: what the workflow
 //       runs. On Windows, the installer; on a Mac, the application for Apple silicon and Intel
-//       at once and its disk image. On Linux, the AppImage and the Debian package.
+//       at once and its disk image (compile, then bundle). On Linux, the AppImage and the Debian
+//       package.
+//
+//   node scripts/release.mjs compile
+//   node scripts/release.mjs bundle
+//       On a Mac, the two halves of build, which the workflow runs on two Macs: compile makes the
+//       program alone, with no secret; bundle makes the application and its disk image from it,
+//       without compiling again, and Tauri signs them when the certificate is given.
 //
 //   node scripts/release.mjs pack
 //       On a Mac, after `build` and after Apple's ticket is attached to the application: packs
@@ -79,6 +88,8 @@ const BUNDLE_DIR = join(ROOT, "src-tauri/target/release/bundle/nsis");
 /** One application for Apple silicon and Intel. */
 const MAC_TARGET = "universal-apple-darwin";
 const MAC_BUNDLE_DIR = join(ROOT, "src-tauri/target", MAC_TARGET, "release/bundle");
+/** The program `compile` leaves, from which `bundle` makes the application. */
+const MAC_PROGRAM = join(ROOT, "src-tauri/target", MAC_TARGET, "release/Armarius");
 const LINUX_BUNDLE_DIR = join(ROOT, "src-tauri/target/release/bundle");
 const shell = process.platform === "win32";
 
@@ -95,7 +106,7 @@ for (let i = 2; i < process.argv.length; i++) {
   if (a.startsWith("--")) options[a] = process.argv[++i];
   else positional.push(a);
 }
-const COMMANDS = ["prepare", "notes", "publish", "build", "pack"];
+const COMMANDS = ["prepare", "notes", "publish", "build", "compile", "bundle", "pack"];
 const command = COMMANDS.includes(positional[0]) ? positional[0] : "local";
 const version = command === "local" ? positional[0] : positional[1];
 const site = resolve(options["--site"] ?? join(ROOT, "..", "armarius-site"));
@@ -233,10 +244,12 @@ function buildInstaller(v, { env = process.env, updaterArtifacts = false } = {})
   return installer;
 }
 
-/** On a Mac: the application and its disk image. */
-function buildMac(v) {
-  // The cover engine's library goes among the application's own (Contents/Frameworks), where the
-  // build signs it with the application, as Apple asks; the licences go in its resources.
+/**
+ * On a Mac, Tauri with what the Mac's build is given: the cover engine's library goes among the
+ * application's own (Contents/Frameworks), where Tauri signs it with the application, as Apple
+ * asks; the licences go in its resources.
+ */
+function tauriMac(args) {
   execFileSync(process.execPath, [join(ROOT, "scripts", "fetch-engine.mjs")], { cwd: ROOT, stdio: "inherit" });
   const resources = Object.fromEntries(["ncnn-LICENSE.txt", "openmp-LICENSE.txt", "Real-ESRGAN-LICENSE.txt"].map((f) => [`engine/${f}`, `engine/${f}`]));
   const macOS = {
@@ -247,15 +260,39 @@ function buildMac(v) {
   };
   const buildConfigFile = join(tmpdir(), `armarius-release-${process.pid}.json`);
   writeFileSync(buildConfigFile, JSON.stringify({ bundle: { createUpdaterArtifacts: false, resources, macOS } }));
-  console.log(`Building Armarius ${v} for macOS…`);
   try {
-    execFileSync("pnpm", ["tauri", "build", "--target", MAC_TARGET, "--bundles", "app,dmg", "--config", buildConfigFile], { cwd: ROOT, stdio: "inherit" });
+    execFileSync("pnpm", ["tauri", ...args, "--target", MAC_TARGET, "--config", buildConfigFile], { cwd: ROOT, stdio: "inherit" });
   } finally {
     rmSync(buildConfigFile, { force: true });
   }
+}
+/**
+ * On a Mac: the program alone, for Apple silicon and Intel at once, with the window's pages inside
+ * it; no application, nothing signed. The release workflow makes it on a Mac that holds no secret.
+ */
+function compileMac(v) {
+  console.log(`Compiling Armarius ${v} for macOS…`);
+  tauriMac(["build", "--no-bundle"]);
+  if (!existsSync(MAC_PROGRAM)) fail(`program not found: ${MAC_PROGRAM}`);
+  return MAC_PROGRAM;
+}
+/**
+ * On a Mac, after `compile` (here or on another Mac, its program put back in the same place): the
+ * application and its disk image, which Tauri signs with the certificate when it is given
+ * (APPLE_CERTIFICATE), ad hoc with APPLE_SIGNING_IDENTITY="-". Nothing is compiled again.
+ */
+function bundleMac(v) {
+  if (!existsSync(MAC_PROGRAM)) fail(`no program at ${MAC_PROGRAM}: run node scripts/release.mjs compile first`);
+  console.log(`Making the application of Armarius ${v} and its disk image…`);
+  tauriMac(["bundle", "--bundles", "app,dmg"]);
   const image = join(MAC_BUNDLE_DIR, "dmg", macImageName(v));
   if (!existsSync(image)) fail(`disk image not found in ${join(MAC_BUNDLE_DIR, "dmg")}`);
   return image;
+}
+/** On a Mac: the two at once. */
+function buildMac(v) {
+  compileMac(v);
+  return bundleMac(v);
 }
 /**
  * On Linux: the AppImage and the package for Debian and Ubuntu. What is Linux's alone in them (the
@@ -361,11 +398,32 @@ function releaseRun(v) {
     .filter(Boolean);
   return { ...run, kept };
 }
+/**
+ * How to have the Mac's files made again in this run, when they are not there. The workflow
+ * compiles the program outside the environment "release" ("macos-compile-1" to "-4", the next one
+ * started only when GitHub lent the one before no Mac), then makes and signs the application in it
+ * ("macos", which asks for the approval). So: when no attempt compiled the program, the first one
+ * again, which asks for no approval until a program is there; when one did, "macos" alone, which
+ * asks for it again. Never `--failed`, which would also run again a failed job of Windows, and ask
+ * for its approval.
+ */
+function macAgain(run) {
+  const compiled = run.jobs.some((j) => /^macos-compile-\d+$/.test(j.name) && j.conclusion === "success");
+  const job = run.jobs.find((j) => j.name === (compiled ? "macos" : "macos-compile-1"));
+  if (!job?.databaseId) return `gh run rerun ${run.databaseId} --failed`;
+  return `gh run rerun ${run.databaseId} --job ${job.databaseId} (${compiled ? "the program is compiled: this asks for the approval again" : "no Mac compiled the program: this asks for no approval until one has"})`;
+}
 /** Why a system's files cannot be taken from this run, or null when they can. */
 function unavailable(run, system) {
   const job = run.jobs.find((j) => j.name === system);
-  if (!job) return `this run built nothing for ${system}`;
-  if (job.conclusion !== "success") return `the ${system} build did not succeed (${job.conclusion})`;
+  if (!job) {
+    if (system === "macos" && run.jobs.some((j) => j.name === "macos-compile-1")) return `no Mac application was made in this run; to make it: ${macAgain(run)}`;
+    return `this run built nothing for ${system}`;
+  }
+  if (job.conclusion !== "success") {
+    if (system === "macos") return `the Mac application was not made (${job.conclusion}); to make it: ${macAgain(run)}`;
+    return `the ${system} build did not succeed (${job.conclusion})`;
+  }
   const artifact = { windows: SIGNED_ARTIFACT, macos: MAC_ARTIFACT, linux: LINUX_ARTIFACT }[system];
   if (!run.kept.includes(artifact)) {
     if (system === "linux") return "the run kept nothing for Linux";
@@ -417,6 +475,10 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
   if (process.platform === "darwin") buildMac(readConf().version);
   else if (process.platform === "linux") buildLinux(readConf().version);
   else buildInstaller(readConf().version);
+} else if (command === "compile" || command === "bundle") {
+  if (process.platform !== "darwin") fail(`${command} is for the Mac application: run it on a Mac (elsewhere, build)`);
+  if (command === "compile") compileMac(readConf().version);
+  else bundleMac(readConf().version);
 } else if (command === "pack") {
   if (process.platform !== "darwin") fail("pack is for the Mac application: run it on a Mac");
   packMac(readConf().version);
@@ -428,8 +490,8 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
   const notes = updateNotes(version);
   // The run first: one that is not the tag's is refused before the key's password is asked.
   const run = releaseRun(version);
-  const env = updateKeyEnv();
-  // Without --only, Windows must be there; the Mac and Linux join when the run built them.
+  // Without --only, Windows must be there; the Mac and Linux join when the run built them. (Before
+  // the key's password too: what is missing is said without asking for it.)
   const pieces = {};
   for (const system of wanted) {
     const why = unavailable(run, system);
@@ -437,9 +499,10 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
     else if (only || system === "windows") fail(`${why}: ${run.url}`);
     else
       console.log(
-        `Nothing for ${system} in this release: ${why}. It can join later: gh run rerun ${run.databaseId} --failed, then node scripts/release.mjs publish ${version} --only ${system} --run ${run.databaseId}`,
+        `Nothing for ${system} in this release: ${why}. It can join later: ${system === "macos" ? "once made" : `gh run rerun ${run.databaseId} --failed`}, node scripts/release.mjs publish ${version} --only ${system} --run ${run.databaseId}`,
       );
   }
+  const env = updateKeyEnv();
   const work = join(tmpdir(), `armarius-publish-${process.pid}`);
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
