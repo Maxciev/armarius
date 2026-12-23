@@ -3124,7 +3124,7 @@ Session C6 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"):
 
 ### The connector, joined and tried (2026-12-23)
 
-Session C3 of the connector for an assistant (docs/CONNECTOR.md). C1's Rust and C2's window, each built against the contract, put together and tried with a client of our own, `scripts/connector-run.mjs`: it starts `Armarius --mcp` as an assistant does, on a made-up library, and speaks both revisions of the protocol. every step passes on Windows 11 and on Ubuntu (the workflow)@MAC@.
+Session C3 of the connector for an assistant (docs/CONNECTOR.md). C1's Rust and C2's window, each built against the contract, put together and tried with a client of our own, `scripts/connector-run.mjs`: it starts `Armarius --mcp` as an assistant does, on a made-up library, and speaks both revisions of the protocol. every step passes on Windows 11 and on Ubuntu (the workflow).
 
 **What it found.**
 
