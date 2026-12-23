@@ -1,6 +1,6 @@
 # Books sent by mail
 
-How Armarius sends a book to an e-reader without the cable: by e-mail, from the user's own mail account, to the address the reader has (Send to Kindle, Send-to-PocketBook). What each session has to do is in the [audit](AUDIT.md), "The sessions of the mail account"; this page is what they build, and it is kept up to date as they build it.
+How Armarius sends a book to an e-reader without the cable: by e-mail, from the user's own mail account, to the address the reader has (Send to Kindle, Send-to-PocketBook). What each session has to do is in the [audit](AUDIT.md), "The sessions of the mail account"; this page is what they build, and it is kept up to date as they build it. A second way to set the account up, signing in at Google or at Microsoft without a password, is planned and not built: "Signing in without a password", further down, with its own sessions (M4 to M6).
 
 Written on 2026-12-22, from a tester's note: a Kindle his Mac does not see by USB, filled by mail, each file fetched by hand from the library's folder.
 
@@ -74,7 +74,7 @@ Taken by the main session on 2026-12-22; the maintainer chose the mail account i
 7. **What was sent is remembered** on the reader like a book sent by the cable, so the book shows that reader's dot.
 8. **No real message in a trial.** With `ARMARIUS_MAIL_AT` set to an address of this computer (`127.0.0.1:<port>`), every message goes there, in clear and without sign-in, in place of the account's server: tests and runs use a server of their own. Any other address is not taken. `scripts/mail-stand-in.mjs` is such a server, for the runs and by hand (`node scripts/mail-stand-in.mjs --keep <folder>`).
 
-Left out of this version: OAuth (Outlook.com, a Google account without an app password); several accounts; several books in one message; anything read back from the mailbox.
+Left out of this version: OAuth (Outlook.com, a Google account without an app password), since planned under "Signing in without a password"; several accounts; several books in one message; anything read back from the mailbox.
 
 ## What Armarius cannot know
 
@@ -162,6 +162,119 @@ Nothing on the screen was changed for these; the words of the errors do not name
 - **GMX and WEB.DE refuse a right password** until "POP3/IMAP" is turned on in the mailbox's own settings (and it turns itself off after long disuse). The window then says that the address or the password was refused. To decide: a line under the form for these two, in the 17 languages, with the link to the page read.
 - **Proton's Bridge has a certificate of its own**, which decision 2 refuses (`mailNotSecure`) unless the user has the system trust it. To decide: leave it so and say it in the guide, or take a certificate nobody vouches for from this computer's own address (`127.0.0.1`) alone.
 
+## Signing in without a password
+
+Written on 2026-12-23, on the maintainer's word of that day: Gmail is among the mailboxes most used, a password made for one application is the hard step of setting the account up, and Outlook.com and Hotmail cannot be set up at all. **Nothing of this is built.** The sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in" (M4 to M6).
+
+### What it is
+
+- **A second way to set up the one mail account**: "Sign in with Google" or "Sign in with Microsoft", in place of a password. The browser opens on the provider's own page, the user chooses their account and says yes there, and comes back to Armarius. Armarius never sees the password and keeps none.
+- **What Armarius is given is a leave to send, and nothing else.** At Google, the scope `gmail.send`: Armarius cannot read, list nor delete a message. At Microsoft, `SMTP.Send`. The leave is kept in the system's secure store, where the password would be. "Sign out" takes it back, and so can the user on the provider's own page.
+- **The password stays.** Every provider keeps the way that exists, and Gmail has both.
+- **Still no server of ours.** What is new: Armarius has a name at Google and at Microsoft (an identifier built into the application, public as Hardcover's is), so each of them knows that a sending comes from Armarius. The README's "Privacy" has to say so (M6), and so has the website's privacy page, which Google asks for.
+- **Not shown in a build that has no identifier.** Until the maintainer has registered Armarius at a provider, nothing of this shows for that provider: Gmail is set up with a password as today, Outlook.com is said not possible as today. So the sessions can be merged before any registration exists, and a release changes only when an identifier is put in.
+
+### What was read
+
+Read on 2026-12-23 on Google's and Microsoft's own pages, signed in nowhere. A line marked **[thought]** was not read there: the session that builds on it reads the page first, as above.
+
+**Google.**
+
+- An application installed on a computer cannot keep a secret. It opens the system's browser (a window of its own is refused), listens on `http://127.0.0.1:<port>` for the user coming back, and uses PKCE. Its kind of client is "Desktop app". The "client secret" Google gives with it is "optional" in the exchange. ([OAuth 2.0 for Desktop Apps](https://developers.google.com/identity/protocols/oauth2/native-app))
+- **Not over SMTP.** Signing in to Gmail's SMTP with a token asks for the scope `https://mail.google.com/`, the whole mailbox, which is "restricted"; Google writes that asking for it only to send breaks its rule of the smallest scope, and names `gmail.send` in its place. ([OAuth for IMAP, POP and SMTP](https://developers.google.com/workspace/gmail/imap/xoauth2-protocol), [Requesting minimum scopes](https://support.google.com/cloud/answer/13807380))
+- `gmail.send` is "sensitive", not "restricted": Google reviews the application, without the security assessment the restricted scopes ask for. It is what `users.messages.send` takes; the message goes whole, as `message/rfc822`, to that method's upload address, in one request or in one that can be taken up again. ([scopes](https://developers.google.com/workspace/gmail/api/auth/scopes), [send](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/send), [uploads](https://developers.google.com/workspace/gmail/api/guides/uploads))
+- **The review** ([sensitive scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification)): the application's name, logo, home page and privacy page, both pages on a domain shown to be one's own in Search Console; the home page says what the application does and links to the privacy page, which says how what comes from Google is used; a reason written for each scope; a video (on YouTube, unlisted) that shows the sign-in and the scope in use. "Up to 10 days."
+- **Before the review has passed** ([unverified apps](https://support.google.com/cloud/answer/7454865), [app audience](https://support.google.com/cloud/answer/15549945)): in "Testing", only the accounts listed by hand sign in (100 at most, over the project's whole life) and their leave ends after 7 days; in production, a screen that warns "Google hasn't verified this app", and 100 new users at most.
+- A leave ends when the user takes it back, after six months unused, and **when the user changes their password** (said of Gmail's scopes). ([Using OAuth 2.0](https://developers.google.com/identity/protocols/oauth2))
+- **[thought]** The largest message by the API is the 25 MB of Gmail (a file of some 18 MB), the upload itself taking 35 MB. The address signed in is read with the scopes `openid email`. The user may untick the leave to send on Google's page, the answer then lacking that scope. Google's address for the exchange may still ask a "Desktop app" for its secret, whatever the page says.
+
+**Microsoft.**
+
+- **Over SMTP, as today.** Outlook.com takes a token there: the server MAIL.md already has (`smtp-mail.outlook.com`, 587, STARTTLS), the sign-in `XOAUTH2`, the scope `https://outlook.office.com/SMTP.Send`, with `offline_access` to renew it. Said "for both Microsoft 365 … and Outlook.com users". ([Authenticate an IMAP, POP or SMTP connection using OAuth](https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth))
+- The same kind of sign-in as Google's: the system's browser, PKCE, no secret ("public clients … must not use secrets"). The address the user comes back to is `http://localhost` for an application that uses the system's browser, and its port is not compared. Microsoft prefers `127.0.0.1`, which has to be typed in the registration's manifest, the portal's field refusing it; `[::1]` is not taken. ([authorization code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow), [redirect URIs](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url))
+- A registration is made in a Microsoft Entra tenant, which an Azure account has ("Create an account for free"). It says who may sign in: "Personal accounts only" is Outlook.com, Hotmail and Live. ([Register an application](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app))
+- **No review.** "Publisher verification" is for an organisation in Microsoft's partner programme. Without it, the users of **a work or school account** may be kept from saying yes to an application registered after November 2020. ([publisher verification](https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview))
+- A leave lasts 90 days for an application on a computer, and a password changed takes it back. ([refresh tokens](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens))
+- **[thought]** Those 90 days start again each time the leave is renewed, and hold for a personal account. What a personal account is shown for an application whose publisher is not verified. A free Azure account asks for a bank card. Outlook.com's largest message. The application has no address to take a leave back at: only the user can, on their account's page.
+
+**In Armarius**, read in the code on 2026-12-23 (`main` at `c6c09c6`).
+
+- **Such a sign-in is written already, for Hardcover** ([`hardcover_auth.rs`](../src-tauri/src/hardcover_auth.rs)): the browser opened, a listener on `127.0.0.1` at a port the system chooses, PKCE, the exchange, the renewal, the taking back, the session kept with the keys (`hardcover-session`), an identifier in the source that a variable replaces for a trial (`ARMARIUS_HARDCOVER_CLIENT_ID`), and tests that stand in for Hardcover (`Endpoints`). It refuses an answer that does not name who issued it (`iss`, RFC 9207). **[thought]** Google and Microsoft do not send that name.
+- The crate that speaks SMTP has the sign-in by token (`lettre` 0.11.26, `Mechanism::Xoauth2`); the carrier signs in with `PLAIN` and `LOGIN` alone (`mail.rs`, `WAYS`).
+- The message is made whole before it leaves (`compose`, in `mail.rs`): the same bytes can go to Gmail's upload address.
+- What is asked of a service goes through `net.rs`, which `ARMARIUS_SOURCES_AT` turns to a stand-in on the computer.
+- Nothing is given to the program when it is built (no `option_env!`): Hardcover's identifier is a constant in the source.
+
+### Decisions on the sign-in
+
+Taken by the main session on 2026-12-23. Those that are the maintainer's are under "To be said by the maintainer", each with what is done until they have answered.
+
+1. **One account still.** Signing in is a way to set it up, not a second account: `MailAccount` says how it signs in. Signing in takes the place of the account there was, and its password is removed; a password typed later removes the leave.
+2. **Google: Gmail's own API, with `gmail.send`**, and `openid email` to know the address. Never SMTP with `https://mail.google.com/`: Armarius asks for no leave to read a mailbox.
+3. **Microsoft: the carrier that exists, signed in with `XOAUTH2`**, for personal accounts alone (`consumers`: Outlook.com, Hotmail, Live, MSN). A work or school account is "Another provider" as today, with a password where its organisation allows one.
+4. **The sign-in written for Hardcover serves the three.** It is lifted into a module of its own; Hardcover's sign-in behaves as before and its tests pass as they are. The issuer's name is checked for a provider that sends one.
+5. **The identifiers are constants in the source, empty until the maintainer has registered Armarius**, as Hardcover's was. A variable gives one for a trial (`ARMARIUS_GOOGLE_CLIENT_ID`, `ARMARIUS_MICROSOFT_CLIENT_ID`). Without an identifier the sign-in is not offered at that provider. No secret is written in the source.
+6. **The address is the one the provider says.** The user types none. Another address of the same mailbox (an alias) is not offered.
+7. **The leave is kept as Hardcover's session is** (the secure store, a new name; the file where the system has no store), renewed before a sending when it has little time left, and saved again each time it is renewed. When the provider no longer takes it, nothing is sent: one code says so, and the window leads back to the sign-in.
+8. **The sending does not change**: the same commands, the same events, the same report. What Gmail's API answers is told with the codes that exist (too large, the reader's address refused, not known whether it left).
+9. **No real sign-in in a trial.** No session has an account at Google or at Microsoft, and none makes one. Both are stood in for on the computer, and no browser is opened by a test or a run.
+10. **Each button is drawn as its provider asks** (Google's rules for its mark are part of its review): read by M5 before it draws.
+
+### What the sign-in adds to the contract
+
+M4 (the Rust) and M5 (the window) are written at the same time against this, as M1 and M2 were. M4 is right where the two differ, and writes the change under "Changed while built".
+
+```
+MailAccount gains     signIn: "google" | "microsoft" | null     (null: a password, as today)
+PublicSettings gains  hasMailSession: boolean,  mailSignIns: ("google" | "microsoft")[]
+```
+
+`mailSignIns`: the providers this build can sign in at, those it has an identifier for. Empty, the window shows nothing new.
+
+- `mail_sign_in(provider, done, failed) -> PublicSettings | null`, as `hardcover_sign_in` does: opens the browser, waits ten minutes at most for the user to come back, then saves the account (the address the provider says, that provider's server, `signIn`) and the leave. `null` when it was stopped. `done` and `failed` are the sentences the browser's tab shows, in the user's language.
+- The event `mail-sign-in`, with the address opened: the window shows it, for a browser that did not open.
+- `cancel_mail_sign_in()`.
+- `set_mail_account(null, null)` signs out as well: the leave is removed, and taken back at the provider where that can be done.
+- `check_mail_account`, `mail_plans`, `mail_send` and `cancel_mail_send` are as they are.
+
+| Code | When |
+|---|---|
+| `mailSignInUnavailable` | this build has no identifier for that provider |
+| `mailSignInRefused` | the user said no on the provider's page, or left out the leave to send |
+| `mailSignInTimeout` | nobody came back within the ten minutes |
+| `mailSignInLost` | the provider no longer takes the leave (taken back, too old, the password changed). It stops `mail_send` whole, as `mailNoPassword` does |
+| `mailSignInFailed` | anything else at the sign-in; `detail` is the provider's own words |
+
+**In a trial.** With `ARMARIUS_SOURCES_AT` set, what is asked of Google and of Microsoft (the sign-in's page, the exchange, Gmail's upload) goes to the stand-in as every other service does, and **no browser is opened**: the address is given by the event alone, for the test or the run to follow by itself. Microsoft's sending is tried in the Rust's tests, on their own server offering `XOAUTH2`: `ARMARIUS_MAIL_AT` has no sign-in.
+
+### The registrations, which only the maintainer can make
+
+No session makes an account, nor agrees to a provider's terms. These steps wait for no session and no session waits for them: they can be started the day this is read.
+
+**At Microsoft** (no review, so the first that can work):
+
+1. An Azure account. In it, "App registrations › New registration": the name Armarius, "Personal accounts only".
+2. "Authentication": the platform "Mobile and desktop applications", and the address the user comes back to. M4 says which one it listens for; `http://127.0.0.1/…` is typed in the manifest (`replyUrlsWithType`).
+3. The "Application (client) ID" it gives: tried with `ARMARIUS_MICROSOFT_CLIENT_ID`, then put in the source by a pull request of one line.
+
+**At Google**:
+
+1. On the website first: the home page says what Armarius does and links to a privacy page on `armarius.app`, which says what is done with what comes from Google (the address, shown and written on the message; the leave to send, kept on the user's computer; nothing sent to us). M6 drafts those lines here; the page is in `armarius-site`.
+2. A Google Cloud project, the Gmail API turned on in it.
+3. "Branding": the name, the logo, an address for support, the home page and the privacy page; `armarius.app` shown to be the maintainer's in Search Console.
+4. "Data access": `gmail.send`, `openid`, `email`. "Clients": one "Desktop app".
+5. "Audience": external, in "Testing", with the maintainer's and the testers' addresses listed. Tried with `ARMARIUS_GOOGLE_CLIENT_ID`; a leave ends after 7 days there.
+6. Once M6 is merged and the trial is good: production, and the review asked, with the reason for `gmail.send` and the video.
+7. Once the review has passed: the identifier put in the source.
+
+### To be said by the maintainer
+
+1. **Whose accounts hold the two registrations**, and the name shown to the user (Armarius). Until then nothing is registered; all of it is built, and nothing shows.
+2. **Google, before its review has passed**: in the release with the warning screen and 100 users at most, or only once reviewed. Until said: only once reviewed, the testers signing in with the variable.
+3. **Google's "client secret", if its address asks for one.** Google does not hold it for a secret in an application installed, but it reads as one to whoever opens the source and to the tools that look for secrets there. Until said: tried without, and none in the source.
+4. **Work and school accounts at Microsoft**: left out (decision 3).
+5. **Version 1.0**: as for the mail account, whether it holds this is the maintainer's. Nothing shows without an identifier, so merging the sessions changes no release.
+
 ## Tried, and not tried
 
 No session has a mail account: what is tried goes to a server on the computer. A real account, a real Kindle and Amazon's answer are the maintainer's and the testers' to try, and this page says so until they have.
@@ -180,6 +293,8 @@ Not tried, for the Rust:
 **Joined (session M3, 2026-12-22)**: the application built for release, on Windows, on a copy of a made-up library of 1,000 books, with a mail server of the run's (`scripts/mail-stand-in.mjs`, through `ARMARIUS_MAIL_AT`): `node scripts/window-run.mjs pages`, its steps `mail-…`, in the dark theme at 1,280 by 820 and in the light one at 900 by 600, in French, each picture looked at. The account typed, saved and tried, its password in the system's store and nowhere else; a Kindle added by hand; an EPUB sent from its cover's menu and received whole; a book that has only an FB2 converted first, once asked; a PDF sent from its own menu, the same byte for byte, though the book has an EPUB; two books sent and stopped after the first; a message taken whole and never confirmed; the Kindle on the E-reader page; the account removed, its password with it. The words M2 drew were looked at in the 17 languages, at both sizes, and nothing is left listed; the bar of the books chosen is one line at 900 wide in each.
 
 **Not tried in the window**: a sign-in and TLS (`ARMARIUS_MAIL_AT` has neither: they are tried in the Rust's tests alone); a Mac and Linux; the links to the providers' pages and to Amazon's, once signed in; the words by a speaker of each language.
+
+**Signing in without a password** (planned on 2026-12-23): nothing is built, so nothing was tried.
 
 ### What only hands can do
 
