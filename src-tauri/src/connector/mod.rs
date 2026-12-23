@@ -15,6 +15,7 @@ mod library;
 mod organize;
 pub mod picture;
 pub mod relay;
+mod series;
 mod server;
 #[cfg(test)]
 mod tests;

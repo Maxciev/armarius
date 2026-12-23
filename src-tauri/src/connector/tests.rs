@@ -2,6 +2,7 @@
 //! the protocol's messages itself, in both its revisions, on a made-up library; then the relay
 //! started as a program, with an Armarius of the tests' at the other end.
 
+mod ordering;
 mod organizing;
 mod trying;
 

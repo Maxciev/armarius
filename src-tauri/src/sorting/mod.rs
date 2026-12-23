@@ -12,6 +12,7 @@ pub mod bnf;
 pub mod collect;
 pub mod evidence;
 pub mod legacy;
+pub mod order;
 pub mod proposal;
 pub mod review;
 pub mod tags;
@@ -73,6 +74,9 @@ pub struct SortConfig {
     pub own_rules: bool,
     /// Today (`YYYY-MM-DD`), for rules about recent books; None where time must not matter.
     pub today: Option<String>,
+    /// Sagas the user keeps an order of (the library's rules): no source numbers their books.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sagas: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -105,6 +109,24 @@ pub struct Proposed {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
     pub languages: Vec<String>,
+    /// A series proposed without a number is written without one: a book of a saga whose order the
+    /// user keeps has no place in it until they give it one. (Otherwise such a book is the first.)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unnumbered: bool,
+}
+
+/// The place a source's list gives a book, in a saga's order.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ListPlace {
+    /// The list, by its source and its name.
+    pub source: String,
+    pub name: String,
+    /// None when the list has the book and gives it no number.
+    pub place: Option<f64>,
+    /// The sub-series the number is of.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -202,6 +224,9 @@ pub struct Decision {
     pub cover_recommended: Option<String>,
     pub title_question: Option<TitleQuestion>,
     pub cover_brief: Option<Value>,
+    /// In a saga's order: the place each source's list gives the book, of those that have it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub places: Vec<ListPlace>,
 }
 
 /// Minimum height of a "high definition" cover, and of an acceptable one.

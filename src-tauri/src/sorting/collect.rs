@@ -320,7 +320,7 @@ pub fn before(text: &str, stops: &[char]) -> String {
 }
 
 /// A person's name as comparable words: no accents, no dots ("R.R." = "r r").
-fn person(name: &str) -> Vec<String> {
+pub(crate) fn person(name: &str) -> Vec<String> {
     let ascii: String = name.nfkd().filter(char::is_ascii).collect::<String>().to_lowercase();
     re!(r"[^a-z]+").split(&ascii).filter(|w| !w.is_empty()).map(str::to_string).collect()
 }
