@@ -3584,6 +3584,8 @@ Three of the five things noted while it was measured (CONNECTOR.md, "What was ma
 - **An alert that is not an assistant's to drop says so.** `aiPlacement` stays, as before; the answer now names it and says why, and the field's description says that any other may be named.
 - **The call waits in the assistant's place**: fifteen seconds at most instead of five, answered as soon as the sources have finished. The words no longer ask it to leave ten seconds, which it cannot do. The bench's own assistant asks again at once too.
 
-**Checked**: CHECKED.
+**Checked**: `connector-run` whole on the application built for release (the asking for three books is now one call of 14 seconds, where it was three); the bench's script on twenty books and the saga's forty, as right as before (19 of 20 right whole, 38 of 40 at their place), 134 seconds and 25 calls where it was 137 and 25; 677 tests of the Rust, the linters, the formats, the examples.
+
+**Seen on the way, left**: the test `the_journal_stays_under_its_limit_and_keeps_the_newest` (`faults.rs`) failed once in five whole runs that evening: the journal of faults is one for every test of the process, and another test's line can fall in it.
 
 **Not tried**: a real assistant, on purpose (the measure costs, and is not made again without the main session's word). Whether one asks less often is therefore not known, only that it has less occasion to.
