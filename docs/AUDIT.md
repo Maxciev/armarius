@@ -2,7 +2,7 @@
 
 What is solid, what is weak and what is wrong in Armarius, and the work that follows from it. The order of the work is in the [roadmap](ROADMAP.md); what was done and why is in the [journal](JOURNAL.md).
 
-First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08"). A review of version 0.8.0 followed on 2026-12-17, with the sessions of versions 0.8.1 and 0.9. The latest review is of version 0.9.0, on 2026-12-20, with the sessions of version 1.0; both are at the end of this page, and **a session that starts reads that part alone**. The sessions of the mail account, written on 2026-12-22, come after them, with [MAIL.md](MAIL.md).
+First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08"). A review of version 0.8.0 followed on 2026-12-17, with the sessions of versions 0.8.1 and 0.9. The latest review is of version 0.9.0, on 2026-12-20, with the sessions of version 1.0; both are at the end of this page, and **a session that starts reads that part alone**. The sessions of the mail account, written on 2026-12-22, come after them, with [MAIL.md](MAIL.md). Those of the mail sign-in, written on 2026-12-23, are at the very end of this page.
 
 ## How this was checked
 
@@ -2991,8 +2991,8 @@ What a caller that is not the user's assistant could do: another program of the 
 
 **Seen by these sessions and left** (low; for the session that next touches the place):
 
-- **A format replaced leaves the new file called "… (2)"** **[seen]** by CR1: when the file replaced did not have the book's own name, the new one is set beside it under a free name, and keeps it once the other is in the bin. Nothing is lost. Where: `folder/merge.rs`, `attach_noted`.
-- **Two backgrounds kept within the same millisecond may share an identifier**, one time in 1,296 **[seen]** by CR1, in a test that failed once (`src/setup.test.tsx`): the identifier is the time and two characters at random. The second picture then takes the place of the first. By hand it takes two pictures added at once, as a setup brought in from a file does. Where: `src/wallpapers.ts`.
+- **A format replaced leaves the new file called "… (2)"** **[seen]** by CR1: when the file replaced did not have the book's own name, the new one is set beside it under a free name, and keeps it once the other is in the bin. Nothing is lost. Where: `folder/merge.rs`, `attach_noted`. *Put right on 2026-12-23 (the journal, "Two small faults"). The cause was not quite that: the new file had the book's own name from the start, and lost it once the other was in the bin, its own name being counted as taken. Nothing is renamed at the opening of a library that has such a "(2)": the next change to that book's card, or the next replacing, gives the file the book's name, as it does for any file. It needs no session.*
+- **Two backgrounds kept within the same millisecond may share an identifier**, one time in 1,296 **[seen]** by CR1, in a test that failed once (`src/setup.test.tsx`): the identifier is the time and two characters at random. The second picture then takes the place of the first. By hand it takes two pictures added at once, as a setup brought in from a file does. Where: `src/wallpapers.ts`. *Put right on 2026-12-23 (the same place): the identifier is the time and a number, never one already given. Where it happened, the first picture was written over and cannot come back: it is to be hung again.*
 
 ### CR1. A card's file is the book's own
 
@@ -3092,7 +3092,7 @@ From the review of 2026-12-23 on the later tools. Touches `connector/server.rs`,
 - 3, 4: a batch notes its library and who began it; one made before is the library's that holds a book of it. Thirty not yet written for an assistant (`connectorEnough`), read on by a cursor; the times held to 2 MiB.
 - 5, 6: one function for the words the sources are asked under, no address in any form; a hundred askings again for a batch, thirty names an hour, for all together. `theme_keep`'s name is checked as the file's.
 - 7, 8: a trial is its connection's; a layout is pictured without the user's wallpaper (tried first: it was in the picture whole).
-- 9: `ask` and `http` set the window's profile too. **Left to the maintainer**: Armarius itself is not changed, since whoever uses a data folder of their own would lose the look they had set.
+- 9: `ask` and `http` set the window's profile too. Armarius itself was left to the maintainer, who said yes the same evening: an Armarius given a data folder of its own keeps its look there, copied the first time (the journal, "A folder of its own, and its look").
 - **Left**: a program that opens many connections has places for each; the counts of askings begin again when Armarius is opened.
 
 ### C5. "To organize", as tools
@@ -3162,6 +3162,8 @@ Seen by C7 **[tried]**: ISFDB counts a prequel that the book itself does not, so
 - **An alert, not a choice**: the number proposed stays the source's, and the alert says both, as `hcRank` does. Not for the batches of the reference scripts.
 
 **Done when**: `organize_bench` before and after, on the same answers: the four of `ownNumber` are no longer sure, no other book of the set changes, no fewer cards right whole; a test for each trap; the words in every language.
+
+**Done on 2026-12-23** (the journal, "A number the book's own pages contradict"): `sorting/pages.rs` reads the number, the alert `pagesRank` says it beside the one proposed. The traps are its tests. A line is read only if it says the series and an announced number and nothing else but the book's title: a series named otherwise in the book, or said over two lines, stays unseen.
 
 ### C15. A whole series, in the Rust and as tools
 
@@ -3303,3 +3305,96 @@ What the window keeps of the user's look and layout (`armarius.design`, the tabl
 - One value out of bounds refuses the whole trial; each trial starts from the user's own settings.
 - **Put right**: Settings said that the layout's switch moves "the panels": no setting does.
 - **Left**: no picture on a Mac nor on Linux, as for a theme; no real assistant. **For CR4**: CONNECTOR.md, "By C14". **For C7**: twenty-three tools.
+
+## The sessions of the mail sign-in
+
+Written on 2026-12-23, on the maintainer's word of that day: signing in to the mail account at Google and at Microsoft, without a password to make or to type. What is built, what was read on the two providers' pages, the decisions and the contract are in [MAIL.md](MAIL.md), "Signing in without a password". **Each session is started by itself, on Opus, in its own branch**, with one sentence:
+
+> Read `docs/MAIL.md` (above all "Signing in without a password") and, in `docs/AUDIT.md`, the section "The sessions of the mail sign-in", then do session N, following its rules and its "Done when".
+
+A session reads that page, this section and the files it names, not the whole of this page nor of the journal. Its first commands are `git fetch origin` and `git merge origin/main`: the folder it is given may be cut from an old `main`.
+
+**What this does to version 1.0.** As for the mail account: it goes into `main` on the maintainer's word, and whether 1.0 holds it is theirs to say. Nothing of it shows in a build that has no identifier (MAIL.md, decision 5 on the sign-in), so the three sessions change no release by themselves.
+
+The rules of "The sessions of the mail account" hold, all of them (one branch, one pull request, merged by the session once its workflow is green; no real message; what is written brings its tests; the three looks, the two sizes, English and German; the 17 languages; the documents at the end; `cargo test --lib --bins -j 6`, then `cargo build --examples -j 3`). With these:
+
+- **No real sign-in, and no account made.** No session has an account at Google or at Microsoft; none makes one, opens a provider's console, nor agrees to its terms. The registrations are the maintainer's (MAIL.md, "The registrations"). Both providers are stood in for on the computer, and no test or run opens a browser.
+- **No identifier and no secret is written in the source** by a session: the two constants stay empty. Tests give their own.
+- **Hardcover's sign-in is not changed in what it does.** Its tests pass as they are written; a session that has to touch one says why in its pull request.
+- **A line marked [thought]** in "What was read" is read on the provider's own page before anything is built on it, and MAIL.md put right with the page read.
+- **M4 writes nothing under `src/`, M5 nothing under `src-tauri/`.** M4 is right where the contract had to change, and writes the change in MAIL.md, "Changed while built".
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| M4 | The sign-in and the two ways of sending with it, in the Rust (**done**, 2026-12-23) | a new `src-tauri/src/oauth.rs` (lifted from `hardcover_auth.rs`), `hardcover_auth.rs`, `mail.rs` and new files under `mail/`, `settings.rs`, `lib.rs`, `net.rs` where a stand-in asks for it | nothing |
+| M5 | The sign-in, in the window (**done**, 2026-12-23) | `mailProviders.ts`, `components/ByMail.tsx`, `types.ts`, `sending.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
+| M6 | Joined, tried in the window, and said (**done**, 2026-12-23) | `scripts/` (the two providers stood in for, `window-run.mjs`), what M4 and M5 left apart, `README.md`, the documents | M4 and M5 |
+
+The maintainer's steps are beside these, not after them: the two registrations, then each identifier put in the source by a pull request of one line, then, for Google, the review. They are listed in MAIL.md and in the roadmap.
+
+### M4. The sign-in and the two ways of sending with it, in the Rust
+
+Everything of "What the sign-in adds to the contract" that is a command, an event or an error, and nothing under `src/`.
+
+- **First, read**: each **[thought]** of "What was read" that this session builds on (the largest message by Gmail's API, the address read with `openid email`, the leave to send left out by the user, the secret a "Desktop app" may be asked for, the issuer's name, how long Microsoft's leave lasts for a personal account, whether it can be taken back by the application).
+- **One sign-in for three** (a new `oauth.rs`): what `hardcover_auth.rs` does (the listener, PKCE, the exchange, the renewal, the taking back, the page shown in the browser's tab) with a provider's own addresses, scopes and identifier given to it. Hardcover's own file keeps what is Hardcover's. The issuer's name is checked where the provider sends one, and its absence refused where it should.
+- **The account** (`settings.rs`): `signIn` in `MailAccount`; the leave under a new name in the secure store, as `hardcover-session` is kept; `hasMailSession` and `mailSignIns` in `PublicSettings`, the leave itself never. The two identifiers: constants left empty, and the variables `ARMARIUS_GOOGLE_CLIENT_ID` and `ARMARIUS_MICROSOFT_CLIENT_ID`.
+- **The commands**: `mail_sign_in` (as `hardcover_sign_in`: the event with the address, the browser opened, ten minutes), `cancel_mail_sign_in`; `set_mail_account` signing out, and the leave and the password each removing the other.
+- **Google's way of sending**: the message `compose` makes, given whole to Gmail's upload address through `net.rs`, with the leave renewed first when it has little time left. What Google answers told with the codes that exist: too large before anything is sent where it can be known, the reader's address refused, a leave no longer taken (`mailSignInLost`, after one renewal tried), and `mailUnsure` when the whole message was given and no answer came. Stop works as it does for SMTP.
+- **Microsoft's way of sending**: the carrier as it is, signing in with `XOAUTH2` (`lettre` has it) in place of `PLAIN` and `LOGIN` when the account says so. A sign-in refused with a leave just renewed is `mailSignInLost`.
+- **In a trial**: under `ARMARIUS_SOURCES_AT` the sign-in's page, the exchange and Gmail's upload go to the stand-in, and the browser is not opened.
+
+**Done when**: tests, on servers they start on the computer, show a sign-in from the address opened to the account saved, at each provider, with the address the provider said; the user saying no, nobody coming back, a sign-in stopped, a build without an identifier, the leave to send left out; a leave renewed before a sending and saved again; a leave no longer taken, nothing sent; a book sent through Gmail's stand-in, the message received holding the file whole, its name, its sender and the reader's address; a message too large, an address refused, an answer that never comes; a book sent over SMTP with `XOAUTH2`, the token and the address seen by the server; the leave never in `settings.json` while the store holds it, never in `PublicSettings`; signing out removing it and telling the provider; a password typed removing the leave, and a sign-in the password. Hardcover's tests pass unchanged. The commands are in `generate_handler!`. `scripts/licences.mjs` passes. MAIL.md says what changed in the contract.
+
+**Done on 2026-12-23** (the journal, "Signing in to the mailbox without a password, in the Rust").
+
+- **One sign-in for three**: `oauth.rs`; Hardcover's tests pass as they were written.
+- **Read first**: Google names itself in its answers, against what was thought, and takes a message of 35 MB, so a file of some 25 MB and not 18; Microsoft has no address to take a leave back at. Whether Google's exchange asks for the secret stays to be seen with a real registration.
+- **Google**: `mail/gmail.rs`, in two requests, the first refused before the book leaves when the leave is no longer taken. **Microsoft**: the carrier, with `XOAUTH2`.
+- **The leave in Windows' store**: a key holds 1,280 letters there; a longer leave is kept in several (`vault.rs`).
+- **The tests**: 16 on a stand-in of both providers, and the settings'; what each "Done when" asks is in one of them.
+- **For M5 and M6**: what changed in the contract, and what a stand-in has to answer, in MAIL.md, "Changed while built (the sign-in)".
+
+### M5. The sign-in, in the window
+
+Everything a user sees, against the contract, with the commands stood in for, and nothing under `src-tauri/`.
+
+- **First, read**: Google's and Microsoft's rules for the button that signs in at them (its mark, its words, its colours), and MAIL.md put right with the pages read.
+- **Settings › E-readers, "By mail"**: for a provider in `mailSignIns`, its button first; for Gmail, the password made for one application stays under it, as the other way; for Outlook.com the button takes the place of "not possible", which stays when the build cannot sign in there. One line says what Armarius is given leave to do: to send, and not to read.
+- **While the user is in the browser**: a line that says so, the address to open by hand if the browser did not, and Stop.
+- **Signed in**: the address the provider said, how it signs in, "Try" as today, "Sign out". No password field for such an account.
+- **A leave no longer taken** (`mailSignInLost`): said in plain words at "Try" and after a sending, with the way back to Settings › E-readers.
+- **The stand-ins** (`devMock.ts`, `src/testing/backend.ts`): the new commands and the event, an account signed in, a build that can sign in and one that cannot.
+- The words, in the 17 languages; each new error in plain words that say what to do.
+
+**Done when**: tests show the button offered only where the build can sign in; a sign-in that ends with the account shown, one refused, one stopped, one nobody came back from; an account signed in tried and signed out; `mailSignInLost` said and leading back to the sign-in; the form with a password unchanged for every other provider, and for Gmail beside the button. The pictures (the three looks, the two sizes, English and German) are in the pull request. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and the first file's ceiling pass.
+
+**Done on 2026-12-23** (the journal, "Signing in to the mailbox: the window"), against stand-ins of the commands, never the Rust side.
+
+- **Read**: Google's and Microsoft's rules for their buttons (MAIL.md, "The buttons, as their owners ask"). Google's page shows two "G"s; the one its generated button has is used.
+- **Built**: the two buttons (`SignInButton.tsx`); the wait (`mailSignIn.ts`), which holds when Settings is left and opened again; the account signed in; a leave lost, shown in the account's place with the sign-in. With no provider chosen yet, both buttons show.
+- **"Done when", all of it**, in `mailSignIn.test.tsx`; the pictures are in the pull request.
+- **For M6**: what the contract leaves unsaid (MAIL.md, under that title), first of all `hasMailSession` after `mailSignInLost`.
+- **For the maintainer**: which "G", before the review is asked.
+- **Not tried**: a real sign-in, the application's window, a Mac, Linux.
+
+### M6. Joined, tried in the window, and said
+
+After M4 and M5 are both in `main`.
+
+- **Joined**: the window's types beside the Rust's, field by field, and "Changed while built" brought into the window.
+- **The two providers stood in for** in the runs (beside `mail-stand-in.mjs` and `sources-stand-in.mjs`): the sign-in's page, which the run follows by itself, the exchange, Gmail's upload, which keeps the message. `window-run pages` gains its steps: signed in at Google, tried, a book sent and received whole, a leave no longer taken, signed out; signed in at Microsoft. Each with its picture, looked at.
+- **The words looked at** (`window-run words`) on what M5 drew, in the 17 languages.
+- **Said**: the README ("What works today", and "Privacy": that Armarius has a name at Google and at Microsoft, what each of them learns, what leave is kept and where, how it is taken back); the roadmap; MAIL.md ("Tried, and not tried", "What only hands can do").
+- **For the website**, drafted in MAIL.md since the page is in `armarius-site`: the lines the privacy page has to hold for Google's review, and what the home page has to say.
+- **For the review**: what the video has to show, step by step, and the reason for `gmail.send` in a few sentences, ready to be given to Google.
+
+**Done when**: `window-run pages` passes with the new steps and its pictures are looked at; the README says what each provider learns; MAIL.md lists what only hands can do (a real sign-in at each provider, a book received on a Kindle sent that way, a password changed and the leave lost, the warning screen while Google has not reviewed, a Mac and Linux) and holds the privacy page's lines.
+
+**Done on 2026-12-23** (the journal, "Signing in to the mailbox without a password, joined").
+
+- **What did not fit** (MAIL.md, "Joined"): a leave refused just after its renewal was not written down as lost, and the next settings showed the account signed in again; a sign-out of 30 seconds said nothing. Both put right, with their tests; the types fitted.
+- **The runs**: a Google and a Microsoft of the run's (`scripts/mail-providers-stand-in.mjs`), five steps more in `window-run pages`, passed in the dark theme and in the light one, their pictures looked at. The words: nothing listed, in the 17 languages.
+- **Said**: the README; the website's lines and Google's review in MAIL.md, from Google's pages read that day.
+- **For the maintainer**: Google's list of allowed uses does not name one like this, so the review may be refused; which "G"; a privacy page and, in Settings, a link to it before the review (MAIL.md).
+- **Not tried**: a real sign-in, a real Kindle, a Mac, Linux: MAIL.md, "What only hands can do".

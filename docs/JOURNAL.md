@@ -3272,6 +3272,13 @@ Session C7 of the connector for an assistant (docs/CONNECTOR.md). The maintainer
 - **Checked**, with `main` merged in: 621 tests in the Rust, clippy, formats, types, lint; `connector-run` whole on the application built for release.
 - **Not tried**: a real assistant (it spends: the way by hand is in CONNECTOR.md, "What only hands can do"); the reference batches; the maintainer's own.
 
+### Claude Code measured on "To organize" (2026-12-23)
+
+The first real assistant to speak to the connector, on the maintainer's word and their plan. On twenty made-up books it left 19 right whole, as the script does, where the engine alone has 13; on the saga of forty, every book at its place, where the script has 38. It made three times the script's calls, for an estimated $2.62 in all, and doubted aloud the one number the script leaves certain and wrong. The figures, what it did otherwise and the five things it stumbled on are in CONNECTOR.md, "Measured with Claude Code".
+
+- **`connector-run.mjs bench --only books|saga`**: one half alone, so that the cost of the first is looked at before the second.
+- **Not tried**: the whole set of a hundred; another model; another assistant; real books.
+
 ### A book no source has is not sure (2026-12-23)
 
 Seen by the measure just above, and put right the same day. **The maintainer has not seen this change**: it was decided while they were away, by the session that runs the connector's, under the free hand they gave for the night. They can ask for it back (CONNECTOR.md, "Still theirs").
@@ -3291,8 +3298,30 @@ Ten books leave the certain ones: the ten translations no source has. None of th
 - **Sources that did not answer** count as not having it: the batch says above which ones failed.
 - **An assistant** that settles such a book names the alert, as for any other; the book then goes with those "the assistant settled".
 - **A batch made before** keeps the alerts it was made with, until its sources are asked again or an assistant speaks of the book. The batches of the reference scripts do not have this one.
-- **Left**: ISFDB's number against the title page's, the four still certain and wrong. No rule of the engine reads the title page: it is a session of its own (AUDIT.md, C17).
+- **Left**: ISFDB's number against the title page's, the four still certain and wrong. No rule of the engine reads the title page: it is a session of its own (C17, just below).
 - **Checked**: 628 tests in the Rust, 981 of the window, clippy, types, formats; `connector-run` whole on the application built for release. **Not tried**: the page seen with such a batch; the maintainer's own books; the words by a speaker of each language.
+
+### A number the book's own pages contradict (2026-12-23)
+
+Session C17 of the connector: the four books of the measure still "certain, and wrong" (just above).
+
+**What changes for the user.** In "To organize", a book whose first pages say "Salt Marsh, Book One" where the source says 2 carries an alert: "Number in the series: the book's own first pages say 1, I propose 2." It is no longer counted in "Accept the N certain". The number proposed stays the source's: which of the two is right is theirs to say. With an assistant or without.
+
+| 100 books of the set, the engine alone | Before | After |
+|---|---|---|
+| **right whole** | **66** | **66** |
+| certain | 56 | 52 |
+| certain, and wrong | 4 | 0 |
+| alerts left | 44 | 48 |
+
+Counted on the same answers, those kept by the run of the change above, decided again by this engine: the four of `ownNumber` have the alert, the ninety-six others are decided as they were, value by value and alert by alert, and so are the saga's forty. **The set was made with these four in it**: that none is certain and wrong any more says nothing of a real library.
+
+- **What is read** (`sorting/pages.rs`): the first forty lines of the file, which the engine kept already. A line counts when it says the series proposed and an announced number ("Book Two of…", "tome 2", "#2", "Volume II"), and nothing else but the book's title and small words. In figures in any language; in words in English and in French.
+- **What is not taken for it**, a test for each: what follows "Also by…"; a line that names another book; another series, even one whose name holds this one's; an edition, a chapter, a page, a year; two numbers that differ, wherever they are.
+- **What it does not see**: a series the book names otherwise than the source (or than the user's own rule), a series and its number on two lines, a number with no "Book" before it. Nothing is said then, as before.
+- **An assistant that takes the pages' number** leaves nothing to say. One that says the source's again does not silence the alert, unless it names it: the user then sees that it set it aside. (Claude did just that, in the measure of the same day: it kept ISFDB's 2 before "Book 1", and wrote why.)
+- **No alert** where the user keeps a saga's order, nor in the batches of the reference scripts. **A batch made before** gets it when its sources are asked again or an assistant speaks of the book.
+- **Checked**: the same figures from the whole bench, run again on the application built for release: certain and wrong 0, alone and with the script assistant (which believes ISFDB, so the four stay at 2, now with their alert); `connector-run` whole on that build; 676 tests of the Rust and 1,022 of the window, the linters, the types, the formats, the examples. **Not tried**: the page seen with such a batch; the maintainer's own books; the words by a speaker of each language.
 
 ### A theme tried by an assistant, and seen (2026-12-23)
 
@@ -3457,6 +3486,20 @@ Session CR5 of the connector: the nine findings of its second review, the first 
 
 **Not tried**: any real assistant; many connections at once; the Mac and Linux by hand; the new words by a speaker of each language.
 
+### Two small faults (2026-12-23)
+
+Two things session CR1 had seen and left, put right on the maintainer's word.
+
+- **A format replaced takes the book's own name.** When the file replaced was not called as the book is (a scan, a name another program gave), the new one ended as "Title - Author (2)", with nothing else of that name in the folder. It came in under the right name, then looked for a free one once the other was in the bin, and took its own for taken. A file its card does not name, put there by hand under the book's name, is still left alone: the new one goes beside it.
+- **A library that already has such a "(2)"**: nothing is renamed when it is opened. The next change to that book (a tag is enough), a validation in "To organize" that changes it, or another replacing gives the file the book's name, by the rule there was already. "Folders named Author/Title" renames folders only, and leaves it.
+- **Two backgrounds kept in the same millisecond are two.** Their identifier was the time and one of 1,296 draws; it is now the time and a number that goes up while the identifier is taken. With one identifier for both, the second picture was drawn under both names, and removing either removed both. The first picture was written over: where that happened, it has to be hung again.
+
+**Tried**, on the application built for release, before and after, on a made-up library of eight books: an EPUB called `scan0001.epub` replaced by a file dropped on the book's page ("… (2).epub" before, the book's name after); the library left by the first opened by the second, the "(2)" still there, then gone with a tag given to the book; a setup of two backgrounds brought in Settings with the clock and chance stopped (one picture under two names before, two after).
+
+**Checked**: three tests that failed first; 642 tests of the Rust and 995 of the window, the linters, the types, the formats, the examples.
+
+**Not tried**: the Mac and Linux by hand.
+
 ### A comic's PDF made into a CBZ, its pages drawn (2026-12-23)
 
 The maintainer asked for a CBZ of a comic kept as a PDF, and got a refusal: its first page "is not a picture alone". Every page of that comic has its bubbles and words over the artwork, as text and as shapes, and a CBZ made of the pictures alone would have lost them. Their question: why not make the CBZ, and say that the text is lost? The pages that are not a picture alone are now drawn into pictures, whole.
@@ -3480,6 +3523,68 @@ Damaged copies, half of them cut short and half with bytes changed: 40 of each o
 **To know.** A CBZ made from a PDF of text is many times larger than the PDF (a novel of 0.6 MB gives 68 MB): the window does not say so. A CMYK picture alone on its page is still made RGB the simple way, and hayro does it better.
 
 **Not tried**: the CBZ on a real e-reader; the application built for release, but for its size; the Mac and Linux; a PDF that is a CMYK comic with pages of both kinds; the new sentences by a speaker of each language.
+
+### Signing in to the mailbox without a password, decided and cut into sessions (2026-12-23)
+
+- **Where it comes from.** The maintainer, reading what was left open of the mail account: Gmail is among the mailboxes most used, and one click would be handier than a password made for one application. Outlook.com and Hotmail, which take no password since 2024, are the same work.
+- **Read that day**, on Google's and Microsoft's own pages, signed in nowhere (the pages are in [MAIL.md](MAIL.md), "What was read"). Google: an application on a computer signs in through the system's browser, a local address and PKCE; a token over SMTP asks for the whole mailbox, which Google itself says is too much to send with, so the way is Gmail's API and the scope `gmail.send`, "sensitive", reviewed in "up to 10 days" with a privacy page and a video; before that, a warning screen and 100 users. Microsoft: Outlook.com takes a token over SMTP (`XOAUTH2`, `SMTP.Send`), with no review, for personal accounts. Marked as not read: the largest message by the API, how the address is known, how long Microsoft's leave lasts for a personal account.
+- **Found in the code**: the sign-in is written already, for Hardcover (`hardcover_auth.rs`: the browser, the listener, PKCE, the renewal, the tests' stand-in), and the SMTP crate has the sign-in by token. The work is smaller than it looked.
+- **Decided** (the main session; MAIL.md, "Decisions on the sign-in"): one account still, signing in being a way to set it up; Gmail's API for Google and never the whole mailbox; the carrier that exists for Microsoft, personal accounts alone; Hardcover's sign-in lifted out to serve the three; the identifiers empty in the source until the maintainer has registered Armarius, and nothing shown without one; no real sign-in in a trial.
+- **Written**: MAIL.md's new part (what it is, what was read, the decisions, what is added to the contract, the registrations step by step, five points for the maintainer); three sessions in the audit (M4 and M5 at the same time, M6 after them); the roadmap's section.
+- **Not done, not tried**: nothing is built. Nothing was registered at Google nor at Microsoft, and no session will: both are the maintainer's, with the review at Google. No page was read signed in, so what each console really asks is known from the help pages alone.
+- **What it does to 1.0**: as the mail account did, with this difference: nothing shows until an identifier is in the source, so the sessions merged change no release.
+
+### A folder of its own, and its look (2026-12-23)
+
+The maintainer's answer to CR5's question. An Armarius given a data folder of its own (`ARMARIUS_DATA_DIR`: a trial, an Armarius on a stick) kept its books' index and settings there, but its look in the usual Armarius's place. A trial could so write in the maintainer's own look, and did open it once (CONNECTOR.md, "It happened once").
+
+- **The window's profile is now in that data folder**, in `window`, on Windows and Linux. A folder carried to another computer has its look with it.
+- **The first time, the look already set is copied** from the usual place, which is only read. What is copied is the page's two stores: the theme, the imported themes, the covers' size, the columns, the language, everything else Armarius keeps in its window, and the wallpapers' images. The browser's own files (caches, history, settings) are not: of a made-up profile of 6.9 MB, some 20 kB were copied, nearly all of it the wallpaper.
+- **A profile being written to at that moment** is copied again until it holds still, for three seconds at most. If it never does, the window opens on a look of its own and the journal of faults says so; the usual place still has everything. After that nothing is copied again: each has its own look.
+- **The usual Armarius changes in nothing**, nor one whose profile is named by `WEBVIEW2_USER_DATA_FOLDER`, nor the Mac (the system alone says where that is kept), nor a data folder on another computer's disk (WebView2 does not take it).
+
+**Tried** on the application built for release (Windows 11), under an identifier made up for it, whose usual place stood for the maintainer's: a look with a theme, German, small covers and a wallpaper, copied whole to another data folder opened the instant after; then changed there, opened again, and not a byte of the usual place changed. An empty folder `window`: nobody's look. The usual profile in use and written to fifty times a second by another Armarius: copied all the same. The data folder with the prefix of long paths; Armarius started by the relay with the one variable; `connector-run` whole. On Linux, GitHub's run does the same with a wallpaper (`webkit-run.mjs profile`, new).
+
+**Not tried**: the maintainer's own look, on purpose, so neither its size nor what years of use put in it; a real portable folder; a share; a Mac.
+
+### Signing in to the mailbox: the window (2026-12-23)
+
+Session M5 of the [audit](AUDIT.md), "The sessions of the mail sign-in", against the contract of [MAIL.md](MAIL.md) and stand-ins of the commands, while M4 writes the Rust.
+
+- **Read first**: Google's and Microsoft's rules for the button that signs in at them (MAIL.md, "The buttons, as their owners ask"). Their colours, sizes and marks are written as they give them, in light and in dark, whatever the theme. Google's page contradicts itself on its "G": the text wants the one in a gradient, the button it generates has the flat one. The generated one was taken; to look at again before the review.
+- **Where the button is**: after the address and the provider, before the password. Both show while no provider is chosen; then the chosen one's alone, or none. Above the address they would have come and gone while it was typed, and moved the field being typed in.
+- **The wait is not the page's** (`mailSignIn.ts`, as `underWay.ts`): the user is in their browser for up to ten minutes, and Settings left and opened again still shows it, with its Stop. Hardcover's sign-in forgets it, and was not changed.
+- **A leave lost**: the window takes the account as no longer signed in, wherever it learnt it. A sending says why and leads to Settings › E-readers, where the sign-in is; the next sending goes there at once. At "Try", it is said in the account's place alone: drawn first as a message too, it covered the very button it asked to press.
+- **The window may come before the Rust**: with no `mailSignIns` in the settings, nothing new shows.
+- **Fourteen sentences** in the seventeen languages. In English the window says "permission" where these pages say "leave".
+
+**Tried**: tests of each point of "Done when" (`mailSignIn.test.tsx`, 22); looked at in the three looks, the two sizes, English and German; the buttons measured in the 17 languages at 900 wide.
+
+**Not tried**: a real sign-in, for no session has an account; the Rust side and the application's own window (M6); a Mac and Linux; the words by a speaker of each language. **Left for M6**: MAIL.md, "What the contract leaves unsaid, and what the window does".
+
+### Signing in to the mailbox without a password, in the Rust (2026-12-23)
+
+Session M4 of the audit. The contract with the window, what changed in it and what was read are in [MAIL.md](MAIL.md); this is what was built and why.
+
+- **One sign-in for three** (`src-tauri/src/oauth.rs`): what was written for Hardcover, with a provider's addresses, scopes, identifier and codes given to it. `hardcover_auth.rs` keeps what is Hardcover's, and its tests pass as they were written.
+- **The account signed in to** (`mail/sign_in.rs`): the address is the one the provider says, the server is the provider's, and the leave is kept with the keys. It is renewed before a sending when it has less than two minutes left, one renewal at a time, and kept again only if the user has not signed out meanwhile. A password typed removes it, and it removes the password.
+- **Through Gmail** (`mail/gmail.rs`): in two requests, "resumable" as Google calls it, and not in one. The first carries the size alone, so a leave no longer taken is refused before 25 MB have left. The message is given on a thread of its own: a silence is seen and Stop heard while it leaves. The address Google answers has to be Google's: the book and the leave are given to nobody else.
+- **At Microsoft**: the carrier that exists, with `XOAUTH2`. A token refused is renewed once, then said lost.
+- **Two things thought and not so**: Google does name itself in its answers, so one without its name is refused; and it takes 35 MB of message, so a file of some 25 MB, not 18.
+- **Windows' secure store takes 1,280 letters a key**, and Google may give a token of 2,048: such a leave would have been refused by the store and left in the settings file. The store now keeps a long value in several keys (`InParts`, in `vault.rs`). A session the store refuses for a moment stays in the file, where it was lost before.
+- **Signing in again at the same address does not take the earlier leave back**: at Google that would end the new one too.
+- **No identifier in the source**: both are empty, so nothing is offered yet, and nothing shows.
+- **Not tried**: a real sign-in at either provider, a real message; whether Google's exchange asks for the "client secret"; the words Gmail refuses an address with, which are on no page read; the commands called from the window, and the browser they open (M6). The list for hands is in MAIL.md.
+
+### Signing in to the mailbox without a password, joined (2026-12-23)
+
+Session M6 of the audit: M4's Rust and M5's window put together, tried in the application's own window, and said.
+
+- **The types agreed; one meaning did not.** A leave the provider no longer takes was written down as over when its renewal was refused, and not when the token just renewed was refused in its turn. The window, told so by the error, showed the sign-in; the next setting changed brought back an account "signed in" that could send nothing. The Rust now writes it down wherever it says it, and the stand-ins of the window's tests, which had the same fault, do as it does.
+- **A sign-out can take half a minute**, for Google is told, and the window showed nothing. "Signing out…" says so (17 languages), kept as the wait of the sign-in is.
+- **Two providers of the run's** (`scripts/mail-providers-stand-in.mjs`), stricter than kind: the challenge of PKCE, the identifier, the scopes and the address to come back to are looked at, and anything asked otherwise makes the run fail. The run says yes in the user's place, and no browser is opened.
+- **Read on Google's pages**, for the review: the list of uses allowed for Gmail's scopes names mail programs and what makes mailing handier, not an application that sends a book to its owner's e-reader. The reason drafted in MAIL.md says how it is near. A privacy page is asked for on the site and within reach in the application: neither exists yet.
+- **Not tried**: a real sign-in at either provider, a real message, a real Kindle; the browser opened by Armarius; Microsoft's server taking the token in the application (the run's server has no sign-in); a Mac and Linux; the video, which needs the registration. All of it is in MAIL.md, "What only hands can do".
 
 ### A CBR made into a CBZ (2026-12-23)
 

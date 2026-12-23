@@ -151,6 +151,18 @@ fn stand_in() -> Option<String> {
     STAND_IN.clone()
 }
 
+/// Whether a server of this computer stands for the internet: in such a trial no browser is opened,
+/// and nothing goes to a real service by another way.
+pub fn stands_in() -> bool {
+    stand_in().is_some()
+}
+
+/// The address a person or a run opens for `url`: the stand-in's own when there is one.
+pub fn opened_at(url: &str) -> String {
+    let stood_in = stand_in().and_then(|at| stand_in_uri(&at, &url.parse().ok()?));
+    stood_in.map_or_else(|| url.to_string(), |uri| uri.to_string())
+}
+
 /// `at` when it is `http://` and a loopback address with a port, without the last slash.
 fn stand_in_of(at: &str) -> Option<String> {
     let uri: ureq::http::Uri = at.trim().parse().ok()?;

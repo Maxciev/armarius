@@ -148,8 +148,19 @@ On the maintainer's word, from a tester's note (a Kindle his Mac does not see by
 
 - Done: **M1**, the mail account and the sending, in the Rust; **M2**, the same in the window; **M3**, the two joined, tried in the application's own window on a mail server of the computer's, and said in the README.
 - Left to try, by hand: a real account, a real Kindle and Amazon's answer (the list is in MAIL.md, "What only hands can do").
-- Left to decide: GMX's and WEB.DE's own switch, Proton's Bridge (MAIL.md, "Left for the maintainer"); later, sign-in without a password (OAuth: Outlook.com).
+- Left to decide: GMX's and WEB.DE's own switch, Proton's Bridge (MAIL.md, "Left for the maintainer"); signing in without a password (Gmail, Outlook.com) has its own section, next.
 - Left to write: the guide's page on sending by mail, in the website's repository (`armarius-site`).
+
+## Signing in to the mailbox without a password (started 2026-12-23)
+
+On the maintainer's word: Gmail is among the mailboxes most used, and the password made for one application is the hard step of setting the mail account up; Outlook.com and Hotmail take no password at all. What was read at Google and at Microsoft, the decisions and the contract are in [MAIL.md](MAIL.md), "Signing in without a password"; the sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in".
+
+- **What it is**: "Sign in with Google" and "Sign in with Microsoft" beside the password. The browser opens on the provider's page, the user says yes there, and Armarius is given leave to send, never to read. Google's way is Gmail's own API; Microsoft's is the SMTP that exists, signed in with a token. The sign-in itself is the one written for Hardcover.
+- **The sessions**: **M4**, in the Rust, **M5**, in the window, then **M6**, the two joined, tried in the application's window against stand-ins of the two providers, and said in the README: all done (2026-12-23). Nothing shows in a build that has no identifier, so no release changes until one is put in.
+- **The maintainer's, beside the sessions**: Armarius registered at Microsoft (no review: the first to work) and at Google; each identifier put in the source; for Google, the website's privacy page, then the review (a reason, a video, "up to 10 days"). MAIL.md has the page's lines, the reason and the video step by step, ready to be used. Until it has passed, Google shows a warning screen and takes 100 users at most.
+- **To be said by the maintainer** (MAIL.md has the seven): whose accounts hold the registrations; Google in a release before its review or only after; work and school accounts at Microsoft, left out for now; whether to ask for Google's review at all, its list of allowed uses not naming one like this.
+- **Left to try, by hand**: a real sign-in at each provider, a book received on a Kindle that way (MAIL.md, "What only hands can do").
+- **Left out**: several accounts; a leave to read the mailbox, which nothing here needs.
 
 ## A connector for an assistant (started 2026-12-22)
 

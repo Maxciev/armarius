@@ -4,7 +4,7 @@
 import { assistantStandIn } from "./devAssistant";
 import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
-import type { Book, ConnectorSettings, ConnectorState, MailAccount } from "./types";
+import type { Book, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
 import { CONNECTOR_OFF } from "./connector";
 import { splitAuthors } from "./library";
 import {
@@ -265,6 +265,26 @@ export function installDevMock() {
   const handAdded: KnownReader[] = mailReady ? [{ key: "mail:1", name: "Kindle Scribe", profile: "kindle", seenAt: "", books: [] }] : [];
   const mailFormatsOf = (profile: string) => (profile === "kindle" ? ["EPUB", "PDF", "TXT", "RTF", "HTML"] : (readerProfiles.find((p) => p.id === profile)?.formats ?? []));
   let mailStopped = false;
+  // signing in to the mail account: ?mailsignin in the address, a build that can (?mailsignin=google
+  // and ?mailsignin=microsoft: signed in there already; ?mailsignin=lost: at Google, the leave no
+  // longer taken once tried); the browser is never opened, and the user "says yes" after a while
+  // (?mailwaits: never, and the provider told of a sign-out never answers; ?mailsaysno: they refuse)
+  const mailQuery = new URLSearchParams(location.search);
+  const mailSignIn = mailQuery.get("mailsignin");
+  const signedInAt = (provider: MailSignIn): MailAccount =>
+    provider === "google"
+      ? { address: "someone@gmail.com", host: "smtp.gmail.com", port: 465, security: "tls", username: "someone@gmail.com", signIn: provider }
+      : { address: "someone@outlook.com", host: "smtp-mail.outlook.com", port: 587, security: "starttls", username: "someone@outlook.com", signIn: provider };
+  const mailSignedIn = mailSignIn === "microsoft" ? signedInAt("microsoft") : mailSignIn ? signedInAt("google") : null;
+  let mailLeaveTaken = mailSignIn !== "lost";
+  // (as the Rust side: what the account lacks, a leave lost being so from then on)
+  const mailAccountReady = () => {
+    if (!settings.mail) throw { code: "mailNoAccount", detail: "" };
+    if (settings.mail.signIn && !mailLeaveTaken) settings.hasMailSession = false;
+    if (settings.mail.signIn && !settings.hasMailSession) throw { code: "mailSignInLost", detail: "Token has been expired or revoked." };
+    if (!settings.mail.signIn && !settings.hasMailPassword) throw { code: "mailNoPassword", detail: "" };
+  };
+  let mailSignInGivenUp: (() => void) | null = null;
   // the e-readers this library knows, and what each held when last seen
   const knownReaders = async (): Promise<KnownReader[]> => {
     const books = (await readerShelf()).flatMap((b) => (b.book === null ? [] : [b.book]));
@@ -348,8 +368,11 @@ export function installDevMock() {
     hardcoverSignInEnded: false,
     watchFrequency: "weekly",
     preferredStore: null as string | null,
-    mail: (mailReady ? { address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone@example.com" } : null) as MailAccount | null,
-    hasMailPassword: mailReady,
+    mail: (mailSignedIn ??
+      (mailReady ? { address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone@example.com", signIn: null } : null)) as MailAccount | null,
+    hasMailPassword: mailReady && !mailSignedIn,
+    hasMailSession: !!mailSignedIn,
+    mailSignIns: (mailSignIn === null ? [] : ["google", "microsoft"]) as MailSignIn[],
     connector: (connectorAsked === null ? CONNECTOR_OFF : { on: true, areas: { ...CONNECTOR_OFF.areas, organize: true } }) as ConnectorSettings,
   };
   let signInGivenUp: (() => void) | null = null;
@@ -708,14 +731,37 @@ export function installDevMock() {
           return null;
         case "set_mail_account": {
           const { account, password } = args as { account: MailAccount | null; password: string | null };
-          settings.mail = account;
+          if (settings.mail?.signIn && mailQuery.has("mailwaits")) await new Promise(() => {});
+          settings.mail = account && { ...account, signIn: null };
           settings.hasMailPassword = !!account && (!!password || settings.hasMailPassword);
+          settings.hasMailSession = false;
           return { ...settings };
         }
+        case "mail_sign_in": {
+          const provider = args?.provider as MailSignIn;
+          emit("mail-sign-in", `https://sign-in.example.com/${provider}?client_id=armarius&state=dev`);
+          const back = await new Promise<boolean>((done) => {
+            const timer = mailQuery.has("mailwaits") ? undefined : setTimeout(() => done(true), 4000);
+            mailSignInGivenUp = () => {
+              clearTimeout(timer);
+              done(false);
+            };
+          });
+          mailSignInGivenUp = null;
+          if (!back) return null;
+          if (mailQuery.has("mailsaysno")) throw { code: "mailSignInRefused", detail: "" };
+          mailLeaveTaken = true;
+          Object.assign(settings, { mail: signedInAt(provider), hasMailPassword: false, hasMailSession: true });
+          return { ...settings };
+        }
+        case "cancel_mail_sign_in":
+          mailSignInGivenUp?.();
+          return null;
         // ?mailrefused in the address: the provider refuses the sign-in
         case "check_mail_account":
           await new Promise((done) => setTimeout(done, 1200));
           if (new URLSearchParams(location.search).has("mailrefused")) throw { code: "mailRefused", detail: "" };
+          mailAccountReady();
           return null;
         // (a book that has no EPUB is asked about, as a Kindle by mail wants one)
         case "mail_plans": {
@@ -728,6 +774,7 @@ export function installDevMock() {
         }
         case "mail_send": {
           mailStopped = false;
+          mailAccountReady();
           const lines = linesLocally(((await libraryView())?.books ?? []) as unknown as Book[], await knownReaders(), (args?.books as number[]) ?? []);
           const gone: number[] = [];
           for (const [at, line] of lines.entries()) {

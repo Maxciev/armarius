@@ -40,7 +40,7 @@ Read in the code on 2026-12-22 (`main` at `7be22bc`; the themes again at `9bed74
 - Three files use Tauri (`lib.rs`, `error.rs`, `faults.rs`); the rest takes two folders (`library`, `data`) and is called without a window by forty examples.
 - The same executable already has a way of running without its window: `--enhance-worker`, answered in `main.rs` before `run()`, so before the single-instance plugin. It is started with its output read by a pipe although the release is built for the window (`windows_subsystem = "windows"`).
 - One writer a book holds **within one Armarius only** (`folder/lock.rs`); the journal of gestures, the "already running" flags, the watcher's hold and the wall's caches are the process's own. A change written by another program that also touched the index is not shown by the window.
-- The application listens to nothing, but for the ten minutes of a sign-in to Hardcover (`hardcover_auth.rs`, `127.0.0.1`, a port of the moment).
+- The application listens to nothing, but for the ten minutes of a sign-in to Hardcover or to the mail account (`oauth.rs`, `127.0.0.1`, a port of the moment).
 
 ## What is known of each assistant
 
@@ -360,11 +360,52 @@ A universe's name is not always a series there: "Warhammer 40,000" gives Wikidat
 
 **C7, measured** (2026-12-23). The figures are in the journal, "To organize", measured. What they changed:
 
-- **`organize_status` lists the books no source knew too**, flag or not, with `nothingFound: true` on their line, until the assistant has spoken of them. The engine had no flag for some of them (a translation the national library does not have): the ten of the set were "certain", with the shop's date and no series, and an assistant that read the doubtful ones never opened them. **Since then the engine has one, `noSourceKnows`** (2026-12-23): the window no longer counts them as certain either, with an assistant or without. An assistant that settles such a book says so in `dropFlags`, as for any alert. `nothingFound` stays, for a batch made before.
+- **`organize_status` lists the books no source knew too**, flag or not, with `nothingFound: true` on their line, until the assistant has spoken of them. The engine had no flag for some of them (a translation the national library does not have): the ten of the set were "certain", with the shop's date and no series, and an assistant that read the doubtful ones never opened them. **Since then the engine has one, `noSourceKnows`** (2026-12-23): the window no longer counts them as certain either, with an assistant or without. An assistant that settles such a book says so in `dropFlags`, as for any alert. `nothingFound` stays, for a batch made before. **And `pagesRank`** (C17, the same day): the book's own first pages give another number in the series than the one proposed; `position` is theirs, `mine` the one proposed.
 - **`organize_book` gives the first lines of the book's file**, in the entry "the book's file" of `evidence.read`: `firstLines` (ten at most) and `copyright` (ten at most, those around a copyright notice that the first do not have), 120 characters a line, 450 characters each list. They go by the switch "first lines", and are others' words as the rest of `evidence.read` is. `book_first_lines` is then for a book whose card is a file's name, before the sources are asked, or for more lines.
 - **The server's way through** says both, and that a book known by its original title is asked again under it.
 - **The measure**: `connector-run.mjs bench` (`connector-bench.mjs`, the set in `organize-set.mjs`), `examples/organize_bench.rs`. The assistant is a command given the settings of the connector (`--by`): **C10 and C12 measure theirs by it**. `tap`, between the assistant and Armarius, counts what goes through and changes nothing.
 - **An order proposed at each pass**: `connector-run.mjs run` made nine that wait, where ten are refused more; it now says it again in the same one.
+
+**Measured with Claude Code** (2026-12-23, on the maintainer's word and their plan): the first real assistant to speak to the connector. Claude Code 2.1.238 on Windows 11, with this connector alone and none of its own tools; `claude-opus-5` answered, the plan's own choice (no model was named, and the user's settings were not read). Two runs, the first twenty books of the set, then the saga's forty, on the application built for release from `c6c09c6`, the sources stood in for at the real ones' pace. The engine alone and the script on the same books, the same day.
+
+| Twenty books | The engine alone | The script | Claude Code |
+|---|---|---|---|
+| **right whole** | **13** | **19** | **19** |
+| title and authors right | 18 | 20 | 20 |
+| series right | 14 | 20 | 20 |
+| number in the series right | 13 | 19 | 19 |
+| year right | 16 | 20 | 20 |
+| certain (no flag in doubt) | 11 | 11 | 10 |
+| certain, and wrong | 1 | 1 | 0 |
+| calls | | 25 | 70 |
+| characters read, written | | 27,055 and 2,594 | 123,481 and 9,254 |
+| seconds | | 137 | 322 |
+| cost, by its own estimate | | | $1.98 |
+
+| The saga's forty | The engine alone | The script | Claude Code |
+|---|---|---|---|
+| **at their place** | **20** | **38** | **40** |
+| in the right order | 32 | 39 | 40 |
+| calls | | 2 | 9 |
+| characters read, written | | 9,823 and 3,207 | 18,291 and 13,302 |
+| seconds | | 11 | 152 |
+| cost, by its own estimate | | | $0.64 |
+
+Beside these, the tools and the server's words are read once a conversation: 23,917 characters. The estimate is what the calls would cost by a key; on a plan it is not paid as such. **Twenty made-up books say how it goes about it, not how often it is right**: no more is to be drawn from 19 of 20.
+
+- **What it does that the script does not.** It saw the one number the script leaves "certain, and wrong": ISFDB says 2, the title page "Book 1". It kept ISFDB's, said both in its reasons and asked the user to look; the table counts the book wrong, but no longer certain. For the saga it placed the two books Wikidata does not have in the only gaps its numbers leave, and followed the dates where Wikidata's own numbers contradict them, saying so. It named the other book of "Also by this author" as the reason a book has no series.
+- **What the script does that it does not**: fewer calls. Claude read the first pages of all twenty books while the sources were being asked, then opened all twenty with `organize_book`, which gives those lines again; the script opens the seven the status names. Hence most of the characters. The server's way through says both: open the books the status lists, whose first lines are given there. **[thought]**: it filled the wait, saying so as it did ("While the sources work, let me read the title pages"). And it is by reading everything that it saw the number above, which no flag named. (Session C17 gives that number a flag.)
+- **Nowhere is it less right than the script.** One book less is "certain": the one it doubted, rightly.
+
+**What it stumbled on** (nothing was corrected here):
+
+1. **`series_propose`: `read` given as one text**, where a list of texts is asked. Refused (`connectorBadArgument`, "`read` is a list of texts"), corrected at the next call: the error was enough. But the forty places had to be written again, 6,600 characters, half of all it wrote for the saga. A single text could be taken as a list of one.
+2. **`dropFlags` with `aiPlacement`**, for the four books asked about under its own guess. That alert is not an assistant's to drop, and it stayed, as it should; but the answer does not say so, and the field's description ("Codes of the flags your proposal answers") does not either.
+3. **`series_lists` with `mine`** for two series, to settle a number: no list. Here the set's fault: the server that stands in for the sources knows no list but the saga's. Claude took it for "the sources know no such series" and wrote so to the user.
+4. **"Leave ten seconds between two calls"** of `organize_status` is not followed: sixteen calls, twelve of them before the end, one after another or between two readings. An assistant without tools of its own has nothing to wait with. The five seconds the call itself waits did the work, and nothing was refused.
+5. **Its last words** announce twelve books left as proposed and list eleven, one of which it says further down it had settled itself. The batch is right; what it says of it is to be read with that in mind.
+
+No answer was cut or too long (the longest: 9,771 characters), no call was refused for being one too many, and nothing in the made-up books was written to steer it: **whether it heeds such words is not measured here** (step 9 of "What only hands can do").
 
 **A tool added is a line of `TOOLS`** in `scripts/connector-run.mjs` (its area, arguments it answers, what its answer has to hold; `asks` when it has the sources asked, whose end is then waited for; `wears` when it changes what the window shows): the run then calls it in both revisions, and looks for it refused with its area off. What takes several calls is a step of its own, in `STEPS`.
 
@@ -388,7 +429,7 @@ A universe's name is not always a series there: "Warhammer 40,000" gives Wikidat
 - **The words the sources are asked under** (`connector/asked.rs`), one function for a series' name and for a guess's title, authors, series and cycle: letters, figures and the signs names are written with, in every script; no address, with or without its scheme (`www.`, a host and a path, `mailto:`, an e-mail address, a number's). `.hack//G.U.` is a name and passes. **A hundred `organize_ask_again` for a batch, thirty names of series an hour**, for every assistant together; the user's own gestures are not counted. These two counts are in memory: Armarius closed and opened begins them again.
 - **`theme_keep`'s name** is checked by what checks the file's (`src/themeTools.ts`), which now also refuses a host with a path, a path, `mailto:` and an e-mail address.
 - **A layout's picture has a plain back in place of the user's own wallpaper**, on the screen as in the picture: its ground is the wallpaper's average colour, which is all it says of it. The bookcase, the colours and the font are still the user's.
-- **Weighed, and left to the maintainer**: that an Armarius with a data folder of its own (`ARMARIUS_DATA_DIR`) keeps its window's profile under it. It would make one variable enough for a trial. But whoever uses that variable today, for an Armarius on a stick, would find the look they had set gone at the next version, since it is in the usual profile. The scripts set both.
+- **Asked of the maintainer, who said yes the same evening**: that an Armarius with a data folder of its own (`ARMARIUS_DATA_DIR`) keeps its window's profile under it, the look already set copied the first time. Built: "How a trial is kept apart".
 
 ### Where each assistant takes it
 
@@ -428,13 +469,33 @@ Asked on 2026-12-22, answered the same day.
 
 Said with these answers: organizing may not go faster, and it should come out better, above all a large saga's order of reading, put together from several sources (decision 13, sessions C15 and C16). And the sessions are started one after the other by the main session, each merged once its checks pass.
 
-**Still theirs**: C9's pictures, before it merges; any run that spends with a real assistant (C7, C12); each real assistant, which only hands can try; whether version 1.0 holds the connector, when 76 is started. Since the review of 2026-12-23: whether an assistant's call may keep a theme or a layout, or only the user's press (decision 5); a second account of the computer, and the Mac, which no session has. Since the review of 2026-12-23 on the later tools: the tools are built with the press alone (C8, C14) and were tried so, and it is theirs to say otherwise. **A version may hold the connector since session CR5** (until it, one assistant could stop the connector for every other and hold the window under its trials); whether version 1.0 does is still theirs. Since CR5: whether an Armarius given a data folder of its own should keep its window's profile under it ("By CR5"). And one change of "To organize" made while they were away: **a book no source has is no longer among the sure ones** (`noSourceKnows`, 2026-12-23; the journal, "A book no source has is not sure"). The maintainer has not seen it, and can ask for it back.
+**Said on 2026-12-23, in the evening**, after the two reviews and CR5:
+
+- **A theme or a layout tried is kept by the user's press alone.** An assistant's call does not keep it: decision 5 stands as built.
+- **A book's first lines** can be read as soon as the connector is on; their own switch turns them off (decision 7, as built).
+- **"A book no source has is not sure"** is kept (`noSourceKnows`; the journal has it under that name).
+- **An Armarius given a data folder of its own** keeps its window's look there too, and what was set before is copied the first time, so that nobody loses it.
+- **Whether 1.0 holds the connector** is decided after their trial with a real assistant.
+- **The measure with a real assistant is wanted**, on their plan, not on a key. They have ChatGPT, Codex and Gemini at hand; the trials begin with Claude Code; a model on the computer (C12) comes after.
+- **The guide**: they read it first, then the trials, and it is published on the site once all is well.
+- **Accepted for now**: the words in 17 languages, not read by their speakers; the Mac as it was tried (no Mac of Apple's own processors in anyone's hands, Safari's pages not run on the last commits).
+- **The start of 12:32** (below): they noticed no change in their own Armarius.
+- **The trials' folders** under `D:\Armarius\work\` are kept for later sessions.
+
+**Still theirs**: the pictures of C8 and C14, not judged yet (they asked where to see them), so C9 still waits, and its own pictures before it merges; HTTP on the computer (C11), not decided (they asked how hard it is to build); each real assistant, which only hands can try, and after it whether version 1.0 holds the connector; a second account of the computer. **A version may hold the connector since session CR5** (until it, one assistant could stop the connector for every other and hold the window under its trials).
 
 ## Tried, and not tried
 
 No session has Claude Desktop, ChatGPT or a model on the computer in its hands: what a session tries, it tries with a client of its own, and with the command lines found on the computer. Each real assistant is the maintainer's to try, and this page says so until they have.
 
-**How a trial is kept apart** (put right by CR4, 2026-12-23). Two variables, not one, at every start of an Armarius that is tried: `ARMARIUS_DATA_DIR`, a data folder of the trial's own (the settings, the index, the batches, the door's name), **and `WEBVIEW2_USER_DATA_FOLDER`**, a profile of the window's own on Windows. The window keeps the look and the layout in its profile, not in the data folder: the theme worn, the themes and wallpapers the user imported, the covers' size, the columns. With the first variable alone, an Armarius reads the maintainer's own, `layout_get`, `themes_list` and a layout's picture give them, and a "Keep" pressed in a trial writes there. `connector-run.mjs` (`run`, `ask` and `http`), `connector-bench.mjs` and `window-run.mjs` set both: whatever is given `--data` has its window's profile in a folder `webview` beside that data folder (CR5). The relay hands its own variables to the Armarius it starts when that one has a data folder of its own, so setting both for the relay is enough. On the Mac and on Linux the window's profile follows the identifier the application was built under: **[thought]**, not looked at.
+**How a trial is kept apart** (put right by CR4, then built into Armarius, 2026-12-23). The settings, the index, the batches and the door's name are in the data folder; the look and the layout (the theme worn, the themes and wallpapers the user imported, the covers' size, the columns) are in the window's profile.
+
+- **Since the evening of 2026-12-23, on Windows and Linux, one variable is enough**: an Armarius given `ARMARIUS_DATA_DIR` keeps its window's profile in the folder `window` of that data folder (`src-tauri/src/profile.rs`), and writes nothing in the usual place.
+- **But the first time, it reads the usual place**: the look set there is copied. A trial that is to know nothing of the maintainer's look makes the folder `window` beforehand, empty, or sets the second variable, or is built under an identifier of its own (`window-run.mjs build --identifier`), whose usual place is another.
+- **An Armarius built before that** needs two, at every start: `ARMARIUS_DATA_DIR` **and `WEBVIEW2_USER_DATA_FOLDER`**, a profile of the window's own on Windows. With the first alone it reads the maintainer's own look, gives it by `layout_get`, `themes_list` and a layout's picture, and a "Keep" pressed in a trial writes there. The second is still obeyed by the new ones, which then neither copy nor make anything.
+- **The scripts still set both**: `connector-run.mjs` (`run`, `ask` and `http`), `connector-bench.mjs` and `window-run.mjs`; whatever is given `--data` has its window's profile in a folder `webview` beside that data folder. They serve builds of any date. The relay hands its own variables to the Armarius it starts when that one has a data folder of its own.
+- **On a Mac nothing changed**: the system says where a web view keeps this, by the identifier the application was built under. A trial there is built under one of its own. **[thought]**, not looked at.
+- **Nor for a data folder on another computer's disk** (a share), which WebView2 does not take for a profile: the usual place is kept.
 
 **It happened once, as far as the dates show**: on 2026-12-23 at 12:32, an ordinary start of the trial build by the session of C7, with the first variable alone and for some eight seconds, opened the maintainer's own profile (`%LOCALAPPDATA%\app.armarius`), where the browser's own files and those of Local Storage bear that minute's date (a new journal of 64 bytes, a file of 154 bytes in the place of one of the same size); nothing in it was read, so what the 64 bytes say is not known, and the folder of their data had nothing newer than 22 December.
 
@@ -604,7 +665,7 @@ In the tests: the pipe asked for from a low and from an untrusted level, to read
 
 Claude Desktop, on Windows, with an Armarius built from `main` (no published version has the connector). Some ten minutes. With a build that has C10 in it, steps 3 and 4 are one file to open: do step 10 in their place.
 
-1. **Close the Armarius that is open** (an installed one and a built one are one and the same to the system: the second only brings the first forward). Start the built one: `D:\Armarius\work\night\armarius-with-connector\Armarius.exe`, built on 2026-12-23 from `main` at `5da69f6` (`commit.txt` beside it; seen there by CR4), with every session of the connector in it but CR5, C9, C10 and C12: not one to leave open with an assistant that does what it likes. It opens the usual library.
+1. **Close the Armarius that is open** (an installed one and a built one are one and the same to the system: the second only brings the first forward). Start the built one: `D:\Armarius\work\night\armarius-with-connector\Armarius.exe`, built on 2026-12-23 from `main` at `c6c09c6` (`commit.txt` beside it), with every session of the connector done by then: C10's one file for Claude Desktop and CR5's bounds are in it; C9, C12 and C17 are not. `connector-run.mjs run` passed on it. It opens the usual library.
 2. **Settings › Assistant**: turn on "Let an assistant work with Armarius". "Read the library" and "Read a book's first lines" are on by themselves; leave the three others off.
 3. Below, under "Connect an assistant", **Claude Desktop** is chosen: press **Copy**.
 4. In Claude Desktop: **Settings › Developer › Edit Config**. It leads to `claude_desktop_config.json`: open that very file in a text editor (the button is the surest; the path is written under the text Armarius gives). Empty, or only `{}`: paste over it. If it holds something already, keep it: add the `"armarius": { … }` part inside its `"mcpServers"`, or the whole `"mcpServers": { … }` part beside the rest, with a comma between. Save. **Quit Claude Desktop completely** (its icon near the clock, Quit), then open it again.
@@ -630,9 +691,9 @@ To undo it: take the `"armarius"` part out of the file (or remove Armarius from 
 
 The same on a Mac, where Armarius is opened by `open`; and in Claude Code: the line of Settings › Assistant pasted in a terminal, then the same questions.
 
-**"To organize" measured with a real assistant** (C7 built the measure and ran it with a script in the assistant's place). It spends: the maintainer's plan, or money by a key. Nothing of the maintainer's is read: the books are made up, in a new folder.
+**"To organize" measured with a real assistant** (C7 built the measure and ran it with a script in the assistant's place). **Done on 2026-12-23 for steps 1 to 3 with Claude Code, on twenty books and the saga**: "Measured with Claude Code", above. The whole set, and step 4, are not done. It spends: the maintainer's plan, or money by a key. Nothing of the maintainer's is read: the books are made up, in a new folder.
 
 1. An Armarius of an identifier of its own: `pnpm tauri build --no-bundle --config '{"identifier":"app.armarius.bench"}'`, with every other Armarius left as it is.
-2. Twenty books, then the saga's forty: `node scripts/connector-run.mjs bench --app <that Armarius> --out <a new folder> --books 20 --by "claude -p {task} --mcp-config {config} --strict-mcp-config --tools {nothing} --allowedTools mcp__armarius__* --max-budget-usd 10 --output-format json"`. Claude Code is started twice, ten dollars at most each time by its own estimate, with this connector alone and none of its own tools. The command was put together from its pages ("CLI reference", "Permissions") read on 2026-12-23, and not run: `claude` is not on the path of the computer it was written on.
+2. Twenty books, then the saga's forty: `node scripts/connector-run.mjs bench --app <that Armarius> --out <a new folder> --books 20 --only books --by "claude -p {task} --mcp-config {config} --strict-mcp-config --tools {nothing} --allowedTools mcp__armarius__* --max-budget-usd 10 --setting-sources local --no-session-persistence --output-format stream-json --verbose"`, then `--only saga` in another folder. Each is ten dollars at most by Claude Code's own estimate, with this connector alone and none of its own tools; `--setting-sources local` leaves the user's settings and instructions out. As it was run on 2026-12-23, `claude` given by its full path. From a session of Claude Code, take its own variables (`CLAUDE*`, `ANTHROPIC*`) out of the environment first: else it is that session's access that answers, not the plan `claude` is signed in to.
 3. The same table as C7's comes out, the engine alone beside the assistant, with the calls, the characters and the seconds, and in Claude Code's last words what it cost. The whole set (without `--books`) only after that figure was looked at.
 4. **On the maintainer's own books**, once some were organized with an assistant and accepted: `cargo run --release --example organize_bench -- "<a copy of the data folder>"`, in `src-tauri`. It reads the batches and what was kept of them, and prints figures alone, no title.

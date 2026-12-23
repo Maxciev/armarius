@@ -207,6 +207,9 @@ pub struct FileInfo {
     pub text_language: Option<String>,
     pub declared_languages: Vec<String>,
     pub chars: Option<u64>,
+    /// Its first lines.
+    #[serde(deserialize_with = "lenient")]
+    pub head: String,
 }
 
 #[derive(Deserialize, Default, Clone, Debug)]

@@ -8,9 +8,15 @@
 //! over TLS, whose certificate is checked: a server that offers none is refused before the
 //! password is sent.
 //!
+//! An account signed in to without a password (`sign_in`) sends with the leave its provider gave: at
+//! Microsoft over SMTP as well, the token in the password's place (`XOAUTH2`); at Google through
+//! Gmail's own interface (`gmail`).
+//!
 //! With `ARMARIUS_MAIL_AT` set to an address of this computer (`127.0.0.1:<port>`), every message
 //! goes there, in clear and without sign-in, in place of the account's server. Set to anything
-//! else, nothing is sent at all: a trial never writes to a real address by a slip of the hand.
+//! else, nothing is sent at all: a trial never writes to a real address by a slip of the hand. With
+//! `ARMARIUS_SOURCES_AT` (`net`), Gmail's interface is that server's, and Microsoft's server is not
+//! called.
 
 use crate::bookfile::{self, embed};
 use crate::convert::plan::{self, Blocked, Plan};
@@ -19,16 +25,17 @@ use crate::device::{ByMail, Converting, Problem, Ready, SendReport, by_mail, mak
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{COVER_FILE, Card, own_file};
 use crate::folder::{index, names};
-use crate::settings::{MailSecurity, Settings};
+use crate::net;
+use crate::settings::{self, MailSecurity, MailSignIn, Settings};
 use lettre::Address;
 use lettre::message::header::{ContentTransferEncoding, ContentType};
 use lettre::message::{Attachment, Body, Mailbox, Message, MultiPart, SinglePart};
 use lettre::transport::smtp::Error as SmtpError;
 use lettre::transport::smtp::authentication::{Credentials, Mechanism};
 use lettre::transport::smtp::client::{SmtpConnection, TlsParameters};
-use lettre::transport::smtp::commands::{Data, Ehlo, Mail, Rcpt};
+use lettre::transport::smtp::commands::{Auth, Data, Ehlo, Mail, Rcpt};
 use lettre::transport::smtp::extension::{ClientId, MailParameter};
-use lettre::transport::smtp::response::Severity;
+use lettre::transport::smtp::response::{Response, Severity};
 use std::cell::Cell;
 use std::error::Error as _;
 use std::fs;
@@ -38,8 +45,12 @@ use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+mod gmail;
+pub mod sign_in;
 #[cfg(test)]
 mod tests;
+
+use sign_in::Leave;
 
 /// A server that says nothing for this long is given up, as a reader that speaks MTP is.
 const SILENCE: Duration = Duration::from_secs(45);
@@ -134,8 +145,8 @@ impl Server {
         builder.build().map_err(|e| AppError::new("mailNotSecure", e))
     }
 
-    /// Calls the server and signs in.
-    fn call(&self) -> AppResult<Call> {
+    /// Calls the server and signs in: with the password, or with a provider's `token`.
+    fn call(&self, token: Option<&str>) -> AppResult<Call> {
         // (the computer's own name is not told: the address every program may give)
         let hello = ClientId::Ipv4(Ipv4Addr::LOCALHOST);
         let tls = if self.way == Way::InClear { None } else { Some(self.tls()?) };
@@ -154,12 +165,19 @@ impl Server {
             words.next().filter(|word| word.eq_ignore_ascii_case("SIZE")).map(|_| words.next().and_then(|n| n.parse::<u64>().ok()))
         });
         if self.way != Way::InClear {
-            const WAYS: [Mechanism; 2] = [Mechanism::Plain, Mechanism::Login];
-            if conn.server_info().get_auth_mechanism(&WAYS).is_none() {
+            let (ways, none): (&[Mechanism], _) = match token {
+                None => (&[Mechanism::Plain, Mechanism::Login], AppError::new("mailRefused", "the server takes no password (it offers neither PLAIN nor LOGIN)")),
+                Some(_) => (&[Mechanism::Xoauth2], AppError::new("mailFailed", "the server takes no sign-in without a password (it does not offer XOAUTH2)")),
+            };
+            if conn.server_info().get_auth_mechanism(ways).is_none() {
                 goodbye(conn);
-                return Err(AppError::new("mailRefused", "the server takes no password (it offers neither PLAIN nor LOGIN)"));
+                return Err(none);
             }
-            if let Err(e) = conn.auth(&WAYS, &Credentials::new(self.username.clone(), self.password.clone())) {
+            let signed_in = match token {
+                None => conn.auth(ways, &Credentials::new(self.username.clone(), self.password.clone())),
+                Some(token) => with_token(&mut conn, Credentials::new(self.username.clone(), token.to_string())),
+            };
+            if let Err(e) = signed_in {
                 return Err(hung_up(conn, &e, Step::SigningIn));
             }
         }
@@ -185,6 +203,13 @@ impl Server {
         }
         if last.code == "mailUnreachable" { Err(unreachable(&last.detail)) } else { Err(last) }
     }
+}
+
+/// Signs in with a token. A server may tell its refusal as a question first (334, the reason in it):
+/// an empty line has it say the refusal itself.
+fn with_token(conn: &mut SmtpConnection, credentials: Credentials) -> Result<Response, SmtpError> {
+    let answer = conn.command(Auth::new(Mechanism::Xoauth2, credentials, None)?)?;
+    if answer.has_code(334) { conn.command("\r\n") } else { Ok(answer) }
 }
 
 /// Ends a call politely, without waiting long for the answer.
@@ -329,28 +354,52 @@ fn largest_file(limit: u64, message: u64, file: u64) -> u64 {
 
 // ---------------------------------------------------------------- the carrier
 
-/// What carries the messages of one sending: the account's server, called once for several books.
+/// What carries the messages of one sending: the account's server, called once for several books, or
+/// Gmail's own interface.
 pub struct Carrier {
     server: Server,
     from: Address,
     call: Option<Call>,
+    /// The leave to send, for an account signed in to without a password.
+    leave: Option<Leave>,
+    /// Whether the messages go through Gmail's interface and not to the server.
+    by_gmail: bool,
 }
 
 impl Carrier {
-    /// The carrier of the account saved in the settings (loaded with their keys).
-    pub fn of(settings: &Settings) -> AppResult<Carrier> {
-        Carrier::through(settings, STAND_IN.as_deref())
+    /// The carrier of the account saved in this data folder. The leave of an account signed in to is
+    /// renewed first when it has little time left; one no longer taken is said here, before anything
+    /// is converted or sent.
+    pub fn of(data: &Path) -> AppResult<Carrier> {
+        Carrier::ready(data, STAND_IN.as_deref())
     }
 
-    fn through(settings: &Settings, stand_in: Option<&str>) -> AppResult<Carrier> {
+    fn ready(data: &Path, stand_in: Option<&str>) -> AppResult<Carrier> {
+        let mut carrier = Carrier::through(data, &settings::load(data), stand_in)?;
+        match carrier.leave.as_mut().map(Leave::token) {
+            // (a provider out of reach is met again, and told, at the first message)
+            Some(Err(e)) if e.code != "mailUnreachable" => Err(e),
+            _ => Ok(carrier),
+        }
+    }
+
+    fn through(data: &Path, settings: &Settings, stand_in: Option<&str>) -> AppResult<Carrier> {
         let account = settings.mail.as_ref().ok_or_else(|| AppError::new("mailNoAccount", ""))?;
-        let password = settings.mail_password.clone().filter(|p| !p.trim().is_empty()).ok_or_else(|| AppError::new("mailNoPassword", &account.address))?;
+        let leave = account.sign_in.map(|with| Leave::of(data, settings, account, with)).transpose()?;
+        let password = settings.mail_password.clone().filter(|p| !p.trim().is_empty());
+        if leave.is_none() && password.is_none() {
+            return Err(AppError::new("mailNoPassword", &account.address));
+        }
+        let trial = net::stands_in();
+        if trial && stand_in.is_none() && account.sign_in == Some(MailSignIn::Microsoft) {
+            return Err(AppError::new("mailUnreachable", "a trial (ARMARIUS_SOURCES_AT) without a mail server of its own (ARMARIUS_MAIL_AT)"));
+        }
         let mut server = Server {
             host: account.host.clone(),
             port: account.port,
             way: Way::Over(account.security),
             username: account.username.clone(),
-            password,
+            password: password.unwrap_or_default(),
             silence: SILENCE,
             taking: TAKING,
             #[cfg(test)]
@@ -359,7 +408,9 @@ impl Carrier {
         if let Some(at) = stand_in.map(stand_in_of).transpose()? {
             server = Server { host: at.ip().to_string(), port: at.port(), way: Way::InClear, ..server };
         }
-        Ok(Carrier { server, from: parsed(&account.address)?, call: None })
+        // (in a trial with a mail server alone, Gmail's messages go there like the others)
+        let by_gmail = account.sign_in == Some(MailSignIn::Google) && (trial || server.way != Way::InClear);
+        Ok(Carrier { server, from: parsed(&account.address)?, call: None, leave, by_gmail })
     }
 
     /// The call already open when it still answers, else a new one.
@@ -370,7 +421,14 @@ impl Carrier {
                 return Ok(call);
             }
         }
-        self.server.call()
+        let Some(leave) = self.leave.as_mut().filter(|_| self.server.way != Way::InClear) else {
+            return self.server.call(None);
+        };
+        match self.server.call(Some(&leave.token()?)) {
+            // the token may have been ended before its time: another is asked for, once
+            Err(e) if e.code == "mailRefused" => self.server.call(Some(&leave.another()?)),
+            called => called,
+        }
     }
 
     /// Sends one message. When this returns without an error, the server has taken it; with
@@ -380,6 +438,22 @@ impl Carrier {
         let to = letter.to.clone();
         let file = letter.file.as_ref().map_or(0, |f| f.bytes.len() as u64);
         let message = compose(&self.from, letter)?;
+        let Some(leave) = &mut self.leave else { return self.give(to, file, &message, taking, cancel) };
+        if self.by_gmail {
+            if message.len() as u64 > gmail::MOST {
+                return Err(AppError::new("mailTooLarge", largest_file(gmail::MOST, message.len() as u64, file)));
+            }
+            return gmail::deliver(leave, message, self.server.silence, taking.max(self.server.silence), cancel);
+        }
+        // (there is no password to refuse: it is the leave that is no longer taken)
+        match (self.give(to, file, &message, taking, cancel), &mut self.leave) {
+            (Err(e), Some(leave)) if e.code == "mailRefused" => Err(leave.refused(e.detail)),
+            (outcome, _) => outcome,
+        }
+    }
+
+    /// Gives the server one message, made around a file of `file` bytes: see `deliver`.
+    fn give(&mut self, to: Address, file: u64, message: &[u8], taking: Duration, cancel: &AtomicBool) -> AppResult<()> {
         let size = message.len() as u64;
         let mut call = self.call()?;
         let largest = call.limit.map(|limit| largest_file(limit, size, file));
@@ -471,7 +545,7 @@ pub fn plan(family: &str, formats: &[String], chosen: Option<&str>) -> Plan {
 
 /// The faults that every other book of the same sending would meet too: the rest is not tried (a
 /// server gone silent would be waited for at each book).
-const FOR_ALL: [&str; 7] = ["mailUnreachable", "mailNotSecure", "mailRefused", "mailSenderRefused", "mailRecipientRefused", "mailSilent", "mailUnsure"];
+const FOR_ALL: [&str; 9] = ["mailUnreachable", "mailNotSecure", "mailRefused", "mailSenderRefused", "mailRecipientRefused", "mailSilent", "mailUnsure", "mailSignInLost", "mailSignInUnavailable"];
 
 /// Sends books of the library (index ids) to a reader by mail, one message a book, converting
 /// first those that have nothing the reader takes by mail, as far as `allowed` goes. `chosen`: the
@@ -535,6 +609,8 @@ where
                 report.bytes += bytes;
             }
             Err(e) if e.code == "noReaderFormat" => report.no_format.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail }),
+            // nothing left: the sending is stopped whole, as it is without a password
+            Err(e) if e.code == "mailSignInLost" && report.sent.is_empty() => return Err(e),
             Err(e) => {
                 report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail.clone() });
                 if e.code == "mailUnsure" && cancel.load(Ordering::Relaxed) {
