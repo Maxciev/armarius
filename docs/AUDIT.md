@@ -3324,7 +3324,7 @@ The rules of "The sessions of the mail account" hold, all of them (one branch, o
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| M4 | The sign-in and the two ways of sending with it, in the Rust | a new `src-tauri/src/oauth.rs` (lifted from `hardcover_auth.rs`), `hardcover_auth.rs`, `mail.rs` and new files under `mail/`, `settings.rs`, `lib.rs`, `net.rs` where a stand-in asks for it | nothing |
+| M4 | The sign-in and the two ways of sending with it, in the Rust (**done**, 2026-12-23) | a new `src-tauri/src/oauth.rs` (lifted from `hardcover_auth.rs`), `hardcover_auth.rs`, `mail.rs` and new files under `mail/`, `settings.rs`, `lib.rs`, `net.rs` where a stand-in asks for it | nothing |
 | M5 | The sign-in, in the window (**done**, 2026-12-23) | `mailProviders.ts`, `components/ByMail.tsx`, `types.ts`, `sending.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | M6 | Joined, tried in the window, and said | `scripts/` (the two providers stood in for, `window-run.mjs`), what M4 and M5 left apart, `README.md`, the documents | M4 and M5 |
 
@@ -3343,6 +3343,15 @@ Everything of "What the sign-in adds to the contract" that is a command, an even
 - **In a trial**: under `ARMARIUS_SOURCES_AT` the sign-in's page, the exchange and Gmail's upload go to the stand-in, and the browser is not opened.
 
 **Done when**: tests, on servers they start on the computer, show a sign-in from the address opened to the account saved, at each provider, with the address the provider said; the user saying no, nobody coming back, a sign-in stopped, a build without an identifier, the leave to send left out; a leave renewed before a sending and saved again; a leave no longer taken, nothing sent; a book sent through Gmail's stand-in, the message received holding the file whole, its name, its sender and the reader's address; a message too large, an address refused, an answer that never comes; a book sent over SMTP with `XOAUTH2`, the token and the address seen by the server; the leave never in `settings.json` while the store holds it, never in `PublicSettings`; signing out removing it and telling the provider; a password typed removing the leave, and a sign-in the password. Hardcover's tests pass unchanged. The commands are in `generate_handler!`. `scripts/licences.mjs` passes. MAIL.md says what changed in the contract.
+
+**Done on 2026-12-23** (the journal, "Signing in to the mailbox without a password, in the Rust").
+
+- **One sign-in for three**: `oauth.rs`; Hardcover's tests pass as they were written.
+- **Read first**: Google names itself in its answers, against what was thought, and takes a message of 35 MB, so a file of some 25 MB and not 18; Microsoft has no address to take a leave back at. Whether Google's exchange asks for the secret stays to be seen with a real registration.
+- **Google**: `mail/gmail.rs`, in two requests, the first refused before the book leaves when the leave is no longer taken. **Microsoft**: the carrier, with `XOAUTH2`.
+- **The leave in Windows' store**: a key holds 1,280 letters there; a longer leave is kept in several (`vault.rs`).
+- **The tests**: 16 on a stand-in of both providers, and the settings'; what each "Done when" asks is in one of them.
+- **For M5 and M6**: what changed in the contract, and what a stand-in has to answer, in MAIL.md, "Changed while built (the sign-in)".
 
 ### M5. The sign-in, in the window
 
