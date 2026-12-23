@@ -3,11 +3,14 @@
 //! arbitration engine reads it. The library itself is only read.
 
 use super::card::{COVER_FILE, Card};
-use super::index;
+use super::{apply, index, rules};
 use crate::error::{AppError, AppResult};
 use crate::sorting::collect::{Authors, Net, collect_book};
+use crate::sorting::evidence::{Current, Guess};
+use crate::sorting::proposal::checked_guess;
 use crate::sorting::review::{self, ReviewBatch};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -20,13 +23,13 @@ use std::time::Instant;
 const WORKERS: usize = 3;
 
 /// The book as the sources need to know it (the shape of the reference scripts' book list),
-/// and the file whose text can be read.
-pub fn describe(library: &Path, id: i64, folder: &str, card: &Card) -> (Value, Option<PathBuf>) {
+/// and the file whose text can be read. `guess`: who an assistant says the book is.
+pub fn describe(library: &Path, id: i64, folder: &str, card: &Card, guess: Option<&Guess>) -> (Value, Option<PathBuf>) {
     let dir = library.join(folder);
     let cover = dir.join(COVER_FILE);
     let size = image::ImageReader::open(&cover).ok().and_then(|r| r.with_guessed_format().ok()).and_then(|r| r.into_dimensions().ok());
     let formats: Vec<Value> = card.files.iter().map(|f| json!({ "fmt": f.format, "name": f.name.rsplit_once('.').map(|(stem, _)| stem).unwrap_or(&f.name) })).collect();
-    let current = json!({
+    let mut current = json!({
         "id": id,
         "title": card.title,
         "authors": card.authors,
@@ -45,15 +48,15 @@ pub fn describe(library: &Path, id: i64, folder: &str, card: &Card) -> (Value, O
         "has_cover": cover.is_file(),
         "cover": size.map(|(w, h)| json!({ "w": w, "h": h, "bytes": fs::metadata(&cover).map(|m| m.len()).unwrap_or(0) })),
     });
+    if let Some(guess) = guess {
+        current["guess"] = json!(guess);
+    }
     // the surest of its files whose text is read (an EPUB first, a PDF last): its first pages
     // give the ISBN and the language
     let readable = crate::bookfile::TEXT_FORMATS.iter().filter_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format))).map(|f| dir.join(&f.name)).find(|p| p.is_file());
     (current, readable)
 }
 
-/// Asks the sources about the given books (index ids) and makes a batch of their answers.
-/// `keys` are the user's own Hardcover and Google Books keys, when they have some.
-/// Stopped before the end, the batch holds the books already done; with none done, nothing is kept.
 /// The log of how long organizing each book took, kept from one version to the next so that
 /// they can be compared: one line per book in `organize-times.csv`, in the data folder.
 fn log_time(data: &Path, title: &str, seconds: f64, sources: &[(String, f64)], now: i64) {
@@ -67,11 +70,103 @@ fn log_time(data: &Path, title: &str, seconds: f64, sources: &[(String, f64)], n
     let _ = writeln!(file, "{};{};{};{seconds};{}", super::card::iso(now), env!("CARGO_PKG_VERSION"), title.replace([';', '\n', '\r'], ","), detail.join("|"));
 }
 
+/// Asks the sources about one book, called `book` in its batch, and returns what they answered, with
+/// how long each took. `progress` is given the book's title, then the source being asked with it.
 #[allow(clippy::too_many_arguments)]
-pub fn run<F>(library: &Path, data: &Path, name: &str, books: &[i64], keys: (Option<String>, Option<String>), now: i64, cancel: Arc<AtomicBool>, progress: F) -> AppResult<ReviewBatch>
+fn ask(library: &Path, data: &Path, net: &Net, authors: &Authors, book: i64, folder: &str, guess: Option<&Guess>, now: i64, progress: &dyn Fn(&str)) -> AppResult<Value> {
+    let card = Card::read(&library.join(folder))?;
+    progress(&card.title);
+    let (current, file) = describe(library, book, folder, &card, guess);
+    // the progress line names the source being asked: "1984 · Apple Books"
+    let started = Instant::now();
+    let asked: Mutex<Vec<(String, f64)>> = Mutex::new(Vec::new());
+    let asking = |source: &str| {
+        asked.lock().expect("asked").push((source.to_string(), started.elapsed().as_secs_f64()));
+        progress(&format!("{} · {source}", card.title));
+    };
+    let mut found = collect_book(net, authors, &current, file.as_deref(), &asking);
+    // how long each source took (what comes before the first one named is its own
+    // preparation: the author's bibliography)
+    let total = started.elapsed().as_secs_f64();
+    let marks = asked.into_inner().expect("asked");
+    let tenth = |seconds: f64| (seconds * 10.0).round() / 10.0;
+    let sources: Vec<(String, f64)> = marks.iter().enumerate().map(|(n, (name, at))| (name.clone(), tenth(marks.get(n + 1).map_or(total, |next| next.1) - if n == 0 { 0.0 } else { *at }))).collect();
+    if let Some(answers) = found.as_object_mut() {
+        answers.insert("timing".into(), json!({ "seconds": tenth(total), "sources": sources }));
+        // which book this is, in a way that holds when the index gives it another number
+        answers.insert("card".into(), json!(card.id));
+    }
+    log_time(data, &card.title, tenth(total), &sources, now);
+    Ok(found)
+}
+
+/// The guesses for these books, checked before any source is asked; one refused refuses them all,
+/// by its field, then its book.
+fn checked_guesses(library: &Path, data: &Path, books: &[i64], guesses: &HashMap<i64, Guess>) -> AppResult<HashMap<i64, Guess>> {
+    let mut out = HashMap::new();
+    for book in books {
+        let Some(guess) = guesses.get(book) else { continue };
+        let Some(location) = index::by_id(data, *book)? else { continue };
+        let guess = checked_guess_for(library, *book, &location.folder, guess).map_err(|e| AppError::new(e.code, format!("{} (book {book})", e.detail)))?;
+        out.insert(*book, guess);
+    }
+    Ok(out)
+}
+
+fn checked_guess_for(library: &Path, book: i64, folder: &str, guess: &Guess) -> AppResult<Guess> {
+    let (current, _) = describe(library, book, folder, &Card::read(&library.join(folder))?, None);
+    let current: Current = serde_json::from_value(current).map_err(|e| AppError::new("internal", e))?;
+    checked_guess(guess, &current)
+}
+
+/// Asks the sources again about one book of a batch, under the title and authors of `guess`, and
+/// decides it again on what they answer. The book keeps its number and its place in the batch, and
+/// the user what they chose for it. Says whether the proposal changed. Stopped on the way, or
+/// failed, the batch is as it was.
+#[allow(clippy::too_many_arguments)]
+pub fn ask_again(
+    library: &Path,
+    data: &Path,
+    batch_id: &str,
+    book: i64,
+    guess: &Guess,
+    keys: (Option<String>, Option<String>),
+    now: i64,
+    cancel: Arc<AtomicBool>,
+    progress: &dyn Fn(&str),
+) -> AppResult<bool> {
+    let batch = review::to_ask_again(data, batch_id, book)?;
+    let d = batch.batch.books.iter().find(|d| d.id == book).ok_or_else(|| AppError::new("notFound", book))?;
+    let location = apply::locate(library, data, &batch, d)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
+    let guess = checked_guess_for(library, book, &location.folder, guess)?;
+    let net = Net::new(cancel.clone(), keys.0, keys.1);
+    let found = ask(library, data, &net, &Authors::default(), book, &location.folder, Some(&guess), now, progress)?;
+    if cancel.load(Ordering::Relaxed) {
+        return Err(AppError::new("cancelled", ""));
+    }
+    review::answered_again(data, batch_id, book, &found, &rules::for_a_batch(library))
+}
+
+/// Asks the sources about the given books (index ids) and makes a batch of their answers.
+/// `guesses`: who an assistant says some of them are, which they are then searched by.
+/// `keys` are the user's own Hardcover and Google Books keys, when they have some.
+/// Stopped before the end, the batch holds the books already done; with none done, nothing is kept.
+#[allow(clippy::too_many_arguments)]
+pub fn run<F>(
+    library: &Path,
+    data: &Path,
+    name: &str,
+    books: &[i64],
+    guesses: &HashMap<i64, Guess>,
+    keys: (Option<String>, Option<String>),
+    now: i64,
+    cancel: Arc<AtomicBool>,
+    progress: F,
+) -> AppResult<ReviewBatch>
 where
     F: Fn(usize, usize, &str) + Sync,
 {
+    let guesses = checked_guesses(library, data, books, guesses)?;
     let id = review::new_id(data, name);
     let cand = review::cand_dir(data, &id);
     fs::create_dir_all(&cand)?;
@@ -92,30 +187,8 @@ where
                     }
                     let outcome = (|| -> AppResult<()> {
                         let Some(location) = index::by_id(data, *book)? else { return Ok(()) };
-                        let card = Card::read(&library.join(&location.folder))?;
-                        progress(done.load(Ordering::Relaxed), books.len(), &card.title);
-                        let (current, file) = describe(library, *book, &location.folder, &card);
-                        // the progress line names the source being asked: "1984 · Apple Books"
-                        let started = Instant::now();
-                        let asked: Mutex<Vec<(String, f64)>> = Mutex::new(Vec::new());
-                        let asking = |source: &str| {
-                            asked.lock().expect("asked").push((source.to_string(), started.elapsed().as_secs_f64()));
-                            progress(done.load(Ordering::Relaxed), books.len(), &format!("{} · {source}", card.title));
-                        };
-                        let mut found = collect_book(&net, &authors, &current, file.as_deref(), &asking);
-                        // how long each source took (what comes before the first one named is its own
-                        // preparation: the author's bibliography)
-                        let total = started.elapsed().as_secs_f64();
-                        let marks = asked.into_inner().expect("asked");
-                        let tenth = |seconds: f64| (seconds * 10.0).round() / 10.0;
-                        let sources: Vec<(String, f64)> =
-                            marks.iter().enumerate().map(|(n, (name, at))| (name.clone(), tenth(marks.get(n + 1).map_or(total, |next| next.1) - if n == 0 { 0.0 } else { *at }))).collect();
-                        if let Some(answers) = found.as_object_mut() {
-                            answers.insert("timing".into(), json!({ "seconds": tenth(total), "sources": sources }));
-                            // which book this is, in a way that holds when the index gives it another number
-                            answers.insert("card".into(), json!(card.id));
-                        }
-                        log_time(data, &card.title, tenth(total), &sources, now);
+                        let said = |text: &str| progress(done.load(Ordering::Relaxed), books.len(), text);
+                        let found = ask(library, data, &net, &authors, *book, &location.folder, guesses.get(book), now, &said)?;
                         // a book the search was stopped in the middle of is not kept: its answers are incomplete
                         if !cancel.load(Ordering::Relaxed) {
                             fs::write(cand.join(format!("{book}.json")), serde_json::to_vec(&found).map_err(|e| AppError::new("internal", e))?)?;
@@ -130,7 +203,7 @@ where
             });
         }
     });
-    match review::create_collected(data, &id, name, now) {
+    match review::create_collected(data, &id, name, now, &rules::for_a_batch(library)) {
         Ok(batch) => Ok(batch),
         Err(error) => {
             // nothing was collected: leave no empty batch behind

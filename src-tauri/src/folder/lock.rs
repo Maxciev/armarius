@@ -1,4 +1,5 @@
-//! One writer at a time for each book, and for each shelf, inside Armarius.
+//! One writer at a time for each book, for each shelf, for each batch of "To organize" and for the
+//! library's rules, inside Armarius.
 //!
 //! A card is read, changed and written back by many hands: the window's edits, a batch of "To
 //! organize", the covers being enlarged in the background, a reader being read, a merge of
@@ -12,6 +13,7 @@
 //! writing.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
 use std::thread::{self, ThreadId};
 
@@ -35,6 +37,16 @@ pub fn book(card_id: &str) -> String {
 /// The name of a shelf's lock.
 pub fn shelf(shelf_id: &str) -> String {
     format!("shelf:{shelf_id}")
+}
+
+/// The name of the lock of a batch of "To organize": its proposals and the user's choices.
+pub fn batch(data: &Path, batch_id: &str) -> String {
+    format!("batch:{}:{batch_id}", data.display())
+}
+
+/// The name of the lock of a library's rules.
+pub fn rules(library: &Path) -> String {
+    format!("rules:{}", library.display())
 }
 
 /// Locks held; they are let go when this is dropped.

@@ -91,14 +91,19 @@ pub struct FileFormat {
     pub fmt: String,
 }
 
-#[derive(Deserialize, Default, Clone, Debug)]
+/// Who a book is, said before the sources are asked: by a saga's table (the scripts), or by an
+/// assistant for a batch made in the application. Read as the scripts write it, and as the window
+/// and the connector do (`seriesIndex`).
+#[derive(Deserialize, serde::Serialize, Default, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Guess {
     pub title: String,
     pub authors: Vec<String>,
     pub series: Option<String>,
+    #[serde(alias = "seriesIndex")]
     pub series_index: Option<f64>,
     pub cycle: Option<String>,
+    #[serde(alias = "cycleIndex")]
     pub cycle_index: Option<f64>,
     /// novel, short, junior, anthology, fanfic, script…
     pub kind: String,
@@ -355,6 +360,26 @@ pub struct Override {
     pub cover_brief: Option<Value>,
     #[serde(deserialize_with = "present")]
     pub cover_recommended: Option<Option<String>>,
+    /// The words are an assistant's, said of a batch made in the application (`sorting::proposal`):
+    /// each value is marked as its own, `sources` holds its reasons, and the book is flagged.
+    /// Absent from the scripts' files.
+    pub assistant: bool,
+}
+
+impl Override {
+    /// What an assistant says of the book, in one text: its note, else its reasons, each once.
+    pub fn said(&self) -> String {
+        if !self.notes.is_empty() {
+            return self.notes.join(" ");
+        }
+        let mut reasons: Vec<&str> = Vec::new();
+        for reason in self.sources.values().filter_map(Value::as_str).filter(|r| !r.is_empty()) {
+            if !reasons.contains(&reason) {
+                reasons.push(reason);
+            }
+        }
+        reasons.join(" · ")
+    }
 }
 
 /// Tells "absent" (None) from "null" (Some(None)).

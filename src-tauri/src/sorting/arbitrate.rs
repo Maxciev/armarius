@@ -2,7 +2,7 @@
 //! each proposed value. Port of `arbitrate.py`; the order of the rules (and of the alerts they
 //! raise) is the reference script's.
 
-use super::evidence::{Evidence, IsfdbEntry, Override};
+use super::evidence::{Evidence, Guess, IsfdbEntry, Override};
 use super::tags::propose_tags;
 use super::text::{char_len, clean_html, fmt_g, head, norm, paragraphs, parse_num, slice, text_len};
 use super::*;
@@ -77,17 +77,45 @@ fn opt_str(s: &Option<String>) -> &str {
     s.as_deref().unwrap_or("")
 }
 
+/// The user's own name for a series, by the rules kept with the library ("a series' other names").
+/// The scripts' names are compared to the letter; the user's, give or take capitals and accents.
+/// None when no rule speaks of it.
+fn own_name(config: &SortConfig, series: &str) -> Option<String> {
+    if let Some(name) = config.series_aliases.get(series) {
+        return Some(name.clone());
+    }
+    if !config.own_rules || config.series_aliases.is_empty() {
+        return None;
+    }
+    let plain = |name: &str| crate::folder::find::fold(name).split_whitespace().collect::<Vec<_>>().join(" ");
+    let wanted = plain(series);
+    // (the first by name, when two rules speak of it: the same one each time)
+    config.series_aliases.iter().filter(|(from, _)| plain(from) == wanted).min().map(|(_, to)| to.clone())
+}
+
+/// Whether a series bears a name the user chose by a rule: it is left as it is.
+fn named_by_rule(config: &SortConfig, series: &str) -> bool {
+    config.own_rules && config.series_aliases.values().any(|to| to == series)
+}
+
+fn filled(s: &Option<String>) -> Option<&str> {
+    s.as_deref().map(str::trim).filter(|s| !s.is_empty())
+}
+
 /// Arbitrates one book.
 pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     static TITLE_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*[\[{(|]\d[\d.,; -]*\]\s*$").unwrap());
     static YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(19|20)\d\d").unwrap());
     let cur = &c.current;
-    let cur_pubdate = opt_str(&cur.pubdate);
     let mut flags: Vec<Message> = Vec::new();
     let mut notes: Vec<Message> = Vec::new();
     let mut sources: BTreeMap<String, Source> = BTreeMap::new();
-    let guess = cur.guess.as_ref();
-    let kind = guess.map(|g| g.kind.as_str());
+    // Two guesses, read two ways. The scripts' comes from a saga's table: it is the base, and the
+    // sources only correct it. An assistant's, in a batch made in the application, says who the book
+    // is: the sources were asked under that name, and decide after it as for any other book.
+    let guess = cur.guess.as_ref().filter(|_| !config.own_rules);
+    let told = cur.guess.as_ref().filter(|_| config.own_rules);
+    let kind = guess.map(|g| g.kind.as_str()).or_else(|| told.map(|g| g.kind.as_str()).filter(|k| !k.is_empty()));
     let unpublished = matches!(kind, Some("fanfic" | "script"));
     let wook = c.wook.as_ref().filter(|w| w.error.is_none());
     // The book's language (its text's, else its file's, else its card's): a book in another
@@ -154,17 +182,18 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         if let Some(note) = g.note.as_deref().filter(|n| !n.is_empty()) {
             notes.push(Message::text(note));
         }
-        match g.kind.as_str() {
-            "short" => notes.push(m("shortOrNovella")),
-            "fanfic" | "script" => notes.push(m("unpublished")),
-            _ => {}
-        }
-        match g.kind.as_str() {
-            "junior" => notes.push(m("juvenile")),
-            "anthology" => notes.push(m("anthology")),
-            _ => {}
-        }
     }
+    let said = told.map(|g| take_guess(g, cur, &mut prop, &mut sources)).unwrap_or_default();
+    match kind {
+        Some("short") => notes.push(m("shortOrNovella")),
+        Some("fanfic" | "script") => notes.push(m("unpublished")),
+        Some("junior") => notes.push(m("juvenile")),
+        Some("anthology") => notes.push(m("anthology")),
+        _ => {}
+    }
+    // (the date the sources are set against: the book's, or the one the assistant gave it)
+    let known_date = prop.pubdate.clone();
+    let cur_pubdate = opt_str(&known_date);
 
     // --- ISFDB: canonical title, authors, series, number, date of first publication
     let mut isf_entries: Vec<IsfdbEntry> = c.isfdb.clone();
@@ -238,7 +267,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
     } else if let Some(isf) = &isf {
         if let Some(t) = isf.title.as_deref().filter(|t| !t.is_empty() && no_variant(isf) && !foreign) {
-            if t != prop.title {
+            if t != prop.title || said.contains("title") {
                 sources.insert("title".into(), src("isfdb"));
             }
             prop.title = t.to_string();
@@ -247,7 +276,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             // keep the order of the authors already in place, then add missing co-authors
             let mut merged: Vec<String> = prop.authors.iter().filter(|a| isf.authors.contains(a)).cloned().collect();
             merged.extend(isf.authors.iter().filter(|a| !prop.authors.contains(a)).cloned());
-            if merged != prop.authors {
+            if merged != prop.authors || said.contains("authors") {
                 sources.insert("authors".into(), src("isfdb"));
             }
             prop.authors = merged;
@@ -265,10 +294,10 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
         // (a book in another language: the series under its name in that language, below)
         if let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty() && !alone && !foreign) {
-            let name = config.series_aliases.get(series).cloned().unwrap_or_else(|| series.to_string());
+            let name = own_name(config, series).unwrap_or_else(|| series.to_string());
             let num = isf.series_number.as_deref().filter(|n| !n.is_empty());
             let differs = num.is_some_and(|n| parse_num(n) != Some(prop.series_index.unwrap_or(0.0)));
-            if Some(name.as_str()) != prop.series.as_deref() || differs {
+            if Some(name.as_str()) != prop.series.as_deref() || differs || said.contains("series") {
                 sources.insert("series".into(), src("isfdb"));
                 sources.insert("seriesIndex".into(), src("isfdb"));
             }
@@ -297,7 +326,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         if let Some(d) = d
             && !(!month_known && head(cur_pubdate, 4) == head(&d, 4))
         {
-            if head(&d, 7) != head(cur_pubdate, 7) {
+            if head(&d, 7) != head(cur_pubdate, 7) || said.contains("pubdate") {
                 sources.insert("pubdate".into(), src("isfdb"));
             }
             prop.pubdate = Some(d);
@@ -369,7 +398,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
                 _ => s.name.clone(),
             };
             let num = s.number.as_deref().and_then(parse_num);
-            if Some(name.as_str()) != prop.series.as_deref() || num.is_some_and(|n| Some(n) != prop.series_index) {
+            if Some(name.as_str()) != prop.series.as_deref() || num.is_some_and(|n| Some(n) != prop.series_index) || said.contains("series") {
                 sources.insert("series".into(), src("bnf"));
                 sources.insert("seriesIndex".into(), src("bnf"));
             }
@@ -389,7 +418,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         let known = head(prop.pubdate.as_deref().unwrap_or(""), 4).to_string();
         if !translated && oldest.is_some_and(|y| y == head(cur_pubdate, 4) && known != y) {
             // (another source moved it; the oldest edition says the book's own year was right)
-            prop.pubdate = cur.pubdate.clone();
+            prop.pubdate = known_date.clone();
             sources.remove("pubdate");
         } else if !translated
             && (!sources.contains_key("pubdate") || from_ol)
@@ -496,6 +525,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         && let Some((world, series)) = named.split_once(": ")
         && !world.trim().is_empty()
         && !series.trim().is_empty()
+        // (a name the user chose by a rule, or an assistant wrote, says what it means to)
+        && !named_by_rule(config, &named)
+        && (!said.contains("series") || sources.contains_key("series"))
     {
         prop.series = Some(series.trim().to_string());
         // (where it comes from, when no source was named: the full name itself)
@@ -553,6 +585,26 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         let mut said = sources.remove("cycle").unwrap_or_else(|| src("isfdb"));
         said.push(m("isfdbSagaPlace").with("position", place.position).with("total", place.total).with("saga", place.name.as_str()));
         sources.insert("cycle".into(), said);
+    }
+
+    // --- What is still as the assistant said it is marked as its own, beside the source that says
+    // the same, if one does
+    if let Some(g) = told {
+        let word = Message::assistant(opt_str(&g.note));
+        let same_series = filled(&g.series).is_none_or(|s| prop.series.as_deref() == Some(s)) && g.series_index.is_none_or(|n| prop.series_index == Some(n));
+        let still = [("title", prop.title == g.title), ("authors", prop.authors == g.authors), ("series", same_series), ("seriesIndex", same_series), ("pubdate", prop.pubdate == g.pubdate)];
+        for (field, _) in still.iter().filter(|(field, still)| *still && said.contains(field)) {
+            sources.entry(field.to_string()).or_default().push(word.clone());
+        }
+    }
+
+    // --- The user's own name for the series, whichever source (or the book itself) gave another
+    if config.own_rules
+        && let Some(series) = prop.series.clone().filter(|s| !named_by_rule(config, s))
+        && let Some(name) = own_name(config, &series)
+    {
+        prop.series = Some(name);
+        sources.entry("series".into()).or_insert_with(|| src("userChoice"));
     }
 
     // --- Summary: keep the current one if substantial, otherwise the publisher's text
@@ -803,6 +855,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             let explain: Vec<Value> = p.explain.iter().map(|(t, s)| serde_json::json!({ "tag": t, "sources": s })).collect();
             sources.insert("tags".into(), vec![m("tagsVote").with("tags", explain)]);
         }
+        if let Some(g) = told.filter(|_| said.contains("tags")) {
+            sources.entry("tags".into()).or_default().push(Message::assistant(opt_str(&g.note)));
+        }
         if p.unsure {
             flags.push(m("tagsUnsure").with("tags", p.tags.clone()));
         } else if !p.has_genre {
@@ -843,8 +898,12 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
         title_question = Some(q);
     }
+    let engine = prop.clone();
     for (k, v) in &ov.proposed {
         apply_field(&mut prop, k, v);
+    }
+    if ov.assistant {
+        settle_words(&mut prop, &mut sources, &engine, ov, c, config);
     }
     let set = |k: &str| ov.proposed.contains_key(k);
     if set("series") || set("series_index") {
@@ -861,17 +920,33 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         // date decided book by book, with its reason
         flags.retain(|f| !matches!(f.code.as_str(), "wikiDateDiffers" | "hcDateDiffers" | "isfdbHcDate"));
     }
-    for (k, v) in &ov.sources {
-        if let Some(text) = v.as_str() {
-            sources.insert(camel(k), vec![Message::text(text)]);
+    if !ov.assistant {
+        for (k, v) in &ov.sources {
+            if let Some(text) = v.as_str() {
+                sources.insert(camel(k), vec![Message::text(text)]);
+            }
         }
     }
+    let raised: Vec<String> = flags.iter().map(|f| f.code.clone()).collect();
     flags.retain(|f| !ov.drop_flags.iter().any(|d| *d == f.code || *d == legacy::render(f)));
     flags.extend(ov.flags.iter().map(|f| Message::text(f)));
     if ov.drop_all_flags {
         flags = ov.flags.iter().map(|f| Message::text(f)).collect();
     }
-    notes.extend(ov.notes.iter().map(|n| Message::text(n)));
+    if ov.assistant || !said.is_empty() {
+        // the book is the user's to look at: a flag the assistant cannot drop, with what it says of
+        // the book and the alerts it dropped
+        let note = if ov.assistant { ov.said() } else { told.map(|g| opt_str(&g.note).to_string()).unwrap_or_default() };
+        let mut flag = m("aiPlacement").with("note", note);
+        let dropped: Vec<String> = raised.into_iter().filter(|code| ov.assistant && ov.drop_flags.contains(code)).collect();
+        if !dropped.is_empty() {
+            flag = flag.with("dropped", dropped);
+        }
+        flags.push(flag);
+    }
+    if !ov.assistant {
+        notes.extend(ov.notes.iter().map(|n| Message::text(n)));
+    }
     if let Some(rec) = &ov.cover_recommended {
         recommended = rec.clone();
     }
@@ -894,7 +969,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             languages: cur.languages.clone(),
         },
         tags_replace,
-        kind: guess.map(|g| g.kind.clone()),
+        kind: kind.map(String::from),
         wookieepedia: wook.and_then(|w| w.page.clone()),
         wook_links,
         proposed: prop,
@@ -955,6 +1030,130 @@ fn camel(k: &str) -> String {
         }
     }
     out
+}
+
+/// Takes what an assistant said of a book before the sources were asked: each value goes where the
+/// book's own was, for the sources to confirm or to replace. Returns the fields where it says
+/// something else than the book does.
+fn take_guess(g: &Guess, cur: &evidence::Current, prop: &mut Proposed, sources: &mut BTreeMap<String, Source>) -> HashSet<&'static str> {
+    let mut said = HashSet::new();
+    if !g.title.is_empty() && g.title != cur.title {
+        prop.title = g.title.clone();
+        sources.remove("title");
+        said.insert("title");
+    }
+    if !g.authors.is_empty() && g.authors != cur.authors {
+        prop.authors = g.authors.clone();
+        said.insert("authors");
+    }
+    let mine = |name: &Option<String>, number: Option<f64>, has: &Option<String>, had: Option<f64>| -> Option<(String, Option<f64>)> {
+        let name = filled(name).or(number.and(filled(has)))?;
+        let same = filled(has) == Some(name);
+        let number = number.or(had.filter(|_| same));
+        (!same || number != had).then(|| (name.to_string(), number))
+    };
+    if let Some((name, number)) = mine(&g.series, g.series_index, &cur.series, cur.series_index) {
+        prop.series = Some(name);
+        prop.series_index = number;
+        said.extend(["series", "seriesIndex"]);
+    }
+    if let Some((name, number)) = mine(&g.cycle, g.cycle_index, &cur.cycle, cur.cycle_index) {
+        prop.cycle = Some(name);
+        prop.cycle_index = number;
+        prop.has_cycle = true;
+        // (ISFDB may add the book's number in it, and nothing else)
+        sources.insert("cycle".into(), vec![Message::assistant(opt_str(&g.note))]);
+        said.insert("cycle");
+    }
+    if filled(&g.pubdate).is_some() && g.pubdate != cur.pubdate {
+        prop.pubdate = g.pubdate.clone();
+        said.insert("pubdate");
+    }
+    if g.tags.iter().any(|t| !cur.tags.contains(t)) {
+        prop.tags = Some(g.tags.clone());
+        said.insert("tags");
+    }
+    said
+}
+
+/// What an assistant's words, once in the proposal, still ask for: the numbers that go with a name
+/// it changed, the user's rules, which its words do not pass over, and where each value now comes
+/// from. A value it gives that the engine had found keeps the source that found it, before the
+/// assistant's reason. `engine` is the proposal before its words.
+fn settle_words(prop: &mut Proposed, sources: &mut BTreeMap<String, Source>, engine: &Proposed, ov: &Override, c: &Evidence, config: &SortConfig) {
+    let cur = &c.current;
+    let set = |k: &str| ov.proposed.contains_key(k);
+    let word = |k: &str| Message::assistant(ov.sources.get(k).and_then(Value::as_str).unwrap_or(""));
+    let mark = |sources: &mut BTreeMap<String, Source>, field: &str, words: Vec<Message>, found: bool| {
+        let mut said = if found { sources.remove(field).unwrap_or_default() } else { Vec::new() };
+        for word in words {
+            if !said.contains(&word) {
+                said.push(word);
+            }
+        }
+        sources.insert(field.to_string(), said);
+    };
+    if set("title") {
+        mark(sources, "title", vec![word("title")], prop.title == engine.title);
+    }
+    if set("authors") {
+        mark(sources, "authors", vec![word("authors")], prop.authors == engine.authors);
+    }
+    if set("pubdate") {
+        mark(sources, "pubdate", vec![word("pubdate")], prop.pubdate == engine.pubdate);
+    }
+    if set("languages") {
+        mark(sources, "languages", vec![word("languages")], prop.languages == engine.languages);
+    }
+    if set("tags") {
+        // the tags the user never wants replaced stay among them
+        let protected = config.tags.as_ref().map(|t| t.protected.as_slice()).unwrap_or_default();
+        let mut tags = prop.tags.take().unwrap_or_default();
+        tags.extend(cur.tags.iter().filter(|t| protected.contains(t)).cloned());
+        let mut seen = HashSet::new();
+        tags.retain(|t| seen.insert(t.clone()));
+        prop.tags = Some(tags);
+        mark(sources, "tags", vec![word("tags")], prop.tags == engine.tags);
+    }
+    let words = |name: &str, number: &str| -> Vec<Message> { [name, number].into_iter().filter(|k| set(k)).map(word).collect() };
+    if set("series") || set("series_index") {
+        if let Some(name) = prop.series.as_deref().and_then(|s| own_name(config, s)) {
+            prop.series = Some(name);
+        }
+        let same = prop.series == engine.series;
+        // (a number belongs to its series: another series does not take it)
+        if prop.series.is_none() || (!same && !set("series_index")) {
+            prop.series_index = None;
+        }
+        if !same {
+            sources.remove("seriesIndex");
+        }
+        mark(sources, "series", words("series", "series_index"), same);
+        if set("series_index") {
+            mark(sources, "seriesIndex", vec![word("series_index")], same && prop.series_index == engine.series_index);
+        }
+    }
+    if set("cycle") || set("cycle_index") {
+        // (the engine leaves the cycle out when the book's own stays)
+        let (had, number) = match &engine.cycle {
+            Some(_) => (engine.cycle.clone(), engine.cycle_index),
+            None => (cur.cycle.clone(), cur.cycle_index),
+        };
+        if !set("cycle") {
+            prop.cycle = had.clone();
+        }
+        let same = prop.cycle == had;
+        if !set("cycle_index") {
+            prop.cycle_index = number.filter(|_| same && had.is_some());
+        }
+        prop.has_cycle = true;
+        if prop.cycle_index != number
+            && let Some(said) = sources.get_mut("cycle")
+        {
+            said.retain(|m| m.code != "isfdbSagaPlace");
+        }
+        mark(sources, "cycle", words("cycle", "cycle_index"), same);
+    }
 }
 
 /// Applies one field decided book by book.
@@ -1186,6 +1385,105 @@ mod tests {
         assert_eq!(d.proposed.series_index, Some(4.0));
         assert_eq!(d.sources["series"], vec![Message::text("decision: reading order")]);
         assert!(!d.flags.contains(&m("notInIsfdb")));
+    }
+
+    /// A batch made in the application, with the user's rules.
+    fn mine(aliases: &[(&str, &str)], protected: &[&str]) -> SortConfig {
+        SortConfig {
+            own_rules: true,
+            series_aliases: aliases.iter().map(|(from, to)| (from.to_string(), to.to_string())).collect(),
+            tags: Some(TagsConfig { replace: false, protected: protected.iter().map(|t| t.to_string()).collect() }),
+            ..Default::default()
+        }
+    }
+
+    fn on_isfdb(series: &str, number: &str) -> Value {
+        json!([{"title": "Red Star Rising", "authors": ["Anne McCaffrey"], "date": "1996-08-00", "type": "NOVEL", "series": series, "series_number": number, "series_count": 20}])
+    }
+
+    #[test]
+    fn a_guess_in_an_applications_batch_is_confirmed_or_replaced_by_the_sources() {
+        let with = |guess: Value, isfdb: Value| -> Decision {
+            let c: Evidence = serde_json::from_value(json!({
+                "id": 1,
+                "current": {"id": 1, "title": "RSR_3", "authors": ["Unknown"], "series": "Mine", "series_index": 7.0, "pubdate": "2005-06-01", "comments_len": 500, "languages": ["eng"], "guess": guess},
+                "isfdb": isfdb,
+            }))
+            .unwrap();
+            arbitrate(&c, &Override::default(), &mine(&[], &[]))
+        };
+        let word = Message::assistant("The title page.");
+        let told = json!({"title": "Red Star Rising", "authors": ["Anne McCaffrey"], "series": "Pern", "series_index": 1.0, "note": "The title page."});
+        // confirmed: the source, then the assistant; the series is the source's, not the guess's
+        let d = with(told.clone(), on_isfdb("Dragonriders of Pern", "13"));
+        assert_eq!((d.proposed.title.as_str(), d.proposed.series.as_deref(), d.proposed.series_index), ("Red Star Rising", Some("Dragonriders of Pern"), Some(13.0)));
+        assert_eq!((&d.sources["title"], &d.sources["authors"]), (&vec![m("isfdb"), word.clone()], &vec![m("isfdb"), word.clone()]));
+        assert_eq!(d.sources["series"], src("isfdb"));
+        // known of no source: all of it the assistant's own
+        let d = with(told, json!([]));
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Pern"), Some(1.0)));
+        assert!(["title", "authors", "series", "seriesIndex"].iter().all(|field| d.sources[*field] == [word.clone()]), "{:?}", d.sources);
+        // either way the user has it to look at
+        assert_eq!(d.flags.last(), Some(&m("aiPlacement").with("note", "The title page.")));
+        // a guess that says no series takes none away (the scripts' does: it is their base)
+        let d = with(json!({"title": "Red Star Rising", "authors": ["Anne McCaffrey"]}), json!([]));
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Mine"), Some(7.0)));
+        assert!(!d.sources.contains_key("series"));
+        // one that says what the card says is no news: no mark, no flag
+        let d = with(json!({"title": "RSR_3", "authors": ["Unknown"]}), json!([]));
+        assert!(!d.flags.iter().any(|f| f.code == "aiPlacement") && !d.sources.contains_key("title"), "{d:?}");
+    }
+
+    #[test]
+    fn an_assistants_words_are_marked_and_flag_the_book() {
+        let c = book(json!({ "isfdb": on_isfdb("Dragonriders of Pern", "13") }));
+        let said = |v: Value| -> Override { serde_json::from_value(v).unwrap() };
+        let config = mine(&[("Pern", "Dragonriders of Pern")], &[]);
+        // a value the engine had found keeps its source; another name of the series is the user's
+        let ov = said(json!({"assistant": true, "proposed": {"series": "pern", "series_index": 13, "title": "Red Star"},
+            "sources": {"series": "A", "series_index": "B", "title": "C"}, "notes": [], "drop_flags": ["noBetterCover", "noSuchFlag", "aiPlacement"]}));
+        let d = arbitrate(&c, &ov, &config);
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Dragonriders of Pern"), Some(13.0)));
+        assert_eq!(d.sources["series"], [m("isfdb"), Message::assistant("A"), Message::assistant("B")]);
+        assert_eq!(d.sources["seriesIndex"], [m("isfdb"), Message::assistant("B")]);
+        assert_eq!((d.proposed.title.as_str(), &d.sources["title"]), ("Red Star", &vec![Message::assistant("C")]));
+        // the alerts it drops are named by the one that stays
+        let flag = d.flags.iter().find(|f| f.code == "aiPlacement").unwrap();
+        assert_eq!((flag.str("note").matches(['A', 'B', 'C']).count(), &flag.params["dropped"]), (3, &json!(["noBetterCover"])));
+        assert!(!d.flags.iter().any(|f| f.code == "noBetterCover"));
+
+        // another series does not take the number of the one it replaces; none has none
+        let d = arbitrate(&c, &said(json!({"assistant": true, "proposed": {"series": "Another"}, "sources": {"series": "A"}})), &config);
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, d.sources.contains_key("seriesIndex")), (Some("Another"), None, false));
+        let d = arbitrate(&c, &said(json!({"assistant": true, "proposed": {"series": null}, "sources": {"series": "A"}})), &config);
+        assert_eq!((d.proposed.series, d.proposed.series_index), (None, None));
+
+        // the cycle's number alone goes with the cycle the book has
+        let mut has = c.clone();
+        (has.current.cycle, has.current.cycle_index) = (Some("Pern Universe".into()), Some(2.0));
+        let d = arbitrate(&has, &said(json!({"assistant": true, "proposed": {"cycle_index": 5}, "sources": {"cycle_index": "A"}})), &config);
+        assert_eq!((d.proposed.cycle.as_deref(), d.proposed.cycle_index, &d.sources["cycle"]), (Some("Pern Universe"), Some(5.0), &vec![Message::assistant("A")]));
+    }
+
+    #[test]
+    fn the_users_rules_are_followed_whoever_speaks() {
+        let mut c = book(json!({}));
+        (c.current.series, c.current.series_index, c.current.tags) = (Some("The Pern Books".into()), Some(3.0), vec!["Signed".into(), "Lent".into()]);
+        // the book's own series, under another name of it
+        let config = mine(&[("the pern books", "Pern")], &["Signed"]);
+        let d = arbitrate(&c, &Override::default(), &config);
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index, &d.sources["series"]), (Some("Pern"), Some(3.0), &src("userChoice")));
+        // a name kept by a rule is not cut in two, as "world: series" is
+        let world = book(json!({ "isfdb": on_isfdb("Dragonlance: The Anvil", "2") }));
+        assert_eq!(arbitrate(&world, &Override::default(), &mine(&[], &[])).proposed.series.as_deref(), Some("The Anvil"));
+        let kept = mine(&[("Dragonlance: The Anvil", "Dragonlance: L'Enclume")], &[]);
+        assert_eq!(arbitrate(&world, &Override::default(), &kept).proposed.series.as_deref(), Some("Dragonlance: L'Enclume"));
+        // the tags never replaced stay among those an assistant proposes
+        let ov: Override = serde_json::from_value(json!({"assistant": true, "proposed": {"tags": ["Fantasy"]}, "sources": {"tags": "A"}})).unwrap();
+        assert_eq!(arbitrate(&c, &ov, &config).proposed.tags, Some(vec!["Fantasy".to_string(), "Signed".to_string()]));
+        // (the scripts' batches are compared to the letter, as they were)
+        let scripts = SortConfig { series_aliases: config.series_aliases.clone(), ..Default::default() };
+        assert_eq!(arbitrate(&c, &Override::default(), &scripts).proposed.series.as_deref(), Some("The Pern Books"));
     }
 
     #[test]

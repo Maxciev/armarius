@@ -395,7 +395,7 @@ fn looks_the_same(d: &Decision, choice: Option<&BookChoice>, folder: &str, title
 /// Where the book of a batch is in the library now. A batch made in the app names its books by
 /// the id in their cards; one prepared by the scripts, by calibre's number, which the card keeps
 /// too. Neither depends on the number the index gives a book, which can change.
-fn locate(library: &Path, data: &Path, batch: &ReviewBatch, d: &Decision) -> AppResult<Option<index::Location>> {
+pub(crate) fn locate(library: &Path, data: &Path, batch: &ReviewBatch, d: &Decision) -> AppResult<Option<index::Location>> {
     if !batch.library_ids {
         return index::by_calibre_id(data, d.id);
     }
@@ -646,30 +646,47 @@ pub struct BatchOutcome {
 /// Writes every validated book of a batch. A book that fails stays "validated"; the others
 /// become "applied". A book written whose choice cannot be noted afterwards is counted as
 /// written and named among the failures: the batch goes on to the next book (session 75d).
+///
+/// A batch is not written twice at once (`alreadyRunning`). Each book is written as the user has
+/// chosen when its turn comes: what they change meanwhile is followed for the books still to come,
+/// and kept, still to be written, for the one under way (session C4).
 pub fn apply_batch<F>(library: &Path, data: &Path, batch_id: &str, now: i64, fetch: Fetch, progress: F) -> AppResult<BatchOutcome>
 where
     F: Fn(usize, usize),
 {
-    let batch = review::load(data, batch_id)?;
+    let (_writing, batch) = review::start_writing(data, batch_id)?;
     let todo: Vec<&Decision> = batch.batch.books.iter().filter(|d| batch.choices.get(&d.id).is_some_and(|c| c.status == "validated")).collect();
     let mut outcome = BatchOutcome::default();
     progress(0, todo.len());
     for (n, d) in todo.iter().enumerate() {
-        let mut choice = batch.choices[&d.id].clone();
+        // (as chosen when the batch was started, if the choices cannot be read just now)
+        let choice = match review::choice_now(data, batch_id, d.id) {
+            Ok(now) => now.unwrap_or_default(),
+            Err(_) => batch.choices[&d.id].clone(),
+        };
+        if choice.status != "validated" {
+            progress(n + 1, todo.len());
+            continue;
+        }
         let written = locate(library, data, &batch, d)
             .and_then(|found| found.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title)))
             .and_then(|location| apply_at(library, data, &location, d, &choice, now, fetch));
         match written {
             Ok((applied, _)) => {
-                choice.status = "applied".into();
-                choice.applied_at = Some(now);
-                // the entry undoing it takes back ("" when only the mark "organized" was written;
-                // the same batch written again with nothing new keeps the entry of the first time)
-                choice.history = Some(applied.stamp.clone().or(choice.history.take().filter(|s| !s.is_empty())).unwrap_or_default());
+                let noted = review::change_choice(data, batch_id, d.id, |kept| {
+                    // (changed while it was being written: the newer choice stays, to be written)
+                    if *kept == choice {
+                        kept.status = "applied".into();
+                    }
+                    kept.applied_at = Some(now);
+                    // the entry undoing it takes back ("" when only the mark "organized" was written;
+                    // the same batch written again with nothing new keeps the entry of the first time)
+                    kept.history = Some(applied.stamp.clone().or(choice.history.clone().filter(|s| !s.is_empty())).unwrap_or_default());
+                });
                 // (the book is written whatever comes of its choice: it stays "validated" if the
                 // choice cannot be noted, and writing the batch again finds nothing new in it)
                 // (said apart from the books not written: "choiceNotNoted", session 75g)
-                if let Err(e) = review::set_choice(data, batch_id, d.id, choice) {
+                if let Err(e) = noted {
                     outcome.failed.push(Failure { book: d.id, title: d.proposed.title.clone(), code: "choiceNotNoted", detail: e.detail });
                 }
                 outcome.applied.push(Written { book: d.id, applied });
@@ -700,7 +717,7 @@ fn cover_given_back(dir: &Path, replaced: Option<Vec<u8>>) -> AppResult<()> {
 /// batch made, whatever was changed since; the book goes back to "to review".
 pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -> AppResult<Book> {
     let batch = review::load(data, batch_id)?;
-    let mut choice = batch.choices.get(&book).cloned().ok_or_else(|| AppError::new("notFound", book))?;
+    let choice = batch.choices.get(&book).ok_or_else(|| AppError::new("notFound", book))?;
     let d = batch.batch.books.iter().find(|d| d.id == book).ok_or_else(|| AppError::new("notFound", book))?;
     let location = locate(library, data, &batch, d)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
     let cover_then = fs::read(library.join(&location.folder).join(COVER_FILE)).ok();
@@ -720,10 +737,11 @@ pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -
         }
     };
     cover_given_back(&library.join(&restored.path), cover_then)?;
-    choice.status = "pending".into();
-    choice.applied_at = None;
-    choice.history = None;
-    review::set_choice(data, batch_id, book, choice)?;
+    review::change_choice(data, batch_id, book, |choice| {
+        choice.status = "pending".into();
+        choice.applied_at = None;
+        choice.history = None;
+    })?;
     Ok(restored)
 }
 
@@ -1086,7 +1104,7 @@ mod tests {
         });
         fs::create_dir_all(review::cand_dir(&data, "death")).unwrap();
         fs::write(review::cand_dir(&data, "death").join(format!("{id}.json")), found.to_string()).unwrap();
-        let batch = review::create_collected(&data, "death", "Death", 1_795_429_700).unwrap();
+        let batch = review::create_collected(&data, "death", "Death", 1_795_429_700, &Default::default()).unwrap();
         let proposed = &batch.batch.books[0].proposed;
         assert_eq!((proposed.cycle.as_deref(), proposed.cycle_index), (Some("Discworld"), Some(4.0)));
         let card = || Card::read(&lib.join(index::by_id(&data, id).unwrap().unwrap().folder)).unwrap();
@@ -1228,7 +1246,34 @@ mod tests {
     /// written stopped the batch there, the books after it not written and nothing said.
     #[test]
     fn a_batch_whose_choice_cannot_be_noted_writes_every_book_and_says_so_at_the_end() {
-        let (tmp, lib, data) = library("choice-not-noted");
+        let (tmp, lib, data, alpha) = two_validated("choice-not-noted");
+        // the choices cannot be written any more once the first book is under way: a folder
+        // stands where their file was
+        let choices = data.join("sorting").join("two").join("choices.json");
+        let fetch = |_: &Cover| {
+            let _ = fs::remove_file(&choices);
+            fs::create_dir_all(choices.join("in the way")).unwrap();
+            Ok(jpeg(40, 60, 200))
+        };
+        let told = std::cell::RefCell::new(vec![]);
+        let outcome = apply_batch(&lib, &data, "two", 1_795_429_800, &fetch, |done, all| told.borrow_mut().push((done, all))).unwrap();
+        let told = told.into_inner();
+        // both books written, and counted
+        assert_eq!(outcome.applied.iter().map(|w| w.book).collect::<Vec<_>>(), vec![7, alpha]);
+        assert_eq!(Card::read(&lib.join("Terry Pratchett/Mort")).unwrap().title, "Mort");
+        assert_eq!(Card::read(&lib.join("Ann Author/Alpha, the First")).unwrap().title, "Alpha, the First");
+        // what could not be noted is said, book by book, once all were done
+        assert_eq!(outcome.failed.iter().map(|f| (f.book, f.title.as_str())).collect::<Vec<_>>(), vec![(7, "Mort"), (alpha, "Alpha, the First")]);
+        assert!(outcome.failed.iter().all(|f| !f.detail.is_empty() && f.code == "choiceNotNoted"));
+        assert_eq!(told, vec![(0, 2), (1, 2), (2, 2)]);
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// Two books of a made-up library in one batch, both validated: the batch's book 7 ("Mort [4]",
+    /// whose cover is downloaded) and "Alpha", written after it. Its data folder, and Alpha's number.
+    fn two_validated(name: &str) -> (PathBuf, PathBuf, PathBuf, i64) {
+        let (tmp, lib, data) = library(name);
         plain_book(&lib, "Ann Author/Alpha", "card-alpha", "Alpha");
         index::scan(&lib, &data, |_, _| {}).unwrap();
         let alpha = index::by_card_id(&data, "card-alpha").unwrap().unwrap().id;
@@ -1252,25 +1297,61 @@ mod tests {
         for book in [7, alpha] {
             review::set_choice(&data, "two", book, BookChoice { status: "validated".into(), ..Default::default() }).unwrap();
         }
-        // the choices cannot be written any more once the first book is under way: a folder
-        // stands where their file was
-        let choices = folder.join("choices.json");
+        (tmp, lib, data, alpha)
+    }
+
+    /// Session C4 of the audit, the [thought] tried first: the batch was read once, at the start,
+    /// so a choice the user changed while it was being written was written over by the older one,
+    /// and the book written although the user had taken their word back.
+    #[test]
+    fn a_choice_changed_while_a_batch_is_written_is_followed_and_kept() {
+        let (tmp, lib, data, alpha) = two_validated("changed-meanwhile");
+        // while the first book's cover is downloaded: "Alpha" is put aside, and a title typed for
+        // the book under way
+        let typed = review::OwnValues { title: Some("Mort, typed meanwhile".into()), ..Default::default() };
         let fetch = |_: &Cover| {
-            let _ = fs::remove_file(&choices);
-            fs::create_dir_all(choices.join("in the way")).unwrap();
+            review::set_choice(&data, "two", alpha, BookChoice { status: "skipped".into(), ..Default::default() }).unwrap();
+            review::set_choice(&data, "two", 7, BookChoice { status: "validated".into(), own: typed.clone(), ..Default::default() }).unwrap();
             Ok(jpeg(40, 60, 200))
         };
-        let told = std::cell::RefCell::new(vec![]);
-        let outcome = apply_batch(&lib, &data, "two", 1_795_429_800, &fetch, |done, all| told.borrow_mut().push((done, all))).unwrap();
-        let told = told.into_inner();
-        // both books written, and counted
-        assert_eq!(outcome.applied.iter().map(|w| w.book).collect::<Vec<_>>(), vec![7, alpha]);
+        let outcome = apply_batch(&lib, &data, "two", 1_795_429_800, &fetch, |_, _| {}).unwrap();
+        assert_eq!((outcome.applied.iter().map(|w| w.book).collect::<Vec<_>>(), outcome.failed.len()), (vec![7], 0));
+        assert_eq!(Card::read(&lib.join("Ann Author/Alpha")).unwrap().title, "Alpha");
+        let choices = review::load(&data, "two").unwrap().choices;
+        assert_eq!(choices[&alpha].status, "skipped");
+        // the book under way was written as it was chosen when its turn came; what was typed since
+        // is kept, still to be written, and the entry that takes the writing back is noted
         assert_eq!(Card::read(&lib.join("Terry Pratchett/Mort")).unwrap().title, "Mort");
-        assert_eq!(Card::read(&lib.join("Ann Author/Alpha, the First")).unwrap().title, "Alpha, the First");
-        // what could not be noted is said, book by book, once all were done
-        assert_eq!(outcome.failed.iter().map(|f| (f.book, f.title.as_str())).collect::<Vec<_>>(), vec![(7, "Mort"), (alpha, "Alpha, the First")]);
-        assert!(outcome.failed.iter().all(|f| !f.detail.is_empty() && f.code == "choiceNotNoted"));
-        assert_eq!(told, vec![(0, 2), (1, 2), (2, 2)]);
+        assert_eq!((choices[&7].status.as_str(), &choices[&7].own, choices[&7].history.as_deref()), ("validated", &typed, Some("20261123T103000Z")));
+        let none = |_: &Cover| -> AppResult<Vec<u8>> { panic!("no download expected") };
+        apply_batch(&lib, &data, "two", 1_795_429_900, &none, |_, _| {}).unwrap();
+        assert_eq!(Card::read(&lib.join("Terry Pratchett/Mort, typed meanwhile")).unwrap().title, "Mort, typed meanwhile");
+        assert_eq!(review::load(&data, "two").unwrap().choices[&7].status, "applied");
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// The other half of the same [thought]: nothing kept a batch from being written twice at once.
+    #[test]
+    fn a_batch_is_not_written_twice_at_once() {
+        let (tmp, lib, data, _) = two_validated("twice-at-once");
+        let asked_again = std::cell::RefCell::new(None);
+        let fetch = |_: &Cover| {
+            if asked_again.borrow().is_none() {
+                *asked_again.borrow_mut() = Some(Err("not answered".to_string()));
+                let keep = |_: &Cover| Ok(jpeg(40, 60, 200));
+                let second = apply_batch(&lib, &data, "two", 1_795_429_801, &keep, |_, _| {});
+                *asked_again.borrow_mut() = Some(second.map(|o| o.applied.len()).map_err(|e| e.code.to_string()));
+            }
+            Ok(jpeg(40, 60, 200))
+        };
+        let outcome = apply_batch(&lib, &data, "two", 1_795_429_800, &fetch, |_, _| {}).unwrap();
+        assert_eq!(*asked_again.borrow(), Some(Err("alreadyRunning".to_string())));
+        assert_eq!((outcome.applied.len(), outcome.failed.len()), (2, 0));
+        // written once: one entry in the book's history
+        assert_eq!(history(&lib.join("Terry Pratchett/Mort")).len(), 1);
+        // and once it is over the batch can be written again
+        assert!(apply_batch(&lib, &data, "two", 1_795_429_900, &fetch, |_, _| {}).unwrap().applied.is_empty());
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

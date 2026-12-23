@@ -351,7 +351,7 @@ fn book_first_lines(shared: &Shared, given: &Map<String, Value>) -> AppResult<An
     let (library, folder, card) = book_of(shared, given)?;
     let summary = tidy(&card.title, TITLE);
     // (the file "To organize" would read; its number in the index is not given, so not needed)
-    let (_, file) = crate::folder::gather::describe(&library, 0, &folder, &card);
+    let (_, file) = crate::folder::gather::describe(&library, 0, &folder, &card, None);
     let read = file.and_then(|file| {
         let format = crate::bookfile::format_of(&file).map(|(format, _)| format).unwrap_or_default();
         let text = crate::bookfile::text(&file)?;

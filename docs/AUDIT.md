@@ -2554,7 +2554,7 @@ The rules:
 |---|---|---|---|
 | C1 | The door, in the Rust (**done**, 2026-12-23) | `main.rs`, a new `src-tauri/src/connector/`, `settings.rs`, `lib.rs`, `error.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | C2 | The connector, in the window (**done**, 2026-12-22) | `SettingsPage.tsx`, a new `Assistant.tsx`, `view.ts` (a part of Settings), a new `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
-| C4 | The engine takes an assistant's words | `sorting/review.rs`, `sorting/evidence.rs`, `sorting/mod.rs`, `folder/gather.rs`, `folder/apply.rs`, a new `folder/rules.rs`, `lib.rs` | nothing |
+| C4 | The engine takes an assistant's words (**done**, 2026-12-23) | `sorting/review.rs`, `sorting/evidence.rs`, `sorting/mod.rs`, `folder/gather.rs`, `folder/apply.rs`, a new `folder/rules.rs`, `lib.rs` | nothing |
 | C3 | Joined, and tried with a client | a new `scripts/connector-run.mjs`, `window-run.mjs`, what C1 and C2 left apart, `README.md`, the documents | C1 and C2 |
 | CR | The door reviewed (not Opus: the model that audits) | this page; nothing else | C3 |
 | C5 | "To organize", as tools | `connector/` (the tools), `lib.rs` | C3 and C4 |
@@ -2628,6 +2628,15 @@ The engine's two places for an assistant, opened to the batches made in the appl
 - An event `sort-batch-changed` `(id, book)`.
 
 **Done when**: `outside_tests/organizing.rs` gains a run where a book the sources leave bare (not in ISFDB, a translated edition) is given a guess, then proposed its series and number with reasons, and comes out with them, marked as the assistant's, the user's own choice for another field kept; a value refused says its field; a rule kept changes the next batch and no card until that batch is written; `examples/sort_check.rs` still gives the scripts' decisions on the reference batches, where the session has them. Nothing changes for a batch no assistant spoke to (the same bytes).
+
+**Done on 2026-12-23** (the journal, "The engine takes an assistant's words").
+
+- **The [thought] was real, all of it**, by three tests that failed first: of 80 choices saved by four hands at once, 60 were lost; a choice changed while a batch was written was written over by the older one, and the book written all the same; a batch asked for twice was written twice. Closed: a batch has its turn (`lock::batch`), each book is written as chosen when its turn comes, and a second writing is refused (`alreadyRunning`).
+- **Built**: `sorting/proposal.rs` (each value checked), `folder/rules.rs`, `sort_propose`, `sort_ask_again`, the guesses of `sort_collect`, the five `rules_*` commands, `sort-batch-changed`.
+- **"Done when"**: the run of `organizing.rs` holds all of it, on stand-in sources and a made-up library.
+- **The same bytes**: 2,304 made-up books of an application's batch, and 8,640 of the scripts' (guesses, sagas, decisions), decided before and after the change: the same files.
+- **Not run**: `sort_check` on the reference batches, which are not on this computer.
+- **The contract** gained a few things C5, C6 and C15 build on: CONNECTOR.md, "Changed while built".
 
 ### C3. Joined, and tried with a client
 
