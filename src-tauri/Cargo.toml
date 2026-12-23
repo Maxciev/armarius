@@ -71,6 +71,11 @@ bytes = "1"
 notify = "9.0.0"
 icu_collator = "2.4.1"
 icu_locale_core = "2.4.0"
+# the connector for an assistant (docs/CONNECTOR.md): the Model Context Protocol by its own library,
+# held at one version (the protocol and it change by the week), and what its door is made with
+rmcp = { version = "=3.17.0", default-features = false, features = ["server"] }
+tokio = { version = "1", features = ["io-std", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-util = "0.7"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
@@ -83,7 +88,11 @@ panic = "unwind"
 strip = true
 
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_Time"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_Threading", "Win32_System_Time"] }
+
+# who is at the other end of the connector's door (the system's own identity of a user)
+[target."cfg(unix)".dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 # Tauri's own test double of the window, for the tests that go through the commands as the window

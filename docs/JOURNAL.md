@@ -3092,3 +3092,19 @@ Session C4 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"),
 - **Checked**: `cargo test --lib --bins` (534, 15 of them new), clippy, `cargo fmt`, the examples.
 - **Not tried**: `examples/sort_check.rs` on the reference batches, which were looked for on this computer and are not there (the 8,640 books above stand for it, and are not them); a real source asked under a guess; any command from the window, which calls none of the new ones yet; a `rules.json` changed by two computers at once through a sync tool, but for the second look taken just before writing; a Mac and Linux but in the workflow.
 - **Left as it was**: a series proposed without a number is written as number 1, as before for every source; a rule renames a series, not a cycle.
+
+### The connector's door, in the Rust (2026-12-23)
+
+Session C1 of the connector for an assistant (docs/CONNECTOR.md). `Armarius --mcp` is a relay that carries an assistant's words to the Armarius that is open; the server there answers with four tools that read the library. Off by default, and nothing listens then. The window's side is C2's.
+
+**What decided the shape.**
+
+- **`rmcp`, and not messages written by hand.** It was read in its source, then tried: both revisions on one door, each answer shaped as its revision asks. It is held at 3.17.0, published the day it was taken. 2.4 MB in the executable, some of them a schema library the tools do not use (their schemas are written by hand) but that `rmcp`'s server brings.
+- **The door's threads are its own** (two, and four at most for the tools), made when it opens and gone when it closes: nothing is left when the connector is off, and a long call takes no thread of the window's.
+- **A pipe that closed was still there.** On Windows an end that waits for somebody is only closed once the system has said that the wait is called off, which needs the runtime to run a little longer. Closed at once, the runtime left a pipe that could still be opened, and that nobody served. The test that knocks after the door is closed found it; the closing now waits until no end is left (some 30 ms).
+- **The assistant's pipes went to Armarius.** A program started on Windows is given every handle that can be handed on: Armarius, started by the relay, held the assistant's pipes, and the assistant waited for their end until Armarius was closed. The relay takes that right off its own three before it starts anything.
+- **Who starts Armarius matters on Windows.** The programs of a packaged application (Claude Desktop is one) write in a copy of the application folders kept for that package. Many data folders left by earlier runs of these sessions are in that copy, on the maintainer's computer: an Armarius started straight from the relay would open there on an empty library, or keep its settings apart. So the relay asks the desktop to start it, unless Armarius has a data folder of its own.
+- **A number that is not there.** The index says 1 for a book of a series without a number, as calibre does. An assistant that puts a saga in order would believe it: the card is read for those books.
+- **What a book can hide.** Unicode has characters nobody sees, a whole alphabet among them: a summary could tell the assistant something the user, reading the same page, does not see. They are taken out of all that is given.
+
+**Not tried**: any real assistant; the relay starting Armarius through the desktop (Windows) or `open` (Mac), which needs the user's own data folder: a trial of the desktop's way alone, on a script and not on Armarius, was refused to the session by its own rules, and it was not tried another way; the Mac; an AppImage; a second account of the computer; 100,000 books; the lines given for each assistant. The list is in CONNECTOR.md.

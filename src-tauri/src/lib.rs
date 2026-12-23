@@ -30,6 +30,7 @@ pub(crate) fn give_back_here() {
 pub mod avif;
 pub mod bookfile;
 pub mod calibre;
+pub mod connector;
 pub mod convert;
 pub mod device;
 pub mod durable;
@@ -2018,6 +2019,69 @@ async fn set_watch_frequency(app: AppHandle, frequency: settings::WatchFrequency
     .await
 }
 
+// ---------------------------------------------------------------- The connector for an assistant
+
+/// The application's connector, made the first time it is asked for: by the application's start,
+/// or by the window when it is quicker.
+#[derive(Default)]
+struct ConnectorHeld(std::sync::OnceLock<connector::Connector>);
+
+/// The connector of this data folder. What it says goes to the window as events:
+/// "connector-state", "connector-call" and "connector-ask" (docs/CONNECTOR.md, "The bridge").
+fn connector_of<'a>(app: &AppHandle, held: &'a ConnectorHeld, data: &Path) -> &'a connector::Connector {
+    use connector::Told;
+    held.0.get_or_init(|| {
+        let window = app.clone();
+        connector::Connector::new(data, move |told| {
+            let _ = match told {
+                Told::State(state) => window.emit("connector-state", state),
+                Told::Call(call) => window.emit("connector-call", call),
+                Told::Ask { id, kind, payload } => window.emit("connector-ask", serde_json::json!({ "id": id, "kind": kind, "payload": payload })),
+            };
+        })
+    })
+}
+
+/// Turns the connector or one of its areas on or off. Turned off, its door is closed before
+/// anything else, whatever becomes of the settings' file.
+#[tauri::command]
+async fn set_connector(app: AppHandle, connector: settings::ConnectorSettings) -> AppResult<settings::PublicSettings> {
+    in_turn(data_dir(&app), move |data| {
+        let held = app.state::<ConnectorHeld>();
+        let door = connector_of(&app, &held, data);
+        if !connector.on {
+            door.follow(&connector);
+        }
+        let mut current = settings::load(data);
+        current.connector = connector;
+        settings::save(data, &current)?;
+        door.follow(&current.connector);
+        Ok(settings::public(&current))
+    })
+    .await
+}
+
+/// Whether the door is open, the assistants connected now, and what was asked today.
+#[tauri::command]
+fn connector_state(app: AppHandle, held: State<ConnectorHeld>) -> AppResult<connector::ConnectorState> {
+    Ok(connector_of(&app, &held, &data_dir(&app)?).state())
+}
+
+/// What to give an assistant of this kind ("claudeDesktop", "claudeCode"…) so that it starts
+/// Armarius.
+#[tauri::command]
+fn connector_host(kind: String) -> connector::hosts::Launch {
+    let chosen = std::env::var_os("ARMARIUS_DATA_DIR").filter(|folder| !folder.is_empty()).map(PathBuf::from);
+    connector::hosts::launch(&kind, chosen.as_deref())
+}
+
+/// The window's answer to "connector-ask": `{ ok }`, or `{ error: { code, detail } }`.
+#[tauri::command]
+fn connector_answer(app: AppHandle, held: State<ConnectorHeld>, id: u64, result: serde_json::Value) -> AppResult<()> {
+    connector_of(&app, &held, &data_dir(&app)?).answer(id, result);
+    Ok(())
+}
+
 // ---------------------------------------------------------------- Release watch
 
 #[derive(Default)]
@@ -2474,6 +2538,13 @@ pub fn run() {
             folder::index::report_thumbs(move |_, made| {
                 let _ = window.emit("thumbnails-made", made);
             });
+            // the door for an assistant, when the user turned it on (off the window's thread, and
+            // in turn with a change of the settings)
+            let door = app.handle().clone();
+            drop(tauri::async_runtime::spawn(in_turn(data_dir(app.handle()), move |data| {
+                connector_of(&door, &door.state::<ConnectorHeld>(), data).follow(&settings::load_file(data).connector);
+                Ok(())
+            })));
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
@@ -2495,6 +2566,7 @@ pub fn run() {
         .manage(EachState::default())
         .manage(GestureState::default())
         .manage(RenameState::default())
+        .manage(ConnectorHeld::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         // (a command that panics on the window's thread answers it with a failure: see `faults::guarded`)
         .invoke_handler(faults::guarded(tauri::generate_handler![
@@ -2645,7 +2717,11 @@ pub fn run() {
             book_about_texts,
             find_series_online,
             sort_apply,
-            sort_revert
+            sort_revert,
+            set_connector,
+            connector_state,
+            connector_host,
+            connector_answer
         ]))
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
@@ -2653,20 +2729,24 @@ pub fn run() {
             // macOS gives the files of "Open with" and of a double click as an event, not as
             // arguments, whether Armarius was already running or not.
             #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Opened { urls } = event {
+            if let tauri::RunEvent::Opened { urls } = &event {
                 let files = book_arguments(urls.iter().filter_map(|url| url.to_file_path().ok()).map(|path| path.to_string_lossy().into_owned()));
                 if !files.is_empty() {
                     app.state::<OpenedState>().files.lock().unwrap_or_else(std::sync::PoisonError::into_inner).extend(files);
                     let _ = app.emit("open-files", ());
                 }
             }
+            // an assistant is not left talking to an Armarius that is closing
+            if matches!(event, tauri::RunEvent::Exit)
+                && let Some(connector) = app.state::<ConnectorHeld>().0.get()
+            {
+                connector.follow(&settings::ConnectorSettings::default());
+            }
             // (what starts Armarius again, when it is to be, comes right after this event)
             #[cfg(target_os = "linux")]
             if matches!(event, tauri::RunEvent::Exit) {
                 leave_the_appimage();
             }
-            #[cfg(not(target_os = "macos"))]
-            let _ = (app, event);
         });
 }
 

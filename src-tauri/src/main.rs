@@ -7,5 +7,9 @@ fn main() {
     if let Some(code) = armarius_lib::folder::ncnn::worker(&args) {
         std::process::exit(code);
     }
+    // started by an assistant, to be carried to the Armarius that is open (connector/relay.rs)
+    if let Some(code) = armarius_lib::connector::relay::asked(&args) {
+        std::process::exit(code);
+    }
     armarius_lib::run()
 }
