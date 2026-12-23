@@ -162,7 +162,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        # (an Intel Mac: GitHub has too few of the others, and a job may find none)
+        os: [windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
