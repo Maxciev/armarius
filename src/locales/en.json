@@ -1793,6 +1793,47 @@
     "tag": "Tag",
     "taken": "“{{name}}” already has a rule.",
     "notRead": "Your rules could not be read.",
-    "notSaved": "This rule could not be saved."
+    "notSaved": "This rule could not be saved.",
+    "sagas": "Sagas whose order you kept",
+    "sagasHint": "No source renumbers their books. Forgetting one changes no book: the sources may only number them again the next time they are organized."
+  },
+  "order": {
+    "inList": "A saga’s order",
+    "numbers": {
+      "published": "In the order the books were published",
+      "story": "In the order of the story",
+      "listed": "In the order of a list the assistant followed"
+    },
+    "note": "Nothing is written into your library until you press “Keep this order”. From then on, no source changes these numbers.",
+    "keep": "Keep this order",
+    "out_one": "{{n}} left out",
+    "out_other": "{{n}} left out",
+    "changed": "The assistant has just changed this order. The numbers you typed and the books you left out are kept.",
+    "read": "What the assistant read",
+    "list": "The books in this order",
+    "onlyDiffer": "Only where the lists differ ({{n}})",
+    "place": "Number",
+    "book": "Book",
+    "part": "Series",
+    "before": "Before",
+    "lists": "The sources’ lists",
+    "include": "Include “{{title}}” in this order",
+    "leftOut": "Left out",
+    "gone": "No longer in your library",
+    "agree_one": "{{n}} list agrees",
+    "agree_other": "{{n}} lists agree",
+    "differ_one": "{{n}} list differs",
+    "differ_other": "{{n}} lists differ",
+    "noList": "No list gives its place",
+    "beside": "Same number as “{{title}}”",
+    "was": "before: {{value}}",
+    "why": "Why, in the assistant’s words",
+    "said": "What each list says",
+    "same": "The same order as here",
+    "after": "Puts it after “{{title}}”",
+    "first": "Puts it before the others",
+    "unplaced": "Lists it without a number",
+    "number": "Its number",
+    "back": "Back to {{n}}"
   }
 }

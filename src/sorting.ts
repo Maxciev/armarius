@@ -97,6 +97,44 @@ export interface Decision {
   covers: Cover[];
   coverRecommended: string | null;
   titleQuestion: TitleQuestion | null;
+  /** In an order's batch: what each source's list says of the book's place (`SagaOrder.lists`). */
+  places?: ListPlace[];
+}
+
+/** Which order numbers follow: the books' publication, the story's own time, or a list's. */
+export type OrderNumbers = "published" | "story" | "listed";
+
+/** A source's list of the works of a saga; a source may give several (one for each sub-series). */
+export interface OrderList {
+  source: string;
+  /** The name the list has there. */
+  name: string;
+  /** What its numbers follow, "none" when it numbers nothing. */
+  numbers: OrderNumbers | "none";
+  /** How many works it lists. */
+  works: number;
+}
+
+/** A book's place in one of those lists, named by its source and its name there. */
+export interface ListPlace {
+  source: string;
+  name: string;
+  /** null: the list has the book and gives it no number. */
+  place: number | null;
+  /** The part of the list the number counts in, when the list numbers each part by itself. */
+  part?: string | null;
+}
+
+/** What an order's batch is about: one order for all the library's books of a saga. */
+export interface SagaOrder {
+  /** The saga's name, as it is written in the cards. */
+  name: string;
+  /** Where the cards have the saga: its number is that field's (the sub-series is then `series`). */
+  field: "cycle" | "series";
+  numbers: OrderNumbers;
+  /** What the assistant says it read: names and addresses, shown as text, never opened. */
+  read: string[];
+  lists: OrderList[];
 }
 
 /** "applied": the choices are written into the library. */
@@ -282,7 +320,7 @@ export function ownStart(d: Decision, key: OwnKey, fromProposal: boolean, curren
 }
 
 /** A number typed by hand: "6", "2,5", "2.5"; null when nothing is typed, NaN when it is no number. */
-function typedNumber(text: string | undefined): number | null {
+export function typedNumber(text: string | undefined): number | null {
   const s = (text ?? "").trim().replace(",", ".");
   if (!s) return null;
   const n = Number(s);
@@ -364,6 +402,9 @@ export interface ReviewBatch {
   timings?: Record<string, { seconds: number; sources: [string, number][] }>;
   /** How many times a book was decided again on an assistant's words (absent when none was). */
   revisions?: Record<string, number>;
+  /** "order": the order of a saga, shown as one list (`order` says which). Absent for any other. */
+  kind?: "order";
+  order?: SagaOrder;
 }
 
 /** Which proposal of a book the user has under their eyes: sent with a choice, which the Rust side
@@ -381,6 +422,8 @@ export interface BatchSummary {
   validated: number;
   applied: number;
   flagged: number;
+  /** As in `ReviewBatch`. */
+  kind?: "order";
 }
 
 export const EMPTY_CHOICE: BookChoice = { status: "pending", refused: [], cover: null, title: null, reserve: [], own: {} };
@@ -443,7 +486,7 @@ export function renderSource(t: TFunction, source: Source | undefined): string {
 }
 
 /** What an assistant said for a value, in its own words, each reason once. */
-function reasonsOf(sources: Source[]): string[] {
+export function reasonsOf(sources: Source[]): string[] {
   return [
     ...new Set(
       sources
@@ -496,7 +539,7 @@ export function fmtPubdate(date: string | null | undefined): string {
   return new Intl.DateTimeFormat(i18n.language, { year: "numeric", month: "long", timeZone: "UTC" }).format(month);
 }
 
-function fmtIndex(n: number | null | undefined): string {
+export function fmtIndex(n: number | null | undefined): string {
   if (n === null || n === undefined) return "";
   return new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(n);
 }
