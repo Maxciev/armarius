@@ -253,7 +253,7 @@ export function UnderWay({ lib, watch, onReadAgain, readBusy, onAssistant, onSho
         </div>
       ) : null}
       {here ? (
-        <button type="button" className="work-assistant" onClick={onAssistant}>
+        <button type="button" className="work-assistant" title={t("connector.saidName")} onClick={onAssistant}>
           <span className="connector-dot" aria-hidden="true" />
           <bdi>{here}</bdi>
         </button>

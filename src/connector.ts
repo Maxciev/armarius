@@ -28,10 +28,13 @@ let heard: ConnectorCall[] | null = null;
 let asked = 0;
 const watchers = new Set<() => void>();
 
-/** Keeps `next`, less the calls of the day before: the Rust side keeps the last 24 hours, the window says today's. */
+/** The most calls kept, as the Rust side keeps them (`KEPT`, `connector/mod.rs`): an assistant can ask all day. */
+const KEPT = 500;
+
+/** Keeps `next`, less the calls of the day before (the Rust side keeps the last 24 hours, the window says today's) and the oldest past the most. */
 function set(next: ConnectorState | null) {
   const dawn = new Date().setHours(0, 0, 0, 0) / 1000;
-  state = next && { ...next, calls: next.calls.filter((call) => call.at >= dawn) };
+  state = next && { ...next, calls: next.calls.filter((call) => call.at >= dawn).slice(-KEPT) };
   for (const tell of watchers) tell();
 }
 
