@@ -212,9 +212,14 @@ describe("in Settings › Look", () => {
     const { user, menu, look } = await open();
     await look();
     const file = JSON.stringify({ armariusSetup: 1, settings: { ...windowSettings(), ...CHOSEN, theme: "dark" }, themes: [{ id: "x", file: theme("Paper") }], wallpapers: [] });
+    // (the page scrolled down to the button, as tall as Settings are in a window)
+    let scrolled = 1200;
+    Object.defineProperty(document.querySelector(".content"), "scrollTop", { configurable: true, get: () => scrolled, set: (top: number) => (scrolled = top) });
     await user.upload(picker(), new File([file], "mine.json", { type: "application/json" }));
     await waitFor(() => expect(saidNow()[0]).toMatchObject({ text: "Your setup is in place.", about: "mine.json" }));
     expect(screen.getByRole("radio", { name: "Small" }).getAttribute("aria-checked")).toBe("true");
+    // (Settings stays where it was scrolled to, at the button pressed)
+    expect(scrolled).toBe(1200);
     expect(document.documentElement.dataset.theme).toBe("dark");
     // (its theme is among those of "Advanced" at once)
     expect(screen.getByRole("button", { name: "Remove “Paper”", hidden: true })).toBeTruthy();
