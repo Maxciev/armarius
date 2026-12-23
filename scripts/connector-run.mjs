@@ -703,18 +703,42 @@ const STEPS = [
     "a theme made by an assistant: refused with its figures, tried, seen, asked to be kept and not kept by that; another dropped; another dropped as the assistant goes",
     async (t) => {
       const assistant = await t.assistant();
-      const { examples } = await assistant.call("theme_format");
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const { schema, examples } = await assistant.call("theme_format");
       const before = await assistant.call("themes_list");
       const grey = await assistant.call("theme_try", { file: theme("Estuary", "#8a9a92") });
       const [problem] = grey.problems;
       must(!grey.ok && !grey.picture && problem.key === "colors.ink" && problem.wanted === 7 && problem.got > 1 && problem.got < 7, "a theme that does not read", grey);
       const addressed = await assistant.call("theme_try", { file: { ...theme("Estuary"), wallpaper: { url: "https://example.org/a.png" } } });
       must(!addressed.ok && addressed.problems[0].wanted === "no address", "a theme with an address", addressed);
+      // a file of version 2, an address in each key there is, part by part: refused, each by its name
+      const address = "url(https://example.org/a.svg)";
+      let refused = 0;
+      for (const [part, { properties }] of Object.entries(schema.properties)) {
+        if (part === "armariusTheme") continue;
+        const keys = Object.keys(properties ?? {});
+        const file = { ...theme("Estuary"), armariusTheme: 2, [part]: keys.length ? Object.fromEntries(keys.map((key) => [key, address])) : address };
+        const { ok, picture, problems } = await assistant.call("theme_try", { file });
+        const named = keys.length ? keys.map((key) => `${part}.${key}`) : [part];
+        must(
+          !ok &&
+            !picture &&
+            same(
+              problems.map((p) => p.key),
+              named,
+            ) &&
+            problems.every((p) => p.wanted === "no address"),
+          `an address in ${part}`,
+          problems,
+        );
+        refused += named.length;
+      }
+      must(refused > 70, "the keys of the format", refused);
       const pictures = [];
       for (const file of [theme("Estuary"), ...examples]) {
         const tried = await assistant.call("theme_try", { file });
         const picture = assistant.picture;
-        must(tried.ok && (await assistant.call("themes_list")).trying === file.name, "a theme that reads", tried);
+        must(tried.ok && !tried.dropped.length && (await assistant.call("themes_list")).trying === file.name, "a theme that reads", tried);
         if (process.platform !== "win32") must(!picture && tried.noPicture, "no picture, and why", tried);
         else {
           must(picture, "no picture", tried);
@@ -725,7 +749,6 @@ const STEPS = [
         }
       }
       must((await assistant.call("theme_drop")).dropped, "nothing to drop");
-      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       must(same(await assistant.call("themes_list"), before), "the themes are not what they were before the trials");
       await assistant.call("theme_try", { file: theme("Estuary") });
       const asked = await assistant.call("theme_keep", { name: "The estuary" });

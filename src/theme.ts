@@ -3,12 +3,15 @@
 // colours and textures over the light or dark base it belongs to.
 
 import { releaseTextures, woodGrainReady } from "./textures";
+import { ATTRIBUTES } from "./dress";
 import {
   BUILT_IN,
   BUILT_IN_ORDER,
   COLUMNS,
   TERMINAL,
+  barOf,
   composeTheme,
+  drawnMarks,
   facesOf,
   isBack,
   patterned,
@@ -117,10 +120,12 @@ async function bringFaces(file: ThemeFile) {
   );
 }
 
-/** What the stylesheet draws for a theme's scene, marks (`styles/19-themes.css`) and dress (`styles/20-grid.css`), by name on <html>. */
+const MARKS = ["scene", "prompt", "glow", ...ATTRIBUTES];
+/** What the stylesheet draws for a theme's scene, marks (`styles/19-themes.css`) and drawing (`styles/20-grid.css`), by name on <html>. */
 function markRoot(root: HTMLElement, file: ThemeFile | null) {
-  const marks = { scene: file?.scene?.kind, prompt: file?.marks?.prompt ? "on" : undefined, glow: file?.marks?.glow ? "on" : undefined, dress: file?.dress };
-  for (const [name, value] of Object.entries(marks)) {
+  const marks: Partial<Record<string, string>> = { ...drawnMarks(file), scene: file?.scene?.kind, prompt: file?.marks?.prompt ? "on" : undefined, glow: file?.marks?.glow ? "on" : undefined };
+  for (const name of MARKS) {
+    const value = marks[name];
     if (value) root.dataset[name] = value;
     else delete root.dataset[name];
   }
@@ -169,8 +174,8 @@ async function paint(): Promise<void> {
   const file = paintedFile();
   markRoot(root, file);
   watchers.forEach((watch) => watch());
-  // (the day and the version, which this dress writes over a page's title)
-  if (file?.dress === "street") void import("./stamp").then((m) => m.keepStamp());
+  // (the day and the version, which such a drawing writes over a page's title)
+  if (barOf(file) === "stamp") void import("./stamp").then((m) => m.keepStamp());
   if (!file) {
     wear({});
     delete root.dataset.skin;

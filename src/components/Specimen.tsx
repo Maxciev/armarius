@@ -15,7 +15,7 @@ import { storedDesign } from "../design";
 import { dropLayout, keepLayout } from "../layoutTools";
 import { MADE_UP, type MadeUp } from "../madeUpBooks";
 import { OVER } from "../popover";
-import type { ThemeFile } from "../themes";
+import { barOf, type ThemeFile } from "../themes";
 import { dropTried, keepTried } from "../themeTools";
 import { storedTheme, themeFile, watchTrial } from "../theme";
 import { keepAsked } from "../trials";
@@ -41,12 +41,12 @@ const NAV: [NavIconName, string, number?][] = [
 ];
 
 /** The window as it would be, drawn with its own classes: nothing in it can be pressed. */
-function Window({ dress, title, children }: { dress: ThemeFile["dress"]; title: string; children: ReactNode }) {
+function Window({ bar, title, children }: { bar: ReturnType<typeof barOf>; title: string; children: ReactNode }) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
   return (
     <div className="app">
-      {dress === "tiles" ? <TileBar /> : null}
+      {bar === "bar" ? <TileBar /> : null}
       <div className="sidebar" inert>
         <div className="sidebar-scroll">
           <div className="brand">
@@ -78,7 +78,7 @@ function Window({ dress, title, children }: { dress: ThemeFile["dress"]; title: 
       </div>
 
       <div className="workspace">
-        {dress === "grid" ? <ConsoleStrip /> : null}
+        {bar === "strip" ? <ConsoleStrip /> : null}
         <div className="workspace-body">
           {/* (a small window scrolls it: what it holds is inert, not the page itself) */}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard scrolls it */}
@@ -287,7 +287,7 @@ export default function Specimen({ theme, layout, onStop }: { theme: ThemeFile |
       tabIndex={-1}
       {...OVER}
     >
-      <Window dress={(theme ?? own)?.dress} title={title}>
+      <Window bar={barOf(theme ?? own)} title={title}>
         {theme ? <Everything theme={theme} /> : <SpecimenLibrary tried={layout ?? {}} />}
       </Window>
       <div className="specimen-bar">

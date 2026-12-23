@@ -7,6 +7,7 @@ import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ATTRIBUTES } from "./dress";
 import i18n from "./i18n";
 import App from "./App";
 import "./testing/pages";
@@ -216,7 +217,17 @@ describe("Settings, one part at a time", () => {
     // one of the five: kept by its name, its colours and what its file adds on <html>
     await user.click(within(looks).getByRole("radio", { name: "Neon City" }));
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("neon"));
-    expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "neon", theme: "dark", furniture: "light", scene: "traces", glow: "on", dress: "street" });
+    expect({ ...document.documentElement.dataset }).toMatchObject({
+      skin: "neon",
+      theme: "dark",
+      furniture: "light",
+      scene: "traces",
+      glow: "on",
+      drawn: "set",
+      windowLayout: "bitten",
+      columnEntries: "slabs",
+      panelsFrame: "broken",
+    });
     // its column, light or dark by the button at its foot: kept, and the page's own colours as they were
     const column = () => document.documentElement.style.getPropertyValue("--sidebar");
     const shade = screen.getByRole("button", { name: "Dark column" });
@@ -232,11 +243,11 @@ describe("Settings, one part at a time", () => {
     // the tiled desktop: its bar over the window, the day and the time in it, for as long as it is worn
     await user.click(within(looks).getByRole("radio", { name: "Omarchy" }));
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("tiles"));
-    expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "tiles", theme: "dark", scene: "pixels", dress: "tiles" });
+    expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "tiles", theme: "dark", scene: "pixels", drawn: "set", windowBar: "bar", panelsTitle: "ruled" });
     expect(document.querySelector(".tile-bar time")?.textContent).toMatch(/\d:\d\d/);
     // and nothing of it left on the next
     await user.click(within(looks).getByRole("radio", { name: "Light theme" }));
-    for (const name of ["skin", "furniture", "scene", "glow", "prompt", "dress"]) expect(document.documentElement.dataset[name], name).toBeUndefined();
+    for (const name of ["skin", "furniture", "scene", "glow", "prompt", ...ATTRIBUTES]) expect(document.documentElement.dataset[name], name).toBeUndefined();
     expect(document.querySelector(".tile-bar")).toBeNull();
     await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("light"));
     await user.click(within(looks).getByRole("radio", { name: "Follow the system" }));

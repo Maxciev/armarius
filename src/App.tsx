@@ -42,6 +42,7 @@ import { onMac } from "./mac";
 import { usePageFocus } from "./pageFocus";
 import { useLook } from "./useLook";
 import { themeFile } from "./theme";
+import { barOf } from "./themes";
 import { ConsoleStrip } from "./components/ConsoleStrip";
 import { TileBar } from "./components/TileBar";
 import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps } from "./components/LibraryPage";
@@ -298,7 +299,7 @@ function App() {
         <ReaderDots.Provider value={readerDots}>
           <BuyContext.Provider value={buyContext}>
             <div className={readingBook && readingWide ? "app reading-wide" : "app"}>
-              {worn?.dress === "tiles" ? <TileBar /> : null}
+              {barOf(worn) === "bar" ? <TileBar /> : null}
               <Sidebar
                 lib={lib}
                 typed={typed}
@@ -323,7 +324,7 @@ function App() {
               />
 
               <div className="workspace">
-                {worn?.dress === "grid" ? <ConsoleStrip /> : null}
+                {barOf(worn) === "strip" ? <ConsoleStrip /> : null}
                 {lib && readingBooks.length ? (
                   <ReadingTabs lib={lib} books={readingBooks} active={readingBook ? readingKey(readingBook) : null} progress={readingProgress} onSelect={showTab} onClose={closeTab} />
                 ) : null}

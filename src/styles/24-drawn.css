@@ -1,0 +1,273 @@
+/* What the three dresses never drew: the values a theme's file of version 2 may ask for beside theirs (dress.ts), and the inks worked out for such a file's own colours. */
+
+/*
+ * Asked for as in 20-grid.css, by the value and never by a theme's name. Drawn for the light as for the
+ * dark: every colour is the theme's (its lines, its accent), none is written here. The weight of the
+ * lines (--weight), the corners (--cut-xs to --cut-l) and their shape (--corner) are the file's.
+ */
+
+/* ---------- The window and its column ---------- */
+/* a corner taken out of the page's frame takes nothing from the words that stand along it while a book is read */
+:root[data-drawn="own"]:is([data-window-frame="line"], [data-window-frame="double"]) .app:not(.reading-wide) :is(.reading-bar, .reading-foot) {
+  padding-inline: calc(var(--cut-l) + var(--space-4));
+}
+/* (and what is small keeps its own shape: stepped, a ring to tick read as a plus) */
+:root:is([data-corners-shape="notch"], [data-corners-shape="scoop"]) :is(.pick, input[type="radio"]) {
+  border-radius: var(--radius-round);
+  corner-shape: round;
+}
+:root:is([data-corners-shape="notch"], [data-corners-shape="scoop"]) :is(.badge, .read-mark, input[type="checkbox"]) {
+  border-radius: var(--radius-s);
+  corner-shape: round;
+}
+:root[data-window-frame="line"] .sidebar {
+  border: var(--weight) solid var(--grid-edge);
+  border-radius: var(--cut-l);
+  corner-shape: var(--corner);
+}
+/* (the page's frame lies over the page and takes no click, as the double one) */
+:root[data-window-frame="line"] .app:not(.reading-wide) .workspace-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  border: var(--weight) solid var(--grid-edge);
+  border-radius: var(--cut-l);
+  corner-shape: var(--corner);
+}
+:root[data-window-frame="line"] .app:not(.reading-wide) :is(.book-layer, .reading-layer) {
+  border-radius: var(--cut-l);
+  corner-shape: var(--corner);
+}
+/* the column and the page side by side: the line between them is of the drawing's weight */
+:root[data-drawn="own"]:not([data-window-frame], [data-window-layout="bitten"]) .sidebar {
+  border-inline-end-width: var(--weight);
+}
+
+/* the entry open in a frame of its own, a second line inside it */
+:root[data-column-entries="framed"] :is(.nav-item, .settings-parts button) {
+  border: var(--weight) solid transparent;
+  border-radius: var(--cut-s);
+  corner-shape: var(--corner);
+}
+:root[data-column-entries="framed"] .nav-item:hover:not(:disabled, .active, [data-drop="over"]) {
+  border-color: var(--sidebar-line);
+  background: transparent;
+}
+:root[data-column-entries="framed"] .nav-item.active:not([data-drop="over"]) {
+  border-color: var(--sidebar-accent);
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 3px var(--sidebar),
+    inset 0 0 0 4px var(--sidebar-accent);
+}
+:root[data-column-entries="framed"] .settings-parts button[aria-current="page"] {
+  border-color: var(--accent);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* the entries as a table of contents: in the titles' typeface, the one open underlined */
+:root[data-column-entries="underlined"] .nav-item {
+  border-radius: 0;
+  font-family: var(--font-title);
+  font-size: var(--text-l);
+}
+:root[data-column-entries="underlined"] .nav-item .count {
+  font-family: var(--font-ui);
+}
+:root[data-column-entries="underlined"] :is(.nav-item:hover:not(:disabled, .active, [data-drop="over"]), .settings-parts button:hover) {
+  background: linear-gradient(var(--grid-edge), var(--grid-edge)) 0 100% / 100% 1px no-repeat;
+}
+:root[data-column-entries="underlined"] .nav-item.active:not([data-drop="over"]) {
+  background: linear-gradient(var(--sidebar-accent), var(--sidebar-accent)) 0 100% / 100% calc(var(--weight) + 1px) no-repeat;
+  box-shadow: none;
+}
+:root[data-column-entries="underlined"] .settings-parts button[aria-current="page"] {
+  border-radius: 0;
+  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 100% calc(var(--weight) + 1px) no-repeat;
+  box-shadow: none;
+}
+
+/* ---------- The rule under a page's head: two lines, or two lines and a small ornament between them ---------- */
+:root[data-titles-rule="double"] .page-head::after {
+  content: "";
+  flex: 0 0 100%;
+  height: 3px;
+  border-block: var(--weight) solid var(--grid-edge);
+}
+:root[data-titles-rule="ornament"] .page-head::after {
+  content: "";
+  flex: 0 0 100%;
+  height: 15px;
+  background: var(--accent);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='15'%3E%3Cpath d='M46 0l7 7.5-7 7.5-7-7.5zM30 3.5l4 4-4 4-4-4zM62 3.5l4 4-4 4-4-4zM17 5l2.5 2.5L17 10l-2.5-2.5zM75 5l2.5 2.5L75 10l-2.5-2.5z'/%3E%3C/svg%3E")
+      50% 0 / 92px 15px no-repeat,
+    linear-gradient(to right, transparent, #000 30%) 0 50% / calc(50% - 50px) 1px no-repeat,
+    linear-gradient(to left, transparent, #000 30%) 100% 50% / calc(50% - 50px) 1px no-repeat;
+}
+
+/* ---------- The covers: each on its mount, as a print is; a plain line under a row ---------- */
+:root[data-covers-frame="mount"] :is(.cover, .book-big-cover) {
+  box-shadow:
+    0 0 0 5px var(--surface),
+    0 0 0 calc(5px + var(--weight)) var(--grid-edge);
+}
+:root[data-covers-frame="mount"] .book-card:is(:hover, :focus-visible) .cover {
+  box-shadow:
+    0 0 0 5px var(--surface),
+    0 0 0 calc(6px + var(--weight)) var(--accent);
+}
+:root[data-covers-frame="mount"] .book-card[data-chosen] .cover {
+  outline: 3px solid var(--accent);
+  outline-offset: 5px;
+}
+:root[data-covers-frame="mount"] .book-card .book-title {
+  margin-top: var(--space-2);
+}
+:root[data-covers-row="line"] .cover-grid.shelves .cover-row::before {
+  height: var(--weight);
+  border-radius: 0;
+  background: var(--grid-edge);
+  box-shadow: none;
+}
+
+/* ---------- Panels, dialogs ---------- */
+/* a box takes the drawing's corners, where they have a shape */
+:root[data-corners-shape][data-panels-frame="box"]
+  :is(
+    .panel,
+    .import-bar,
+    .series-card,
+    .watch-bar,
+    .book-table,
+    .dup-book,
+    .context-menu,
+    .shelf-menu,
+    .filter-panel,
+    .said-list,
+    .tips-panel,
+    .palette,
+    .selection-bar,
+    .whats-new,
+    .reading-look,
+    .toast
+  ) {
+  border-image: none;
+  border-radius: var(--cut-m);
+  corner-shape: var(--corner);
+}
+/* a second line laid inside the frame */
+:root[data-panels-frame="inlaid"]
+  :is(.panel, .empty, .import-bar, .series-card, .watch-bar, .selection-bar, .context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .whats-new, .palette, .reading-look) {
+  border: var(--weight) solid var(--grid-edge);
+  border-radius: var(--cut-m);
+  corner-shape: var(--corner);
+  box-shadow:
+    inset 0 0 0 3px var(--surface),
+    inset 0 0 0 4px var(--grid-edge);
+}
+/* (its entries clear of the second line) */
+:root[data-panels-frame="inlaid"] .settings-parts {
+  padding: var(--space-6);
+}
+:root[data-panels-frame="inlaid"] .veil > .panel {
+  box-shadow:
+    inset 0 0 0 3px var(--surface),
+    inset 0 0 0 4px var(--grid-edge),
+    var(--shadow-high);
+}
+:root[data-panels-frame="inlaid"] :is(.book-table, .toast) {
+  border-radius: var(--cut-s);
+  corner-shape: var(--corner);
+}
+/* the title in the middle of its panel, a line on either side */
+:root[data-panels-title="centred"] :is(.panel:not(.confirming) > h2:first-child, .settings-sub, .book-part-head) {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  justify-self: stretch;
+  gap: var(--space-6);
+  text-align: center;
+}
+:root[data-panels-title="centred"] :is(.panel:not(.confirming) > h2:first-child, .settings-sub, .book-part-head)::before,
+:root[data-panels-title="centred"] :is(.panel:not(.confirming) > h2:first-child, .settings-sub, .book-part-head)::after {
+  content: "";
+  flex: 1;
+  min-width: var(--space-8);
+  height: var(--weight);
+  background: var(--grid-edge);
+}
+
+/* a shadow as a second printing, off its place, in the colour of the lines: under the panels too */
+:root[data-panels-shadow="printed"] {
+  --shadow: 6px 6px 0 var(--grid-edge);
+  --shadow-high: 10px 10px 0 var(--grid-edge);
+  --shadow-small: 2px 2px 0 var(--grid-edge);
+}
+:root[data-panels-shadow="printed"] :is(.panel, .import-bar, .series-card, .watch-bar) {
+  box-shadow: var(--shadow);
+}
+:root[data-panels-shadow="printed"] .veil > .panel {
+  box-shadow: var(--shadow-high);
+}
+:root[data-buttons-main="printed"] {
+  --primary-glow: 3px 3px 0 var(--grid-edge);
+}
+
+/* ---------- Fields: a line to write on; the search box as the others, where the column's entries do not draw it ---------- */
+:root[data-fields-frame="cut"]:not([data-column-entries="lamps"]) .search {
+  border-color: var(--grid-edge);
+  border-radius: 0 var(--cut-s) 0 var(--cut-s);
+  corner-shape: var(--corner);
+}
+:root[data-fields-frame="underlined"] :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):not(.search input, .palette input) {
+  border: 0;
+  border-bottom: calc(var(--weight) + 1px) solid var(--grid-edge);
+  border-radius: 0;
+  background-color: transparent;
+}
+:root[data-fields-frame="underlined"] :is(select, textarea, input):focus-visible:not(.search input, .palette input) {
+  border-bottom-color: var(--accent);
+}
+:root[data-fields-frame="underlined"] .search {
+  border: 0;
+  border-bottom: calc(var(--weight) + 1px) solid var(--grid-edge);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* ---------- The inks of a file's own colours ---------- */
+/* where the keyboard is: in the accent, which reads on its ground; the second colour may be the page's own */
+:where(:root[data-drawn="own"][data-buttons-chosen="underlined"]) :focus-visible {
+  outline-color: var(--accent);
+}
+:where(:root[data-drawn="own"][data-buttons-chosen="underlined"] .sidebar) :focus-visible {
+  outline-color: var(--sidebar-ink);
+}
+/* the part of Settings that is open: lit on the page it stands on */
+:root[data-drawn="own"][data-column-entries="lamps"] .settings-parts button[aria-current="page"] {
+  border-color: var(--grid-edge);
+  background: color-mix(in srgb, var(--grid-glow) var(--lit-page, 22%), var(--bg));
+  box-shadow: inset calc(var(--dir, 1) * 3px) 0 0 var(--accent);
+}
+/* the lines inside a panel are the panel's: it may be light on a dark page */
+:where(:root[data-drawn="own"]) :is(.panel, .context-menu, .shelf-menu, .filter-panel, .palette, .selection-bar, .whats-new, .said-list, .tips-panel):where(:not(.sidebar *)) {
+  --grid-edge: var(--surface-line-strong);
+  --tile-edge: var(--surface-line-strong);
+}
+/* a bar of progress the browser draws, before there is a share to show */
+:root[data-drawn="own"] progress {
+  accent-color: var(--accent);
+}
+/* the shade behind a dialog is a shade, not the column's colour, which may be loud */
+:root[data-drawn="own"][data-panels-frame="box"] .veil {
+  background: rgb(0 0 0 / 0.55);
+}
+/* a yes that takes something away, on the red: the ink that reads there (themes.ts, `drawnVars`) */
+:root[data-drawn="own"]:is([data-panels-frame="double"], [data-panels-frame="broken"], [data-panels-frame="box"]) .panel.confirming[data-danger] {
+  --accent-ink: var(--alarm-ink);
+  --surface-accent-ink: var(--alarm-ink);
+}

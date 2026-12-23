@@ -1,72 +1,92 @@
-/* The dress "street" (themes.ts, `dress`): flat slabs of the accent with dark words on them, frames with their corners cut and their edge broken into two colours, hatching, bars in segments. */
+/* The pieces of the dress "street" (dress.ts): flat slabs of the accent with dark words on them, frames with one corner cut and their edge broken into two colours, hatching, bars in segments. */
 
 /*
- * The neon quarter's, and any theme's that names it. Everything here is drawn from the theme's own
- * colours: the accent (its yellow), the glow of its marks (its blue, `--ice` here), the column's
- * ground and ink. Red is kept for what takes away or failed.
+ * Each rule is asked for by one value of the drawing (20-grid.css says how): Neon City is the set that
+ * asks for all of them, and any theme's file of version 2 may ask for some. Everything here is drawn
+ * from the theme's own colours: the accent (its yellow), the glow of its marks (its blue, `--ice`
+ * here), the column's ground and ink. Red is kept for what takes away or failed.
  *
- * - Corners are cut by `corner-shape: bevel`: the edge, the shadow and the ring of the focus follow
- *   the cut (an engine without it rounds the corner).
- * - The four kinds of buttons are drawn by their own rules (04-controls.css): this gives them their
- *   shape by the named values, nothing else.
  * - What is only drawn (the bars, the hatching, the small codes) is said to nobody: no word in it.
  * - Forced colours: none of it but the shapes; the system draws the rest.
  */
-:root[data-dress="street"] {
-  --ice: var(--glow, var(--line-strong));
-  --ice-dim: color-mix(in srgb, var(--ice) 45%, var(--bg));
-  --cut: 16px;
-  --cut-s: 9px;
-  /* (the panels' stronger tint, for what the column opens over the page) */
-  --panel-2: var(--surface-2);
-  --radius-pill: 0px;
-  --title-page: 42px;
-  --control-face: var(--font-title);
-  --control-case: uppercase;
-  --control-tracking: 0.03em;
-  --control-radius: 0 0 var(--cut-s) 0;
-  --control-corner: bevel;
-  --chip-edge: var(--ice-dim);
-  --primary-glow: -4px 0 0 var(--ice);
-  /* a thing chosen in a track or in a list: underlined in the accent, not lifted */
-  --shadow-lift: inset 0 -2px 0 var(--accent);
-  --shadow: 8px 8px 0 rgb(0 0 0 / 0.55);
-  --shadow-high: 12px 12px 0 rgb(0 0 0 / 0.55), 0 0 0 100vmax rgb(0 0 0 / 0.25);
-  --shadow-small: none;
-  --shadow-cover: 0 0 0 1px var(--ice-dim);
-  /* the marks drawn in several places: hatching, a run of bars, the broken edge of a frame (a
-     length of the accent, then a thin line of the blue) */
+:root[data-drawn] {
+  /* a mark drawn in several places: a run of bars */
   --bars:
     linear-gradient(currentcolor, currentcolor) 0 0 / 3px 100%, linear-gradient(currentcolor, currentcolor) 5px 0 / 1px 100%, linear-gradient(currentcolor, currentcolor) 9px 0 / 5px 100%,
     linear-gradient(currentcolor, currentcolor) 16px 0 / 2px 100%, linear-gradient(currentcolor, currentcolor) 20px 0 / 1px 100%, linear-gradient(currentcolor, currentcolor) 23px 0 / 4px 100%,
     linear-gradient(currentcolor, currentcolor) 30px 0 / 1px 100%, linear-gradient(currentcolor, currentcolor) 33px 0 / 2px 100%, linear-gradient(currentcolor, currentcolor) 38px 0 / 6px 100%,
     linear-gradient(currentcolor, currentcolor) 46px 0 / 1px 100%, linear-gradient(currentcolor, currentcolor) 49px 0 / 3px 100%;
 }
+:root[data-buttons-face="titles"] {
+  --control-face: var(--font-title);
+}
+:root[data-buttons-edge="second"] {
+  --chip-edge: var(--ice-dim);
+}
+:root[data-buttons-main="bar"] {
+  --primary-glow: -4px 0 0 var(--ice);
+}
+/* a thing chosen in a track or in a list: underlined in the accent, not lifted */
+:root[data-buttons-chosen="underlined"] {
+  --shadow-lift: inset 0 -2px 0 var(--accent);
+}
+:root[data-panels-shadow="hard"] {
+  --shadow: 8px 8px 0 rgb(0 0 0 / 0.55);
+  --shadow-high: 12px 12px 0 rgb(0 0 0 / 0.55), 0 0 0 100vmax rgb(0 0 0 / 0.25);
+  --shadow-small: none;
+}
+:root[data-covers-frame="corner"] {
+  --shadow-cover: 0 0 0 1px var(--ice-dim);
+}
+:root[data-panels-frame="broken"] {
+  --radius-pill: 0px;
+}
 
+/* ---- capitals for the heads alone: a page's, a panel's, a part's, the column's entries ---- */
 /* a user's own words keep their case, capitals are for Armarius's (session 75f): they are the words set apart for the reading's direction, `bdi` and `dir="auto"` (a name, a series, a tag, a batch, an e-reader) */
-:root[data-dress="street"] :is(bdi, [dir="auto"], .page-head h1[dir="auto"]) {
+:root[data-titles-case="heads"] :is(bdi, [dir="auto"], .page-head h1[dir="auto"]) {
   text-transform: none;
 }
 /* (the dialogs whose title names a book or a tag keep it as it is written, as the question does) */
-:root[data-dress="street"] :is(#merge-books-title, #edit-books-title, #rename-tag-title) {
+:root[data-titles-case="heads"] :is(#merge-books-title, #edit-books-title, #rename-tag-title) {
   text-transform: none;
   letter-spacing: normal;
 }
-/* the Library's head line drawn closer, its capitals less apart: "Group by" keeps its name at 1,280 (session 75f; `headLine.ts` folds it only when the line has no room) */
-:root[data-dress="street"] .head-actions {
-  column-gap: var(--space-4);
-}
-:root[data-dress="street"]:not(:lang(ar)) .head-actions {
-  --control-tracking: 0.01em;
-}
-/* the table's lines a size smaller: its fixed columns are as wide as the system's type needs, and this dress's is wider ("septembre 2025" lost its year at 900, session 75f) */
-:root[data-dress="street"] .book-table-row {
-  font-size: var(--text-m);
+@media not (forced-colors: active) {
+  :root[data-titles-case="heads"] :is(.brand span, .brand-button .nav-name) {
+    text-transform: uppercase;
+    letter-spacing: var(--title-tracking);
+  }
+  :root[data-titles-case="heads"] :is(.nav-item, .settings-parts button) {
+    text-transform: uppercase;
+    letter-spacing: calc(1.5 * var(--title-tracking));
+  }
+  :root[data-titles-case="heads"] .nav-shelf {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  :root[data-titles-case="heads"] .page-head h1 {
+    text-transform: uppercase;
+  }
+  :root[data-titles-case="heads"] :is(.home-row-head h2, .panel > h2, .panel-head h2, .section-head h2, .edit-books h2, .said-list h2, .whats-new h2) {
+    text-transform: uppercase;
+    letter-spacing: var(--title-tracking);
+  }
+  :root[data-titles-case="heads"] :is(.settings-sub, .book-part-head, .filter-panel h3, .shelf-menu h3) {
+    text-transform: uppercase;
+    letter-spacing: calc(3 * var(--title-tracking));
+  }
+  :root[data-titles-case="heads"] .context-menu-title {
+    letter-spacing: calc(1.5 * var(--title-tracking));
+  }
+  :root[data-titles-case="heads"] .confirming h2 {
+    text-transform: none;
+  }
 }
 
 @media not (forced-colors: active) {
   /* what failed and what takes away: the one red there is; what went well, in the blue */
-  :root[data-dress="street"] body {
+  :root[data-states="bright"] body {
     --error-ink: #ff6a5e;
     --surface-error-ink: #ff6a5e;
     --error-bg: #2a0d0e;
@@ -75,41 +95,50 @@
     --surface-ok-ink: #5fe9f8;
     --ok-bg: #0b2730;
     --surface-ok-bg: #0b2730;
+  }
+  /* (the dress alone: its panels are of its page's colour) */
+  :root[data-drawn="set"][data-panels-frame="broken"] body {
     --surface-muted: var(--muted);
+  }
+  :root[data-states="bright"] body {
     --warn-ink: #ffc940;
     --surface-warn-ink: #ffc940;
     --warn-bg: #2a2306;
     --surface-warn-bg: #2a2306;
+  }
+  :root[data-fields-frame="barred"] body {
     caret-color: var(--accent);
   }
-  :root[data-dress="street"] ::selection {
+  :root[data-buttons-chosen="underlined"] ::selection {
     background: var(--accent);
     color: var(--accent-ink);
   }
-  :where(:root[data-dress="street"]) :focus-visible {
+  :where(:root[data-buttons-chosen="underlined"]) :focus-visible {
     outline: 2px solid var(--ice);
     outline-offset: 2px;
   }
-  :root[data-dress="street"] ::-webkit-scrollbar-thumb {
+  :root[data-fields-progress="hatched"] ::-webkit-scrollbar-thumb {
     border-width: 4px;
     border-radius: 0;
     background-color: var(--ice-dim);
   }
-  :root[data-dress="street"] ::-webkit-scrollbar-thumb:hover {
+  :root[data-fields-progress="hatched"] ::-webkit-scrollbar-thumb:hover {
     background-color: var(--accent);
   }
 
   /* ---- the column: a slab of the theme's yellow, bitten along its edge ---- */
-  :root[data-dress="street"] .sidebar {
+  :root[data-column-entries="slabs"] .sidebar {
     --accent: var(--sidebar-ink);
     --accent-ink: var(--sidebar);
     --sidebar-accent: var(--sidebar-ink);
     --ice-dim: var(--sidebar-ink);
     --muted: color-mix(in srgb, var(--sidebar-ink) 80%, var(--sidebar));
+  }
+  :root[data-window-layout="bitten"] .sidebar {
     position: relative;
     border-inline-end: 0;
   }
-  :root[data-dress="street"] .sidebar::after {
+  :root[data-window-layout="bitten"] .sidebar::after {
     content: "";
     position: absolute;
     inset-block: 0;
@@ -136,19 +165,14 @@
       100% 100%
     );
   }
-  [dir="rtl"][data-dress="street"] .sidebar::after {
+  [dir="rtl"][data-window-layout="bitten"] .sidebar::after {
     transform: scaleX(-1);
   }
-  :root[data-dress="street"] .brand {
+  :root[data-column-entries="slabs"] .brand {
     position: relative;
   }
-  :root[data-dress="street"] :is(.brand span, .brand-button .nav-name) {
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-  }
   /* (a run of bars at the end of the name's line) */
-  :root[data-dress="street"] .sidebar:not(.rail) .brand::after {
+  :root[data-column-entries="slabs"] .sidebar:not(.rail) .brand::after {
     content: "";
     flex: none;
     width: 34px;
@@ -160,7 +184,7 @@
     opacity: 0.85;
   }
   /* (what the entries leave free at the column's foot: traces that end in rings; no word stands on them) */
-  :root[data-dress="street"] .sidebar:not(.rail) .sidebar-scroll::after {
+  :root[data-window-layout="bitten"] .sidebar:not(.rail) .sidebar-scroll::after {
     content: "";
     flex: 1 1 0;
     min-height: 0;
@@ -172,60 +196,54 @@
       left bottom no-repeat;
   }
   @media (max-height: 760px) {
-    :root[data-dress="street"] .sidebar:not(.rail) .sidebar-scroll::after {
+    :root[data-window-layout="bitten"] .sidebar:not(.rail) .sidebar-scroll::after {
       display: none;
     }
   }
-  :root[data-dress="street"] .nav-icon {
+  :root[data-column-entries="slabs"] .nav-icon {
     stroke-width: 2;
     stroke-linecap: square;
     stroke-linejoin: miter;
     color: inherit;
   }
-  :root[data-dress="street"] .nav-icon rect {
+  :root[data-column-entries="slabs"] .nav-icon rect {
     rx: 0;
   }
-  :root[data-dress="street"] .nav-item {
+  :root[data-column-entries="slabs"] .nav-item {
     border-radius: 0 0 var(--cut-s) 0;
-    corner-shape: bevel;
+    corner-shape: var(--corner);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
   }
-  :root[data-dress="street"] .nav-shelf {
-    text-transform: none;
-    letter-spacing: normal;
-  }
-  :root[data-dress="street"] .sidebar .count {
+  :root[data-column-entries="slabs"] .sidebar .count {
     font-weight: 600;
     color: inherit;
   }
   /* (not the entry books are held over: it has its own ground and ink, `03-sidebar.css`) */
-  :root[data-dress="street"] .nav-item:hover:not(:disabled, .active, [data-drop="over"]) {
+  :root[data-column-entries="slabs"] .nav-item:hover:not(:disabled, .active, [data-drop="over"]) {
     background: color-mix(in srgb, var(--sidebar-ink) 13%, transparent);
     box-shadow: inset 4px 0 0 var(--sidebar-ink);
   }
-  :root[data-dress="street"] .sidebar .nav-item.active {
+  :root[data-column-entries="slabs"] .sidebar .nav-item.active {
     background: var(--sidebar-ink);
     color: var(--sidebar);
     font-weight: 700;
     box-shadow: inset 5px 0 0 var(--ice);
   }
-  :root[data-dress="street"] .sidebar .nav-item.active .nav-icon {
+  :root[data-column-entries="slabs"] .sidebar .nav-item.active .nav-icon {
     color: inherit;
   }
-  :root[data-dress="street"] .nav-separator {
+  :root[data-column-rule="hatched"] .nav-separator {
     height: 8px;
     margin-inline: 0;
     background: repeating-linear-gradient(-55deg, var(--sidebar-ink) 0 6px, transparent 6px 12px);
   }
-  :root[data-dress="street"] .sidebar :focus-visible {
+  :root[data-column-entries="slabs"] .sidebar :focus-visible {
     outline-color: var(--sidebar-ink);
   }
   /* the search box and what the column opens: of the page, dark on the slab */
-  :root[data-dress="street"] .sidebar :is(.search, .tips-panel, .said-list, .work-count) {
-    --ink: var(--page-ink);
-    --muted: var(--page-muted);
+  :root[data-column-entries="slabs"] .sidebar :is(.search, .tips-panel, .said-list, .work-count) {
+    --ink: var(--slab-ink, var(--page-ink));
+    --muted: var(--slab-muted, var(--page-muted));
     --surface: var(--surface-page);
     --surface-2: var(--panel-2);
     --line: var(--surface-line);
@@ -237,33 +255,35 @@
     background: var(--surface);
     color: var(--ink);
   }
-  :root[data-dress="street"] .search {
+  :root[data-column-entries="slabs"] .search {
     border: 0;
     border-radius: 0 0 var(--cut-s) 0;
-    corner-shape: bevel;
+    corner-shape: var(--corner);
   }
-  :root[data-dress="street"] .search svg {
+  :root[data-column-entries="slabs"] .search svg {
     color: var(--accent);
   }
-  :root[data-dress="street"] .search:focus-within {
+  :root[data-column-entries="slabs"] .search:focus-within {
     box-shadow: -4px 0 0 var(--ice);
   }
-  :root[data-dress="street"] .said-unseen {
+  :root[data-column-entries="slabs"] .said-unseen {
     background: var(--sidebar-ink);
     color: var(--sidebar);
   }
 
   /* ---- the page's title, and the broken line under the page's head ---- */
-  :root[data-dress="street"] main h1 {
+  :root[data-titles-weight="bold"] :is(main h1, .brand :is(span, .nav-name)) {
     font-weight: 700;
-    letter-spacing: 0;
+  }
+  :root[data-titles-manner="doubled"] main h1 {
     text-shadow: none;
   }
-  :root[data-dress="street"] .page-head h1 {
+  :root[data-titles-manner="doubled"] .page-head h1 {
     width: fit-content;
     color: var(--accent);
-    text-transform: uppercase;
     text-shadow: 3px 0 0 color-mix(in srgb, var(--ice) 75%, transparent);
+  }
+  :root[data-motion="glitch"] .page-head h1 {
     animation: street-glitch 0.32s steps(1) 1;
   }
   @keyframes street-glitch {
@@ -286,21 +306,21 @@
       text-shadow: 3px 0 0 color-mix(in srgb, var(--ice) 75%, transparent);
     }
   }
-  :root[data-dress="street"] .page-head {
+  :root:is([data-window-bar="stamp"], [data-titles-rule="broken"]) .page-head {
     position: relative;
   }
   /* (over the line's end, the version that runs and the day: `stamp.ts`. The version is in Settings
      too, in words) */
-  :root[data-dress="street"] .page-head::before {
+  :root[data-window-bar="stamp"] .page-head::before {
     content: var(--stamp, "") / "";
     position: absolute;
     inset-block-start: -16px;
     inset-inline-end: 0;
     color: var(--muted);
     font-size: var(--text-xs);
-    letter-spacing: 0.12em;
+    letter-spacing: calc(6 * var(--title-tracking));
   }
-  :root[data-dress="street"] .page-head::after {
+  :root[data-titles-rule="broken"] .page-head::after {
     content: "";
     flex: 0 0 100%;
     height: 9px;
@@ -312,20 +332,18 @@
       linear-gradient(var(--ice-dim), var(--ice-dim)) 184px 2px / calc(100% - 288px) 1px no-repeat;
   }
 
-  :root[data-dress="street"] h2 {
+  :root[data-panels-title="slab"] h2 {
     font-weight: 700;
   }
   /* the heads of the home page's rows: three strokes before them */
-  :root[data-dress="street"] .home-row-head h2 {
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
+  :root[data-panels-title="slab"] .home-row-head h2 {
     font-size: var(--text-xl);
   }
-  :root[data-dress="street"] .home-more {
+  :root[data-panels-frame="broken"] .home-more {
     border-radius: var(--cut-s);
-    corner-shape: bevel;
+    corner-shape: var(--corner);
   }
-  :root[data-dress="street"] .home-row-head h2::before {
+  :root[data-panels-title="slab"] .home-row-head h2::before {
     content: "";
     display: inline-block;
     width: 30px;
@@ -335,7 +353,7 @@
   }
 
   /* ---- the covers: a thin frame, a corner in the accent, the opposite one cut ---- */
-  :root[data-dress="street"] .cover::after {
+  :root[data-covers-frame="corner"] .cover::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -345,15 +363,15 @@
       linear-gradient(var(--accent), var(--accent)) 0 0 / 26px 3px no-repeat,
       linear-gradient(var(--accent), var(--accent)) 0 0 / 3px 26px no-repeat;
   }
-  :root[data-dress="street"] .cover {
+  :root[data-covers-frame="corner"] .cover {
     box-shadow: var(--shadow-cover);
   }
-  :root[data-dress="street"] .book-card:hover .cover {
+  :root[data-covers-frame="corner"] .book-card:hover .cover {
     box-shadow:
       0 0 0 2px var(--accent),
       -7px 0 0 0 var(--ice);
   }
-  :root[data-dress="street"] .cover-grid:not([data-scrolling]) .book-card:hover .cover {
+  :root[data-motion="glitch"] .cover-grid:not([data-scrolling]) .book-card:hover .cover {
     animation: street-shift 0.24s steps(1) 1;
   }
   @keyframes street-shift {
@@ -373,31 +391,31 @@
         5px 0 0 0 var(--ice);
     }
   }
-  :root[data-dress="street"] .cover-grid[data-scrolling] .book-card:hover:not(:focus-visible) .cover {
+  :root[data-covers-frame="corner"] .cover-grid[data-scrolling] .book-card:hover:not(:focus-visible) .cover {
     box-shadow: var(--shadow-cover);
   }
-  :root[data-dress="street"] .book-card:hover .book-title {
+  :root[data-covers-frame="corner"] .book-card:hover .book-title {
     color: var(--accent);
   }
-  :root[data-dress="street"] .book-card[data-chosen] .cover {
+  :root[data-covers-frame="corner"] .book-card[data-chosen] .cover {
     outline: 4px solid var(--accent);
     outline-offset: 0;
     box-shadow: -10px 0 0 0 var(--ice);
   }
-  :root[data-dress="street"] :is(.pick, .badge, .read-mark) {
+  :root[data-covers-frame="corner"] :is(.pick, .badge, .read-mark) {
     border-radius: 0 0 var(--radius-m) 0;
-    corner-shape: bevel;
+    corner-shape: var(--corner);
   }
-  :root[data-dress="street"] :is(.badge, .read-mark) {
+  :root[data-covers-frame="corner"] :is(.badge, .read-mark) {
     background: var(--accent);
     color: var(--accent-ink);
   }
-  :root[data-dress="street"] .cover-missing {
+  :root[data-covers-frame="corner"] .cover-missing {
     background: repeating-linear-gradient(-55deg, var(--surface-page) 0 10px, var(--panel-2) 10px 20px);
   }
 
   /* the line under each row: a length of the accent, a thin line, a notch, bars at its end */
-  :root[data-dress="street"] .cover-grid.shelves .cover-row::before {
+  :root[data-covers-row="broken"] .cover-grid.shelves .cover-row::before {
     height: 12px;
     box-shadow: none;
     background:
@@ -408,10 +426,10 @@
   }
 
   /* ---- panels, cards: a frame with one corner cut, its edge broken ---- */
-  :root[data-dress="street"] :is(.panel, .import-bar, .series-card, .watch-bar, .book-table, .dup-book) {
-    border: 1px solid var(--ice-dim);
-    border-radius: 0 0 var(--cut) 0;
-    corner-shape: bevel;
+  :root[data-panels-frame="broken"] :is(.panel, .import-bar, .series-card, .watch-bar, .book-table, .dup-book) {
+    border: var(--weight) solid var(--ice-dim);
+    border-radius: 0 0 var(--cut-m) 0;
+    corner-shape: var(--corner);
     background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--ice), var(--ice));
     background-position:
       0 0,
@@ -423,32 +441,28 @@
       34px 4px;
     background-repeat: no-repeat;
   }
-  :root[data-dress="street"] .series-card:hover {
+  :root[data-panels-frame="broken"] .series-card:hover {
     border-color: var(--accent);
   }
   /* a panel's title: a slab of the accent, dark words */
-  :root[data-dress="street"] :is(.panel > h2, .panel-head h2, .section-head h2, .edit-books h2, .said-list h2, .whats-new h2) {
+  :root[data-panels-title="slab"] :is(.panel > h2, .panel-head h2, .section-head h2, .edit-books h2, .said-list h2, .whats-new h2) {
     align-self: flex-start;
     justify-self: start;
     width: fit-content;
     padding: var(--space-1) var(--space-10) var(--space-1) var(--space-5);
-    border-radius: 0 0 var(--cut) 0;
-    corner-shape: bevel;
+    border-radius: 0 0 var(--cut-m) 0;
+    corner-shape: var(--corner);
     background: var(--accent);
     color: var(--accent-ink);
     font-size: var(--text-xl);
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
   }
-  :root[data-dress="street"] :is(.settings-sub, .book-part-head, .filter-panel h3, .shelf-menu h3) {
+  :root[data-panels-title="slab"] :is(.settings-sub, .book-part-head, .filter-panel h3, .shelf-menu h3) {
     display: flex;
     align-items: center;
     gap: var(--space-5);
-    color: var(--ice);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    color: var(--second-ink, var(--ice));
   }
-  :root[data-dress="street"] :is(.settings-sub, .book-part-head)::after {
+  :root[data-panels-title="slab"] :is(.settings-sub, .book-part-head)::after {
     content: "";
     flex: 1;
     height: 5px;
@@ -458,47 +472,45 @@
   }
 
   /* ---- Settings: its parts ---- */
-  :root[data-dress="street"] .settings-parts button {
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+  :root[data-column-entries="slabs"] .settings-parts button {
     font-weight: 600;
     border-radius: 0 0 var(--cut-s) 0;
-    corner-shape: bevel;
+    corner-shape: var(--corner);
   }
-  :root[data-dress="street"] .settings-parts button[aria-current="page"] {
+  :root[data-column-entries="slabs"] .settings-parts button[aria-current="page"] {
     background: var(--accent);
     color: var(--accent-ink);
     box-shadow: -4px 0 0 var(--ice);
   }
 
   /* ---- fields ---- */
-  :root[data-dress="street"] :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):not(.sidebar *, .palette input) {
-    border: 1px solid var(--ice-dim);
+  :root[data-fields-frame="barred"] :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):not(.sidebar *, .palette input) {
+    border: var(--weight) solid var(--ice-dim);
     border-inline-start: 4px solid var(--ice);
     border-radius: 0;
   }
-  :root[data-dress="street"] :is(select, textarea, input):focus-visible:not(.sidebar *) {
+  :root[data-fields-frame="barred"] :is(select, textarea, input):focus-visible:not(.sidebar *) {
     border-color: var(--accent);
   }
-  :root[data-dress="street"] :is([type="checkbox"], [type="radio"], [type="range"]) {
+  :root[data-fields-frame="barred"] :is([type="checkbox"], [type="radio"], [type="range"]) {
     accent-color: var(--accent);
   }
 
   /* ---- bars of progress: in segments ---- */
-  :root[data-dress="street"] progress {
+  :root[data-fields-progress="hatched"] progress {
     appearance: none;
     height: 10px;
     border: 0;
     background: repeating-linear-gradient(to right, color-mix(in srgb, currentcolor 26%, transparent) 0 7px, transparent 7px 10px);
   }
-  :root[data-dress="street"] progress::-webkit-progress-bar {
+  :root[data-fields-progress="hatched"] progress::-webkit-progress-bar {
     background: transparent;
   }
-  :root[data-dress="street"] progress::-webkit-progress-value {
+  :root[data-fields-progress="hatched"] progress::-webkit-progress-value {
     background: repeating-linear-gradient(to right, var(--accent) 0 7px, transparent 7px 10px);
   }
   /* (how far is not known: the hatching goes by) */
-  :root[data-dress="street"] progress:indeterminate {
+  :root[data-fields-progress="hatched"] progress:indeterminate {
     background: repeating-linear-gradient(-55deg, var(--accent) 0 7px, transparent 7px 14px) 0 0 / 200% 100%;
     animation: street-hatch 1.4s linear infinite;
   }
@@ -509,72 +521,70 @@
   }
 
   /* ---- what opens over the page: menus, the palette, dialogs, messages ---- */
-  :root[data-dress="street"] :is(.context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .palette, .selection-bar, .whats-new, .reading-look) {
-    border: 1px solid var(--ice);
+  :root[data-panels-frame="broken"] :is(.context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .palette, .selection-bar, .whats-new, .reading-look) {
+    border: var(--weight) solid var(--ice);
     border-top: 4px solid var(--accent);
-    border-radius: 0 0 var(--cut) 0;
-    corner-shape: bevel;
+    border-radius: 0 0 var(--cut-m) 0;
+    corner-shape: var(--corner);
   }
-  :root[data-dress="street"] .context-menu-title {
-    color: var(--ice);
-    letter-spacing: 0.03em;
+  :root[data-panels-frame="broken"] .context-menu-title {
+    color: var(--second-ink, var(--ice));
   }
-  :root[data-dress="street"] .context-menu button:hover:not(:disabled),
-  :root[data-dress="street"] .context-menu button:focus-visible,
-  :root[data-dress="street"] .shelf-menu-item:hover:not(:disabled),
-  :root[data-dress="street"] .palette-item[aria-selected="true"] {
+  :root[data-panels-frame="broken"] .context-menu button:hover:not(:disabled),
+  :root[data-panels-frame="broken"] .context-menu button:focus-visible,
+  :root[data-panels-frame="broken"] .shelf-menu-item:hover:not(:disabled),
+  :root[data-panels-frame="broken"] .palette-item[aria-selected="true"] {
     --muted: var(--accent-ink);
     background: var(--accent);
     color: var(--accent-ink);
     box-shadow: -4px 0 0 var(--ice);
   }
-  :root[data-dress="street"] .context-menu button.danger:hover:not(:disabled),
-  :root[data-dress="street"] .context-menu button.danger:focus-visible {
+  :root[data-panels-frame="broken"] .context-menu button.danger:hover:not(:disabled),
+  :root[data-panels-frame="broken"] .context-menu button.danger:focus-visible {
     --muted: var(--accent-ink);
     background: var(--error-ink);
     color: var(--accent-ink);
     box-shadow: none;
   }
   /* (its keys said beside it take its ink) */
-  :root[data-dress="street"] .context-menu button:is(:hover, :focus-visible):not(:disabled) kbd {
+  :root[data-panels-frame="broken"] .context-menu button:is(:hover, :focus-visible):not(:disabled) kbd {
     color: inherit;
   }
-  :root[data-dress="street"] kbd {
+  :root[data-panels-frame="broken"] kbd {
     border-radius: 0;
   }
-  :root[data-dress="street"] .veil {
+  :root[data-panels-frame="broken"] .veil {
     background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.78) 0 2px, rgb(0 0 0 / 0.66) 2px 4px);
   }
-  :root[data-dress="street"] .veil > .panel {
+  :root[data-panels-frame="broken"] .veil > .panel {
     border: 2px solid var(--accent);
-    border-radius: 0 var(--cut) 0 var(--cut);
+    border-radius: 0 var(--cut-m) 0 var(--cut-m);
     background-image: repeating-linear-gradient(-55deg, var(--accent) 0 8px, transparent 8px 16px);
     background-position: 0 0;
     background-size: 100% 8px;
   }
   /* a question that takes something away: its frame, its title and its yes in the red */
-  :root[data-dress="street"] .confirming[data-danger] {
+  :root[data-panels-frame="broken"] .confirming[data-danger] {
     --accent: var(--error-ink);
     --surface-accent: var(--error-ink);
     --ice: var(--error-ink);
   }
   /* (the bar beside the yes takes room) */
-  :root[data-dress="street"] .confirming-answers {
+  :root[data-buttons-main="bar"] .confirming-answers {
     column-gap: var(--space-8);
   }
-  :root[data-dress="street"] .confirming h2 {
+  :root[data-panels-title="slab"] .confirming h2 {
     padding-inline-end: var(--space-12);
-    text-transform: none;
   }
-  :root[data-dress="street"] .toast {
+  :root[data-panels-frame="broken"] .toast {
     border-width: 1px;
     border-inline-start: 12px solid;
-    border-radius: 0 0 var(--cut) 0;
-    corner-shape: bevel;
+    border-radius: 0 0 var(--cut-m) 0;
+    corner-shape: var(--corner);
   }
 
   /* ---- a book's page ---- */
-  :root[data-dress="street"] .book-layer {
+  :root[data-motion="glitch"] .book-layer {
     animation-name: street-open;
   }
   @keyframes street-open {
@@ -584,10 +594,10 @@
       clip-path: polygon(0 0, 100% 0, 100% 30%, 96% 30%, 96% 60%, 100% 60%, 100% 100%, 0 100%);
     }
   }
-  :root[data-dress="street"] .book-title-line h1 {
+  :root[data-titles-manner="doubled"] .book-title-line h1 {
     color: var(--accent);
   }
-  :root[data-dress="street"] .book-side > .cover-zoom {
+  :root[data-covers-frame="corner"] .book-side > .cover-zoom {
     position: relative;
     padding: var(--space-4);
     background:
@@ -602,26 +612,26 @@
   }
 
   /* ---- reading: the tabs on the slab, the bars ---- */
-  :root[data-dress="street"] .tab {
+  :root[data-panels-frame="broken"] .tab {
     border-radius: 0 var(--cut-s) 0 0;
-    corner-shape: bevel;
+    corner-shape: var(--corner);
   }
-  :root[data-dress="street"] .tab[data-active] {
+  :root[data-panels-frame="broken"] .tab[data-active] {
     border-color: transparent;
     box-shadow: inset 0 3px 0 var(--ice);
   }
-  :root[data-dress="street"] .reading-bar {
+  :root[data-panels-frame="broken"] .reading-bar {
     border-bottom: 3px solid var(--accent);
   }
-  :root[data-dress="street"] .reading-foot {
+  :root[data-panels-frame="broken"] .reading-foot {
     border-top: 1px solid var(--ice);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :root[data-dress="street"] .page-head h1,
-    :root[data-dress="street"] .book-layer,
-    :root[data-dress="street"] .cover-grid:not([data-scrolling]) .book-card:hover .cover,
-    :root[data-dress="street"] progress:indeterminate {
+    :root[data-motion="glitch"] .page-head h1,
+    :root[data-motion="glitch"] .book-layer,
+    :root[data-motion="glitch"] .cover-grid:not([data-scrolling]) .book-card:hover .cover,
+    :root[data-fields-progress="hatched"] progress:indeterminate {
       animation: none;
     }
   }
@@ -629,15 +639,12 @@
 
 /* (a sign drawn in SVG keeps the theme's colour there: the yellow of the page open is lost on white) */
 @media (forced-colors: active) {
-  :root[data-dress="street"] .nav-icon {
+  :root[data-column-entries="slabs"] .nav-icon {
     color: CanvasText;
   }
 }
 
 /* (the letters of Arabic are joined: nothing this dress sets apart is set apart there) */
-:root[data-dress="street"]:is(:lang(ar)) {
-  --control-tracking: normal;
-}
-:root[data-dress="street"]:lang(ar) * {
+:root[data-apart="all"]:lang(ar) * {
   letter-spacing: normal !important;
 }

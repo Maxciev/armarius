@@ -4,6 +4,7 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { isDrawn } from "./testing/drawn";
 
 const folder = new URL("./styles/", import.meta.url);
 
@@ -43,10 +44,10 @@ function fall(shadow: string): [number, number] | null {
 
 const declared = (body: string, name: RegExp) => [...body.matchAll(new RegExp(`(?:^|;)\\s*(${name.source})\\s*:\\s*([^;]+)`, "g"))].map(([, property, value]) => ({ property, value }));
 
-/** A step of a movement ("40%") written in a dress's own stylesheet: its selector does not name the dress. */
+/** A step of a movement ("40%") written in a drawing's own stylesheet: its selector does not name the value. */
 const stepOfDress = (rule: Rule) => /^2\d-/.test(rule.file) && /^(\d+%|from|to)$/.test(rule.selector.trim());
-/** Whether a rule is drawn on a bookcase of wood or of metal: not those of a plain theme, of paper, of a line of light, of the terminal, nor a theme's dress. */
-const onBookcase = (rule: Rule) => !stepOfDress(rule) && !/:not\(\[data-skin\]\)|data-furniture="(?:paper|screen|light)"|data-skin="terminal"|data-dress=/.test(rule.selector);
+/** Whether a rule is drawn on a bookcase of wood or of metal: not those of a plain theme, of paper, of a line of light, of the terminal, nor a piece of a theme's drawing. */
+const onBookcase = (rule: Rule) => !stepOfDress(rule) && !isDrawn(rule.selector) && !/:not\(\[data-skin\]\)|data-furniture="(?:paper|screen|light)"|data-skin="terminal"/.test(rule.selector);
 const isBookcases = (rule: Rule) => /data-furniture="wood"/.test(rule.selector);
 
 describe("one light for the whole bookcase", () => {
@@ -70,7 +71,7 @@ describe("one light for the whole bookcase", () => {
     let read = 0;
     for (const rule of RULES.filter(onBookcase))
       for (const { value } of declared(rule.body, /box-shadow/))
-        // (a value only a theme's dress sets, `var(--chip-glow, none)`: a bookcase has what is written beside it)
+        // (a value only a theme's drawing sets, `var(--chip-glow, none)`: a bookcase has what is written beside it)
         for (const shadow of cut(value.replace(/^var\(--[a-z-]+, (.+)\)$/, "$1"))) {
           if (/^(?:none|var\(--shadow[a-z-]*\))$/.test(shadow)) continue;
           read++;

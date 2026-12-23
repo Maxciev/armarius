@@ -6,14 +6,15 @@
 // the four kinds without a rule of its own. The inks they take are `readable.test.ts`'s.
 
 import { describe, expect, it } from "vitest";
+import { isDrawn } from "./testing/drawn";
 import { rulesOf, styleFiles } from "./testing/stylesheet";
 
 /** The classes of the four kinds: the main one, the quiet one, the chip, and the row of chips that is a track. */
 const KINDS = ["primary", "secondary", "chip", "chips"];
 /** What draws a control: its ground, its edge, its shadow. (Its inks are measured by `readable.test.ts`.) */
 const DRAWS = /^(background(-color|-image)?|border(-[\w-]+)?|box-shadow|outline(-[\w-]+)?)$/;
-/** A selector that holds on a bookcase only, or on one theme, one material, one back, one dress. */
-const THEMED = /\[data-(skin|furniture|back|dress)/;
+/** A selector that holds on a bookcase only, or on one theme, one material, one back, one value of a drawing. */
+const isThemed = (selector: string) => /\[data-(skin|furniture|back)/.test(selector) || isDrawn(selector);
 /** A rule of the plain themes only (the sheet's values of a kind): it is not drawn on a bookcase. */
 const PLAIN = /:root:not\(\[data-skin\]\)/;
 /** The one file where the kinds are drawn. */
@@ -79,7 +80,7 @@ export function secondLooks(files: { name: string; text: string }[]): string[] {
     for (const rule of rulesOf(text)) {
       if (!Object.keys(rule.decls).some((d) => DRAWS.test(d))) continue;
       for (const alt of alternatives(rule.selector)) {
-        if (!THEMED.test(alt) || PLAIN.test(alt)) continue;
+        if (!isThemed(alt) || PLAIN.test(alt)) continue;
         const kind = kindOf(alt);
         if (!kind) continue;
         // the kinds' file may give a kind its ground on every bookcase at once (the tint is the bookcase's
