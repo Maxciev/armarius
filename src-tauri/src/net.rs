@@ -187,13 +187,22 @@ pub struct Client<K> {
     /// The start reserved last for each service.
     starts: Mutex<HashMap<K, Instant>>,
     cancel: Option<Arc<AtomicBool>>,
+    /// In a test whose many requests would wait minutes: no pause between two of them.
+    #[cfg(test)]
+    hurried: bool,
 }
 
 impl<K: Eq + Hash + Copy> Client<K> {
     /// A client whose requests give up after `timeout`. Statuses are answers, not errors.
     pub fn new(timeout: Duration, cancel: Option<Arc<AtomicBool>>) -> Self {
         let agent = agent_of(ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(timeout)), stand_in());
-        Client { agent, starts: Mutex::new(HashMap::new()), cancel }
+        Client {
+            agent,
+            starts: Mutex::new(HashMap::new()),
+            cancel,
+            #[cfg(test)]
+            hurried: testing::hurried(),
+        }
     }
 
     /// A client for a long download: `connect` to reach the server, `answer` for its first
@@ -201,7 +210,13 @@ impl<K: Eq + Hash + Copy> Client<K> {
     pub fn with_timeouts(connect: Duration, answer: Duration, whole: Duration, cancel: Option<Arc<AtomicBool>>) -> Self {
         let config = ureq::Agent::config_builder().http_status_as_error(false).timeout_connect(Some(connect)).timeout_recv_response(Some(answer)).timeout_global(Some(whole));
         let agent = agent_of(config, stand_in());
-        Client { agent, starts: Mutex::new(HashMap::new()), cancel }
+        Client {
+            agent,
+            starts: Mutex::new(HashMap::new()),
+            cancel,
+            #[cfg(test)]
+            hurried: testing::hurried(),
+        }
     }
 
     /// One GET, asked once: the status and the body, read up to `limit` bytes. The error is a
@@ -251,6 +266,8 @@ impl<K: Eq + Hash + Copy> Client<K> {
         if self.cancelled() {
             return false;
         }
+        #[cfg(test)]
+        let pause = if self.hurried { Duration::ZERO } else { pause };
         let start = {
             let mut starts = self.starts.lock().expect("net starts");
             let now = Instant::now();
@@ -288,14 +305,37 @@ impl<K: Eq + Hash + Copy> Client<K> {
 /// number (from 1), and keeps the moment each request came.
 #[cfg(test)]
 pub(crate) mod testing {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
+    use std::collections::HashMap;
     use std::io::{Read, Write};
     use std::net::TcpListener;
-    use std::sync::{Arc, Mutex};
+    use std::path::{Path, PathBuf};
+    use std::sync::{Arc, LazyLock, Mutex};
     use std::time::Instant;
 
     thread_local! {
         static STANDING: RefCell<Option<String>> = const { RefCell::new(None) };
+        static HURRIED: Cell<bool> = const { Cell::new(false) };
+    }
+
+    /// The servers standing for the internet in the searches an assistant starts, by data folder:
+    /// such a search runs on a thread of its own, which the test does not make.
+    static OF_SEARCHES: LazyLock<Mutex<HashMap<PathBuf, String>>> = LazyLock::new(Mutex::default);
+
+    pub fn stand_in_for_searches_of(data: &Path, at: &str) {
+        OF_SEARCHES.lock().unwrap().insert(data.to_path_buf(), at.to_string());
+    }
+
+    /// For the thread of such a search: its test's server, asked without a pause. A test that gave
+    /// none does not reach the internet.
+    pub fn searching_for(data: &Path) -> Standing {
+        let at = OF_SEARCHES.lock().unwrap().get(data).cloned().expect("a test's search has a server of the test to ask");
+        HURRIED.with(|hurried| hurried.set(true));
+        stand_in_for_the_internet(&at)
+    }
+
+    pub(super) fn hurried() -> bool {
+        HURRIED.with(Cell::get)
     }
 
     /// While it lives, the clients made on this thread ask a server of the test in place of the
@@ -470,7 +510,7 @@ mod tests {
             let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
             String::from_utf8_lossy(&head).lines().next().unwrap_or("").to_string()
         });
-        let client: Client<&str> = Client { agent: agent_of(ureq::Agent::config_builder().http_status_as_error(false), Some(at)), starts: Mutex::new(HashMap::new()), cancel: None };
+        let client: Client<&str> = Client { agent: agent_of(ureq::Agent::config_builder().http_status_as_error(false), Some(at)), starts: Mutex::new(HashMap::new()), cancel: None, hurried: false };
         assert_eq!(client.get("s", "https://openlibrary.org/search.json?q=Mort&limit=5", &[], 1024), Ok((200, b"{}".to_vec())));
         assert_eq!(asked.join().unwrap(), "GET /openlibrary.org/search.json?q=Mort&limit=5 HTTP/1.1");
     }

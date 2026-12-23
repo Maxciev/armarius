@@ -1,7 +1,7 @@
 //! The connector for an assistant (docs/CONNECTOR.md): an assistant the user already has starts
 //! `Armarius --mcp`, a relay (`relay`) that carries its words to the Armarius that is open,
 //! through a door of the system's own (`door`), where a server of the Model Context Protocol
-//! (`server`) answers with a few tools (`tools`, `library`).
+//! (`server`) answers with a few tools (`tools`, `library`, `organize`).
 //!
 //! Off until the user turns it on: with it off nothing listens. No tool writes the library.
 //!
@@ -9,8 +9,10 @@
 //! turns into events, and what only the window can do is asked of it by `Shared::ask_window`.
 
 pub mod door;
+mod evidence;
 pub mod hosts;
 mod library;
+mod organize;
 pub mod relay;
 mod server;
 #[cfg(test)]
@@ -25,7 +27,7 @@ use serde_json::{Map, Value};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, mpsc};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, Weak, mpsc};
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
@@ -119,6 +121,17 @@ pub enum Told {
         kind: String,
         payload: Value,
     },
+    /// Where the sources' asking an assistant started is, as the window's own says it.
+    Asking {
+        done: usize,
+        total: usize,
+        title: String,
+    },
+    /// A batch of "To organize" an assistant made, or a book of one its words changed.
+    BatchChanged {
+        batch: String,
+        book: i64,
+    },
 }
 
 /// What a tool answers.
@@ -135,7 +148,12 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// What the server and its tools share.
 pub struct Shared {
+    /// Itself, for what a tool starts and does not wait for.
+    me: Weak<Shared>,
     pub data: PathBuf,
+    /// The turn the sources are asked in, the window's too.
+    collect: crate::CollectState,
+    searches: organize::Searches,
     settings: RwLock<ConnectorSettings>,
     listening: AtomicBool,
     /// The assistants connected, by the number of their connection.
@@ -224,6 +242,11 @@ impl Shared {
         ConnectorState { listening: self.listening.load(Ordering::SeqCst), hosts: lock(&self.hosts).iter().map(|(_, host)| host.clone()).collect(), calls }
     }
 
+    fn tell_in_order(&self, what: Told) {
+        let _in_order = lock(&self.telling);
+        (self.tell)(what);
+    }
+
     fn tell_state(&self) {
         let _in_order = lock(&self.telling);
         (self.tell)(Told::State(self.state()));
@@ -291,10 +314,20 @@ pub struct Connector {
 }
 
 impl Connector {
-    /// A connector turned off, that tells `tell` what the window has to know.
-    pub fn new(data: &Path, tell: impl Fn(Told) + Send + Sync + 'static) -> Connector {
-        let shared = Shared {
+    /// One with a turn of its own to ask the sources in.
+    #[cfg(test)]
+    fn new(data: &Path, tell: impl Fn(Told) + Send + Sync + 'static) -> Connector {
+        Connector::beside(data, Default::default(), tell)
+    }
+
+    /// A connector turned off, that tells `tell` what the window has to know, and asks the sources
+    /// in the same turn as the window (`collect`).
+    pub(crate) fn beside(data: &Path, collect: crate::CollectState, tell: impl Fn(Told) + Send + Sync + 'static) -> Connector {
+        let shared = Arc::new_cyclic(|me| Shared {
+            me: me.clone(),
             data: data.to_path_buf(),
+            collect,
+            searches: Default::default(),
             settings: RwLock::default(),
             listening: AtomicBool::new(false),
             hosts: Mutex::default(),
@@ -303,8 +336,8 @@ impl Connector {
             numbers: AtomicU64::new(0),
             telling: Mutex::default(),
             tell: Box::new(tell),
-        };
-        Connector { shared: Arc::new(shared), open: Mutex::new(None) }
+        });
+        Connector { shared, open: Mutex::new(None) }
     }
 
     /// Takes the settings as they now are: opens the door, or closes it. An area turned on or off

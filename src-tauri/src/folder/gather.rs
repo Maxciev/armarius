@@ -119,6 +119,16 @@ fn checked_guess_for(library: &Path, book: i64, folder: &str, guess: &Guess) -> 
     checked_guess(guess, &current)
 }
 
+/// Where the book of a batch is now, and the guess checked for it: what is refused before the
+/// sources are asked again (a book already written, a batch being written, a value not taken).
+pub fn ready_to_ask_again(library: &Path, data: &Path, batch_id: &str, book: i64, guess: &Guess) -> AppResult<(String, Guess)> {
+    let batch = review::to_ask_again(data, batch_id, book)?;
+    let d = batch.batch.books.iter().find(|d| d.id == book).ok_or_else(|| AppError::new("notFound", book))?;
+    let location = apply::locate(library, data, &batch, d)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
+    let guess = checked_guess_for(library, book, &location.folder, guess)?;
+    Ok((location.folder, guess))
+}
+
 /// Asks the sources again about one book of a batch, under the title and authors of `guess`, and
 /// decides it again on what they answer. The book keeps its number and its place in the batch, and
 /// the user what they chose for it. Says whether the proposal changed. Stopped on the way, or
@@ -135,22 +145,32 @@ pub fn ask_again(
     cancel: Arc<AtomicBool>,
     progress: &dyn Fn(&str),
 ) -> AppResult<bool> {
-    let batch = review::to_ask_again(data, batch_id, book)?;
-    let d = batch.batch.books.iter().find(|d| d.id == book).ok_or_else(|| AppError::new("notFound", book))?;
-    let location = apply::locate(library, data, &batch, d)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
-    let guess = checked_guess_for(library, book, &location.folder, guess)?;
+    let (folder, guess) = ready_to_ask_again(library, data, batch_id, book, guess)?;
     let net = Net::new(cancel.clone(), keys.0, keys.1);
-    let found = ask(library, data, &net, &Authors::default(), book, &location.folder, Some(&guess), now, progress)?;
+    let found = ask(library, data, &net, &Authors::default(), book, &folder, Some(&guess), now, progress)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(AppError::new("cancelled", ""));
     }
     review::answered_again(data, batch_id, book, &found, &rules::for_a_batch(library))
 }
 
+/// A batch about to be made: the name it will have, its books (index ids), and who an assistant says
+/// some of them are, checked. No source is asked yet.
+pub struct Prepared {
+    pub id: String,
+    name: String,
+    books: Vec<i64>,
+    guesses: HashMap<i64, Guess>,
+}
+
+/// Prepares a batch: refused here when a guess is not one the engine takes.
+pub fn prepare(library: &Path, data: &Path, name: &str, books: &[i64], guesses: &HashMap<i64, Guess>) -> AppResult<Prepared> {
+    let guesses = checked_guesses(library, data, books, guesses)?;
+    Ok(Prepared { id: review::new_id(data, name), name: name.to_string(), books: books.to_vec(), guesses })
+}
+
 /// Asks the sources about the given books (index ids) and makes a batch of their answers.
 /// `guesses`: who an assistant says some of them are, which they are then searched by.
-/// `keys` are the user's own Hardcover and Google Books keys, when they have some.
-/// Stopped before the end, the batch holds the books already done; with none done, nothing is kept.
 #[allow(clippy::too_many_arguments)]
 pub fn run<F>(
     library: &Path,
@@ -166,9 +186,18 @@ pub fn run<F>(
 where
     F: Fn(usize, usize, &str) + Sync,
 {
-    let guesses = checked_guesses(library, data, books, guesses)?;
-    let id = review::new_id(data, name);
-    let cand = review::cand_dir(data, &id);
+    collect(library, data, &prepare(library, data, name, books, guesses)?, keys, now, cancel, progress)
+}
+
+/// Asks the sources about the books of a batch prepared, and makes it of their answers.
+/// `keys` are the user's own Hardcover and Google Books keys, when they have some.
+/// Stopped before the end, the batch holds the books already done; with none done, nothing is kept.
+pub fn collect<F>(library: &Path, data: &Path, prepared: &Prepared, keys: (Option<String>, Option<String>), now: i64, cancel: Arc<AtomicBool>, progress: F) -> AppResult<ReviewBatch>
+where
+    F: Fn(usize, usize, &str) + Sync,
+{
+    let Prepared { id, name, books, guesses } = prepared;
+    let cand = review::cand_dir(data, id);
     fs::create_dir_all(&cand)?;
     let (hardcover_token, google_books_key) = keys;
     let net = Net::new(cancel.clone(), hardcover_token, google_books_key);
@@ -203,11 +232,11 @@ where
             });
         }
     });
-    match review::create_collected(data, &id, name, now, &rules::for_a_batch(library)) {
+    match review::create_collected(data, id, name, now, &rules::for_a_batch(library)) {
         Ok(batch) => Ok(batch),
         Err(error) => {
             // nothing was collected: leave no empty batch behind
-            let _ = review::remove(data, &id);
+            let _ = review::remove(data, id);
             Err(failure.into_inner().expect("failure").unwrap_or(if cancel.load(Ordering::Relaxed) { AppError::new("cancelled", "") } else { error }))
         }
     }
