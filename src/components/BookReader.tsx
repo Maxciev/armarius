@@ -7,11 +7,13 @@ import { errorMessage } from "../library";
 import { onMac, wheelZooms } from "../mac";
 import { readAsPages } from "../pageBook";
 import { sayAgain, sayFailed } from "../messages";
-import { FONTS, FONT_FACES, MARGINS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, SPACINGS, guardBook, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
+import { FONTS, FONT_FACES, MARGINS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, SPACINGS, guardBook, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
 import { MARGIN_LAYOUT, fontFaces, pageStyles } from "../readingPage";
 
 interface Props {
   book: Book;
+  /** The format it is read in (`readableFormat`), the same while the tab is open; null when it has none the reader shows. */
+  format: string | null;
   /** Where the book was left, read once when it opens. */
   place: ReadingPlace | null;
   look: ReadingLook;
@@ -66,9 +68,8 @@ const typing = (target: EventTarget | null) => target instanceof HTMLElement && 
  * screen. The place reached is remembered at every page; nothing in the library changes, except
  * the card's "reading / read" once the book is really being read.
  */
-export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, wide, onWide, onClose, shown: showing }: Props) {
+export function BookReader({ book, format, place, look, onLook, onPlace, onBookChanged, wide, onWide, onClose, shown: showing }: Props) {
   const { t, i18n } = useTranslation();
-  const [format] = useState(() => readableFormat(book, place?.format));
   const [status, setStatus] = useState<"opening" | "ready" | "failed">("opening");
   const [error, setError] = useState<unknown>(null);
   const [toc, setToc] = useState<TocItem[]>([]);
@@ -349,7 +350,7 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
     return () => document.removeEventListener("fullscreenchange", left);
   }, [onWide]);
 
-  // the look chosen applies at once, and to every book
+  // the look chosen applies at once, to every book open (a paper, to the books it was chosen for: `lookKept`)
   useEffect(() => {
     if (status === "ready" && view.current) dress(view.current, look);
   }, [look, status]);

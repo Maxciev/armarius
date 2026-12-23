@@ -10,6 +10,8 @@
 //   computer busy with other things made a bound of 100 ms fail.)
 // - F11 takes the whole screen, the menu and the tabs hidden; F11 or Escape gives the window back,
 //   as does leaving the book.
+// - A book of pages (PDF, CBZ) opens on a light paper whatever the other books' is, or the theme's;
+//   the paper chosen in it is kept for such books alone, and the other way round.
 // - Margins and the space between lines, beside the size of the text: chosen, kept, and given to
 //   the engine.
 import "./testing/window";
@@ -19,7 +21,7 @@ import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
-import { Backend, takeInstalled } from "./testing/backend";
+import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { KEPT_OPEN } from "./useReadingTabs";
 import { stylesheet } from "./testing/stylesheet";
 
@@ -111,12 +113,16 @@ afterEach(() => {
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
 });
 
-/** Armarius opened on a book being read (Book 003, at 40 %), with the other books given open too. */
-async function reading(tabs = ["uuid-3"], look: Record<string, unknown> = {}) {
-  const backend = new Backend().answer("reading_memory", () => ({
+/**
+ * Armarius opened on a book being read (Book 003, at 40 %), with the other books given open too;
+ * `formats`: those that are not EPUBs, by their card's id.
+ */
+async function reading(tabs = ["uuid-3"], look: Record<string, unknown> = {}, formats: Record<string, string> = {}) {
+  const books = madeUpBooks().map((book) => (book.uuid && formats[book.uuid] ? { ...book, formats: [formats[book.uuid]] } : book));
+  const backend = new Backend(books).answer("reading_memory", () => ({
     tabs,
     active: tabs[0],
-    places: Object.fromEntries(tabs.map((tab) => [tab, { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }])),
+    places: Object.fromEntries(tabs.map((tab) => [tab, { format: formats[tab] ?? "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }])),
     look,
   }));
   backend.answer("book_file", () => new ArrayBuffer(8));
@@ -304,6 +310,68 @@ describe("margins and the space between lines", () => {
     expect(view.renderer.attributes.get("margin")).toBe("24px");
     expect(view.renderer.attributes.get("max-inline-size")).toBe("806px");
     expect(view.renderer.styles).toMatch(/line-height: 1\.35;/);
+  });
+});
+
+describe("the paper of a book of pages", () => {
+  const stageOf = (layer: HTMLElement) => layer.querySelector<HTMLElement>(".reading-stage")!;
+  /** The paper marked as chosen in the Display panel of the book shown, among those offered. */
+  async function papers(user: ReturnType<typeof userEvent.setup>, layer: HTMLElement) {
+    if (!within(layer).queryByRole("radiogroup", { name: "Paper" })) await user.click(within(layer).getByRole("button", { name: "Display" }));
+    const offered = within(within(layer).getByRole("radiogroup", { name: "Paper" })).getAllByRole("radio");
+    return { offered: offered.map((radio) => radio.textContent), chosen: offered.filter((radio) => radio.getAttribute("aria-checked") === "true").map((radio) => radio.textContent) };
+  }
+
+  it.each(["PDF", "CBZ"])("is a light one when the others are read at night (%s); Night chosen there is for such books alone", async (format) => {
+    const { backend, user, container, tablist } = await reading(["uuid-3", "uuid-5"], { paper: "night" }, { "uuid-3": format });
+    const comic = await shownLayer(container);
+    expect(backend.asked("book_file")[0]).toMatchObject({ id: 3, format });
+    expect(stageOf(comic).dataset).toMatchObject({ paper: "eink", format: format.toLowerCase() });
+    expect(viewOf(comic).renderer.styles).toMatch(/color-scheme: light;/);
+    expect(await papers(user, comic)).toEqual({ offered: ["E-ink", "Cream", "Night"], chosen: ["E-ink"] });
+
+    // an EPUB beside it is still at night; a paper chosen there leaves the comic's as it was
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 005/ }));
+    const novel = await shownLayer(container);
+    await within(novel).findByRole("button", { name: "Next page" });
+    expect(stageOf(novel).dataset).toMatchObject({ paper: "night", format: "epub" });
+    expect((await papers(user, novel)).chosen).toEqual(["Night"]);
+    await user.click(within(novel).getByRole("radio", { name: "Cream" }));
+    await user.click(within(novel).getByRole("radio", { name: "Night" }));
+    expect(stageOf(novel).dataset.paper).toBe("night");
+    expect(stageOf(comic).dataset.paper).toBe("eink");
+
+    // Night chosen in the comic is shown, marked and kept, for books of pages
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 003/ }));
+    await user.click(within(comic).getByRole("radio", { name: "Night" }));
+    expect(stageOf(comic).dataset.paper).toBe("night");
+    expect((await papers(user, comic)).chosen).toEqual(["Night"]);
+    expect(backend.asked("reading_save_look").slice(-1)[0].look).toMatchObject({ paper: "night", pagesPaper: "night" });
+    // and a light one again leaves the novel at night
+    await user.click(within(comic).getByRole("radio", { name: "Cream" }));
+    expect(stageOf(comic).dataset.paper).toBe("cream");
+    expect(stageOf(novel).dataset.paper).toBe("night");
+    expect(backend.asked("reading_save_look").slice(-1)[0].look).toMatchObject({ paper: "night", pagesPaper: "cream" });
+  });
+
+  it("is a light one too when the theme worn brings the night one", async () => {
+    localStorage.setItem("armarius.theme", "neon");
+    const { backend, user, container, tablist } = await reading(["uuid-3", "uuid-5"], {}, { "uuid-3": "PDF" });
+    const comic = await shownLayer(container);
+    expect(stageOf(comic).dataset.paper).toBe("eink");
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 005/ }));
+    const novel = await shownLayer(container);
+    await within(novel).findByRole("button", { name: "Next page" });
+    expect(stageOf(novel).dataset.paper).toBe("night");
+
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 003/ }));
+    expect((await papers(user, comic)).chosen).toEqual(["E-ink"]);
+    await user.click(within(comic).getByRole("radio", { name: "Cream" }));
+    expect(stageOf(comic).dataset.paper).toBe("cream");
+    expect(stageOf(novel).dataset.paper).toBe("night");
+    const { look } = backend.asked("reading_save_look").slice(-1)[0] as { look: object };
+    expect(look).toMatchObject({ paper: "eink", pagesPaper: "cream" });
+    expect(look).not.toHaveProperty("themePaper");
   });
 });
 

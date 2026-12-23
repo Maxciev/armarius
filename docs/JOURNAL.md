@@ -3422,3 +3422,19 @@ Session C10 of the connector for an assistant. Settings › Assistant gives each
 **Checked**: 632 tests of the Rust and 983 of the window, the linters, the types, the formats, the examples, the licences (no work added); the first file 516 kB (ceiling 600). In the application built for release, `connector-run` whole and every gesture of `window-run pages`, which now has the bundle made and looks into it, with no error in the page. Settings looked at in light, dark and light oak, 1,280 by 820 and 900 by 600, in English and German, in Arabic too. The guide's page drawn by a copy of the website, in both languages, and at a telephone's width.
 
 **Not tried**: a question to any real assistant; the bundle opened in Claude Desktop, which would have changed its settings; whether a theme's picture is taken by Claude Desktop, whose page gives 150,000 characters to an answer without saying whether a picture counts; ChatGPT's application, Grok Build, LM Studio, Jan, Open WebUI and its bridge, none of which is on this computer; Armarius itself downloaded on a Mac; the new words by a speaker of each language. Each is a step for the maintainer (CONNECTOR.md, "What only hands can do").
+
+### Books of pages open on a light paper (2026-12-23)
+
+The maintainer opened a comic kept as a PDF on the night paper, and every colour in it was turned over: white hats black, faces blue. At night the page of a PDF is turned over on purpose, which is right for text and wrong for pictures. Their decision: PDF, CBZ and CBR are shown on a light paper by default, to respect the colours, and the dark one can still be chosen.
+
+- **A paper of their own.** A book read as a PDF, a CBZ or a CBR (not read here yet, named for the day it is) has the paper chosen in such a book, kept beside the others' (`pagesPaper`). Until one is chosen, it takes the paper of the other books when that is light, and the e-ink one when it is the night one, whether the reader chose it or the theme brought it. Nothing is migrated: who reads at night today sees true colours at the next opening.
+- **Each choice stays with its kind.** Night chosen in a comic does not darken the novels, and night chosen in a novel does not reach the comics. The display panel is as it was, its three papers and the one shown marked; no sentence was added.
+- **One paper for them, whatever the theme.** The other books keep two, one for the themes that bring a paper and one for the rest. A comic's colours do not depend on the theme, so its paper does not either.
+- **Night, chosen in a PDF, is the page it was**, turned over and dimmed: that suits a PDF of text. A CBZ was never turned over; at night only the paper around its pages is dark, as before.
+- **The rule goes by the format, not by what the book holds.** A PDF of text opens on a light paper too, and one press puts all the PDFs back at night. An EPUB of fixed pages, a comic passed through calibre included, keeps the paper of the other books: its pictures are not turned over at night.
+
+**Tried**, in a browser with the window's stand-in for Tauri and three made-up books: a PDF and a CBZ of coloured panels, and a novel. With the night paper kept, both comics on e-ink paper in their colours; Night pressed in the PDF, its page turned over as before, and the CBZ on the dark paper; the novel at night throughout. The same under The Grid, which brings the night paper.
+
+**Checked**: 991 tests of the window (eight more: the rules above, under a theme that brings its paper too), the linters, the types, the formats, the licences (no work added); the first file 516 kB (ceiling 600). The Rust is not touched: it keeps the look as it is given.
+
+**Not tried**: the application built for release, and the maintainer's own comic; a PDF of scanned pages; a Mac or Linux.
