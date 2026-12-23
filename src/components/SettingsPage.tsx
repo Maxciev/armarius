@@ -56,6 +56,8 @@ interface Props {
   onPart: (part: SettingsPart) => void;
   settings: Settings | null;
   onChange: (settings: Settings) => void;
+  /** The provider of the mail account no longer takes the leave given by signing in. */
+  onMailSignInLost: () => void;
   lib: LibraryView | null;
   updates: Updates;
   adoption: Adoption;
@@ -83,6 +85,7 @@ export function SettingsPage({
   onPart,
   settings,
   onChange,
+  onMailSignInLost,
   lib,
   updates,
   adoption,
@@ -110,7 +113,7 @@ export function SettingsPage({
       shown = (
         <>
           <ReadersPart readers={readers} onReadersChanged={onReadersChanged} />
-          <MailAccountPart settings={settings} onChange={onChange} />
+          <MailAccountPart settings={settings} onChange={onChange} onLost={onMailSignInLost} />
         </>
       );
       break;
