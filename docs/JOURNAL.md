@@ -3363,6 +3363,6 @@ Session CR3 of the connector for an assistant, the last of those the review aske
 
 **Tried on three systems** by the window's workflow, which has a job more for Windows and the Mac: the client's run and its five new steps, one of them a second account that runs the relay on the first one's folder: it was refused on each. The figures are in CONNECTOR.md, "Tried by CR3".
 
-**Checked**: 627 tests of the Rust and 978 of the window (session C14 merged in), the linters, the types, the formats, the licences; in the application built for release, on this computer, `connector-run` whole and every gesture of `window-run pages`, with no error in the page; the new sentence looked at in five languages.
+**Checked**: 628 tests of the Rust and 978 of the window (sessions C14 and C7 merged in), the linters, the types, the formats, the licences; in the application built for release, on this computer, `connector-run` whole and every gesture of `window-run pages`, with no error in the page; the new sentence looked at in five languages.
 
 **Not tried**: the desktop's way of opening Armarius and the usual data folder, which no session may use; a real desktop on Linux; an account that takes the door's name first; any real assistant.
