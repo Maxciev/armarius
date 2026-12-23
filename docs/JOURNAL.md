@@ -3464,6 +3464,20 @@ Session CR5 of the connector: the nine findings of its second review, the first 
 
 **Not tried**: any real assistant; many connections at once; the Mac and Linux by hand; the new words by a speaker of each language.
 
+### Two small faults (2026-12-23)
+
+Two things session CR1 had seen and left, put right on the maintainer's word.
+
+- **A format replaced takes the book's own name.** When the file replaced was not called as the book is (a scan, a name another program gave), the new one ended as "Title - Author (2)", with nothing else of that name in the folder. It came in under the right name, then looked for a free one once the other was in the bin, and took its own for taken. A file its card does not name, put there by hand under the book's name, is still left alone: the new one goes beside it.
+- **A library that already has such a "(2)"**: nothing is renamed when it is opened. The next change to that book (a tag is enough), a validation in "To organize" that changes it, or another replacing gives the file the book's name, by the rule there was already. "Folders named Author/Title" renames folders only, and leaves it.
+- **Two backgrounds kept in the same millisecond are two.** Their identifier was the time and one of 1,296 draws; it is now the time and a number that goes up while the identifier is taken. With one identifier for both, the second picture was drawn under both names, and removing either removed both. The first picture was written over: where that happened, it has to be hung again.
+
+**Tried**, on the application built for release, before and after, on a made-up library of eight books: an EPUB called `scan0001.epub` replaced by a file dropped on the book's page ("… (2).epub" before, the book's name after); the library left by the first opened by the second, the "(2)" still there, then gone with a tag given to the book; a setup of two backgrounds brought in Settings with the clock and chance stopped (one picture under two names before, two after).
+
+**Checked**: three tests that failed first; 642 tests of the Rust and 995 of the window, the linters, the types, the formats, the examples.
+
+**Not tried**: the Mac and Linux by hand.
+
 ### A comic's PDF made into a CBZ, its pages drawn (2026-12-23)
 
 The maintainer asked for a CBZ of a comic kept as a PDF, and got a refusal: its first page "is not a picture alone". Every page of that comic has its bubbles and words over the artwork, as text and as shapes, and a CBZ made of the pictures alone would have lost them. Their question: why not make the CBZ, and say that the text is lost? The pages that are not a picture alone are now drawn into pictures, whole.
