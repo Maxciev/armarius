@@ -508,6 +508,7 @@ const ALERT_ABOUT: Record<string, string> = {
   isfdbCycleRank: "sort.fields.cycle",
   hcRank: "sort.fields.series",
   hcSeriesOnly: "sort.fields.series",
+  pagesRank: "sort.fields.series",
   hcDateDiffers: "sort.fields.pubdate",
   isfdbHcDate: "sort.fields.pubdate",
   wikiDateDiffers: "sort.fields.pubdate",

@@ -706,6 +706,7 @@
       "noSourceKnows": "Książki nie znaleziono w żadnym źródle: sprawdź tytuł, serię i datę.",
       "wikiDateDiffers": "Pierwsze wydanie: {{source}} podaje {{year}}, Wikipedia podaje {{wikiYear}} („{{raw}}”). Sprawdź.",
       "hcRank": "Numer w serii: Hardcover podaje {{position}} (seria „{{series}}”), proponuję {{mine}}.",
+      "pagesRank": "Numer w serii: pierwsze strony książki podają {{position}}, proponuję {{mine}}.",
       "hcSeriesOnly": "Seria „{{series}}” nr {{position}} podana tylko przez Hardcover: sprawdź.",
       "hcDateDiffers": "Pierwsze wydanie: obecna data to {{year}}, Hardcover podaje {{hcYear}}. Sprawdź.",
       "isfdbHcDate": "Pierwsze wydanie: ISFDB podaje {{isfdbYear}}, Hardcover podaje {{hcYear}}. Sprawdź.",

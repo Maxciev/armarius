@@ -920,6 +920,18 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         // series decided book by book: Hardcover's opinion no longer applies
         flags.retain(|f| !(hc_flags.contains(f) && matches!(f.code.as_str(), "hcRank" | "hcSeriesOnly")));
     }
+    // --- The number in the series, beside the one the book's own first pages give: a source may count
+    // a prequel the book does not. The source's stays; the user is told both
+    if config.own_rules
+        && guess.is_none()
+        && !set("series")
+        && !set("series_index")
+        && let (Some(series), Some(mine)) = (filled(&prop.series), prop.series_index)
+        && let Some(said) = super::pages::number_in_series(&file.head, series, &prop.title)
+        && said != mine
+    {
+        flags.push(m("pagesRank").with("position", fmt_g(said)).with("mine", fmt_g(mine)));
+    }
     if set("tags") {
         flags.retain(|f| !matches!(f.code.as_str(), "tagsUnsure" | "noGenre"));
     }
@@ -1604,6 +1616,35 @@ mod tests {
         assert!(!d.flags.iter().any(|f| f.code == "noSourceKnows"));
         assert_eq!(title_within("Les Lames du Cardinal", "Les lames du cardinal"), None);
         assert_eq!(title_within("Mortimer : une histoire", "Mortimer"), None);
+    }
+
+    #[test]
+    fn a_number_the_book_s_own_pages_contradict_is_to_check() {
+        let raw = json!({
+            "id": 1, "current": { "id": 1, "title": "The Winter Orchard", "authors": ["Ada Vale"], "languages": ["eng"] },
+            "file": { "text_language": "eng", "head": "THE WINTER ORCHARD\nSalt Marsh, Book One\nAda Vale" },
+            "isfdb": [{ "title": "The Winter Orchard", "authors": ["Ada Vale"], "type": "NOVEL", "series": "Salt Marsh", "series_number": "2", "date": "1987-03-00" }],
+        });
+        let of = |raw: &Value, ov: Value, config: &SortConfig| {
+            let d = arbitrate(&serde_json::from_value(raw.clone()).unwrap(), &serde_json::from_value(ov).unwrap(), config);
+            (d.proposed.series_index, d.flags.into_iter().find(|f| f.code == "pagesRank"))
+        };
+        let own = mine(&[], &[]);
+        // the source's number stays, and both are said
+        assert_eq!(of(&raw, json!({}), &own), (Some(2.0), Some(m("pagesRank").with("position", "1").with("mine", "2"))));
+        // the scripts did not read the pages: their batches stay as they decided them
+        assert_eq!(of(&raw, json!({}), &SortConfig::default()).1, None);
+        // pages that say the same, that say nothing, or that were not kept
+        for head in [json!("THE WINTER ORCHARD\nSalt Marsh, Book Two"), json!("THE WINTER ORCHARD"), Value::Null] {
+            let mut other = raw.clone();
+            other["file"]["head"] = head;
+            assert_eq!(of(&other, json!({}), &own), (Some(2.0), None));
+        }
+        // a number decided book by book, by the user or an assistant, is not the source's any more
+        assert_eq!(of(&raw, json!({ "assistant": true, "proposed": { "series_index": 1.0 } }), &own), (Some(1.0), None));
+        // a saga whose order the user keeps has no number from a source
+        let kept = SortConfig { sagas: vec!["Salt Marsh".into()], ..mine(&[], &[]) };
+        assert_eq!(of(&raw, json!({}), &kept), (None, None));
     }
 
     #[test]

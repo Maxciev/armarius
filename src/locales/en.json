@@ -672,6 +672,7 @@
       "noSourceKnows": "Book not found in any source: check the title, series and date.",
       "wikiDateDiffers": "First publication: {{source}} says {{year}}, Wikipedia says {{wikiYear}} (“{{raw}}”). Please check.",
       "hcRank": "Number in the series: Hardcover says {{position}} (series “{{series}}”), I propose {{mine}}.",
+      "pagesRank": "Number in the series: the book’s own first pages say {{position}}, I propose {{mine}}.",
       "hcSeriesOnly": "Series “{{series}}” #{{position}} given by Hardcover only: please check.",
       "hcDateDiffers": "First publication: the current date says {{year}}, Hardcover says {{hcYear}}. Please check.",
       "isfdbHcDate": "First publication: ISFDB says {{isfdbYear}}, Hardcover says {{hcYear}}. Please check.",

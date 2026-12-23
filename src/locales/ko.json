@@ -655,6 +655,7 @@
       "noSourceKnows": "어느 출처에서도 이 책을 찾지 못했습니다. 제목, 시리즈, 날짜를 확인하세요.",
       "wikiDateDiffers": "초판 발행: {{source}}은(는) {{year}}, Wikipedia는 {{wikiYear}}(“{{raw}}”)입니다. 확인하세요.",
       "hcRank": "시리즈 내 번호: Hardcover는 {{position}}(시리즈 “{{series}}”), 제안은 {{mine}}입니다.",
+      "pagesRank": "시리즈 내 번호: 책의 첫 페이지에는 {{position}}, 제안은 {{mine}}입니다.",
       "hcSeriesOnly": "시리즈 “{{series}}” {{position}}권은 Hardcover에만 있는 정보입니다. 확인하세요.",
       "hcDateDiffers": "초판 발행: 현재 날짜는 {{year}}, Hardcover는 {{hcYear}}입니다. 확인하세요.",
       "isfdbHcDate": "초판 발행: ISFDB는 {{isfdbYear}}, Hardcover는 {{hcYear}}입니다. 확인하세요.",

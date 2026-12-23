@@ -655,6 +655,7 @@
       "noSourceKnows": "所有來源中均找不到此書：請檢查書名、系列和日期。",
       "wikiDateDiffers": "首次出版：{{source}} 為 {{year}}，Wikipedia 為 {{wikiYear}}（「{{raw}}」）。請檢查。",
       "hcRank": "系列中的編號：Hardcover 為 {{position}}（系列「{{series}}」），我建議 {{mine}}。",
+      "pagesRank": "系列中的編號：書的開頭幾頁為 {{position}}，我建議 {{mine}}。",
       "hcSeriesOnly": "系列「{{series}}」第 {{position}} 集僅由 Hardcover 提供：請檢查。",
       "hcDateDiffers": "首次出版：目前日期為 {{year}}，Hardcover 為 {{hcYear}}。請檢查。",
       "isfdbHcDate": "首次出版：ISFDB 為 {{isfdbYear}}，Hardcover 為 {{hcYear}}。請檢查。",
