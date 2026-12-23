@@ -5,13 +5,15 @@
 //! then renamed after its new title and author.
 
 use super::card::{self, COVER_FILE, Card, Open, SeriesRef, forget_entry, history};
-use super::{edit, index, names};
+use super::{edit, index, names, rules};
 use crate::calibre::Book;
 use crate::durable;
 use crate::error::{AppError, AppResult};
 use crate::net::Client;
+use crate::sorting::order::{self, Order};
 use crate::sorting::review::{self, BookChoice, ReviewBatch};
 use crate::sorting::{Cover, Decision, Message};
+use crate::titles::norm;
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageFormat, ImageReader};
 use serde::Serialize;
@@ -142,8 +144,10 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, now: i64) 
         fields.push("authors".into());
     }
     if accepted("series") {
-        let series = p.series.clone().filter(|s| !s.trim().is_empty()).map(|name| SeriesRef { name, index: Some(p.series_index.unwrap_or(1.0)) });
-        if !same_series(&series, &card.series) {
+        let series = p.series.clone().filter(|s| !s.trim().is_empty()).map(|name| SeriesRef { name, index: p.series_index.or((!p.unnumbered).then_some(1.0)) });
+        // (a book left without a place in a saga is not its first)
+        let no_place = p.unnumbered && series.as_ref().map(|s| s.index) != card.series.as_ref().map(|s| s.index);
+        if no_place || !same_series(&series, &card.series) {
             card.series = series;
             mark(card, d, now, "series", &["series", "seriesIndex"]);
             fields.push("series".into());
@@ -436,7 +440,11 @@ pub type Fetch<'a> = &'a dyn Fn(&Cover) -> AppResult<Vec<u8>>;
 ///
 /// What is downloaded is downloaded first, before the book is held: other writers of the book
 /// do not wait for the network.
-pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Decision, choice: &BookChoice, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
+///
+/// `organized`: the book no longer counts among those to organize. Not for a saga's order, which
+/// looked at its place alone.
+#[allow(clippy::too_many_arguments)]
+pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Decision, choice: &BookChoice, organized: bool, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
     let seen = Card::read(&library.join(&location.folder))?;
     let key = choice.cover.clone().or_else(|| d.cover_recommended.clone()).filter(|k| k != "current");
     let cover = match &key {
@@ -461,8 +469,10 @@ pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Dec
     }
     let change = |card: &mut Card| {
         set_fields(card, d, choice, now);
-        // validated by the user, whatever changes: the book no longer counts among those to organize
-        card.organized = Some(card::iso(now));
+        // validated by the user, whatever changes
+        if organized {
+            card.organized = Some(card::iso(now));
+        }
         if let (Some(_), Some(cover)) = (&jpeg, cover) {
             card.cover = Some(COVER_FILE.to_string());
             card.changed.insert("cover".into(), card::iso(now));
@@ -472,7 +482,9 @@ pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Dec
     // (the card as it is now, which another writer may have changed since it was first read)
     let fields = set_fields(&mut open.card.clone(), d, choice, now);
     if fields.is_empty() && jpeg.is_none() {
-        open.write(change)?;
+        if organized {
+            open.write(change)?;
+        }
         let book = index::refresh(library, data, location.id, &location.folder)?;
         return Ok((Applied { fields, cover: false, folder: location.folder, stamp: None }, Some(book)));
     }
@@ -647,6 +659,9 @@ pub struct BatchOutcome {
 /// A batch is not written twice at once (`alreadyRunning`). Each book is written as the user has
 /// chosen when its turn comes: what they change meanwhile is followed for the books still to come,
 /// and kept, still to be written, for the one under way (session C4).
+///
+/// A saga's order is kept among the library's rules just before its first book is written: from then
+/// on no source numbers the saga's books. Not kept, no book is written.
 pub fn apply_batch<F>(library: &Path, data: &Path, batch_id: &str, now: i64, fetch: Fetch, progress: F) -> AppResult<BatchOutcome>
 where
     F: Fn(usize, usize),
@@ -654,6 +669,7 @@ where
     let (_writing, batch) = review::start_writing(data, batch_id)?;
     let todo: Vec<&Decision> = batch.batch.books.iter().filter(|d| batch.choices.get(&d.id).is_some_and(|c| c.status == "validated")).collect();
     let mut outcome = BatchOutcome::default();
+    let mut saga_before = None;
     progress(0, todo.len());
     for (n, d) in todo.iter().enumerate() {
         // (as chosen when the batch was started, if the choices cannot be read just now)
@@ -665,9 +681,17 @@ where
             progress(n + 1, todo.len());
             continue;
         }
+        // (what an order says nothing of is not written, whatever the card has become since)
+        let mut wanted = choice.clone();
+        if let Some(order) = &batch.order {
+            wanted.refused.extend(order::left_alone(d));
+            if saga_before.is_none() {
+                saga_before = Some(rules::keep_saga(library, &order.name, Some(&saga_of(order)), |_| true)?);
+            }
+        }
         let written = locate(library, data, &batch, d)
             .and_then(|found| found.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title)))
-            .and_then(|location| apply_at(library, data, &location, d, &choice, now, fetch));
+            .and_then(|location| apply_at(library, data, &location, d, &wanted, batch.order.is_none(), now, fetch));
         match written {
             Ok((applied, _)) => {
                 let noted = review::change_choice(data, batch_id, d.id, |kept| {
@@ -692,7 +716,35 @@ where
         }
         progress(n + 1, todo.len());
     }
+    // no book was written: the saga is as it was
+    if let (Some(order), Some(before)) = (&batch.order, saga_before)
+        && outcome.applied.is_empty()
+        && !batch.choices.values().any(|choice| choice.status == "applied")
+    {
+        rules::keep_saga(library, &order.name, before.as_ref(), |_| true)?;
+    }
     Ok(outcome)
+}
+
+/// An order, as the library's rules keep it.
+fn saga_of(order: &Order) -> rules::Saga {
+    rules::Saga { numbers: order.numbers.clone(), read: order.read.clone() }
+}
+
+/// After a book of a saga's order was taken back: with none of the order's books left written, the
+/// order is no longer kept, unless another batch of the same saga is still written, whose order it is
+/// again. One the user forgot meanwhile, or replaced, is not touched.
+fn order_given_back(library: &Path, data: &Path, batch_id: &str) -> AppResult<()> {
+    let written = |batch: &ReviewBatch| batch.choices.values().any(|choice| choice.status == "applied");
+    let batch = review::load(data, batch_id)?;
+    let Some(order) = batch.order.as_ref().filter(|_| !written(&batch)) else { return Ok(()) };
+    let other = review::list(data)
+        .into_iter()
+        .filter(|other| other.id != batch.id && other.applied > 0 && other.kind.as_deref() == Some(review::ORDER))
+        .filter_map(|other| review::load(data, &other.id).ok()?.order)
+        .find(|other| norm(&other.name) == norm(&order.name));
+    let mine = saga_of(order);
+    rules::keep_saga(library, &order.name, other.as_ref().map(saga_of).as_ref(), |there| there == Some(&mine)).map(drop)
 }
 
 /// After a batch is taken back, when the book's cover is again the one it had: the cover the batch
@@ -739,6 +791,10 @@ pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -
         choice.applied_at = None;
         choice.history = None;
     })?;
+    // (the book is taken back whatever comes of the rule, which the user can forget themself)
+    if let Err(error) = order_given_back(library, data, batch_id) {
+        crate::faults::note_error("rules", &error);
+    }
     Ok(restored)
 }
 
@@ -811,7 +867,7 @@ mod tests {
     /// scripts names its books.
     fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookChoice, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
         let location = index::by_calibre_id(data, d.id)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
-        apply_at(library, data, &location, d, choice, now, fetch)
+        apply_at(library, data, &location, d, choice, true, now, fetch)
     }
 
     fn plain_book(lib: &Path, folder: &str, id: &str, title: &str) {

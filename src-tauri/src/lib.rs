@@ -2416,6 +2416,49 @@ async fn book_about_texts(app: AppHandle) -> AppResult<HashMap<i64, String>> {
     tauri::async_runtime::spawn_blocking(move || library::about_texts(&data)).await.map_err(join_error)?
 }
 
+/// What the sources list under the name of a series, a saga or a universe, work by work: the same
+/// lists "Look for the series online" finds its books by, ISFDB's too, which takes a minute or two.
+/// Those answered that day are not asked again. In the turn of `sort_collect`, with its events.
+#[tauri::command]
+async fn series_lists(app: AppHandle, state: State<'_, CollectState>, name: String, language: String) -> AppResult<series_search::Lists> {
+    let running = state.take()?;
+    let data = data_dir(&app)?;
+    let cancel = state.cancel.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
+        if !series_search::enough(&name) {
+            return Ok(series_search::Lists::default());
+        }
+        let token = settings::hardcover_token(&settings::load_for_sources(&data));
+        let which = series_search::to_ask(&data, &name, &language, token.is_some(), true, now_secs(), 0);
+        let http = releases::http::Http::with_cancel(cancel);
+        series_search::ask(&http, &data, &name, &language, token.as_deref(), &which, now_secs(), &|done, source| {
+            let _ = app.emit("sort-collect", (done, which.len(), series_search::shown(source)));
+        })?;
+        Ok(series_search::kept(&data, &name, &language).unwrap_or_default())
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Puts books of the library in a saga's order, as an assistant says it: a batch to review, beside
+/// what the lists read under its name say (`folder::gather::put_in_order`). Nothing is written in the
+/// library: the user keeps the order, by "sort_apply".
+#[tauri::command]
+async fn sort_order(app: AppHandle, order: sorting::order::OrderProposed) -> AppResult<sorting::review::Ordered> {
+    let emitter = app.clone();
+    in_turn(data_dir(&app), move |data| {
+        let made = folder::gather::put_in_order(&library_folder(data)?, data, &order, now_secs())?;
+        if let Some(id) = &made.batch
+            && let Some(first) = sorting::review::load(data, id)?.batch.books.first()
+        {
+            say_batch_changed(&emitter, id, first.id);
+        }
+        Ok(made)
+    })
+    .await
+}
+
 /// The books of the library that Wikidata and Hardcover list under a series or universe name.
 #[tauri::command]
 async fn find_series_online(app: AppHandle, name: String, language: String) -> AppResult<series_search::Found> {
@@ -2427,7 +2470,7 @@ async fn find_series_online(app: AppHandle, name: String, language: String) -> A
         // (the titles and authors of every book, the rest of them not read)
         let books = folder::index::slim(&data)?;
         let token = settings::hardcover_token(&settings::load_for_sources(&data));
-        series_search::find(&releases::http::Http::new(), &name, &language, token.as_deref(), &books)
+        series_search::find(&releases::http::Http::new(), &data, &name, &language, token.as_deref(), &books, now_secs())
     })
     .await
     .map_err(join_error)?
@@ -2743,6 +2786,8 @@ pub fn run() {
             cancel_sort_collect,
             book_about_texts,
             find_series_online,
+            series_lists,
+            sort_order,
             sort_apply,
             sort_revert,
             set_connector,

@@ -22,7 +22,8 @@ fn main() {
     let token = armarius_lib::settings::hardcover_token(&armarius_lib::settings::load_for_sources(&real_data));
     println!("Hardcover: {}", if token.is_some() { "asked" } else { "no key" });
     let started = std::time::Instant::now();
-    let found = series_search::find(&Http::new(), &name, &language, token.as_deref(), &all).expect("search");
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("a clock").as_secs() as i64;
+    let found = series_search::find(&Http::new(), &data, &name, &language, token.as_deref(), &all, now).expect("search");
     for source in &found.sources {
         println!("{:<10} {:>4} works  {}  {}", source.source, source.listed, source.name, source.url);
     }

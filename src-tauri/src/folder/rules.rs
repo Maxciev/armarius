@@ -10,6 +10,7 @@
 use super::{card, lock, read_marker};
 use crate::error::{AppError, AppResult};
 use crate::sorting::proposal::{plain, reason};
+use crate::titles::norm;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -34,6 +35,20 @@ pub struct Rules {
     pub series_aliases: BTreeMap<String, String>,
     /// Tags a proposal never leaves out.
     pub tags_protected: Vec<String>,
+    /// The sagas whose order the user kept (a batch of `sorting::order` written), by their names:
+    /// no source numbers their books any more.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub sagas: BTreeMap<String, Saga>,
+}
+
+/// The order kept of a saga.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Saga {
+    /// What its numbers are: `published`, `story` or `listed`.
+    pub numbers: String,
+    /// What the assistant that proposed it said it read.
+    pub read: Vec<String>,
 }
 
 /// The file: the rules, and whatever else it holds (a newer version's), kept as it is.
@@ -170,7 +185,14 @@ fn tidy(rules: &Rules) -> AppResult<Rules> {
             out.tags_protected.push(tag);
         }
     }
-    for (field, count) in [("seriesAliases", out.series_aliases.len()), ("tagsProtected", out.tags_protected.len())] {
+    for (name, saga) in &rules.sagas {
+        let name = plain(name);
+        if !name.is_empty() {
+            within("sagas", &name, NAME)?;
+            out.sagas.insert(name, saga.clone());
+        }
+    }
+    for (field, count) in [("seriesAliases", out.series_aliases.len()), ("tagsProtected", out.tags_protected.len()), ("sagas", out.sagas.len())] {
         if count > MOST {
             return Err(AppError::new("proposalRefused", format!("{field}: {count} rules, {MOST} at most")));
         }
@@ -181,6 +203,25 @@ fn tidy(rules: &Rules) -> AppResult<Rules> {
 /// The rules as the user has them now, in place of those there were.
 pub fn set(library: &Path, rules: &Rules) -> AppResult<Rules> {
     rewrite(library, |kept| *kept = rules.clone())
+}
+
+/// Keeps the order of a saga, or with none forgets it, unless `only` says no of the one there is.
+/// Returns the one there was.
+pub fn keep_saga(library: &Path, name: &str, saga: Option<&Saga>, only: impl Fn(Option<&Saga>) -> bool) -> AppResult<Option<Saga>> {
+    let before = std::cell::RefCell::new(None);
+    rewrite(library, |rules| {
+        let there = rules.sagas.iter().find(|(kept, _)| norm(kept) == norm(name)).map(|(kept, saga)| (kept.clone(), saga.clone()));
+        if only(there.as_ref().map(|(_, saga)| saga)) {
+            if let Some((kept, _)) = &there {
+                rules.sagas.remove(kept);
+            }
+            if let Some(saga) = saga {
+                rules.sagas.insert(name.to_string(), saga.clone());
+            }
+        }
+        *before.borrow_mut() = there.map(|(_, saga)| saga);
+    })?;
+    Ok(before.into_inner())
 }
 
 /// One more name for a series. The rules that kept the name now set aside follow to the new one, so
@@ -223,7 +264,7 @@ pub fn waiting(library: &Path, data: &Path) -> AppResult<Vec<Waiting>> {
 /// waiting, is not asked twice. Nothing is written in the library.
 pub fn propose(library: &Path, data: &Path, proposed: &RulesProposed) -> AppResult<Vec<Waiting>> {
     let id = library_id(library)?;
-    let asked = tidy(&Rules { series_aliases: proposed.series_aliases.clone(), tags_protected: proposed.tags_protected.clone() })?;
+    let asked = tidy(&Rules { series_aliases: proposed.series_aliases.clone(), tags_protected: proposed.tags_protected.clone(), ..Default::default() })?;
     let why = reason(proposed.reason.as_deref().unwrap_or(""));
     let _held = both(library);
     let kept = read(library)?;
@@ -297,18 +338,35 @@ mod tests {
         set(&library, &Rules::default()).unwrap();
         assert!(!path(&library).exists());
 
-        let mine = Rules { series_aliases: aliases(&[(" The  Discworld ", "Discworld"), ("Same", "Same"), ("", "x")]), tags_protected: vec!["To keep".into(), " ".into(), "To keep".into()] };
+        let mine = Rules {
+            series_aliases: aliases(&[(" The  Discworld ", "Discworld"), ("Same", "Same"), ("", "x")]),
+            tags_protected: vec!["To keep".into(), " ".into(), "To keep".into()],
+            ..Default::default()
+        };
         let kept = set(&library, &mine).unwrap();
-        assert_eq!(kept, Rules { series_aliases: aliases(&[("The Discworld", "Discworld")]), tags_protected: vec!["To keep".into()] });
+        assert_eq!(kept, Rules { series_aliases: aliases(&[("The Discworld", "Discworld")]), tags_protected: vec!["To keep".into()], ..Default::default() });
         assert_eq!(read(&library).unwrap(), kept);
 
-        // what a later version keeps in the same file (a saga's order) is left there
-        let sagas = json!({ "Pern": { "numbers": "story", "read": [] } });
+        // what a later version keeps in the same file is left there
+        let shelves = json!({ "Pern": { "color": "green" } });
         let mut later = file(&library);
-        later["sagas"] = sagas.clone();
+        later["shelves"] = shelves.clone();
         fs::write(path(&library), later.to_string()).unwrap();
         set(&library, &Rules { tags_protected: vec!["Another".into()], ..Default::default() }).unwrap();
-        assert_eq!(file(&library), json!({ "seriesAliases": {}, "tagsProtected": ["Another"], "sagas": sagas }));
+        assert_eq!(file(&library), json!({ "seriesAliases": {}, "tagsProtected": ["Another"], "shelves": shelves }));
+
+        // the order of a saga, kept beside the rest, then forgotten by whoever sends the rules without it
+        let story = Saga { numbers: "story".into(), read: vec!["ISFDB".into()] };
+        assert_eq!(keep_saga(&library, "Pern", Some(&story), |_| true).unwrap(), None);
+        assert_eq!(file(&library)["sagas"], json!({ "Pern": { "numbers": "story", "read": ["ISFDB"] } }));
+        let published = Saga { numbers: "published".into(), read: vec![] };
+        assert_eq!(keep_saga(&library, "PERN", Some(&published), |_| true).unwrap(), Some(story.clone()));
+        assert_eq!(read(&library).unwrap().sagas, BTreeMap::from([("PERN".to_string(), published.clone())]));
+        // one another order took the place of is not taken away with the first
+        assert_eq!(keep_saga(&library, "Pern", None, |there| there == Some(&story)).unwrap(), Some(published));
+        assert_eq!((read(&library).unwrap().sagas.len(), read(&library).unwrap().tags_protected.len()), (1, 1));
+        set(&library, &Rules { tags_protected: vec!["Another".into()], ..Default::default() }).unwrap();
+        assert_eq!(file(&library), json!({ "seriesAliases": {}, "tagsProtected": ["Another"], "shelves": shelves }));
 
         // a library that is not there has no rules to read, and none is made for them
         let gone = tmp.join("unplugged");
@@ -353,7 +411,7 @@ mod tests {
 
         // kept, it is a rule; dropped, it is forgotten; answered, it waits no more
         let rules = settle(&library, &data, &waits[0].id, true).unwrap();
-        assert_eq!(rules, Rules { series_aliases: aliases(&[("The Discworld", "Discworld")]), tags_protected: vec!["Mine".into()] });
+        assert_eq!(rules, Rules { series_aliases: aliases(&[("The Discworld", "Discworld")]), tags_protected: vec!["Mine".into()], ..Default::default() });
         assert_eq!(settle(&library, &data, &waits[1].id, false).unwrap(), rules);
         assert_eq!((waiting(&library, &data).unwrap(), read(&library).unwrap()), (vec![], rules));
         assert_eq!(settle(&library, &data, &waits[0].id, true).unwrap_err().code, "notFound");
