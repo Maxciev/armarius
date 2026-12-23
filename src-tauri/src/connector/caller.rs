@@ -28,9 +28,12 @@ const RUNNING: usize = 2;
 pub const TRIALS: usize = 4;
 /// How long the window is left alone after a look was tried.
 pub const RESTS: Duration = if cfg!(test) { Duration::from_millis(20) } else { Duration::from_secs(2) };
-/// How long a call waits for the sources before it says where they are: an assistant that asks
-/// again at once then asks every five seconds.
-const NEWS: Duration = Duration::from_secs(5);
+/// How long a call waits for the end of an asking before it says where it is. The call waits because
+/// an assistant cannot: it has nothing to wait with, and asks again at once. Long enough that it does
+/// not ask thirty times for fifty books, and short enough to leave the call the time to look for
+/// itself before and after (`server::LONGEST_CALL`).
+pub const WAITS: Duration = Duration::from_secs(15);
+const NEWS: Duration = if cfg!(test) { Duration::from_secs(5) } else { WAITS };
 
 /// What one assistant may take, for as long as it is connected.
 pub struct Places {
