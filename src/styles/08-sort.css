@@ -183,9 +183,19 @@
 }
 .queue-status {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
   font-size: var(--text-s);
   font-weight: 600;
   color: var(--muted);
+}
+/* an assistant spoke of the book: its mark over what is left to do */
+.queue-assisted {
+  padding: 0 var(--space-3);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-s);
 }
 .queue-status.status-validated {
   color: var(--ok-ink);
@@ -264,6 +274,16 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+/* the alerts an assistant set aside, under the one that says it settled the book */
+.sort-dropped {
+  margin-block-start: var(--space-3);
+}
+/* what is proposed changed under the user's eyes */
+.sort-changed {
+  flex: 1 1 280px;
+  color: var(--warn-ink);
+  font-weight: 600;
+}
 .title-options {
   display: flex;
   flex-direction: column;
@@ -300,6 +320,19 @@
   border-block-end: 1px solid var(--line);
   text-align: start;
   vertical-align: top;
+}
+/* why, in an assistant's own words, on a line of its own under the value it proposed */
+.changes tr.said-why > * {
+  border-block-end: 0;
+}
+.changes .change-why td {
+  padding-block-start: 0;
+  color: var(--muted);
+}
+.change-why p {
+  margin: 0 0 var(--space-2);
+  width: fit-content;
+  max-width: 75ch;
 }
 .changes thead th {
   font-size: var(--text-s);

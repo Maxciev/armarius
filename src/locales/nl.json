@@ -231,7 +231,8 @@
     "connectorAreaOff": "De assistent mag dit niet: ‘{{detail}}’ staat uit in Instellingen › Assistent.",
     "connectorNoWindow": "Het venster van Armarius gaf de assistent geen antwoord. Haal het naar voren en vraag het opnieuw.",
     "connectorTooMany": "De assistent vroeg te veel boeken tegelijk (hooguit {{detail}}).",
-    "proposalRefused": "Wat de assistent voorstelde, is niet overgenomen: {{detail}}"
+    "proposalRefused": "Dit is niet aangenomen: {{detail}}",
+    "batchChanged": "De assistent heeft intussen gewijzigd wat voor dit boek wordt voorgesteld. Bekijk het en probeer het opnieuw."
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -651,7 +652,7 @@
       "yearConfirmedHcOl": "Niet in ISFDB; jaar {{year}} bevestigd door Hardcover en Open Library.",
       "isbnMatchesApple": "ISBN gelezen in het bestand ({{isbn}}) = editie van Apple Books {{store}}.",
       "languageMismatch": "Het bestand geeft {{declared}} op, maar de tekst is in het {{text}}.",
-      "aiPlacement": "Plaats in de leesvolgorde, bepaald door de AI: {{note}}",
+      "aiPlacement": "Bepaald door de assistent: {{note}}",
       "isfdbCycleRank": "Nummer in de cyclus: ISFDB geeft {{isfdb}} (reeks ‘{{series}}’), ik heb {{mine}}.",
       "isfdbSagaPlace": "Plaats in de hele saga {{saga}} op ISFDB: {{position}} van {{total}}, op volgorde van verschijnen",
       "omnibus": "Dit bestand is een omnibus (meerdere romans).",
@@ -687,7 +688,8 @@
       "singleBookSeries": "enige boek van ‘{{series}}’: geen reeks behouden",
       "sourceKeyRefused": "{{source}} heeft je sleutel geweigerd: controleer hem in Instellingen. De resultaten ontbreken.",
       "sourceBusy": "{{source}} antwoordt ‘te veel verzoeken’: de resultaten ontbreken. Probeer het later opnieuw.",
-      "sourceFailed": "{{source}} was niet bereikbaar: de resultaten ontbreken."
+      "sourceFailed": "{{source}} was niet bereikbaar: de resultaten ontbreken.",
+      "assistant": "Assistent"
     },
     "needLibrary": "Maak eerst je Armarius-bibliotheek aan om bevestigde keuzes te schrijven.",
     "apply_one": "{{n}} bevestigd boek schrijven",
@@ -717,7 +719,18 @@
     "todo_other": "{{n}} boeken uit je bibliotheek zijn nog niet geordend.",
     "todoNone": "Alle boeken uit je bibliotheek zijn geordend.",
     "coverReserve": "Als reserve bewaren",
-    "timing": "Bronnen geraadpleegd in {{duration}}:"
+    "timing": "Bronnen geraadpleegd in {{duration}}:",
+    "settledByAssistant": "Bepaald door de assistent.",
+    "dropped": "Waarschuwingen die hij opzij heeft gezet:",
+    "droppedOn": "{{field}}: te controleren",
+    "changedNow": "De assistent heeft net gewijzigd wat voor dit boek wordt voorgesteld. Wat je hebt gekozen en getypt, blijft bewaard.",
+    "changedRefused": "Niet opgeslagen: de assistent heeft net gewijzigd wat voor dit boek wordt voorgesteld. Bekijk het en probeer het opnieuw.",
+    "acceptSettled_one": "Beslissingen van de assistent aannemen ({{n}} boek)",
+    "acceptSettled_other": "Beslissingen van de assistent aannemen ({{n}} boeken)",
+    "changedMeanwhile_one": "{{n}} boek moet nog worden gecontroleerd: de assistent heeft net gewijzigd wat ervoor wordt voorgesteld.",
+    "changedMeanwhile_other": "{{n}} boeken moeten nog worden gecontroleerd: de assistent heeft net gewijzigd wat ervoor wordt voorgesteld.",
+    "rulesWaiting_one": "{{n}} regel van de assistent wacht op je antwoord.",
+    "rulesWaiting_other": "{{n}} regels van de assistent wachten op je antwoord."
   },
   "folder": {
     "title": "Mijn bibliotheek",
@@ -1740,5 +1753,24 @@
     "stopped": "Gestopt. Ctrl+Z zet de al hernoemde mappen terug.",
     "left": "Gelaten zoals ze zijn: {{folders}}",
     "notStopped": "Het hernoemen kon niet gestopt worden"
+  },
+  "rules": {
+    "title": "Je regels voor ‘Te ordenen’",
+    "hint": "Ze worden bij je bibliotheek bewaard en gevolgd telkens als er boeken worden geordend. Geen boek verandert voordat jij het schrijft.",
+    "waiting": "Voorgesteld door de assistent",
+    "aliasSays": "‘{{from}}’ is een andere naam van ‘{{to}}’",
+    "tagSays": "Het label ‘{{tag}}’ wordt nooit vervangen",
+    "keep": "Houden",
+    "drop": "Weigeren",
+    "series": "Andere namen van een reeks",
+    "seriesHint": "Een reeks die onder de eerste naam wordt gevonden, wordt onder de tweede voorgesteld.",
+    "from": "Gevonden naam",
+    "to": "Naam die blijft",
+    "tags": "Labels die nooit worden vervangen",
+    "tagsHint": "Wat een assistent voorstelt, laat ze staan bij de boeken die ze hebben.",
+    "tag": "Label",
+    "taken": "‘{{name}}’ heeft al een regel.",
+    "notRead": "Je regels konden niet worden gelezen.",
+    "notSaved": "Deze regel kon niet worden opgeslagen."
   }
 }

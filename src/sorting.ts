@@ -362,6 +362,14 @@ export interface ReviewBatch {
   warnings?: Message[];
   /** How long asking the sources took, book by book (seconds, in all and source by source). */
   timings?: Record<string, { seconds: number; sources: [string, number][] }>;
+  /** How many times a book was decided again on an assistant's words (absent when none was). */
+  revisions?: Record<string, number>;
+}
+
+/** Which proposal of a book the user has under their eyes: sent with a choice, which the Rust side
+ * refuses (`batchChanged`) when the book was decided again since. */
+export function revisionOf(batch: ReviewBatch, id: number): number {
+  return batch.revisions?.[String(id)] ?? 0;
 }
 
 export interface BatchSummary {
@@ -421,12 +429,59 @@ export function renderMessage(t: TFunction, msg: Message): string {
     case "sagaChronology":
       p.era = p.era ? ` (${p.era})` : "";
       break;
+    case "aiPlacement":
+      if (!p.note) return t("sort.settledByAssistant");
+      if (i18n.dir() === "rtl") p.note = isolated(String(p.note));
+      break;
   }
   return t(`sort.msg.${msg.code}`, { ...p, defaultValue: msg.code });
 }
 
+/** The names of a value's sources, each once: an assistant gives a reason for each field it speaks of. */
 export function renderSource(t: TFunction, source: Source | undefined): string {
-  return (source ?? []).map((m) => renderMessage(t, m)).join(" + ");
+  return [...new Set((source ?? []).map((m) => renderMessage(t, m)))].join(" + ");
+}
+
+/** What an assistant said for a value, in its own words, each reason once. */
+function reasonsOf(sources: Source[]): string[] {
+  return [
+    ...new Set(
+      sources
+        .flat()
+        .filter((m) => m.code === "assistant")
+        .map((m) => String(m.params?.reason ?? "").trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+/** An assistant spoke of this book: a value proposed is its own, or the engine says so. */
+export function isAssisted(d: Decision): boolean {
+  return d.flags.some((f) => f.code === "aiPlacement") || Object.values(d.sources).some((s) => s.some((m) => m.code === "assistant"));
+}
+
+/** What an alert is about, for those whose words need numbers that are no longer there. */
+const ALERT_ABOUT: Record<string, string> = {
+  isfdbCycleRank: "sort.fields.cycle",
+  hcRank: "sort.fields.series",
+  hcSeriesOnly: "sort.fields.series",
+  hcDateDiffers: "sort.fields.pubdate",
+  isfdbHcDate: "sort.fields.pubdate",
+  wikiDateDiffers: "sort.fields.pubdate",
+  languageMismatch: "sort.fields.languages",
+  tagsUnsure: "sort.fields.tags",
+  noHdBest: "sort.cover",
+  noHdSmall: "sort.cover",
+  wookHd: "sort.cover",
+};
+
+/**
+ * The alerts an assistant set aside, in words, from the one alert it cannot (`aiPlacement`). Only
+ * their codes are kept: an alert that names values ("ISFDB says 6") is said by what it is about.
+ */
+export function droppedAlerts(t: TFunction, flag: Message): string[] {
+  const codes = flag.code === "aiPlacement" && Array.isArray(flag.params?.dropped) ? (flag.params.dropped as string[]) : [];
+  return [...new Set(codes.map((code) => (ALERT_ABOUT[code] ? t("sort.droppedOn", { field: t(ALERT_ABOUT[code]) }) : renderMessage(t, { code }))))];
 }
 
 /** "1987-11-01" → "November 1987"; "1987-01-01" (year only) → "1987". */
@@ -464,6 +519,8 @@ export interface FieldRow {
   proposed: string;
   changed: boolean;
   source: string;
+  /** Why, in an assistant's own words, when it proposed the value. */
+  reasons: string[];
 }
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -472,20 +529,23 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, 
 export function fieldRows(t: TFunction, d: Decision): FieldRow[] {
   const c = d.current;
   const p = d.proposed;
-  const src = (...keys: string[]) =>
-    renderSource(
-      t,
-      keys.map((k) => d.sources[k]).find((s) => s && s.length),
-    );
+  // the first of these fields that has a source says it; an assistant that spoke of another (a
+  // series' number alone) is said beside it
+  const src = (...keys: string[]) => {
+    const all = keys.map((k) => d.sources[k] ?? []);
+    const first = all.find((s) => s.length) ?? [];
+    const assistant = first.some((m) => m.code === "assistant") ? [] : all.flat().filter((m) => m.code === "assistant");
+    return { source: renderSource(t, [...first, ...assistant]), reasons: reasonsOf(all) };
+  };
   const rows: FieldRow[] = [
-    { key: "title", current: c.title, proposed: p.title, changed: c.title !== p.title, source: src("title") },
-    { key: "authors", current: list(c.authors), proposed: list(p.authors), changed: !same(c.authors, p.authors), source: src("authors") },
+    { key: "title", current: c.title, proposed: p.title, changed: c.title !== p.title, ...src("title") },
+    { key: "authors", current: list(c.authors), proposed: list(p.authors), changed: !same(c.authors, p.authors), ...src("authors") },
     {
       key: "series",
       current: seriesText(t, c.series, c.series ? c.seriesIndex : null),
       proposed: seriesText(t, p.series, p.series ? p.seriesIndex : null),
       changed: (c.series ?? "") !== (p.series ?? "") || (!!p.series && c.seriesIndex !== p.seriesIndex),
-      source: src("series", "seriesIndex"),
+      ...src("series", "seriesIndex"),
     },
   ];
   // the cycle is always shown, so that one can be typed where the sources say nothing; a proposal
@@ -495,26 +555,26 @@ export function fieldRows(t: TFunction, d: Decision): FieldRow[] {
     current: seriesText(t, c.cycle, c.cycle ? c.cycleIndex : null),
     proposed: seriesText(t, p.cycle, p.cycleIndex),
     changed: !!p.cycle && ((c.cycle ?? "") !== p.cycle || (c.cycleIndex ?? null) !== (p.cycleIndex ?? null)),
-    source: src("cycle", "cycleIndex"),
+    ...src("cycle", "cycleIndex"),
   });
   const pubChanged = (c.pubdate ?? "").slice(0, 10) !== (p.pubdate ?? "").slice(0, 10);
-  rows.push({ key: "pubdate", current: fmtPubdate(c.pubdate), proposed: fmtPubdate(p.pubdate), changed: pubChanged, source: src("pubdate") });
+  rows.push({ key: "pubdate", current: fmtPubdate(c.pubdate), proposed: fmtPubdate(p.pubdate), changed: pubChanged, ...src("pubdate") });
   rows.push({
     key: "comments",
     current: c.commentsLen ? t("sort.summaryLen", { count: c.commentsLen }) : "",
     proposed: p.commentsHtml ? t("sort.newSummary", { count: textLength(p.commentsHtml) }) : t("sort.kept"),
     changed: !!p.commentsHtml,
-    source: src("comments"),
+    ...src("comments"),
   });
   if (p.tags) {
-    rows.push({ key: "tags", current: c.tags.join(", "), proposed: p.tags.join(", "), changed: !same([...c.tags].sort(), [...p.tags].sort()), source: src("tags") });
+    rows.push({ key: "tags", current: c.tags.join(", "), proposed: p.tags.join(", "), changed: !same([...c.tags].sort(), [...p.tags].sort()), ...src("tags") });
   }
   rows.push({
     key: "languages",
     current: list(c.languages.map(languageName)),
     proposed: list(p.languages.map(languageName)),
     changed: !same([...c.languages].sort(), [...p.languages].sort()),
-    source: src("languages"),
+    ...src("languages"),
   });
   return rows;
 }
@@ -579,6 +639,14 @@ export function isCertain(batch: ReviewBatch, d: Decision): boolean {
   if (batch.inLibrary && batch.inLibrary[String(d.id)] === undefined) return false;
   if (d.titleQuestion && !d.titleQuestion.decided) return false;
   return d.flags.every((f) => SAID_ONLY.includes(f.code));
+}
+
+/**
+ * A book whose only doubt is that an assistant settled it: accepted with the others like it by a
+ * gesture of their own ("Accept the 12 the assistant settled"), never with the certain ones.
+ */
+export function isSettled(batch: ReviewBatch, d: Decision): boolean {
+  return d.flags.some((f) => f.code === "aiPlacement") && isCertain(batch, { ...d, flags: d.flags.filter((f) => f.code !== "aiPlacement") });
 }
 
 /** Fields that change, in a few words, for the list of books. */

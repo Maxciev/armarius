@@ -1,6 +1,6 @@
 import { CoverSharpen } from "./CoverSharpen";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -11,7 +11,9 @@ import {
   canTypeOwn,
   chosenCover,
   coverLabel,
+  droppedAlerts,
   fieldRows,
+  isAssisted,
   LANGUAGE_CODES,
   languageName,
   ownStart,
@@ -81,6 +83,10 @@ interface Props {
   total: number;
   currentThumb: string | null;
   onSave: (choice: BookChoice, advance: boolean) => void;
+  /** How many times the book was decided again on an assistant's words. */
+  revision: number;
+  /** The choice just sent was refused: what is proposed had changed. */
+  refused: boolean;
   /** Undoes what was written into the library for this book. */
   onRevert: () => void;
   /** Validated books of the batch waiting to be written, and the way to write them (when it can be done). */
@@ -154,9 +160,35 @@ function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; labe
   );
 }
 
-export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved, timing, bookId, sharpenId, batchId, onCoverChanged }: Props) {
+export function SortBook({
+  decision: d,
+  choice,
+  position,
+  total,
+  currentThumb,
+  revision,
+  refused,
+  onSave,
+  onRevert,
+  toWrite,
+  onWrite,
+  writing,
+  saved,
+  timing,
+  bookId,
+  sharpenId,
+  batchId,
+  onCoverChanged,
+}: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState<BookChoice>(choice);
+  // what is proposed changes under the user's eyes when an assistant speaks: it is said, and what
+  // they chose and typed here stays
+  const [seen, setSeen] = useState(revision);
+  const send = (next: BookChoice, advance: boolean) => {
+    setSeen(revision);
+    onSave(next, advance);
+  };
   // the summary proposed can be read at once; the one the book has now is fetched when asked for
   const [showSummary, setShowSummary] = useState(true);
   const [showCurrent, setShowCurrent] = useState(false);
@@ -333,6 +365,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
               </span>
             ))}
             {choice.status === "validated" || choice.status === "applied" ? <span className="pill pill-ok">{t(`sort.status.${choice.status}`)}</span> : null}
+            {isAssisted(d) ? <span className="pill">{t("sort.msg.assistant")}</span> : null}
           </div>
         </div>
       </section>
@@ -341,9 +374,24 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
         <section className="panel sort-flags" aria-labelledby="t-flags">
           <h3 id="t-flags">{t("sort.alerts")}</h3>
           <ul>
-            {d.flags.map((f, i) => (
-              <li key={i}>{renderMessage(t, f)}</li>
-            ))}
+            {d.flags.map((f, i) => {
+              const dropped = droppedAlerts(t, f);
+              return (
+                <li key={i}>
+                  {renderMessage(t, f)}
+                  {dropped.length ? (
+                    <div className="sort-dropped">
+                      {t("sort.dropped")}
+                      <ul>
+                        {dropped.map((words) => (
+                          <li key={words}>{words}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
@@ -400,62 +448,77 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                 const radio = (value: Pick, label: string) => <input type="radio" name={id} checked={pick === value} onChange={() => choose(r, value)} aria-label={`${field} · ${label}`} />;
                 const rowClass = pick === "own" ? (r.changed ? "own" : "own same") : r.changed ? (pick === "proposed" ? "changed" : "refused") : "same";
                 return (
-                  <tr key={r.key} className={rowClass}>
-                    <th scope="row">{field}</th>
-                    <td className="col-current">
-                      <label className={r.changed || typable ? "keep" : undefined}>
-                        {r.changed || typable ? radio("current", t("sort.currentCol")) : null}
-                        <bdi>{r.current || t("sort.none")}</bdi>
-                      </label>
-                      {r.key === "comments" && r.current && bookId !== undefined ? (
-                        <>
-                          {" "}
-                          <button type="button" className="link" aria-expanded={showCurrent} onClick={readCurrent}>
-                            {showCurrent ? t("sort.hideSummary") : t("sort.showSummary")}
-                          </button>
-                        </>
-                      ) : null}
-                    </td>
-                    <td className="col-proposed">
-                      <label className={r.changed ? "keep" : undefined}>
-                        {r.changed ? radio("proposed", t("sort.proposedCol")) : null}
-                        <bdi>{r.changed ? r.proposed || t("sort.none") : t("sort.unchanged")}</bdi>
-                      </label>
-                      {r.source ? (
-                        <span className="change-source small">
-                          <span className="sr-only">{t("sort.source")} </span>
-                          {r.source}
-                        </span>
-                      ) : null}
-                      {r.key === "comments" && p.commentsHtml ? (
-                        <>
-                          {" "}
-                          <button type="button" className="link" aria-expanded={showSummary} onClick={() => setShowSummary((s) => !s)}>
-                            {showSummary ? t("sort.hideSummary") : t("sort.showSummary")}
-                          </button>
-                        </>
-                      ) : null}
-                    </td>
-                    <td className="col-own">
-                      {typable ? (
-                        <>
-                          <label className="keep">
-                            {radio("own", t("sort.ownCol"))}
-                            {pick === "own" ? null : <span className="muted">{t("sort.ownType")}</span>}
-                          </label>
-                          {pick === "own" ? (
-                            <OwnEditor
-                              field={r.key as OwnKey}
-                              label={field}
-                              input={ownText[r.key as OwnKey]!}
-                              error={typed.errors[r.key as OwnKey]}
-                              onType={(input) => typeOwn(r.key as OwnKey, input)}
-                            />
-                          ) : null}
-                        </>
-                      ) : null}
-                    </td>
-                  </tr>
+                  <Fragment key={r.key}>
+                    <tr className={r.reasons.length ? `${rowClass} said-why` : rowClass}>
+                      <th scope="row">{field}</th>
+                      <td className="col-current">
+                        <label className={r.changed || typable ? "keep" : undefined}>
+                          {r.changed || typable ? radio("current", t("sort.currentCol")) : null}
+                          <bdi>{r.current || t("sort.none")}</bdi>
+                        </label>
+                        {r.key === "comments" && r.current && bookId !== undefined ? (
+                          <>
+                            {" "}
+                            <button type="button" className="link" aria-expanded={showCurrent} onClick={readCurrent}>
+                              {showCurrent ? t("sort.hideSummary") : t("sort.showSummary")}
+                            </button>
+                          </>
+                        ) : null}
+                      </td>
+                      <td className="col-proposed">
+                        <label className={r.changed ? "keep" : undefined}>
+                          {r.changed ? radio("proposed", t("sort.proposedCol")) : null}
+                          <bdi>{r.changed ? r.proposed || t("sort.none") : t("sort.unchanged")}</bdi>
+                        </label>
+                        {r.source ? (
+                          <span className="change-source small">
+                            <span className="sr-only">{t("sort.source")} </span>
+                            {r.source}
+                          </span>
+                        ) : null}
+                        {r.key === "comments" && p.commentsHtml ? (
+                          <>
+                            {" "}
+                            <button type="button" className="link" aria-expanded={showSummary} onClick={() => setShowSummary((s) => !s)}>
+                              {showSummary ? t("sort.hideSummary") : t("sort.showSummary")}
+                            </button>
+                          </>
+                        ) : null}
+                      </td>
+                      <td className="col-own">
+                        {typable ? (
+                          <>
+                            <label className="keep">
+                              {radio("own", t("sort.ownCol"))}
+                              {pick === "own" ? null : <span className="muted">{t("sort.ownType")}</span>}
+                            </label>
+                            {pick === "own" ? (
+                              <OwnEditor
+                                field={r.key as OwnKey}
+                                label={field}
+                                input={ownText[r.key as OwnKey]!}
+                                error={typed.errors[r.key as OwnKey]}
+                                onType={(input) => typeOwn(r.key as OwnKey, input)}
+                              />
+                            ) : null}
+                          </>
+                        ) : null}
+                      </td>
+                    </tr>
+                    {r.reasons.length ? (
+                      // (the assistant's own words, on the table's width: text, never a link or a tag)
+                      <tr className="change-why small">
+                        <td>{t("sort.msg.assistant")}</td>
+                        <td colSpan={3}>
+                          {r.reasons.map((reason) => (
+                            <p key={reason} dir="auto">
+                              {reason}
+                            </p>
+                          ))}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -636,16 +699,16 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
         </div>
       ) : (
         <div className="sort-actions">
-          <span className="small" role="status">
-            {blocked ? t("sort.ownToFix") : saved ? t("sort.choiceSaved") : t("sort.safety")}
+          <span className={refused || revision > seen ? "small sort-changed" : "small"} role="status">
+            {refused ? t("sort.changedRefused") : blocked ? t("sort.ownToFix") : revision > seen ? t("sort.changedNow") : saved ? t("sort.choiceSaved") : t("sort.safety")}
           </span>
           <div>
             {choice.status === "validated" ? (
-              <button type="button" className="secondary" onClick={() => onSave(withOwn({ ...draft, status: "pending" }), false)}>
+              <button type="button" className="secondary" onClick={() => send(withOwn({ ...draft, status: "pending" }), false)}>
                 {t("sort.undo")}
               </button>
             ) : (
-              <button type="button" className="secondary" onClick={() => onSave(withOwn({ ...draft, status: "skipped" }), true)}>
+              <button type="button" className="secondary" onClick={() => send(withOwn({ ...draft, status: "skipped" }), true)}>
                 {t("sort.skip")}
               </button>
             )}
@@ -653,7 +716,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
               type="button"
               className={choice.status === "validated" && onWrite ? "secondary" : "primary"}
               disabled={blocked}
-              onClick={() => onSave(withOwn({ ...draft, status: "validated" }), true)}
+              onClick={() => send(withOwn({ ...draft, status: "validated" }), true)}
             >
               {choice.status === "validated" ? t("sort.saveChoice") : t("sort.validate")}
             </button>

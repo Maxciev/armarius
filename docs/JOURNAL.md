@@ -3108,3 +3108,16 @@ Session C1 of the connector for an assistant (docs/CONNECTOR.md). `Armarius --mc
 - **What a book can hide.** Unicode has characters nobody sees, a whole alphabet among them: a summary could tell the assistant something the user, reading the same page, does not see. They are taken out of all that is given.
 
 **Not tried**: any real assistant; the relay starting Armarius through the desktop (Windows) or `open` (Mac), which needs the user's own data folder: a trial of the desktop's way alone, on a script and not on Armarius, was refused to the session by its own rules, and it was not tried another way; the Mac; an AppImage; a second account of the computer; 100,000 books; the lines given for each assistant. The list is in CONNECTOR.md.
+
+### An assistant's words on the review screen (2026-12-23)
+
+Session C6 of the audit ([AUDIT.md](AUDIT.md), "The sessions of the connector"): what C4 lets an assistant say is now read, checked and accepted by the user. The window alone, on C4's commands stood in for.
+
+- **Built**: a value an assistant proposed names it as its source, with its reason; the book has a mark in the list; the alerts it set aside are listed under the one it cannot; "Accept the N books the assistant settled" beside "Accept the N certain books". Settings › My library has the user's rules, and those that wait for a word; "To organize" says when some do.
+- **A reason has a line of its own**, under its row and on the table's width. Drawn first under the value, a long one made a column of twelve words' height and pushed "My choice" to the edge.
+- **A book changed under the user's eyes**: the page takes the new proposal and keeps the book open, the fields chosen and what was typed, and says so where "Validate" is. A choice pressed on the old proposal is not saved; the next press is.
+- **One queue** for the choices written and the batch read again: a reading begun before a choice never takes its place on the screen.
+- **Alerts without their numbers.** C4 keeps only the codes of the alerts set aside, and a third of the sentences are made of values ("ISFDB says 6"). Those are said by their field; the others whole.
+- **Looked at** on a made-up library (72 books, drawn covers) served from a folder of its own: light, dark, The Grid, Neon City and Omarchy at 1,280 by 820 and 900 by 600, then Arabic, French and German by eye, and `window-run words` on five new states in the 17 languages.
+- **Checked**: 910 tests (14 new), format, lint, types; the first file 519 kB (ceiling 600). The languages' run found one fault, mended: in Arabic and Hebrew a rule that begins with a Latin name was read from the left.
+- **Not tried**: C4's Rust under this screen; the application's own window; an assistant that speaks while a batch is being written; the words by a speaker of each language.

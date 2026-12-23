@@ -759,3 +759,18 @@ export interface RenameDone {
   cannot: FolderLeft[];
   stopped: boolean;
 }
+
+/** The user's own rules for "To organize", kept with the library (`folder::rules::Rules`). */
+export interface OrganizeRules {
+  /** A series' name as a source or a book spells it → the name the user keeps. */
+  seriesAliases: Record<string, string>;
+  tagsProtected: string[];
+}
+
+/** A rule an assistant proposed, which waits for the user's word (`rules_waiting`). */
+export interface RuleWaiting {
+  id: string;
+  rule: { kind: "seriesAlias"; from: string; to: string } | { kind: "tagProtected"; tag: string };
+  /** Why, in the assistant's own words. */
+  reason: string;
+}

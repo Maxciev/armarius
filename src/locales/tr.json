@@ -231,7 +231,8 @@
     "connectorAreaOff": "Asistan bunu yapamaz: “{{detail}}”, Ayarlar › Asistan bölümünde kapalı.",
     "connectorNoWindow": "Armarius penceresi asistana yanıt vermedi. Pencereyi öne getirip yeniden isteyin.",
     "connectorTooMany": "Asistan bir seferde çok fazla kitap istedi (en çok {{detail}}).",
-    "proposalRefused": "Asistanın önerisi alınmadı: {{detail}}"
+    "proposalRefused": "Bu kabul edilmedi: {{detail}}",
+    "batchChanged": "Asistan bu arada bu kitap için önerileni değiştirdi. Bakın, sonra yeniden deneyin."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -651,7 +652,7 @@
       "yearConfirmedHcOl": "ISFDB’de yok; {{year}} yılı Hardcover ve Open Library tarafından doğrulandı.",
       "isbnMatchesApple": "Dosyada okunan ISBN ({{isbn}}) = Apple Books {{store}} baskısı.",
       "languageMismatch": "Dosyada belirtilen dil: {{declared}}, ancak metnin dili: {{text}}.",
-      "aiPlacement": "Okuma sırasındaki yer, yapay zekânın kararı: {{note}}",
+      "aiPlacement": "Asistanın kararı: {{note}}",
       "isfdbCycleRank": "Döngüdeki numara: ISFDB’ye göre {{isfdb}} (“{{series}}” serisi), bende {{mine}}.",
       "isfdbSagaPlace": "ISFDB’de tüm {{saga}} serisindeki yeri: {{total}} kitap içinde {{position}}., yayın sırasına göre",
       "omnibus": "Bu dosya bir toplu cilt (birkaç roman).",
@@ -687,7 +688,8 @@
       "singleBookSeries": "“{{series}}” içindeki tek kitap: seri yazılmadı",
       "sourceKeyRefused": "{{source}} anahtarınızı reddetti: Ayarlar’dan kontrol edin. Bu kaynağın sonuçları eksik.",
       "sourceBusy": "{{source}} “çok fazla istek” yanıtı veriyor: bu kaynağın sonuçları eksik. Daha sonra yeniden deneyin.",
-      "sourceFailed": "{{source}} kaynağına ulaşılamadı: sonuçları eksik."
+      "sourceFailed": "{{source}} kaynağına ulaşılamadı: sonuçları eksik.",
+      "assistant": "Asistan"
     },
     "needLibrary": "Onaylanan seçimleri yazmak için önce Armarius kitaplığınızı oluşturun.",
     "apply_one": "Onaylanan {{n}} kitabı yaz",
@@ -717,7 +719,18 @@
     "todo_other": "Kitaplığınızdaki {{n}} kitap henüz düzenlenmedi.",
     "todoNone": "Kitaplığınızdaki tüm kitaplar düzenlendi.",
     "coverReserve": "Yedekte tut",
-    "timing": "Kaynaklar {{duration}} içinde sorgulandı:"
+    "timing": "Kaynaklar {{duration}} içinde sorgulandı:",
+    "settledByAssistant": "Asistanın kararı.",
+    "dropped": "Bir kenara bıraktığı uyarılar:",
+    "droppedOn": "{{field}}: kontrol edilecek",
+    "changedNow": "Asistan bu kitap için önerileni az önce değiştirdi. Seçtikleriniz ve yazdıklarınız korunuyor.",
+    "changedRefused": "Kaydedilmedi: asistan bu kitap için önerileni az önce değiştirdi. Bakın, sonra yeniden deneyin.",
+    "acceptSettled_one": "Asistanın kararlarını kabul et ({{n}} kitap)",
+    "acceptSettled_other": "Asistanın kararlarını kabul et ({{n}} kitap)",
+    "changedMeanwhile_one": "{{n}} kitap kontrol edilmeyi bekliyor: asistan önerileni az önce değiştirdi.",
+    "changedMeanwhile_other": "{{n}} kitap kontrol edilmeyi bekliyor: asistan önerileni az önce değiştirdi.",
+    "rulesWaiting_one": "Asistanın önerdiği {{n}} kural yanıtınızı bekliyor.",
+    "rulesWaiting_other": "Asistanın önerdiği {{n}} kural yanıtınızı bekliyor."
   },
   "folder": {
     "title": "Kitaplığım",
@@ -1740,5 +1753,24 @@
     "stopped": "Durduruldu. Ctrl+Z zaten adı değişen klasörleri geri getirir.",
     "left": "Olduğu gibi bırakılan: {{folders}}",
     "notStopped": "Yeniden adlandırma durdurulamadı"
+  },
+  "rules": {
+    "title": "“Düzenlenecekler” için kurallarınız",
+    "hint": "Kitaplığınızla birlikte saklanır ve kitaplar her düzenlendiğinde uygulanır. Siz yazana kadar hiçbir kitap değişmez.",
+    "waiting": "Asistanın önerdikleri",
+    "aliasSays": "“{{from}}”, “{{to}}” serisinin başka bir adıdır",
+    "tagSays": "“{{tag}}” etiketi hiçbir zaman değiştirilmez",
+    "keep": "Tut",
+    "drop": "Reddet",
+    "series": "Bir serinin diğer adları",
+    "seriesHint": "İlk adla bulunan seri, ikinci adla önerilir.",
+    "from": "Bulunan ad",
+    "to": "Kalacak ad",
+    "tags": "Hiçbir zaman değiştirilmeyen etiketler",
+    "tagsHint": "Asistanın önerileri, bunları taşıyan kitaplarda bırakır.",
+    "tag": "Etiket",
+    "taken": "“{{name}}” için zaten bir kural var.",
+    "notRead": "Kurallarınız okunamadı.",
+    "notSaved": "Bu kural kaydedilemedi."
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -9,11 +9,11 @@ import { errorMessage, thumbUrl } from "../library";
 import { Duplicates } from "./Duplicates";
 import { Overlaps } from "./Overlaps";
 import { confirmFirst } from "../dialogs";
-import { inOrder } from "../inOrder";
 import { fmtDateTime } from "../releases";
-import { changeSummary, choiceOf, chosenCover, isCertain, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
+import { changeSummary, choiceOf, chosenCover, isAssisted, isCertain, isSettled, renderMessage, revisionOf, type BatchSummary, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
+import { useBatch, type SetBatch } from "../useBatch";
+import type { RuleWaiting } from "../types";
 import { enhancing, useEnhanceLine } from "../enhancing";
-import { sayFailed } from "../messages";
 import { SMALL_BELOW } from "./CoverSharpen";
 import { enhanceMany } from "./EnhanceBar";
 import { SortBook } from "./SortBook";
@@ -120,6 +120,28 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the batches are read when the page opens
     refresh();
   }, [refresh]);
+
+  // (an assistant's words changed a batch of the list: what each has left to check with it)
+  useEffect(() => {
+    const listening = listen("sort-batch-changed", () => void refresh());
+    return () => void listening.then((stop) => stop());
+  }, [refresh]);
+
+  // the rules an assistant proposed: they wait in Settings, and are said here, where they serve
+  const [rulesWaiting, setRulesWaiting] = useState(0);
+  const inBatch = batch !== null;
+  useEffect(() => {
+    if (!lib || inBatch) return;
+    let live = true;
+    invoke<RuleWaiting[]>("rules_waiting").then(
+      (waiting) => live && setRulesWaiting(waiting.length),
+      // (not counted: the line is not shown, Settings says why)
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [lib, inBatch]);
 
   // the asking ended with a batch, here or while the page was left: it is opened
   const presetUsed = useLatest(onPresetUsed);
@@ -257,6 +279,16 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
         </button>
       ),
     });
+  if (lib && rulesWaiting)
+    tasks.push({
+      key: "rules",
+      text: t("sort.rulesWaiting", { count: rulesWaiting, n: nf.format(rulesWaiting) }),
+      action: (
+        <button type="button" className="secondary" onClick={onOpenSettings}>
+          {t("sort.seeThem")}
+        </button>
+      ),
+    });
   return (
     <>
       <header className="page-head">
@@ -339,22 +371,17 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
 interface BatchProps {
   lib: LibraryView | null;
   batch: ReviewBatch;
-  onChange: (b: ReviewBatch) => void;
+  onChange: SetBatch;
   onBack: () => void;
   onLibraryChanged: () => void;
   onOpenSettings: () => void;
 }
 
-/** A book's choices are written in the order they were made (a second click before the first is written). */
-const choices = inOrder();
-
 function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSettings }: BatchProps) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<Filter>("pending");
   const [current, setCurrent] = useState<number>(batch.batch.books[0]?.id ?? 0);
-  const [error, setError] = useState<unknown>(null);
-  const [applying, setApplying] = useState<{ done: number; total: number } | null>(null);
-  const [outcome, setOutcome] = useState<BatchOutcome | null>(null);
+  const { error, setError, save, refused, accept, accepting, leftToCheck, apply, applying, outcome, takeBack, takingBack, takenBack, revert } = useBatch(batch, onChange, onLibraryChanged);
   // a book written whose choice could not be noted is not among those that could not be written
   const notNoted = outcome?.failed.filter((f) => f.code === "choiceNotNoted") ?? [];
   const notWritten = outcome?.failed.filter((f) => f.code !== "choiceNotNoted") ?? [];
@@ -378,19 +405,6 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
    * Undefined when the book is no longer in the library.
    */
   const inLibrary = (id: number): number | undefined => (batch.inLibrary ? batch.inLibrary[String(id)] : id);
-
-  const reload = async () => onChange(await invoke<ReviewBatch>("sort_batch", { id: batch.id }));
-
-  // A cover chosen in this batch was enlarged in the background: it is the book's own now, and
-  // the choice kept with the batch says so (see `keep_current_cover`). The batch is read again.
-  const line = useEnhanceLine();
-  const madeHere = line.done.filter((d) => d.batch === batch.id).length;
-  const madeSeen = useRef(madeHere);
-  const reloadNow = useLatest(reload);
-  useEffect(() => {
-    if (madeHere > madeSeen.current) reloadNow.current().catch((e) => sayFailed(t("said.batchNotRead"), e));
-    madeSeen.current = madeHere;
-  }, [madeHere, reloadNow, t]);
 
   /**
    * Every cover of the batch that is small, enhanced in the background: the book's own cover
@@ -417,27 +431,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
     }
   };
 
-  /** Writes the validated books into the library; the earlier card and cover of each are kept. */
-  const apply = async (): Promise<boolean> => {
-    setError(null);
-    setOutcome(null);
-    setTakenBack(null);
-    setApplying({ done: 0, total: counts.validated });
-    const unlisten = await listen<[number, number]>("sort-apply", (e) => setApplying({ done: e.payload[0], total: e.payload[1] }));
-    try {
-      const result = await invoke<BatchOutcome>("sort_apply", { id: batch.id });
-      setOutcome(result);
-      await reload();
-      if (result.applied.length) onLibraryChanged();
-      return result.failed.length === 0;
-    } catch (e) {
-      setError(e);
-      return false;
-    } finally {
-      unlisten();
-      setApplying(null);
-    }
-  };
+  const write = () => apply(counts.validated);
 
   /**
    * Back to the list of batches. Validating a book writes nothing yet: books validated and not
@@ -445,83 +439,22 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
    */
   const leave = async () => {
     if (canWrite && counts.validated > 0 && !applying && (await confirmFirst(t("sort.leaveUnwritten", { name: batch.name })))) {
-      if (!(await apply())) return;
+      if (!(await write())) return;
     }
     onBack();
   };
 
-  /**
-   * Every book that is certain (`isCertain`) validated in one gesture, as proposed and with what
-   * was already chosen for it kept. Nothing is written yet: "Write" does.
-   */
+  // the certain ones, and those whose only doubt is that the assistant settled them: two gestures,
+  // so that nobody takes the one for the other
   const certain = books.filter((d) => isCertain(batch, d));
-  const [accepting, setAccepting] = useState(false);
-  const acceptCertain = async () => {
-    setError(null);
-    setAccepting(true);
-    let next = batch;
-    try {
-      for (const d of certain) {
-        const choice: BookChoice = { ...choiceOf(next, d.id), status: "validated" };
-        await choices(() => invoke("sort_set_choice", { id: batch.id, book: d.id, choice }));
-        next = { ...next, choices: { ...next.choices, [String(d.id)]: choice } };
-      }
-    } catch (e) {
-      setError(e);
-    } finally {
-      // (those accepted before a failure stay so)
-      onChange(next);
-      setAccepting(false);
-      // the doubtful books are seen next, from the first
-      const doubtful = books.find((d) => choiceOf(next, d.id).status === "pending");
-      if (doubtful) setCurrent(doubtful.id);
-    }
+  const settled = books.filter((d) => isSettled(batch, d));
+  const acceptAll = async (chosen: Decision[]) => {
+    const after = await accept(chosen);
+    // the doubtful books are seen next, from the first
+    const doubtful = after && books.find((d) => choiceOf(after, d.id).status === "pending");
+    if (doubtful) setCurrent(doubtful.id);
   };
 
-  /**
-   * The books just written, put back as they were, each by the entry of its `history/` the batch
-   * made (`sort_revert`): what was changed in them since stays. They are to check again.
-   */
-  const [takingBack, setTakingBack] = useState<{ done: number; total: number } | null>(null);
-  const [takenBack, setTakenBack] = useState<{ back: number; failed: BatchOutcome["failed"] } | null>(null);
-  const takeBack = async (written: number[]) => {
-    setError(null);
-    setTakenBack(null);
-    const failed: BatchOutcome["failed"] = [];
-    let back = 0;
-    setTakingBack({ done: 0, total: written.length });
-    for (const [n, id] of written.entries()) {
-      try {
-        await invoke("sort_revert", { id: batch.id, book: id });
-        back++;
-      } catch (e) {
-        const { code, detail } = (e ?? {}) as { code?: string; detail?: string };
-        failed.push({ book: id, title: books.find((d) => d.id === id)?.proposed.title ?? "", code: code ?? "internal", detail: detail ?? String(e) });
-      }
-      setTakingBack({ done: n + 1, total: written.length });
-    }
-    setTakingBack(null);
-    setOutcome(null);
-    setTakenBack({ back, failed });
-    try {
-      await reload();
-    } catch (e) {
-      setError(e);
-    }
-    if (back) onLibraryChanged();
-  };
-
-  const revert = async (id: number) => {
-    setError(null);
-    setOutcome(null);
-    try {
-      await invoke("sort_revert", { id: batch.id, book: id });
-      await reload();
-      onLibraryChanged();
-    } catch (e) {
-      setError(e);
-    }
-  };
   const decision = books.find((b) => b.id === current) ?? shown[0] ?? books[0];
   const position = books.findIndex((b) => b.id === decision?.id) + 1;
   // the batch's books as the library has them now (their covers), asked of the index
@@ -545,23 +478,16 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
     return lib && book ? thumbUrl(lib, book) : null;
   };
 
-  const save = async (id: number, choice: BookChoice, advance: boolean) => {
-    setError(null);
-    try {
-      await choices(() => invoke("sort_set_choice", { id: batch.id, book: id, choice }));
-      const next = { ...batch, choices: { ...batch.choices, [String(id)]: choice } };
-      onChange(next);
-      setSavedBook(choice.status === "validated" ? id : null);
-      if (advance) {
-        // next book still to check, after this one
-        const order = books.map((b) => b.id);
-        const start = order.indexOf(id);
-        const after = [...order.slice(start + 1), ...order.slice(0, start)].find((b) => choiceOf(next, b).status === "pending");
-        if (after !== undefined) setCurrent(after);
-      }
-    } catch (e) {
-      setError(e);
-    }
+  const saveChoice = async (id: number, choice: BookChoice, advance: boolean) => {
+    const next = await save(id, choice);
+    if (!next) return;
+    setSavedBook(choice.status === "validated" ? id : null);
+    if (!advance) return;
+    // next book still to check, after this one
+    const order = books.map((b) => b.id);
+    const start = order.indexOf(id);
+    const after = [...order.slice(start + 1), ...order.slice(0, start)].find((b) => choiceOf(next, b).status === "pending");
+    if (after !== undefined) setCurrent(after);
   };
 
   const nf = new Intl.NumberFormat(i18n.language);
@@ -595,13 +521,18 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
           <span className="sort-write-actions">
             {/* the certain accepted in one gesture: the page's main button while there are some */}
             {certain.length ? (
-              <button type="button" className="primary" onClick={acceptCertain} disabled={accepting || !!applying || !!takingBack}>
+              <button type="button" className="primary" onClick={() => acceptAll(certain)} disabled={accepting || !!applying || !!takingBack}>
                 {t("sort.acceptCertain", { count: certain.length, n: nf.format(certain.length) })}
+              </button>
+            ) : null}
+            {settled.length ? (
+              <button type="button" className="secondary" onClick={() => acceptAll(settled)} disabled={accepting || !!applying || !!takingBack}>
+                {t("sort.acceptSettled", { count: settled.length, n: nf.format(settled.length) })}
               </button>
             ) : null}
             {/* (nothing to write: no button, the sentence beside says what writes) */}
             {counts.validated === 0 ? null : (
-              <button type="button" className={certain.length ? "secondary" : "primary"} onClick={apply} disabled={accepting || !!applying || !!takingBack}>
+              <button type="button" className={certain.length ? "secondary" : "primary"} onClick={write} disabled={accepting || !!applying || !!takingBack}>
                 {t("sort.apply", { count: counts.validated, n: nf.format(counts.validated) })}
               </button>
             )}
@@ -677,6 +608,11 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
           </div>
         ) : null,
       )}
+      {leftToCheck ? (
+        <p className="banner" role="status">
+          {t("sort.changedMeanwhile", { count: leftToCheck, n: nf.format(leftToCheck) })}
+        </p>
+      ) : null}
       {error ? (
         <p className="banner banner-error" role="alert">
           {errorMessage(error)}
@@ -697,7 +633,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
               <p className="small">
                 {t("sort.allDone")} <strong>{t("sort.notWritten")}</strong>
               </p>
-              <button type="button" className="primary" onClick={apply} disabled={!!applying}>
+              <button type="button" className="primary" onClick={write} disabled={!!applying}>
                 {t("sort.apply", { count: counts.validated, n: nf.format(counts.validated) })}
               </button>
             </div>
@@ -720,6 +656,9 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
               const thumb = thumbOf(b.id);
               const s = status(b.id);
               const sure = s === "pending" && isCertain(batch, b);
+              const assisted = isAssisted(b);
+              // (the mark says the assistant spoke of it: only the other alerts are counted)
+              const alerts = b.flags.filter((f) => f.code !== "aiPlacement").length;
               return (
                 <li key={b.id}>
                   <button
@@ -741,7 +680,14 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
                       </span>
                     </span>
                     <span className={`queue-status status-${sure ? "certain" : s}`}>
-                      {sure ? t("sort.status.certain") : s === "pending" && b.flags.length ? t("sort.flagCount", { count: b.flags.length, n: nf.format(b.flags.length) }) : t(`sort.status.${s}`)}
+                      {assisted ? <span className="queue-assisted">{t("sort.msg.assistant")}</span> : null}
+                      {sure ? (
+                        <span>{t("sort.status.certain")}</span>
+                      ) : s === "pending" && alerts ? (
+                        <span>{t("sort.flagCount", { count: alerts, n: nf.format(alerts) })}</span>
+                      ) : s === "pending" && assisted ? null : (
+                        <span>{t(`sort.status.${s}`)}</span>
+                      )}
                     </span>
                   </button>
                 </li>
@@ -757,10 +703,12 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
             position={position}
             total={books.length}
             currentThumb={thumbOf(decision.id)}
-            onSave={(choice, advance) => save(decision.id, choice, advance)}
+            revision={revisionOf(batch, decision.id)}
+            refused={refused === decision.id}
+            onSave={(choice, advance) => saveChoice(decision.id, choice, advance)}
             onRevert={() => revert(decision.id)}
             toWrite={counts.validated}
-            onWrite={canWrite ? apply : undefined}
+            onWrite={canWrite ? write : undefined}
             writing={!!applying}
             saved={savedBook === decision.id}
             timing={batch.timings?.[String(decision.id)]}
