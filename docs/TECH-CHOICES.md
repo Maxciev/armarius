@@ -42,3 +42,19 @@ The real choice was Tauri. Rust is the language Tauri's back end is written in. 
 ## Verdict
 
 For a local application that works on large numbers of the user's own files, is installed by the public and starts on Windows before macOS and Linux, Tauri and Rust remain a good choice. The only serious alternative is Electron, if finding contributors easily or identical rendering everywhere mattered more than size, speed and safety. Changing now would mean rewriting the engine, and nothing calls for it.
+
+## Drawing the pages of a PDF: hayro (2026-12-23)
+
+A PDF made into a CBZ needs some of its pages drawn into pictures ([CONVERSION.md](CONVERSION.md), "PDF to CBZ"). Reading PDFs stays with pdfboss; the drawing is done by [hayro](https://github.com/LaurenzV/hayro) 0.10, in Rust alone, under MIT or Apache 2.0. It brings the fourteen fonts every PDF reader has, and adds 5.9 MB to the program (46.0 to 51.9), about 1.9 MB once packed as an installer packs it.
+
+The choice was made on the pictures: seven pages of a real comic (*White Sand*, volume 2: a cover cut from its spread, a page in vectors, lettering over CMYK artwork), drawn by each and compared with what pdf.js shows in Armarius's own reader.
+
+| Option | What it gave |
+|---|---|
+| **hayro** | Every word, bubble and crop; the colours of pdf.js; 0.09 to 0.43 s a page |
+| **pdfboss-render** (the family already here) | Every word, bubble and crop too, and a list of what it dropped, which hayro says less fully; but CMYK pictures in wrong colours (skies turned mint green, a red carpet purple), and 0.5 to 2.1 s a page |
+| **PDFium** | Not tried: a library of its own to ship and sign for each system, needed only if nothing in Rust had drawn the file right |
+| **MuPDF** | Under the AGPL: left out |
+| **pdf.js in the window** | Not needed: the page would have to be open for the work to go on, and the pictures sent through the window |
+
+What it costs: hayro has no limit of its own on what a file made to harm may ask, so what a page holds is checked against ours before it is drawn, and the drawing is done on a thread that can be left behind.

@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
+import { answer, questionAsked } from "./testing/question";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import type { ReaderDevice, SendReport } from "./types";
 import type { ReaderBook } from "./readers";
@@ -82,7 +83,7 @@ function library() {
 
 /** What `device_send` answers: the books given sent, 1 MB each, and what else is said. */
 function sent(books: number[], more: Partial<SendReport> = {}): SendReport {
-  return { sent: books, bytes: books.length * 1e6, noFormat: [], converted: [], failed: [], cancelled: false, ...more };
+  return { sent: books, bytes: books.length * 1e6, noFormat: [], converted: [], drawnPages: 0, failed: [], cancelled: false, ...more };
 }
 
 const menuColumn = () => screen.getByRole("navigation", { name: "Main navigation" });
@@ -199,6 +200,27 @@ describe("books sent from the E-reader page", () => {
       [3, 4, 5],
       [4, 5],
     ]);
+  });
+
+  it("a comic that is only a PDF: what the pages of a CBZ lose is said in the question, and once it is sent", async () => {
+    const backend = library();
+    backend.answer("convert_plans", () => [{ book: 3, title: "Book 003", kind: "convert", from: "PDF", to: "KEPUB", why: "pages", instead: "CBZ" }]);
+    backend.answer("device_send", () => sent([3], { converted: [3], drawnPages: 1 }));
+    const { user } = await openPage(backend);
+    await plugIn(backend);
+    await user.click(box("Book 003"));
+    await user.click(sendButton());
+    const question = await questionAsked();
+    expect(question.says).toContain("it becomes a CBZ instead");
+    expect(question.says).toContain("The pages become pictures: their text can no longer be selected or searched. The PDF is kept beside the CBZ.");
+    await answer(
+      user,
+      question.buttons.find((name) => name.includes("KEPUB"))!,
+    );
+    await waitFor(() => expect(backend.asked("device_send")).toEqual([{ root: "E:\\", books: [3], convert: false, convertPages: true }]));
+    const lost = "1 page was drawn as a picture: any text on it can no longer be selected or searched.";
+    await waitFor(() => expect(banner()?.textContent).toContain(lost));
+    expect(said().join()).toContain(`1 book sent (1 MB). ${lost}`);
   });
 
   it("a stop the Rust side refuses is said, and can be asked again", async () => {

@@ -17,6 +17,7 @@ import { say, sayFailed } from "./messages";
 import { sourcesFor } from "./metadata/sources";
 import { readerLabel, type KnownReader } from "./readers";
 import { doing, over, underWay, type Work } from "./underWay";
+import { drawnSaid } from "./useConvert";
 
 /** A count said in the user's language: `count` for the plural, `n` written as numbers are. */
 function count(key: string, n: number, more?: Record<string, unknown>): string {
@@ -42,7 +43,7 @@ export async function conversionsAsked(plans: readonly ConvertPlan[]): Promise<{
   if (pdfs.length) {
     const formats = [...new Set(pdfs.map((p) => p.to))].join(", ");
     // (a PDF of pictures of pages has no text to flow: on a reader that opens comics, it becomes a CBZ)
-    const comics = pdfs.some((p) => p.instead) ? ` ${i18n.t("reader.pdfComics")}` : "";
+    const comics = pdfs.some((p) => p.instead) ? ` ${i18n.t("reader.pdfComics")} ${i18n.t("convert.cbzWarning")}` : "";
     convertPages = await confirmFirst(count("reader.pdfConfirm", pdfs.length, { formats }) + comics, { yes: i18n.t("reader.pdfConvert", { formats }), no: i18n.t("reader.pdfKeep") });
   }
   return { convert, convertPages };
@@ -80,8 +81,11 @@ export async function sendBooks({ device, reader, ids, refresh = false, convert 
     // "Update" lets the engine decide, book by book, what the reader needs (on a Kobo, mostly a word in its own database)
     const result = refresh ? await invoke<SendReport>("device_refresh", { root: device.root }) : await invoke<SendReport>("device_send", { root: device.root, books: ids, convert, convertPages });
     const nf = new Intl.NumberFormat(i18n.language);
-    if (result.sent.length)
-      say(refresh ? count("reader.refreshed", result.sent.length) : t("reader.sent", { count: result.sent.length, n: nf.format(result.sent.length), size: fmtBytes(result.bytes) }), { about: reader });
+    const drawn = drawnSaid(result.drawnPages);
+    if (result.sent.length) {
+      const sent = refresh ? count("reader.refreshed", result.sent.length) : t("reader.sent", { count: result.sent.length, n: nf.format(result.sent.length), size: fmtBytes(result.bytes) });
+      say([sent, drawn].filter(Boolean).join(" "), { about: reader });
+    } else if (drawn) say(drawn, { about: reader });
     if (result.cancelled) say(t("reader.cancelled"), { about: reader });
     const notSent = result.failed.length + result.noFormat.length;
     if (notSent) sayFailed(t("said.booksNotSent", { n: nf.format(notSent) }), undefined, { about: reader });
@@ -235,11 +239,12 @@ export async function sendByMail(reader: KnownReader, ids: number[], toAccount: 
   const unlistenConvert = await listen<[string, string, number]>("mail-convert", (e) => show({ converting: { title: e.payload[0], to: e.payload[1], percent: e.payload[2] } }));
   try {
     const report = await invoke<SendReport>("mail_send", { reader: reader.key, books: ids, ...asked, format });
+    const drawn = drawnSaid(report.drawnPages);
     if (report.sent.length) {
-      const left = count("mail.sent", report.sent.length, { size: fmtBytes(report.bytes) });
+      const left = [count("mail.sent", report.sent.length, { size: fmtBytes(report.bytes) }), drawn].filter(Boolean).join(" ");
       if (toTellApproval(reader)) say(`${left} ${t("mail.approval")}`, { about, next: { label: t("mail.approved"), run: () => void openApproved() } });
       else say(left, { about });
-    }
+    } else if (drawn) say(drawn, { about });
     if (report.cancelled) say(t("mail.cancelled"), { about });
     // (one the server was given whole without a word after may have left: it is not among those not
     // sent, and it is said last, the message left on the page, for it is not to be sent again at once)

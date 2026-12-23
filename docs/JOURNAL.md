@@ -3457,6 +3457,30 @@ Session CR5 of the connector: the nine findings of its second review, the first 
 
 **Not tried**: any real assistant; many connections at once; the Mac and Linux by hand; the new words by a speaker of each language.
 
+### A comic's PDF made into a CBZ, its pages drawn (2026-12-23)
+
+The maintainer asked for a CBZ of a comic kept as a PDF, and got a refusal: its first page "is not a picture alone". Every page of that comic has its bubbles and words over the artwork, as text and as shapes, and a CBZ made of the pictures alone would have lost them. Their question: why not make the CBZ, and say that the text is lost? The pages that are not a picture alone are now drawn into pictures, whole.
+
+- **What is drawn, what is copied.** A page that is a picture alone gives its picture as before, byte for byte. Any other is drawn: words or shapes over a picture, vectors, text, strips, a cover whose picture is the whole spread, JPEG 2000. The rule is stricter than it was where it let something go without a word: one letter over a picture is enough (ten were allowed), and a second picture, a note, or a picture going past its page count too.
+- **The engine** is hayro, chosen on its pictures ([TECH-CHOICES.md](TECH-CHOICES.md)). It adds 5.9 MB to the program (46.0 to 51.9), about 1.9 MB once packed as an installer packs it. The fonts, character maps and colour profiles it carries are named in the licences; the script stops if a new version brings another.
+- **How large.** The artwork of this comic is 999 × 1,533 pixels a page: drawn at that size, the lettering is blurred beside what a reader shows. A page is drawn to fill 1,404 × 1,872 pixels (a 10.3-inch reader; the 7-inch ones have 1,264 × 1,680), larger when its own picture is finer, up to 1,860 × 2,480 (a Kindle Scribe). Measured on the whole book, at five heights: 1,533 pixels, 94 MB; 1,680, 107 MB; **1,872, 125 MB**; 2,160, 154 MB; 2,480, 186 MB. Past 1,872 the file grows by half and only the largest readers gain.
+- **JPEG at quality 90**, as for the pictures turned back upright; PNG when that is smaller, which it is for pages of words. Grey when nothing has a colour.
+- **What the user is told.** Under "Convert to CBZ", and in the question asked when a PDF is sent to a reader: the pages become pictures, their text can no longer be selected or searched, the PDF is kept. After: how many pages were drawn, in the message, and on the E-reader page. Three new sentences in the seventeen languages; `convertPdfNotPictures` is gone, `convertPdfPageNotDrawn` says which page could not be drawn whole.
+- **Still refused, with the page's number**: something on the page that cannot be read, letters of a font the PDF does not hold and no lent font has, what goes past the limits of `bounds.rs`, more than two minutes for a page.
+- **Nothing closes the window.** hayro unpacks what it is given without a limit, so each page's parts are looked at first: a picture's size in its dictionary and in its own bytes, what a part unpacks to, forms drawn within forms, patterns laid over themselves. The drawing has a thread of its own: a panic in it is a page refused, and Stop is heard within a tenth of a second.
+
+**Tried** on the maintainer's file (155 pages, 111.4 MB, read only): a CBZ of 155 pages and 125.4 MB in 34 seconds, 155 drawn and none copied, 650 MB of memory at the most. Pages 1, 2, 14, 15, 60 and 155 of the CBZ looked at beside pdf.js's: the same words, bubbles, colours and crop. The CBZ opened in the reader, in a browser with the window's stand-in for Tauri: 155 pages, the cover alone, the lettering of 14 and 15 there.
+
+Nine other PDFs of the library, none refused: a picture book copied whole (20 pages, none drawn); *First Woman*, whose words are text (44 pages, 42 drawn, 86 MB made into 45); *The Witcher Ronin* (186 pages, 44 MB made into 95, in 15 seconds); an atlas scanned in JPEG 2000 (196 pages, 17 MB made into 128, in 91 seconds, the slowest); five of text. Pages of five of them looked at beside pdf.js's: the same, but for a dark box pdf.js puts behind the author's name on one cover.
+
+Damaged copies, half of them cut short and half with bytes changed: 40 of each of eight PDFs, 20 of *Ronin*, 6 of the atlas, 346 in all. 107 gave a CBZ, 209 were not read at all, 30 were refused with a page's number; none stopped the program.
+
+**Checked**: 647 tests of the Rust and 996 of the window, the linters, the types, the formats, the examples, the licences; the first file 517 kB (ceiling 600).
+
+**To know.** A CBZ made from a PDF of text is many times larger than the PDF (a novel of 0.6 MB gives 68 MB): the window does not say so. A CMYK picture alone on its page is still made RGB the simple way, and hayro does it better.
+
+**Not tried**: the CBZ on a real e-reader; the application built for release, but for its size; the Mac and Linux; a PDF that is a CMYK comic with pages of both kinds; the new sentences by a speaker of each language.
+
 ### A folder of its own, and its look (2026-12-23)
 
 The maintainer's answer to CR5's question. An Armarius given a data folder of its own (`ARMARIUS_DATA_DIR`: a trial, an Armarius on a stick) kept its books' index and settings there, but its look in the usual Armarius's place. A trial could so write in the maintainer's own look, and did open it once (CONNECTOR.md, "It happened once").

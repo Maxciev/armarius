@@ -389,6 +389,36 @@ function crates() {
   }));
 }
 
+/** What hayro's crates (the pages of a PDF drawn) carry in their `assets`, each with its licence. */
+const HAYRO_PARTS = {
+  "hayro-cmap/LICENSE.txt": ["hayro, Adobe's character maps", "BSD-3-Clause"],
+  "hayro-font/LICENSE_FOXIT": ["hayro, the Foxit fonts", "BSD-3-Clause"],
+  "hayro-interpret/CGATS_LICENSE.txt": ["hayro, the CMYK colour profile", "CC0-1.0"],
+  "hayro-jpeg2000/LICENSE.txt": ["hayro, the colour profiles of its JPEG 2000 decoder", "CC0-1.0"],
+};
+
+function hayroParts(crates, problems) {
+  const found = crates
+    .filter((c) => c.name.startsWith("hayro") && existsSync(join(c.dir, "assets")))
+    .flatMap((c) =>
+      readdirSync(join(c.dir, "assets"))
+        .filter((f) => /licen[cs]e/i.test(f))
+        .map((f) => ({ c, f, key: `${c.name}/${f}` })),
+    );
+  for (const { key } of found) if (!HAYRO_PARTS[key]) problems.push(`${key}: a licence file this script does not name (HAYRO_PARTS)`);
+  for (const key of Object.keys(HAYRO_PARTS)) if (!found.some((part) => part.key === key)) problems.push(`${key} is gone: HAYRO_PARTS is out of date`);
+  return found
+    .filter(({ key }) => HAYRO_PARTS[key])
+    .map(({ c, f, key }) => ({
+      name: HAYRO_PARTS[key][0],
+      version: `(${c.name} ${c.version})`,
+      licence: HAYRO_PARTS[key][1],
+      address: c.address,
+      authors: [],
+      files: [{ name: f, text: clean(readFileSync(join(c.dir, "assets", f), "utf8")) }],
+    }));
+}
+
 function engine() {
   const dir = join(ROOT, "src-tauri", "engine");
   const file = (f) => [{ name: f, text: clean(readFileSync(join(dir, f), "utf8")) }];
@@ -528,10 +558,11 @@ export function render(groups) {
 async function main() {
   const check = process.argv.includes("--check");
   const problems = [];
+  const compiled = crates();
   const groups = [
     { title: "The reader's engine (src/vendor/foliate-js)", entries: vendored() },
     { title: "The window: the packages in its files", entries: [...(await windowPackages()), ...pdfjsParts(problems)] },
-    { title: "The program: the Rust crates compiled into it", entries: [RUST_STD, ...crates()] },
+    { title: "The program: the Rust crates compiled into it", entries: [RUST_STD, ...compiled, ...hayroParts(compiled, problems)] },
     { title: "The cover engine (src-tauri/engine)", entries: engine() },
   ];
   const apartSeen = {};

@@ -1,27 +1,34 @@
-//! A PDF of pictures of pages (a comic, a scan without text) made into a CBZ: the pictures, one a
-//! page, in the order of the pages, in a zip.
+//! A PDF of pages to look at (a comic, a scan without text) made into a CBZ: a picture a page, in
+//! the order of the pages, in a zip.
 //!
 //! Such a PDF has no text to flow into an EPUB (`convertPdfNoText`), but a reader that opens
-//! comics shows its pages one a screen, fitted to it, better than it shows a PDF. Each page gives
-//! the picture that covers it; the picture is written as the PDF holds it when its format allows:
+//! comics shows its pages one a screen, fitted to it, better than it shows a PDF. A page that is a
+//! picture alone gives that picture, written as the PDF holds it when its format allows:
 //! a JPEG is kept byte for byte, never decoded, unless it is CMYK (made RGB, as many readers show
 //! CMYK inverted) or stands turned or mirrored on its page (turned back, so that it stands as the
 //! page shows it). The other pictures (Flate, fax, JBIG2…) are made into a PNG, or a JPEG when that
-//! is smaller, as in a book made from a PDF (`pictures.rs`); JPEG 2000, which no e-reader shows,
-//! is refused. Nothing is decoded beyond the limits of `bounds.rs`.
+//! is smaller, as in a book made from a PDF (`pictures.rs`). Nothing is decoded beyond the limits
+//! of `bounds.rs`.
+//!
+//! Any other page is drawn into a picture (`draw.rs`): one with no picture covering most of it (words
+//! or a drawing alone, a page cut into strips), one with visible text or paths over its picture (the
+//! bubbles and the words of a comic), one whose picture goes well past the page's edges, stands
+//! askew, or is one no e-reader shows (JPEG 2000). It looks as the PDF shows it, but its text is
+//! then part of the picture: it can no longer be selected or searched. How many pages were drawn is
+//! said, so that the window can tell. What the picture hides (a white page or a scan's recognised
+//! text behind it) and what nobody sees (invisible text over it) do not make a page one to draw.
 //!
 //! The files are named `001.jpg`, `002.png`… (as many digits as the last number needs, three at
 //! least), so that every program sorts them in the order of the pages. A page that draws nothing
-//! is left out. A page that is not a picture alone is refused with `convertPdfNotPictures`, its
-//! number said: one with no picture covering most of it, one with visible text (the words of a
-//! comic's bubbles written as text, which a picture of the page would not have), or one with paths
-//! drawn over its picture (frames, lettering drawn as shapes). Paths under the picture (a white
-//! page behind it) are fine: the picture covers them.
+//! is left out. A page that cannot be drawn whole refuses the book with `convertPdfPageNotDrawn`, its
+//! number said: a CBZ without some of its words or pictures would lose them without a word.
 
+use super::draw::{self, Drawing};
 use super::pictures::{self, Drawn};
 use crate::error::{AppError, AppResult};
-use pdfboss_core::{Document, Matrix, Page};
+use pdfboss_core::{Document, Matrix, ObjRef, Page};
 use pdfboss_text::ReadingOrder;
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::Path;
@@ -29,15 +36,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A picture covering at least this share of its page is the page (a margin around it allowed).
 const PAGE_SHARE: f32 = 0.6;
-/// Visible letters past which a page has text of its own (a stray mark or page number allowed).
-const PAGE_LETTERS: usize = 10;
+/// The share of a picture that must be on its page for the page to be that picture: past it, the
+/// rest would show what the page does not (a cover's whole spread behind its front).
+const PAGE_SHOWN: f32 = 0.95;
 
 fn failed(e: impl std::fmt::Display) -> AppError {
     AppError::new("convertFailed", e)
 }
 
-/// Makes a CBZ at `made` from the PDF at `source`. `progress` goes from 0 to 100.
-pub fn write(source: &Path, made: &Path, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<()> {
+/// Makes a CBZ at `made` from the PDF at `source`, and gives how many of its pages were drawn (the
+/// others are the PDF's own pictures). `progress` goes from 0 to 100.
+pub fn write(source: &Path, made: &Path, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<usize> {
     let doc = match Document::load(std::fs::read(source)?) {
         Ok(doc) => doc,
         Err(pdfboss_core::Error::Encrypted) => return Err(AppError::new("convertDrm", "")),
@@ -54,13 +63,14 @@ pub fn write(source: &Path, made: &Path, cancel: &AtomicBool, progress: &dyn Fn(
     let mut zip = zip::ZipWriter::new(BufWriter::new(File::create(made)?));
     // (pictures are compressed already)
     let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored).large_file(false);
+    let mut pages = Pages { doc: &doc, drawing: Drawing::default(), checked: HashSet::new(), drawn: 0, cancel };
     let mut written = 0usize;
     for index in 0..count {
         if cancel.load(Ordering::Relaxed) {
             return Err(AppError::new("cancelled", ""));
         }
         let page = doc.page(index).map_err(failed)?;
-        let Some((extension, data)) = page_picture(&doc, &page)? else { continue };
+        let Some((extension, data)) = pages.picture(&page)? else { continue };
         written += 1;
         zip.start_file(format!("{written:0digits$}.{extension}"), stored).map_err(failed)?;
         zip.write_all(&data).map_err(failed)?;
@@ -70,28 +80,72 @@ pub fn write(source: &Path, made: &Path, cancel: &AtomicBool, progress: &dyn Fn(
         return Err(failed("the PDF's pages draw nothing"));
     }
     zip.finish().map_err(failed)?.flush()?;
-    Ok(())
+    Ok(pages.drawn)
 }
 
-/// The picture of a page, as the file to put in the CBZ (its extension and bytes). None for a
-/// page that draws nothing.
-fn page_picture(doc: &Document, page: &Page) -> AppResult<Option<(&'static str, Vec<u8>)>> {
-    let number = page.index + 1;
-    let not_pictures = || AppError::new("convertPdfNotPictures", number);
-    let (drawn, last_paint) = pictures::walk_page(doc, page);
-    let letters: usize =
-        pdfboss_text::extract_spans(doc, page, ReadingOrder::Content).unwrap_or_default().iter().filter(|s| !s.invisible).map(|s| s.text.chars().filter(|c| c.is_alphanumeric()).count()).sum();
-    let biggest = drawn.iter().filter(|d| !d.stencil).max_by(|a, b| a.share.total_cmp(&b.share));
-    let Some(picture) = biggest else {
-        return if letters == 0 && last_paint.is_none() { Ok(None) } else { Err(not_pictures()) };
-    };
-    if picture.share < PAGE_SHARE || letters > PAGE_LETTERS || last_paint.is_some_and(|p| p > picture.order) {
-        return Err(not_pictures());
+/// The pages of a PDF being made into pictures, one at a time.
+struct Pages<'a> {
+    doc: &'a Document,
+    drawing: Drawing,
+    /// The parts of the PDF found within the limits already, on an earlier page.
+    checked: HashSet<ObjRef>,
+    /// How many pages were drawn so far.
+    drawn: usize,
+    cancel: &'a AtomicBool,
+}
+
+impl Pages<'_> {
+    /// The picture of a page, as the file to put in the CBZ (its extension and bytes). None for a
+    /// page that draws nothing.
+    fn picture(&mut self, page: &Page) -> AppResult<Option<(&'static str, Vec<u8>)>> {
+        let doc = self.doc;
+        let number = page.index + 1;
+        let not_drawn = || AppError::new("convertPdfPageNotDrawn", number);
+        let walked = pictures::walk_page(doc, page);
+        let biggest = walked.drawn.iter().filter(|d| !d.stencil).max_by(|a, b| a.share.total_cmp(&b.share));
+        // the text seen on the page (a character whose letter the PDF does not say is seen too)
+        let crop = page.crop_box.normalize();
+        let spans = pdfboss_text::extract_spans(doc, page, ReadingOrder::Content).map_err(|_| not_drawn())?;
+        let seen: Vec<_> = spans
+            .iter()
+            .filter(|s| !s.invisible && (s.text.is_empty() || s.text.contains(|c: char| !c.is_whitespace())))
+            .filter(|s| s.bbox.x1 > crop.x0 && s.bbox.x0 < crop.x1 && s.bbox.y1 > crop.y0 && s.bbox.y0 < crop.y1)
+            .collect();
+        let notes = doc.annotations(page).iter().any(|a| a.has_appearance && !a.flags.hidden() && !a.flags.no_view() && a.subtype != "Popup");
+        if walked.drawn.is_empty() && walked.last_paint.is_none() && seen.is_empty() && !notes && !walked.partial {
+            return Ok(None);
+        }
+
+        let alone = |picture: &Drawn| {
+            let under = |last: Option<usize>| last.is_none_or(|last| last < picture.order);
+            picture.share >= PAGE_SHARE
+                && picture.shown() >= PAGE_SHOWN
+                && picture.straight()
+                && under(walked.last_paint)
+                && (seen.is_empty() || (under(walked.last_text) && seen.iter().all(|s| picture.hides(s.bbox, crop))))
+                && walked.drawn.iter().all(|other| other.order == picture.order || (other.order < picture.order && picture.covers(other)))
+                && !notes
+                && !walked.partial
+        };
+        if let Some(picture) = biggest.filter(|p| alone(p))
+            && let Some((media_type, data)) = pictures::read(doc, picture)
+        {
+            let turn = Turn::of(picture, page.rotate);
+            let made = if turn == Turn::UPRIGHT { Ok((media_type, data)) } else { turned(media_type, &data, turn) };
+            // (a JPEG that does not open to be turned: the page is drawn)
+            if let Ok((media_type, data)) = made {
+                return Ok(Some((if media_type == "image/png" { "png" } else { "jpg" }, data)));
+            }
+        }
+
+        if walked.partial || pictures::beyond_bounds(doc, page, &mut self.checked) {
+            return Err(not_drawn());
+        }
+        let asked = draw::Page { index: page.index, density: biggest.map(Drawn::density), text: !seen.is_empty(), beyond: seen.iter().any(|s| !s.text.chars().all(draw::lent)) };
+        let made = self.drawing.page(doc, asked, self.cancel)?.ok_or_else(not_drawn)?;
+        self.drawn += 1;
+        Ok(Some(made))
     }
-    let (media_type, data) = pictures::read(doc, picture).ok_or_else(|| failed(format!("the picture of page {number} cannot be read (JPEG 2000, damaged, or too large)")))?;
-    let turn = Turn::of(picture, page.rotate);
-    let (media_type, data) = if turn == Turn::UPRIGHT { (media_type, data) } else { turned(media_type, &data, turn).map_err(|e| failed(format!("page {number}: {}", e.detail)))? };
-    Ok(Some((if media_type == "image/png" { "png" } else { "jpg" }, data)))
 }
 
 // ------------------------------------------------------------------ which way up
@@ -156,28 +210,36 @@ fn turned(media_type: &'static str, data: &[u8], turn: Turn) -> AppResult<(&'sta
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{hex, jpeg, jpeg_object, lines, picture_pdf};
+    use super::super::tests::{hex, jpeg, jpeg_object, lines, pdf, picture_pdf};
     use super::*;
     use std::io::Read;
 
-    /// A CBZ made from the PDF `data`: the names of its files, in the zip's order, and their bytes.
-    fn cbz_of(name: &str, data: &[u8]) -> AppResult<Vec<(String, Vec<u8>)>> {
+    /// The files of a CBZ, in the zip's order: their names and their bytes.
+    type Files = Vec<(String, Vec<u8>)>;
+
+    fn cbz_of(name: &str, data: &[u8]) -> AppResult<Files> {
+        made_of(name, data).map(|(files, _)| files)
+    }
+
+    /// A CBZ made from the PDF `data`: its files, and how many of them were drawn.
+    fn made_of(name: &str, data: &[u8]) -> AppResult<(Files, usize)> {
         let dir = std::env::temp_dir().join(format!("armarius-cbz-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (pdf, made) = (dir.join("album.pdf"), dir.join("album.cbz"));
         std::fs::write(&pdf, data).unwrap();
         let told = std::cell::RefCell::new(Vec::new());
-        let result = write(&pdf, &made, &AtomicBool::new(false), &|p| told.borrow_mut().push(p)).map(|()| {
+        let result = write(&pdf, &made, &AtomicBool::new(false), &|p| told.borrow_mut().push(p)).map(|drawn| {
             assert_eq!(told.borrow().last(), Some(&100.0));
             let mut zip = zip::ZipArchive::new(File::open(&made).unwrap()).unwrap();
-            (0..zip.len())
+            let files = (0..zip.len())
                 .map(|i| {
                     let mut entry = zip.by_index(i).unwrap();
                     let mut bytes = Vec::new();
                     entry.read_to_end(&mut bytes).unwrap();
                     (entry.name().unwrap().to_string(), bytes)
                 })
-                .collect()
+                .collect();
+            (files, drawn)
         });
         std::fs::remove_dir_all(&dir).ok();
         result
@@ -245,23 +307,164 @@ endstream",
         assert_eq!((files[0].0.as_str(), files[1000].0.as_str()), ("0001.jpg", "1001.jpg"));
     }
 
+    const FULL: &str = "q 612 0 0 792 0 0 cm /Im1 Do Q ";
+
+    /// The page drawn for `content`, over a picture of the page all of one light colour.
+    fn drawn(name: &str, content: &str) -> image::RgbImage {
+        let light = image::RgbImage::from_pixel(64, 80, image::Rgb([250, 220, 180]));
+        let mut data = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 90).encode_image(&light).unwrap();
+        let (files, drawn) = made_of(name, &picture_pdf(&[FULL.to_string(), content.to_string()], &[jpeg_object(&data, 64, 80)])).expect(name);
+        assert_eq!((files.len(), drawn), (2, 1), "{name}: the first page copied, the second drawn");
+        assert_eq!(files[0].1, data, "{name}: the first page byte for byte");
+        image::load_from_memory(&files[1].1).expect(name).to_rgb8()
+    }
+
+    fn near(pixel: &image::Rgb<u8>, colour: [u8; 3]) -> bool {
+        pixel.0.iter().zip(colour).all(|(a, b)| a.abs_diff(b) < 12)
+    }
+
+    /// How many pixels are dark in the part of a page from `top` to `bottom` (shares of its height).
+    fn dark(page: &image::RgbImage, top: f32, bottom: f32) -> usize {
+        let at = |share: f32| (share * page.height() as f32) as u32;
+        page.enumerate_pixels().filter(|(_, y, p)| (at(top)..at(bottom)).contains(y) && p.0.iter().all(|&c| c < 90)).count()
+    }
+
     #[test]
-    fn refuses_a_page_that_is_not_a_picture_alone() {
-        let picture = || jpeg_object(&jpeg(64, 80, 100), 64, 80);
-        let full = "q 612 0 0 792 0 0 cm /Im1 Do Q ";
-        let refused = |name: &str, second: String| cbz_of(name, &picture_pdf(&[full.to_string(), second], &[picture()])).map(|_| ()).unwrap_err();
-        // the words of a comic written over its picture as text
-        let words = refused("words", full.to_string() + &lines("Bubble", 700.0, 3, false));
-        assert_eq!((words.code, words.detail.as_str()), ("convertPdfNotPictures", "2"));
+    fn draws_a_page_that_is_not_a_picture_alone() {
+        const PAPER: [u8; 3] = [250, 220, 180];
+        const WHITE: [u8; 3] = [255; 3];
+        // the words of a comic written over its picture as text: on it still, for the largest of
+        // the usual screens
+        let words = drawn("words", &(FULL.to_string() + &lines("Bubble", 700.0, 3, false)));
+        assert_eq!(words.dimensions(), (1404, 1817));
+        assert!(near(words.get_pixel(20, 20), PAPER) && dark(&words, 0.1, 0.2) > 2000 && dark(&words, 0.3, 1.0) == 0);
+        // a single letter over it is not lost either
+        assert!(dark(&drawn("letter", &(FULL.to_string() + "BT /F1 40 Tf 300 400 Td (A) Tj ET")), 0.4, 0.6) > 500);
         // a frame drawn over the picture
-        assert_eq!(refused("frame", full.to_string() + "0 G 4 w 20 20 572 752 re S").code, "convertPdfNotPictures");
-        // a small picture on a page of its own: not the page
-        assert_eq!(refused("small", "q 200 0 0 200 206 296 cm /Im1 Do Q".to_string()).code, "convertPdfNotPictures");
-        // text alone
-        assert_eq!(refused("text", lines("Chapter", 740.0, 30, false)).code, "convertPdfNotPictures");
-        // a scan with its text recognised, drawn invisible: its pictures make a CBZ
-        let scan = picture_pdf(&[full.to_string() + &lines("Recognised", 740.0, 30, true)], &[picture()]);
-        assert_eq!(cbz_of("scan", &scan).expect("made").len(), 1);
+        let frame = drawn("frame", &(FULL.to_string() + "0 G 4 w 20 20 572 752 re S"));
+        assert!(near(frame.get_pixel(46, 900), [0; 3]) && near(frame.get_pixel(700, 900), PAPER));
+        // a small picture on a page of its own
+        let small = drawn("small", "q 200 0 0 200 206 296 cm /Im1 Do Q");
+        assert!(near(small.get_pixel(10, 10), WHITE) && near(small.get_pixel(702, 908), PAPER));
+        // text alone; a drawing alone
+        let text = drawn("text", &lines("Chapter", 740.0, 30, false));
+        assert!(near(text.get_pixel(5, 5), WHITE) && dark(&text, 0.0, 0.6) > 20_000);
+        assert!(near(drawn("paths", "0 0 1 rg 100 100 412 592 re f").get_pixel(702, 908), [0, 0, 255]));
+        // a page cut into two strips, the second larger than the share of a page
+        let strips = drawn("strips", "q 612 0 0 250 0 542 cm /Im1 Do Q q 612 0 0 542 0 0 cm /Im1 Do Q");
+        assert!(near(strips.get_pixel(702, 100), PAPER) && near(strips.get_pixel(702, 1700), PAPER));
+        // a second picture over the first
+        drawn("over", &(FULL.to_string() + "q 100 0 0 100 256 346 cm /Im1 Do Q"));
+        // a caption written before the picture, in the margin it leaves
+        assert!(dark(&drawn("caption", "BT /F1 12 Tf 72 20 Td (A caption) Tj ET q 612 0 0 700 0 92 cm /Im1 Do Q"), 0.9, 1.0) > 100);
+    }
+
+    #[test]
+    fn copies_a_picture_whose_page_shows_nothing_more() {
+        let picture = jpeg(64, 80, 100);
+        for (name, content) in [
+            // a scan with its text recognised, drawn invisible over it
+            ("scan", FULL.to_string() + &lines("Recognised", 740.0, 30, true)),
+            // or visible, under it
+            ("under", lines("Recognised", 740.0, 30, false) + FULL),
+            // words past the page's edges
+            ("marks", FULL.to_string() + "BT /F1 12 Tf 72 -40 Td (Printer's marks) Tj ET"),
+            // a small picture under it
+            ("hidden", "q 100 0 0 100 256 346 cm /Im1 Do Q ".to_string() + FULL),
+        ] {
+            let (files, drawn) = made_of(name, &picture_pdf(&[content], &[jpeg_object(&picture, 64, 80)])).expect(name);
+            assert_eq!((files.len(), drawn), (1, 0), "{name}");
+            assert_eq!(files[0].1, picture, "{name}: byte for byte");
+        }
+    }
+
+    /// The front of a cover whose picture is the whole spread: the page's box alone is drawn, as
+    /// fine as the picture.
+    #[test]
+    fn draws_what_the_page_shows_of_a_larger_picture() {
+        let spread = image::RgbImage::from_fn(3200, 1600, |x, _| if x < 1600 { image::Rgb([220, 20, 20]) } else { image::Rgb([20, 20, 220]) });
+        let mut data = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 90).encode_image(&spread).unwrap();
+        // the right half on the page, 612 × 612 points of it
+        let content = "q 1224 0 0 612 -612 90 cm /Im1 Do Q".to_string();
+        let (files, drawn) = made_of("spread", &picture_pdf(&[content], &[jpeg_object(&data, 3200, 1600)])).unwrap();
+        let page = image::load_from_memory(&files[0].1).unwrap().to_rgb8();
+        assert_eq!((drawn, page.dimensions()), (1, (1600, 2071)));
+        assert!(near(page.get_pixel(5, 1000), [20, 20, 220]) && near(page.get_pixel(1590, 1000), [20, 20, 220]));
+    }
+
+    /// One page with the resources given, the objects `more` from 4 on.
+    fn page_with(resources: &str, content: &str, more: &[&str]) -> Vec<u8> {
+        let content = format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len());
+        let page = format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << {resources} >> /Contents 4 0 R >>");
+        let mut objects = vec!["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", page.as_str(), content.as_str()];
+        objects.extend(more);
+        pdf(&objects, "")
+    }
+
+    #[test]
+    fn refuses_a_page_that_cannot_be_drawn_whole() {
+        let refused = |name: &str, data: Vec<u8>| {
+            let e = made_of(name, &data).map(|(files, drawn)| (files.len(), drawn)).expect_err(name);
+            assert_eq!((e.code, e.detail.as_str()), ("convertPdfPageNotDrawn", "1"), "{name}");
+        };
+        let words = "BT /F1 12 Tf 72 700 Td <00410042> Tj ET";
+        // Japanese in a font the PDF does not hold: nothing can stand in for it
+        let japanese = [
+            "<< /Type /Font /Subtype /Type0 /BaseFont /Ryumin-Light /Encoding /UniJIS-UCS2-H /DescendantFonts [6 0 R] >>",
+            "<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Ryumin-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 2 >> /FontDescriptor 7 0 R >>",
+            "<< /Type /FontDescriptor /FontName /Ryumin-Light /Flags 4 /FontBBox [0 -200 1000 900] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>",
+        ];
+        refused("japanese", page_with("/Font << /F1 5 0 R >>", words, &japanese));
+        // Russian, the same: the fonts lent have no such letters
+        let russian = "<< /Type /Font /Subtype /Type1 /BaseFont /Arial /Encoding << /Type /Encoding /Differences [65 /afii10017 /afii10018] >> >>";
+        refused("russian", page_with("/Font << /F1 5 0 R >>", "BT /F1 12 Tf 72 700 Td (AB) Tj ET", &[russian]));
+        // a picture that says it is far too large, by its dictionary or by itself
+        let huge = "<< /Type /XObject /Subtype /Image /Width 60000 /Height 60000 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n0\nendstream";
+        let small = "q 100 0 0 100 100 100 cm /Im1 Do Q";
+        refused("huge", page_with("/XObject << /Im1 5 0 R >>", small, &[huge]));
+        let liar = jpeg_object(&crate::convert::bounds::jpeg_said(60000, 60000), 10, 10);
+        refused("liar", page_with("/XObject << /Im1 5 0 R >>", small, &[&liar]));
+        // a picture that does not read
+        let broken = "<< /Type /XObject /Subtype /Image /Width 100 /Height 100 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length 4 >>\nstream\nnone\nendstream";
+        refused("broken", page_with("/XObject << /Im1 5 0 R >>", small, &[broken]));
+        // a form that draws itself without end
+        let form = "<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /XObject << /Fm1 5 0 R >> >> /Length 8 >>\nstream\n/Fm1 Do \nendstream";
+        refused("form", page_with("/XObject << /Fm1 5 0 R >>", "/Fm1 Do", &[form]));
+        // the same in a pattern; a pattern laid millions of times over itself
+        let pattern = |cell: &str, step: &str, content: &str| {
+            format!(
+                "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox {cell} /XStep {step} /YStep {step} /Resources << /XObject << /Fm1 5 0 R >> >> /Length {} >>\nstream\n{content}\nendstream",
+                content.len()
+            )
+        };
+        let filled = "/Pattern cs /P1 scn 0 0 612 792 re f";
+        refused("form in a pattern", page_with("/Pattern << /P1 6 0 R >>", filled, &[form, &pattern("[0 0 9 9]", "9", "/Fm1 Do")]));
+        refused("pattern", page_with("/Pattern << /P1 6 0 R >>", filled, &[form, &pattern("[0 0 612 792]", "0.01", "0 0 1 rg 0 0 612 792 re f")]));
+    }
+
+    /// A picture drawn on a thread of its own is left when the user stops.
+    #[test]
+    fn stops_while_a_page_is_drawn() {
+        let doc = Document::load(picture_pdf(&["0 g 10 10 100 100 re f".to_string()], &[])).unwrap();
+        let mut pages = Pages { doc: &doc, drawing: Drawing::default(), checked: HashSet::new(), drawn: 0, cancel: &AtomicBool::new(false) };
+        assert_eq!(pages.picture(&doc.page(0).unwrap()).unwrap().unwrap().0, "png");
+        assert_eq!(pages.drawn, 1);
+        // a page of many large rectangles: seconds to draw
+        let doc = Document::load(picture_pdf(&["0 g 10 10 500 500 re f ".repeat(200_000)], &[])).unwrap();
+        let cancel = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                cancel.store(true, Ordering::Relaxed);
+            });
+            let started = std::time::Instant::now();
+            let mut pages = Pages { doc: &doc, drawing: Drawing::default(), checked: HashSet::new(), drawn: 0, cancel: &cancel };
+            let ended = pages.picture(&doc.page(0).unwrap()).map(|_| ()).unwrap_err();
+            println!("stopped after {:?}", started.elapsed());
+            assert_eq!(ended.code, "cancelled");
+        });
     }
 
     fn matrix(a: f32, b: f32, c: f32, d: f32) -> Matrix {
