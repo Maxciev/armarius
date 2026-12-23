@@ -357,6 +357,17 @@
     "themeRefused": "가독성이 부족해 테마를 거부했습니다: {{reasons}}.",
     "themeTooLow": "{{what}} {{ratio}}:1 ({{min}}:1 이상 필요)",
     "themeBadFile": "이 파일은 Armarius 테마가 아닙니다(아래 복사할 텍스트 형식의 .json 파일이어야 합니다).",
+    "setup": {
+      "title": "내 설정",
+      "hint": "모양, 서재의 정렬 순서와 열, 시작 페이지, 내 테마와 벽지를 하나의 파일에 담아 여기나 다른 컴퓨터에서 되살릴 수 있습니다. 책과 키는 들어 있지 않습니다.",
+      "save": "내 설정 저장…",
+      "bring": "설정 불러오기…",
+      "saved": "설정을 저장했습니다.",
+      "notSaved": "설정을 저장하지 못했습니다.",
+      "back": "설정을 적용했습니다.",
+      "backPart": "설정을 적용했습니다. 이 버전의 Armarius가 인식하지 못한 것은 제외되었습니다.",
+      "badFile": "이 파일은 Armarius 설정이 아닙니다."
+    },
     "themeRemove": "“{{name}}” 삭제",
     "themeAi": "AI로 나만의 테마 만들기",
     "themeAiHint": "이 텍스트를 AI 도우미(ChatGPT, Claude, Gemini 등)에 붙여 넣고, 대괄호 줄을 원하는 테마로 바꾼 뒤, 답변을 .json 파일로 저장하여 위에서 가져오세요. Armarius가 읽기 쉬운지 확인합니다.",

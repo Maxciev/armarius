@@ -367,6 +367,17 @@
     "themeRefused": "Theme refused, not readable enough: {{reasons}}.",
     "themeTooLow": "{{what}} {{ratio}}:1 instead of {{min}}:1",
     "themeBadFile": "This file is not an Armarius theme (a .json file in the format of the text to copy below).",
+    "setup": {
+      "title": "My setup",
+      "hint": "The look, the library’s order and columns, the page Armarius opens on, your own themes and wallpapers, all in one file: to bring back here, or on another computer. None of your books or keys are in it.",
+      "save": "Save my setup…",
+      "bring": "Bring a setup back…",
+      "saved": "Setup saved.",
+      "notSaved": "The setup was not saved.",
+      "back": "Your setup is in place.",
+      "backPart": "Your setup is in place, except for what this version of Armarius did not recognize.",
+      "badFile": "This file is not an Armarius setup."
+    },
     "themeRemove": "Remove “{{name}}”",
     "themeAi": "Make your own theme with your AI",
     "themeAiHint": "Copy this text into your assistant (ChatGPT, Claude, Gemini…), replace the line in brackets with the theme you want, save its answer as a .json file, then import it above. Armarius checks that it stays readable.",

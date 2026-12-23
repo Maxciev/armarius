@@ -5,7 +5,7 @@ import type { LibraryView } from "../types";
 import { thumbUrl, yearRange } from "../library";
 import type { Point } from "../bookList";
 import { GroupGrid } from "./GroupGrid";
-import { remember, remembered } from "../keys";
+import { keepSettings, useWindowSetting } from "../windowSettings";
 import { useGroupPages, type GroupPages } from "../groupPages";
 import { useLines, type LineSource } from "../lines";
 import type { LibraryEvents } from "../libraryEvents";
@@ -24,11 +24,6 @@ interface Props {
   /** What the page says while it has nothing and nothing is typed (`Beginning`). */
   empty?: ReactNode;
 }
-
-type Order = "size" | "name";
-const ORDERS: Order[] = ["size", "name"];
-// the order chosen, kept on this device
-const KEPT = "armarius.series.order";
 
 /**
  * The covers of the cards drawn: the lines of their first books, wanted while they are drawn.
@@ -80,8 +75,7 @@ const yearText = (year: number | null) => (year === null ? "" : String(year));
 
 export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRef, empty }: Props) {
   const { t, i18n } = useTranslation();
-  const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "size"));
-  useEffect(() => remember(KEPT, order), [order]);
+  const order = useWindowSetting("seriesOrder");
   // the series for what is typed (their names, any field of their books), a page at a time
   const pages = useGroupPages("series", query, order, i18n.language, events);
   const onDrawn = useCardCovers(pages, lines, (s: SeriesLine) => s.firsts, "series");
@@ -95,10 +89,10 @@ export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRe
           <p className="muted">{pages.total === null ? " " : query ? t("series.results", { count: total, query }) : t("count.series", { count: total })}</p>
         </div>
         <div className="chips" role="radiogroup" aria-label={t("series.sortAria")}>
-          <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => setOrder("size")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => keepSettings({ seriesOrder: "size" })}>
             {t("series.largest")}
           </button>
-          <button type="button" role="radio" className="chip" aria-checked={order === "name"} onClick={() => setOrder("name")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "name"} onClick={() => keepSettings({ seriesOrder: "name" })}>
             {t("series.name")}
           </button>
         </div>

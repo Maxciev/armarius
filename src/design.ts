@@ -1,4 +1,4 @@
-// Settings › Design: how the app looks on this device (kept here, like the theme).
+// Settings › Design: how the app looks on this device (kept with the window's other settings, `windowSettings.ts`).
 // Each choice is shown by an attribute on <html> that the stylesheet reads (`styles/14-design.css`), except the size,
 // which zooms the whole window.
 
@@ -6,11 +6,13 @@ import { createContext, useContext, useEffect, useRef, type RefObject } from "re
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { wheelZooms } from "./mac";
 import { themeOptions } from "./theme";
+import { DENSITIES, SETTINGS, keepSettings, windowSettings, type WindowSettings } from "./windowSettings";
 
-export type Density = "xsmall" | "small" | "medium" | "large" | "xlarge";
-export type Accent = "theme" | "blue" | "burgundy" | "amber" | "violet" | "teal" | "graphite";
-export type EveningMode = "off" | "scheduled" | "always";
-export type UiSize = 100 | 115 | 130;
+export { ACCENTS, DENSITIES, EVENING_MODES, UI_SIZES } from "./windowSettings";
+export type Density = WindowSettings["density"];
+export type Accent = WindowSettings["accent"];
+export type EveningMode = WindowSettings["evening"];
+export type UiSize = WindowSettings["size"];
 
 export interface Design {
   /** How large the covers of the wall are. */
@@ -27,8 +29,6 @@ export interface Design {
   highContrast: boolean;
 }
 
-export const DENSITIES: Density[] = ["xsmall", "small", "medium", "large", "xlarge"];
-export const ACCENTS: Accent[] = ["theme", "blue", "burgundy", "amber", "violet", "teal", "graphite"];
 /** The colour shown on each accent's button (the light theme's). */
 export const ACCENT_SWATCH: Record<Accent, string> = {
   theme: "#0b6e4f",
@@ -39,8 +39,6 @@ export const ACCENT_SWATCH: Record<Accent, string> = {
   teal: "#0f6f78",
   graphite: "#3d3a35",
 };
-export const EVENING_MODES: EveningMode[] = ["off", "scheduled", "always"];
-export const UI_SIZES: UiSize[] = [100, 115, 130];
 
 /** The smallest width of a cover on the wall, in pixels, for each density. */
 export const COVER_WIDTH: Record<Density, number> = { xsmall: 84, small: 104, medium: 132, large: 176, xlarge: 236 };
@@ -53,40 +51,33 @@ export function nextDensity(density: Density, step: 1 | -1): Density {
   return DENSITIES[Math.min(DENSITIES.length - 1, Math.max(0, at))];
 }
 
-export const DEFAULT_DESIGN: Design = {
-  density: "medium",
-  accent: "theme",
-  evening: { mode: "off", from: "21:00", to: "07:00" },
-  shelves: false,
-  size: 100,
-  highContrast: false,
-};
+/** The design among the window's settings, as its own parts hold it. */
+const designOf = (all: Pick<WindowSettings, "density" | "accent" | "evening" | "eveningFrom" | "eveningTo" | "shelves" | "size" | "highContrast">): Design => ({
+  density: all.density,
+  accent: all.accent,
+  evening: { mode: all.evening, from: all.eveningFrom, to: all.eveningTo },
+  shelves: all.shelves,
+  size: all.size,
+  highContrast: all.highContrast,
+});
 
-const KEY = "armarius.design";
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const DEFAULT_DESIGN: Design = designOf({
+  density: SETTINGS.density.usual,
+  accent: SETTINGS.accent.usual,
+  evening: SETTINGS.evening.usual,
+  eveningFrom: SETTINGS.eveningFrom.usual,
+  eveningTo: SETTINGS.eveningTo.usual,
+  shelves: SETTINGS.shelves.usual,
+  size: SETTINGS.size.usual,
+  highContrast: SETTINGS.highContrast.usual,
+});
 
-/** What was chosen on this device; anything unknown falls back to the default. */
+let shown = DEFAULT_DESIGN;
+/** What was chosen on this device (the same object until something of it changes). */
 export function storedDesign(): Design {
-  let raw: Partial<Design> = {};
-  try {
-    raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
-  } catch {
-    // nothing kept, or something unreadable: the defaults
-  }
-  const pick = <T>(value: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(value as T) ? (value as T) : fallback);
-  const evening = (raw.evening ?? {}) as Partial<Design["evening"]>;
-  return {
-    density: pick(raw.density, DENSITIES, DEFAULT_DESIGN.density),
-    accent: pick(raw.accent, ACCENTS, DEFAULT_DESIGN.accent),
-    evening: {
-      mode: pick(evening.mode, EVENING_MODES, DEFAULT_DESIGN.evening.mode),
-      from: typeof evening.from === "string" && TIME.test(evening.from) ? evening.from : DEFAULT_DESIGN.evening.from,
-      to: typeof evening.to === "string" && TIME.test(evening.to) ? evening.to : DEFAULT_DESIGN.evening.to,
-    },
-    shelves: raw.shelves === true,
-    size: pick(raw.size, UI_SIZES, DEFAULT_DESIGN.size),
-    highContrast: raw.highContrast === true,
-  };
+  const now = designOf(windowSettings());
+  if (JSON.stringify(now) !== JSON.stringify(shown)) shown = now;
+  return shown;
 }
 
 /** True when the evening colours should show at this time ("HH:MM" bounds; the span may cross midnight). */
@@ -140,11 +131,8 @@ export function applyDesign(design: Design, now = new Date()) {
 
 /** Remembers the choices on this device and shows them. */
 export function saveDesign(design: Design) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(design));
-  } catch {
-    // the choice simply lasts until the window closes
-  }
+  const { evening, ...others } = design;
+  keepSettings({ ...others, evening: evening.mode, eveningFrom: evening.from, eveningTo: evening.to });
   applyDesign(design);
 }
 

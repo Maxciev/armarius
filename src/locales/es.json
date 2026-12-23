@@ -377,6 +377,17 @@
     "themeRefused": "Tema rechazado, poco legible: {{reasons}}.",
     "themeTooLow": "{{what}} {{ratio}}:1 en lugar de {{min}}:1",
     "themeBadFile": "Este archivo no es un tema de Armarius (un archivo .json con el formato del texto que se copia abajo).",
+    "setup": {
+      "title": "Mi configuración",
+      "hint": "La apariencia, el orden y las columnas de la biblioteca, la página al abrir, sus temas y sus papeles pintados, todo en un solo archivo: para recuperarlo aquí o en otro ordenador. No contiene ni sus libros ni sus claves.",
+      "save": "Guardar mi configuración…",
+      "bring": "Recuperar una configuración…",
+      "saved": "Configuración guardada.",
+      "notSaved": "La configuración no se ha guardado.",
+      "back": "Su configuración está aplicada.",
+      "backPart": "Su configuración está aplicada, salvo lo que esta versión de Armarius no ha reconocido.",
+      "badFile": "Este archivo no es una configuración de Armarius."
+    },
     "themeRemove": "Quitar «{{name}}»",
     "themeAi": "Cree su tema con su IA",
     "themeAiHint": "Copie este texto en su asistente (ChatGPT, Claude, Gemini…), sustituya la línea entre corchetes por el tema que desea, guarde su respuesta en un archivo .json y luego impórtelo arriba. Armarius comprueba que siga siendo legible.",

@@ -1,12 +1,13 @@
 // The table view of the library: its columns and how each one sorts.
 import type { Order } from "./questions";
+import { SETTINGS, TABLE_COLUMNS as COLUMNS, type TableColumn } from "./windowSettings";
 
-export type TableColumn = "title" | "authors" | "series" | "seriesIndex" | "cycle" | "cycleIndex" | "published" | "added" | "languages" | "tags" | "formats" | "rating";
+export type { TableColumn } from "./windowSettings";
 
 /** Every column, in the order they are shown. */
-export const TABLE_COLUMNS: TableColumn[] = ["title", "authors", "series", "seriesIndex", "cycle", "cycleIndex", "published", "added", "languages", "tags", "formats", "rating"];
+export const TABLE_COLUMNS: TableColumn[] = [...COLUMNS];
 
-export const DEFAULT_COLUMNS: TableColumn[] = ["title", "authors", "series", "seriesIndex", "cycle", "cycleIndex", "published", "formats"];
+export const DEFAULT_COLUMNS: TableColumn[] = SETTINGS.columns.usual;
 
 export interface TableSort<C extends string = TableColumn> {
   column: C;
@@ -15,20 +16,17 @@ export interface TableSort<C extends string = TableColumn> {
 
 /**
  * A table's columns, for the library's table and any other drawn by `BookTable` (an e-reader's
- * books, session 65): every column in the order shown, those shown at first, the room each needs,
- * the order they leave a narrow table in, the narrowest each is drawn, and where the columns
- * chosen and their widths are kept on this device.
+ * books, session 65): every column in the order shown, the room each needs, the order they leave
+ * a narrow table in, the narrowest each is drawn, and the names of the settings that keep the
+ * columns chosen and their widths (`windowSettings.ts`).
  */
 export interface ColumnSet<C extends string> {
   all: readonly C[];
-  defaults: readonly C[];
   room: Record<C, number>;
   leaving: readonly C[];
   floors: Partial<Record<C, number>>;
-  keys: { columns: string; widths: string };
+  kept: { columns: "columns"; widths: "widths" } | { columns: "readerColumns"; widths: "readerWidths" };
 }
-
-export const DEFAULT_SORT: TableSort = { column: "added", descending: true };
 
 /** The index's order for each column (sessions 25 and 26 of the audit: the table orders nothing). */
 export const TABLE_ORDERS: Record<TableColumn, Order> = {
@@ -45,50 +43,6 @@ export const TABLE_ORDERS: Record<TableColumn, Order> = {
   formats: "formats",
   rating: "rating",
 };
-
-const COLUMNS_KEY = "armarius.table.columns";
-const SORT_KEY = "armarius.table.sort";
-const WIDTHS_KEY = "armarius.table.widths";
-
-/** The columns the user chose to show, on this device (of the library's table, or of `set`'s). */
-export function storedColumns<C extends string = TableColumn>(set: ColumnSet<C> = library<C>()): C[] {
-  try {
-    const stored = JSON.parse(localStorage.getItem(set.keys.columns) ?? "null") as unknown;
-    if (Array.isArray(stored)) {
-      const known = set.all.filter((column) => stored.includes(column));
-      if (known.length) return known;
-    }
-  } catch {
-    // the default columns will do
-  }
-  return [...set.defaults];
-}
-
-export function storeColumns<C extends string = TableColumn>(columns: C[], set: ColumnSet<C> = library<C>()) {
-  try {
-    localStorage.setItem(set.keys.columns, JSON.stringify(columns));
-  } catch {
-    // kept until the window closes
-  }
-}
-
-export function storedSort(): TableSort {
-  try {
-    const stored = JSON.parse(localStorage.getItem(SORT_KEY) ?? "null") as Partial<TableSort> | null;
-    if (stored && TABLE_COLUMNS.includes(stored.column as TableColumn)) return { column: stored.column as TableColumn, descending: !!stored.descending };
-  } catch {
-    // the default order will do
-  }
-  return DEFAULT_SORT;
-}
-
-export function storeSort(sort: TableSort) {
-  try {
-    localStorage.setItem(SORT_KEY, JSON.stringify(sort));
-  } catch {
-    // kept until the window closes
-  }
-}
 
 /**
  * The widths the user gave the columns by dragging their edges, as shares of the table's width
@@ -196,40 +150,13 @@ export function columnTemplate<C extends string = TableColumn>(
   return columns.map((c) => `minmax(${floorIn(c, set)}px, ${Math.round(widths[c] ?? fallbackShare[c])}fr)`).join(" ");
 }
 
-export function storedWidths<C extends string = TableColumn>(set: ColumnSet<C> = library<C>()): TableWidths<C> {
-  try {
-    const stored = JSON.parse(localStorage.getItem(set.keys.widths) ?? "null") as Record<string, unknown> | null;
-    if (stored && typeof stored === "object") {
-      const out: TableWidths<C> = {};
-      for (const column of set.all) {
-        const value = stored[column];
-        if (typeof value === "number" && Number.isFinite(value) && value > 0) out[column] = value;
-      }
-      return out;
-    }
-  } catch {
-    // the usual widths will do
-  }
-  return {};
-}
-
-export function storeWidths<C extends string = TableColumn>(widths: TableWidths<C>, set: ColumnSet<C> = library<C>()) {
-  try {
-    if (Object.keys(widths).length) localStorage.setItem(set.keys.widths, JSON.stringify(widths));
-    else localStorage.removeItem(set.keys.widths);
-  } catch {
-    // kept until the window closes
-  }
-}
-
 /** The library's table: its columns, their room and floors, where its choices are kept. */
 export const LIBRARY_TABLE: ColumnSet<TableColumn> = {
   all: TABLE_COLUMNS,
-  defaults: DEFAULT_COLUMNS,
   room: ROOM,
   leaving: LEAVING,
   floors: FLOORS,
-  keys: { columns: COLUMNS_KEY, widths: WIDTHS_KEY },
+  kept: { columns: "columns", widths: "widths" },
 };
 
 /** The library's table, where a function is called without a set (the library's own calls). */
