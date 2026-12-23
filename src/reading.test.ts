@@ -114,6 +114,60 @@ describe("what is remembered from one opening to the next", () => {
     // and under the other themes, theirs changes alone
     expect(lookUnder(lookKept(chosen, { ...chosen, paper: "night" }), "night").paper).toBe("eink");
   });
+
+  describe("books of pages (PDF, CBZ, CBR)", () => {
+    const PAGES = ["PDF", "CBZ", "CBR"];
+    const night = { ...DEFAULT_LOOK, paper: "night" as const };
+    const cream = { ...DEFAULT_LOOK, paper: "cream" as const };
+
+    it("open on a light paper, the night one chosen for the others or brought by the theme", () => {
+      for (const format of PAGES) {
+        expect(lookUnder(night, undefined, format).paper).toBe("eink");
+        expect(lookUnder(cream, "night", format).paper).toBe("eink");
+        expect(lookUnder({ ...cream, themePaper: "night" }, "cream", format).paper).toBe("eink");
+        // a light one is theirs too
+        expect(lookUnder(cream, undefined, format).paper).toBe("cream");
+        expect(lookUnder(night, "cream", format).paper).toBe("cream");
+        expect(lookUnder({ ...night, themePaper: "cream" }, "night", format).paper).toBe("cream");
+      }
+    });
+
+    it("keep the paper chosen in one of them for them alone, whatever the theme", () => {
+      for (const brought of [undefined, "night", "cream"] as const) {
+        const before = lookUnder(cream, brought).paper;
+        const chosen = lookKept(cream, { ...lookUnder(cream, brought, "PDF"), paper: "night" }, brought, "PDF");
+        expect(chosen).toEqual({ ...cream, pagesPaper: "night" });
+        for (const format of PAGES) expect(lookUnder(chosen, brought, format).paper).toBe("night");
+        expect(lookUnder(chosen, brought, "EPUB").paper).toBe(before);
+        // and a light one again
+        const back = lookKept(chosen, { ...lookUnder(chosen, brought, "CBZ"), paper: "eink" }, brought, "CBZ");
+        expect(back).toEqual({ ...cream, pagesPaper: "eink" });
+      }
+    });
+
+    it("are not put at night by a paper chosen in another book, nor by another setting", () => {
+      for (const brought of [undefined, "cream"] as const) {
+        const chosen = lookKept(cream, { ...lookUnder(cream, brought, "EPUB"), paper: "night" }, brought, "EPUB");
+        expect(lookUnder(chosen, brought, "EPUB").paper).toBe("night");
+        expect(chosen).not.toHaveProperty("pagesPaper");
+        expect(lookUnder(chosen, brought, "CBZ").paper).toBe("eink");
+      }
+      // a setting other than the paper, changed in a comic, chooses no paper
+      expect(lookKept(night, { ...lookUnder(night, undefined, "CBZ"), pages: 2 }, undefined, "CBZ")).toEqual({ ...night, pages: 2 });
+    });
+
+    it("are the only ones: every other format has the paper of all books", () => {
+      for (const format of ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "FBZ", null]) {
+        expect(lookUnder({ ...night, pagesPaper: "cream" }, undefined, format).paper).toBe("night");
+        expect(lookUnder({ ...cream, pagesPaper: "cream" }, "night", format).paper).toBe("night");
+      }
+    });
+
+    it("have their paper read from the notes, an odd one left out", () => {
+      expect(readLook({ pagesPaper: "night" }).pagesPaper).toBe("night");
+      expect(readLook({ pagesPaper: "pink" })).not.toHaveProperty("pagesPaper");
+    });
+  });
 });
 
 describe("the page", () => {

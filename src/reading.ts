@@ -20,11 +20,13 @@ export type Spacing = "tight" | "usual" | "loose";
 /** The book's own typeface, or one of seven chosen among those of printed books. */
 export type ReadingFont = "book" | "garamond" | "baskerville" | "caslon" | "crimson" | "sourceSerif" | "literata" | "atkinson";
 
-/** How the page looks; the same for every book. */
+/** How the page looks; the same for every book, but for the paper of books of pages (`pagesPaper`). */
 export interface ReadingLook {
   paper: Paper;
   /** The one chosen while a theme that brings its own paper was worn; unset, that theme's (`lookUnder`). */
   themePaper?: Paper;
+  /** The one chosen in a book of pages (`PAGE_FORMATS`), kept for those alone; unset, a light one (`lookUnder`). */
+  pagesPaper?: Paper;
   /** Size of the text, in percent of the usual size. */
   size: number;
   font: ReadingFont;
@@ -79,6 +81,7 @@ export function readLook(raw: unknown): ReadingLook {
   return {
     paper: PAPERS.includes(given.paper as Paper) ? (given.paper as Paper) : DEFAULT_LOOK.paper,
     ...(PAPERS.includes(given.themePaper as Paper) ? { themePaper: given.themePaper as Paper } : {}),
+    ...(PAPERS.includes(given.pagesPaper as Paper) ? { pagesPaper: given.pagesPaper as Paper } : {}),
     size: Math.min(SIZE_MAX, Math.max(SIZE_MIN, size)),
     font: FONTS.includes(given.font as ReadingFont) ? (given.font as ReadingFont) : (OLD_FONTS[given.font as string] ?? DEFAULT_LOOK.font),
     pages: given.pages === 2 ? 2 : 1,
@@ -89,18 +92,34 @@ export function readLook(raw: unknown): ReadingLook {
 }
 
 /**
- * The look shown while a theme is worn. A theme may bring its paper (`ThemeFile.paper`): books are
- * read on it until another is chosen under such a theme, and the paper of the other themes is kept.
+ * The formats whose pages are pictures, or drawn as they were printed: a comic, a PDF. At night a
+ * PDF's page is turned over, which suits text and not pictures (`12-reading.css`): these open on a
+ * light paper, in their true colours. (CBR is not read here yet; it is named for the day it is.)
  */
-export function lookUnder(look: ReadingLook, brought?: Paper): ReadingLook {
-  return brought ? { ...look, paper: look.themePaper ?? brought } : look;
+const PAGE_FORMATS = ["PDF", "CBZ", "CBR"];
+const ofPages = (format?: string | null) => PAGE_FORMATS.includes(format ?? "");
+
+/**
+ * The look a book of that format is shown with while a theme is worn. A theme may bring its paper
+ * (`ThemeFile.paper`): books are read on it until another is chosen under such a theme, and the
+ * paper of the other themes is kept. A book of pages has the paper chosen in such a book, whatever
+ * the theme; until one is, the paper of the other books when it is light, else the e-ink one.
+ */
+export function lookUnder(look: ReadingLook, brought?: Paper, format?: string | null): ReadingLook {
+  const usual = brought ? (look.themePaper ?? brought) : look.paper;
+  const paper = ofPages(format) ? (look.pagesPaper ?? (usual === "night" ? "eink" : usual)) : usual;
+  return { ...look, paper };
 }
 
-/** What is kept of a look changed while that theme is worn: a paper chosen there is that theme's, not the others'. */
-export function lookKept(before: ReadingLook, chosen: ReadingLook, brought?: Paper): ReadingLook {
-  if (!brought) return chosen;
+/**
+ * What is kept of a look changed in a book of that format while that theme is worn. A paper chosen
+ * in a book of pages is for those books alone; chosen in another under a theme that brings its
+ * paper, it is that theme's, not the others'.
+ */
+export function lookKept(before: ReadingLook, chosen: ReadingLook, brought?: Paper, format?: string | null): ReadingLook {
   const kept = { ...chosen, paper: before.paper };
-  return chosen.paper === lookUnder(before, brought).paper ? kept : { ...kept, themePaper: chosen.paper };
+  if (chosen.paper === lookUnder(before, brought, format).paper) return kept;
+  return { ...kept, [ofPages(format) ? "pagesPaper" : brought ? "themePaper" : "paper"]: chosen.paper };
 }
 
 export function readMemory(raw: unknown): ReadingMemory {

@@ -10,7 +10,7 @@ use crate::sorting::collect::{Authors, Net, collect_book};
 use crate::sorting::evidence::{Current, Guess};
 use crate::sorting::order::{self, OrderList, OrderProposed};
 use crate::sorting::proposal::checked_guess;
-use crate::sorting::review::{self, Answer, Ordered, ReviewBatch, ToOrder};
+use crate::sorting::review::{self, Answer, Ordered, ReviewBatch, ToOrder, Whose};
 use crate::sorting::{ListPlace, Message};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
@@ -106,13 +106,31 @@ pub fn put_in_order(library: &Path, data: &Path, said: &OrderProposed, now: i64)
     }
     // (a list that could not be read is missing beside the others, which the review says)
     let warnings = failed.iter().map(|source| Message::new("sourceFailed").with("source", series_search::shown(source))).collect();
-    review::put_in_order(data, order, warnings, said.batch.as_deref(), to_order, answers, &rules, now)
+    review::put_in_order(data, order, warnings, said.batch.as_deref(), to_order, answers, &rules, rules::library_id(library)?, now)
+}
+
+/// The log of times is held to so many bytes, some ten thousand books: past it, the oldest lines go,
+/// down to three quarters of it.
+const TIMES: u64 = 2 * 1024 * 1024;
+
+fn forget_the_oldest(path: &Path) -> std::io::Result<()> {
+    let text = fs::read(path)?;
+    let head = text.iter().position(|b| *b == b'\n').map_or(0, |at| at + 1);
+    let from = text.len().saturating_sub((TIMES * 3 / 4) as usize).max(head);
+    // (from the start of a line)
+    let from = text[from - 1..].iter().position(|b| *b == b'\n').map_or(text.len(), |at| from + at);
+    crate::durable::write(path, &[&text[..head], &text[from..]].concat())
 }
 
 /// The log of how long organizing each book took, kept from one version to the next so that
 /// they can be compared: one line per book in `organize-times.csv`, in the data folder.
 fn log_time(data: &Path, title: &str, seconds: f64, sources: &[(String, f64)], now: i64) {
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let path = data.join("organize-times.csv");
+    if fs::metadata(&path).is_ok_and(|file| file.len() > TIMES) {
+        let _ = forget_the_oldest(&path);
+    }
     let fresh = !path.is_file();
     let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(&path) else { return };
     if fresh {
@@ -213,12 +231,14 @@ pub struct Prepared {
     name: String,
     books: Vec<i64>,
     guesses: HashMap<i64, Guess>,
+    /// Whether an assistant has it made, and not the user.
+    pub assistant: bool,
 }
 
 /// Prepares a batch: refused here when a guess is not one the engine takes.
 pub fn prepare(library: &Path, data: &Path, name: &str, books: &[i64], guesses: &HashMap<i64, Guess>) -> AppResult<Prepared> {
     let guesses = checked_guesses(library, data, books, guesses)?;
-    Ok(Prepared { id: review::new_id(data, name), name: name.to_string(), books: books.to_vec(), guesses })
+    Ok(Prepared { id: review::new_id(data, name), name: name.to_string(), books: books.to_vec(), guesses, assistant: false })
 }
 
 /// Asks the sources about the given books (index ids) and makes a batch of their answers.
@@ -248,7 +268,7 @@ pub fn collect<F>(library: &Path, data: &Path, prepared: &Prepared, keys: (Optio
 where
     F: Fn(usize, usize, &str) + Sync,
 {
-    let Prepared { id, name, books, guesses } = prepared;
+    let Prepared { id, name, books, guesses, assistant } = prepared;
     let cand = review::cand_dir(data, id);
     fs::create_dir_all(&cand)?;
     let (hardcover_token, google_books_key) = keys;
@@ -284,12 +304,36 @@ where
             });
         }
     });
-    match review::create_collected(data, id, name, now, &rules::for_a_batch(library)) {
+    let whose = Whose { library: rules::library_id(library).ok(), assistant: *assistant };
+    match review::create_collected(data, id, name, now, &rules::for_a_batch(library), whose) {
         Ok(batch) => Ok(batch),
         Err(error) => {
             // nothing was collected: leave no empty batch behind
             let _ = review::remove(data, id);
             Err(failure.into_inner().expect("failure").unwrap_or(if cancel.load(Ordering::Relaxed) { AppError::new("cancelled", "") } else { error }))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_log_of_times_is_held_to_a_size() {
+        let data = std::env::temp_dir().join(format!("armarius-times-{}", std::process::id()));
+        fs::create_dir_all(&data).unwrap();
+        let path = data.join("organize-times.csv");
+        let sources = [("Open Library".to_string(), 0.5)];
+        log_time(&data, "First", 1.0, &sources, 0);
+        let line = format!("2026-12-23;1.0.0;{};1.5;ISFDB=1.5\n", "Lantern ".repeat(20));
+        fs::write(&path, format!("date;version;book;seconds;sources\nthe oldest\n{}", line.repeat(TIMES as usize / line.len() + 1))).unwrap();
+        log_time(&data, "Last", 1.0, &sources, 0);
+        let kept = fs::read_to_string(&path).unwrap();
+        assert!(kept.len() as u64 <= TIMES * 3 / 4 + 200, "{}", kept.len());
+        let lines: Vec<&str> = kept.lines().collect();
+        assert_eq!((lines[0], lines[1]), ("date;version;book;seconds;sources", line.trim_end()));
+        assert!(!kept.contains("the oldest") && lines.last().unwrap().contains(";Last;"));
+        fs::remove_dir_all(&data).unwrap();
     }
 }

@@ -213,6 +213,7 @@
 }
 /*
  * A PDF's pages are drawn on white: laid over the paper like ink, as a book's pages are. At night
+ * (only when chosen in a book of pages: `lookUnder` in reading.ts opens them on a light paper)
  * the page is turned over (black ground, white text; the hue turned back, so that pictures keep
  * their colours) and dimmed to the ink's grey, then laid over the dark paper so that its black
  * ground is the paper.

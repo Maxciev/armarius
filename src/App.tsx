@@ -596,7 +596,7 @@ function App() {
               ) : null}
             </div>
             <Confirming />
-            <Trial />
+            <Trial settings={settings} onSettings={setSettings} />
           </BuyContext.Provider>
         </ReaderDots.Provider>
       </DesignContext.Provider>

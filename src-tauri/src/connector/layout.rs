@@ -4,10 +4,11 @@
 //! them is written here a second time. A trial is what `trial` says: nothing of it is kept but by
 //! the user's press.
 
+use super::caller::Caller;
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length};
 use super::trial::{Trial, WEARS};
 use super::written::EVERY_WORD;
-use super::{Answer, Area, Shared};
+use super::{Answer, Area};
 use crate::error::AppResult;
 use serde_json::{Map, Value, json};
 
@@ -52,6 +53,7 @@ pub static TOOLS: [Tool; 4] = [
         required: &[],
         ours: EVERY_WORD,
         run: |shared, _| {
+            shared.its_own(Trial::Layout)?;
             let value = shared.ask_window("layoutKeep", json!({}))?;
             Ok(Answer { value, summary: String::new(), books: None })
         },
@@ -69,7 +71,7 @@ pub static TOOLS: [Tool; 4] = [
     },
 ];
 
-fn layout_try(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn layout_try(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     // (some assistants write an object as a text)
     let values = match &given["values"] {
         Value::String(text) if text.len() <= LONGEST_ANSWER => serde_json::from_str(text).map_err(|e| bad(format!("`values` is not JSON: {e}")))?,

@@ -999,7 +999,7 @@
     "areaHints": {
       "library": "Ce que dit la fiche de chaque livre : titre, auteurs, série, étiquettes, dates. Jamais le fichier lui-même.",
       "firstLines": "Pour vérifier que le fichier est bien le bon livre. Ces lignes, quarante au plus, partent chez l’éditeur de l’assistant.",
-      "organize": "Il propose des titres, des auteurs, des séries et leur ordre. Vous acceptez ou refusez chaque proposition dans « À organiser ».",
+      "organize": "Il propose des titres, des auteurs, des séries et leur ordre. Vous acceptez ou refusez chaque proposition dans « À organiser ». Les sources en ligne sont interrogées avec les mots qu’il choisit.",
       "themes": "Il essaie un thème dans cette fenêtre. Vous le gardez ou non.",
       "layout": "Il essaie les couvertures, les colonnes et l’ordre des livres autrement. Vous gardez le résultat ou non."
     },

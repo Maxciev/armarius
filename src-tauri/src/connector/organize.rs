@@ -11,6 +11,8 @@
 //! A book is named by its card's id, here as everywhere in the connector: the number it has in its
 //! batch stays within Armarius.
 
+use super::asked::{enough, guess_may_be_asked};
+use super::caller::Caller;
 use super::library::{INDEX_READY, of_the_index};
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, fit, length, listed, text, tidied, tidy, truth};
 use super::{Answer, Area, Shared, Told, evidence, lock};
@@ -18,7 +20,7 @@ use crate::error::{AppError, AppResult};
 use crate::folder::{card, gather, index, rules};
 use crate::sorting::evidence::{Evidence, Guess};
 use crate::sorting::proposal::Proposal;
-use crate::sorting::review::{self, ReviewBatch};
+use crate::sorting::review::{self, BatchSummary, ReviewBatch};
 use crate::sorting::{Decision, Message};
 use crate::{faults, settings};
 use serde_json::{Map, Value, json};
@@ -26,16 +28,16 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 /// The most books a call takes.
 const MOST: usize = 50;
 /// Books a page, batches listed, and rules given.
 const PAGE: usize = 25;
 const BATCHES: usize = 50;
-/// How long `organize_status` waits for the end of an asking before it says where it is: an
-/// assistant that asks again at once then asks every five seconds.
-const STATUS_WAITS: Duration = Duration::from_secs(5);
+/// The batches an assistant may have made that the user has written nothing of yet: fifteen hundred
+/// books to review.
+const MOST_WAITING: usize = 30;
 /// The askings remembered, for `organize_status`.
 const REMEMBERED: usize = 20;
 /// Flags that only say what the sources did not have, as `SAID_ONLY` of `src/sorting.ts` has them:
@@ -53,12 +55,12 @@ pub static TOOLS: [Tool; 8] = [
         name: "organize_batches",
         title: "List the batches to organize",
         description: "The batches of \"To organize\", the newest first: books the sources were asked about, which the user reviews. \
-                      `pending` books wait for the user's word, `validated` ones are accepted, `written` ones are in the library.",
+                      `pending` books wait for the user's word, `validated` ones are accepted, `written` ones are in the library. When `next` is in the answer, call again with `cursor` set to it.",
         area: Area::Organize,
         effect: Effect::READS,
-        takes: || json!({}),
+        takes: || json!({ "cursor": { "type": "string", "description": "`next` of the page before" } }),
         required: &[],
-        ours: &[],
+        ours: &["next"],
         run: batches,
     },
     Tool {
@@ -249,7 +251,9 @@ fn read_as<T: serde::de::DeserializeOwned>(what: &str, given: &Map<String, Value
 }
 
 fn guess(what: &str, value: &Value) -> AppResult<Guess> {
-    read_as(what, known(what, value, &GUESS)?)
+    let guess = read_as(what, known(what, value, &GUESS)?)?;
+    guess_may_be_asked(what, &guess)?;
+    Ok(guess)
 }
 
 fn proposal(value: &Value) -> AppResult<Proposal> {
@@ -274,7 +278,7 @@ pub(super) fn library_of(shared: &Shared) -> AppResult<PathBuf> {
 
 /// A batch whose books are named by their cards: one made in Armarius, since it notes them. While its
 /// sources are still asked it is not there yet, which is said.
-fn opened(shared: &Shared, id: &str) -> AppResult<ReviewBatch> {
+pub(super) fn opened(shared: &Shared, id: &str) -> AppResult<ReviewBatch> {
     let batch = review::load(&shared.data, id).map_err(|error| match shared.searches.of(id) {
         Some(search) if !search.finished => AppError::new("alreadyRunning", "the sources are still asked for this batch"),
         _ => error,
@@ -282,7 +286,40 @@ fn opened(shared: &Shared, id: &str) -> AppResult<ReviewBatch> {
     if !batch.library_ids || batch.cards.is_empty() {
         return Err(AppError::new("proposalRefused", "batch: made by an earlier Armarius or by the reference scripts, its books are not named"));
     }
+    let cards: Vec<&str> = batch.cards.values().map(String::as_str).collect();
+    if !is_of(shared, &rules::library_id(&library_of(shared)?)?, batch.library.as_deref(), &cards)? {
+        return Err(AppError::new("notFound", tidy(id, 200)));
+    }
     Ok(batch)
+}
+
+/// Whether a batch is of the library whose id this is. One made before a batch noted its library is
+/// the one's that has a book of it.
+fn is_of(shared: &Shared, library: &str, noted: Option<&str>, cards: &[&str]) -> AppResult<bool> {
+    if let Some(noted) = noted {
+        return Ok(noted == library);
+    }
+    for card in cards {
+        if of_the_index(&shared.data, INDEX_READY, || index::by_card_id(&shared.data, card))?.is_some() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The batches of the library that is open, the newest first. (The window lists every one: the
+/// user knows whose each is.)
+pub(super) fn of_this_library(shared: &Shared, library: &Path) -> AppResult<Vec<BatchSummary>> {
+    let library = rules::library_id(library)?;
+    let mut all = Vec::new();
+    // (one prepared by the reference scripts names its books by calibre's numbers: it is the user's)
+    for batch in review::list(&shared.data).into_iter().filter(|batch| batch.source.is_empty()) {
+        let cards: Vec<&str> = batch.cards.iter().map(String::as_str).collect();
+        if is_of(shared, &library, batch.library.as_deref(), &cards)? {
+            all.push(batch);
+        }
+    }
+    Ok(all)
 }
 
 /// The number a book has in a batch, by its card's id.
@@ -444,7 +481,7 @@ pub(super) fn named(id: &str, mut said: Value) -> Value {
     said
 }
 
-fn start(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn start(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = library_of(shared)?;
     let listed = given.get("books").and_then(Value::as_array).ok_or_else(|| bad("`books` is a list of books' `id`"))?;
@@ -474,15 +511,20 @@ fn start(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     let mut guesses: HashMap<i64, Guess> = HashMap::new();
     if let Some(said) = given.get("guesses") {
         for (book, said) in said.as_object().ok_or_else(|| bad("`guesses` is an object: a book's `id`, then its guess"))? {
-            let number = by_card.get(book.as_str()).ok_or_else(|| bad(format!("`guesses` has `{}`, which is not in `books`", tidy(book, 60))))?;
-            guesses.insert(*number, guess(&format!("the guess of {}", tidy(book, 60)), said)?);
+            let number = by_card.get(book.as_str()).ok_or_else(|| bad(format!("`guesses` has `{}`, which is not in `books`", plain_id(book))))?;
+            guesses.insert(*number, guess(&format!("the guess of {}", plain_id(book)), said)?);
         }
     }
     let now = crate::now_secs();
     let name = text(given, "name")?.map(|name| tidy(name, 100)).filter(|name| !name.is_empty()).unwrap_or_else(|| format!("Assistant {}", &card::iso(now)[..10]));
     let same = super::library::same_ids(&library, data, &by_card.keys().copied().collect::<Vec<_>>())?;
     let turn = shared.collect.take()?;
-    let prepared = gather::prepare(&library, data, &name, &numbers, &guesses).map_err(|error| named_by_card(error, &by_card))?;
+    let waits = |batch: &&BatchSummary| batch.assistant && batch.applied == 0;
+    if of_this_library(shared, &library)?.iter().filter(waits).count() >= MOST_WAITING {
+        return Err(enough(format!("{MOST_WAITING} batches you had made wait for the user already: ask them to review some in \"To organize\", and to write or delete them")));
+    }
+    let mut prepared = gather::prepare(&library, data, &name, &numbers, &guesses).map_err(|error| named_by_card(error, &by_card))?;
+    prepared.assistant = true;
     let batch = prepared.id.clone();
     let books = numbers.len();
     search(shared, turn, &batch, books, move |shared, progress| {
@@ -502,19 +544,26 @@ fn start(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     Ok(Answer { value, summary: name, books: Some(books) })
 }
 
+/// A book's id, in a sentence of Armarius's: a card may have another word for one, which is not said.
+fn plain_id(id: &str) -> String {
+    let plain = id.len() <= 60 && !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+    if plain { id.into() } else { "one of the books".into() }
+}
+
 /// A guess refused names its book by its number, "(book 12)": here by its card.
 fn named_by_card(error: AppError, by_card: &HashMap<&str, i64>) -> AppError {
-    let named = by_card.iter().find_map(|(card, number)| Some(format!("{}(book {})", error.detail.strip_suffix(&format!("(book {number})"))?, tidy(card, 60))));
+    let named = by_card.iter().find_map(|(card, number)| Some(format!("{}(book {})", error.detail.strip_suffix(&format!("(book {number})"))?, plain_id(card))));
     AppError { detail: named.unwrap_or(error.detail), ..error }
 }
 
-fn ask_again(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn ask_again(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = library_of(shared)?;
     let id = needed(given, "batch")?.to_string();
     let batch = opened(shared, &id)?;
     let number = number_of(&batch, needed(given, "book")?).ok_or_else(|| AppError::new("notFound", "book"))?;
     let guess = guess("`guess`", &given["guess"])?;
+    shared.words_asked.may_ask_again(&id)?;
     let turn = shared.collect.take()?;
     // what is refused is refused now, not once the sources were asked
     of_the_index(data, INDEX_READY, || gather::ready_to_ask_again(&library, data, &id, number, &guess)).map_err(|error| match error.code {
@@ -533,45 +582,51 @@ fn ask_again(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         progress(1, 1, "");
         Ok(())
     })?;
+    shared.words_asked.again(&id);
     Ok(Answer { value: json!({ "batch": id }), summary, books: Some(1) })
 }
 
 // ---------------------------------------------------------------- Reading
 
-fn batches(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
-    // (one prepared by the reference scripts names its books by calibre's numbers: it is the user's)
-    let all: Vec<_> = review::list(&shared.data).into_iter().filter(|batch| batch.source.is_empty()).collect();
-    let listed: Vec<Value> = all
-        .iter()
-        .take(BATCHES)
-        .map(|batch| {
-            let pending = batch.books.saturating_sub(batch.validated + batch.applied);
-            json!({ "batch": batch.id, "name": tidy(&batch.name, 100), "books": batch.books, "pending": pending, "validated": batch.validated, "written": batch.applied })
-        })
-        .collect();
-    let mut value = json!({ "batches": listed, "total": all.len() });
+fn batches(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
+    let all = of_this_library(shared, &library_of(shared)?)?;
+    // (a page ends by the name of its last batch: one made since moves none)
+    let from = match text(given, "cursor")? {
+        None => 0,
+        Some(last) => 1 + all.iter().position(|batch| batch.id == last).ok_or_else(|| bad("`cursor` is not one that organize_batches gave, or its batch was deleted: begin again without it"))?,
+    };
+    let mut value = json!({ "total": all.len() });
     // (one whose sources are still asked is in no list yet; a saga's lists are no batch)
     if let Some(search) = shared.searches.running().filter(|search| !search.batch.contains(':')) {
         value["asking"] = search.batch.into();
     }
+    let mut room = LONGEST_ANSWER.saturating_sub(length(&value) + 300);
+    let mut page: Vec<Value> = Vec::new();
+    for (at, batch) in all.iter().enumerate().skip(from) {
+        let pending = batch.books.saturating_sub(batch.validated + batch.applied);
+        let line = json!({ "batch": batch.id, "name": tidy(&batch.name, 100), "books": batch.books, "pending": pending, "validated": batch.validated, "written": batch.applied });
+        let long = length(&line) + 1;
+        if page.len() == BATCHES || (long > room && !page.is_empty()) {
+            value["next"] = all[at - 1].id.clone().into();
+            break;
+        }
+        room = room.saturating_sub(long);
+        page.push(line);
+    }
+    value["batches"] = page.into();
     Ok(Answer { value, summary: String::new(), books: None })
 }
 
-fn status(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn status(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let id = needed(given, "batch")?;
     let all = truth(given, "all")?.unwrap_or(false);
     let from = match text(given, "cursor")? {
         None => 0,
         Some(cursor) => cursor.parse::<usize>().map_err(|_| bad("`cursor` is not one that organize_status gave"))?,
     };
-    let until = Instant::now() + STATUS_WAITS;
-    let search = loop {
-        match shared.searches.of(id) {
-            Some(search) if !search.finished && Instant::now() < until => std::thread::sleep(Duration::from_millis(100)),
-            search => break search,
-        }
-    };
+    let search = shared.searches.of(id);
     if let Some(search) = search.as_ref().filter(|search| !search.finished) {
+        shared.come_back(id);
         let mut value = json!({ "done": search.done, "total": search.total, "finished": false, "warnings": [] });
         if !search.title.is_empty() {
             value["title"] = tidy(&search.title, 200).into();
@@ -621,7 +676,7 @@ fn status(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     Ok(Answer { value, summary: tidy(&batch.name, 100), books: Some(given) })
 }
 
-fn book(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn book(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let id = needed(given, "batch")?;
     let batch = opened(shared, id)?;
     let number = number_of(&batch, needed(given, "book")?).ok_or_else(|| AppError::new("notFound", "book"))?;
@@ -658,7 +713,7 @@ pub(super) fn refused(error: &AppError) -> Value {
     json!({ "code": error.code, "detail": detail })
 }
 
-fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = library_of(shared)?;
     let id = needed(given, "batch")?;
@@ -708,7 +763,7 @@ fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
 
 // ---------------------------------------------------------------- The user's rules
 
-fn rules_get(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
+fn rules_get(shared: &Caller, _: &Map<String, Value>) -> AppResult<Answer> {
     let library = library_of(shared)?;
     let kept = rules::read(&library)?;
     let waiting = rules::waiting(&library, &shared.data)?.len();
@@ -739,7 +794,7 @@ fn rules_get(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
     Ok(Answer { value, summary: String::new(), books: None })
 }
 
-fn rules_propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn rules_propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let library = library_of(shared)?;
     let proposed: rules::RulesProposed = read_as("the rules", given)?;
     let about: Vec<String> = proposed.series_aliases.keys().chain(&proposed.tags_protected).take(5).map(|name| tidy(name, 60)).collect();

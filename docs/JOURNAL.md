@@ -3422,3 +3422,37 @@ Session C10 of the connector for an assistant. Settings › Assistant gives each
 **Checked**: 632 tests of the Rust and 983 of the window, the linters, the types, the formats, the examples, the licences (no work added); the first file 516 kB (ceiling 600). In the application built for release, `connector-run` whole and every gesture of `window-run pages`, which now has the bundle made and looks into it, with no error in the page. Settings looked at in light, dark and light oak, 1,280 by 820 and 900 by 600, in English and German, in Arabic too. The guide's page drawn by a copy of the website, in both languages, and at a telephone's width.
 
 **Not tried**: a question to any real assistant; the bundle opened in Claude Desktop, which would have changed its settings; whether a theme's picture is taken by Claude Desktop, whose page gives 150,000 characters to an answer without saying whether a picture counts; ChatGPT's application, Grok Build, LM Studio, Jan, Open WebUI and its bridge, none of which is on this computer; Armarius itself downloaded on a Mac; the new words by a speaker of each language. Each is a step for the maintainer (CONNECTOR.md, "What only hands can do").
+
+### Books of pages open on a light paper (2026-12-23)
+
+The maintainer opened a comic kept as a PDF on the night paper, and every colour in it was turned over: white hats black, faces blue. At night the page of a PDF is turned over on purpose, which is right for text and wrong for pictures. Their decision: PDF, CBZ and CBR are shown on a light paper by default, to respect the colours, and the dark one can still be chosen.
+
+- **A paper of their own.** A book read as a PDF, a CBZ or a CBR (not read here yet, named for the day it is) has the paper chosen in such a book, kept beside the others' (`pagesPaper`). Until one is chosen, it takes the paper of the other books when that is light, and the e-ink one when it is the night one, whether the reader chose it or the theme brought it. Nothing is migrated: who reads at night today sees true colours at the next opening.
+- **Each choice stays with its kind.** Night chosen in a comic does not darken the novels, and night chosen in a novel does not reach the comics. The display panel is as it was, its three papers and the one shown marked; no sentence was added.
+- **One paper for them, whatever the theme.** The other books keep two, one for the themes that bring a paper and one for the rest. A comic's colours do not depend on the theme, so its paper does not either.
+- **Night, chosen in a PDF, is the page it was**, turned over and dimmed: that suits a PDF of text. A CBZ was never turned over; at night only the paper around its pages is dark, as before.
+- **The rule goes by the format, not by what the book holds.** A PDF of text opens on a light paper too, and one press puts all the PDFs back at night. An EPUB of fixed pages, a comic passed through calibre included, keeps the paper of the other books: its pictures are not turned over at night.
+
+**Tried**, in a browser with the window's stand-in for Tauri and three made-up books: a PDF and a CBZ of coloured panels, and a novel. With the night paper kept, both comics on e-ink paper in their colours; Night pressed in the PDF, its page turned over as before, and the CBZ on the dark paper; the novel at night throughout. Under The Grid, which brings the night paper, the PDF on e-ink paper and the novel at night.
+
+**Checked**: 991 tests of the window (eight more: the rules above, under a theme that brings its paper too), the linters, the types, the formats, the licences (no work added); the first file 516 kB (ceiling 600). The Rust is not touched: it keeps the look as it is given.
+
+**Not tried**: the application built for release, and the maintainer's own comic; a PDF of scanned pages; a Mac or Linux.
+
+### The later tools, bounded (2026-12-23)
+
+Session CR5 of the connector: the nine findings of its second review, the first of which held every version back.
+
+- **One assistant no longer stops the others.** The review's script writes a thousand different themes to try at once. Until now every other assistant was refused for 12 minutes 36 seconds, and calls nobody waited for were still run and pictured. Now 996 are refused at once with a code that says why, four are tried, and the other assistant is answered in 18 milliseconds at most. The second flood (400 calls that wait while the sources are slow) went from 40 seconds of refusals to 12 milliseconds.
+- **The window stays the user's.** Trials follow one another with a pause between them, one at a time whoever asks. "Turn everything off" is on the bar of the page a trial is seen on: Settings, where the button was, cannot be reached under it. What a call given up asked for is not done.
+- **A trial belongs to the assistant that made it**, and a batch to the library it was made on: with another library open it is not there. Batches from before this version have no library noted: they go with the library that holds one of their books.
+- **What is sent to the sources** at an assistant's word is a name or a title, checked by one function, with no address in any form, and counted: a hundred askings again for a batch, thirty names of series an hour. Thirty batches of an assistant's may wait for the user. Settings and the README say that the words asked are the assistant's.
+- **A wallpaper of the user's own was in the picture of a layout**, whole: the review had read it, this session hung one and saw it. The page tried now has a plain back in its place, of the wallpaper's average colour.
+
+**Tried**: the review's own scripts, on the application built for release, each finding seen closed; `connector-run` whole, with a new step that floods; every gesture of `window-run pages`, with a new one, where "Turn everything off" is pressed on the bar while a thousand callers ask without end: everything is off a third of a second later, and no trial comes after.
+
+**Checked**: 640 tests of the Rust and 986 of the window, the linters, the types, the formats, the examples.
+
+**Left**: an assistant is a connection, so a program that opens several has places for each (its trials still go one at a time with everybody's). The counts of askings are kept in memory. A word that is no address still goes to the sources: bounded, not prevented. Whether an Armarius with a data folder of its own should keep its window's look under it is the maintainer's to say.
+
+**Not tried**: any real assistant; many connections at once; the Mac and Linux by hand; the new words by a speaker of each language.

@@ -259,11 +259,18 @@ function Everything({ theme }: { theme: ThemeFile }) {
 }
 
 /** What is tried, and what the user says of it. Escape gives the window back, as the button does. */
-export default function Specimen({ theme, layout }: { theme: ThemeFile | null; layout: Partial<WindowSettings> | null }) {
+export default function Specimen({ theme, layout, onStop }: { theme: ThemeFile | null; layout: Partial<WindowSettings> | null; onStop: () => void }) {
   const { t, i18n } = useTranslation();
   const asked = useSyncExternalStore(watchTrial, keepAsked);
   const root = useRef<HTMLDivElement>(null);
-  const drop = () => void (theme ? dropTried : dropLayout)("the user dropped it");
+  const end = theme ? dropTried : dropLayout;
+  const drop = () => void end("the user dropped it");
+  // (an assistant can try one thing after the other: Settings is out of reach meanwhile)
+  const stop = () => {
+    end("the user turned the connector off");
+    onStop();
+  };
+  const own = themeFile(storedTheme());
   useDialog(root, { onClose: drop });
   const title = theme ? t("trial.title", { name: theme.name }) : t("trial.layoutTitle");
   const said = layout ? layoutSaid(t, i18n.language, layout) : [];
@@ -271,6 +278,8 @@ export default function Specimen({ theme, layout }: { theme: ThemeFile | null; l
     <div
       ref={root}
       className={theme ? "specimen" : "specimen specimen-layout"}
+      // (a layout is seen in the user's own look, whose wallpaper may be a picture of theirs: the page's picture goes to an assistant)
+      data-plain={(!theme && !!own?.wallpaper) || undefined}
       role="dialog"
       aria-modal="true"
       aria-labelledby="specimen-title"
@@ -278,7 +287,7 @@ export default function Specimen({ theme, layout }: { theme: ThemeFile | null; l
       tabIndex={-1}
       {...OVER}
     >
-      <Window dress={(theme ?? themeFile(storedTheme()))?.dress} title={title}>
+      <Window dress={(theme ?? own)?.dress} title={title}>
         {theme ? <Everything theme={theme} /> : <SpecimenLibrary tried={layout ?? {}} />}
       </Window>
       <div className="specimen-bar">
@@ -295,6 +304,9 @@ export default function Specimen({ theme, layout }: { theme: ThemeFile | null; l
           ) : null}
           <span role="status">{asked ? t(theme ? "trial.asks" : "trial.layoutAsks") : null}</span>
         </div>
+        <button type="button" className="link" onClick={stop}>
+          {t("connector.stop")}
+        </button>
         <button type="button" className="secondary" onClick={drop}>
           {t(theme ? "trial.drop" : "trial.layoutDrop")}
         </button>

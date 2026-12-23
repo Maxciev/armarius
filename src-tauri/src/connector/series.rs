@@ -9,9 +9,11 @@
 //! address: what the assistant says it read elsewhere is words, shown to the user and never opened
 //! (decision 14).
 
+use super::asked::may_be_asked;
+use super::caller::Caller;
 use super::evidence::NOTE;
 use super::library::{INDEX_READY, of_the_index};
-use super::organize::{PROPOSES, keys, library_of, named, needed, refused, search};
+use super::organize::{PROPOSES, keys, library_of, named, needed, of_this_library, opened, refused, search};
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, text, tidy, truth};
 use super::{Answer, Area, Shared, Told, lock};
 use crate::error::{AppError, AppResult};
@@ -23,19 +25,14 @@ use crate::sorting::order::OrderProposed;
 use crate::sorting::review;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
-use std::time::{Duration, Instant};
-use unicode_normalization::char::is_combining_mark;
+use std::time::Duration;
 
 /// Works a page.
 const PAGE: usize = 100;
-/// How long `series_lists` waits for the sources before it says where they are.
-const LISTS_WAIT: Duration = Duration::from_secs(5);
 /// A source that failed, or an asking the user stopped, is let alone for this long.
 const REST: Duration = Duration::from_secs(300);
 /// The longest name a series is asked under, in characters.
 const LONGEST_NAME: usize = 120;
-/// The signs a series' name is written with, beside letters, figures and spaces.
-const SIGNS: &str = "'’‘\"“”«»„-‐–—:,;.!?¡¿&()[]/+#*%°@$=~·・…★☆♥♡♪";
 /// Orders that wait for the user, at most: an assistant that begins one after the other fills no disk.
 const MOST_WAITING: usize = 10;
 /// Reads the sources, and changes nothing but what is kept of their answers.
@@ -112,18 +109,14 @@ fn name_asked(given: &str) -> AppResult<String> {
     if name.chars().count() > LONGEST_NAME {
         return Err(bad(format!("`name` is too long: the name of a series and nothing else, {LONGEST_NAME} characters at most")));
     }
-    // (the joiners, which Persian and Hindi are written with)
-    let written = |c: char| c.is_alphanumeric() || is_combining_mark(c) || matches!(c, ' ' | '\u{a0}' | '\u{202f}' | '\u{3000}' | '\u{200c}' | '\u{200d}') || SIGNS.contains(c);
-    if name.contains("://") || !name.chars().all(written) {
-        return Err(bad("`name` holds what no name of a series does: give the name and nothing else, on one line, without an address"));
-    }
+    may_be_asked("`name`", name)?;
     if !series_search::enough(name) {
         return Err(bad("`name` is too short: three letters at least"));
     }
     Ok(tidy(name, LONGEST_NAME))
 }
 
-fn lists(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn lists(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     library_of(shared)?;
     let name = name_asked(needed(given, "name")?)?;
@@ -143,16 +136,12 @@ fn lists(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         let stopped = last.as_ref().is_some_and(|last| last.failed.is_some() && last.ended.is_some_and(|ended| ended.elapsed() < REST));
         if !missing.is_empty() && !stopped {
             if last.is_none_or(|last| last.finished) {
+                shared.words_asked.may_name()?;
                 ask(shared, &asking, &name, &language, &missing)?;
+                shared.words_asked.named();
             }
-            let until = Instant::now() + LISTS_WAIT;
-            let now = loop {
-                match shared.searches.of(&asking) {
-                    Some(search) if !search.finished && Instant::now() < until => std::thread::sleep(Duration::from_millis(100)),
-                    search => break search,
-                }
-            };
-            if let Some(search) = now.filter(|search| !search.finished) {
+            if let Some(search) = shared.searches.of(&asking).filter(|search| !search.finished) {
+                shared.come_back(&asking);
                 let value = json!({ "finished": false, "done": search.done, "total": search.total, "asking": tidy(&search.title, 60), "lists": [], "failed": [] });
                 return Ok(Answer { value, summary: name, books: None });
             }
@@ -266,7 +255,7 @@ fn page(lists: &[List], failed: &[String], library: &Finder, mine: bool, from: u
     (value, given)
 }
 
-fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
+fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = library_of(shared)?;
     let said = given["books"].as_object().filter(|said| !said.is_empty()).ok_or_else(|| bad("`books` is an object: a book's `id`, then its place"))?;
@@ -302,12 +291,16 @@ fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         }
     }
     let mut batch = order.batch.clone();
+    // (one of another library's is not there)
+    if let Some(batch) = &batch {
+        opened(shared, batch)?;
+    }
     if !order.books.is_empty() {
         let made = {
             // (in its turn among what reads and writes the small files, as the window's own is)
             let _turn = lock(&crate::SMALL_FILES);
-            let waits = |batch: &review::BatchSummary| batch.applied == 0 && batch.kind.as_deref() == Some(review::ORDER);
-            if order.batch.is_none() && review::list(data).iter().filter(|batch| waits(batch)).count() >= MOST_WAITING {
+            let waits = |batch: &&review::BatchSummary| batch.applied == 0 && batch.kind.as_deref() == Some(review::ORDER);
+            if order.batch.is_none() && of_this_library(shared, &library)?.iter().filter(waits).count() >= MOST_WAITING {
                 return Err(AppError::new("proposalRefused", format!("batch: {MOST_WAITING} orders wait for the user already. Add to one of them by `batch`, or ask the user to keep or delete some")));
             }
             gather::put_in_order(&library, data, &order, crate::now_secs())?

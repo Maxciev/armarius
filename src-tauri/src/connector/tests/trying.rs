@@ -305,7 +305,7 @@ fn a_trial_does_not_outlast_its_assistant() {
 }
 
 /// The same of a layout: it goes with its assistant, and with its own switch, not with the
-/// themes'. A theme and a layout tried by two assistants are each given back by its own.
+/// themes'. A layout tried in the place of another assistant's theme is its own's to give back.
 #[test]
 fn a_layout_tried_does_not_outlast_its_assistant() {
     let made = made("layout-trials");
@@ -325,19 +325,22 @@ fn a_layout_tried_does_not_outlast_its_assistant() {
     two.call("layout_try", small()).unwrap();
     two.call("layout_keep", json!({})).unwrap();
     drop(one);
-    ended(&["themeDrop"]);
+    while connector.state().hosts.len() > 1 {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    ended(&[]);
     drop(two);
-    ended(&["themeDrop", "layoutDrop"]);
+    ended(&["layoutDrop"]);
 
     let mut three = Assistant::at(&made.data, Revision::Of2026);
     three.call("layout_try", small()).unwrap();
     let mut off = everything_on();
     off.areas.themes = false;
     connector.follow(&off);
-    assert_eq!(left().len(), 2);
+    assert_eq!(left().len(), 1);
     off.areas.layout = false;
     connector.follow(&off);
-    ended(&["themeDrop", "layoutDrop", "layoutDrop"]);
+    ended(&["layoutDrop", "layoutDrop"]);
     for (tool, arguments) in [("layout_get", json!({})), ("layout_try", small()), ("layout_keep", json!({})), ("layout_drop", json!({}))] {
         assert_eq!(three.refusal(tool, arguments), ("connectorAreaOff".into(), "layout".into()));
     }
@@ -346,7 +349,74 @@ fn a_layout_tried_does_not_outlast_its_assistant() {
     while !connector.state().hosts.is_empty() {
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(left().len(), 3);
+    assert_eq!(left().len(), 2);
+}
+
+/// What is tried is asked to be kept, and dropped, by the assistant that tried it alone; a trial that
+/// is refused takes nobody's place.
+#[test]
+fn a_trial_is_its_assistants() {
+    let made = made("trial-owned");
+    let (connector, told, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    let (mut one, mut two) = (Assistant::at(&made.data, Revision::Of2025), Assistant::at(&made.data, Revision::Of2026));
+    let another = |refusal: (String, String)| assert_eq!(refusal, ("connectorNoTrial".into(), "what is being tried is another assistant's".into()));
+    one.call("theme_try", json!({ "file": a_theme("Night", "#ffffff") })).unwrap();
+    assert_eq!(two.call("theme_try", json!({ "file": a_theme("Grey", "#777777") })).unwrap()["ok"], false);
+    another(two.refusal("theme_keep", json!({})));
+    another(two.refusal("theme_drop", json!({})));
+    // (of a layout there is no trial, and the window says so)
+    assert_eq!(two.refusal("layout_keep", json!({})).1, "it was dropped");
+    assert!(!asked(&told).iter().any(|kind| kind == "themeKeep" || kind == "themeDrop"));
+    assert_eq!(one.call("theme_keep", json!({})).unwrap()["waiting"], true);
+
+    // tried by the other in its place, it is the other's
+    two.call("layout_try", json!({ "values": { "density": "small" } })).unwrap();
+    another(one.refusal("layout_drop", json!({})));
+    another(one.refusal("layout_keep", json!({})));
+    assert_eq!(two.call("layout_keep", json!({})).unwrap()["waiting"], true);
+    assert_eq!(two.call("layout_drop", json!({})).unwrap()["dropped"], true);
+}
+
+/// An assistant that tries fifty looks at once is refused all but a few of them; the others are
+/// tried one after the other while another assistant is answered as ever, and none once it is gone.
+#[test]
+fn a_flood_of_trials_holds_nobody() {
+    let made = made("trial-flood");
+    let (connector, told, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    connector.pictured_by(|_| {
+        std::thread::sleep(Duration::from_millis(500));
+        Ok(a_picture())
+    });
+    let (mut one, mut two) = (Assistant::at(&made.data, Revision::Of2025), Assistant::at(&made.data, Revision::Of2026));
+    for n in 0..50 {
+        one.send("theme_try", json!({ "file": a_theme(&format!("Night {n}"), "#ffffff") }));
+    }
+    let most = super::super::caller::TRIALS;
+    for _ in most..50 {
+        let refused = one.read().unwrap()["result"]["structuredContent"].clone();
+        assert_eq!((&refused["code"], &refused["detail"]), (&json!("connectorBusy"), &json!("4 trials of a look at a time")), "{refused}");
+    }
+    let tries = || asked(&told).iter().filter(|kind| *kind == "themeTry").count();
+    assert!(tries() < most, "{} tried already", tries());
+    for _ in 0..5 {
+        let from = Instant::now();
+        two.call("library_overview", json!({})).unwrap();
+        assert!(from.elapsed() < Duration::from_secs(1), "{:?}", from.elapsed());
+    }
+    // (those refused are not said one by one in Settings)
+    assert!(connector.state().calls.iter().all(|call| call.error.is_none()));
+    let done = tries();
+    drop(one);
+    while connector.state().hosts.len() > 1 {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    std::thread::sleep(Duration::from_millis(1_200));
+    assert!(tries() <= done + 1, "{} tried after it was gone", tries() - done);
+    // (the window is given back after the last it was shown)
+    let last = |kind: &str| asked(&told).iter().rposition(|one| one == kind);
+    assert!(last("themeDrop") > last("themeTry"), "{:?}", asked(&told));
 }
 
 /// A trial is the window's: nothing of it is written in the library nor in the data folder.
