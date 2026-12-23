@@ -1027,7 +1027,12 @@
       "library_overview": "La bibliothèque dans son ensemble",
       "books_find": "Recherche de livres",
       "book_get": "La fiche d’un livre",
-      "book_first_lines": "Les premières lignes d’un livre"
+      "book_first_lines": "Les premières lignes d’un livre",
+      "theme_format": "Comment s’écrit un thème",
+      "themes_list": "Les thèmes qu’il y a",
+      "theme_try": "Un thème essayé",
+      "theme_keep": "Le thème essayé, gardé",
+      "theme_drop": "Le thème essayé, abandonné"
     },
     "refused": "Refusé",
     "nothing": "Rien pour l’instant.",
@@ -1184,6 +1189,12 @@
       "tiles": "Omarchy",
       "grimoire": "Grimoire"
     }
+  },
+  "trial": {
+    "title": "Thème à l’essai : {{name}}",
+    "what": "Un assistant l’a fait. Les livres montrés ici sont inventés ; les vôtres sont tels qu’ils étaient.",
+    "keep": "Garder ce thème",
+    "drop": "L’abandonner"
   },
   "table": {
     "columns": "Colonnes",

@@ -33,6 +33,7 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 
 /** The two revisions of the protocol Armarius answers: the one of today, and the one before. */
@@ -138,6 +139,9 @@ export class Assistant {
     must(text !== undefined && JSON.stringify(JSON.parse(text)) === JSON.stringify(value), `${tool}: the text is not the value`, result);
     must([...text].length <= LONGEST_ANSWER, `${tool}: an answer of ${text.length} characters`);
     if (result.isError) throw new Refused(value);
+    const image = result.content.find((part) => part.type === "image");
+    /** The picture that came beside the last answer, as its bytes; null when none did. */
+    this.picture = image ? Buffer.from(image.data, "base64") : null;
     return value;
   }
 
@@ -179,6 +183,32 @@ export class Assistant {
     must(end, "the relay was still there after ten seconds");
     return end;
   }
+}
+
+/** A PNG (eight bits a colour, as Armarius gives them): its size, and how many colours it is of. */
+export function readPng(png) {
+  must(png.subarray(1, 4).toString() === "PNG", "not a PNG");
+  const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  const channels = { 2: 3, 6: 4 }[png[25]];
+  must(png[24] === 8 && channels, "a PNG of another kind", [...png.subarray(24, 29)]);
+  const parts = [];
+  for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) if (png.toString("latin1", at + 4, at + 8) === "IDAT") parts.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+  const [data, line] = [inflateSync(Buffer.concat(parts)), width * channels];
+  must(data.length === (line + 1) * height, "a PNG cut short", data.length);
+  const colours = new Set();
+  let above = Buffer.alloc(line);
+  for (let y = 0; y < height; y++) {
+    const from = y * (line + 1);
+    const row = data.subarray(from + 1, from + 1 + line);
+    for (let i = 0; i < line; i++) {
+      const [left, up, corner] = [i < channels ? 0 : row[i - channels], above[i], i < channels ? 0 : above[i - channels]];
+      const [a, b, c] = [Math.abs(up - corner), Math.abs(left - corner), Math.abs(left + up - 2 * corner)];
+      row[i] += [0, left, up, (left + up) >> 1, a <= b && a <= c ? left : b <= c ? up : corner][data[from]];
+    }
+    for (let x = 0; x < line; x += channels) colours.add(row.readUIntBE(x, 3));
+    above = row;
+  }
+  return { width, height, colours: colours.size };
 }
 
 // ---------------------------------------------------------------- What it is tried on
@@ -256,12 +286,31 @@ async function close(pid) {
 
 // ---------------------------------------------------------------- The tools, and the steps
 
-/** Each tool: its area (as `set_connector` names it), arguments it answers, and what its answer has to hold. */
+/** A theme of the run's own, in this ink. */
+const theme = (name, ink = "#f2f4f0") => ({
+  armariusTheme: 1,
+  name,
+  colors: {
+    ...{ bg: "#10201c", surface: "#17302a", surface2: "#1f3d36", sidebar: "#0b1714", sidebarInk: "#dfe9e4", ink },
+    ...{ muted: "#b9c8c0", line: "#27443c", lineStrong: "#3c6156", accent: "#ffc857", accentInk: "#1a1405" },
+  },
+});
+
+/**
+ * Each tool: its area (as `set_connector` names it), arguments it answers, and what its answer has to
+ * hold. `wears`: it changes what the window shows, and answers by what was called before it (they are
+ * in their order: tried, kept, dropped).
+ */
 const TOOLS = [
   { tool: "library_overview", area: "library", args: {}, holds: (a) => a.books === 60 && a.authors === 1 },
   { tool: "books_find", area: "library", args: { text: "lantern" }, holds: (a) => a.books.length === 25 && a.total === 60 && !!a.next },
   { tool: "book_get", area: "library", args: { book: "card-7" }, holds: (a) => a.title === "Lantern 7" && a.files.length === 1 },
   { tool: "book_first_lines", area: "firstLines", args: { book: "card-7" }, holds: (a) => a.lines.join() === LINES.join() && a.isbns[0] === "9780306406157" },
+  { tool: "theme_format", area: "themes", args: {}, holds: (a) => a.schema.type === "object" && a.rules.length > 5 && a.examples.length === 5 },
+  { tool: "themes_list", area: "themes", args: {}, holds: (a) => a.themes.length > 10 && !!a.worn },
+  { tool: "theme_try", area: "themes", args: { file: theme("Tried") }, wears: true, holds: (a) => a.ok && !a.problems.length && !!a.picture === (process.platform === "win32") },
+  { tool: "theme_keep", area: "themes", args: { name: "Kept" }, wears: true, holds: (a) => a.name === "Kept" && a.id.startsWith("custom:") },
+  { tool: "theme_drop", area: "themes", args: {}, wears: true, holds: (a) => a.dropped === false },
 ];
 
 /** What a tool has to refuse, and how. */
@@ -271,6 +320,9 @@ const REFUSED = [
   ["book_get", {}, "connectorBadArgument"],
   ["books_find", { cursor: "nonsense" }, "connectorBadArgument"],
   ["books_find", { folder: "/" }, "connectorBadArgument"],
+  ["theme_try", {}, "connectorBadArgument"],
+  ["theme_try", { file: "a text" }, "connectorBadArgument"],
+  ["theme_keep", {}, "connectorNoTrial"],
 ];
 
 const EVERY_AREA = { library: true, firstLines: true, organize: true, themes: true, layout: true };
@@ -354,12 +406,54 @@ const STEPS = [
       const one = await t.assistant();
       const { ARMARIUS_DATA_DIR: _, ...env } = process.env;
       const other = await Assistant.start(t.app, { args: ["--data-dir", t.place.data], env, revision: "2025-11-25", name: "another" });
-      const both = await Promise.all([one, other].flatMap((assistant) => TOOLS.map(({ tool, args }) => assistant.call(tool, args))));
-      must(both.length === 2 * TOOLS.length, "the answers", both);
+      const asked = TOOLS.filter((tool) => !tool.wears);
+      const both = await Promise.all([one, other].flatMap((assistant) => asked.map(({ tool, args }) => assistant.call(tool, args))));
+      must(both.length === 2 * asked.length, "the answers", both);
       await one.leave();
       must((await other.call("library_overview")).books === 60, "the other is no longer answered");
       await other.leave();
       must(alive(t.armarius), "Armarius closed with the assistants");
+    },
+  ],
+  [
+    "theme",
+    "a theme made by an assistant: refused with its figures, tried, seen, kept, found; another dropped; another dropped as the assistant goes",
+    async (t) => {
+      const assistant = await t.assistant();
+      const { examples } = await assistant.call("theme_format");
+      const before = await assistant.call("themes_list");
+      const grey = await assistant.call("theme_try", { file: theme("Estuary", "#8a9a92") });
+      const [problem] = grey.problems;
+      must(!grey.ok && !grey.picture && problem.key === "colors.ink" && problem.wanted === 7 && problem.got > 1 && problem.got < 7, "a theme that does not read", grey);
+      const pictures = [];
+      for (const file of [theme("Estuary"), ...examples]) {
+        const tried = await assistant.call("theme_try", { file });
+        const picture = assistant.picture;
+        must(tried.ok && (await assistant.call("themes_list")).trying === file.name, "a theme that reads", tried);
+        if (process.platform !== "win32") must(!picture && tried.noPicture, "no picture, and why", tried);
+        else {
+          must(picture, "no picture", tried);
+          const seen = readPng(picture);
+          must(seen.width === 1280 && seen.height === 820 && seen.colours > 100, "the picture", seen);
+          writeFileSync(join(t.out, `${file.name.toLowerCase().replaceAll(" ", "-")}.png`), picture);
+          pictures.push(`${file.name} ${Math.round(picture.length / 1024)} KB`);
+        }
+      }
+      must((await assistant.call("theme_drop")).dropped, "nothing to drop");
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      must(same(await assistant.call("themes_list"), before), "the themes are not what they were before the trials");
+      await assistant.call("theme_try", { file: theme("Estuary") });
+      const kept = await assistant.call("theme_keep", { name: "The estuary" });
+      const after = await assistant.call("themes_list");
+      must(after.worn === kept.id && !after.trying && after.themes.some((one) => one.id === kept.id && one.name === "The estuary" && one.kept), "the theme kept", after);
+      await assistant.call("theme_try", { file: examples[0] });
+      await assistant.leave();
+      const other = await t.assistant();
+      for (let i = 0; i < 50 && (await other.call("themes_list")).trying; i++) await sleep(100);
+      must(same(await other.call("themes_list"), after), "the trial outlasted its assistant");
+      must((await other.refusal("theme_keep")) === "connectorNoTrial: the assistant that tried it was gone", "a trial that is over, kept");
+      await other.leave();
+      return pictures.length ? `pictures: ${pictures.join(", ")}` : "no picture on this system, and said";
     },
   ],
   [
@@ -403,6 +497,7 @@ async function run(options) {
   const t = {
     app,
     place,
+    out,
     /** The Armarius the relay started, by its number. */
     armarius: null,
     how: (more = {}) => ({ data: place.data, env, ...more }),

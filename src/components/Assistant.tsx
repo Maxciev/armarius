@@ -229,7 +229,7 @@ function Field({ label, value }: { label: string; value: string }) {
 const FIRST_CALLS = 20;
 
 /** The tools whose calls are said in words; one the window does not know yet is shown by its name. */
-const SAID_TOOLS = ["library_overview", "books_find", "book_get", "book_first_lines"];
+const SAID_TOOLS = ["library_overview", "books_find", "book_get", "book_first_lines", "theme_format", "themes_list", "theme_try", "theme_keep", "theme_drop"];
 
 function AskedToday({ on, hosts, calls, onStop }: { on: boolean; hosts: readonly ConnectorHost[]; calls: readonly ConnectorCall[]; onStop: () => void }) {
   const { t, i18n } = useTranslation();

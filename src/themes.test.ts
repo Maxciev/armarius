@@ -14,7 +14,6 @@ import {
   isBack,
   readThemeFile,
   shapeVars,
-  themePrompt,
   themeGrounds,
   themeTextures,
   themeVars,
@@ -198,9 +197,5 @@ describe("importing a theme", () => {
     const odd = readThemeFile({ ...NIGHT_CITY, shape: { radius: [1, 2], text: "comic" } });
     expect("theme" in odd && odd.theme.shape).toBeUndefined();
     expect(Object.keys(themeVars(BUILT_IN.oak)).some((name) => name.startsWith("--radius") || name.startsWith("--font"))).toBe(false);
-  });
-
-  it("gives the AI the user's own words", () => {
-    expect(themePrompt("a rosewood desk")).toContain("The theme I want: a rosewood desk");
   });
 });

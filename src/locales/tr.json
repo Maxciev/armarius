@@ -974,7 +974,12 @@
       "library_overview": "Kitaplığın tamamı",
       "books_find": "Kitap araması",
       "book_get": "Bir kitabın kartı",
-      "book_first_lines": "Bir kitabın ilk satırları"
+      "book_first_lines": "Bir kitabın ilk satırları",
+      "theme_format": "Bir tema nasıl yazılır",
+      "themes_list": "Var olan temalar",
+      "theme_try": "Denenen bir tema",
+      "theme_keep": "Denenen tema saklandı",
+      "theme_drop": "Denenen temadan vazgeçildi"
     },
     "refused": "Geri çevrildi",
     "nothing": "Henüz bir şey yok.",
@@ -1120,6 +1125,12 @@
       "tiles": "Omarchy",
       "grimoire": "Büyü kitabı"
     }
+  },
+  "trial": {
+    "title": "Denenen tema: {{name}}",
+    "what": "Bunu bir asistan yaptı. Burada görünen kitaplar uydurmadır; sizinkiler olduğu gibi duruyor.",
+    "keep": "Bu temayı sakla",
+    "drop": "Vazgeç"
   },
   "table": {
     "columns": "Sütunlar",

@@ -73,6 +73,7 @@ dependencies = [
 name = "armarius"
 version = "0.9.3"
 dependencies = [
+ "base64 0.23.1",
  "bytes",
  "dom_query 0.29.0",
  "encoding_rs",
@@ -91,6 +92,7 @@ dependencies = [
  "libc",
  "libloading 0.9.1",
  "mimalloc",
+ "moxcms",
  "mtp-rs",
  "notify 9.0.0",
  "pdfboss-core",
@@ -119,6 +121,7 @@ dependencies = [
  "unicode-normalization",
  "ureq",
  "uuid",
+ "webview2-com",
  "windows-sys 0.59.0",
  "zip",
 ]

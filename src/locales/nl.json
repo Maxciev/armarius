@@ -974,7 +974,12 @@
       "library_overview": "De bibliotheek als geheel",
       "books_find": "Boeken gezocht",
       "book_get": "De kaart van een boek",
-      "book_first_lines": "De eerste regels van een boek"
+      "book_first_lines": "De eerste regels van een boek",
+      "theme_format": "Hoe een thema wordt geschreven",
+      "themes_list": "De thema’s die er zijn",
+      "theme_try": "Een thema geprobeerd",
+      "theme_keep": "Het geprobeerde thema, gehouden",
+      "theme_drop": "Het geprobeerde thema, niet gehouden"
     },
     "refused": "Geweigerd",
     "nothing": "Nog niets.",
@@ -1120,6 +1125,12 @@
       "tiles": "Omarchy",
       "grimoire": "Toverboek"
     }
+  },
+  "trial": {
+    "title": "Thema op proef: {{name}}",
+    "what": "Een assistent heeft het gemaakt. De boeken hier zijn verzonnen; die van jou zijn zoals ze waren.",
+    "keep": "Dit thema houden",
+    "drop": "Niet houden"
   },
   "table": {
     "columns": "Kolommen",

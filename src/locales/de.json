@@ -974,7 +974,12 @@
       "library_overview": "Die Bibliothek als Ganzes",
       "books_find": "Büchersuche",
       "book_get": "Die Karte eines Buches",
-      "book_first_lines": "Die ersten Zeilen eines Buches"
+      "book_first_lines": "Die ersten Zeilen eines Buches",
+      "theme_format": "Wie ein Thema geschrieben wird",
+      "themes_list": "Die vorhandenen Themen",
+      "theme_try": "Ein Thema ausprobiert",
+      "theme_keep": "Das Thema behalten",
+      "theme_drop": "Das Thema verworfen"
     },
     "refused": "Abgelehnt",
     "nothing": "Noch nichts.",
@@ -1120,6 +1125,12 @@
       "tiles": "Omarchy",
       "grimoire": "Zauberbuch"
     }
+  },
+  "trial": {
+    "title": "Thema zur Probe: {{name}}",
+    "what": "Ein Assistent hat es erstellt. Die Bücher hier sind erfunden; Ihre bleiben, wie sie sind.",
+    "keep": "Dieses Thema behalten",
+    "drop": "Verwerfen"
   },
   "table": {
     "columns": "Spalten",
