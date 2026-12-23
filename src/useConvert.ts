@@ -4,6 +4,7 @@
 // next to the one it was made from, which is not touched.
 
 import { useEffect, useRef, useState } from "react";
+import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -13,6 +14,11 @@ import { doing, over } from "./underWay";
 
 /** Formats whose pages are rebuilt into text: the result has to be checked. */
 export const PAGE_FORMATS = ["PDF", "DJVU", "CBZ", "CBR"];
+
+/** What is lost in the pages of a PDF drawn as pictures to make a CBZ; nothing when none was. */
+export function drawnSaid(pages: number | undefined): string {
+  return pages ? i18n.t("convert.drawn", { count: pages, n: new Intl.NumberFormat(i18n.language).format(pages) }) : "";
+}
 
 export interface Converting {
   /** [from, to]: what can be made, and from which of the book's files. */
@@ -59,8 +65,8 @@ export function useConvert(id: number, title: string, files: readonly BookFile[]
       if (e.payload[0] === id) doing({ kind: "converting", title, to, percent: e.payload[1] }, stop);
     });
     try {
-      await invoke("convert_book", { id, from, to });
-      say(t("convert.done", { format: to }), { about: title });
+      const made = await invoke<{ drawnPages: number } | null>("convert_book", { id, from, to });
+      say([t("convert.done", { format: to }), drawnSaid(made?.drawnPages)].filter(Boolean).join(" "), { about: title });
       if (alive.current) onDone();
     } catch (e) {
       // (stopped by the user: nothing was made, and nothing failed)

@@ -186,7 +186,7 @@
     "convertNoSource": "この本のファイルはどれも変換できません（{{detail}}）。",
     "convertUnknownFormat": "Armarius は {{detail}} ファイルを作成できません。",
     "convertPdfNoText": "この PDF にはページの画像しかありません（スキャンまたはコミック）。電子書籍にできるテキストがありません。",
-    "convertPdfNotPictures": "このPDFの{{detail}}ページ目は画像だけではありません。画像の上に文字や図形があり、CBZにするとそれが失われます。CBZは作成されませんでした。",
+    "convertPdfPageNotDrawn": "このPDFの{{detail}}ページ目は完全には描画できません。一部が壊れているか、大きすぎるか、PDFに含まれていないフォントで書かれています。CBZは作成されませんでした。",
     "shelfMissing": "この本棚はもうありません。",
     "shelfName": "本棚に名前を付けてください。",
     "shelfSmart": "スマート本棚は自動で本が入るため、手動では本を入れられません。",
@@ -992,6 +992,8 @@
   "convert": {
     "pagesWarning": "{{format}} ファイルはテキストではなくページを含みます。残す前に結果を確認してください。",
     "cbzInstead": "このPDFにはページの画像しかありません。Armariusはそれらをそのまま、マンガ用のファイルであるCBZにまとめられます。マンガを開ける電子書籍リーダー（Kobo、PocketBook。Kindleは不可）では1画面に1ページずつ表示されます。",
+    "cbzWarning": "ページは画像になり、その文字は選択も検索もできなくなります。PDFはCBZと一緒に残ります。",
+    "drawn_other": "{{n}} ページを画像として描画しました。そこにあった文字は選択も検索もできなくなります。PDFはCBZと一緒に残ります。",
     "done": "{{format}} ファイルを本に追加しました。",
     "from": "{{format}} から",
     "doneMany_other": "{{count, number}} 冊を {{format}} に変換しました。",

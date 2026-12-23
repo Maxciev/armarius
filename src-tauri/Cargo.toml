@@ -68,6 +68,8 @@ pdfboss-core = "2.16"
 pdfboss-text = "2.16"
 # the same, reading a file by its parts: the first pages of a large PDF without the rest
 pdfboss-aio = "2.16"
+# drawing a page of a PDF into a picture (docs/TECH-CHOICES.md says why not pdfboss's own renderer)
+hayro = "0.10"
 # e-readers that speak MTP instead of showing up as a disk (recent Kindles, Boox…): Windows' own
 # MTP stack on Windows, USB on macOS and Linux, in pure Rust
 mtp-rs = "0.38"
