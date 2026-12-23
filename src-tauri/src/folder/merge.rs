@@ -214,9 +214,10 @@ pub fn compare(library: &Path, data: &Path, keep: i64, other: i64) -> AppResult<
     })
 }
 
-/// A file name free in `dir`: the name itself, else "name (2).ext"…
-fn free_name(dir: &Path, stem: &str, extension: &str) -> String {
-    (1..).map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") }).find(|name| !dir.join(name).exists()).expect("a free name")
+/// A file name free in `dir`: the name itself, else "name (2).ext"… The name of the file that is
+/// to be named (`own`), if it is in `dir` already, is free for it.
+fn free_name(dir: &Path, stem: &str, extension: &str, own: Option<&str>) -> String {
+    (1..).map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") }).find(|name| own == Some(name.as_str()) || !dir.join(name).exists()).expect("a free name")
 }
 
 /// Copies the files given into `dir`, named after the book (`stem`), each checked; none of them
@@ -225,7 +226,7 @@ fn copy_in(dir: &Path, stem: &str, files: &[(PathBuf, &BookFile)]) -> AppResult<
     let (cancel, copied) = (AtomicBool::new(false), AtomicU64::new(0));
     let mut written: Vec<BookFile> = Vec::new();
     for (source, file) in files {
-        let name = free_name(dir, stem, &extension_of(file));
+        let name = free_name(dir, stem, &extension_of(file), None);
         match copy_checked(source, &dir.join(&name), &cancel, &copied) {
             Ok((sha256, size)) => written.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: file.converted.clone() }),
             Err(e) => {
@@ -390,9 +391,10 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
         // (noted before the file brought in: Ctrl+Z takes the new one away before the earlier comes
         // back to its name, and Ctrl+Shift+Z the other way round)
         noted.insert(first_way, Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files: vec![earlier.clone()], on: false, entries: vec![entry], back_changed });
-        // the new file takes the name the earlier had, when it is the book's own: the card names
-        // both while it changes name (`Card::renaming`), so that a cut leaves it found
-        let wanted = free_name(&dir, &stem, &extension_of(&new));
+        // the new file takes the name the earlier had, when it is the book's own (when it is not,
+        // the new one has the book's own name already, and keeps it): the card names both while it
+        // changes name (`Card::renaming`), so that a cut leaves it found
+        let wanted = free_name(&dir, &stem, &extension_of(&new), Some(&new.name));
         if wanted != new.name {
             let was = new.name.clone();
             open.write(|card| {
@@ -594,5 +596,64 @@ mod tests {
         let card = Card::read(&dir).unwrap();
         let pdf = card.files.iter().find(|f| f.format == "PDF").unwrap();
         assert_eq!(fs::read(dir.join(&pdf.name)).unwrap(), b"another edition, as a PDF");
+    }
+
+    /// The names of the book's PDFs, on its card and in its folder.
+    fn pdfs(dir: &Path) -> (Vec<String>, Vec<String>) {
+        let mut there: Vec<String> = fs::read_dir(dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".pdf")).collect();
+        there.sort();
+        (Card::read(dir).unwrap().files.iter().filter(|f| f.format == "PDF").map(|f| f.name.clone()).collect(), there)
+    }
+
+    /// Gives the book `id` a PDF called `name`, as a file named by another program is. Its folder.
+    fn with_a_pdf_named(place: &Place, id: i64, name: &str) -> PathBuf {
+        let folder = index::by_id(&place.data, id).unwrap().unwrap().folder;
+        let dir = place.library.join(&folder);
+        fs::write(dir.join(name), b"the earlier PDF").unwrap();
+        let mut card = Card::read(&dir).unwrap();
+        card.files.push(BookFile { name: name.into(), format: "PDF".into(), size: 15, sha256: None, converted: None });
+        card.write(&dir).unwrap();
+        index::refresh(&place.library, &place.data, id, &folder).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_format_replaced_takes_the_books_own_name_whatever_the_earlier_was_called() {
+        // (the second is what versions up to 0.9.3 left: the next replacing puts it right)
+        for (n, earlier) in ["scan0001.pdf", "Mort - Terry Pratchett (2).pdf", "Mort - Terry Pratchett.pdf"].into_iter().enumerate() {
+            let (place, first, _) = two_morts(&format!("named{n}"));
+            let dir = with_a_pdf_named(&place, first, earlier);
+            let given = place.tmp.join("given.pdf");
+            fs::write(&given, b"the new PDF").unwrap();
+            let mut ways = Vec::new();
+            assert!(attach_noted(&place.library, &place.data, first, &given, true, 1_795_500_000, &mut ways).unwrap().replaced);
+            let own = vec!["Mort - Terry Pratchett.pdf".to_string()];
+            assert_eq!(pdfs(&dir), (own.clone(), own.clone()), "{earlier}");
+            assert_eq!(fs::read(dir.join(&own[0])).unwrap(), b"the new PDF");
+            assert!(Card::read(&dir).unwrap().renaming.is_empty());
+            undo::record(&place.data, &place.library, What { kind: Kind::Attach, count: 1, name: "Mort".into() }, ways, 1_795_500_000).unwrap();
+
+            // Ctrl+Z: the earlier is back under its name; Ctrl+Shift+Z: the new one is there again
+            assert!(turn(&place, true).left.is_empty());
+            assert_eq!(pdfs(&dir), (vec![earlier.to_string()], vec![earlier.to_string()]));
+            assert_eq!(fs::read(dir.join(earlier)).unwrap(), b"the earlier PDF");
+            assert!(turn(&place, false).left.is_empty());
+            assert_eq!(pdfs(&dir), (own.clone(), own.clone()), "{earlier}");
+            assert_eq!(fs::read(dir.join(&own[0])).unwrap(), b"the new PDF");
+        }
+    }
+
+    #[test]
+    fn a_format_replaced_leaves_alone_a_file_its_card_does_not_name() {
+        let (place, first, _) = two_morts("beside");
+        let dir = with_a_pdf_named(&place, first, "scan0001.pdf");
+        // a file put there by hand under the book's own name
+        fs::write(dir.join("Mort - Terry Pratchett.pdf"), b"put there by hand").unwrap();
+        let given = place.tmp.join("given.pdf");
+        fs::write(&given, b"the new PDF").unwrap();
+        attach_noted(&place.library, &place.data, first, &given, true, 1_795_500_000, &mut Vec::new()).unwrap();
+        // the new one goes beside it, under the first name free, not the one after
+        assert_eq!(pdfs(&dir), (vec!["Mort - Terry Pratchett (2).pdf".into()], vec!["Mort - Terry Pratchett (2).pdf".into(), "Mort - Terry Pratchett.pdf".into()]));
+        assert_eq!(fs::read(dir.join("Mort - Terry Pratchett.pdf")).unwrap(), b"put there by hand");
     }
 }

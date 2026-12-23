@@ -21,7 +21,7 @@
 //       server: `npx @modelcontextprotocol/conformance server --url http://127.0.0.1:9300/mcp`. It
 //       carries one message a request and nothing more: for a trial, never for an assistant.
 //
-//   node scripts/connector-run.mjs bench --app <Armarius> [--out <folder>] [--books 100] [--by "<command>"]
+//   node scripts/connector-run.mjs bench --app <Armarius> [--out <folder>] [--books 100] [--by "<command>"] [--only books|saga]
 //       "To organize" measured: made-up books whose right card is known (organize-set.mjs), organized by
 //       the engine alone, then with an assistant, both put beside the right cards
 //       (examples/organize_bench.rs), with what the assistant's calls cost. Some twenty-five minutes for
@@ -30,11 +30,11 @@
 //       command, its words apart by spaces, started twice (the books, then the saga), where {config} is
 //       the file of the connector's settings, {task} what is asked and {nothing} a word that is empty.
 //       A REAL ASSISTANT SPENDS its user's plan or money: twenty books first, and a bound. Claude Code
-//       (its pages "CLI reference" and "Permissions", read on 2026-12-23; not tried), with none of its
-//       own tools, which could read the library's files, and ten dollars at most each time:
+//       (tried on 2026-12-23: CONNECTOR.md, "Measured with Claude Code"), with none of its own tools,
+//       which could read the library's files, and ten dollars at most each time:
 //         --books 20 --by "claude -p {task} --mcp-config {config} --strict-mcp-config --tools {nothing}
 //           --allowedTools mcp__armarius__* --max-budget-usd 10 --output-format json"
-//       Its last words, its cost among them, are in what the run prints.
+//       Its last words, its cost among them, are in what the run prints. --only does one half alone.
 //   node scripts/connector-run.mjs figures --out <folder>
 //       The figures of a bench done, once more.
 //   (`played` and `tap`, the assistant played and the counter between it and Armarius, are the bench's own.)

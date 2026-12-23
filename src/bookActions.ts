@@ -13,7 +13,7 @@ import { errorMessage } from "./library";
 import { sayWhereItWent } from "./libraryBin";
 import { say as sayInList, sayFailed } from "./messages";
 import { readerLabel } from "./readers";
-import { sendByMail, sendChosen, type SendTarget } from "./sending";
+import { sendByMail, sendChosen, type MailAccountWays, type SendTarget } from "./sending";
 import { sayDone, sayWhat } from "./undo";
 import { doing, over } from "./underWay";
 import type { Change } from "./editBooks";
@@ -46,8 +46,8 @@ interface Options {
   fail: (error: unknown) => void;
   /** The settings, for the mail account (null until they are read). */
   settings: Settings | null;
-  /** Leads to where the mail account is set up. */
-  toMailAccount: () => void;
+  /** Leads to where the mail account is set up, and takes in that its sign-in was lost. */
+  mailAccount: MailAccountWays;
   /** Books were sent: what each reader holds is read again (their dots). */
   sent: () => void;
 }
@@ -80,10 +80,10 @@ interface EachDone {
   stopped: boolean;
 }
 
-export function useBookActions({ changed, dropped, say, fail, settings, toMailAccount, sent }: Options) {
+export function useBookActions({ changed, dropped, say, fail, settings, mailAccount, sent }: Options) {
   const { t, i18n } = useTranslation();
   // what the mail account lacks, if anything: nothing is said to be lacking until the settings are read
-  const lacking = !settings ? null : !settings.mail ? "mailNoAccount" : !settings.hasMailPassword ? "mailNoPassword" : null;
+  const lacking = !settings ? null : !settings.mail ? "mailNoAccount" : settings.mail.signIn ? (settings.hasMailSession ? null : "mailSignInLost") : settings.hasMailPassword ? null : "mailNoPassword";
   const [busy, setBusy] = useState<Progress | null>(null);
   // the gesture on several books that runs now, if one does: it ends when this does
   const running = useRef<Promise<void> | null>(null);
@@ -300,10 +300,10 @@ export function useBookActions({ changed, dropped, say, fail, settings, toMailAc
       async send(ids: number[], to: SendTarget, format: string | null = null) {
         if (to.by === "mail" && lacking) {
           say(t(`errors.${lacking}`));
-          toMailAccount();
+          mailAccount.open();
           return 0;
         }
-        const report = to.by === "mail" ? await sendByMail(to.reader, ids, toMailAccount, format) : await sendChosen(to.device, readerLabel({ name: to.device.name }, t("reader.title")), ids);
+        const report = to.by === "mail" ? await sendByMail(to.reader, ids, mailAccount, format) : await sendChosen(to.device, readerLabel({ name: to.device.name }, t("reader.title")), ids);
         if (report?.sent.length) sent();
         return report?.sent.length ?? 0;
       },
@@ -348,7 +348,7 @@ export function useBookActions({ changed, dropped, say, fail, settings, toMailAc
         }
       },
     };
-  }, [busy, toEach, takeTurn, t, i18n.language, say, fail, changed, dropped, lacking, toMailAccount, sent]);
+  }, [busy, toEach, takeTurn, t, i18n.language, say, fail, changed, dropped, lacking, mailAccount, sent]);
 }
 
 export type BookActions = ReturnType<typeof useBookActions>;

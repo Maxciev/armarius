@@ -3272,6 +3272,13 @@ Session C7 of the connector for an assistant (docs/CONNECTOR.md). The maintainer
 - **Checked**, with `main` merged in: 621 tests in the Rust, clippy, formats, types, lint; `connector-run` whole on the application built for release.
 - **Not tried**: a real assistant (it spends: the way by hand is in CONNECTOR.md, "What only hands can do"); the reference batches; the maintainer's own.
 
+### Claude Code measured on "To organize" (2026-12-23)
+
+The first real assistant to speak to the connector, on the maintainer's word and their plan. On twenty made-up books it left 19 right whole, as the script does, where the engine alone has 13; on the saga of forty, every book at its place, where the script has 38. It made three times the script's calls, for an estimated $2.62 in all, and doubted aloud the one number the script leaves certain and wrong. The figures, what it did otherwise and the five things it stumbled on are in CONNECTOR.md, "Measured with Claude Code".
+
+- **`connector-run.mjs bench --only books|saga`**: one half alone, so that the cost of the first is looked at before the second.
+- **Not tried**: the whole set of a hundred; another model; another assistant; real books.
+
 ### A book no source has is not sure (2026-12-23)
 
 Seen by the measure just above, and put right the same day. **The maintainer has not seen this change**: it was decided while they were away, by the session that runs the connector's, under the free hand they gave for the night. They can ask for it back (CONNECTOR.md, "Still theirs").
@@ -3479,6 +3486,20 @@ Session CR5 of the connector: the nine findings of its second review, the first 
 
 **Not tried**: any real assistant; many connections at once; the Mac and Linux by hand; the new words by a speaker of each language.
 
+### Two small faults (2026-12-23)
+
+Two things session CR1 had seen and left, put right on the maintainer's word.
+
+- **A format replaced takes the book's own name.** When the file replaced was not called as the book is (a scan, a name another program gave), the new one ended as "Title - Author (2)", with nothing else of that name in the folder. It came in under the right name, then looked for a free one once the other was in the bin, and took its own for taken. A file its card does not name, put there by hand under the book's name, is still left alone: the new one goes beside it.
+- **A library that already has such a "(2)"**: nothing is renamed when it is opened. The next change to that book (a tag is enough), a validation in "To organize" that changes it, or another replacing gives the file the book's name, by the rule there was already. "Folders named Author/Title" renames folders only, and leaves it.
+- **Two backgrounds kept in the same millisecond are two.** Their identifier was the time and one of 1,296 draws; it is now the time and a number that goes up while the identifier is taken. With one identifier for both, the second picture was drawn under both names, and removing either removed both. The first picture was written over: where that happened, it has to be hung again.
+
+**Tried**, on the application built for release, before and after, on a made-up library of eight books: an EPUB called `scan0001.epub` replaced by a file dropped on the book's page ("… (2).epub" before, the book's name after); the library left by the first opened by the second, the "(2)" still there, then gone with a tag given to the book; a setup of two backgrounds brought in Settings with the clock and chance stopped (one picture under two names before, two after).
+
+**Checked**: three tests that failed first; 642 tests of the Rust and 995 of the window, the linters, the types, the formats, the examples.
+
+**Not tried**: the Mac and Linux by hand.
+
 ### A comic's PDF made into a CBZ, its pages drawn (2026-12-23)
 
 The maintainer asked for a CBZ of a comic kept as a PDF, and got a refusal: its first page "is not a picture alone". Every page of that comic has its bubbles and words over the artwork, as text and as shapes, and a CBZ made of the pictures alone would have lost them. Their question: why not make the CBZ, and say that the text is lost? The pages that are not a picture alone are now drawn into pictures, whole.
@@ -3512,3 +3533,45 @@ Damaged copies, half of them cut short and half with bytes changed: 40 of each o
 - **Written**: MAIL.md's new part (what it is, what was read, the decisions, what is added to the contract, the registrations step by step, five points for the maintainer); three sessions in the audit (M4 and M5 at the same time, M6 after them); the roadmap's section.
 - **Not done, not tried**: nothing is built. Nothing was registered at Google nor at Microsoft, and no session will: both are the maintainer's, with the review at Google. No page was read signed in, so what each console really asks is known from the help pages alone.
 - **What it does to 1.0**: as the mail account did, with this difference: nothing shows until an identifier is in the source, so the sessions merged change no release.
+
+### A folder of its own, and its look (2026-12-23)
+
+The maintainer's answer to CR5's question. An Armarius given a data folder of its own (`ARMARIUS_DATA_DIR`: a trial, an Armarius on a stick) kept its books' index and settings there, but its look in the usual Armarius's place. A trial could so write in the maintainer's own look, and did open it once (CONNECTOR.md, "It happened once").
+
+- **The window's profile is now in that data folder**, in `window`, on Windows and Linux. A folder carried to another computer has its look with it.
+- **The first time, the look already set is copied** from the usual place, which is only read. What is copied is the page's two stores: the theme, the imported themes, the covers' size, the columns, the language, everything else Armarius keeps in its window, and the wallpapers' images. The browser's own files (caches, history, settings) are not: of a made-up profile of 6.9 MB, some 20 kB were copied, nearly all of it the wallpaper.
+- **A profile being written to at that moment** is copied again until it holds still, for three seconds at most. If it never does, the window opens on a look of its own and the journal of faults says so; the usual place still has everything. After that nothing is copied again: each has its own look.
+- **The usual Armarius changes in nothing**, nor one whose profile is named by `WEBVIEW2_USER_DATA_FOLDER`, nor the Mac (the system alone says where that is kept), nor a data folder on another computer's disk (WebView2 does not take it).
+
+**Tried** on the application built for release (Windows 11), under an identifier made up for it, whose usual place stood for the maintainer's: a look with a theme, German, small covers and a wallpaper, copied whole to another data folder opened the instant after; then changed there, opened again, and not a byte of the usual place changed. An empty folder `window`: nobody's look. The usual profile in use and written to fifty times a second by another Armarius: copied all the same. The data folder with the prefix of long paths; Armarius started by the relay with the one variable; `connector-run` whole. On Linux, GitHub's run does the same with a wallpaper (`webkit-run.mjs profile`, new).
+
+**Not tried**: the maintainer's own look, on purpose, so neither its size nor what years of use put in it; a real portable folder; a share; a Mac.
+
+### Signing in to the mailbox: the window (2026-12-23)
+
+Session M5 of the [audit](AUDIT.md), "The sessions of the mail sign-in", against the contract of [MAIL.md](MAIL.md) and stand-ins of the commands, while M4 writes the Rust.
+
+- **Read first**: Google's and Microsoft's rules for the button that signs in at them (MAIL.md, "The buttons, as their owners ask"). Their colours, sizes and marks are written as they give them, in light and in dark, whatever the theme. Google's page contradicts itself on its "G": the text wants the one in a gradient, the button it generates has the flat one. The generated one was taken; to look at again before the review.
+- **Where the button is**: after the address and the provider, before the password. Both show while no provider is chosen; then the chosen one's alone, or none. Above the address they would have come and gone while it was typed, and moved the field being typed in.
+- **The wait is not the page's** (`mailSignIn.ts`, as `underWay.ts`): the user is in their browser for up to ten minutes, and Settings left and opened again still shows it, with its Stop. Hardcover's sign-in forgets it, and was not changed.
+- **A leave lost**: the window takes the account as no longer signed in, wherever it learnt it. A sending says why and leads to Settings › E-readers, where the sign-in is; the next sending goes there at once. At "Try", it is said in the account's place alone: drawn first as a message too, it covered the very button it asked to press.
+- **The window may come before the Rust**: with no `mailSignIns` in the settings, nothing new shows.
+- **Fourteen sentences** in the seventeen languages. In English the window says "permission" where these pages say "leave".
+
+**Tried**: tests of each point of "Done when" (`mailSignIn.test.tsx`, 22); looked at in the three looks, the two sizes, English and German; the buttons measured in the 17 languages at 900 wide.
+
+**Not tried**: a real sign-in, for no session has an account; the Rust side and the application's own window (M6); a Mac and Linux; the words by a speaker of each language. **Left for M6**: MAIL.md, "What the contract leaves unsaid, and what the window does".
+
+### Signing in to the mailbox without a password, in the Rust (2026-12-23)
+
+Session M4 of the audit. The contract with the window, what changed in it and what was read are in [MAIL.md](MAIL.md); this is what was built and why.
+
+- **One sign-in for three** (`src-tauri/src/oauth.rs`): what was written for Hardcover, with a provider's addresses, scopes, identifier and codes given to it. `hardcover_auth.rs` keeps what is Hardcover's, and its tests pass as they were written.
+- **The account signed in to** (`mail/sign_in.rs`): the address is the one the provider says, the server is the provider's, and the leave is kept with the keys. It is renewed before a sending when it has less than two minutes left, one renewal at a time, and kept again only if the user has not signed out meanwhile. A password typed removes it, and it removes the password.
+- **Through Gmail** (`mail/gmail.rs`): in two requests, "resumable" as Google calls it, and not in one. The first carries the size alone, so a leave no longer taken is refused before 25 MB have left. The message is given on a thread of its own: a silence is seen and Stop heard while it leaves. The address Google answers has to be Google's: the book and the leave are given to nobody else.
+- **At Microsoft**: the carrier that exists, with `XOAUTH2`. A token refused is renewed once, then said lost.
+- **Two things thought and not so**: Google does name itself in its answers, so one without its name is refused; and it takes 35 MB of message, so a file of some 25 MB, not 18.
+- **Windows' secure store takes 1,280 letters a key**, and Google may give a token of 2,048: such a leave would have been refused by the store and left in the settings file. The store now keeps a long value in several keys (`InParts`, in `vault.rs`). A session the store refuses for a moment stays in the file, where it was lost before.
+- **Signing in again at the same address does not take the earlier leave back**: at Google that would end the new one too.
+- **No identifier in the source**: both are empty, so nothing is offered yet, and nothing shows.
+- **Not tried**: a real sign-in at either provider, a real message; whether Google's exchange asks for the "client secret"; the words Gmail refuses an address with, which are on no page read; the commands called from the window, and the browser they open (M6). The list for hands is in MAIL.md.

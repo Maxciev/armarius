@@ -1,30 +1,41 @@
 // Settings › E-readers, what books sent by mail need (docs/MAIL.md): the user's mail account, the
 // address of a reader, and a reader added by hand, that was never plugged in. The account's
-// password goes to the Rust side and never comes back: a field left empty keeps the one saved.
+// password goes to the Rust side and never comes back: a field left empty keeps the one saved. An
+// account signed in to at Google or at Microsoft has none (`mailSignIn.ts`).
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { MailAccount, ReaderProfile, Settings } from "../types";
+import type { MailAccount, MailSignIn, ReaderProfile, Settings } from "../types";
 import type { KnownReader } from "../readers";
 import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
-import { openApproved } from "../sending";
-import { OTHER, PROVIDERS, accountAt, isAddress, providerAt, providerOf } from "../mailProviders";
+import { codeOf, openApproved } from "../sending";
+import { signInAt, stopSigningIn, useSigningIn, type SigningIn } from "../mailSignIn";
+import { SignInButton } from "./SignInButton";
+import { OTHER, PROVIDERS, SIGN_IN_NAMES, accountAt, isAddress, providerAt, providerOf } from "../mailProviders";
 
 interface AccountProps {
   settings: Settings | null;
   onChange: (settings: Settings) => void;
+  /** The provider no longer takes the leave given by signing in. */
+  onLost: () => void;
 }
 
 /** The mail account books are sent from: what is saved of it, or the form that sets it up. */
-export function MailAccountPart({ settings, onChange }: AccountProps) {
+export function MailAccountPart({ settings, onChange, onLost }: AccountProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [checking, setChecking] = useState(false);
+  const signingIn = useSigningIn();
   const saved = settings?.mail ?? null;
-  const ready = !!saved && !!settings?.hasMailPassword;
+  // (none said: a build whose Rust side does not know the sign-in)
+  const offered = settings?.mailSignIns ?? [];
+  const signedIn = saved?.signIn ?? null;
+  // (the leave is no longer taken: the way back is the sign-in)
+  const lost = !!signedIn && !settings?.hasMailSession && offered.includes(signedIn);
+  const ready = !!saved && !signedIn && !!settings?.hasMailPassword;
 
   /** A message from the account to its own address: the server's answer, in plain words. */
   const check = async (account: MailAccount) => {
@@ -33,9 +44,13 @@ export function MailAccountPart({ settings, onChange }: AccountProps) {
       await invoke("check_mail_account");
       say(t("mail.works", { address: account.address }), { about: account.address });
     } catch (e) {
+      // (said here, in the account's place, beside the button that signs in again)
+      const isLost = codeOf(e) === "mailSignInLost";
+      if (isLost) onLost();
+      if (isLost && account.signIn && offered.includes(account.signIn)) return;
       sayFailed(errorMessage(e), undefined, { about: account.address });
       // (what was typed is saved: it is there to be put right)
-      setEditing(true);
+      if (!account.signIn) setEditing(true);
     } finally {
       setChecking(false);
     }
@@ -54,14 +69,50 @@ export function MailAccountPart({ settings, onChange }: AccountProps) {
     return true;
   };
 
+  const signIn = async (provider: MailSignIn) => {
+    if (await signInAt(provider, onChange)) setEditing(false);
+  };
+  const signOut = (
+    <button type="button" className="secondary" onClick={() => void save(null, null)}>
+      {t("settings.signOut")}
+    </button>
+  );
+  const kept = signedIn ? (settings?.keysInVault ? "mail.vaultSignIn" : "mail.fileSignIn") : settings?.keysInVault ? "mail.vault" : "mail.file";
+
   return (
     <section className="panel settings" aria-labelledby="t-mail">
       <h2 id="t-mail">{t("mail.title")}</h2>
-      {settings ? <p className="muted">{t(settings.keysInVault ? "mail.vault" : "mail.file")}</p> : null}
+      {settings && !lost ? <p className="muted">{t(kept)}</p> : null}
+      {signingIn ? <Waiting signingIn={signingIn} /> : null}
       {checking && saved ? (
         <p className="muted" role="status">
           {t("mail.checking", { address: saved.address })}
         </p>
+      ) : saved && signedIn && settings?.hasMailSession ? (
+        signingIn ? null : (
+          <div className="key-form">
+            <p>
+              <bdi>{saved.address}</bdi>
+            </p>
+            <p className="muted">{t("mail.signedInWith", { provider: SIGN_IN_NAMES[signedIn] })}</p>
+            <button type="button" className="secondary" onClick={() => void check(saved)}>
+              {t("mail.check")}
+            </button>
+            {signOut}
+          </div>
+        )
+      ) : saved && signedIn && lost ? (
+        signingIn ? null : (
+          <>
+            <p className="banner banner-error" role="status">
+              {t("mail.signInEnded", { provider: SIGN_IN_NAMES[signedIn], address: saved.address })}
+            </p>
+            <div className="key-form">
+              <SignInButton provider={signedIn} onClick={() => void signIn(signedIn)} />
+              {signOut}
+            </div>
+          </>
+        )
       ) : saved && ready && !editing ? (
         <div className="key-form">
           <p>
@@ -78,9 +129,49 @@ export function MailAccountPart({ settings, onChange }: AccountProps) {
           </button>
         </div>
       ) : settings ? (
-        <AccountForm saved={saved} hasPassword={settings.hasMailPassword} onSave={save} onCancel={editing && ready ? () => setEditing(false) : undefined} />
+        // (kept while the user is in their browser: what they typed is there if they come back without)
+        <div hidden={!!signingIn}>
+          <AccountForm
+            saved={saved}
+            hasPassword={settings.hasMailPassword}
+            offered={offered}
+            onSignIn={(provider) => void signIn(provider)}
+            onSave={save}
+            onCancel={editing && ready ? () => setEditing(false) : undefined}
+          />
+        </div>
       ) : null}
     </section>
+  );
+}
+
+/** While the user is in their browser: what they are waited for, the address if it did not open, and Stop. */
+function Waiting({ signingIn }: { signingIn: SigningIn }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const { url, stopping } = signingIn;
+  const copy = async (address: string) => {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+    } catch (e) {
+      sayFailed(t("said.notCopied"), e);
+    }
+  };
+  return (
+    <>
+      <p role="status">{t("settings.signInWaiting")}</p>
+      <div className="key-form">
+        {url ? (
+          <button type="button" className="link" onClick={() => void copy(url)}>
+            {t(copied ? "settings.signInCopied" : "settings.signInCopy")}
+          </button>
+        ) : null}
+        <button type="button" className="secondary" disabled={stopping} onClick={stopSigningIn}>
+          {t(stopping ? "folder.stopping" : "folder.stop")}
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -88,11 +179,16 @@ export function MailAccountPart({ settings, onChange }: AccountProps) {
 function AccountForm({
   saved,
   hasPassword,
+  offered,
+  onSignIn,
   onSave,
   onCancel,
 }: {
   saved: MailAccount | null;
   hasPassword: boolean;
+  /** The providers this build can sign in at. */
+  offered: readonly MailSignIn[];
+  onSignIn: (provider: MailSignIn) => void;
   onSave: (account: MailAccount, password: string | null) => Promise<boolean>;
   onCancel?: () => void;
 }) {
@@ -109,10 +205,13 @@ function AccountForm({
 
   const provider = PROVIDERS.find((p) => p.id === chosen) ?? null;
   const typed = address.trim();
-  const byHand: MailAccount = { address: typed, host: host.trim(), port: Number(port), security, username: username.trim() || typed };
+  const byHand: MailAccount = { address: typed, host: host.trim(), port: Number(port), security, username: username.trim() || typed, signIn: null };
   const account = !isAddress(typed) ? null : provider?.server ? accountAt(provider.server, typed) : chosen === OTHER && byHand.host && byHand.port > 0 && byHand.port < 65536 ? byHand : null;
   // the password saved is that of the account saved: another server or another name asks for its own
   const keeps = hasPassword && !!saved && !!account && account.host === saved.host && account.username === saved.username;
+
+  // the sign-in of the provider chosen; before one is, each there is
+  const signIns = offered.filter((at) => !chosen || provider?.signIn === at);
 
   const typeAddress = (value: string) => {
     setAddress(value);
@@ -130,6 +229,12 @@ function AccountForm({
       setSaving(false);
     }
   };
+
+  const cancel = onCancel ? (
+    <button type="button" className="secondary" onClick={onCancel}>
+      {t("book.cancel")}
+    </button>
+  ) : null;
 
   return (
     <form className="mail-form" onSubmit={(e) => void submit(e)}>
@@ -161,12 +266,26 @@ function AccountForm({
           <option value={OTHER}>{t("mail.other")}</option>
         </select>
       </label>
+      {signIns.length ? (
+        <div className="mail-wide sign-in-ways">
+          <div className="key-form">
+            {signIns.map((at) => (
+              <SignInButton key={at} provider={at} onClick={() => onSignIn(at)} />
+            ))}
+            {onCancel && !provider?.server && chosen ? cancel : null}
+          </div>
+          <p className="muted">{t("mail.signInLeave")}</p>
+        </div>
+      ) : null}
       {provider && !provider.server ? (
-        <p className="mail-wide" role="status">
-          {t("mail.notPossible", { provider: provider.name })}
-        </p>
+        signIns.length ? null : (
+          <p className="mail-wide" role="status">
+            {t("mail.notPossible", { provider: provider.name })}
+          </p>
+        )
       ) : (
         <>
+          {signIns.length ? <p className="mail-wide">{t("mail.orPassword")}</p> : null}
           {chosen === OTHER ? (
             <>
               <label className="book-field">
@@ -223,11 +342,7 @@ function AccountForm({
             <button type="submit" className="primary" disabled={saving || !account || !(password || keeps)}>
               {t("mail.save")}
             </button>
-            {onCancel ? (
-              <button type="button" className="secondary" onClick={onCancel}>
-                {t("book.cancel")}
-              </button>
-            ) : null}
+            {cancel}
           </div>
         </>
       )}

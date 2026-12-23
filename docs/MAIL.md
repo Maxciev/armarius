@@ -1,6 +1,6 @@
 # Books sent by mail
 
-How Armarius sends a book to an e-reader without the cable: by e-mail, from the user's own mail account, to the address the reader has (Send to Kindle, Send-to-PocketBook). What each session has to do is in the [audit](AUDIT.md), "The sessions of the mail account"; this page is what they build, and it is kept up to date as they build it. A second way to set the account up, signing in at Google or at Microsoft without a password, is planned and not built: "Signing in without a password", further down, with its own sessions (M4 to M6).
+How Armarius sends a book to an e-reader without the cable: by e-mail, from the user's own mail account, to the address the reader has (Send to Kindle, Send-to-PocketBook). What each session has to do is in the [audit](AUDIT.md), "The sessions of the mail account"; this page is what they build, and it is kept up to date as they build it. A second way to set the account up, signing in at Google or at Microsoft without a password, is being built: "Signing in without a password", further down, with its own sessions (M4 to M6).
 
 Written on 2026-12-22, from a tester's note: a Kindle his Mac does not see by USB, filled by mail, each file fetched by hand from the library's folder.
 
@@ -164,7 +164,7 @@ Nothing on the screen was changed for these; the words of the errors do not name
 
 ## Signing in without a password
 
-Written on 2026-12-23, on the maintainer's word of that day: Gmail is among the mailboxes most used, a password made for one application is the hard step of setting the account up, and Outlook.com and Hotmail cannot be set up at all. **Nothing of this is built.** The sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in" (M4 to M6).
+Written on 2026-12-23, on the maintainer's word of that day: Gmail is among the mailboxes most used, a password made for one application is the hard step of setting the account up, and Outlook.com and Hotmail cannot be set up at all. Both sides are built, the Rust (M4) and the window (M5), which shows nothing until a build can sign in; M6 joins them. The sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in" (M4 to M6).
 
 ### What it is
 
@@ -180,26 +180,46 @@ Read on 2026-12-23 on Google's and Microsoft's own pages, signed in nowhere. A l
 
 **Google.**
 
-- An application installed on a computer cannot keep a secret. It opens the system's browser (a window of its own is refused), listens on `http://127.0.0.1:<port>` for the user coming back, and uses PKCE. Its kind of client is "Desktop app". The "client secret" Google gives with it is "optional" in the exchange. ([OAuth 2.0 for Desktop Apps](https://developers.google.com/identity/protocols/oauth2/native-app))
+- An application installed on a computer cannot keep a secret. It opens the system's browser (a window of its own is refused), listens on `http://127.0.0.1:<port>` for the user coming back, and uses PKCE. Its kind of client is "Desktop app". The "client secret" Google gives with it is "optional" in the exchange and in the renewal, and a refresh token is always given to such an application. ([OAuth 2.0 for Desktop Apps](https://developers.google.com/identity/protocols/oauth2/native-app))
 - **Not over SMTP.** Signing in to Gmail's SMTP with a token asks for the scope `https://mail.google.com/`, the whole mailbox, which is "restricted"; Google writes that asking for it only to send breaks its rule of the smallest scope, and names `gmail.send` in its place. ([OAuth for IMAP, POP and SMTP](https://developers.google.com/workspace/gmail/imap/xoauth2-protocol), [Requesting minimum scopes](https://support.google.com/cloud/answer/13807380))
 - `gmail.send` is "sensitive", not "restricted": Google reviews the application, without the security assessment the restricted scopes ask for. It is what `users.messages.send` takes; the message goes whole, as `message/rfc822`, to that method's upload address, in one request or in one that can be taken up again. ([scopes](https://developers.google.com/workspace/gmail/api/auth/scopes), [send](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/send), [uploads](https://developers.google.com/workspace/gmail/api/guides/uploads))
 - **The review** ([sensitive scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification)): the application's name, logo, home page and privacy page, both pages on a domain shown to be one's own in Search Console; the home page says what the application does and links to the privacy page, which says how what comes from Google is used; a reason written for each scope; a video (on YouTube, unlisted) that shows the sign-in and the scope in use. "Up to 10 days."
 - **Before the review has passed** ([unverified apps](https://support.google.com/cloud/answer/7454865), [app audience](https://support.google.com/cloud/answer/15549945)): in "Testing", only the accounts listed by hand sign in (100 at most, over the project's whole life) and their leave ends after 7 days; in production, a screen that warns "Google hasn't verified this app", and 100 new users at most.
 - A leave ends when the user takes it back, after six months unused, and **when the user changes their password** (said of Gmail's scopes). ([Using OAuth 2.0](https://developers.google.com/identity/protocols/oauth2))
-- **[thought]** The largest message by the API is the 25 MB of Gmail (a file of some 18 MB), the upload itself taking 35 MB. The address signed in is read with the scopes `openid email`. The user may untick the leave to send on Google's page, the answer then lacking that scope. Google's address for the exchange may still ask a "Desktop app" for its secret, whatever the page says.
+- **Read by M4, the same day:**
+  - The largest message by the API is 35 MB, 36,700,160 bytes ([Google's own description of the interface](https://gmail.googleapis.com/$discovery/rest?version=v1), `maxSize`), and Gmail's help speaks of 25 MB of **attachments** ([size](https://support.google.com/mail/answer/6584)): a file of some 25 MB, not 18. What Google does with a file between the two is for hands to try.
+  - The address signed in is the `email` of the `id_token`, given with the scope `email`; `prompt=select_account` has the user choose the account. ([OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect))
+  - The user may untick the leave to send: the scopes granted are in the answer, to be looked at. ([granular permissions](https://developers.google.com/identity/protocols/oauth2/resources/granular-permissions))
+  - **Google names itself in its answer** (`iss`): it announces `authorization_response_iss_parameter_supported`. An answer without the name is not taken for its own. ([its configuration](https://accounts.google.com/.well-known/openid-configuration))
+  - **Taken back, a leave ends for the whole project**, so on the user's other computers too. ([Using OAuth 2.0](https://developers.google.com/identity/protocols/oauth2))
+  - What each status of a refusal means, and that a 200 is no promise that the message was delivered. ([errors](https://developers.google.com/workspace/gmail/api/guides/handle-errors))
+- **[thought]** Google's address for the exchange may still ask a "Desktop app" for its secret: another of its pages says the identifier "and, in some cases, a client secret". The words Gmail refuses the reader's or the sender's address with are on no page read: Armarius looks for "To header", "recipient" and "From header" in them, and any other refusal is `mailFailed` with Google's words.
 
 **Microsoft.**
 
 - **Over SMTP, as today.** Outlook.com takes a token there: the server MAIL.md already has (`smtp-mail.outlook.com`, 587, STARTTLS), the sign-in `XOAUTH2`, the scope `https://outlook.office.com/SMTP.Send`, with `offline_access` to renew it. Said "for both Microsoft 365 … and Outlook.com users". ([Authenticate an IMAP, POP or SMTP connection using OAuth](https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth))
-- The same kind of sign-in as Google's: the system's browser, PKCE, no secret ("public clients … must not use secrets"). The address the user comes back to is `http://localhost` for an application that uses the system's browser, and its port is not compared. Microsoft prefers `127.0.0.1`, which has to be typed in the registration's manifest, the portal's field refusing it; `[::1]` is not taken. ([authorization code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow), [redirect URIs](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url))
+- The same kind of sign-in as Google's: the system's browser, PKCE, no secret ("public clients … must not use secrets"). The address the user comes back to is `http://localhost` for an application that uses the system's browser, and its port is not compared. `127.0.0.1` would have to be typed in the registration's manifest, the portal's field refusing it; `[::1]` is not taken. **Armarius asks for `http://localhost`** (M4). ([authorization code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow), [redirect URIs](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url))
 - A registration is made in a Microsoft Entra tenant, which an Azure account has ("Create an account for free"). It says who may sign in: "Personal accounts only" is Outlook.com, Hotmail and Live. ([Register an application](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app))
 - **No review.** "Publisher verification" is for an organisation in Microsoft's partner programme. Without it, the users of **a work or school account** may be kept from saying yes to an application registered after November 2020. ([publisher verification](https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview))
 - A leave lasts 90 days for an application on a computer, and a password changed takes it back. ([refresh tokens](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens))
-- **[thought]** Those 90 days start again each time the leave is renewed, and hold for a personal account. What a personal account is shown for an application whose publisher is not verified. A free Azure account asks for a bank card. Outlook.com's largest message. The application has no address to take a leave back at: only the user can, on their account's page.
+- **Read by M4, the same day:**
+  - A new refresh token comes with each renewal, and the earlier one is not taken back. (the same page)
+  - Its configuration for personal accounts ([consumers](https://login.microsoftonline.com/consumers/v2.0/.well-known/openid-configuration)) announces neither a name in the answer (`iss`) nor an address to take a leave back at: only the user can, on their account's page. A name given is checked all the same.
+  - The `email` of the `id_token` "isn't guaranteed to be correct": Armarius takes it, else `preferred_username`. ([claims](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference))
+  - Outlook.com's files attached: 25 MB. ([limits](https://support.microsoft.com/en-us/office/sending-limits-in-outlook-com-279ee200-594c-40f0-9ec8-bb6af7735c2e)) Its server announces its own limit, which is what Armarius goes by.
+- **[thought]** That the 90 days hold for a personal account. What a personal account is shown for an application whose publisher is not verified. A free Azure account asks for a bank card.
+
+**The buttons, as their owners ask.** Read on 2026-12-23 by session M5. They are drawn by [`SignInButton.tsx`](../src/components/SignInButton.tsx), the same in every theme but for light and dark.
+
+- **Google** ([Sign in with Google branding guidelines](https://developers.google.com/identity/branding-guidelines)): following them is part of the review. The words are "Sign in with Google", "Sign up with…" or "Continue with…", and may be put in the window's language; "Google" alone may not stand for them. Light: ground `#FFFFFF`, edge `#747775`, words `#1F1F1F`; dark: `#131314`, `#8E918F`, `#E3E3E3`; the edge 1 px, inside. 40 px high, corners of 4, 12 px at each end and 10 between the "G" and the words, the "G" 20 px in its own colours, never in one colour nor stretched. The button is at least as prominent as another provider's beside it. Leave is asked for when the user comes to what needs it, which the button does.
+- **Google's typeface** is Google Sans Medium, 14/20. Armarius does not carry it: the button takes it where the computer has it, then Roboto, then Arial, as the code Google's own page writes does.
+- **Two drawings of the "G" on that one page.** The text asks for "the standard color gradient super G logo" and says an outdated one may not be used; the button that the same page generates ("featuring the current button design") has the "G" in four flat colours. The window has the generated one, as it is. The gradient one is in the archive the page offers (`signin-assets.zip`), which was not downloaded.
+- **Microsoft** ([Sign in with Microsoft, branding guidelines](https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps), dated 2023-12-15): the logo, not altered, and "Sign in with Microsoft" ("Sign in" where there is no room), in the words Microsoft's own products use in each language. Light: ground `#FFFFFF`, edge `#8C8C8C`, words `#5E5E5E`; dark: `#2F2F2F` and `#FFFFFF`. 41 px high, 12 px at each end and between, Segoe UI 15 px at 600. The user can sign out and take another account; "Azure" is not named to them.
+- **[thought]** The words "Sign in with Microsoft" in the 17 languages are Armarius's own: Microsoft's search of its products' words was not looked through.
 
 **In Armarius**, read in the code on 2026-12-23 (`main` at `c6c09c6`).
 
-- **Such a sign-in is written already, for Hardcover** ([`hardcover_auth.rs`](../src-tauri/src/hardcover_auth.rs)): the browser opened, a listener on `127.0.0.1` at a port the system chooses, PKCE, the exchange, the renewal, the taking back, the session kept with the keys (`hardcover-session`), an identifier in the source that a variable replaces for a trial (`ARMARIUS_HARDCOVER_CLIENT_ID`), and tests that stand in for Hardcover (`Endpoints`). It refuses an answer that does not name who issued it (`iss`, RFC 9207). **[thought]** Google and Microsoft do not send that name.
+- **Such a sign-in is written already, for Hardcover** ([`hardcover_auth.rs`](../src-tauri/src/hardcover_auth.rs)): the browser opened, a listener on `127.0.0.1` at a port the system chooses, PKCE, the exchange, the renewal, the taking back, the session kept with the keys (`hardcover-session`), an identifier in the source that a variable replaces for a trial (`ARMARIUS_HARDCOVER_CLIENT_ID`), and tests that stand in for Hardcover (`Endpoints`). It refuses an answer that does not name who issued it (`iss`, RFC 9207): so does Google's now, not Microsoft's, which does not say that it sends one. (Since M4 all this is in [`oauth.rs`](../src-tauri/src/oauth.rs), for the three.)
 - The crate that speaks SMTP has the sign-in by token (`lettre` 0.11.26, `Mechanism::Xoauth2`); the carrier signs in with `PLAIN` and `LOGIN` alone (`mail.rs`, `WAYS`).
 - The message is made whole before it leaves (`compose`, in `mail.rs`): the same bytes can go to Gmail's upload address.
 - What is asked of a service goes through `net.rs`, which `ARMARIUS_SOURCES_AT` turns to a stand-in on the computer.
@@ -245,7 +265,52 @@ PublicSettings gains  hasMailSession: boolean,  mailSignIns: ("google" | "micros
 | `mailSignInLost` | the provider no longer takes the leave (taken back, too old, the password changed). It stops `mail_send` whole, as `mailNoPassword` does |
 | `mailSignInFailed` | anything else at the sign-in; `detail` is the provider's own words |
 
+**What the contract leaves unsaid, and what the window does** (M5, for M6 to settle once the two are together):
+
+- **`hasMailSession` once the leave is lost.** Nothing says that the Rust turns it to false after `mailSignInLost`. The window does so by itself, and shows the sign-in again; but the next settings the Rust gives, for whatever setting, are taken as they come. The Rust should say false from then on, and at the next opening.
+- **An account signed in, in a build with no identifier for it**: `check_mail_account` and `mail_send` are taken to answer `mailSignInUnavailable`, said as a fault of the account.
+- **The detail of `mailSignInFailed`** is shown between brackets, so it should not be empty, a network that fails included.
+- **A second `mail_sign_in` while one waits**: the window never asks. Hardcover's gives way to the later one.
+- **`null`, or an error, leaves the account there was**, its password included: the window shows it as it was.
+- **The address typed in the form is not given to the sign-in** (it has no place in the command): the user who typed one and has several accounts chooses again on the provider's page.
+- **Signing out with no network**: the window expects the account to be removed all the same, and says nothing of the provider not told.
+
 **In a trial.** With `ARMARIUS_SOURCES_AT` set, what is asked of Google and of Microsoft (the sign-in's page, the exchange, Gmail's upload) goes to the stand-in as every other service does, and **no browser is opened**: the address is given by the event alone, for the test or the run to follow by itself. Microsoft's sending is tried in the Rust's tests, on their own server offering `XOAUTH2`: `ARMARIUS_MAIL_AT` has no sign-in.
+
+### Changed while built (the sign-in)
+
+By M4, on 2026-12-23. The commands, the event and the codes are as written above; what follows is what the window (M5) and the joining (M6) have to know besides.
+
+- **`hasMailSession` is false once the provider no longer takes the leave**, the account staying with its `signIn`: `signIn` set and `hasMailSession` false is "sign in again". `signIn` is `null`, not missing, for an account with a password.
+- **`signIn` given to `set_mail_account` is not looked at**: an account saved that way is one with a password, and the leave there was is removed and taken back.
+- **`mailSignInLost` stops `mail_send` whole as long as no book has left.** Once one has, the report comes, with the code in `failed` for that book and for each one left. It is also what an account signed in to whose leave is missing says, in place of `mailNoPassword`.
+- **The provider out of reach**: `mailSignInFailed` at the sign-in; at a renewal before a sending, `mailUnreachable` (the leave is kept, and the token used while it lasts).
+- **`mailTooLarge` through Gmail** is said before anything is sent, for a message over 35 MB; `detail` is the largest file, some 25 MB, as for a server that announces its limit.
+- **Stop, once Gmail has the whole message**, is heard within a second, and the book is `mailUnsure`; the 45 seconds an SMTP server is first given do not apply.
+- **`mailFailed` at Microsoft** also says a server that offers no `XOAUTH2`.
+- **Signing in again** at the same address does not take the earlier leave back: Google would end the new one with it. At another address, or at another provider, the earlier one is taken back.
+- **Signing out on one computer signs out of Google on the user's others** (what Google takes back is the whole project's): they are told `mailSignInLost`.
+- **The leave may be long**: Windows' store takes 1,280 letters a key. A longer one is kept there in several keys (`mail-session`, `mail-session-1`…), never in the settings file.
+
+What the window found unsaid ("What the contract leaves unsaid", above), as the Rust has it:
+
+- **A leave lost**: `hasMailSession` is false from then on, in every settings given and at the next opening: it is written down as ended.
+- **No identifier for the account's provider**: `mailSignInUnavailable`, but only once the leave has to be renewed. Until then, an hour at most, the token kept still sends.
+- **The detail of `mailSignInFailed`** is never empty, with a network that fails either.
+- **A second `mail_sign_in`** takes the place of the first, which gives `null`, as Hardcover's.
+- **`null`, or an error of the sign-in**, leaves the account there was, its password with it.
+- **The address typed** is not given to the provider: its page asks which account, each time.
+- **Signing out with no network** removes the account and the leave first, and says nothing of a provider not told. The command only answers once the provider has, or could not be reached: **30 seconds at worst**, which the window may have to show.
+
+For the stand-ins of M6, under `ARMARIUS_SOURCES_AT=http://127.0.0.1:<port>`:
+
+- the event gives the stand-in's own address, `http://127.0.0.1:<port>/accounts.google.com/o/oauth2/v2/auth?…` (or `/login.microsoftonline.com/consumers/oauth2/v2.0/authorize?…`), to be followed to the `redirect_uri` with `code`, `state` and, for Google, `iss=https://accounts.google.com`;
+- the exchange (`/oauth2.googleapis.com/token`, `/login.microsoftonline.com/consumers/oauth2/v2.0/token`) answers `access_token`, `refresh_token`, `expires_in`, an `id_token` with `email`, and `scope`, which must hold the leave to send when it is there; Google's taking back is `/oauth2.googleapis.com/revoke`;
+- **Gmail's upload is in two requests**: a POST without a body to `/gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=resumable`, answered with a `Location` of `https://gmail.googleapis.com/…` (the real address, which is turned to the stand-in), then a PUT of the message there;
+- an identifier is needed for the button: `ARMARIUS_GOOGLE_CLIENT_ID` with any word;
+- with `ARMARIUS_MAIL_AT` as well, Gmail's messages still go to the upload; with it alone, to that mail server. Microsoft's go to `ARMARIUS_MAIL_AT`, without the token; under `ARMARIUS_SOURCES_AT` alone nothing is sent (`mailUnreachable`).
+
+The tests' own stand-in, of both providers, is in `src-tauri/src/mail/tests/signed_in.rs`.
 
 ### The registrations, which only the maintainer can make
 
@@ -254,7 +319,7 @@ No session makes an account, nor agrees to a provider's terms. These steps wait 
 **At Microsoft** (no review, so the first that can work):
 
 1. An Azure account. In it, "App registrations › New registration": the name Armarius, "Personal accounts only".
-2. "Authentication": the platform "Mobile and desktop applications", and the address the user comes back to. M4 says which one it listens for; `http://127.0.0.1/…` is typed in the manifest (`replyUrlsWithType`).
+2. "Authentication": the platform "Mobile and desktop applications", and `http://localhost` as the address the user comes back to (typed in the portal's own field; the port is not compared).
 3. The "Application (client) ID" it gives: tried with `ARMARIUS_MICROSOFT_CLIENT_ID`, then put in the source by a pull request of one line.
 
 **At Google**:
@@ -262,8 +327,9 @@ No session makes an account, nor agrees to a provider's terms. These steps wait 
 1. On the website first: the home page says what Armarius does and links to a privacy page on `armarius.app`, which says what is done with what comes from Google (the address, shown and written on the message; the leave to send, kept on the user's computer; nothing sent to us). M6 drafts those lines here; the page is in `armarius-site`.
 2. A Google Cloud project, the Gmail API turned on in it.
 3. "Branding": the name, the logo, an address for support, the home page and the privacy page; `armarius.app` shown to be the maintainer's in Search Console.
-4. "Data access": `gmail.send`, `openid`, `email`. "Clients": one "Desktop app".
+4. "Data access": `gmail.send`, `openid`, `email`. "Clients": one "Desktop app" (it asks for no address to come back to).
 5. "Audience": external, in "Testing", with the maintainer's and the testers' addresses listed. Tried with `ARMARIUS_GOOGLE_CLIENT_ID`; a leave ends after 7 days there.
+   Before the review is asked: which "G" the button has to bear ("The buttons, as their owners ask").
 6. Once M6 is merged and the trial is good: production, and the review asked, with the reason for `gmail.send` and the video.
 7. Once the review has passed: the identifier put in the source.
 
@@ -294,7 +360,17 @@ Not tried, for the Rust:
 
 **Not tried in the window**: a sign-in and TLS (`ARMARIUS_MAIL_AT` has neither: they are tried in the Rust's tests alone); a Mac and Linux; the links to the providers' pages and to Amazon's, once signed in; the words by a speaker of each language.
 
-**Signing in without a password** (planned on 2026-12-23): nothing is built, so nothing was tried.
+**Signing in without a password, the Rust (M4, 2026-12-23)**, in its tests, both providers stood in for by a server they start on 127.0.0.1 (`src-tauri/src/mail/tests/signed_in.rs`), with an identifier of the tests': the sign-in from the address opened to the account saved, at each; the user saying no, or leaving out the leave to send; nobody coming back; a sign-in stopped; no identifier; a leave renewed and kept again, one taken back, one ended before its time; a message through Gmail's two requests, whole; each refusal; no answer, a call cut, Stop; `XOAUTH2` over STARTTLS, taken and refused; signing out, and the password and the leave each taking the other's place. A key of 10,000 letters was once put in Windows' own store, read and removed.
+
+Not tried:
+
+- **Google and Microsoft themselves**: nobody has signed in at either. Whether Google's exchange asks for the secret, what each page looks like, the words Gmail refuses an address with, a file between 25 MB and what 35 MB of message holds.
+- **The commands in the application**: `mail_sign_in` was compiled and not called, the browser never opened by it (M6 joins the two).
+- **A Mac's and a Linux's store with a long leave**: they set no limit, so it is kept there in one key.
+
+**Signing in without a password, the window (session M5, 2026-12-23)**, against stand-ins of the commands and of the event, never the Rust side: tried by tests (`mailSignIn.test.tsx`) and looked at in a browser, on a made-up library, in light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German: no provider chosen, Gmail, Outlook.com, the wait, an account signed in, a leave lost. The buttons and the account's line measured at 900 in the 17 languages: nothing runs out of its panel. `?mailsignin` in the address of `pnpm dev` is a build that can sign in (`=google`, `=microsoft`: signed in; `=lost`: the leave lost once tried; with `&mailwaits`, nobody comes back; with `&mailsaysno`, the user refuses).
+
+Not tried: a real sign-in, at either provider; the application's own window; what the browser's tab says at the end; the ten minutes; a Mac and Linux, where Segoe UI is not and the buttons take another typeface; the new words by a speaker of each language; what Google's review says of the button.
 
 ### What only hands can do
 
@@ -303,5 +379,8 @@ With a real account and a real reader, which no session has. For each, what to l
 1. **A real account with an app password** (Gmail or iCloud, say): set up in Settings › E-readers, "Try" says it works, and the message arrives in one's own mailbox.
 2. **A real Kindle, the account's address approved at Amazon**: an EPUB sent, how long it takes, its title, its author and its cover on the Kindle; one with an accent or a Chinese title in its name. Then the address not approved: what Amazon writes, and to whom.
 3. **A provider that refuses**: a wrong password, the account's own password where an app password is wanted, GMX or WEB.DE with "POP3/IMAP" off. The words shown should fit what happened.
-4. **A book over 18 MB through Gmail** (25 MB once in a message): Armarius should say it is too large, and send nothing.
+4. **A book over 18 MB through Gmail, set up with a password** (25 MB once in a message): Armarius should say it is too large, and send nothing.
 5. **A PocketBook**, by its Send-to-PocketBook address: whether the book arrives, and what is asked of a sender it does not know.
+6. **Signed in at Google, then at Microsoft**, once each has its identifier (the variables): the page shown, the account chosen, the way back to Armarius; "Try", then a book. If Google's exchange fails with words about a `client_secret`, that is question 3 above.
+7. **Signed in at Google, a book of some 24 MB, then one over 26 MB**: the first arrives; the second is said to be too large, by Armarius or by Google.
+8. **The leave taken back on the provider's own page**, or the password changed: the next sending says to sign in again, and sends nothing.

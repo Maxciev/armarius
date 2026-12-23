@@ -1,6 +1,6 @@
 //! User settings, stored in the data folder (never in the library, never synced).
 //!
-//! The user's keys (Hardcover, Google Books, the password of the mail account) are not in that
+//! The user's keys (Hardcover, Google Books, the mail account's password or leave) are not in that
 //! file: they live in the system's secure store (`vault`), which encrypts them with the user's
 //! session. A key an earlier version saved in the file moves there the first time the settings are
 //! read. Only a system without a secure store keeps them in the file.
@@ -46,8 +46,17 @@ pub enum MailSecurity {
     Starttls,
 }
 
+/// Where a mail account is signed in to without a password (`mail::sign_in`).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum MailSignIn {
+    Google,
+    Microsoft,
+}
+
 /// The user's own mail account, which books are sent from. Its password is a key like the others,
-/// kept apart (`Settings::mail_password`).
+/// kept apart (`Settings::mail_password`), and so is the leave of an account signed in to without
+/// one (`Settings::mail_session`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct MailAccount {
@@ -59,6 +68,9 @@ pub struct MailAccount {
     pub security: MailSecurity,
     /// The name to sign in with; the address, when it is left empty.
     pub username: String,
+    /// The provider the user signed in at; None: with a password.
+    #[serde(default)]
+    pub sign_in: Option<MailSignIn>,
 }
 
 /// The connector for an assistant (docs/CONNECTOR.md): off until the user turns it on.
@@ -110,6 +122,9 @@ pub struct Settings {
     pub mail: Option<MailAccount>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mail_password: Option<String>,
+    /// The leave to send that Google or Microsoft gave, for an account signed in to there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mail_session: Option<Session>,
     #[serde(default)]
     pub watch_frequency: WatchFrequency,
     /// Store listed first in "Where to buy" (kobo, apple, amazon, google, fnac, bookshop).
@@ -154,6 +169,11 @@ pub struct PublicSettings {
     /// The mail account books are sent from, and whether its password is saved: never the password.
     pub mail: Option<MailAccount>,
     pub has_mail_password: bool,
+    /// Whether the user is signed in to that account without a password, and the provider still
+    /// takes it: never the leave itself.
+    pub has_mail_session: bool,
+    /// The providers this build can sign in at.
+    pub mail_sign_ins: Vec<MailSignIn>,
     pub watch_frequency: WatchFrequency,
     pub preferred_store: Option<String>,
     pub connector: ConnectorSettings,
@@ -168,6 +188,7 @@ const HARDCOVER: &str = "hardcover";
 const GOOGLE_BOOKS: &str = "google-books";
 const HARDCOVER_SESSION: &str = "hardcover-session";
 const MAIL_PASSWORD: &str = "mail-password";
+const MAIL_SESSION: &str = "mail-session";
 
 /// One of the user's keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -226,13 +247,19 @@ pub fn load_with(data: &Path, vault: &dyn Vault) -> Settings {
             *field = found;
         }
     }
-    // the connection to Hardcover follows the same rule
-    if !settings.removed_keys.contains(HARDCOVER_SESSION) {
-        if let Some(session) = &settings.hardcover_session {
-            moved |= vault.set(HARDCOVER_SESSION, &serde_json::to_string(session).expect("session serialize")).is_ok();
+    // the connections (to Hardcover, to the mail account) follow the same rule
+    for (name, field) in [(HARDCOVER_SESSION, &mut settings.hardcover_session), (MAIL_SESSION, &mut settings.mail_session)] {
+        if settings.removed_keys.contains(name) {
+            continue;
         }
-        if let Ok(found) = vault.get(HARDCOVER_SESSION) {
-            settings.hardcover_session = found.and_then(|text| serde_json::from_str(&text).ok());
+        if let Some(session) = &*field {
+            if vault.set(name, &serde_json::to_string(session).expect("session serialize")).is_err() {
+                continue;
+            }
+            moved = true;
+        }
+        if let Ok(found) = vault.get(name) {
+            *field = found.and_then(|text| serde_json::from_str(&text).ok());
         }
     }
     if moved {
@@ -267,8 +294,10 @@ pub fn save_with(data: &Path, settings: &Settings, vault: &dyn Vault) -> AppResu
             *field = None;
         }
     }
-    if out.hardcover_session.as_ref().is_some_and(|session| kept(HARDCOVER_SESSION).and_then(|text| serde_json::from_str::<Session>(&text).ok()).as_ref() == Some(session)) {
-        out.hardcover_session = None;
+    for (name, field) in [(HARDCOVER_SESSION, &mut out.hardcover_session), (MAIL_SESSION, &mut out.mail_session)] {
+        if field.as_ref().is_some_and(|session| kept(name).and_then(|text| serde_json::from_str::<Session>(&text).ok()).as_ref() == Some(session)) {
+            *field = None;
+        }
     }
     write_file(data, &out)
 }
@@ -298,7 +327,8 @@ pub fn set_secret_with(data: &Path, secret: Secret, value: Option<String>, vault
 }
 
 /// Saves the mail account books are sent from, or removes it with its password (no account).
-/// `password`: None keeps the one saved. Returns the settings as they now are.
+/// `password`: None keeps the one saved. Either way the account is no longer one signed in to at a
+/// provider: that leave is removed too. Returns the settings as they now are.
 pub fn set_mail_account(data: &Path, account: Option<MailAccount>, password: Option<String>) -> AppResult<Settings> {
     set_mail_account_with(data, account, password, vault::keys().as_ref())
 }
@@ -309,10 +339,34 @@ pub fn set_mail_account_with(data: &Path, account: Option<MailAccount>, password
     if account.is_none() || password.is_some() {
         set_secret_with(data, Secret::MailPassword, password.filter(|_| account.is_some()), vault)?;
     }
-    let mut settings = load_with(data, vault);
+    let mut settings = keep_session(data, MAIL_SESSION, None, vault)?;
     settings.mail = account;
     save_with(data, &settings, vault)?;
     Ok(settings)
+}
+
+/// Saves the mail account the user signed in to at a provider, and its leave, in place of the
+/// account there was and of its password. Returns the settings as they now are.
+pub fn set_mail_signed_in(data: &Path, account: MailAccount, session: Session) -> AppResult<Settings> {
+    set_mail_signed_in_with(data, account, session, vault::keys().as_ref())
+}
+
+pub fn set_mail_signed_in_with(data: &Path, account: MailAccount, session: Session, vault: &dyn Vault) -> AppResult<Settings> {
+    set_secret_with(data, Secret::MailPassword, None, vault)?;
+    let mut settings = keep_session(data, MAIL_SESSION, Some(session), vault)?;
+    settings.mail = Some(account);
+    save_with(data, &settings, vault)?;
+    Ok(settings)
+}
+
+/// Saves the mail account's leave as it was just renewed, or ended, unless it is no longer the one
+/// kept: signed out meanwhile, the user stays signed out.
+pub fn renew_mail_session(data: &Path, earlier: &Session, renewed: Session) -> AppResult<()> {
+    let vault = vault::keys();
+    if load_with(data, vault.as_ref()).mail_session.as_ref() == Some(earlier) {
+        keep_session(data, MAIL_SESSION, Some(renewed), vault.as_ref())?;
+    }
+    Ok(())
 }
 
 /// The account without the spaces typed around its parts; refused when its address is not one, or
@@ -324,7 +378,8 @@ fn tidy_account(account: MailAccount) -> AppResult<MailAccount> {
         return Err(AppError::new("mailBadAddress", format!("{host}:{}", account.port)));
     }
     let username = Some(account.username.trim()).filter(|name| !name.is_empty()).unwrap_or(&address).to_string();
-    Ok(MailAccount { address, host, username, ..account })
+    // (signing in at a provider is `set_mail_signed_in`'s to say)
+    Ok(MailAccount { address, host, username, sign_in: None, ..account })
 }
 
 /// Saves the reader's connection to Hardcover (or forgets it, with nothing): in the secure
@@ -334,13 +389,22 @@ pub fn set_session(data: &Path, session: Option<Session>) -> AppResult<Settings>
 }
 
 pub fn set_session_with(data: &Path, session: Option<Session>, vault: &dyn Vault) -> AppResult<Settings> {
+    keep_session(data, HARDCOVER_SESSION, session, vault)
+}
+
+/// Saves the connection kept under `name`, or removes it (None).
+fn keep_session(data: &Path, name: &str, session: Option<Session>, vault: &dyn Vault) -> AppResult<Settings> {
     let stored = match &session {
-        Some(session) => vault.set(HARDCOVER_SESSION, &serde_json::to_string(session).expect("session serialize")),
-        None => vault.remove(HARDCOVER_SESSION),
+        Some(session) => vault.set(name, &serde_json::to_string(session).expect("session serialize")),
+        None => vault.remove(name),
     };
     let mut settings = load_with(data, vault);
-    note_removal(&mut settings, HARDCOVER_SESSION, session.is_none(), &stored);
-    settings.hardcover_session = session;
+    note_removal(&mut settings, name, session.is_none(), &stored);
+    if name == MAIL_SESSION {
+        settings.mail_session = session;
+    } else {
+        settings.hardcover_session = session;
+    }
     save_with(data, &settings, vault)?;
     Ok(settings)
 }
@@ -352,7 +416,7 @@ pub fn load_for_sources(data: &Path) -> Settings {
     load(data)
 }
 
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
@@ -395,7 +459,8 @@ pub fn google_books_key(settings: &Settings) -> Option<String> {
 pub fn public(settings: &Settings) -> PublicSettings {
     let session = settings.hardcover_session.as_ref();
     // a connection that only needs renewing still counts: it is renewed before it is used
-    let signed_in = session.is_some_and(|s| !s.ended && (s.usable(now()) || s.refresh_token.is_some()));
+    let holds = |s: &Session| !s.ended && (s.usable(now()) || s.refresh_token.is_some());
+    let signed_in = session.is_some_and(holds);
     PublicSettings {
         has_hardcover_token: signed_in || hardcover_token(settings).is_some(),
         has_google_books_key: google_books_key(settings).is_some(),
@@ -408,6 +473,8 @@ pub fn public(settings: &Settings) -> PublicSettings {
         hardcover_sign_in_ended: session.is_some_and(|_| !signed_in),
         mail: settings.mail.clone(),
         has_mail_password: settings.mail_password.as_deref().is_some_and(|password| !password.trim().is_empty()),
+        has_mail_session: settings.mail_session.as_ref().is_some_and(holds),
+        mail_sign_ins: crate::mail::sign_in::offered(),
         watch_frequency: settings.watch_frequency,
         preferred_store: settings.preferred_store.clone(),
         connector: settings.connector.clone(),
@@ -571,20 +638,58 @@ mod tests {
     }
 
     #[test]
+    fn the_leave_of_a_mail_account_is_kept_like_a_key_and_a_password_takes_its_place() {
+        let data = folder("mail-session");
+        let vault = Memory::default();
+        let account =
+            MailAccount { address: "ada@gmail.com".into(), host: "smtp.gmail.com".into(), port: 465, security: MailSecurity::Tls, username: "ada@gmail.com".into(), sign_in: Some(MailSignIn::Google) };
+        let leave = Session { access_token: "at-1".into(), refresh_token: Some("rt-1".into()), expires_at: 5_000, username: Some("ada@gmail.com".into()), ended: false };
+        let file = || fs::read_to_string(path(&data)).unwrap();
+
+        // signed in: the password there was is removed, the leave is in the store and nowhere else
+        set_mail_account_with(&data, Some(account.clone()), Some("made-up-word".into()), &vault).unwrap();
+        let settings = set_mail_signed_in_with(&data, account.clone(), leave.clone(), &vault).unwrap();
+        assert_eq!((settings.mail.as_ref(), settings.mail_session.as_ref(), settings.mail_password.as_ref()), (Some(&account), Some(&leave), None));
+        assert_eq!((vault.get(MAIL_PASSWORD).unwrap(), vault.get(MAIL_SESSION).unwrap().unwrap().contains("rt-1")), (None, true));
+        save_with(&data, &load_with(&data, &vault), &vault).unwrap();
+        assert!(file().contains("google") && !file().contains("at-1") && !file().contains("rt-1"), "{}", file());
+        assert_eq!(load_with(&data, &vault).mail_session.as_ref(), Some(&leave));
+        // the window sees only that there is one: renewed before it is used, or not once it has ended
+        let shown = |settings: &Settings| serde_json::to_value(public(settings)).unwrap();
+        assert_eq!((&shown(&settings)["hasMailSession"], &shown(&settings)["hasMailPassword"]), (&serde_json::json!(true), &serde_json::json!(false)));
+        assert!(!shown(&settings).to_string().contains("t-1"), "{}", shown(&settings));
+        let ended = Settings { mail_session: Some(Session { ended: true, ..leave.clone() }), ..settings };
+        assert_eq!(shown(&ended)["hasMailSession"], false);
+
+        // a password typed: the leave is removed from the store
+        let settings = set_mail_account_with(&data, Some(account.clone()), Some("made-up-word".into()), &vault).unwrap();
+        assert_eq!((settings.mail.unwrap().sign_in, settings.mail_password.as_deref(), settings.mail_session), (None, Some("made-up-word"), None));
+        assert_eq!((vault.get(MAIL_SESSION).unwrap(), load_with(&data, &vault).mail_session), (None, None));
+
+        // a system without a store keeps it in the file, like the keys
+        set_mail_signed_in_with(&data, account, leave.clone(), &Unavailable).unwrap();
+        assert!(file().contains("rt-1"));
+        assert_eq!(load_with(&data, &Unavailable).mail_session, Some(leave));
+        assert_eq!(set_mail_account_with(&data, None, None, &Unavailable).unwrap().mail_session, None);
+        assert!(!file().contains("rt-1"));
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
     fn a_mail_password_is_never_in_the_file_while_the_store_holds_it_nor_shown() {
         let data = folder("mail");
         let vault = Memory::default();
-        let account = MailAccount { address: " ada@example.org ".into(), host: " smtp.example.org ".into(), port: 465, security: MailSecurity::Tls, username: "  ".into() };
+        let account = MailAccount { address: " ada@example.org ".into(), host: " smtp.example.org ".into(), port: 465, security: MailSecurity::Tls, username: "  ".into(), sign_in: None };
         let settings = set_mail_account_with(&data, Some(account), Some("made-up-word".into()), &vault).unwrap();
         // the spaces typed around are gone, and no name to sign in with is the address
-        let kept = MailAccount { address: "ada@example.org".into(), host: "smtp.example.org".into(), port: 465, security: MailSecurity::Tls, username: "ada@example.org".into() };
+        let kept = MailAccount { address: "ada@example.org".into(), host: "smtp.example.org".into(), port: 465, security: MailSecurity::Tls, username: "ada@example.org".into(), sign_in: None };
         assert_eq!((settings.mail.as_ref(), settings.mail_password.as_deref()), (Some(&kept), Some("made-up-word")));
         assert_eq!(vault.get(MAIL_PASSWORD).unwrap().as_deref(), Some("made-up-word"));
         let file = || fs::read_to_string(path(&data)).unwrap();
         assert!(file().contains("smtp.example.org") && !file().contains("made-up-word"), "{}", file());
         // the window sees the account, and only that there is a password
         let shown = serde_json::to_value(public(&settings)).unwrap();
-        assert_eq!(shown["mail"], serde_json::json!({ "address": "ada@example.org", "host": "smtp.example.org", "port": 465, "security": "tls", "username": "ada@example.org" }));
+        assert_eq!(shown["mail"], serde_json::json!({ "address": "ada@example.org", "host": "smtp.example.org", "port": 465, "security": "tls", "username": "ada@example.org", "signIn": null }));
         assert_eq!(shown["hasMailPassword"], true);
         assert!(!shown.to_string().contains("made-up-word"));
 

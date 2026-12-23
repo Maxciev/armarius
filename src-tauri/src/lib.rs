@@ -44,6 +44,8 @@ pub mod migrate;
 #[cfg(any(target_os = "linux", test))]
 pub mod mounts;
 pub mod net;
+pub mod oauth;
+pub mod profile;
 pub mod reading;
 pub mod releases;
 pub mod series_search;
@@ -1680,17 +1682,60 @@ fn cancel_device_send(state: State<'_, SendState>) {
 // ---------------------------------------------------------------- Books sent by mail
 
 /// Saves the mail account books are sent from, or removes it with its password (no account).
-/// Without a password, the one saved stays. It never goes back to the window.
+/// Without a password, the one saved stays. It never goes back to the window. Either way the user is
+/// signed out of an account signed in to at a provider (`mail_sign_in`).
 #[tauri::command]
 async fn set_mail_account(app: AppHandle, account: Option<settings::MailAccount>, password: Option<String>) -> AppResult<settings::PublicSettings> {
-    in_turn(data_dir(&app), move |data| Ok(settings::public(&settings::set_mail_account(data, account, password)?))).await
+    let data = data_dir(&app)?;
+    // (it takes its turn by itself, and tells the provider once that is over)
+    tauri::async_runtime::spawn_blocking(move || Ok(settings::public(&mail::sign_in::set_account(&data, account, password)?))).await.map_err(join_error)?
+}
+
+/// A sign-in to the mail account in progress, so that the user can give it up.
+#[derive(Default)]
+struct MailSignInState {
+    cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
+}
+
+/// Signs the user in to their mail account at Google or at Microsoft, as `hardcover_sign_in` does at
+/// Hardcover: opens their browser on the provider's page, waits for them to come back, and saves the
+/// account and the leave to send. The address of that page arrives as a "mail-sign-in" event; in a
+/// trial (`ARMARIUS_SOURCES_AT`) no browser is opened. None when it was given up.
+#[tauri::command]
+async fn mail_sign_in(app: AppHandle, state: State<'_, MailSignInState>, provider: settings::MailSignIn, done: String, failed: String) -> AppResult<Option<settings::PublicSettings>> {
+    use tauri_plugin_opener::OpenerExt;
+    let data = data_dir(&app)?;
+    let pending = mail::sign_in::begin(provider)?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    // a sign-in started earlier and left waiting gives way to this one
+    if let Some(earlier) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).replace(cancel.clone()) {
+        earlier.store(true, Ordering::SeqCst);
+    }
+    let _ = app.emit("mail-sign-in", &pending.url);
+    if !net::stands_in() {
+        let _ = app.opener().open_url(&pending.url, None::<&str>);
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let page = oauth::Page { done: &done, failed: &failed };
+        let signed_in = mail::sign_in::finish(&data, provider, pending, &cancel, std::time::Duration::from_secs(10 * 60), &page)?;
+        Ok(signed_in.map(|settings| settings::public(&settings)))
+    })
+    .await
+    .map_err(join_error)?
+}
+
+#[tauri::command]
+fn cancel_mail_sign_in(state: State<'_, MailSignInState>) {
+    if let Some(cancel) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
+        cancel.store(true, Ordering::SeqCst);
+    }
 }
 
 /// Sends a short message from the mail account to its own address.
 #[tauri::command]
 async fn check_mail_account(app: AppHandle) -> AppResult<()> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || mail::Carrier::of(&settings::load(&data))?.check()).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || mail::Carrier::of(&data)?.check()).await.map_err(join_error)?
 }
 
 /// Gives a reader the address books are sent to by mail (None, or an empty one: none).
@@ -1755,7 +1800,7 @@ async fn mail_send(
         let _running = running;
         let library = library_folder(&data)?;
         let reader = device::shelf::remembered(&library, &reader)?;
-        let mut carrier = mail::Carrier::of(&settings::load(&data))?;
+        let mut carrier = mail::Carrier::of(&data)?;
         let report = mail::send(
             &library,
             &data,
@@ -2582,6 +2627,12 @@ pub fn run() {
     programs_of_the_computer();
     // before any window: the data of the builds named Librarian moves to Armarius's folders
     migrate::move_old_data();
+    // the window of an Armarius given a data folder of its own is opened by `setup`, on its profile
+    let mut context = context();
+    let own_folder = profile::chosen();
+    if own_folder.is_some() {
+        context.config_mut().app.windows.iter_mut().for_each(|window| window.create = false);
+    }
     let builder = tauri::Builder::default();
     // One window only (not while developing, where a second copy is wanted): a book opened with
     // Armarius while it is running goes to the window already there.
@@ -2598,10 +2649,17 @@ pub fn run() {
         }
     }));
     builder
-        .setup(|app| {
+        .setup(move |app| {
             // the journal of faults is kept in the data folder (what was noted before is written now)
             if let Ok(data) = data_dir(app.handle()) {
                 faults::start(&data);
+            }
+            if let Some(data) = own_folder {
+                let usual = app.path().app_local_data_dir()?;
+                let folder = profile::of(&data, &usual).unwrap_or(usual);
+                for window in &app.config().app.windows {
+                    tauri::WebviewWindowBuilder::from_config(app.handle(), window)?.data_directory(folder.clone()).build()?;
+                }
             }
             // a reading of the library folder made to open it (the first opening after an update)
             // tells the window how far it has gone
@@ -2641,6 +2699,7 @@ pub fn run() {
         .manage(ResultsKept::default())
         .manage(SendState::default())
         .manage(MailState::default())
+        .manage(MailSignInState::default())
         .manage(ConvertState::default())
         .manage(CollectState::default())
         .manage(AdoptState::default())
@@ -2765,6 +2824,8 @@ pub fn run() {
             mail_plans,
             mail_send,
             cancel_mail_send,
+            mail_sign_in,
+            cancel_mail_sign_in,
             book_set_read,
             cancel_device_send,
             convert_plans,
@@ -2812,7 +2873,7 @@ pub fn run() {
             connector_bundle,
             connector_answer
         ]))
-        .build(context())
+        .build(context)
         .expect("error while running tauri application")
         .run(|app, event| {
             // macOS gives the files of "Open with" and of a double click as an event, not as
