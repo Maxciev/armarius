@@ -13,6 +13,7 @@ pub mod collect;
 pub mod evidence;
 pub mod legacy;
 pub mod order;
+mod pages;
 pub mod proposal;
 pub mod review;
 pub mod tags;

@@ -745,6 +745,7 @@
       "noSourceKnows": "لم يُعثر على الكتاب في أي مصدر: تحقق من العنوان والسلسلة والتاريخ.",
       "wikiDateDiffers": "أول نشر: يذكر {{source}} {{year}}، وتذكر Wikipedia {{wikiYear}} («{{raw}}»). يرجى التحقق.",
       "hcRank": "الرقم في السلسلة: يذكر Hardcover {{position}} (السلسلة «{{series}}»)، وأقترح {{mine}}.",
+      "pagesRank": "الرقم في السلسلة: تذكر الصفحات الأولى من الكتاب {{position}}، وأقترح {{mine}}.",
       "hcSeriesOnly": "السلسلة «{{series}}» رقم {{position}} لا يذكرها إلا Hardcover: يرجى التحقق.",
       "hcDateDiffers": "أول نشر: التاريخ الحالي {{year}}، ويذكر Hardcover {{hcYear}}. يرجى التحقق.",
       "isfdbHcDate": "أول نشر: يذكر ISFDB {{isfdbYear}}، ويذكر Hardcover {{hcYear}}. يرجى التحقق.",
