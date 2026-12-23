@@ -53,7 +53,7 @@ import { EditBooks } from "./components/EditBooks";
 import { MergeBooks } from "./components/MergeBooks";
 import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
-import { turnOff, useConnectorBridge } from "./connector";
+import { useConnectorBridge } from "./connector";
 import { HomePage, MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, TagsPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
 import { FirstLook } from "./components/FirstLook";
 import { Beginning } from "./components/Beginning";
@@ -596,7 +596,7 @@ function App() {
               ) : null}
             </div>
             <Confirming />
-            <Trial onStop={() => void turnOff(settings, setSettings)} />
+            <Trial settings={settings} onSettings={setSettings} />
           </BuyContext.Provider>
         </ReaderDots.Provider>
       </DesignContext.Provider>
