@@ -946,7 +946,7 @@
       "firstLines": "Damit er prüfen kann, ob die Datei das richtige Buch ist. Diese Zeilen, höchstens vierzig, gehen an den Hersteller des Assistenten.",
       "organize": "Er schlägt Titel, Autoren, Reihen und ihre Reihenfolge vor. Sie nehmen jeden Vorschlag unter „Zu ordnen“ an oder lehnen ihn ab.",
       "themes": "Er probiert ein Thema in diesem Fenster aus. Sie behalten es oder nicht.",
-      "layout": "Er probiert eine andere Anordnung der Spalten, Cover und Bereiche aus. Sie behalten das Ergebnis oder nicht."
+      "layout": "Er probiert die Cover, die Spalten und die Reihenfolge der Bücher anders aus. Sie behalten das Ergebnis oder nicht."
     },
     "connect": "Einen Assistenten verbinden",
     "other": "Ein anderer Assistent",
@@ -992,7 +992,11 @@
       "themes_list": "Die vorhandenen Themen",
       "theme_try": "Ein Thema ausprobiert",
       "theme_keep": "Gefragt, ob das Thema behalten wird",
-      "theme_drop": "Das Thema verworfen"
+      "theme_drop": "Das Thema verworfen",
+      "layout_get": "Wie das Fenster angeordnet ist",
+      "layout_try": "Eine Anordnung ausprobiert",
+      "layout_keep": "Gefragt, ob die Anordnung behalten wird",
+      "layout_drop": "Die Anordnung verworfen"
     },
     "refused": "Abgelehnt",
     "nothing": "Noch nichts.",
@@ -1144,7 +1148,15 @@
     "what": "Ein Assistent hat es erstellt. Die Bücher hier sind erfunden; Ihre bleiben, wie sie sind.",
     "asks": "Der Assistent fragt, ob Sie es behalten möchten. Behalten wird es nur, wenn Sie die Schaltfläche drücken.",
     "keep": "Dieses Thema behalten",
-    "drop": "Verwerfen"
+    "drop": "Verwerfen",
+    "layoutTitle": "Anordnung zur Probe",
+    "layoutWhat": "Ein Assistent hat sie erstellt. Die Bücher hier sind erfunden; Ihre bleiben, wie sie sind.",
+    "layoutAsks": "Der Assistent fragt, ob Sie sie behalten möchten. Behalten wird sie nur, wenn Sie die Schaltfläche drücken.",
+    "layoutKeep": "Diese Anordnung behalten",
+    "layoutDrop": "Verwerfen",
+    "layoutKept": "Die neue Anordnung wird behalten.",
+    "layoutChanges": "Was sie ändert",
+    "widths": "Spaltenbreiten"
   },
   "table": {
     "columns": "Spalten",

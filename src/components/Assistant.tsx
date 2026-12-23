@@ -250,6 +250,10 @@ const SAID_TOOLS = [
   "theme_try",
   "theme_keep",
   "theme_drop",
+  "layout_get",
+  "layout_try",
+  "layout_keep",
+  "layout_drop",
 ];
 
 function AskedToday({ on, hosts, calls, onStop }: { on: boolean; hosts: readonly ConnectorHost[]; calls: readonly ConnectorCall[]; onStop: () => void }) {

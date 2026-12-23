@@ -1,16 +1,18 @@
 import { Suspense, lazy, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { layoutTried } from "../design";
 import { themeTried, watchTrial } from "../theme";
 
 const Specimen = lazy(() => import("./Specimen"));
 
-/** While an assistant has a theme tried (`theme.ts`, `tryOn`): the page that shows everything, over the window. */
+/** While an assistant has a theme tried (`theme.ts`, `tryOn`) or a layout (`design.ts`, `tryLayout`): the page that shows it, over the window. */
 export function Trial() {
   const theme = useSyncExternalStore(watchTrial, themeTried);
-  return theme
+  const layout = useSyncExternalStore(watchTrial, layoutTried);
+  return theme || layout
     ? createPortal(
         <Suspense fallback={null}>
-          <Specimen theme={theme} />
+          <Specimen theme={theme} layout={theme ? null : layout} />
         </Suspense>,
         document.body,
       )

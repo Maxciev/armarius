@@ -3277,3 +3277,18 @@ Session CR2 of the connector for an assistant, from the review of its door. A bo
 **Checked**: 618 tests of the Rust and 969 of the window, the linters, the types, the formats, the licences; in the application built for release, `connector-run` whole and every gesture of `window-run pages`, with no error in the page; Settings looked at in seven languages.
 
 **Not tried**: any real assistant, so whether one heeds the mark; the new words by a speaker of each language. **Not done**: the guide, in the website's repository (session C10).
+
+### A layout tried by an assistant (2026-12-23)
+
+Session C14 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how the window is laid out, tries the covers, the columns, the order or the groups another way, sees a picture of it, and asks to keep it; the user keeps it or drops it. It was the last of the areas whose switch opened nothing.
+
+- **The page is the library's, and its books are nobody's.** A layout is only seen on a library, and a picture of the user's would have gone to the assistant's maker. So there are forty made-up books, really sorted, grouped and put in columns, measured as the library's own: the covers fall on the same pixels. The wall alone, the table alone, or both when the trial changes both.
+- **The bar says each thing the press would change**, in the words Settings has for it, those the page cannot show included (the opening page, an e-reader's columns).
+- **One thing is tried at a time**, a theme or a layout. The two now share what they had each to know: whose the trial is, how it ended, its picture.
+- **Nothing is written by a trial.** The interface's size and colours change in the window for the time of it, and the library under it is found at the same place.
+
+**What the trials found.** The picture hid the very size being tried, 130 % looking as 100 %: put right. The hang of a picture asked over the debugging port on a bookcase, known since session 57, came back, and it freezes the page, not the picture alone; the application's own pictures were then asked 260 times on two bookcases, and none hung.
+
+**Checked**: 977 tests of the window and 620 of the Rust (session CR2 merged in, the layout's tools under its mark and its test of hostile words), clippy, the formats, the types, the examples, the licences (no work added); the first file 516 kB (ceiling 600); the page looked at in light, dark, light oak, brushed steel and Neon City, 1,280 by 820 and 900 by 600, in English and German, in Arabic too. On the application built for release, `connector-run` whole (twenty-three tools, 19,475 characters of list), and a trial of the session's own: fifteen layouts, a theme then a layout then a theme, the button pressed while the picture was taken, an assistant killed, a layout kept by the button and undone, the window loaded again on a trial.
+
+**Not tried**: any real assistant; a Mac or Linux by hand, where there is no picture and the tool says so; the bar with a screen reader; the new words by a speaker of each language.

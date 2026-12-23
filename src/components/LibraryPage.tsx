@@ -62,7 +62,7 @@ function ViewChips({ library: { asTable, showAs } }: { library: LibraryPageState
 const ORDER_CHOICES: Order[] = ["added", "title", "author", "published", "series", "rating"];
 
 /** An order's name, as the menu and the table say it. */
-const ORDER_LABELS: Record<Exclude<Order, "reading">, string> = {
+export const ORDER_LABELS: Record<Exclude<Order, "reading">, string> = {
   added: "library.sort.added",
   title: "library.sort.title",
   author: "library.sort.author",
@@ -82,7 +82,7 @@ const ORDER_LABELS: Record<Exclude<Order, "reading">, string> = {
  * Z for a name), and which is its usual one, offered first: the newest added, the oldest
  * published, the best rated, A to Z.
  */
-function waysOf(order: Order): { down: string; up: string; usualDown: boolean } {
+export function waysOf(order: Order): { down: string; up: string; usualDown: boolean } {
   if (order === "added" || order === "published") return { down: "library.way.newest", up: "library.way.oldest", usualDown: order === "added" };
   if (order === "rating") return { down: "library.way.highest", up: "library.way.lowest", usualDown: true };
   return { down: "library.way.za", up: "library.way.az", usualDown: false };
@@ -220,7 +220,7 @@ function OrderMenu({ library: { relevance, sort, setOrder, setByRelevance }, wit
 }
 
 /** How a grouping is named in the menu. */
-const GROUP_LABELS: Record<Grouping, string> = {
+export const GROUP_LABELS: Record<Grouping, string> = {
   series: "sort.fields.series",
   author: "library.sort.author",
   tag: "library.group.tag",
