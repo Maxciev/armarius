@@ -68,7 +68,17 @@ pub(crate) fn reason(text: &str) -> String {
 }
 
 fn shown(value: &str) -> String {
-    super::text::head(&plain(value), 40).to_string()
+    cut(value, 40)
+}
+
+/// A text made plain and cut at so many characters.
+pub(super) fn cut(value: &str, most: usize) -> String {
+    super::text::head(&plain(value), most).trim_end().to_string()
+}
+
+/// A name of a series or of a saga, checked.
+pub(super) fn name(field: &str, value: &str) -> AppResult<String> {
+    text(field, value, NAME)
 }
 
 fn text(field: &str, value: &str, most: usize) -> AppResult<String> {

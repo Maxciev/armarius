@@ -80,7 +80,7 @@ fn opt_str(s: &Option<String>) -> &str {
 /// The user's own name for a series, by the rules kept with the library ("a series' other names").
 /// The scripts' names are compared to the letter; the user's, give or take capitals and accents.
 /// None when no rule speaks of it.
-fn own_name(config: &SortConfig, series: &str) -> Option<String> {
+pub(super) fn own_name(config: &SortConfig, series: &str) -> Option<String> {
     if let Some(name) = config.series_aliases.get(series) {
         return Some(name.clone());
     }
@@ -96,6 +96,11 @@ fn own_name(config: &SortConfig, series: &str) -> Option<String> {
 /// Whether a series bears a name the user chose by a rule: it is left as it is.
 fn named_by_rule(config: &SortConfig, series: &str) -> bool {
     config.own_rules && config.series_aliases.values().any(|to| to == series)
+}
+
+/// Whether a series or a cycle is a saga whose order the user keeps.
+fn in_order(config: &SortConfig, name: &Option<String>) -> bool {
+    filled(name).is_some_and(|name| config.sagas.iter().any(|saga| norm(saga) == norm(name)))
 }
 
 fn filled(s: &Option<String>) -> Option<&str> {
@@ -898,13 +903,15 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
         title_question = Some(q);
     }
+    // --- A saga whose order the user keeps: no source numbers its books (what an assistant said of
+    // the book before they were asked is no source's)
+    if !config.sagas.is_empty() && keep_order(&mut prop, &mut sources, &mut notes, &said, cur, config) {
+        flags.retain(|f| !(hc_flags.contains(f) && matches!(f.code.as_str(), "hcRank" | "hcSeriesOnly")));
+    }
+
     let engine = prop.clone();
-    for (k, v) in &ov.proposed {
-        apply_field(&mut prop, k, v);
-    }
-    if ov.assistant {
-        settle_words(&mut prop, &mut sources, &engine, ov, c, config);
-    }
+    take_words(&mut prop, &mut sources, &engine, ov, c, config);
+    prop.unnumbered = prop.series_index.is_none() && in_order(config, &prop.series);
     let set = |k: &str| ov.proposed.contains_key(k);
     if set("series") || set("series_index") {
         // series decided book by book: Hardcover's opinion no longer applies
@@ -954,20 +961,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     Decision {
         id: c.id,
         path: cur.path.clone(),
-        current: CurrentView {
-            title: cur.title.clone(),
-            authors: cur.authors.clone(),
-            series: cur.series.clone(),
-            series_index: cur.series_index,
-            pubdate: cur.pubdate.clone(),
-            comments_len: cur.comments_len,
-            cover: cur.cover.clone(),
-            formats: cur.formats.iter().map(|f| f.fmt.clone()).collect(),
-            cycle: cur.cycle.clone(),
-            cycle_index: cur.cycle_index,
-            tags: cur.tags.clone(),
-            languages: cur.languages.clone(),
-        },
+        current: current_view(cur),
         tags_replace,
         kind: kind.map(String::from),
         wookieepedia: wook.and_then(|w| w.page.clone()),
@@ -980,7 +974,75 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         cover_recommended: recommended,
         title_question,
         cover_brief: ov.cover_brief.clone(),
+        places: Vec::new(),
     }
+}
+
+/// The book as its card has it, for the review.
+pub(super) fn current_view(cur: &evidence::Current) -> CurrentView {
+    CurrentView {
+        title: cur.title.clone(),
+        authors: cur.authors.clone(),
+        series: cur.series.clone(),
+        series_index: cur.series_index,
+        pubdate: cur.pubdate.clone(),
+        comments_len: cur.comments_len,
+        cover: cur.cover.clone(),
+        formats: cur.formats.iter().map(|f| f.fmt.clone()).collect(),
+        cycle: cur.cycle.clone(),
+        cycle_index: cur.cycle_index,
+        tags: cur.tags.clone(),
+        languages: cur.languages.clone(),
+    }
+}
+
+/// Puts the values decided book by book over the proposal, and settles what they leave open.
+pub(super) fn take_words(prop: &mut Proposed, sources: &mut BTreeMap<String, Source>, engine: &Proposed, ov: &Override, c: &Evidence, config: &SortConfig) {
+    for (k, v) in &ov.proposed {
+        apply_field(prop, k, v);
+    }
+    if ov.assistant {
+        settle_words(prop, sources, engine, ov, c, config);
+    }
+}
+
+/// Leaves to a book of a saga whose order the user keeps the number it has there; one that has none
+/// gets none from a source, and a note says why. A book already in the saga by its card keeps the
+/// rest of its place too: its series and its number there. Says whether its series was kept so.
+fn keep_order(prop: &mut Proposed, sources: &mut BTreeMap<String, Source>, notes: &mut Vec<Message>, said: &HashSet<&'static str>, cur: &evidence::Current, config: &SortConfig) -> bool {
+    let (by_series, by_cycle) = (in_order(config, &cur.series), in_order(config, &cur.cycle));
+    let mut kept = false;
+    if (by_series || by_cycle) && filled(&cur.series).is_some() && !said.contains("series") {
+        prop.series = filled(&cur.series).map(|series| own_name(config, series).unwrap_or_else(|| series.to_string()));
+        prop.series_index = cur.series_index;
+        sources.remove("seriesIndex");
+        sources.remove("series");
+        if prop.series != cur.series {
+            sources.insert("series".into(), src("userChoice"));
+        }
+        kept = true;
+    }
+    if by_cycle && !said.contains("cycle") {
+        // (left out, the cycle of the card stays)
+        (prop.cycle, prop.cycle_index, prop.has_cycle) = (None, None, false);
+        sources.remove("cycle");
+    }
+    // a book the sources put in the saga, which its card did not
+    let mut left_out: Vec<String> = Vec::new();
+    if in_order(config, &prop.series) && !by_series && !said.contains("series") {
+        prop.series_index = None;
+        sources.remove("seriesIndex");
+        left_out.extend(prop.series.clone());
+    }
+    if in_order(config, &prop.cycle) && !by_cycle && !said.contains("cycle") {
+        prop.cycle_index = None;
+        if let Some(words) = sources.get_mut("cycle") {
+            words.retain(|word| word.code != "isfdbSagaPlace");
+        }
+        left_out.extend(prop.cycle.clone().filter(|cycle| !left_out.contains(cycle)));
+    }
+    notes.extend(left_out.into_iter().map(|name| m("sagaOrderKept").with("name", name)));
+    kept
 }
 
 /// The catalogue's title when ours is it with more around it: "Skyward 1 - Vers les étoiles" →

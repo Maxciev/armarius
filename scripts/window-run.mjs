@@ -102,7 +102,9 @@
 //       - an assistant connected (docs/CONNECTOR.md): the connector turned on in Settings ›
 //         Assistant, a client of the run's own (scripts/connector-run.mjs) that reads the library
 //         through it as an assistant does, in both revisions of the protocol, each call then shown
-//         in Settings; a book's first lines refused once their switch is off; everything turned off
+//         in Settings; a book's first lines refused once their switch is off; a saga's order
+//         proposed on the lists the run's server gives, seen in the window, kept but for one book,
+//         then taken back; everything turned off
 //         by its button: the assistant is cut off, and the next one refused.
 //       What the program asks of the sources goes to that server for the whole run; the check for
 //       an update (the updater plugin, its own client) still asks armarius.app.
@@ -2403,6 +2405,79 @@ ConvertTo-Json -Compress @($out)`;
     return shown.reverse().join("; ");
   });
 
+  await step("connector-saga", "a saga's order proposed by an assistant on two lists that differ, seen in the window, kept but for one book, then taken back", async () => {
+    await page.eval(`(document.querySelector("main.content").scrollTop = 0, 0)`);
+    await page.clickOn(".connector-areas li:nth-child(3) input");
+    if (!(await until(`${W}.invoke("get_settings").then((s) => s.connector.areas.organize)`))) throw new Error("the switch of “To organize” was not kept");
+    const [one] = assistants;
+    // forty-eight books of the library, each of its own title
+    const books = [];
+    for (let cursor; books.length < 48;) {
+      const found = await one.call("books_find", { ...(cursor ? { cursor } : {}) });
+      books.push(...found.books.filter((b) => b.authors.length && !books.some((other) => other.title === b.title)));
+      if (!(cursor = found.next)) break;
+    }
+    books.length = Math.min(books.length, 48);
+    const swapped = { 6: 8, 7: 7, 20: 22, 21: 21 };
+    sources.saga = {
+      name: "The Run's Saga",
+      author: "",
+      works: books.map((b, n) => ({ title: b.title, author: b.authors[0], isfdb: n + 1, wikidata: swapped[n] ?? n + 1, year: 1950 + n })),
+    };
+    let lists;
+    do lists = await one.call("series_lists", { name: sources.saga.name, mine: true });
+    while (!lists.finished);
+    const counts = lists.lists.map((list) => `${list.source} ${list.works.length}`).join(", ");
+    if (lists.failed.length || lists.lists.length !== 2) throw new Error(`the lists: ${counts}; failed: ${lists.failed.join()}`);
+    const placed = Object.fromEntries(books.map((b, n) => [b.id, { cycleIndex: n + 1, reason: n in swapped ? "ISFDB puts it here, Wikidata one place away." : "Both lists put it here." }]));
+    const placeOf = async (id) => {
+      const { series, cycle } = await one.call("book_get", { book: id });
+      return JSON.stringify([series ?? null, cycle ?? null]);
+    };
+    const before = [];
+    for (const b of books) before.push(await placeOf(b.id));
+    const { taken, refused } = await one.call("series_propose", { name: sources.saga.name, numbers: "story", read: ["ISFDB", "Wikidata", "https://books.example/the-runs-saga"], books: placed });
+    if (taken !== books.length) throw new Error(`${taken} books taken of ${books.length}: ${JSON.stringify(refused).slice(0, 300)}`);
+
+    await page.key("Escape");
+    await nav("nav.toSort");
+    const row = `[...document.querySelectorAll(".batch-row")].find((r) => r.textContent.includes(${JSON.stringify(sources.saga.name)}))`;
+    if (!(await until(`${row}?.textContent.includes(${JSON.stringify(words.text("order.inList"))})`))) throw new Error("the order is not among the batches");
+    await page.eval(`(${row}.querySelector("button").click(), 0)`);
+    if (!(await until(`document.querySelectorAll(".order-list tbody").length === ${books.length}`))) throw new Error("the order was not drawn");
+    await sleep(700);
+    await picture("connector-saga");
+    await page.eval(`(document.querySelectorAll(".order-panel .chip")[1].click(), 0)`);
+    if (!(await until(`document.querySelectorAll(".order-list tbody").length === 4`))) throw new Error("the four books the lists disagree on are not the ones shown");
+    await page.eval(`(document.querySelector(".order-list tbody .order-book").click(), 0)`);
+    await sleep(500);
+    await picture("connector-saga-differ");
+    await page.eval(`(document.querySelectorAll(".order-panel .chip")[0].click(), 0)`);
+    // the last one left out, the rest kept
+    await page.eval(`(document.querySelector(".order-list tbody:last-child .order-tick input").click(), 0)`);
+    if (!(await until(`document.querySelector(".order-list tbody:last-child")?.classList.contains("out")`))) throw new Error("the last book was not left out");
+    for (let n = 0; n < books.length; n++) if ((await placeOf(books[n].id)) !== before[n]) throw new Error("the library changed before “Keep this order”");
+    await press("main.content button.primary", "order.keep");
+    if (!(await until(`document.querySelector(".sort-written")`, 120_000))) throw new Error("the order was not written");
+    await picture("connector-saga-kept");
+    for (let n = 0; n < books.length; n++) {
+      const { cycle } = await one.call("book_get", { book: books[n].id });
+      const last = n === books.length - 1;
+      if (last ? (await placeOf(books[n].id)) !== before[n] : cycle?.name !== sources.saga.name || cycle.index !== n + 1)
+        throw new Error(`“${books[n].title}” has ${JSON.stringify(cycle)} once the order is kept`);
+    }
+    const kept = async () => JSON.stringify((await one.call("rules_get")).sagas ?? {});
+    if ((await kept()) !== JSON.stringify({ [sources.saga.name]: "story" })) throw new Error(`the sagas kept: ${await kept()}`);
+    await page.eval(`(document.querySelector(".sort-write-actions .secondary").click(), 0)`);
+    if (!(await until(`!document.querySelector(".sort-written") && !document.querySelector(".order-list .order-tick input:disabled")`, 120_000))) throw new Error("the order was not taken back");
+    for (let n = 0; n < books.length; n++) if ((await placeOf(books[n].id)) !== before[n]) throw new Error(`“${books[n].title}” is not as it was once taken back`);
+    if ((await kept()) !== "{}") throw new Error(`a saga is still kept: ${await kept()}`);
+    await picture("connector-saga-taken-back");
+    sources.saga = null;
+    await toAssistant();
+    return `the lists: ${counts}; ${books.length - 1} books written, and as they were once taken back`;
+  });
+
   await step("connector-stopped", "everything turned off by its button: the assistant cut off, the next one refused", async () => {
     await press('section[aria-labelledby="t-asked"] button', "connector.stop");
     const end = await assistants[0].over();
@@ -2410,7 +2485,7 @@ ConvertTo-Json -Compress @($out)`;
     if ((await connectorNow()).on) throw new Error("the connector is still on");
     const next = await new Assistant(app, assistantHow).leave();
     if (next.code !== 1 || !next.said.startsWith("connectorOff:")) throw new Error(`the next assistant was not refused: ${JSON.stringify(next)}`);
-    if (!(await until(`!document.querySelector(".connector-hosts") && document.querySelectorAll(".connector-calls li").length === 6`, 5000)))
+    if (!(await until(`!document.querySelector(".connector-hosts") && document.querySelectorAll(".connector-calls li").length >= 6`, 5000)))
       throw new Error("what was asked today did not stay, or the assistant is still shown");
     await page.eval(`(document.querySelector("main.content").scrollTop = 0, 0)`);
     await picture("connector-stopped");

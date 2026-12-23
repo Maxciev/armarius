@@ -21,7 +21,7 @@ const NUMBERS: [&str; 3] = ["published", "story", "listed"];
 /// The fields of a card an order touches.
 const FIELDS: [&str; 4] = ["series", "seriesIndex", "cycle", "cycleIndex"];
 /// What an assistant says it read: so many texts, each of a length.
-const READ: usize = 40;
+pub(super) const READ: usize = 40;
 const READ_LENGTH: usize = 300;
 
 /// The order a batch proposes.
@@ -38,6 +38,9 @@ pub struct Order {
     pub read: Vec<String>,
     /// The sources' lists it is set beside.
     pub lists: Vec<OrderList>,
+    /// The names these lists were read under, when they are not the saga's.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub listed_as: Vec<String>,
 }
 
 /// A source's list, as the review names it: by its source and its name.
@@ -80,7 +83,10 @@ pub fn checked(said: &OrderProposed, config: &SortConfig) -> AppResult<Order> {
     let has = |book: &Map<String, Value>| ["cycle", "cycleIndex"].iter().any(|field| book.get(*field).is_some_and(|value| !value.is_null()));
     let with = said.books.values().filter(|book| has(book)).count();
     if with != 0 && with != said.books.len() {
-        return Err(refused("books", format!("{with} have a cycle and {} have none: the saga's number goes in one field, the cycle's for every book or the series' for every book", said.books.len() - with)));
+        return Err(refused(
+            "books",
+            format!("{with} have a cycle and {} have none: the saga's number goes in one field, the cycle's for every book or the series' for every book", said.books.len() - with),
+        ));
     }
     let field = if with > 0 { CYCLE } else { SERIES };
     let name = proposal::name("name", &said.name)?;
@@ -95,6 +101,7 @@ pub fn checked(said: &OrderProposed, config: &SortConfig) -> AppResult<Order> {
         numbers: said.numbers.clone(),
         read,
         lists: Vec::new(),
+        listed_as: said.listed_as.iter().map(|name| proposal::cut(name, READ_LENGTH)).filter(|name| !name.is_empty()).take(READ).collect(),
     })
 }
 

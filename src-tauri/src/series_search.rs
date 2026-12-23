@@ -170,11 +170,20 @@ fn distinctive(title: &str) -> bool {
 /// common (none named, or a wrong card: "Dragon Lance" as the author), the title has to be the
 /// same title exactly, and long enough to name one book only.
 pub fn is_work(work: &Work, book: &Book) -> Option<String> {
-    let title = work.titles.iter().find(|t| same_work(t, &book.title))?;
+    let title = work.titles.iter().find(|t| same_work(t, &book.title) && !numbered_apart(t, &book.title))?;
     let ours: Vec<String> = book.authors.iter().map(|a| natural_order(a)).collect();
     let same_author = work.authors.iter().any(|theirs| ours.iter().any(|o| same_person(o, theirs)));
     let same_title = norm(&strip_bracket_number(title)) == norm(&strip_bracket_number(&book.title));
     (same_author || (same_title && distinctive(title))).then(|| title.clone())
+}
+
+/// Two titles that each say a number, and not the same one: "One Piece, Vol. 101" and "One Piece,
+/// Vol. 102" are a letter apart, and two works. (A title may say one the other leaves out.)
+fn numbered_apart(a: &str, b: &str) -> bool {
+    let numbers =
+        |title: &str| -> HashSet<String> { title_key(title).split(' ').filter(|word| word.chars().all(|c| c.is_ascii_digit())).map(|word| word.trim_start_matches('0').to_string()).collect() };
+    let (a, b) = (numbers(a), numbers(b));
+    !a.is_subset(&b) && !b.is_subset(&a)
 }
 
 // ---------------------------------------------------------------- The library's books
@@ -428,7 +437,8 @@ fn wikidata_places(root: &str, name: &str, works: Vec<(Work, Within)>) -> Vec<Wo
 /// Two items of one name (a series and the world it is set in) are one list: the works of the
 /// larger, then those only the other has. One whose works are all in another says nothing more.
 fn wikidata_lists(items: Vec<(String, String)>, mut by_root: BTreeMap<String, Vec<Work>>) -> Vec<List> {
-    let mut found: Vec<(String, String, Vec<Work>)> = items.into_iter().filter_map(|(qid, label)| by_root.remove(&qid).map(|works| (qid, label, works))).filter(|(_, _, works)| !works.is_empty()).collect();
+    let mut found: Vec<(String, String, Vec<Work>)> =
+        items.into_iter().filter_map(|(qid, label)| by_root.remove(&qid).map(|works| (qid, label, works))).filter(|(_, _, works)| !works.is_empty()).collect();
     // the item listing the most works first: a universe before its series
     found.sort_by_key(|(_, _, works)| Reverse(works.len()));
     let holds = |works: &[Work], id: &str| works.iter().any(|work| work.id == id);
@@ -634,6 +644,16 @@ fn keep(data: &Path, kept: &Kept) -> AppResult<()> {
     Ok(())
 }
 
+/// A source's name, for the user.
+pub fn shown(source: &str) -> &str {
+    match source {
+        WIKIDATA => "Wikidata",
+        HARDCOVER => "Hardcover",
+        ISFDB => "ISFDB",
+        other => other,
+    }
+}
+
 /// Whether a name says enough to be looked for.
 pub fn enough(name: &str) -> bool {
     compact(name).chars().count() >= 3
@@ -656,16 +676,17 @@ pub fn kept(data: &Path, name: &str, language: &str) -> Option<Lists> {
 
 /// The lists last read under these names, in whichever language: what an order is put against.
 /// The error is the first name nothing was asked about.
-pub fn read_under(data: &Path, names: &[String], now: i64) -> Result<Vec<List>, String> {
+pub fn read_under(data: &Path, names: &[String], now: i64) -> Result<Lists, String> {
     let all = all_kept(data, now);
-    let mut out: Vec<List> = Vec::new();
+    let mut out = Lists::default();
     for name in names {
-        let kept = all.iter().find(|kept| compact(&kept.name) == compact(name)).ok_or_else(|| name.clone())?;
-        for list in kept.lists().lists {
-            if !out.iter().any(|known| known.source == list.source && (known.name == list.name || known.url == list.url)) {
-                out.push(list);
+        let kept = all.iter().find(|kept| compact(&kept.name) == compact(name)).ok_or_else(|| name.clone())?.lists();
+        for list in kept.lists {
+            if !out.lists.iter().any(|known| known.source == list.source && (known.name == list.name || known.url == list.url)) {
+                out.lists.push(list);
             }
         }
+        out.failed.extend(kept.failed.into_iter().filter(|source| !out.failed.contains(source)).collect::<Vec<_>>());
     }
     Ok(out)
 }
@@ -814,6 +835,17 @@ mod tests {
     }
 
     #[test]
+    fn two_volumes_a_figure_apart_are_two_works() {
+        let volume = |n: usize| Work { titles: vec![format!("The Lamplighter Chronicle, Vol. {n}")], authors: vec!["Ada Vale".into()], place: Some(n as f64), ..Default::default() };
+        let books: Vec<Book> = [101, 102, 7].map(|n| Book { id: n, title: format!("The Lamplighter Chronicle, Vol. {n:03}"), authors: vec!["Ada Vale".into()], ..Default::default() }).into();
+        let list = List::new("isfdb", "The Lamplighter Chronicle".into(), String::new(), (1..=110).map(volume).collect());
+        let places: BTreeMap<i64, Option<f64>> = works_of(&list, &Finder::new(&books)).into_iter().map(|(book, work)| (book, work.place)).collect();
+        assert_eq!(places, BTreeMap::from([(7, Some(7.0)), (101, Some(101.0)), (102, Some(102.0))]));
+        // (a number only one of the two says tells nothing)
+        assert!(!numbered_apart("Lamps 3: The Night Watch", "The Night Watch") && !numbered_apart("2001: A Lamp Odyssey", "A Lamp Odyssey [4]"));
+    }
+
+    #[test]
     fn reads_hardcover_series() {
         let series = json!({ "book_series": [
             { "book": { "title": "Time of the Twins", "cached_contributors": [{ "author": { "name": "Margaret Weis" }, "contribution": null }, { "author": { "name": "Someone" }, "contribution": "Illustrator" }] } },
@@ -919,7 +951,7 @@ mod tests {
         let read = kept(&data, "Lamps", "fr").unwrap();
         assert_eq!((read.lists, read.failed), (vec![list.clone()], vec!["isfdb".to_string()]));
         // an order is put against them in whichever language they were read, the next day too
-        assert_eq!(read_under(&data, &["lamps".into()], now + 2 * KEPT_FOR).unwrap(), vec![list]);
+        assert_eq!(read_under(&data, &["lamps".into()], now + 2 * KEPT_FOR).unwrap().lists, vec![list]);
         assert_eq!(read_under(&data, &["lamps".into(), "Keepers".into()], now).unwrap_err(), "Keepers");
         assert!(read_under(&data, &["Lamps".into()], now + THROWN_AFTER).is_err());
         assert!(kept(&data, "Lamps", "fr").is_none(), "a file too old is thrown away");

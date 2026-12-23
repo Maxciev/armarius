@@ -11,9 +11,13 @@ import { createServer } from "node:http";
  * So a book organized gets one change from the sources, its date, which the run looks for written
  * and then taken back. Every request is noted. `differently(title)` gives what Open Library says of
  * a book otherwise (`guide`: a year and subjects of its own).
+ *
+ * `saga`, given at any time (`{ name, author, works: [{ title, author?, isfdb, wikidata, year }] }`), is a
+ * series that ISFDB and Wikidata list under its name, each with the numbers it gives there.
  */
 export async function sourcesStandIn(differently = () => ({})) {
   const asked = [];
+  const stand = { saga: null };
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://stand-in");
     const [, host, ...rest] = url.pathname.split("/");
@@ -23,7 +27,15 @@ export async function sourcesStandIn(differently = () => ({})) {
       response.writeHead(status, { "Content-Type": "application/json" });
       response.end(JSON.stringify(body));
     };
-    if (host === "openlibrary.org" && path === "/search.json") {
+    const { saga } = stand;
+    const of = (asked) => saga && asked?.toLowerCase() === saga.name.toLowerCase();
+    if (host === "www.wikidata.org" && path === "/w/api.php" && of(url.searchParams.get("search"))) {
+      json(200, { search: [{ id: "Q900", label: saga.name, description: "book series" }] });
+    } else if (host === "query.wikidata.org" && saga) json(200, { results: { bindings: saga.works.map((work, at) => wikidataRow(saga, work, at)) } });
+    else if (host === "www.isfdb.org" && path === "/cgi-bin/se.cgi" && of(url.searchParams.get("arg"))) {
+      response.writeHead(200, { "Content-Type": "text/html" });
+      response.end(isfdbPage(saga));
+    } else if (host === "openlibrary.org" && path === "/search.json") {
       const title = url.searchParams.get("title") ?? "";
       const author = url.searchParams.get("author") ?? "";
       json(200, { numFound: 1, docs: [{ key: "/works/OL1W", title, author_name: [author], first_publish_year: 1901, edition_count: 1, subject: ["Fiction"], ...differently(title) }] });
@@ -33,5 +45,32 @@ export async function sourcesStandIn(differently = () => ({})) {
     else json(404, { error: "not found (the run's stand-in for the sources)" });
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
-  return { url: `http://127.0.0.1:${server.address().port}`, asked, close: () => server.close() };
+  return Object.assign(stand, { url: `http://127.0.0.1:${server.address().port}`, asked, close: () => server.close() });
+}
+
+const entity = (id) => ({ value: `http://www.wikidata.org/entity/Q${id}` });
+
+/** A work of the saga, as Wikidata's query service gives it. */
+function wikidataRow({ name, author: everyone }, { title, wikidata, year, author = everyone }, at) {
+  const row = { root: entity(900), book: entity(5000 + at), bookLabel: { value: title }, authors: { value: author }, direct: entity(900), directLabel: { value: name } };
+  return { ...row, ordinal: { value: String(wikidata) }, published: { value: `${year}-03-01T00:00:00Z` } };
+}
+
+/** The saga's page, as ISFDB writes one. */
+function isfdbPage({ name, author: everyone, works }) {
+  const at = "https://www.isfdb.org/cgi-bin";
+  const text = (words) => words.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const line = ({ title, isfdb, year, author = everyone }, n) =>
+    `<li>${isfdb}\n <a class = "italic" href="${at}/title.cgi?${5000 + n}" dir="ltr">${text(title)}</a> (<b>${year}</b>)\n <b>by</b>\n<a href="${at}/ea.cgi?1" dir="ltr">${text(author)}</a>\n`;
+  const listed = works.map(line).sort((a, b) => parseFloat(a.slice(4)) - parseFloat(b.slice(4)));
+  return `<html><head><title>Series: ${text(name)}</title></head><body>
+<div class="ContentBox">
+<ul>
+<li> <a href="${at}/pe.cgi?900" dir="ltr">${text(name)}</a>
+<ul>
+${listed.join("")}</ul>
+</ul>
+</div>
+<div id="bottom">
+</body></html>`;
 }

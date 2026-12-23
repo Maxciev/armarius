@@ -14,6 +14,7 @@ pub mod hosts;
 mod library;
 mod organize;
 pub mod relay;
+mod series;
 mod server;
 #[cfg(test)]
 mod tests;
