@@ -23,7 +23,7 @@ pub mod xhtml;
 
 use crate::bookfile;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{self, BookFile, COVER_FILE, Card, Converted};
+use crate::folder::card::{self, BookFile, COVER_FILE, Card, Converted, own_file};
 use crate::folder::create::copy_checked;
 use crate::folder::edit::{Chosen, EachFailed};
 use crate::folder::index;
@@ -155,10 +155,10 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
     let location = index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
     let dir = library.join(&location.folder);
     let mut card = Card::read(&dir)?;
-    if card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&to) && dir.join(&f.name).is_file()) {
+    if card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&to) && own_file(&dir, &f.name).is_some()) {
         return Err(AppError::new("convertAlready", &to));
     }
-    let present: Vec<&BookFile> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).collect();
+    let present: Vec<&BookFile> = card.files.iter().filter(|f| own_file(&dir, &f.name).is_some()).collect();
     let source = match from {
         Some(from) => present.iter().find(|f| f.format.eq_ignore_ascii_case(from)),
         None if pages => present.iter().find(|f| f.format.eq_ignore_ascii_case("PDF")),
@@ -180,13 +180,13 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
         let made = work.join(format!("book.{}", extension(&to)));
         let cover = fs::read(dir.join(COVER_FILE)).ok();
         // a reader that trips on a damaged file gives an error, never closes Armarius
-        let source_path = dir.join(&source.name);
+        let source_path = own_file(&dir, &source.name).ok_or_else(|| AppError::new("convertNoSource", &from))?;
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make(&source_path, &from, &to, &made, &work, &card, cover, cancel, progress)))
             .map_err(|_| AppError::new("convertFailed", format!("the {from} file could not be read")))??;
         if !looks_like(&to, &made) {
             return Err(AppError::new("convertFailed", format!("the {to} file made cannot be read")));
         }
-        let name = free_name(&dir, &bookfile::stem_of(&dir.join(&source.name)), extension(&to));
+        let name = free_name(&dir, &bookfile::stem_of(&source_path), extension(&to));
         let target = dir.join(&name);
         card::backup(&dir, now, false)?;
         let (sha256, size) = copy_checked(&made, &target, cancel, &AtomicU64::new(0)).map_err(|e| AppError::new(if e == "cancelled" { "cancelled" } else { "convertFailed" }, e))?;

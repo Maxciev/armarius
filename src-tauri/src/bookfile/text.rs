@@ -5,18 +5,32 @@
 //! the layout is dropped: a paragraph gives a line. Nothing here fails loudly: a file that
 //! cannot be understood, or one protected against copying (DRM), gives no text.
 //!
+//! `beginning` reads the first words only, for the first lines an assistant asks for: a file of
+//! 300 MB must not cost 300 MB. It reads the file by its parts, and stops.
+//!
 //! PDF is read by the converter's engine (see `bookfile::text`). Not read: comics (CBZ, CBR:
 //! pictures), DjVu, LIT and KFX.
 
 use super::plain;
 use std::fs::File;
-use std::io::Read;
+use std::io::{BufReader, Cursor, Read, Seek, SeekFrom};
 use std::path::Path;
 
 /// A book file larger than this is not read (a text format never is).
 const MAX_FILE: u64 = 400 << 20;
 /// Text kept at most from one book.
 const MAX_TEXT: usize = 20 << 20;
+/// What `beginning` takes of a file's own bytes, or of its XML once unpacked: with the marks
+/// around the words, several times `super::BEGINNING`.
+const HEAD: usize = 2 << 20;
+/// How far it goes into an RTF, whose pictures may come before its words: they are passed over,
+/// not kept.
+const RTF_HEAD: u64 = 64 << 20;
+/// A record of a Kindle file larger than this is not one of its text.
+const MAX_RECORD: u64 = 4 << 20;
+/// All the phrases of a Kindle file's dictionary together: a file made to harm says each of them
+/// is the whole record.
+const MAX_PHRASES: usize = 16 << 20;
 
 fn read_file(path: &Path) -> Option<Vec<u8>> {
     let file = File::open(path).ok()?;
@@ -28,12 +42,12 @@ fn read_file(path: &Path) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-/// One file of a zip archive, as bytes.
-fn zipped(bytes: &[u8], pick: impl Fn(&str) -> bool) -> Option<Vec<u8>> {
-    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).ok()?;
+/// One file of a zip archive, as bytes, `most` of them at most.
+fn zipped<R: Read + Seek>(archive: R, most: usize, pick: impl Fn(&str) -> bool) -> Option<Vec<u8>> {
+    let mut archive = zip::ZipArchive::new(archive).ok()?;
     let name = archive.file_names().filter_map(|name| name.ok().map(|name| name.to_string())).find(|name| pick(name))?;
     let mut out = Vec::new();
-    archive.by_name(&name).ok()?.take(MAX_TEXT as u64 * 4).read_to_end(&mut out).ok()?;
+    archive.by_name(&name).ok()?.take(most as u64).read_to_end(&mut out).ok()?;
     Some(out)
 }
 
@@ -58,20 +72,84 @@ pub(super) fn read(path: &Path, format: &str) -> Option<String> {
     let mut text = match format {
         "MOBI" | "AZW" | "AZW3" | "PRC" => mobi(&bytes),
         "FB2" => fb2(&bytes),
-        "DOCX" => zipped(&bytes, |name| name == "word/document.xml").map(|xml| marked_up(&xml, &["</w:p>"], &["<w:tab/>", "<w:br/>", "<w:cr/>"])),
-        "ODT" => zipped(&bytes, |name| name == "content.xml").map(|xml| marked_up(&xml, &["</text:p>", "</text:h>"], &["<text:tab/>", "<text:line-break/>", "<text:s/>"])),
-        "RTF" => Some(rtf(&bytes)),
+        "DOCX" | "ODT" => office(Cursor::new(&bytes), format, MAX_TEXT * 4),
+        "RTF" => Some(rtf(&bytes[..], usize::MAX)),
         "TXT" => Some(unwrapped(&decode(&bytes, None, encoding_rs::WINDOWS_1252))),
         _ => None,
     }?;
-    if text.len() > MAX_TEXT {
-        let mut cut = MAX_TEXT;
-        while !text.is_char_boundary(cut) {
-            cut -= 1;
-        }
-        text.truncate(cut);
-    }
+    super::cut_at(&mut text, MAX_TEXT);
     (!text.trim().is_empty()).then_some(text)
+}
+
+/// The first words of the file at `path` (`super::BEGINNING`, somewhat more), and what a Kindle file
+/// says of its language: `read`, of a part of the file. The end of a Kindle file comes too, where a
+/// copyright page may be.
+pub(super) fn beginning(path: &Path, format: &str) -> Option<(String, Option<String>)> {
+    let mut file = File::open(path).ok()?;
+    let head = |file: File| -> Option<(Vec<u8>, bool)> {
+        let mut bytes = Vec::new();
+        file.take(HEAD as u64 + 1).read_to_end(&mut bytes).ok()?;
+        let cut = bytes.len() > HEAD;
+        bytes.truncate(HEAD);
+        Some((bytes, cut))
+    };
+    let mut language = None;
+    let mut text = match format {
+        "MOBI" | "AZW" | "AZW3" | "PRC" => {
+            let mut book = Kindle::open(BufReader::new(file))?;
+            language = crate::convert::mobi::language_of(&book.first);
+            book.beginning()?
+        }
+        "FB2" => {
+            let mut mark = [0u8; 2];
+            let zip = file.read_exact(&mut mark).is_ok() && &mark == b"PK";
+            file.seek(SeekFrom::Start(0)).ok()?;
+            let (bytes, cut) = if zip { (zipped(BufReader::new(file), HEAD, is_fb2)?, true) } else { head(file)? };
+            fb2_words(&bytes, cut)
+        }
+        "DOCX" | "ODT" => office(BufReader::new(file), format, HEAD)?,
+        "RTF" => rtf(BufReader::new(file).take(RTF_HEAD), super::BEGINNING),
+        "TXT" => {
+            let (mut bytes, cut) = head(file)?;
+            if cut {
+                whole_characters(&mut bytes);
+            }
+            unwrapped(&decode(&bytes, None, encoding_rs::WINDOWS_1252))
+        }
+        _ => return None,
+    };
+    super::cut_at(&mut text, super::BEGINNING * 2);
+    (!text.trim().is_empty()).then_some((text, language))
+}
+
+/// Takes away the start of a character at the end of UTF-8 cut anywhere: without it, the bytes
+/// would be taken for those of an older encoding.
+fn whole_characters(bytes: &mut Vec<u8>) {
+    if let Err(e) = std::str::from_utf8(bytes)
+        && e.error_len().is_none()
+    {
+        bytes.truncate(e.valid_up_to());
+    }
+}
+
+/// The words of a DOCX or an ODT, from `most` bytes of its XML.
+fn office<R: Read + Seek>(archive: R, format: &str, most: usize) -> Option<String> {
+    let (inner, ends, spaces): (&str, &[&str], &[&str]) = match format {
+        "DOCX" => ("word/document.xml", &["</w:p>"], &["<w:tab/>", "<w:br/>", "<w:cr/>"]),
+        _ => ("content.xml", &["</text:p>", "</text:h>"], &["<text:tab/>", "<text:line-break/>", "<text:s/>"]),
+    };
+    let mut xml = zipped(archive, most, |name| name == inner)?;
+    whole_marks(&mut xml);
+    Some(marked_up(&xml, ends, spaces))
+}
+
+/// Takes away a mark that begins and does not end, at the end of a text cut anywhere.
+fn whole_marks(xml: &mut Vec<u8>) {
+    if let Some(open) = xml.iter().rposition(|b| *b == b'<')
+        && !xml[open..].contains(&b'>')
+    {
+        xml.truncate(open);
+    }
 }
 
 /// XML where a paragraph ends with one of `ends` and some empty elements stand for a space.
@@ -109,43 +187,89 @@ fn unwrapped(text: &str) -> String {
 
 // ---------------------------------------------------------------- FictionBook
 
+fn is_fb2(name: &str) -> bool {
+    name.to_lowercase().ends_with(".fb2")
+}
+
 fn fb2(bytes: &[u8]) -> Option<String> {
     // an .fb2 file is sometimes a zip holding the book
-    let inner;
-    let bytes = if bytes.starts_with(b"PK") {
-        inner = zipped(bytes, |name| name.to_lowercase().ends_with(".fb2"))?;
-        &inner[..]
-    } else {
-        bytes
-    };
+    if bytes.starts_with(b"PK") { zipped(Cursor::new(bytes), MAX_TEXT * 4, is_fb2).map(|inner| fb2_words(&inner, false)) } else { Some(fb2_words(bytes, false)) }
+}
+
+/// The words of a FictionBook's XML; `cut`: it may stop anywhere.
+fn fb2_words(bytes: &[u8], cut: bool) -> String {
     static DECLARED: std::sync::LazyLock<regex::bytes::Regex> = std::sync::LazyLock::new(|| regex::bytes::Regex::new(r#"(?i)^[^>]{0,200}encoding\s*=\s*["']([A-Za-z0-9._-]+)["']"#).expect("regex"));
     static PICTURES: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?is)<binary\b.*?</binary>|<description\b.*?</description>").expect("regex"));
     let declared = DECLARED.captures(bytes).and_then(|found| std::str::from_utf8(found.get(1)?.as_bytes()).ok().map(str::to_string));
-    let xml = decode(bytes, declared.as_deref(), encoding_rs::WINDOWS_1251);
-    let xml = PICTURES.replace_all(&xml, "");
-    let mut text = xml.into_owned();
+    let mut bytes = std::borrow::Cow::Borrowed(bytes);
+    if cut {
+        whole_characters(bytes.to_mut());
+        whole_marks(bytes.to_mut());
+    }
+    let xml = decode(&bytes, declared.as_deref(), encoding_rs::WINDOWS_1251);
+    let mut text = PICTURES.replace_all(&xml, "").into_owned();
+    // (a picture whose end is further on)
+    if let Some(open) = text.find("<binary").filter(|_| cut) {
+        text.truncate(open);
+    }
     for end in ["</v>", "</subtitle>", "</text-author>", "</stanza>"] {
         text = text.replace(end, "\n");
     }
-    Some(plain(&text))
+    plain(&text)
 }
 
 // ---------------------------------------------------------------- RTF
 
-/// The words of an RTF file: its commands are dropped, its paragraphs kept.
-fn rtf(bytes: &[u8]) -> String {
+/// Bytes taken one after the other, the next one seen before it is taken.
+struct Ahead<R: Read> {
+    bytes: std::io::Bytes<BufReader<R>>,
+    seen: Option<u8>,
+}
+
+impl<R: Read> Ahead<R> {
+    fn new(from: R) -> Ahead<R> {
+        Ahead { bytes: BufReader::new(from).bytes(), seen: None }
+    }
+
+    fn peek(&mut self) -> Option<u8> {
+        if self.seen.is_none() {
+            self.seen = self.bytes.next()?.ok();
+        }
+        self.seen
+    }
+
+    fn take(&mut self) -> Option<u8> {
+        self.peek()?;
+        self.seen.take()
+    }
+
+    /// The letters of a word, or the digits of a number: as many as there are, the first 40 kept.
+    fn run(&mut self, of: fn(&u8) -> bool) -> String {
+        let mut word = String::new();
+        while let Some(byte) = self.peek().filter(of) {
+            self.take();
+            if word.len() < 40 {
+                word.push(byte as char);
+            }
+        }
+        word
+    }
+}
+
+/// The words of an RTF file: its commands are dropped, its paragraphs kept. Stops once it has
+/// `most` of them.
+fn rtf(from: impl Read, most: usize) -> String {
     // groups that hold no text of the book: fonts, colours, styles, pictures, properties
     const SILENT: [&str; 14] =
         ["fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer", "footnote", "themedata", "colorschememapping", "datastore", "latentstyles", "generator"];
+    let mut bytes = Ahead::new(from);
     let mut out = String::new();
     let mut silent_from: Option<usize> = None;
     let mut depth = 0usize;
     let mut skip_after_unicode = 0usize;
-    let mut i = 0;
-    let quiet = |silent_from: &Option<usize>| silent_from.is_some();
-    while i < bytes.len() {
-        let byte = bytes[i];
-        i += 1;
+    while out.len() < most
+        && let Some(byte) = bytes.take()
+    {
         match byte {
             b'{' => depth += 1,
             b'}' => {
@@ -155,42 +279,27 @@ fn rtf(bytes: &[u8]) -> String {
                 depth = depth.saturating_sub(1);
             }
             b'\\' => {
-                let Some(&next) = bytes.get(i) else { break };
-                if next == b'\'' {
-                    // \'e9: one byte of the Windows character set
-                    let hex = bytes.get(i + 1..i + 3).and_then(|h| std::str::from_utf8(h).ok()).and_then(|h| u8::from_str_radix(h, 16).ok());
-                    i = (i + 3).min(bytes.len());
-                    if skip_after_unicode > 0 {
-                        skip_after_unicode -= 1;
-                    } else if let (Some(code), false) = (hex, quiet(&silent_from)) {
-                        out.push_str(&encoding_rs::WINDOWS_1252.decode_without_bom_handling(&[code]).0);
+                let Some(next) = bytes.peek() else { break };
+                if next.is_ascii_alphabetic() {
+                    let word = bytes.run(u8::is_ascii_alphabetic);
+                    let minus = bytes.peek() == Some(b'-');
+                    if minus {
+                        bytes.take();
                     }
-                } else if next.is_ascii_alphabetic() {
-                    let start = i;
-                    while bytes.get(i).is_some_and(u8::is_ascii_alphabetic) {
-                        i += 1;
+                    let digits = bytes.run(u8::is_ascii_digit);
+                    let number: Option<i32> = digits.parse().ok().map(|n: i32| if minus { -n } else { n });
+                    if bytes.peek() == Some(b' ') {
+                        bytes.take();
                     }
-                    let word = std::str::from_utf8(&bytes[start..i]).unwrap_or("");
-                    let digits = i;
-                    if bytes.get(i) == Some(&b'-') {
-                        i += 1;
-                    }
-                    while bytes.get(i).is_some_and(u8::is_ascii_digit) {
-                        i += 1;
-                    }
-                    let number: Option<i32> = std::str::from_utf8(&bytes[digits..i]).ok().and_then(|n| n.parse().ok());
-                    if bytes.get(i) == Some(&b' ') {
-                        i += 1;
-                    }
-                    if SILENT.contains(&word) && silent_from.is_none() {
+                    if SILENT.contains(&word.as_str()) && silent_from.is_none() {
                         silent_from = Some(depth);
-                    } else if !quiet(&silent_from) {
-                        match word {
+                    } else if silent_from.is_none() {
+                        match word.as_str() {
                             "par" | "line" | "sect" | "page" | "row" => out.push('\n'),
                             "tab" | "cell" => out.push(' '),
                             "u" => {
                                 // \u8217?: a character by its number, followed by a stand-in
-                                if let Some(ch) = number.map(|n| if n < 0 { n + 65536 } else { n }).and_then(|n| char::from_u32(n as u32)) {
+                                if let Some(ch) = number.map(|n| if n < 0 { n.saturating_add(65536) } else { n }).and_then(|n| char::from_u32(n as u32)) {
                                     out.push(ch);
                                 }
                                 skip_after_unicode = 1;
@@ -198,25 +307,34 @@ fn rtf(bytes: &[u8]) -> String {
                             _ => {}
                         }
                     }
-                } else {
-                    i += 1;
-                    if next == b'*' {
-                        // {\*\something …}: a group readers may leave out
-                        if silent_from.is_none() {
-                            silent_from = Some(depth);
-                        }
-                    } else if !quiet(&silent_from) {
-                        match next {
-                            b'\\' | b'{' | b'}' => out.push(next as char),
-                            b'~' => out.push(' '),
-                            b'\n' | b'\r' => out.push('\n'),
-                            _ => {}
-                        }
+                    continue;
+                }
+                bytes.take();
+                if next == b'\'' {
+                    // \'e9: one byte of the Windows character set
+                    let hex: Vec<u8> = [bytes.take(), bytes.take()].into_iter().flatten().collect();
+                    let code = std::str::from_utf8(&hex).ok().filter(|h| h.len() == 2).and_then(|h| u8::from_str_radix(h, 16).ok());
+                    if skip_after_unicode > 0 {
+                        skip_after_unicode -= 1;
+                    } else if let (Some(code), None) = (code, silent_from) {
+                        out.push_str(&encoding_rs::WINDOWS_1252.decode_without_bom_handling(&[code]).0);
+                    }
+                } else if next == b'*' {
+                    // {\*\something …}: a group readers may leave out
+                    if silent_from.is_none() {
+                        silent_from = Some(depth);
+                    }
+                } else if silent_from.is_none() {
+                    match next {
+                        b'\\' | b'{' | b'}' => out.push(next as char),
+                        b'~' => out.push(' '),
+                        b'\n' | b'\r' => out.push('\n'),
+                        _ => {}
                     }
                 }
             }
             b'\r' | b'\n' => {}
-            _ if quiet(&silent_from) => {}
+            _ if silent_from.is_some() => {}
             _ if skip_after_unicode > 0 => skip_after_unicode -= 1,
             _ => out.push(byte as char),
         }
@@ -234,51 +352,123 @@ fn be32(bytes: &[u8], at: usize) -> Option<usize> {
     Some(u32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?) as usize)
 }
 
-/// The text of a Kindle file (a Palm database holding the book as compressed HTML). A file
-/// protected against copying gives nothing. A file that holds the book twice (the old format
-/// and the new one, as calibre and Amazon make them) is read in its first form.
+/// The text of a Kindle file. A file protected against copying gives nothing. A file that holds
+/// the book twice (the old format and the new one, as calibre and Amazon make them) is read in its
+/// first form.
 fn mobi(bytes: &[u8]) -> Option<String> {
-    let kind = bytes.get(60..68)?;
-    if kind != b"BOOKMOBI" && kind != b"TEXtREAd" {
-        return None;
-    }
-    let count = be16(bytes, 76)?;
-    let starts: Vec<usize> = (0..count).map(|n| be32(bytes, 78 + 8 * n)).collect::<Option<_>>()?;
-    let record = |n: usize| -> Option<&[u8]> {
-        let start = *starts.get(n)?;
-        let end = starts.get(n + 1).copied().unwrap_or(bytes.len());
-        bytes.get(start..end)
-    };
-    let first = record(0)?;
-    let (compression, length, records, encryption) = (be16(first, 0)?, be32(first, 4)?, be16(first, 8)?, be16(first, 12)?);
-    if encryption != 0 {
-        return None;
-    }
-    let named = first.get(16..20) == Some(b"MOBI");
-    let header = if named { be32(first, 20)? } else { 0 };
-    let utf8 = named && be32(first, 28) == Some(65001);
-    let version = if named { be32(first, 36).unwrap_or(0) } else { 0 };
-    // what follows the text in each record (indexes, the end of a character cut in two)
-    let extra = if header >= 0xE4 && version >= 5 { be16(first, 0xF2).unwrap_or(0) } else { 0 };
-    let huff = if compression == 17480 { Some(Huff::read(&record, be32(first, 0x70)?, be32(first, 0x74)?)?) } else { None };
+    let mut book = Kindle::open(Cursor::new(bytes))?;
+    let mut raw = book.unpacked(1, book.records, MAX_TEXT * 2)?.0;
+    raw.truncate(book.length.max(1).min(raw.len()));
+    Some(book.words(&raw))
+}
 
-    let mut raw: Vec<u8> = Vec::with_capacity(length.min(MAX_TEXT));
-    for n in 1..=records {
-        let Some(data) = record(n) else { break };
-        let data = &data[..data.len().saturating_sub(trailing(data, extra))];
-        match (compression, &huff) {
-            (1, _) => raw.extend_from_slice(data),
-            (2, _) => palmdoc(data, &mut raw),
-            (17480, Some(huff)) => huff.unpack(data, &mut raw, 0)?,
-            _ => return None,
+/// A Kindle file: a Palm database holding the book as compressed HTML, its records read one by
+/// one.
+struct Kindle<R> {
+    file: R,
+    starts: Vec<u64>,
+    end: u64,
+    /// Record 0, the headers.
+    first: Vec<u8>,
+    compression: usize,
+    /// The length of the text once unpacked, and the records it is in, from 1.
+    length: usize,
+    records: usize,
+    utf8: bool,
+    /// What follows the text in each record (indexes, the end of a character cut in two).
+    extra: usize,
+    huff: Option<Huff>,
+}
+
+impl<R: Read + Seek> Kindle<R> {
+    fn open(mut file: R) -> Option<Kindle<R>> {
+        let end = file.seek(SeekFrom::End(0)).ok()?;
+        file.seek(SeekFrom::Start(0)).ok()?;
+        let mut header = [0u8; 78];
+        file.read_exact(&mut header).ok()?;
+        if &header[60..68] != b"BOOKMOBI" && &header[60..68] != b"TEXtREAd" {
+            return None;
         }
-        if raw.len() > MAX_TEXT * 2 {
-            break;
+        let count = be16(&header, 76)?;
+        let mut list = vec![0u8; 8 * count];
+        file.read_exact(&mut list).ok()?;
+        let starts = (0..count).map(|n| be32(&list, 8 * n).map(|at| at as u64)).collect::<Option<_>>()?;
+        let mut book = Kindle { file, starts, end, first: Vec::new(), compression: 0, length: 0, records: 0, utf8: false, extra: 0, huff: None };
+        let first = book.record(0)?;
+        (book.compression, book.length, book.records) = (be16(&first, 0)?, be32(&first, 4)?, be16(&first, 8)?);
+        if be16(&first, 12)? != 0 {
+            return None;
         }
+        let named = first.get(16..20) == Some(b"MOBI");
+        let header = if named { be32(&first, 20)? } else { 0 };
+        book.utf8 = named && be32(&first, 28) == Some(65001);
+        let version = if named { be32(&first, 36).unwrap_or(0) } else { 0 };
+        book.extra = if header >= 0xE4 && version >= 5 { be16(&first, 0xF2).unwrap_or(0) } else { 0 };
+        if book.compression == 17480 {
+            let (at, count) = (be32(&first, 0x70)?, be32(&first, 0x74)?);
+            book.huff = Some(Huff::read(&mut |n| book.record(n), at, count)?);
+        }
+        book.first = first;
+        Some(book)
     }
-    raw.truncate(length.max(1).min(raw.len()));
-    let html = if utf8 { String::from_utf8_lossy(&raw).into_owned() } else { encoding_rs::WINDOWS_1252.decode_without_bom_handling(&raw).0.into_owned() };
-    Some(plain(&html))
+
+    fn record(&mut self, n: usize) -> Option<Vec<u8>> {
+        let start = *self.starts.get(n)?;
+        let end = self.starts.get(n + 1).copied().unwrap_or(self.end);
+        if start > end || end > self.end || end - start > MAX_RECORD {
+            return None;
+        }
+        self.file.seek(SeekFrom::Start(start)).ok()?;
+        let mut data = vec![0u8; (end - start) as usize];
+        self.file.read_exact(&mut data).ok()?;
+        Some(data)
+    }
+
+    /// The text of the records `from` to `to`, unpacked, until there is more than `most` of it;
+    /// and the last record read.
+    fn unpacked(&mut self, from: usize, to: usize, most: usize) -> Option<(Vec<u8>, usize)> {
+        let mut raw: Vec<u8> = Vec::new();
+        let mut last = from.saturating_sub(1);
+        for n in from..=to {
+            let Some(data) = self.record(n) else { break };
+            let data = &data[..data.len().saturating_sub(trailing(&data, self.extra))];
+            match (self.compression, &self.huff) {
+                (1, _) => raw.extend_from_slice(data),
+                (2, _) => palmdoc(data, &mut raw),
+                (17480, Some(huff)) => huff.unpack(data, &mut raw, 0, most)?,
+                _ => return None,
+            }
+            last = n;
+            if raw.len() > most {
+                break;
+            }
+        }
+        Some((raw, last))
+    }
+
+    fn words(&self, raw: &[u8]) -> String {
+        let html = if self.utf8 { String::from_utf8_lossy(raw).into_owned() } else { encoding_rs::WINDOWS_1252.decode_without_bom_handling(raw).0.into_owned() };
+        plain(&html)
+    }
+
+    /// The first words, and those of the last records (some 4 KB each).
+    fn beginning(&mut self) -> Option<String> {
+        let most = HEAD / 2;
+        let (mut raw, last) = self.unpacked(1, self.records, most)?;
+        let whole = raw.len().min(self.length.max(1));
+        raw.truncate(whole);
+        whole_marks(&mut raw);
+        let mut text = self.words(&raw);
+        super::cut_at(&mut text, super::BEGINNING);
+        if last < self.records {
+            let end = self.unpacked((last + 1).max(self.records.saturating_sub(9)), self.records, most)?.0;
+            // (the first of them begins anywhere, in a mark or not)
+            let from = end.iter().position(|b| *b == b'>').map_or(0, |at| at + 1);
+            text.push('\n');
+            text.push_str(&self.words(&end[from..]));
+        }
+        Some(text)
+    }
 }
 
 /// How many bytes at the end of a text record are not text.
@@ -356,8 +546,8 @@ struct Huff {
 }
 
 impl Huff {
-    fn read<'a>(record: &impl Fn(usize) -> Option<&'a [u8]>, at: usize, count: usize) -> Option<Huff> {
-        let huff = record(at)?;
+    fn read(record: &mut dyn FnMut(usize) -> Option<Vec<u8>>, at: usize, count: usize) -> Option<Huff> {
+        let huff = &record(at)?;
         if huff.get(..4) != Some(b"HUFF") {
             return None;
         }
@@ -379,8 +569,9 @@ impl Huff {
             largest[length] = ((high + 1) << (32 - length)).wrapping_sub(1) as u32;
         }
         let mut phrases: Vec<(Vec<u8>, bool)> = Vec::new();
+        let mut held = 0;
         for n in 1..count {
-            let cdic = record(at + n)?;
+            let cdic = &record(at.checked_add(n)?)?;
             if cdic.get(..4) != Some(b"CDIC") {
                 return None;
             }
@@ -390,13 +581,17 @@ impl Huff {
                 let offset = be16(cdic, 16 + 2 * k)?;
                 let length = be16(cdic, 16 + offset)?;
                 let slice = cdic.get(18 + offset..18 + offset + (length & 0x7FFF))?;
+                held += slice.len();
+                if held > MAX_PHRASES {
+                    return None;
+                }
                 phrases.push((slice.to_vec(), length & 0x8000 != 0));
             }
         }
         Some(Huff { first, smallest, largest, phrases })
     }
 
-    fn unpack(&self, data: &[u8], out: &mut Vec<u8>, depth: usize) -> Option<()> {
+    fn unpack(&self, data: &[u8], out: &mut Vec<u8>, depth: usize, most: usize) -> Option<()> {
         // (a phrase may be made of phrases; a file that goes round in circles is given up)
         if depth > 32 {
             return None;
@@ -433,9 +628,9 @@ impl Huff {
             if *plain {
                 out.extend_from_slice(phrase);
             } else {
-                self.unpack(phrase, out, depth + 1)?;
+                self.unpack(phrase, out, depth + 1, most)?;
             }
-            if out.len() > MAX_TEXT * 2 {
+            if out.len() > most {
                 break;
             }
         }
@@ -514,6 +709,50 @@ mod tests {
         for cut in [10, 70, 90, 200, 300] {
             let _ = mobi(&palm[..cut.min(palm.len())]);
         }
+    }
+
+    /// A reader that counts the bytes taken from it.
+    struct Counted<R>(R, std::rc::Rc<std::cell::Cell<usize>>);
+    impl<R: Read> Read for Counted<R> {
+        fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.0.read(into)?;
+            self.1.set(self.1.get() + n);
+            Ok(n)
+        }
+    }
+    impl<R: Seek> Seek for Counted<R> {
+        fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
+            self.0.seek(to)
+        }
+    }
+
+    #[test]
+    fn the_beginning_of_a_kindle_file_is_read_by_its_records() {
+        // twenty thousand records of 4 KB: 80 MB, of which the beginning and the end are read
+        let record = |n: usize| format!("<p>Paragraph {n}. {}</p>\0", "word ".repeat(810)).into_bytes();
+        let mut records: Vec<Vec<u8>> = (0..20_000).map(record).collect();
+        *records.last_mut().unwrap() = b"<p>ISBN 978-0-306-40615-7</p>\0".to_vec();
+        let file = kindle(1, &records, u32::MAX, 65001, 0);
+        let read = std::rc::Rc::default();
+        let text = Kindle::open(Counted(Cursor::new(&file), std::rc::Rc::clone(&read))).unwrap().beginning().unwrap();
+        assert!(text.trim_start().starts_with("Paragraph 0. word") && text.trim_end().ends_with("ISBN 978-0-306-40615-7"));
+        assert!(text.len() < 400_000 && read.get() < 2 << 20, "{} bytes of text, {} of {} read", text.len(), read.get(), file.len());
+
+        // a small one is given whole, once
+        let small = kindle(1, &[b"<p>Death comes to us all.</p>\0".to_vec(), b"<p>The end.</p>\0".to_vec()], 100, 65001, 0);
+        assert_eq!(Kindle::open(Cursor::new(&small)).unwrap().beginning(), mobi(&small));
+    }
+
+    #[test]
+    fn an_rtf_is_read_no_further_than_its_first_words() {
+        // a picture first, then the words
+        let mut file = format!("{{\\rtf1{{\\pict {}}}First words.\\par ", "00ff".repeat(1 << 20)).into_bytes();
+        let before = file.len();
+        file.extend_from_slice("More of them.\\par ".repeat(1 << 20).as_bytes());
+        let read = std::rc::Rc::default();
+        let text = rtf(Counted(&file[..], std::rc::Rc::clone(&read)), 1000);
+        assert!(text.starts_with("First words.\nMore of them.\n") && text.len() < 1010);
+        assert!(read.get() < before + (64 << 10), "{} of {} read", read.get(), file.len());
     }
 
     #[test]

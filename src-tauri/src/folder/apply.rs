@@ -285,16 +285,13 @@ pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(
         let mut taken: BTreeSet<String> = BTreeSet::new();
         for file in &mut card.files {
             // ".kepub.epub" is kept whole: cut at its last dot, a KEPUB would take the EPUB's name
-            let extension = crate::bookfile::format_of(Path::new(&file.name))
-                .map(|(_, extension)| extension)
-                .or_else(|| file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase()))
-                .unwrap_or_else(|| file.format.to_lowercase());
+            let extension = card::extension_of(file);
             // two files of one format: the second is "… (2)", as a conversion names it
             let wanted = (1..)
                 .map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") })
                 .find(|name| !taken.contains(&name.to_lowercase()))
                 .expect("a name not given yet");
-            if wanted != file.name && !dir.join(&wanted).exists() && dir.join(&file.name).is_file() {
+            if wanted != file.name && !dir.join(&wanted).exists() && card::own_file(&dir, &file.name).is_some() {
                 card.renaming.insert(wanted.clone(), file.name.clone());
                 file.name = wanted;
             }
@@ -302,8 +299,8 @@ pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(
         }
     })?;
     // a file that cannot be renamed now (open elsewhere) keeps its name
-    let kept_name: Vec<(String, String)> =
-        open.card.renaming.iter().filter(|(new, old)| durable::rename(&dir.join(old), &dir.join(new)).is_err()).map(|(new, old)| (new.clone(), old.clone())).collect();
+    let renamed = |new: &str, old: &str| card::to_rename(&dir, &open.card, new, old).is_some_and(|from| durable::rename(&from, &dir.join(new)).is_ok());
+    let kept_name: Vec<(String, String)> = open.card.renaming.iter().filter(|(new, old)| !renamed(new, old)).map(|(new, old)| (new.clone(), old.clone())).collect();
     open.write(|card| {
         change(card);
         for (new, old) in &kept_name {

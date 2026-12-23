@@ -830,3 +830,22 @@ fn an_address_and_the_books_mailed_stay_when_the_reader_is_read_again() {
     assert_eq!((seen.books, seen.address.as_deref()), (vec![mailed], Some("ada_1@kindle.com")));
     assert_eq!(seen.mail_formats, by_mail("kindle").formats);
 }
+
+/// A card that names a file outside its book's folder (session CR1 of the audit): it is not there,
+/// and nothing of it leaves by mail.
+#[test]
+fn a_file_outside_the_book_s_folder_is_not_attached() {
+    let tmp = std::env::temp_dir().join(format!("armarius-mail-outside-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    let dir = tmp.join("library/Ann Author/Alpha");
+    fs::create_dir_all(&dir).unwrap();
+    let secret = tmp.join("secret.txt");
+    fs::write(&secret, "nobody was to read this").unwrap();
+    fs::write(dir.join("Alpha.txt"), "Alpha's own words").unwrap();
+    let card = |name: &str| Card { files: vec![folder::card::BookFile { name: name.into(), format: "TXT".into(), size: 23, sha256: None, converted: None }], ..Default::default() };
+    for name in ["../../../secret.txt", r"..\..\..\secret.txt", secret.to_str().unwrap()] {
+        assert_eq!(attachment(&dir, &card(name), &["TXT"], &by_mail("kindle")).err().map(|e| e.code), Some("noReaderFormat"), "{name}");
+    }
+    assert_eq!(attachment(&dir, &card("Alpha.txt"), &["TXT"], &by_mail("kindle")).unwrap().bytes, b"Alpha's own words");
+    let _ = fs::remove_dir_all(&tmp);
+}

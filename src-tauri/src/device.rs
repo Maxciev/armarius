@@ -29,7 +29,7 @@ pub mod store;
 use crate::bookfile::{self, embed};
 use crate::convert;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{COVER_FILE, Card};
+use crate::folder::card::{COVER_FILE, Card, own_file};
 use crate::folder::{index, names};
 use crate::settings;
 use serde::{Deserialize, Serialize};
@@ -773,14 +773,13 @@ fn send_book(
     // the format of the copy already there first (another format would be another book for the
     // reader), then the one planned or just made for it (a CBZ beside a PDF), then the reader's best
     let kept = existing.as_deref().and_then(format_on_reader).filter(|kept| device.formats.iter().any(|f| f.eq_ignore_ascii_case(kept)));
-    let file = kept
+    let (file, source) = kept
         .iter()
         .map(String::as_str)
         .chain(prefer)
         .chain(device.formats.iter().copied())
-        .find_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format) && dir.join(&f.name).is_file()))
+        .find_map(|format| card.files.iter().filter(|f| f.format.eq_ignore_ascii_case(format)).find_map(|f| Some((f, own_file(&dir, &f.name)?))))
         .ok_or_else(|| AppError::new("noReaderFormat", card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>().join(", ")))?;
-    let source = dir.join(&file.name);
     let (format, extension) = bookfile::format_of(&source).unwrap_or_else(|| (file.format.clone(), file.format.to_lowercase()));
     if store.available().is_some_and(|free| free < file.size + (8 << 20)) {
         return Err(AppError::new("readerFull", &card.title));
@@ -1057,7 +1056,7 @@ where
         };
         progress(n, books.len(), &card.title);
         let dir = library.join(&location.folder);
-        let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.clone()).collect();
+        let formats: Vec<String> = card.files.iter().filter(|f| own_file(&dir, &f.name).is_some()).map(|f| f.format.clone()).collect();
         let kept = kept_format(device, &manifest, &elsewhere, &card.id);
         let plan = convert::plan::plan(&device.profile, &device.formats, &formats, kept.as_deref());
         // the format to send: the one the plan names, or the one just made
@@ -1736,6 +1735,33 @@ mod tests {
         let again = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true, pages: true }, 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
         assert_eq!(sent_files(), ["cbz"]);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A card that names a file outside its book's folder (session CR1 of the audit): it is not
+    /// there, and nothing of it goes to the reader.
+    #[test]
+    fn a_file_outside_the_book_s_folder_is_not_sent() {
+        let tmp = std::env::temp_dir().join(format!("armarius-device-outside-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("kobo"));
+        fs::create_dir_all(reader.join(".kobo")).unwrap();
+        let device = inspect(&disk(&reader, "KOBOeReader", true), None).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        let secret = tmp.join("secret.txt");
+        fs::write(&secret, "nobody was to read this").unwrap();
+        let dir = library.join("Ann Author/Alpha");
+        fs::create_dir_all(&dir).unwrap();
+        for name in ["../../../secret.txt".to_string(), r"..\..\..\secret.txt".into(), secret.to_string_lossy().into_owned()] {
+            let files = vec![crate::folder::card::BookFile { name: name.clone(), format: "TXT".into(), size: 23, sha256: None, converted: None }];
+            Card { format: crate::folder::card::CARD_FORMAT, id: "card-alpha".into(), title: "Alpha".into(), files, ..Default::default() }.write(&dir).unwrap();
+            index::scan(&library, &data, |_, _| {}).unwrap();
+            let id = index::by_card_id(&data, "card-alpha").unwrap().unwrap().id;
+            let all = Converting { better: true, needed: true, pages: true };
+            let report = send_converting(&library, &data, &device, &[id], all, 1_795_429_800, &AtomicBool::new(false), |_, _, _| {}, &|_, _, _| {}).unwrap();
+            assert_eq!((report.sent.len(), report.converted.len(), on_device(&device).books.len()), (0, 0, 0), "{name}: {report:?}");
+        }
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

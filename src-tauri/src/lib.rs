@@ -1843,7 +1843,7 @@ async fn convert_offers(app: AppHandle, id: i64) -> AppResult<Vec<(String, Strin
         let location = folder::index::by_id(&data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
         let dir = library_folder(&data)?.join(&location.folder);
         let card = folder::card::Card::read(&dir)?;
-        let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.to_uppercase()).collect();
+        let formats: Vec<String> = card.files.iter().filter(|f| folder::card::own_file(&dir, &f.name).is_some()).map(|f| f.format.to_uppercase()).collect();
         Ok(convert::plan::offers(&formats))
     })
     .await

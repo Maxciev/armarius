@@ -657,6 +657,8 @@ The program: the Rust crates compiled into it
   https://github.com/Amanieu/parking_lot
 - parking_lot_core 0.9.12: MIT OR Apache-2.0 -> MIT [141]
   https://github.com/Amanieu/parking_lot
+- pdfboss-aio 2.16.3: MIT OR Apache-2.0 -> MIT [1]
+  https://github.com/4thel00z/pdfboss
 - pdfboss-core 2.16.3: MIT OR Apache-2.0 -> MIT [1]
   https://github.com/4thel00z/pdfboss
 - pdfboss-encoding 2.16.3: MIT OR Apache-2.0 -> MIT [1]
@@ -1056,7 +1058,7 @@ The cover engine (src-tauri/engine)
 2. The licences' texts
 ----------------------
 
-[1] the usual text of MIT, for: fflate (in foliate-js), block2 0.6.2, dispatch2 0.3.1, dlopen2 0.8.2, libappindicator-sys 0.9.0, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-services 0.3.2, objc2-encode 4.1.0, objc2-exception-helper 0.1.1, objc2-foundation 0.3.2, objc2-io-surface 0.3.2, objc2-osa-kit 0.3.2, objc2-quartz-core 0.3.2, objc2-web-kit 0.3.2, pdfboss-core 2.16.3, pdfboss-encoding 2.16.3, pdfboss-text 2.16.3, The Rust standard library, webview2-com 0.39.1, webview2-com-sys 0.39.1
+[1] the usual text of MIT, for: fflate (in foliate-js), block2 0.6.2, dispatch2 0.3.1, dlopen2 0.8.2, libappindicator-sys 0.9.0, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-services 0.3.2, objc2-encode 4.1.0, objc2-exception-helper 0.1.1, objc2-foundation 0.3.2, objc2-io-surface 0.3.2, objc2-osa-kit 0.3.2, objc2-quartz-core 0.3.2, objc2-web-kit 0.3.2, pdfboss-aio 2.16.3, pdfboss-core 2.16.3, pdfboss-encoding 2.16.3, pdfboss-text 2.16.3, The Rust standard library, webview2-com 0.39.1, webview2-com-sys 0.39.1
 
 MIT License
 

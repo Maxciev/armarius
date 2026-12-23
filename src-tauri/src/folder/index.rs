@@ -607,6 +607,16 @@ pub struct Strays {
     pub conflicts: Vec<String>,
     pub unfinished: Vec<String>,
     pub unreadable: Vec<String>,
+    /// The folders whose card has the id of a book read in another: no book of the library is
+    /// theirs.
+    pub copies: Vec<Copied>,
+}
+
+/// A folder whose card has another book's id (a folder copied by hand, most often).
+#[derive(Serialize, serde::Deserialize, Clone, Debug, PartialEq)]
+pub struct Copied {
+    pub folder: String,
+    pub id: String,
 }
 
 /// What the last reading of the whole folder found (`Strays`); nothing before the first.
@@ -750,6 +760,7 @@ where
     next_id = next_id.max(highest + 1);
 
     let mut report = ScanReport { conflicts, unfinished, ..Default::default() };
+    let mut copies: Vec<Copied> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     let changed_keys: HashSet<String> = changed.iter().map(|f| names::key(&f.folder)).collect();
     // Books whose card did not change keep their row.
@@ -800,6 +811,7 @@ where
         };
         if !seen.insert(card.id.clone()) {
             report.duplicates.push(f.folder.clone());
+            copies.push(Copied { folder: f.folder.clone(), id: card.id });
             continue;
         }
         let id = match by_uuid.get(&card.id) {
@@ -866,7 +878,7 @@ where
     }
     report.books = tx.query_row("SELECT count(*) FROM books", [], |r| r.get::<_, i64>(0))? as usize;
     // what this reading found that is no book, for "My library" to show until the next one
-    let strays = Strays { conflicts: report.conflicts.clone(), unfinished: report.unfinished.clone(), unreadable: report.unreadable.clone() };
+    let strays = Strays { conflicts: report.conflicts.clone(), unfinished: report.unfinished.clone(), unreadable: report.unreadable.clone(), copies };
     tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?])?;
     tx.commit()?;
 
@@ -1593,8 +1605,10 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
     let mut given: HashSet<i64> = HashSet::new();
     let mut placed: HashSet<String> = HashSet::new();
     let mut writes: Vec<(i64, Found, Card, bool)> = Vec::new();
+    let mut copies: Vec<Copied> = Vec::new();
     for (found, card) in todo {
         if !placed.insert(card.id.clone()) {
+            copies.push(Copied { folder: found.folder, id: card.id });
             continue;
         }
         let was: Option<(i64, String, Option<i64>)> = by_uuid.query_row([&card.id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?;
@@ -1603,6 +1617,7 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
                 // In another folder at the last reading: that folder may still hold it (a copy
                 // made by hand), and then this one is the second copy.
                 if names::key(&was) != names::key(&found.folder) && Card::read(&library.join(&was)).is_ok_and(|there| there.id == card.id) {
+                    copies.push(Copied { folder: found.folder, id: card.id });
                     continue;
                 }
                 (id, old_cover != found.cover_mtime)
@@ -1654,6 +1669,14 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
         find::write(&tx, id, &card, &book, find::Counts::Now)?;
         covers.push((card.id.clone(), folder, cover_mtime, new_cover));
         changed.books.push(book);
+    }
+    // a second copy is named with those of the last reading of the whole folder
+    if !copies.is_empty() {
+        let kept: Option<String> = tx.query_row("SELECT value FROM meta WHERE key = 'found'", [], |r| r.get(0)).optional()?;
+        let mut strays: Strays = kept.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+        strays.copies.retain(|known| !copies.iter().any(|copy| names::key(&copy.folder) == names::key(&known.folder)));
+        strays.copies.append(&mut copies);
+        tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?])?;
     }
     tx.commit()?;
     drop(alone);
@@ -1936,6 +1959,20 @@ mod tests {
         assert_eq!((third.books, third.added, third.updated, third.removed), (2, 1, 1, 1));
         assert_eq!(third.unreadable, vec!["Ursula K. Le Guin/Broken"]);
         assert_eq!(third.duplicates, vec!["Ursula K. Le Guin/Planet of Exile (copy)"]);
+        // the folder's page names it, with the one that is shown; one copied while Armarius is
+        // open, too
+        let named = || crate::folder::found::found(&library, &data).unwrap().copies.into_iter().map(|c| (c.folder, c.of)).collect::<Vec<_>>();
+        let of = |copy: &str| (format!("Ursula K. Le Guin/{copy}"), "Ursula K. Le Guin/Planet of Exile".to_string());
+        assert_eq!(named(), [of("Planet of Exile (copy)")]);
+        book(&library, "Ursula K. Le Guin/Planet 2", "c", "Planet of Exile", None);
+        for _ in 0..2 {
+            read_places(&library, &data, &["Ursula K. Le Guin/Planet 2".into()], &[]).unwrap();
+            assert_eq!(named(), [of("Planet of Exile (copy)"), of("Planet 2")]);
+        }
+        // the card given an id of its own is a book, and is named no more
+        book(&library, "Ursula K. Le Guin/Planet 2", "d", "Planet of Exile", None);
+        assert_eq!(named(), [of("Planet of Exile (copy)")]);
+        fs::remove_dir_all(library.join("Ursula K. Le Guin/Planet 2")).unwrap();
         let books = load(&data).unwrap();
         // the renamed book is the same book, under the same number
         assert_eq!((books[0].id, books[0].path.as_str()), (40, "Ursula K. Le Guin/Les Dépossédés"));

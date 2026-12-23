@@ -678,3 +678,85 @@ fn the_relay_starts_an_armarius_when_none_is_open_and_the_connector_is_on() {
         std::thread::sleep(Duration::from_millis(50));
     }
 }
+
+/// A library got from someone else, whose cards name files that are not in their books' folders
+/// (the review of 2026-12-23): not a line of them, in either revision, nor a word that says whether
+/// they are there.
+#[test]
+fn a_card_that_names_a_file_outside_its_folder_gives_no_line_of_it() {
+    let made = made("hostile");
+    let secret = "the lighthouse ledger nobody was to read";
+    let outside = made.root.join("outside");
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("secret.txt"), format!("{secret}\n").repeat(60)).unwrap();
+    std::fs::write(made.data.join("notes.txt"), secret).unwrap();
+    let whole = outside.join("secret.txt").to_string_lossy().into_owned();
+    let mut names =
+        vec![r"..\..\..\outside\secret.txt".to_string(), "../../../outside/secret.txt".into(), whole, "../../../data/notes.txt".into(), "../Lantern 7/Lantern 7.txt".into(), "not there.txt".into()];
+    let link = made.library.join("Ada Lune/Lantern 26/link.txt");
+    #[cfg(windows)]
+    let linked = std::os::windows::fs::symlink_file(outside.join("secret.txt"), &link).is_ok();
+    #[cfg(unix)]
+    let linked = std::os::unix::fs::symlink(outside.join("secret.txt"), &link).is_ok();
+    if linked {
+        names.push("link.txt".into());
+    }
+    for (n, name) in names.iter().enumerate() {
+        let dir = made.library.join(format!("Ada Lune/Lantern {}", 20 + n));
+        let mut card = Card::read(&dir).unwrap();
+        card.files = vec![BookFile { name: name.clone(), format: "TXT".into(), size: 9, sha256: None, converted: None }];
+        card.write(&dir).unwrap();
+    }
+    crate::folder::index::scan(&made.library, &made.data, |_, _| {}).unwrap();
+    let (connector, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    for revision in BOTH {
+        let mut assistant = Assistant::at(&made.data, revision);
+        let mut said = Vec::new();
+        for (n, name) in names.iter().enumerate() {
+            let mut read = assistant.call("book_first_lines", json!({ "book": format!("card-{}", 20 + n) })).unwrap();
+            assert!(!read.to_string().contains("lighthouse") && !read.to_string().contains("LANTERN SEVEN"), "{name}: {read}");
+            assert_eq!(read["lines"], json!([]), "{name}: {read}");
+            read["id"] = Value::Null;
+            read["title"] = Value::Null;
+            said.push(read);
+        }
+        // a file that is outside is answered as one that is nowhere
+        assert!(said.iter().all(|read| *read == said[0]), "{said:?}");
+        // its name, which is a path, is not given either
+        assert_eq!(assistant.call("book_get", json!({ "book": "card-20" })).unwrap()["files"], json!([]));
+    }
+}
+
+/// Two folders whose cards have one id: the library shows one of them, and no tool answers for it
+/// as if it were the only one.
+#[test]
+fn a_book_whose_id_another_folder_has_too_is_never_given_as_the_only_one() {
+    let made = made("same-id");
+    let copy = made.library.join("Ada Lune/Lantern 7 - Copy");
+    std::fs::create_dir_all(&copy).unwrap();
+    for entry in std::fs::read_dir(made.library.join("Ada Lune/Lantern 7")).unwrap().flatten().filter(|entry| entry.path().is_file()) {
+        std::fs::copy(entry.path(), copy.join(entry.file_name())).unwrap();
+    }
+    crate::folder::index::scan(&made.library, &made.data, |_, _| {}).unwrap();
+    let (connector, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    for revision in BOTH {
+        let mut assistant = Assistant::at(&made.data, revision);
+        assert_eq!(assistant.call("library_overview", json!({})).unwrap()["notShown"]["folders"], 1);
+        for tool in ["book_get", "book_first_lines"] {
+            let said = assistant.call(tool, json!({ "book": "card-07" })).unwrap();
+            assert_eq!((&said["sameId"]["folders"], &said["sameId"]["titles"]), (&json!(1), &json!(["Lantern 7"])), "{tool}: {said}");
+            assert!(!said.to_string().contains("- Copy"), "no folder is given: {said}");
+            assert_eq!(assistant.call(tool, json!({ "book": "card-08" })).unwrap().get("sameId"), None);
+        }
+        let found = assistant.call("books_find", json!({ "text": "lantern 7" })).unwrap();
+        let seven = found["books"].as_array().unwrap().iter().find(|book| book["id"] == "card-07").unwrap();
+        assert_eq!(seven["sameId"]["folders"], 1, "{found}");
+    }
+    // the folder taken away: nothing more to say, before the next reading of the whole folder
+    std::fs::remove_dir_all(&copy).unwrap();
+    let mut assistant = Assistant::at(&made.data, BOTH[0]);
+    assert_eq!(assistant.call("library_overview", json!({})).unwrap().get("notShown"), None);
+    assert_eq!(assistant.call("book_get", json!({ "book": "card-07" })).unwrap().get("sameId"), None);
+}

@@ -9,6 +9,9 @@
 //! - a book's folder an adding cut before its card (`Author/Title/`): what it holds, and either
 //!   added as a book, by the adding's own way, or to the bin.
 //!
+//! And, named only, the folders whose card has the id of another book: two folders are not one
+//! book, and only one of them is shown (session CR1 of the audit).
+//!
 //! "The bin" is the system's recycle bin, or the library's own where the disk has none (`bin`).
 //! Nothing here deletes for good, and nothing is written but by one of these gestures. Each takes
 //! a path the window had from `found`, and refuses one that is not of the kind it settles.
@@ -37,9 +40,41 @@ pub struct Found {
     pub unfinished: Vec<Unfinished>,
     /// Books' folders whose card cannot be read.
     pub unreadable: Vec<String>,
+    /// Books' folders whose card has the id of another book, the one that is shown.
+    pub copies: Vec<Copy>,
     /// The files of the books a taking in could not take in, where they are, once those that
     /// can be read now were taken in (`adopt::take_in_left`).
     pub left: Vec<Seen>,
+}
+
+/// A folder whose card has the id of the book in another one.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Copy {
+    pub folder: String,
+    /// The folder of the book that is shown.
+    pub of: String,
+    #[serde(skip)]
+    pub id: String,
+    #[serde(skip)]
+    pub title: String,
+}
+
+/// The folders whose card has the id of a book in another, as they are now: those of these ids,
+/// or all of them.
+pub fn copies(library: &Path, data: &Path, ids: Option<&[&str]>) -> AppResult<Vec<Copy>> {
+    let mut out = Vec::new();
+    for index::Copied { folder, id } in index::strays_found(data)?.copies {
+        if ids.is_some_and(|ids| !ids.contains(&id.as_str())) {
+            continue;
+        }
+        let Some(card) = Card::read(&library.join(&folder)).ok().filter(|card| card.id == id) else { continue };
+        let Some(shown) = index::by_card_id(data, &id)?.map(|place| place.folder) else { continue };
+        if super::names::key(&shown) != super::names::key(&folder) && Card::read(&library.join(&shown)).is_ok_and(|card| card.id == id) {
+            out.push(Copy { folder, of: shown, id, title: card.title });
+        }
+    }
+    Ok(out)
 }
 
 /// A file as the page shows it.
@@ -160,7 +195,7 @@ pub fn found(library: &Path, data: &Path) -> AppResult<Found> {
     let conflicts = strays.conflicts.iter().filter_map(|path| conflict(library, path)).collect();
     let unfinished = strays.unfinished.iter().filter_map(|path| unfinished(library, path)).collect();
     let unreadable = strays.unreadable.into_iter().filter(|folder| library.join(folder).join(CARD_FILE).is_file() && Card::read(&library.join(folder)).is_err()).collect();
-    Ok(Found { conflicts, unfinished, unreadable, left })
+    Ok(Found { conflicts, unfinished, unreadable, copies: copies(library, data, None)?, left })
 }
 
 // ---------------------------------------------------------------- Paths

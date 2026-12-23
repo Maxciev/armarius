@@ -664,6 +664,8 @@ export interface Found {
   conflicts: Conflict[];
   unfinished: Unfinished[];
   unreadable: string[];
+  /** Folders whose card has the id of the book in another (`of`), the one that is shown. */
+  copies: { folder: string; of: string }[];
 }
 
 /** What settling a conflict, or taking a thing away, did. */
