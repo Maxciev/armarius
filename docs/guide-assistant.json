@@ -131,6 +131,14 @@
       ],
       [
         "p",
+        "With <strong>Organize books</strong> on, the online sources are asked under the titles, authors and series’ names the assistant gives. One that was steered could then carry words to those sources, and to nobody else."
+      ],
+      [
+        "p",
+        "Turn <strong>Make themes</strong> and <strong>Arrange the window</strong> on for the time you use them, then off again: while they are on, an assistant can change how your window looks, until you say no."
+      ],
+      [
+        "p",
         "Any program running under your account can connect as an assistant does, and gives the name it likes: the name you see in Settings is the one it says."
       ],
       [
@@ -311,6 +319,14 @@
       [
         "p",
         "Un assistant qui a d'autres outils (le web, vos fichiers, un terminal) peut alors être amené à s'en servir, ou à envoyer ailleurs ce qu'il a lu ici. Pour une bibliothèque que vous n'avez pas faite vous-même, éteignez <strong>Lire les premières lignes d’un livre</strong>, et regardez ce que l'assistant demande à faire avant de l'autoriser."
+      ],
+      [
+        "p",
+        "Avec <strong>Organiser des livres</strong> allumé, les sources en ligne sont interrogées avec les titres, les auteurs et les noms de séries que donne l'assistant. S'il a été dirigé, il pourrait donc porter des mots à ces sources, et à personne d'autre."
+      ],
+      [
+        "p",
+        "Allumez <strong>Faire des thèmes</strong> et <strong>Disposer la fenêtre</strong> le temps de vous en servir, puis éteignez-les : tant qu'ils sont allumés, un assistant peut changer l'aspect de votre fenêtre, jusqu'à ce que vous disiez non."
       ],
       [
         "p",

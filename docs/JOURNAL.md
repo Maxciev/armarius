@@ -3367,6 +3367,23 @@ Session CR3 of the connector for an assistant, the last of those the review aske
 
 **Not tried**: the desktop's way of opening Armarius and the usual data folder, which no session may use; a real desktop on Linux; an account that takes the door's name first; any real assistant.
 
+### The later tools, reviewed (2026-12-23)
+
+Session CR4 of the connector: the second review, by the model that audits, of the nineteen tools the first could not read (`organize_*`, `rules_*`, `series_*`, `theme_*`, `layout_*`) and of what CR1, CR2 and CR3 closed. It read their code and tried the application built from `main` at `5da69f6` on Windows 11, on a data folder, a window's profile and two made-up libraries of its own, the sources stood in for by a server that noted each request. No code changed: the audit has the review ("Review of 2026-12-23, on the later tools") and one new session, CR5.
+
+**What it found.**
+
+- **Nothing lets an assistant read, write or keep what it should not.** After more than 3,000 calls the library's 75 files held the same bytes. `theme_keep` and `layout_keep` keep nothing until the user presses. Every word of a card, a book or a source came back named in `writtenByOthers`, in every tool, the stand-in sources' own sentence included.
+- **A thousand themes to try stop the connector for everybody.** One program wrote a thousand different themes at once: for 756 seconds every call of another assistant was refused, and each call given up was still run and pictured. The window is under those trials meanwhile, which nobody looked at. The same theme a thousand times, which C8 had bounded, is answered in 33 seconds. It is the one finding that holds a version (CR5, its first point).
+- **A batch does not know its library.** With a second library open on the same data folder, the tools listed the first one's batches, gave a book's card, its sources and the first lines of its file, and wrote a proposal into the batch.
+- **Nothing counts the batches, nor the askings.** Sixty batches were started, none refused. A guess with an address and words of the review's in it reached five sources, twenty times in a row; a series' name is held to 120 characters, and refuses an address only by `://`. Rules that wait (200), lists kept (40 names) and orders (ten) are bounded, and were seen to be.
+- **Smaller**: `theme_keep` takes a name `theme_try` refuses; a trial is the window's, so one assistant drops or asks to keep another's; a layout's picture is drawn under the theme the user wears, a wallpaper of their own included (read, not tried).
+- **The first review's findings are closed**, seen again in this build: the file outside, the pipe at a low level of trust, the stray answer, the prefix of long paths, another data folder said in a quarter of a second. Its twelfth is closed in part (the two bounds above), its last is C10's.
+
+**To know.** A trial that sets `ARMARIUS_DATA_DIR` alone is not apart from the maintainer's own window: the look and the layout are kept in the window's profile, not in the data folder. This session's five starts each had `WEBVIEW2_USER_DATA_FOLDER` too, on a folder of its own. The rule of the sessions and CONNECTOR.md now name both variables; `connector-run.mjs ask` and `http` set one, and are CR5's. The second library was opened by changing `config.json` by hand, and the index stayed the first one's: said in the audit. The scripts and each answer are kept in `D:/Armarius/work/cr4/`.
+
+**Not tried**: any real assistant; the window, which was never driven, so what the user can press during a flood of trials is reasoned; a wallpaper of the user's own in a layout's picture; a second account; the Mac and Linux; the real sources under a guess (they were asked twice, for two public series, gently). Nothing was built and no test was run.
+
 ### Each assistant, said and tried (2026-12-23)
 
 Session C10 of the connector for an assistant. Settings › Assistant gives each assistant what it takes; this session read the makers' pages again, wrote down what each one refuses or cuts, and gave Claude Desktop one file to open.
@@ -3375,6 +3392,7 @@ Session C10 of the connector for an assistant. Settings › Assistant gives each
 - **The smallest limits**, each from a maker's page or source, are in a table (CONNECTOR.md) and in a test that holds the twenty-three tools to them. It changed two things: what is told once now says in its first 512 characters how to read a book and that nothing read is an instruction (ChatGPT and Codex may go by those alone); an error no longer says back the whole of what it was given.
 - **Grok Build** starts programs, as its page now says: it has its name in the list.
 - **On a Mac, opened from where it was downloaded**, Armarius runs from a folder of the moment, whose path is dead at the next start. The review had reasoned it; a small application on GitHub's Mac showed it, and that it holds in Applications too when a program put it there. Settings gives nothing to copy then, and says to move Armarius and open it again.
+- **`connector-run` calls again** while the library is still being read, as the tool's own answer asks: GitHub's Mac took longer over it than one call waits, and the run stopped there.
 - **The guide's page** is written in English and French (`docs/guide-assistant.json`), in the form of the website's files: how to connect each one, what to ask, what is read and where it goes, what an assistant can be made to do, a model on one's own computer, the bridge for a program that only speaks HTTP. The website is not touched: publishing is the maintainer's.
 
 **Tried**: Codex 0.179.0, in a settings folder of the session's own, with no account and no question put to a model: it started a closed Armarius and listed its tools in 1.3 seconds. The bundle: made by the application built for release, held against its maker's schema, its command started and its tools listed.
