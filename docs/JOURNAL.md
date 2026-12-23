@@ -3585,3 +3585,17 @@ Session M6 of the audit: M4's Rust and M5's window put together, tried in the ap
 - **Two providers of the run's** (`scripts/mail-providers-stand-in.mjs`), stricter than kind: the challenge of PKCE, the identifier, the scopes and the address to come back to are looked at, and anything asked otherwise makes the run fail. The run says yes in the user's place, and no browser is opened.
 - **Read on Google's pages**, for the review: the list of uses allowed for Gmail's scopes names mail programs and what makes mailing handier, not an application that sends a book to its owner's e-reader. The reason drafted in MAIL.md says how it is near. A privacy page is asked for on the site and within reach in the application: neither exists yet.
 - **Not tried**: a real sign-in at either provider, a real message, a real Kindle; the browser opened by Armarius; Microsoft's server taking the token in the application (the run's server has no sign-in); a Mac and Linux; the video, which needs the registration. All of it is in MAIL.md, "What only hands can do".
+
+### What Claude Code stumbled on, put right (2026-12-23)
+
+Three of the five things noted while it was measured (CONNECTOR.md, "What was made of it").
+
+- **One text where a list of texts is asked is taken as a list of one**, for every tool and at any depth, by the tool's own schema. A refusal had made it write its forty places twice.
+- **An alert that is not an assistant's to drop says so.** `aiPlacement` stays, as before; the answer now names it and says why, and the field's description says that any other may be named.
+- **The call waits in the assistant's place**: fifteen seconds at most instead of five, answered as soon as the sources have finished. The words no longer ask it to leave ten seconds, which it cannot do. The bench's own assistant asks again at once too.
+
+**Checked**: `connector-run` whole on the application built for release (the asking for three books is now one call of 14 seconds, where it was three); the bench's script on twenty books and the saga's forty, as right as before (19 of 20 right whole, 38 of 40 at their place), 134 seconds and 25 calls where it was 137 and 25; 677 tests of the Rust, the linters, the formats, the examples.
+
+**Seen on the way, left**: the test `the_journal_stays_under_its_limit_and_keeps_the_newest` (`faults.rs`) failed once in five whole runs that evening: the journal of faults is one for every test of the process, and another test's line can fall in it.
+
+**Not tried**: a real assistant, on purpose (the measure costs, and is not made again without the main session's word). Whether one asks less often is therefore not known, only that it has less occasion to.
