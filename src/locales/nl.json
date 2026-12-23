@@ -1782,6 +1782,47 @@
     "tag": "Label",
     "taken": "‘{{name}}’ heeft al een regel.",
     "notRead": "Je regels konden niet worden gelezen.",
-    "notSaved": "Deze regel kon niet worden opgeslagen."
+    "notSaved": "Deze regel kon niet worden opgeslagen.",
+    "sagas": "Saga’s waarvan je de volgorde hebt gehouden",
+    "sagasHint": "Geen bron nummert hun boeken opnieuw. Er een vergeten verandert geen enkel boek: de bronnen mogen ze alleen weer nummeren als ze opnieuw worden geordend."
+  },
+  "order": {
+    "inList": "Volgorde van een saga",
+    "numbers": {
+      "published": "Op volgorde van verschijnen",
+      "story": "Op volgorde van het verhaal",
+      "listed": "Op volgorde van een lijst die de assistent volgde"
+    },
+    "note": "Er wordt niets in je bibliotheek geschreven totdat je op ‘Deze volgorde houden’ drukt. Daarna verandert geen bron deze nummers nog.",
+    "keep": "Deze volgorde houden",
+    "out_one": "{{n}} weggelaten",
+    "out_other": "{{n}} weggelaten",
+    "changed": "De assistent heeft deze volgorde net gewijzigd. De nummers die je hebt getypt en de boeken die je hebt weggelaten, blijven bewaard.",
+    "read": "Wat de assistent heeft gelezen",
+    "list": "De boeken in deze volgorde",
+    "onlyDiffer": "Alleen waar de lijsten verschillen ({{n}})",
+    "place": "Nummer",
+    "book": "Boek",
+    "part": "Reeks",
+    "before": "Eerst",
+    "lists": "Lijsten van de bronnen",
+    "include": "‘{{title}}’ in deze volgorde opnemen",
+    "leftOut": "Weggelaten",
+    "gone": "Niet meer in je bibliotheek",
+    "agree_one": "{{n}} lijst klopt",
+    "agree_other": "{{n}} lijsten kloppen",
+    "differ_one": "{{n}} lijst verschilt",
+    "differ_other": "{{n}} lijsten verschillen",
+    "noList": "Geen lijst geeft de plaats",
+    "beside": "Zelfde nummer als ‘{{title}}’",
+    "was": "eerst: {{value}}",
+    "why": "Waarom, in de woorden van de assistent",
+    "said": "Wat elke lijst zegt",
+    "same": "Dezelfde volgorde als hier",
+    "after": "Zet het na ‘{{title}}’",
+    "first": "Zet het voor de andere",
+    "unplaced": "Noemt het zonder nummer",
+    "number": "Het nummer",
+    "back": "Terug naar {{n}}"
   }
 }

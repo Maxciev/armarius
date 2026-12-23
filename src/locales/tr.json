@@ -1782,6 +1782,47 @@
     "tag": "Etiket",
     "taken": "“{{name}}” için zaten bir kural var.",
     "notRead": "Kurallarınız okunamadı.",
-    "notSaved": "Bu kural kaydedilemedi."
+    "notSaved": "Bu kural kaydedilemedi.",
+    "sagas": "Sırasını tuttuğunuz destanlar",
+    "sagasHint": "Hiçbir kaynak kitaplarını yeniden numaralandırmaz. Birini unutmak hiçbir kitabı değiştirmez: kaynaklar yalnızca bir sonraki düzenlemede onları yeniden numaralandırabilir."
+  },
+  "order": {
+    "inList": "Bir destanın sırası",
+    "numbers": {
+      "published": "Kitapların yayın sırasına göre",
+      "story": "Öykünün kendi sırasına göre",
+      "listed": "Asistanın izlediği bir listenin sırasına göre"
+    },
+    "note": "“Bu sırayı tut” düğmesine basana kadar kitaplığınıza hiçbir şey yazılmaz. Ondan sonra hiçbir kaynak bu numaraları değiştirmez.",
+    "keep": "Bu sırayı tut",
+    "out_one": "{{n}} dışarıda bırakıldı",
+    "out_other": "{{n}} dışarıda bırakıldı",
+    "changed": "Asistan bu sırayı az önce değiştirdi. Yazdığınız numaralar ve dışarıda bıraktığınız kitaplar korunuyor.",
+    "read": "Asistanın okudukları",
+    "list": "Bu sıradaki kitaplar",
+    "onlyDiffer": "Yalnızca listelerin ayrıldığı yerler ({{n}})",
+    "place": "Numara",
+    "book": "Kitap",
+    "part": "Seri",
+    "before": "Önce",
+    "lists": "Kaynakların listeleri",
+    "include": "“{{title}}” bu sıraya alınsın",
+    "leftOut": "Dışarıda bırakıldı",
+    "gone": "Artık kitaplığınızda değil",
+    "agree_one": "{{n}} liste aynı",
+    "agree_other": "{{n}} liste aynı",
+    "differ_one": "{{n}} liste farklı",
+    "differ_other": "{{n}} liste farklı",
+    "noList": "Hiçbir liste yerini vermiyor",
+    "beside": "“{{title}}” ile aynı numara",
+    "was": "önce: {{value}}",
+    "why": "Neden, asistanın sözleriyle",
+    "said": "Her listenin söylediği",
+    "same": "Buradakiyle aynı sıra",
+    "after": "“{{title}}” kitabından sonra koyuyor",
+    "first": "Ötekilerden önce koyuyor",
+    "unplaced": "Numarasız anıyor",
+    "number": "Numarası",
+    "back": "{{n}} numarasına dön"
   }
 }

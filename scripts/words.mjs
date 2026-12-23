@@ -963,6 +963,13 @@ export const BEGINNINGS = [
     does: [page("organize"), press(".batch-row .secondary"), press(`.sort-queue li:nth-of-type(${n}) .queue-item`)],
   })),
   { name: "rules", at: "?assistant", does: [page("settings"), part(2), `await __words.at(".rule-tags")`] },
+  // the order of a saga, a line where the lists differ opened, then a book left out
+  {
+    name: "order",
+    at: "?assistant=order",
+    does: [page("organize"), press(".batch-row .secondary"), press(".order-list tbody:nth-of-type(7) .order-book"), press(".order-list tbody:nth-of-type(3) input")],
+  },
+  { name: "order-differ", at: "?assistant=order", does: [page("organize"), press(".batch-row .secondary"), press(".order-panel .chip:nth-of-type(2)")] },
   // the connector for an assistant (docs/CONNECTOR.md): off is `settings-6`
   { name: "assistant", at: "?connector", does: [page("settings"), part(6), `await __words.at(".connector-hosts")`] },
   { name: "assistant-form", at: "?connector=nobody", does: [page("settings"), part(6), press('[aria-labelledby="t-connect"] .chip:nth-of-type(3)'), `await __words.at(".connector-fields")`] },

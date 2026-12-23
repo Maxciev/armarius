@@ -30,7 +30,8 @@ function taken(aliases: Record<string, string>, { was, from, to }: Typed): strin
 
 /**
  * The user's own rules for "To organize", in "My library": the other names of a series, the tags
- * never replaced, and those an assistant proposed, which wait for their word. They are kept with
+ * never replaced, the sagas whose order they kept (each forgotten by a button), and the rules an
+ * assistant proposed, which wait for their word. They are kept with
  * the library (`.armarius/rules.json`), each change saved as it is made; no book changes.
  */
 export function OrganizeRules() {
@@ -80,7 +81,7 @@ export function OrganizeRules() {
       setBusy(false);
     }
   };
-  // (what else the rules hold, a saga's order one day, goes back as it came)
+  // (what else the rules hold goes back as it came)
   const keep = (next: Partial<Rules>) => change(() => invoke<Rules>("rules_set", { rules: { ...rules, ...next } }));
 
   const settle = async (rule: RuleWaiting, kept: boolean) => {
@@ -116,6 +117,7 @@ export function OrganizeRules() {
     const name = plain(tag);
     if (name && !busy && (await keep({ tagsProtected: [...rules.tagsProtected.filter((x) => x !== name), name] }))) setTag("");
   };
+  const sagas = Object.entries(rules.sagas ?? {}).sort(([a], [b]) => a.localeCompare(b, i18n.language));
   const names = Object.entries(aliases).sort(([a], [b]) => a.localeCompare(b, i18n.language));
 
   return (
@@ -249,6 +251,35 @@ export function OrganizeRules() {
           {t("mail.add")}
         </button>
       </form>
+      {sagas.length ? (
+        <>
+          <h4 id={`${id}-o`} className="rule-kind">
+            {t("rules.sagas")}
+          </h4>
+          <p className="muted">{t("rules.sagasHint")}</p>
+          <ul className="found-list rule-list" aria-labelledby={`${id}-o`}>
+            {sagas.map(([name, order]) => (
+              <li key={name} className="bin-item">
+                <div>
+                  <strong>
+                    <bdi>{name}</bdi>
+                  </strong>
+                  <span className="rule-reason small muted">{t(`order.numbers.${order.numbers}`)}</span>
+                </div>
+                <button
+                  type="button"
+                  className="link"
+                  aria-label={`${t("sort.forget")} · ${name}`}
+                  disabled={busy}
+                  onClick={() => void keep({ sagas: Object.fromEntries(sagas.filter(([other]) => other !== name)) })}
+                >
+                  {t("sort.forget")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }

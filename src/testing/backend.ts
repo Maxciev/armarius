@@ -137,6 +137,44 @@ export function madeUpBatch(name: string, books: Book[]): ReviewBatch {
   };
 }
 
+/**
+ * The order an assistant proposes for `books` (`sort_order`): a saga "Pern" of two sub-series, each
+ * book at its rank, as two lists have it (one numbers the whole, one each sub-series) and a third
+ * without numbers. A test moves a place in a list, or what a book has now.
+ */
+export function madeUpOrder(books: Book[]): ReviewBatch {
+  const batch = madeUpBatch("Pern", books);
+  const half = Math.ceil(books.length / 2);
+  batch.kind = "order";
+  batch.order = {
+    name: "Pern",
+    field: "cycle",
+    numbers: "published",
+    read: ["ISFDB", "https://books.example/pern"],
+    lists: [
+      { source: "isfdb", name: "Pern", numbers: "published", works: 40 },
+      { source: "hardcover", name: "Pern", numbers: "listed", works: 24 },
+      { source: "wikidata", name: "Pern", numbers: "none", works: 31 },
+    ],
+  };
+  batch.batch.books.forEach((d, n) => {
+    const part = n < half ? "Dragonriders" : "Harpers";
+    const inPart = (n % half) + 1;
+    const why = [{ code: "assistant", params: { reason: `Why ${d.current.title}.` } }];
+    // (the card alone was read: every other field is as it was)
+    d.proposed = { ...d.proposed, title: d.current.title, series: part, seriesIndex: inPart, cycle: "Pern", cycleIndex: n + 1 };
+    d.sources = { series: why, seriesIndex: why, cycle: why, cycleIndex: why };
+    d.flags = [{ code: "aiPlacement", params: { note: `Why ${d.current.title}.` } }];
+    d.places = [
+      { source: "isfdb", name: "Pern", place: inPart, part },
+      // (it counts works the library does not have)
+      { source: "hardcover", name: "Pern", place: (n + 1) * 3 },
+      { source: "wikidata", name: "Pern", place: null },
+    ];
+  });
+  return batch;
+}
+
 /** What the books and the shelves were, before or after a gesture. */
 interface Snapshot {
   books: Book[];
@@ -490,6 +528,9 @@ export class Backend {
           this.books = this.books.map((b) => (b.id === d.id ? { ...b, title: d.proposed.title, series: d.proposed.series, seriesIndex: d.proposed.seriesIndex ?? 1, organized: true } : b));
           applied.push({ book: d.id, fields: ["title", "series"], cover: false, folder: d.path });
         }
+        // (an order written is the saga's from then on)
+        const order = this.batch.order;
+        if (order && applied.length) this.rules = { ...this.rules, sagas: { ...this.rules.sagas, [order.name]: { numbers: order.numbers, read: order.read } } };
         return { applied, failed: [] };
       }
       // the user's rules (`folder/rules.rs`)
@@ -515,6 +556,10 @@ export class Backend {
         this.batch.choices[String(d.id)] = { ...choice, status: "pending", appliedAt: null, history: undefined };
         const back: Book = { ...this.book(d.id), title: d.current.title, series: d.current.series, seriesIndex: d.current.seriesIndex ?? 1, organized: false };
         this.books = this.books.map((b) => (b.id === d.id ? back : b));
+        // (its last book taken back, a saga is no longer in the order kept)
+        const order = this.batch.order;
+        if (order && !Object.values(this.batch.choices).some((c) => c.status === "applied"))
+          this.rules = { ...this.rules, sagas: Object.fromEntries(Object.entries(this.rules.sagas ?? {}).filter(([name]) => name !== order.name)) };
         return back;
       }
       case "enhance_small_covers":
