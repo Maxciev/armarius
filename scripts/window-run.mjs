@@ -2466,12 +2466,12 @@ ConvertTo-Json -Compress @($out)`;
       if (last ? (await placeOf(books[n].id)) !== before[n] : cycle?.name !== sources.saga.name || cycle.index !== n + 1)
         throw new Error(`“${books[n].title}” has ${JSON.stringify(cycle)} once the order is kept`);
     }
-    const kept = async () => JSON.stringify((await one.call("rules_get")).sagas ?? {});
-    if ((await kept()) !== JSON.stringify({ [sources.saga.name]: "story" })) throw new Error(`the sagas kept: ${await kept()}`);
+    const kept = async () => JSON.stringify((await one.call("rules_get")).sagas ?? []);
+    if ((await kept()) !== JSON.stringify([{ name: sources.saga.name, numbers: "story" }])) throw new Error(`the sagas kept: ${await kept()}`);
     await page.eval(`(document.querySelector(".sort-write-actions .secondary").click(), 0)`);
     if (!(await until(`!document.querySelector(".sort-written") && !document.querySelector(".order-list .order-tick input:disabled")`, 120_000))) throw new Error("the order was not taken back");
     for (let n = 0; n < books.length; n++) if ((await placeOf(books[n].id)) !== before[n]) throw new Error(`“${books[n].title}” is not as it was once taken back`);
-    if ((await kept()) !== "{}") throw new Error(`a saga is still kept: ${await kept()}`);
+    if ((await kept()) !== "[]") throw new Error(`a saga is still kept: ${await kept()}`);
     await picture("connector-saga-taken-back");
     sources.saga = null;
     await toAssistant();

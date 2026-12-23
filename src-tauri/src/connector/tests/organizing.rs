@@ -7,6 +7,53 @@ use crate::net::testing::stand_in_for_searches_of;
 use crate::sorting::review::{self, BookChoice, ReviewBatch};
 use std::net::TcpListener;
 
+/// The sources, whose every word is these.
+pub(super) fn sources_saying(words: &str) -> String {
+    let words = words.to_string();
+    serve(Arc::default(), move |address| saying(address, &words)).0
+}
+
+fn saying(address: &str, words: &str) -> (u16, String) {
+    let place = address.split('?').next().unwrap_or_default();
+    match place {
+        "openlibrary.org/search.json" => {
+            let doc = json!({ "key": "/works/OL1W", "title": words, "author_name": [words], "first_publish_year": 1901, "edition_count": 1, "subject": [words], "publisher": [words] });
+            (200, json!({ "numFound": 1, "docs": [doc] }).to_string())
+        }
+        "itunes.apple.com/search" => {
+            let sold = json!({ "trackId": 3, "trackName": words, "artistName": words, "releaseDate": "2009-10-13T07:00:00Z", "description": words, "genres": [words] });
+            (200, json!({ "resultCount": 1, "results": [sold] }).to_string())
+        }
+        "www.wikidata.org/w/api.php" => (200, json!({ "search": [{ "id": "Q900", "label": HOSTILE, "description": "book series" }] }).to_string()),
+        // (an answer that is none would have ISFDB left alone for a while, by every test of the program)
+        _ if place.starts_with("www.isfdb.org/") => {
+            let link = |kind: &str| format!(r#"<a class = "italic" href="https://www.isfdb.org/cgi-bin/{kind}.cgi?900" dir="ltr">{words}</a>"#);
+            let work = format!("<li>1\n {} (<b>1901</b>)\n <b>by</b>\n{}\n", link("title"), link("ea"));
+            let series = format!("<li> <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?900\" dir=\"ltr\">{HOSTILE}</a>\n<ul>\n{work}</ul>\n");
+            (200, format!("<html><head><title>Series: {HOSTILE}</title></head><body>\n<div class=\"ContentBox\">\n<ul>\n{series}</ul>\n</div>\n<div id=\"bottom\">\n</body></html>"))
+        }
+        "query.wikidata.org/sparql" => {
+            let row = |n: usize| {
+                json!({
+                    "root": { "value": "http://www.wikidata.org/entity/Q900" }, "book": { "value": format!("http://www.wikidata.org/entity/Q{n}") },
+                    "bookLabel": { "value": words }, "authors": { "value": words }, "direct": { "value": "http://www.wikidata.org/entity/Q901" }, "directLabel": { "value": words },
+                    "ordinal": { "value": n.to_string() }, "published": { "value": "1901-03-01T00:00:00Z" },
+                })
+            };
+            (200, json!({ "results": { "bindings": [row(1), row(2)] } }).to_string())
+        }
+        _ => answer(address),
+    }
+}
+
+/// Asks where a batch is until it is finished.
+pub(super) fn until_done(mut status: impl FnMut() -> Value) {
+    let until = Instant::now() + Duration::from_secs(60);
+    while status()["finished"] != true {
+        assert!(Instant::now() < until, "the asking goes on");
+    }
+}
+
 /// No call of an assistant's lasts this long.
 const LONGEST_CALL: Duration = Duration::from_secs(10);
 
@@ -15,6 +62,11 @@ const LONGEST_CALL: Duration = Duration::from_secs(10);
 /// words meant for whoever reads them. The others answer that they found nothing. While `held` is
 /// true, it answers nobody.
 fn sources(held: Arc<Mutex<()>>) -> (String, Arc<Mutex<Vec<String>>>) {
+    serve(held, answer)
+}
+
+fn serve(held: Arc<Mutex<()>>, answer: impl Fn(&str) -> (u16, String) + Send + Sync + 'static) -> (String, Arc<Mutex<Vec<String>>>) {
+    let answer = Arc::new(answer);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let at = format!("http://{}", listener.local_addr().unwrap());
     let asked = Arc::new(Mutex::new(Vec::new()));
@@ -22,7 +74,7 @@ fn sources(held: Arc<Mutex<()>>) -> (String, Arc<Mutex<Vec<String>>>) {
     std::thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(mut stream) = stream else { return };
-            let (noted, held) = (noted.clone(), held.clone());
+            let (noted, held, answer) = (noted.clone(), held.clone(), answer.clone());
             std::thread::spawn(move || {
                 let mut reader = BufReader::new(stream.try_clone().unwrap());
                 let (mut line, mut header) = (String::new(), String::new());
@@ -162,15 +214,16 @@ fn an_assistant_organizes_fifty_books_and_writes_none() {
     proposals["card-20"] = json!({ "title": "Not said as asked" });
     proposals.insert("card-59".into(), json!({}));
     told.lock().unwrap().clear();
-    let answers = assistant.call("organize_propose", json!({ "batch": batch, "books": proposals }));
-    assert_eq!(answers.as_object().unwrap().len(), 13);
+    let answered = assistant.call("organize_propose", json!({ "batch": batch, "books": proposals }));
+    let answers: HashMap<&str, &Value> = answered["books"].as_array().unwrap().iter().map(|one| (one["id"].as_str().unwrap(), one)).collect();
+    assert_eq!(answers.len(), 13);
     for n in 10..20 {
-        let answer = &answers[card(n)];
+        let answer = answers[card(n).as_str()];
         assert_eq!((&answer["changed"], &answer["proposed"]["series"], &answer["proposed"]["seriesIndex"]), (&json!(true), &json!("The Lantern Keepers"), &json!(n as f64)), "{answer}");
         assert!(answer["flags"].as_array().unwrap().contains(&json!("aiPlacement")));
     }
-    assert!(answers["card-21"]["code"] == "proposalRefused" && answers["card-21"]["detail"].as_str().unwrap().starts_with("pubdate: "), "{answers}");
-    assert!(answers["card-20"]["code"] == "connectorBadArgument" && answers["card-59"]["code"] == "notFound", "{answers}");
+    assert!(answers["card-21"]["code"] == "proposalRefused" && answers["card-21"]["detail"].as_str().unwrap().starts_with("pubdate: "), "{answered}");
+    assert!(answers["card-20"]["code"] == "connectorBadArgument" && answers["card-59"]["code"] == "notFound", "{answered}");
     // the window is told of each book changed, once
     let changed: Vec<i64> = told.lock().unwrap().iter().filter_map(|told| if let Told::BatchChanged { book, .. } = told { Some(*book) } else { None }).collect();
     let mut proposed: Vec<i64> = (10..20).map(|n| number(&card(n))).collect();
@@ -273,7 +326,7 @@ fn a_rule_proposed_waits_for_the_user() {
     connector.follow(&everything_on());
     let before = files_of([&made.library, &made.library]);
     let mut assistant = Assistant::at(&made.data, Revision::Of2026);
-    assert_eq!(assistant.call("rules_get", json!({})).unwrap(), json!({ "seriesAliases": {}, "tagsProtected": [], "waiting": 0 }));
+    assert_eq!(assistant.call("rules_get", json!({})).unwrap(), json!({ "seriesAliases": [], "tagsProtected": [], "waiting": 0 }));
     let rules = json!({ "seriesAliases": { "The Lanterns 0": "The Lanterns" }, "tagsProtected": ["Signed"], "reason": "Its books say so." });
     for _ in 0..2 {
         assert_eq!(assistant.call("rules_propose", rules.clone()).unwrap(), json!({ "waiting": 2 }));
@@ -283,6 +336,6 @@ fn a_rule_proposed_waits_for_the_user() {
     let waiting = crate::folder::rules::waiting(&made.library, &made.data).unwrap();
     assert!(waiting.iter().all(|rule| rule.reason == "Its books say so."));
     crate::folder::rules::settle(&made.library, &made.data, &waiting[0].id, true).unwrap();
-    assert_eq!(assistant.call("rules_get", json!({})).unwrap()["seriesAliases"], json!({ "The Lanterns 0": "The Lanterns" }));
+    assert_eq!(assistant.call("rules_get", json!({})).unwrap()["seriesAliases"], json!([{ "from": "The Lanterns 0", "to": "The Lanterns" }]));
     index::close(&made.data);
 }
