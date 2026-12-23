@@ -866,6 +866,7 @@
     "signInLeave": "브라우저가 열립니다. 거기서 계정을 고른 뒤 돌아오세요. Armarius는 그 계정에서 보내는 권한만 받으며, 메일을 읽을 수는 없습니다.",
     "orPassword": "또는 비밀번호로:",
     "signedInWith": "{{provider}}로 로그인되어 있습니다.",
+    "signingOut": "로그아웃하는 중…",
     "vaultSignIn": "책은 사용자의 메일 계정에서 보냅니다. Armarius에는 그 비밀번호가 없습니다. 보내기 권한은 시스템의 보안 저장소(Windows 자격 증명 관리자, macOS 키체인, Linux 키링)에 암호화되어 보관됩니다.",
     "fileSignIn": "책은 사용자의 메일 계정에서 보냅니다. 이 시스템에는 보안 저장소가 없거나 잠긴 채로 있어 보내기 권한이 Armarius 설정 파일에 암호화되지 않은 채 보관됩니다.",
     "signInEnded": "{{provider}}에서 더 이상 Armarius가 {{address}} 주소로 보내는 것을 허용하지 않습니다. 다시 로그인하세요.",

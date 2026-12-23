@@ -3575,3 +3575,13 @@ Session M4 of the audit. The contract with the window, what changed in it and wh
 - **Signing in again at the same address does not take the earlier leave back**: at Google that would end the new one too.
 - **No identifier in the source**: both are empty, so nothing is offered yet, and nothing shows.
 - **Not tried**: a real sign-in at either provider, a real message; whether Google's exchange asks for the "client secret"; the words Gmail refuses an address with, which are on no page read; the commands called from the window, and the browser they open (M6). The list for hands is in MAIL.md.
+
+### Signing in to the mailbox without a password, joined (2026-12-23)
+
+Session M6 of the audit: M4's Rust and M5's window put together, tried in the application's own window, and said.
+
+- **The types agreed; one meaning did not.** A leave the provider no longer takes was written down as over when its renewal was refused, and not when the token just renewed was refused in its turn. The window, told so by the error, showed the sign-in; the next setting changed brought back an account "signed in" that could send nothing. The Rust now writes it down wherever it says it, and the stand-ins of the window's tests, which had the same fault, do as it does.
+- **A sign-out can take half a minute**, for Google is told, and the window showed nothing. "Signing out…" says so (17 languages), kept as the wait of the sign-in is.
+- **Two providers of the run's** (`scripts/mail-providers-stand-in.mjs`), stricter than kind: the challenge of PKCE, the identifier, the scopes and the address to come back to are looked at, and anything asked otherwise makes the run fail. The run says yes in the user's place, and no browser is opened.
+- **Read on Google's pages**, for the review: the list of uses allowed for Gmail's scopes names mail programs and what makes mailing handier, not an application that sends a book to its owner's e-reader. The reason drafted in MAIL.md says how it is near. A privacy page is asked for on the site and within reach in the application: neither exists yet.
+- **Not tried**: a real sign-in at either provider, a real message, a real Kindle; the browser opened by Armarius; Microsoft's server taking the token in the application (the run's server has no sign-in); a Mac and Linux; the video, which needs the registration. All of it is in MAIL.md, "What only hands can do".

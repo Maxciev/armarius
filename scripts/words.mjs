@@ -869,6 +869,10 @@ export const typed = (selector, text) =>
 export const key = (name, more = {}) => `window.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(name)}, bubbles: true, cancelable: true, ...${JSON.stringify(more)} }))`;
 const ticked = several("[data-book] .pick", 3);
 export const part = (n) => press(`.settings-parts li:nth-child(${n}) button`);
+/** The mail account's part of Settings › E-readers, brought under the eyes (it is the last of the page). */
+const byMail = `(await __words.at("#t-mail")).closest("section").scrollIntoView({ block: "start" })`;
+/** Pressed unless what it leads to is there already, then waited for. */
+const once = (selector, then) => `if (!document.querySelector(${JSON.stringify(then)})) { ${press(selector)}; await __words.at(${JSON.stringify(then)}); }`;
 
 /**
  * Where the run begins, each in a page of its own: the address's own state of the stand-in
@@ -978,6 +982,21 @@ export const BEGINNINGS = [
   { name: "mail-change", at: "?mail", does: [page("settings"), part(3), press('[aria-labelledby="t-mail"] .key-form button:nth-of-type(2)')] },
   { name: "mail-add-reader", at: "?mail", does: [page("settings"), part(3), press('[aria-labelledby="t-reader-colors"] > .key-form button')] },
   { name: "mail-refused", at: "?mail&mailrefused", does: [page("settings"), part(3), press('[aria-labelledby="t-mail"] .key-form button'), `await __words.at(".toast")`] },
+  // signing in at Google or at Microsoft: no provider chosen, each of the two, the user waited for, said
+  // no, signed in, signing out, and a leave no longer taken
+  { name: "sign-in", at: "?mailsignin", does: [page("settings"), part(3), byMail, `await __words.at(".sign-in-at")`] },
+  { name: "sign-in-google", at: "?mailsignin", does: [page("settings"), part(3), byMail, typed('.mail-form input[type="email"]', "someone@gmail.com")] },
+  { name: "sign-in-microsoft", at: "?mailsignin", does: [page("settings"), part(3), byMail, typed('.mail-form input[type="email"]', "someone@outlook.com")] },
+  // (asked once: it goes on from one language to the next)
+  { name: "sign-in-waiting", at: "?mailsignin&mailwaits", does: [page("settings"), part(3), byMail, once(".sign-in-google", '[aria-labelledby="t-mail"] .link')] },
+  { name: "sign-in-refused", at: "?mailsignin&mailsaysno", does: [page("settings"), part(3), byMail, once(".sign-in-microsoft", ".toast")] },
+  ...["google", "microsoft"].map((at) => ({ name: `signed-in-${at}`, at: `?mailsignin=${at}`, does: [page("settings"), part(3), byMail, `await __words.at('[aria-labelledby="t-mail"] .key-form')`] })),
+  {
+    name: "signing-out",
+    at: "?mailsignin=google&mailwaits",
+    does: [page("settings"), part(3), byMail, once('[aria-labelledby="t-mail"] .key-form button:nth-of-type(2)', '[aria-labelledby="t-mail"] [role="status"]')],
+  },
+  { name: "sign-in-lost", at: "?mailsignin=lost", does: [page("settings"), part(3), byMail, once('[aria-labelledby="t-mail"] .key-form button', '[aria-labelledby="t-mail"] .banner-error')] },
   { name: "mail-menu", at: "?mail=one&noreader", does: [wall, menuOf("[data-book] .cover")] },
   { name: "mail-chosen", at: "?mail=one&noreader", does: [wall, ticked] },
   {

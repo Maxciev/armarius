@@ -268,7 +268,7 @@ export function installDevMock() {
   // signing in to the mail account: ?mailsignin in the address, a build that can (?mailsignin=google
   // and ?mailsignin=microsoft: signed in there already; ?mailsignin=lost: at Google, the leave no
   // longer taken once tried); the browser is never opened, and the user "says yes" after a while
-  // (?mailwaits: never; ?mailsaysno: they refuse)
+  // (?mailwaits: never, and the provider told of a sign-out never answers; ?mailsaysno: they refuse)
   const mailQuery = new URLSearchParams(location.search);
   const mailSignIn = mailQuery.get("mailsignin");
   const signedInAt = (provider: MailSignIn): MailAccount =>
@@ -276,6 +276,14 @@ export function installDevMock() {
       ? { address: "someone@gmail.com", host: "smtp.gmail.com", port: 465, security: "tls", username: "someone@gmail.com", signIn: provider }
       : { address: "someone@outlook.com", host: "smtp-mail.outlook.com", port: 587, security: "starttls", username: "someone@outlook.com", signIn: provider };
   const mailSignedIn = mailSignIn === "microsoft" ? signedInAt("microsoft") : mailSignIn ? signedInAt("google") : null;
+  let mailLeaveTaken = mailSignIn !== "lost";
+  // (as the Rust side: what the account lacks, a leave lost being so from then on)
+  const mailAccountReady = () => {
+    if (!settings.mail) throw { code: "mailNoAccount", detail: "" };
+    if (settings.mail.signIn && !mailLeaveTaken) settings.hasMailSession = false;
+    if (settings.mail.signIn && !settings.hasMailSession) throw { code: "mailSignInLost", detail: "Token has been expired or revoked." };
+    if (!settings.mail.signIn && !settings.hasMailPassword) throw { code: "mailNoPassword", detail: "" };
+  };
   let mailSignInGivenUp: (() => void) | null = null;
   // the e-readers this library knows, and what each held when last seen
   const knownReaders = async (): Promise<KnownReader[]> => {
@@ -722,7 +730,8 @@ export function installDevMock() {
           return null;
         case "set_mail_account": {
           const { account, password } = args as { account: MailAccount | null; password: string | null };
-          settings.mail = account;
+          if (settings.mail?.signIn && mailQuery.has("mailwaits")) await new Promise(() => {});
+          settings.mail = account && { ...account, signIn: null };
           settings.hasMailPassword = !!account && (!!password || settings.hasMailPassword);
           settings.hasMailSession = false;
           return { ...settings };
@@ -740,6 +749,7 @@ export function installDevMock() {
           mailSignInGivenUp = null;
           if (!back) return null;
           if (mailQuery.has("mailsaysno")) throw { code: "mailSignInRefused", detail: "" };
+          mailLeaveTaken = true;
           Object.assign(settings, { mail: signedInAt(provider), hasMailPassword: false, hasMailSession: true });
           return { ...settings };
         }
@@ -750,7 +760,7 @@ export function installDevMock() {
         case "check_mail_account":
           await new Promise((done) => setTimeout(done, 1200));
           if (new URLSearchParams(location.search).has("mailrefused")) throw { code: "mailRefused", detail: "" };
-          if (mailSignIn === "lost") throw { code: "mailSignInLost", detail: "" };
+          mailAccountReady();
           return null;
         // (a book that has no EPUB is asked about, as a Kindle by mail wants one)
         case "mail_plans": {
@@ -763,6 +773,7 @@ export function installDevMock() {
         }
         case "mail_send": {
           mailStopped = false;
+          mailAccountReady();
           const lines = linesLocally(((await libraryView())?.books ?? []) as unknown as Book[], await knownReaders(), (args?.books as number[]) ?? []);
           const gone: number[] = [];
           for (const [at, line] of lines.entries()) {

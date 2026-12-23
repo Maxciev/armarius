@@ -918,6 +918,7 @@
     "signInLeave": "Tarayıcınız açılır: orada hesabınızı seçer, sonra geri dönersiniz. Armarius’a bu hesaptan gönderme izni verilir, iletilerinizi okuma izni verilmez.",
     "orPassword": "Ya da parolayla:",
     "signedInWith": "{{provider}} ile oturum açıldı.",
+    "signingOut": "Oturum kapatılıyor…",
     "vaultSignIn": "Kitaplar kendi e-posta hesabınızdan gönderilir. Armarius’ta bu hesabın parolası yoktur: gönderme izni sisteminizin güvenli deposunda saklanır (Windows Kimlik Bilgileri Yöneticisi, macOS Anahtar Zinciri, Linux’ta anahtarlık); depo onu şifreler.",
     "fileSignIn": "Kitaplar kendi e-posta hesabınızdan gönderilir. Bu sistemde güvenli bir depo yok veya kilitli kaldı: gönderme izni Armarius’un ayarlar dosyasında şifrelenmeden saklanır.",
     "signInEnded": "{{provider}}, Armarius’un {{address}} adresinden göndermesine artık izin vermiyor. Yeniden oturum açın.",

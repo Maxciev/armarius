@@ -866,6 +866,7 @@
     "signInLeave": "浏览器将会打开：请在那里选择您的账户，然后返回。Armarius 只获准从该账户发送，不能读取您的邮件。",
     "orPassword": "或使用密码：",
     "signedInWith": "已使用 {{provider}} 登录。",
+    "signingOut": "正在退出登录…",
     "vaultSignIn": "书从您自己的邮箱发出。Armarius 没有邮箱密码：发送许可保存在系统的安全存储中（Windows 凭据管理器、macOS 钥匙串、Linux 密钥环），并由系统加密。",
     "fileSignIn": "书从您自己的邮箱发出。此系统没有安全存储，或者它仍处于锁定状态：发送许可以未加密的方式保存在 Armarius 的设置文件中。",
     "signInEnded": "{{provider}} 不再允许 Armarius 从 {{address}} 发送。请重新登录。",
