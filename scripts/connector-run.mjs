@@ -247,6 +247,7 @@ const alive = (pid) => {
 
 /** Closes an Armarius the run started: as its window's button does on Windows, by a signal elsewhere. */
 async function close(pid) {
+  if (!alive(pid)) return;
   if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(pid)], { stdio: "ignore" });
   else process.kill(pid, "SIGTERM");
   for (let i = 0; i < 100 && alive(pid); i++) await sleep(100);

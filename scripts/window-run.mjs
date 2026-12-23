@@ -1348,7 +1348,9 @@ async function pages(options) {
   cpSync(attached, attachCopy);
   // A dozen folders numbered as calibre numbers them (`Title (12)`), for the renaming to name
   // `Author/Title` again: the made-up library's are named so already. Moved while Armarius is
-  // closed: its opening finds them where they are now, as it would after calibre.
+  // closed; its opening reads the folders again only when it has no index of them (or an earlier
+  // version's), so the copy starts without one.
+  for (const name of ["index.db", "index.db-shm", "index.db-wal"]) rmSync(join(copy.data, name), { force: true });
   const numbered = [];
   for (const author of readdirSync(copy.library, { withFileTypes: true })) {
     if (numbered.length >= 12) break;
