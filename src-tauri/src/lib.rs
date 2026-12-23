@@ -48,6 +48,7 @@ pub mod reading;
 pub mod releases;
 pub mod series_search;
 pub mod settings;
+pub mod setup;
 pub mod sorting;
 pub mod stores;
 pub mod titles;
@@ -293,6 +294,12 @@ async fn licences_text<R: tauri::Runtime>(app: AppHandle<R>) -> AppResult<String
     })
     .await
     .map_err(join_error)?
+}
+
+/// The window's setup written where the user said in the system's dialog (see `setup`); answers the file.
+#[tauri::command]
+async fn setup_save(path: PathBuf, text: String) -> AppResult<PathBuf> {
+    tauri::async_runtime::spawn_blocking(move || setup::save(&path, &text)).await.map_err(join_error)?
 }
 
 // ---------------------------------------------------------------- Armarius's own library
@@ -2574,6 +2581,7 @@ pub fn run() {
             faults_text,
             open_faults_folder,
             licences_text,
+            setup_save,
             rescan_library,
             library_add_look,
             library_add,

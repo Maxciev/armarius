@@ -31,7 +31,7 @@ const STORE = "images";
 /** Each kept wallpaper's image, as an address the page can draw. */
 const urls = new Map<string, string>();
 
-const COLOUR = /^#[0-9a-f]{6}$/;
+export const COLOUR = /^#[0-9a-f]{6}$/;
 const ID = /^[a-z0-9]{1,24}$/;
 
 function legacy(): { url: string; width: number; average: string } | null {
@@ -110,7 +110,7 @@ async function inStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore)
   }
 }
 
-function blobOfDataUrl(url: string): Blob {
+export function blobOfDataUrl(url: string): Blob {
   const [head, body] = url.split(",", 2);
   const type = /^data:([^;,]+)/.exec(head)?.[1] ?? "image/jpeg";
   const bytes = atob(body);
@@ -159,6 +159,17 @@ export async function keepWallpaper(image: Blob, about: Omit<KeptWallpaper, "id"
   }
   urls.set(id, URL.createObjectURL(image));
   return kept;
+}
+
+/** The image of a kept wallpaper as it is kept, for a setup saved as a file; nothing when it cannot be read. */
+export async function wallpaperImage(id: string): Promise<Blob | null> {
+  try {
+    await wallpapersReady();
+    const image = await inStore<unknown>("readonly", (store) => store.get(id));
+    return image instanceof Blob ? image : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Forgets a kept wallpaper and its image. */

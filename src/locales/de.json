@@ -368,6 +368,17 @@
     "themeRefused": "Thema abgelehnt, nicht gut genug lesbar: {{reasons}}.",
     "themeTooLow": "{{what}} {{ratio}}:1 statt {{min}}:1",
     "themeBadFile": "Diese Datei ist kein Armarius-Thema (eine .json-Datei im Format des unten zu kopierenden Texts).",
+    "setup": {
+      "title": "Meine Einrichtung",
+      "hint": "Das Aussehen, die Reihenfolge und die Spalten der Bibliothek, die Startseite, Ihre eigenen Themen und Tapeten, alles in einer Datei: um sie hier oder auf einem anderen Computer wieder zu übernehmen. Ihre Bücher und Schlüssel sind nicht darin.",
+      "save": "Einrichtung speichern…",
+      "bring": "Einrichtung übernehmen…",
+      "saved": "Einrichtung gespeichert.",
+      "notSaved": "Die Einrichtung wurde nicht gespeichert.",
+      "back": "Ihre Einrichtung ist übernommen.",
+      "backPart": "Ihre Einrichtung ist übernommen, außer dem, was diese Version von Armarius nicht erkannt hat.",
+      "badFile": "Diese Datei ist keine Armarius-Einrichtung."
+    },
     "themeRemove": "„{{name}}“ entfernen",
     "themeAi": "Eigenes Thema mit Ihrer KI erstellen",
     "themeAiHint": "Kopieren Sie diesen Text in Ihren Assistenten (ChatGPT, Claude, Gemini…), ersetzen Sie die Zeile in Klammern durch das gewünschte Thema, speichern Sie die Antwort als .json-Datei und importieren Sie sie oben. Armarius prüft, ob es lesbar bleibt.",

@@ -6,42 +6,26 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Book, LibraryView } from "./types";
-import { NO_LANGUAGE, SORT_KEYS, authorNames, personOf, type LanguageCount, type SortKey } from "./library";
+import { NO_LANGUAGE, authorNames, personOf, type LanguageCount, type SortKey } from "./library";
 import { staysWithShelf, tidy, type Facets, type Filters, type Shelves } from "./finding";
 import { GROUP_COLUMNS, ORDER_COLUMNS, WALL_ORDERS, useAsked, useBooksAsked } from "./asking";
-import { GROUPINGS, ORDERS, type Grouping, type Order } from "./questions";
+import type { Grouping, Order } from "./questions";
 import { TABLE_COLUMNS, TABLE_ORDERS, type TableColumn, type TableSort } from "./table";
 import { useLinesOf, type Lines } from "./lines";
 import type { LibraryEvents } from "./libraryEvents";
 import type { Typed } from "./typed";
-import { remember, remembered } from "./keys";
+import { keepSettings, useWindowSetting } from "./windowSettings";
 import { useChoosing } from "./gestures";
 import type { Page, View } from "./view";
 
-// the order of the library, its grouping and two of its filters (read or not, the language), kept on this device
-const SORT_KEPT = "armarius.library.sort";
-const ORDER_KEPT = "armarius.library.order";
-const GROUP_KEPT = "armarius.library.group";
+// two of the library's filters (read or not, the language), kept on this device; its order, its
+// grouping, the wall or the table are among the window's settings (`windowSettings.ts`)
 const FILTERS_KEPT = "armarius.library.filters";
 
 /** The order of the library's books: one of the index's, either way. The wall and the table share it. */
 export interface LibraryOrder {
   order: Order;
   descending: boolean;
-}
-
-/**
- * The order kept on this device. Before session 35 the wall and the table each kept their own:
- * the wall's is taken, as the order shown most.
- */
-function rememberedOrder(): LibraryOrder {
-  try {
-    const kept = JSON.parse(localStorage.getItem(ORDER_KEPT) ?? "null") as Partial<LibraryOrder> | null;
-    if (kept && ORDERS.includes(kept.order as Order) && kept.order !== "reading") return { order: kept.order as Order, descending: !!kept.descending };
-  } catch {
-    // the wall's order kept before, or the newest first
-  }
-  return WALL_ORDERS[remembered(SORT_KEPT, SORT_KEYS, "added")];
 }
 
 /** The table's column of an order (the table shows every order the menu offers). */
@@ -94,23 +78,19 @@ interface Options {
 
 export function useLibraryPage({ lib, lines, events, typed, page, shelves, facets, serieGone, booksOf, language }: Options) {
   // the order, the same for the wall and the table (kept on this device); the window orders nothing, the question does
-  const [sort, setOrder] = useState<LibraryOrder>(rememberedOrder);
-  useEffect(() => remember(ORDER_KEPT, JSON.stringify(sort)), [sort]);
+  const [order, descending] = [useWindowSetting("order"), useWindowSetting("descending")];
+  const sort = useMemo<LibraryOrder>(() => ({ order, descending }), [order, descending]);
+  const setOrder = useCallback((next: LibraryOrder) => keepSettings({ order: next.order, descending: next.descending }), []);
   /** One of the wall's four orders, as the palette and the adding of books ask for it. */
   // (the same function at every drawing: adding books holds it)
-  const setSort = useCallback((key: SortKey) => setOrder(WALL_ORDERS[key]), []);
+  const setSort = useCallback((key: SortKey) => setOrder(WALL_ORDERS[key]), [setOrder]);
   // the table's column: the order's
   const tableSort = useMemo<TableSort>(() => ({ column: columnOf(sort.order), descending: sort.descending }), [sort]);
-  const setTableSort = useCallback((next: TableSort) => setOrder({ order: TABLE_ORDERS[next.column], descending: next.descending }), []);
+  const setTableSort = useCallback((next: TableSort) => setOrder({ order: TABLE_ORDERS[next.column], descending: next.descending }), [setOrder]);
   // the wall grouped by series, author, tag or year (kept on this device); the table is not grouped
-  const [groupBy, setGroupByOnly] = useState<Grouping | null>(() => {
-    const kept = remembered<Grouping | "">(GROUP_KEPT, [...GROUPINGS, ""], "");
-    return kept || null;
-  });
-  const setGroupBy = useCallback((next: Grouping | null) => {
-    setGroupByOnly(next);
-    remember(GROUP_KEPT, next);
-  }, []);
+  const group = useWindowSetting("group");
+  const groupBy = group === "none" ? null : group;
+  const setGroupBy = useCallback((next: Grouping | null) => keepSettings({ group: next ?? "none" }), []);
   // what narrows the library beside the words typed: read, language, tags, format, rating…
   const [filters, setFilters] = useState<Filters>(rememberedFilters);
   // words typed: the best answers first, until another order is chosen
@@ -136,21 +116,8 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
     }
   }, [filtersKept]);
   // the library as a wall of covers or as a table: kept on this device
-  const [asTable, setAsTable] = useState(() => {
-    try {
-      return localStorage.getItem("armarius.library.view") === "table";
-    } catch {
-      return false;
-    }
-  });
-  const showAs = (table: boolean) => {
-    setAsTable(table);
-    try {
-      localStorage.setItem("armarius.library.view", table ? "table" : "wall");
-    } catch {
-      // kept until the window closes
-    }
-  };
+  const asTable = useWindowSetting("view") === "table";
+  const showAs = (table: boolean) => keepSettings({ view: table ? "table" : "wall" });
 
   // Finding: what is typed, the filters and the order go to the index in one question, which
   // answers the books' numbers in order (see `asking.ts`); the wall and the table ask for the

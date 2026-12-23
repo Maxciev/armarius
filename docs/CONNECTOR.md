@@ -32,7 +32,7 @@ Read in the code on 2026-12-22 (`main` at `7be22bc`; the themes again at `9bed74
 - A theme is a file of closed lists (`ThemeFile`, `readThemeFile` in `src/themes.ts`): eleven colours as `#rrggbb`, contrasts held (7 for the text, 4.5 for the muted text and the accent's own, 3 for the accent on the page), nine textures, three dresses (`grid`, `street`, `tiles`), eight scenes, ten typefaces, three papers. No address, no picture, no style sheet. The five themes ready made are such files and nothing more (`readyMade.test.ts` holds it).
 - So a file chooses among pieces made by hand: a dress is 370 to 690 lines of style sheet that a file switches on and cannot change. That is the distance between "a theme to measure" and what a file can say today.
 - The prompt of "Make your own with your AI" (`themePrompt`) names five of the nine textures, and neither strength; the validator takes them all.
-- Themes, and everything of the window's look and layout, are kept by the window alone (`localStorage`: `armarius.theme`, `armarius.customThemes`, `armarius.design`, `armarius.table.*`, `armarius.library.*`…), each key read and checked by its own module. The Rust knows nothing of them, and no command applies a theme.
+- Themes, and everything of the window's look and layout, are kept by the window alone (`localStorage`: `armarius.theme`, `armarius.customThemes`, `armarius.design`, `armarius.table.*`, `armarius.library.*`…), each key read and checked by its own module (by one description since session C13, `src/windowSettings.ts`). The Rust knows nothing of them, and no command applies a theme.
 - A picture of the window is taken today from outside only (`scripts/look.mjs`, over the DevTools port, or `PrintWindow`).
 
 **The Rust.**
@@ -132,7 +132,7 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 
 **The layout** (C14, on the one description of C13)
 
-- `layout_get() → { values, schema }`, `layout_try({ values }) → { problems, picture? }`, `layout_keep()`, `layout_drop()`.
+- `layout_get() → { values, schema }`, `layout_try({ values }) → { problems, picture? }`, `layout_keep()`, `layout_drop()`. What `values`, `schema` and `problems` are is under "Changed while built", C13.
 
 ### Between the Rust and the window
 
@@ -216,6 +216,17 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 |---|---|
 | `batchChanged` | the book was decided again since the proposal the choice was made on |
 
+**By C13** (2026-12-23), the window's settings, for C14:
+
+- **One description**, `SETTINGS` in `src/windowSettings.ts`: each setting with its kind, what it may be, its usual value, one line of English that says what it is, and where it is kept on the device (the same keys, written the same way, as before). It is the only place that reads or writes them. A setting more is a line more there: it is then in the schema, in the values and in "My setup".
+- **`values` is flat**, a name and a value: `layoutValues()` gives all of them. `density` (the covers' size), `accent`, `evening`, `eveningFrom`, `eveningTo`, `shelves`, `size` (the interface's, in percent), `highContrast`; `view` (wall or table), `order`, `descending`, `group`; `columns` and `widths` (the library's table), `readerColumns` and `readerWidths` (an e-reader's); `seriesOrder`, `authorsOrder`, `tagsOrder`; `opening`.
+- **`schema`** is `layoutSchema()`: a JSON Schema object, each property with its bounds, its `description` and its `default`, nothing required, nothing else allowed. It is made from the description, never written by hand.
+- **`problems`**: `layoutGiven(raw) → { values, problems: [{ key, wanted?, got }] }` checks what an assistant gives, to the letter: `wanted` is the setting's own schema, absent for a name that is not a setting. What is kept on the device is read more kindly (a column not known is left out, the others kept). C14 decides whether one problem refuses the whole trial; `values` holds what was right either way.
+- **The theme is not in the layout**: `theme` and `darkColumn` are described with the others, and marked as the themes' (`themes: true`). They are behind another switch, and `theme_try` changes them.
+- **To show values at once**: `wearSettings(values)` (`src/setup.ts`) keeps them and paints the window, whatever page is open; giving it back what `layoutValues()` said before undoes it. It writes on the device: a trial the window closes on would stay. C14 keeps what was there before somewhere a next opening finds it, or shows the trial without keeping it.
+- **`columns` come back in the table's own order**, whatever order they were given in. `widths` are shares of one another, not pixels, and a narrow window shows fewer columns than are chosen: the values say what is chosen, not what is seen.
+- **Not described**: what narrows the library (its filters: a search, not a layout), the language, the order of an e-reader's books (never kept).
+
 ### Where each assistant takes it
 
 Read by C2 on 2026-12-22 on the makers' own pages; nothing of it was tried in the programs themselves. It is what Settings › Assistant says (`ASSISTANTS` in `Assistant.tsx`), the names of the menus in English as on those pages.
@@ -263,6 +274,8 @@ No session has Claude Desktop, ChatGPT or a model on the computer in its hands: 
 - both revisions, on the same door, with the four tools; a list of sixty books read to its end; the relay starting Armarius (its first answer after 0.6 s, a library of sixty books read after 0.9 s) and finding one already open (20 ms); two assistants at once; an area, then the connector turned off from the window's own commands (the door closed in 33 ms, the relays ended with it); Armarius closed by its window; Armarius living on once the assistant is gone;
 - a caller who is not the user, refused by Windows: the same program with the user's identity put aside, not a second account;
 - what it adds to the executable: 2,379,776 bytes (47,643,136 before, 50,022,912 after); the list of the four tools is 2.9 KB.
+
+**Tried by C13** (2026-12-23, Windows 11): the description against version 0.9.3's own modules; a setup saved by the application and brought into another data folder of it (the journal, "The window's settings, one description"). The schema and the check of what an assistant gives are held by tests alone: no tool uses them before C14.
 
 **Not tried**:
 

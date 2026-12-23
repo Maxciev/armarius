@@ -388,6 +388,17 @@
     "themeRefused": "Motyw odrzucony, zbyt mało czytelny: {{reasons}}.",
     "themeTooLow": "{{what}} {{ratio}}:1 zamiast {{min}}:1",
     "themeBadFile": "Ten plik nie jest motywem Armarius (plik .json w formacie tekstu do skopiowania poniżej).",
+    "setup": {
+      "title": "Moje ustawienia",
+      "hint": "Wygląd, kolejność i kolumny biblioteki, strona po otwarciu, własne motywy i tapety, wszystko w jednym pliku: do przywrócenia tutaj lub na innym komputerze. Nie ma w nim książek ani kluczy.",
+      "save": "Zapisz moje ustawienia…",
+      "bring": "Przywróć ustawienia…",
+      "saved": "Ustawienia zapisane.",
+      "notSaved": "Ustawienia nie zostały zapisane.",
+      "back": "Ustawienia zostały przywrócone.",
+      "backPart": "Ustawienia zostały przywrócone, oprócz tego, czego ta wersja Armarius nie rozpoznała.",
+      "badFile": "Ten plik nie zawiera ustawień Armarius."
+    },
     "themeRemove": "Usuń „{{name}}”",
     "themeAi": "Stwórz własny motyw ze swoją AI",
     "themeAiHint": "Skopiuj ten tekst do swojego asystenta (ChatGPT, Claude, Gemini…), zastąp wiersz w nawiasach kwadratowych motywem, który chcesz, zapisz odpowiedź jako plik .json i zaimportuj go powyżej. Armarius sprawdza, czy pozostaje czytelny.",

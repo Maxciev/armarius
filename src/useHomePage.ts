@@ -14,16 +14,10 @@ import { useLinesOf, type Lines } from "./lines";
 import type { LibraryEvents } from "./libraryEvents";
 import { readingKey, type ReadingMemory, type ReadingPlace } from "./reading";
 import { isNew, releasesBySeries } from "./releases";
-import { remember, remembered } from "./keys";
+import { windowSetting, type WindowSettings } from "./windowSettings";
 import type { View } from "./view";
 
-/** The page Armarius opens on: the home page while a book is being read ("reading"), or one of the two for good. */
-export const OPENINGS = ["reading", "home", "library"] as const;
-export type Opening = (typeof OPENINGS)[number];
-const OPENING_KEY = "armarius.opening";
-
-export const readOpening = (): Opening => remembered(OPENING_KEY, OPENINGS, "reading");
-export const keepOpening = (opening: Opening) => remember(OPENING_KEY, opening === "reading" ? null : opening);
+export type Opening = WindowSettings["opening"];
 
 /** The page to open on, with books being read or not. */
 export function openingPage(opening: Opening, reading: boolean): "home" | "library" {
@@ -40,7 +34,7 @@ export function useOpening(reading: ReadingMemory | null, setViewOnly: Dispatch<
   useEffect(() => {
     if (decided.current || !reading) return;
     decided.current = true;
-    if (openingPage(readOpening(), reading.tabs.length > 0) !== "home") return;
+    if (openingPage(windowSetting("opening"), reading.tabs.length > 0) !== "home") return;
     load();
     setViewOnly((view) => (view.kind === "library" ? { kind: "home" } : view));
   }, [reading, setViewOnly, load]);

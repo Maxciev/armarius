@@ -116,22 +116,3 @@ export function shortcutsHere(): typeof SHORTCUTS {
   if (!onMac()) return SHORTCUTS;
   return SHORTCUTS.map(({ group, list }) => ({ group, list: list.filter((shortcut) => shortcut.does !== "shortcuts.menu") }));
 }
-
-/** A choice kept on this device (an order, a filter), read back if it is still one of those allowed. */
-export function remembered<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
-  try {
-    const kept = localStorage.getItem(key);
-    return kept !== null && (allowed as readonly string[]).includes(kept) ? (kept as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-export function remember(key: string, value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-  } catch {
-    // kept until the window closes
-  }
-}

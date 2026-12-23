@@ -12,7 +12,6 @@ import {
   facesOf,
   isBack,
   patterned,
-  readThemeFile,
   themeTextures,
   themeVars,
   woodOf,
@@ -24,57 +23,11 @@ import {
 import { wallpaperOfBack, wallpapersReady } from "./wallpapers";
 import { frameShown, keepFrame } from "./frame";
 import { isReadyMade, readyMade, type ReadyMade } from "./readyMade";
+import { storedCustomThemes } from "./customThemes";
+import { keepSettings, windowSetting } from "./windowSettings";
 
 /** Plain light or dark, the terminal, one of the four of `readyMade/`, a ready-made bookcase, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
 export type Theme = "system" | "light" | "dark" | "terminal" | ReadyMade | BuiltInTheme | `compose:${string}` | `custom:${string}`;
-
-const KEY = "armarius.theme";
-const CUSTOM_KEY = "armarius.customThemes";
-
-/** A theme the user imported, kept on this device. */
-export interface CustomTheme {
-  id: string;
-  file: ThemeFile;
-}
-
-export function storedCustomThemes(): CustomTheme[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? "[]");
-    if (!Array.isArray(raw)) return [];
-    // read again on every start: a file changed by hand is checked like a new one
-    return raw.flatMap((entry) => {
-      const read = entry && typeof entry.id === "string" ? readThemeFile(entry.file) : null;
-      return read && "theme" in read ? [{ id: entry.id as string, file: read.theme }] : [];
-    });
-  } catch {
-    return [];
-  }
-}
-
-function saveCustomThemes(themes: CustomTheme[]) {
-  try {
-    localStorage.setItem(CUSTOM_KEY, JSON.stringify(themes));
-  } catch {
-    // kept until the window closes
-  }
-}
-
-/** Keeps an imported theme (already read by readThemeFile) and returns its id. */
-export function addCustomTheme(file: ThemeFile): string {
-  const id = `${
-    file.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 30) || "theme"
-  }-${Date.now().toString(36)}`;
-  saveCustomThemes([...storedCustomThemes(), { id, file }]);
-  return id;
-}
-
-export function removeCustomTheme(id: string) {
-  saveCustomThemes(storedCustomThemes().filter((t) => t.id !== id));
-}
 
 const isBuiltIn = (value: string): value is BuiltInTheme => (BUILT_IN_ORDER as string[]).includes(value);
 
@@ -89,18 +42,7 @@ export function composition(theme: Theme): [ColumnMaterial, Back] | null {
   return [column as ColumnMaterial, back];
 }
 
-export function storedTheme(): Theme {
-  try {
-    const value = localStorage.getItem(KEY);
-    if (value === "light" || value === "dark" || value === "terminal") return value;
-    if (value && (isBuiltIn(value) || isReadyMade(value))) return value;
-    if (value && composition(value as Theme)) return value as Theme;
-    if (value?.startsWith("custom:") && storedCustomThemes().some((t) => `custom:${t.id}` === value)) return value as Theme;
-    return "system";
-  } catch {
-    return "system";
-  }
-}
+export const storedTheme = (): Theme => windowSetting("theme");
 
 /** The theme file a choice stands for (none for the plain light, dark and system's), its column as the user has it. */
 export function themeFile(theme: Theme): ThemeFile | null {
@@ -135,19 +77,8 @@ const PAIRS: Partial<Record<Theme, Theme>> = { light: "dark", dark: "light", ter
 /** The theme shown, in its other shade (none where a look has one alone). Following the system: the one the system does not show. */
 export const otherShade = (theme: Theme): Theme | null => PAIRS[theme === "system" ? effectiveTheme(theme) : theme] ?? null;
 
-const COLUMN_KEY = "armarius.darkColumn";
-let darkColumn: boolean | null = null;
 /** Whether the user has the column dark, in a theme that has it both ways (`darkColumn`). */
-function columnDark(): boolean {
-  if (darkColumn === null) {
-    try {
-      darkColumn = localStorage.getItem(COLUMN_KEY) === "on";
-    } catch {
-      darkColumn = false;
-    }
-  }
-  return darkColumn;
-}
+const columnDark = (): boolean => windowSetting("darkColumn");
 
 const watchers = new Set<() => void>();
 /** What the column's button shows: "light" or "dark", or nothing where the theme has one column alone. */
@@ -158,13 +89,7 @@ export function watchColumn(watch: () => void): () => void {
 }
 /** The column from one to the other, kept on this device. */
 export function turnColumn() {
-  darkColumn = !columnDark();
-  try {
-    if (darkColumn) localStorage.setItem(COLUMN_KEY, "on");
-    else localStorage.removeItem(COLUMN_KEY);
-  } catch {
-    // the choice simply lasts until the window closes
-  }
+  keepSettings({ darkColumn: !columnDark() });
   paint();
 }
 
@@ -267,10 +192,5 @@ export function themeOptions(options: { accent?: string; highContrast?: boolean 
 export function applyTheme(theme: Theme) {
   shownTheme = theme;
   paint();
-  try {
-    if (theme === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, theme);
-  } catch {
-    // the choice simply lasts until the window closes
-  }
+  keepSettings({ theme });
 }

@@ -368,6 +368,17 @@
     "themeRefused": "Tema reddedildi, yeterince okunaklı değil: {{reasons}}.",
     "themeTooLow": "{{what}} {{min}}:1 yerine {{ratio}}:1",
     "themeBadFile": "Bu dosya bir Armarius teması değil (aşağıda kopyalanacak metnin biçiminde bir .json dosyası).",
+    "setup": {
+      "title": "Düzenim",
+      "hint": "Görünüm, kitaplığın sırası ve sütunları, açılış sayfası, kendi temalarınız ve duvar kâğıtlarınız, hepsi tek bir dosyada: burada ya da başka bir bilgisayarda geri getirmek için. İçinde kitaplarınız ve anahtarlarınız yoktur.",
+      "save": "Düzenimi kaydet…",
+      "bring": "Bir düzeni geri getir…",
+      "saved": "Düzen kaydedildi.",
+      "notSaved": "Düzen kaydedilmedi.",
+      "back": "Düzeniniz uygulandı.",
+      "backPart": "Düzeniniz uygulandı; bu Armarius sürümünün tanımadıkları dışında.",
+      "badFile": "Bu dosya bir Armarius düzeni değil."
+    },
     "themeRemove": "“{{name}}” kaldır",
     "themeAi": "Yapay zekânızla kendi temanızı yapın",
     "themeAiHint": "Bu metni asistanınıza (ChatGPT, Claude, Gemini…) kopyalayın, köşeli parantez içindeki satırı istediğiniz temayla değiştirin, yanıtı .json dosyası olarak kaydedin ve yukarıdan içe aktarın. Armarius okunaklı kaldığını denetler.",

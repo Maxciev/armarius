@@ -14,8 +14,9 @@ import { say, sayFailed } from "../messages";
 import { faultActions } from "../faults";
 import { LANGUAGES } from "../i18n";
 import { READ_BY_A_SPEAKER } from "../languages";
-import { OPENINGS, keepOpening, readOpening } from "../useHomePage";
-import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
+import { addCustomTheme, removeCustomTheme, storedCustomThemes } from "../customThemes";
+import { composition, themeFile, type Theme } from "../theme";
+import { OPENINGS, keepSettings, useWindowSetting } from "../windowSettings";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
 import { WallpaperImport } from "./WallpaperImport";
 import { ALL_THEMES, LookGallery, ThemeSample } from "./Looks";
@@ -43,6 +44,7 @@ import { CONTACT, reportProblem } from "../report";
 import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design } from "../design";
 import { READER_COLORS, addedByHand, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
 import { AssistantPart } from "./Assistant";
+import { MySetup } from "./MySetup";
 import { AddReader, AddressField, KindleNote, MailAccountPart } from "./ByMail";
 import { Shortcuts } from "./Shortcuts";
 import { Licences } from "./Licences";
@@ -152,6 +154,8 @@ export function SettingsPage({
 
 function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme: (theme: Theme) => void; design: Design; onDesign: (design: Design) => void }) {
   const { t } = useTranslation();
+  // a setup brought back may hold themes and wallpapers: their lists are read again
+  const [brought, setBrought] = useState(0);
   return (
     <section className="panel settings" aria-labelledby="t-look">
       <h2 id="t-look">{t("settings.parts.look")}</h2>
@@ -160,8 +164,8 @@ function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme:
       <h3 id="t-compose" className="settings-sub">
         {t("settings.compose")}
       </h3>
-      <BookcaseComposer theme={theme} onTheme={onTheme} />
-      <AdvancedLooks theme={theme} onTheme={onTheme} />
+      <BookcaseComposer key={`composer-${brought}`} theme={theme} onTheme={onTheme} />
+      <AdvancedLooks key={`advanced-${brought}`} theme={theme} onTheme={onTheme} />
 
       <h3 id="t-accent" className="settings-sub">
         {t("settings.accent")}
@@ -236,6 +240,8 @@ function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme:
       <label className="check">
         <input type="checkbox" checked={design.highContrast} onChange={(e) => onDesign({ ...design, highContrast: e.currentTarget.checked })} /> {t("settings.contrast")}
       </label>
+
+      <MySetup onBrought={() => setBrought((n) => n + 1)} />
     </section>
   );
 }
@@ -874,7 +880,7 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
 
 function LanguagePart() {
   const { t, i18n } = useTranslation();
-  const [opening, setOpening] = useState(readOpening);
+  const opening = useWindowSetting("opening");
   return (
     <>
       <section className="panel settings" aria-labelledby="t-language">
@@ -896,17 +902,7 @@ function LanguagePart() {
         <h2 id="t-opening">{t("settings.opening")}</h2>
         <div className="chips" role="radiogroup" aria-labelledby="t-opening">
           {OPENINGS.map((way) => (
-            <button
-              key={way}
-              type="button"
-              role="radio"
-              className="chip"
-              aria-checked={opening === way}
-              onClick={() => {
-                keepOpening(way);
-                setOpening(way);
-              }}
-            >
+            <button key={way} type="button" role="radio" className="chip" aria-checked={opening === way} onClick={() => keepSettings({ opening: way })}>
               {t(`settings.openingWays.${way}`)}
             </button>
           ))}

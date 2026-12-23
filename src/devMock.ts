@@ -1408,6 +1408,12 @@ export function installDevMock() {
           if (own) return yes ? own[0] : own[1];
           return args?.buttons === "YesNo" ? (yes ? "Yes" : "No") : yes ? "Ok" : "Cancel";
         }
+        case "plugin:dialog|save":
+          return `C:/Users/me/Documents/${(args?.options as { defaultPath?: string } | undefined)?.defaultPath ?? "file"}`;
+        // "My setup" (`setup.ts`): kept in the page, for whoever looks at it to read
+        case "setup_save":
+          sessionStorage.setItem("armarius.dev.setup", String(args?.text));
+          return args?.path;
         case "plugin:dialog|open": {
           // the browser cannot pick a file or a folder: pretend one was chosen
           const options = args?.options as { multiple?: boolean; filters?: unknown[] } | undefined;
