@@ -364,7 +364,9 @@ impl Open {
 pub fn plain_name(name: &str) -> bool {
     // (what separates is the system's to say: a `\` is a letter like another in a name on Linux)
     let path = name.contains(|c| std::path::is_separator(c) || c == '\0' || (cfg!(windows) && c == ':'));
-    !path && !name.chars().all(|c| c == '.' || c == ' ') && ![CARD_FILE, COVER_FILE].iter().any(|own| own.eq_ignore_ascii_case(name))
+    // (Windows leaves out the dots and spaces a name ends with: "book.json." is the card)
+    let said = name.trim_end_matches(['.', ' ']);
+    !path && !said.is_empty() && ![CARD_FILE, COVER_FILE].iter().any(|own| own.eq_ignore_ascii_case(said))
 }
 
 /// The file a card calls `name`, when it is the book's own: a plain name (`plain_name`) of a file
@@ -640,6 +642,20 @@ pub fn author_sort(authors: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_of_a_book_is_called_by_a_name_alone() {
+        for name in ["Mort.epub", "Mort - Terry Pratchett.kepub.epub", "..Mort", "été 1/2.epub".replace('/', "-").as_str(), "a...b.txt", ".hidden.epub", "book.json.epub"] {
+            assert!(plain_name(name), "{name}");
+        }
+        for name in ["", ".", "..", "...", ". .", "../Mort.epub", "a/b.epub", "/etc/passwd", "a\0.epub", "book.json", "Book.JSON", "cover.jpg", "book.json.", "cover.jpg .", "a/"] {
+            assert!(!plain_name(name), "{name:?}");
+        }
+        #[cfg(windows)]
+        for name in [r"..\Mort.epub", r"C:\Mort.epub", "C:Mort.epub", r"\\server\share\Mort.epub", r"\\?\C:\Mort.epub", "Mort.epub:hidden"] {
+            assert!(!plain_name(name), "{name}");
+        }
+    }
 
     #[test]
     fn formats_dates() {

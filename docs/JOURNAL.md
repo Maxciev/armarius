@@ -3217,3 +3217,26 @@ Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant r
 **Checked**: 966 tests of the window and 581 of the Rust, the formats, the types, the licences (no work added: `webview2-com`, `base64` and `moxcms` were in the program already); the first file 520 kB (ceiling 600); the page looked at in light, dark, light oak and the five themes ready made, 1,280 by 820 and 900 by 600, in English and German, light oak in Arabic too. On the application built for release, `connector-run` whole, and a trial of the session's own (nearly fifty pictures, a window small, minimized, at 125 %, an assistant killed in the middle, a theme asked to be kept, then kept by the button).
 
 **Not tried**: any real assistant; a picture on a Mac or on Linux (not built, and said so by the tool); the bar with a screen reader; the words of fifteen languages by a speaker. While its picture is taken the page takes the picture's size for a moment, which is seen in a window of another size.
+
+### A card's file is the book's own (2026-12-23)
+
+Session CR1 of the connector for an assistant, from the review of its door. A card (`book.json`) names its book's files, and Armarius joined that name to the book's folder without looking at it. A library made by somebody else could hold a card that names any file of the computer: an assistant was given its first lines, and the window's own gestures would have copied it, renamed it or put it in the bin.
+
+- **One question, asked everywhere** (`card::own_file`): is this a name alone, of a file that is in the book's folder? Any other is a file that is missing. Every place that opens, copies, renames, sends or bins a file named by a card asks it.
+- **The review had seen five places; there were more.** Sending to an e-reader and by mail would have sent the file away; a conversion would have read it; the names a renaming keeps to finish itself could be paths, and moved a file of the disk into the book; a format written as a path was used as an extension, and made a file outside. All were tried by a test that failed first: eleven of them.
+- **A plain name that is a link to a file elsewhere was read too.** It is followed now only to a file of the same folder.
+- **Two books made one, when the other book's file is not there**: refused, and nothing is touched. Half of it would have been done before.
+
+**The first lines of a book** cost the whole book: a text of 278 MB asked five times at once took Armarius to 3,772 MB. Each format is now read from its beginning and no further: a text and an RTF by their first bytes, an EPUB by its first chapters, a Word or OpenDocument file by the head of its text, a Kindle file by its records, a PDF by its first pages. The same series after: 62 MB more than at rest, 32 ms. The figures by format are in CONNECTOR.md.
+
+- **The PDF** asked for a package more, `pdfboss-aio`: the engine Armarius has already, by the same author, reading a file by its parts. It is held at the engine's own version (2.16.3): taking the newer one would have changed how every PDF is converted, which was not this session's to do.
+- **What is lost**: an ISBN printed at the end of a text, a Word file or a PDF is not given by the tool any more (it is for an EPUB or a Kindle file, whose last pages are read). "To organize" and "the same text in two books" read the whole file, as before.
+- **Damaged files**: a PDF whose table of its own parts cannot be read is still read whole, one at a time.
+
+**Two folders whose cards have one identifier** (a folder copied by hand): the library showed one, and the other was hidden without a word. The folder's page, in Settings, names it now, with the one that is shown; one copied while Armarius is open is named too. The tools say that another folder has the same identifier.
+
+**Checked**: 599 tests of the Rust and 967 of the window, the linters, the types, the formats, the licences; the forty lines compared between the two ways of reading on eight made-up files of some 270 MB and on the five sample books of the project: the same. In the application built for release: the review's own scripts before and after, `connector-run` whole with its five cards written to do harm, every gesture of `window-run pages` on a library of 1,000 books. The folder's new list looked at in a browser, in English, light.
+
+**Not tried**: a Mac or Linux by hand; a scanned or damaged PDF of that size; the new words by a speaker of each language. **Cannot be told**: a second name of the same file on the disk (a hard link). **Changed for somebody**: a library whose books are links to files kept elsewhere (git-annex) shows them as missing.
+
+**Seen, not of this session**: a format replaced whose earlier file did not have the book's own name leaves the new one called "… (2)".
