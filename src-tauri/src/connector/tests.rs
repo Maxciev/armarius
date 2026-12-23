@@ -723,8 +723,10 @@ fn a_card_that_names_a_file_outside_its_folder_gives_no_line_of_it() {
         }
         // a file that is outside is answered as one that is nowhere
         assert!(said.iter().all(|read| *read == said[0]), "{said:?}");
-        // its name, which is a path, is not given either
-        assert_eq!(assistant.call("book_get", json!({ "book": "card-20" })).unwrap()["files"], json!([]));
+        // its name, which is a path, is not given either (a `\` makes one on Windows alone)
+        for book in if cfg!(windows) { 20..25 } else { 21..25 } {
+            assert_eq!(assistant.call("book_get", json!({ "book": format!("card-{book}") })).unwrap()["files"], json!([]), "card-{book}");
+        }
     }
 }
 
