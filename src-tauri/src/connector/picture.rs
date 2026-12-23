@@ -1,5 +1,5 @@
 //! A picture of the window, for an assistant that tries a look: a PNG of 1,280 by 820, whatever
-//! the window's own size, scale and place, and only of the page that shows everything on made-up
+//! the window's own size, scale and place, and only of the page that shows a trial on made-up
 //! books (`src/components/Specimen.tsx`). The window says when that page is drawn whole, and, once
 //! the picture is taken, whether it was there all along: else the picture is thrown away, for it
 //! may hold the library.
@@ -21,7 +21,8 @@ pub const HEIGHT: u32 = 820;
 /// grows by a third as it is written in it.
 const HEAVIEST: usize = 650_000;
 
-/// Takes the window's picture, of this size, the interface being shown at this zoom.
+/// Takes the window's picture, of this size, the interface being shown at this zoom, which is taken
+/// off the picture. (For a layout the window says 1: the size of the interface is part of it.)
 pub type Takes = Box<dyn Fn(f64) -> AppResult<Vec<u8>> + Send + Sync>;
 
 impl Shared {
@@ -41,7 +42,7 @@ impl Shared {
         let taken = takes(ready["zoom"].as_f64().filter(|zoom| (0.25..=4.0).contains(zoom)).unwrap_or(1.0));
         let whole = self.ask_window("pictured", json!({ "turn": ready["turn"] })).map_err(not_taken)?;
         if whole["whole"] != true {
-            return Err("The theme was dropped or changed while its picture was taken.".into());
+            return Err("What was tried was dropped or changed while its picture was taken.".into());
         }
         let png = taken.and_then(|png| made_fit(&png)).map_err(not_taken)?;
         Ok(json!({ "mimeType": "image/png", "width": WIDTH, "height": HEIGHT, "data": BASE64_STANDARD.encode(png) }))

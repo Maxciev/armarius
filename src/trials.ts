@@ -80,7 +80,8 @@ async function readyForPicture(): Promise<{ turn: number; zoom: number }> {
   page()?.setAttribute("data-still", "");
   await frame();
   await frame();
-  return { turn, zoom: shownDesign().size / 100 };
+  // (a theme is pictured at the interface's usual size, whatever the user's; a layout at its own, which it may be trying)
+  return { turn, zoom: current?.kind === "layout" ? 1 : shownDesign().size / 100 };
 }
 
 /** What the bridge asks of the page's picture, by its kind (`connector.ts`). */

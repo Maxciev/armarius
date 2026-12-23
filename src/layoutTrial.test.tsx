@@ -131,7 +131,8 @@ describe("a layout tried", () => {
       expect(tried.notSeen).toEqual(["shelves", "readerColumns", "seriesOrder", "opening"]);
       expect((await page()).contains(document.activeElement)).toBe(true);
       expect(document.documentElement.dataset).toMatchObject({ density: "xlarge", accent: "teal", evening: "on", contrast: "high" });
-      expect((await ask("picture")).ok).toMatchObject({ zoom: 1.3 });
+      // (pictured as large as it is tried: only a theme's picture is put back at the usual size)
+      expect((await ask("picture")).ok).toMatchObject({ zoom: 1 });
       expect({ kept: { ...localStorage }, settings: windowSettings() }).toEqual({ kept: before.kept, settings: before.settings });
       await drop();
       await waitFor(() => expect(document.querySelector(".specimen")).toBeNull());

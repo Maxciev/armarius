@@ -1,23 +1,12 @@
 //! The five tools of the themes: how one is written, those there are, one tried, asked to be kept, dropped.
 //! The window does all of it (`src/themeTools.ts`): a theme is the window's own. One tried is worn
-//! on a page of made-up books and written nowhere; the library is never touched. No tool keeps one:
-//! `theme_keep` asks, and the user's press in the window keeps (docs/CONNECTOR.md, decision 5).
-//!
-//! A trial does not outlast the assistant that made it: `Shared` knows whose it is, and has the
-//! window drop it when that assistant goes, or when the themes are turned off.
+//! on a page of made-up books and written nowhere, as `trial` says; the library is never touched.
 
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, text, tidy};
-use super::{Answer, Area, Shared, Told, lock};
-use crate::error::{AppError, AppResult};
+use super::trial::{Trial, WEARS};
+use super::{Answer, Area, Shared};
+use crate::error::AppResult;
 use serde_json::{Map, Value, json};
-use std::time::{Duration, Instant};
-
-/// What changes the window's look: nothing is lost by it, nor asked of the network.
-const WEARS: Effect = Effect { read_only: false, idempotent: true, open_world: false };
-
-/// How long the picture of a theme does for the same theme tried again: an assistant that asks a
-/// thousand times has the window pictured once a minute.
-const SAME_PICTURE: Duration = Duration::from_secs(60);
 
 pub static TOOLS: [Tool; 5] = [
     Tool {
@@ -87,11 +76,7 @@ pub static TOOLS: [Tool; 5] = [
         effect: WEARS,
         takes: || json!({}),
         required: &[],
-        run: |shared, _| {
-            let value = shared.ask_window("themeDrop", json!({}))?;
-            lock(&shared.trying).take();
-            Ok(Answer { value, summary: String::new(), books: None })
-        },
+        run: |shared, _| shared.dropped(Trial::Theme),
     },
 ];
 
@@ -107,54 +92,7 @@ fn theme_try(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     let name = tidy(file["name"].as_str().unwrap_or_default(), 60);
     let mut value = shared.ask_window("themeTry", json!({ "file": &file }))?;
     if value["ok"] == true {
-        match shared.picture_of(file) {
-            Ok(picture) => value["picture"] = picture,
-            Err(why) => value["noPicture"] = why.into(),
-        }
-        // (the assistant went while its theme was being shown: nobody would drop it)
-        if lock(&shared.trying).is_none() {
-            shared.drop_trial();
-            return Err(AppError::new("connectorNoTrial", "the assistant was gone"));
-        }
+        value = shared.tried(Trial::Theme, value, file)?;
     }
     Ok(Answer { value, summary: name, books: None })
-}
-
-impl Shared {
-    /// This connection calls this tool: a theme tried from now on is its own.
-    pub(super) fn called_by(&self, connection: u64, tool: &Tool) {
-        if tool.name == "theme_try" && self.allowed(tool.area).is_ok() {
-            *lock(&self.trying) = Some(connection);
-        }
-    }
-
-    /// The picture of the theme being tried: the last one, when it is of this very theme and of a
-    /// moment ago. One is taken at a time, whoever asks.
-    fn picture_of(&self, file: Value) -> Result<Value, String> {
-        let mut last = lock(&self.pictured);
-        if let Some((of, picture, taken)) = &*last
-            && *of == file
-            && taken.elapsed() < SAME_PICTURE
-        {
-            return Ok(picture.clone());
-        }
-        let picture = self.picture()?;
-        *last = Some((file, picture.clone(), Instant::now()));
-        Ok(picture)
-    }
-
-    /// The window is given back when its assistant (`Some`), or whichever tried a theme (`None`),
-    /// is no longer there to do it. Not waited for: the window may be closing too.
-    pub(super) fn trial_left(&self, connection: Option<u64>) {
-        let mut trying = lock(&self.trying);
-        if trying.is_some() && (connection.is_none() || *trying == connection) {
-            trying.take();
-            drop(trying);
-            self.drop_trial();
-        }
-    }
-
-    fn drop_trial(&self) {
-        (self.tell)(Told::Ask { id: self.next_number(), kind: "themeDrop".into(), payload: json!({ "left": true }) });
-    }
 }
