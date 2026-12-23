@@ -451,7 +451,7 @@ No session has Claude Desktop, ChatGPT or a model on the computer in its hands: 
 
 Claude Desktop, on Windows, with an Armarius built from `main` (no published version has the connector). Some ten minutes.
 
-1. **Close the Armarius that is open** (an installed one and a built one are one and the same to the system: the second only brings the first forward). Start the built one. It opens the usual library.
+1. **Close the Armarius that is open** (an installed one and a built one are one and the same to the system: the second only brings the first forward). Start the built one: `D:\Armarius\work\night\armarius-with-connector\Armarius.exe`, built on 2026-12-23 from `main` at `6287584` (`commit.txt` beside it), with C5, C8, CR1 and C15 in it and not CR2. It opens the usual library.
 2. **Settings › Assistant**: turn on "Let an assistant work with Armarius". "Read the library" and "Read a book's first lines" are on by themselves; leave the three others off.
 3. Below, under "Connect an assistant", **Claude Desktop** is chosen: press **Copy**.
 4. In Claude Desktop: **Settings › Developer › Edit Config**. It leads to `claude_desktop_config.json`: open that very file in a text editor (the button is the surest; the path is written under the text Armarius gives). Empty, or only `{}`: paste over it. If it holds something already, keep it: add the `"armarius": { … }` part inside its `"mcpServers"`, or the whole `"mcpServers": { … }` part beside the rest, with a comma between. Save. **Quit Claude Desktop completely** (its icon near the clock, Quit), then open it again.
@@ -464,3 +464,10 @@ Claude Desktop, on Windows, with an Armarius built from `main` (no published ver
 To undo it: take the `"armarius"` part out of the file, turn the connector off.
 
 The same on a Mac, where Armarius is opened by `open`; and in Claude Code: the line of Settings › Assistant pasted in a terminal, then the same questions.
+
+**"To organize" measured with a real assistant** (C7 built the measure and ran it with a script in the assistant's place). It spends: the maintainer's plan, or money by a key. Nothing of the maintainer's is read: the books are made up, in a new folder.
+
+1. An Armarius of an identifier of its own: `pnpm tauri build --no-bundle --config '{"identifier":"app.armarius.bench"}'`, with every other Armarius left as it is.
+2. Twenty books, then the saga's forty: `node scripts/connector-run.mjs bench --app <that Armarius> --out <a new folder> --books 20 --by "claude -p {task} --mcp-config {config} --strict-mcp-config --tools {nothing} --allowedTools mcp__armarius__* --max-budget-usd 10 --output-format json"`. Claude Code is started twice, ten dollars at most each time by its own estimate, with this connector alone and none of its own tools. The command was put together from its pages ("CLI reference", "Permissions") read on 2026-12-23, and not run: `claude` is not on the path of the computer it was written on.
+3. The same table as C7's comes out, the engine alone beside the assistant, with the calls, the characters and the seconds, and in Claude Code's last words what it cost. The whole set (without `--books`) only after that figure was looked at.
+4. **On the maintainer's own books**, once some were organized with an assistant and accepted: `cargo run --release --example organize_bench -- "<a copy of the data folder>"`, in `src-tauri`. It reads the batches and what was kept of them, and prints figures alone, no title.

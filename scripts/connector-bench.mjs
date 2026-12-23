@@ -179,8 +179,8 @@ async function playBooks(assistant, pause) {
       if (Object.keys(words.proposed).length) said[id] = words;
     }
     if (Object.keys(said).length) {
-      const answers = await assistant.call("organize_propose", { batch, books: said });
-      for (const [id, answer] of Object.entries(answers)) if (answer.code) console.log(`${id} refused: ${answer.code} ${answer.detail}`);
+      const { books } = await assistant.call("organize_propose", { batch, books: said });
+      for (const { id, code, detail } of books) if (code) console.log(`${id} refused: ${code} ${detail}`);
     }
   }
 }
@@ -307,7 +307,7 @@ export async function bench({ app, out, books = 100, by }) {
       const old = await known();
       const from = performance.now();
       const words = by ? by.split(" ") : [process.execPath, RUN, "played", "--config", "{config}", "--task", "{task}"];
-      const [program, ...args] = words.map((word) => word.replace("{config}", config).replace("{task}", task));
+      const [program, ...args] = words.map((word) => word.replace("{config}", config).replace("{nothing}", "").replace("{task}", task));
       const { status, error } = await new Promise((done) => {
         const child = spawn(program, args, { cwd: out, stdio: ["ignore", "inherit", "inherit"] });
         child.on("error", (error) => done({ error }));

@@ -27,10 +27,14 @@
 //       (examples/organize_bench.rs), with what the assistant's calls cost. Some twenty-five minutes for
 //       a hundred books and the saga's forty, at the sources' real pace. The assistant is by default a
 //       script (`played`), which costs nothing and says nothing of a real one. --by gives another: a
-//       command, started twice (the books, then the saga), where {config} is the file of the
-//       connector's settings and {task} what is asked. A REAL ASSISTANT SPENDS its user's plan or money:
-//       twenty books first. Claude Code, for instance:
-//         --books 20 --by "claude -p {task} --mcp-config {config} --strict-mcp-config --allowedTools mcp__armarius"
+//       command, its words apart by spaces, started twice (the books, then the saga), where {config} is
+//       the file of the connector's settings, {task} what is asked and {nothing} a word that is empty.
+//       A REAL ASSISTANT SPENDS its user's plan or money: twenty books first, and a bound. Claude Code
+//       (its pages "CLI reference" and "Permissions", read on 2026-12-23; not tried), with none of its
+//       own tools, which could read the library's files, and ten dollars at most each time:
+//         --books 20 --by "claude -p {task} --mcp-config {config} --strict-mcp-config --tools {nothing}
+//           --allowedTools mcp__armarius__* --max-budget-usd 10 --output-format json"
+//       Its last words, its cost among them, are in what the run prints.
 //   node scripts/connector-run.mjs figures --out <folder>
 //       The figures of a bench done, once more.
 //   (`played` and `tap`, the assistant played and the counter between it and Armarius, are the bench's own.)

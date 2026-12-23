@@ -14,7 +14,6 @@
 //!
 //! What it does not see: summaries, covers and tags. A date is right when its year is.
 
-use armarius_lib::folder::rules::Rules;
 use armarius_lib::sorting::Decision;
 use armarius_lib::sorting::review::{self, BookChoice, ReviewBatch};
 use armarius_lib::titles::norm;
@@ -224,7 +223,7 @@ fn own(data: &Path) {
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
         .and_then(|config| armarius_lib::folder::rules::read(Path::new(config["libraryFolder"].as_str()?)).ok())
-        .unwrap_or_else(Rules::default);
+        .unwrap_or_default();
     let settled = |batch: &ReviewBatch, id: i64| batch.choices.get(&id).filter(|choice| ["validated", "applied"].contains(&choice.status.as_str())).cloned();
     let (mut alone, mut with, mut spoken) = (Figures::default(), Figures::default(), (Figures::default(), Figures::default()));
     let (mut under_a_guess, mut unread) = (Figures::default(), 0);
