@@ -8,7 +8,8 @@
 
 use super::door::mark;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 pub use system::{Here, here, who};
 
@@ -19,6 +20,24 @@ pub enum Who {
     /// On another data folder, or on this one written another way that is not known for it.
     OnAnother,
 }
+
+/// Says it to the very end of the program, which the system tells: one started before that would
+/// find this one still there. One started again (an update) says it once the one before is gone.
+pub fn say(identifier: String, data: PathBuf) {
+    std::thread::spawn(move || {
+        let until = Instant::now() + GONE_IN;
+        loop {
+            match here(&identifier, &data) {
+                Ok(here) => return std::mem::forget(here),
+                Err(_) if Instant::now() < until => std::thread::sleep(Duration::from_millis(100)),
+                Err(error) => return crate::faults::note("connector", &format!("that Armarius is open could not be said: {error}")),
+            }
+        }
+    });
+}
+
+/// How long the one before has to be gone.
+const GONE_IN: Duration = Duration::from_secs(20);
 
 #[cfg(windows)]
 mod system {
@@ -88,7 +107,6 @@ mod system {
     use super::*;
     use crate::connector::door::own_folder;
     use std::fs::{File, OpenOptions, TryLockError};
-    use std::path::PathBuf;
 
     /// Said for as long as this is held.
     pub struct Here {
@@ -143,5 +161,15 @@ mod tests {
         assert_eq!(who(identifier.trim_end_matches(|c: char| c.is_ascii_digit()), &one), Who::Nobody);
         drop(open);
         assert_eq!((who(&identifier, &one), who(&identifier, &other)), (Who::Nobody, Who::Nobody));
+        // one started again while the one before is still there: it is said once that one is gone
+        let before = here(&identifier, &one).unwrap();
+        say(identifier.clone(), one.clone());
+        std::thread::sleep(Duration::from_millis(300));
+        drop(before);
+        let until = Instant::now() + Duration::from_secs(5);
+        while who(&identifier, &one) != Who::OnThisFolder {
+            assert!(Instant::now() < until, "it was never said");
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 }

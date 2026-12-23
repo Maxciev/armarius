@@ -2614,12 +2614,7 @@ pub fn run() {
             });
             // an assistant's relay that finds no door sees by this that Armarius is open
             if let Ok(data) = data_dir(app.handle()) {
-                match connector::presence::here(&app.config().identifier, &data) {
-                    // (to the very end of the program, which the system says: one started before
-                    // that would find this one still there)
-                    Ok(here) => std::mem::forget(here),
-                    Err(error) => faults::note("connector", &format!("that Armarius is open could not be said: {error}")),
-                }
+                connector::presence::say(app.config().identifier.clone(), data);
             }
             // the door for an assistant, when the user turned it on (off the window's thread, and
             // in turn with a change of the settings)
