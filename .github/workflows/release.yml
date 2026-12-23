@@ -14,7 +14,7 @@
 # AppImage on other systems than Ubuntu.
 # It can also be run by hand (Actions → Release → Run workflow), for all systems or one, to try
 # the build and signing on the version in tauri.conf.json, without publishing anything.
-# A release for Windows alone: its tag is named in the condition of the job "macos", which then
+# A release for Windows alone: its tag is named in the condition of the job "macos-compile-1", which then
 # builds nothing, and `publish X.Y.Z --only windows` keeps the Mac application of the release
 # before on the website.
 #
@@ -51,7 +51,7 @@
 # silicon, then again): this asks nobody anything, and a release waits for a Mac by itself. The
 # job "macos" alone is in the environment: it asks for the approval once a program is there, on the
 # kind of Mac that has just compiled it, and makes, signs and notarizes the application without
-# compiling again (some ten minutes, and Apple's answer).
+# compiling again (two minutes in the trial, then Apple's answer).
 # A pull request that changes the Mac's part (the paths below) runs the Mac's jobs as a trial:
 # outside the environment, nothing signed.
 
@@ -431,10 +431,14 @@ jobs:
   # copied out of it, a cover made sharp on both kinds of Mac, the book formats of "Open with", the
   # menu, copying and pasting in a field, quitting (scripts/mac-started.sh). On Apple silicon, which
   # runs both halves of the application (Intel's through Rosetta). Outside the environment: when
-  # GitHub has no Mac for it, it can be run again at any time without an approval, and `publish`
-  # does not wait for it.
+  # GitHub has no Mac for it, it can be run again at any time without an approval. `publish` takes
+  # nothing of it, but takes a finished run only: if it waits for hours, the run can be cancelled
+  # and this job run again later (docs/AUDIT.md says when).
+  # (its condition is written out: by default a job is skipped when any job before it was, here a
+  # compile attempt that was not needed)
   macos-started:
     needs: macos
+    if: ${{ !cancelled() && needs.macos.result == 'success' }}
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
