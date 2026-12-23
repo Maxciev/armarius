@@ -135,6 +135,32 @@ describe("a book's page", () => {
     expect(said()).toContain("The CBZ file was added to the book.");
   });
 
+  it("a CBR made into a CBZ: its pictures are copied, which is said before; nothing is lost to say after", async () => {
+    const backend = new Backend(madeUpBooks(24));
+    const id = 2;
+    backend.answer("convert_offers", () => [["CBR", "CBZ"]]);
+    backend.answer("book_details", () => ({
+      book: backend.books.find((b) => b.id === id)!,
+      description: null,
+      publisher: null,
+      identifiers: {},
+      files: [{ name: "Book 002.cbr", format: "CBR", size: 1e6 }],
+      sources: {},
+      history: 0,
+      folder: "D:/Books/Bruno Vale/Book 2",
+    }));
+    backend.answer("convert_book", () => ({ book: id, file: { name: "Book 002.cbz", format: "CBZ", size: 1e6 }, drawnPages: 0 }));
+    const { user } = await openBook("Book 002", backend);
+    await user.click(await waitFor(() => within(page()).getByRole<HTMLButtonElement>("button", { name: "More actions · CBR" })));
+    const entry = await screen.findByRole("menuitem", { name: /^Convert to CBZ/ });
+    expect(entry.textContent).toContain("The pictures are copied as they are, in the order of the pages. The CBR is kept beside the CBZ.");
+    expect(entry.textContent).not.toContain("can no longer be selected");
+    await user.click(entry);
+    await waitFor(() => expect(backend.asked("convert_book")).toEqual([{ id, from: "CBR", to: "CBZ" }]));
+    await waitFor(() => expect(document.querySelector(".said-place")?.textContent ?? "").toContain("The CBZ file was added to the book."));
+    expect(document.querySelector(".said-place")?.textContent ?? "").not.toContain("drawn as pictures");
+  });
+
   it("opens its author's books, and its series' page", async () => {
     const { backend, user } = await openBook("Book 004");
     const book = backend.books.find((b) => b.title === "Book 004")!;

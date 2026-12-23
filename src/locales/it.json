@@ -1115,6 +1115,7 @@
     "pagesWarning": "Un file {{format}} contiene pagine anziché testo: controlli il risultato prima di tenerlo.",
     "cbzInstead": "Questo PDF contiene solo immagini di pagine. Armarius può metterle così come sono in un CBZ, il file dei fumetti: un e-reader che apre i fumetti (un Kobo, un PocketBook, non un Kindle) le mostra una per schermata.",
     "cbzWarning": "Le pagine diventano immagini: il loro testo non si può più selezionare né cercare. Il PDF resta accanto al CBZ.",
+    "cbrNote": "Le immagini vengono copiate così come sono, nell'ordine delle pagine. Il CBR resta accanto al CBZ.",
     "drawn_one": "{{n}} pagina è stata disegnata come immagine: l'eventuale testo non si può più selezionare né cercare. Il PDF resta accanto al CBZ.",
     "drawn_many": "{{n}} pagine sono state disegnate come immagini: l'eventuale testo non si può più selezionare né cercare. Il PDF resta accanto al CBZ.",
     "drawn_other": "{{n}} pagine sono state disegnate come immagini: l'eventuale testo non si può più selezionare né cercare. Il PDF resta accanto al CBZ.",

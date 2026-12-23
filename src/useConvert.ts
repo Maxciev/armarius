@@ -1,5 +1,5 @@
 // "Convert", on a book's page: the formats the book lacks that Armarius can make (EPUB, KEPUB,
-// AZW3, and CBZ from a PDF), offered in the menu of the file they are made from (session 49 of the
+// AZW3, and CBZ from a PDF or a CBR), offered in the menu of the file they are made from (session 49 of the
 // audit: until then a panel of its own beside the files). The new file is kept in the book's folder
 // next to the one it was made from, which is not touched.
 

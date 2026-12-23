@@ -1115,6 +1115,7 @@
     "pagesWarning": "Un fichier {{format}} contient des pages plutôt que du texte : vérifiez le résultat avant de le garder.",
     "cbzInstead": "Ce PDF ne contient que des images de pages. Armarius peut les mettre dans un CBZ, le fichier des BD, telles qu’elles sont : une liseuse qui ouvre les BD (une Kobo, une PocketBook, pas une Kindle) les montre une par écran.",
     "cbzWarning": "Les pages deviennent des images : leur texte ne peut plus être sélectionné ni cherché. Le PDF est gardé à côté du CBZ.",
+    "cbrNote": "Les images sont recopiées telles quelles, dans l’ordre des pages. Le CBR est gardé à côté du CBZ.",
     "drawn_one": "{{n}} page a été dessinée en image : le texte qu’elle portait ne peut plus être sélectionné ni cherché. Le PDF est gardé à côté du CBZ.",
     "drawn_many": "{{n}} pages ont été dessinées en images : le texte qu’elles portaient ne peut plus être sélectionné ni cherché. Le PDF est gardé à côté du CBZ.",
     "drawn_other": "{{n}} pages ont été dessinées en images : le texte qu’elles portaient ne peut plus être sélectionné ni cherché. Le PDF est gardé à côté du CBZ.",

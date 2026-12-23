@@ -1054,6 +1054,7 @@
     "pagesWarning": "Bir {{format}} dosyası metin değil sayfa içerir: saklamadan önce sonucu kontrol edin.",
     "cbzInstead": "Bu PDF yalnızca sayfa resimleri içeriyor. Armarius bunları olduğu gibi, çizgi roman dosyası olan bir CBZ'ye koyabilir: çizgi roman açan bir e-okuyucu (bir Kobo, bir PocketBook; Kindle değil) bunları ekran başına bir sayfa gösterir.",
     "cbzWarning": "Sayfalar resme dönüşür: metinleri artık seçilemez ve aranamaz. PDF, CBZ'nin yanında saklanır.",
+    "cbrNote": "Resimler olduğu gibi, sayfa sırasıyla kopyalanır. CBR, CBZ'nin yanında saklanır.",
     "drawn_one": "{{n}} sayfa resim olarak çizildi: üzerindeki metin artık seçilemez ve aranamaz. PDF, CBZ'nin yanında saklanır.",
     "drawn_other": "{{n}} sayfa resim olarak çizildi: üzerlerindeki metin artık seçilemez ve aranamaz. PDF, CBZ'nin yanında saklanır.",
     "done": "{{format}} dosyası kitaba eklendi.",

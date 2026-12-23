@@ -1176,6 +1176,7 @@
     "pagesWarning": "Plik {{format}} zawiera strony, a nie tekst: sprawdź wynik, zanim go zachowasz.",
     "cbzInstead": "Ten PDF zawiera tylko obrazy stron. Armarius może umieścić je bez zmian w pliku CBZ, formacie komiksów: czytnik, który otwiera komiksy (Kobo, PocketBook, nie Kindle), pokazuje je po jednej na ekran.",
     "cbzWarning": "Strony stają się obrazami: ich tekstu nie można już zaznaczać ani przeszukiwać. PDF pozostaje obok pliku CBZ.",
+    "cbrNote": "Obrazy są kopiowane bez zmian, w kolejności stron. Plik CBR pozostaje obok pliku CBZ.",
     "drawn_one": "{{n}} strona została narysowana jako obraz: tekstu, który na niej był, nie można już zaznaczać ani przeszukiwać. PDF pozostaje obok pliku CBZ.",
     "drawn_few": "{{n}} strony zostały narysowane jako obrazy: tekstu, który na nich był, nie można już zaznaczać ani przeszukiwać. PDF pozostaje obok pliku CBZ.",
     "drawn_many": "{{n}} stron zostało narysowanych jako obrazy: tekstu, który na nich był, nie można już zaznaczać ani przeszukiwać. PDF pozostaje obok pliku CBZ.",

@@ -3,8 +3,9 @@
 //! `cargo run --example convert_check -- <folder of book files> <scratch folder>`
 //!
 //! The books are copied into a new library in the scratch folder (the folder given is only
-//! read). For each book, the format a Kindle and a Kobo would get is made, and a PDF is made
-//! into an EPUB; each result is timed, checked, and its text compared with the source's.
+//! read). For each book, the format a Kindle and a Kobo would get is made, a PDF is made into an
+//! EPUB, and a CBR into a CBZ; each result is timed, checked, and its text compared with the
+//! source's (a comic has none).
 
 use armarius_lib::bookfile;
 use armarius_lib::convert::{self, plan};
@@ -38,6 +39,9 @@ fn main() {
         }
         if book.formats.iter().any(|f| f == "PDF") {
             wanted.push("EPUB".into());
+        }
+        if book.formats.iter().any(|f| f == "CBR") {
+            wanted.push("CBZ".into());
         }
         wanted.dedup();
         for to in wanted {

@@ -202,7 +202,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### Converting and sources, the rest
 
-- MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07; the pages that are not a picture alone are drawn since 2026-12-23, see the journal.)
+- MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07; the pages that are not a picture alone are drawn since 2026-12-23, see the journal. CBR to CBZ, the same pictures in a zip: done 2026-12-23.)
 - Other national catalogues after the BnF (see "Sources by language").
 
 ## Version 1.x: reading
@@ -212,7 +212,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - Searching inside a book, highlights, notes and bookmarks. foliate's modules for searching and for drawing over the text are already in the repository, not yet used.
 - Highlights and notes kept with the library: one file per book in its folder (`notes.json`), by place and by text, so that they survive a new file of the same book.
 - Footnotes shown in place; a dictionary; a scrolled view; justification; a typeface of one's own.
-- CBR. Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width. (An EPUB of pages that does not say so, a comic passed through calibre, is read one page a screen since 2026-12-07; an AZW3 of the same kind is not yet.)
+- CBR (since 2026-12-23 a CBR can be made into a CBZ, which is read here; what reads the archive is there for the day the reader opens a CBR itself). Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width. (An EPUB of pages that does not say so, a comic passed through calibre, is read one page a screen since 2026-12-07; an AZW3 of the same kind is not yet.)
 - Reading aloud.
 - The place reached is kept with the library, not on one computer.
 - A picture a book keeps elsewhere on the internet, fetched on the reader's word, for that book. Never in 1.0: such a picture is not fetched, so a few books show one picture less (the review of 2026-12-21, question 6; the journal, "What a book asks").

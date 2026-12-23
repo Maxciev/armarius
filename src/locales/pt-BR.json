@@ -1115,6 +1115,7 @@
     "pagesWarning": "Um arquivo {{format}} contém páginas em vez de texto: confira o resultado antes de mantê-lo.",
     "cbzInstead": "Este PDF contém só imagens de páginas. O Armarius pode colocá-las como estão em um CBZ, o arquivo de quadrinhos: um leitor que abre quadrinhos (um Kobo, um PocketBook, não um Kindle) as mostra uma por tela.",
     "cbzWarning": "As páginas viram imagens: o texto delas não pode mais ser selecionado nem pesquisado. O PDF fica guardado ao lado do CBZ.",
+    "cbrNote": "As imagens são copiadas como estão, na ordem das páginas. O CBR fica guardado ao lado do CBZ.",
     "drawn_one": "{{n}} página foi desenhada como imagem: o texto que houver nela não pode mais ser selecionado nem pesquisado. O PDF fica guardado ao lado do CBZ.",
     "drawn_many": "{{n}} páginas foram desenhadas como imagens: o texto que houver nelas não pode mais ser selecionado nem pesquisado. O PDF fica guardado ao lado do CBZ.",
     "drawn_other": "{{n}} páginas foram desenhadas como imagens: o texto que houver nelas não pode mais ser selecionado nem pesquisado. O PDF fica guardado ao lado do CBZ.",

@@ -6,12 +6,14 @@
 //! written as EPUB, KEPUB (`kepub.rs`) or AZW3 (`kf8.rs`). EPUB and KEPUB are made from each
 //! other directly, byte for byte but the Kobo's marks. A PDF of pictures of pages, which has no
 //! text to flow, can be made into a CBZ (`pdf/cbz.rs`): its pictures as they are, and its other
-//! pages drawn. Which format a reader needs, and from which file, is decided in `plan.rs`. The new
+//! pages drawn; so can a CBR (`cbr.rs`): its pictures, taken out of the RAR archive as they are.
+//! Which format a reader needs, and from which file, is decided in `plan.rs`. The new
 //! file is made in Armarius's data folder, checked, then copied into the library and read back, so
 //! that a synchronised library never sees half a file. Nothing in the book's folder is replaced: a format the book already has is not made again.
 
 pub mod book;
 pub mod bounds;
+pub mod cbr;
 pub mod input;
 pub mod kepub;
 pub mod kf8;
@@ -113,9 +115,10 @@ fn make(source: &Path, from: &str, to: &str, made: &Path, work: &Path, card: &Ca
     if matches!((from, to), ("EPUB", "KEPUB") | ("KEPUB", "EPUB")) {
         return kepub::convert(source, made, if to == "KEPUB" { kepub::Way::ToKepub } else { kepub::Way::ToEpub }).map(|()| 0);
     }
-    // the pages of a PDF, as they look: neither the card's details nor its cover go in
-    if to == "CBZ" {
-        return pdf::cbz::write(source, made, cancel, progress);
+    // a comic's pages, as they look: neither the card's details nor its cover go in. A CBR's
+    // pictures are copied; a PDF's are too, or its pages drawn
+    if to == plan::COMIC {
+        return if from == "CBR" { cbr::write(source, made, cancel, progress).map(|()| 0) } else { pdf::cbz::write(source, made, cancel, progress) };
     }
     let mut book = read(source, from)?;
     if cancel.load(Ordering::Relaxed) {
@@ -148,12 +151,13 @@ pub struct Done {
 
 /// Makes a file of `to` for book `id` from its `from` file (its best one when `from` is None),
 /// adds it to the book's folder and card, and returns it. `progress` goes from 0 to 100. A CBZ is
-/// made from a PDF only (`plan::FROM_PAGES`).
+/// made from a CBR or a PDF only (`plan::COMIC_SOURCES`): from the CBR when `from` is None and the
+/// book has both, as its pictures are copied where a PDF's pages may be drawn again.
 #[allow(clippy::too_many_arguments)]
 pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &str, now: i64, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<Done> {
     let to = to.to_uppercase();
-    let pages = to == plan::FROM_PAGES;
-    if !plan::WRITABLE.contains(&to.as_str()) && !pages {
+    let comic = to == plan::COMIC;
+    if !plan::WRITABLE.contains(&to.as_str()) && !comic {
         return Err(AppError::new("convertUnknownFormat", &to));
     }
     let location = index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
@@ -165,14 +169,14 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
     let present: Vec<&BookFile> = card.files.iter().filter(|f| own_file(&dir, &f.name).is_some()).collect();
     let source = match from {
         Some(from) => present.iter().find(|f| f.format.eq_ignore_ascii_case(from)),
-        None if pages => present.iter().find(|f| f.format.eq_ignore_ascii_case("PDF")),
+        None if comic => plan::COMIC_SOURCES.iter().find_map(|format| present.iter().find(|f| f.format.eq_ignore_ascii_case(format))),
         None => plan::SOURCES.iter().find_map(|format| present.iter().find(|f| f.format.eq_ignore_ascii_case(format))),
     }
     .copied()
     .cloned()
     .ok_or_else(|| AppError::new("convertNoSource", card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>().join(", ")))?;
     let from = source.format.to_uppercase();
-    if pages && from != "PDF" {
+    if comic && !plan::COMIC_SOURCES.contains(&from.as_str()) {
         return Err(AppError::new("convertNoSource", &from));
     }
 
@@ -372,6 +376,41 @@ pub(crate) mod tests {
         assert!(told.borrow().contains(&(2, 4, added.books[2].title.clone())));
         assert_eq!(told.borrow().last(), Some(&(4, 4, String::new())));
         let _ = fs::remove_dir_all(&base);
+    }
+
+    /// A CBR in a scratch library made into a CBZ: the same pictures in a zip next to the CBR,
+    /// which is untouched; the card says what it was made from.
+    #[test]
+    fn makes_a_cbz_of_a_cbr_in_a_library() {
+        let base = std::env::temp_dir().join(format!("armarius-convert-cbr-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (library, data, inbox) = (base.join("library"), base.join("data"), base.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        let cbr = inbox.join("Album.cbr");
+        fs::write(&cbr, cbr::tests::rar_of(&[("Album/2.jpg", b"the second page"), ("Album/1.jpg", b"the first page")], false)).unwrap();
+        let before = fs::read(&cbr).unwrap();
+        let added = add::add(&library, &data, std::slice::from_ref(&cbr), 1_700_000_000, |_, _| {}).unwrap();
+        let id = added.books[0].id;
+        assert_eq!(added.books[0].formats, ["CBR"]);
+        let done = convert(&library, &data, id, None, "CBZ", 1_700_000_100, &AtomicBool::new(false), &|_| {}).unwrap();
+        assert_eq!((done.file.format.as_str(), done.drawn_pages), ("CBZ", 0));
+        assert_eq!(done.file.converted.as_ref().unwrap().from, "CBR");
+        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        assert!(done.file.name.ends_with(".cbz"), "{}", done.file.name);
+        let mut zip = zip::ZipArchive::new(File::open(dir.join(&done.file.name)).unwrap()).unwrap();
+        let mut first = Vec::new();
+        zip.by_name("001.jpg").unwrap().read_to_end(&mut first).unwrap();
+        assert_eq!((zip.len(), first.as_slice()), (2, b"the first page".as_slice()));
+        let card = Card::read(&dir).unwrap();
+        let original = card.files.iter().find(|f| f.format == "CBR").unwrap();
+        assert_eq!(fs::read(dir.join(&original.name)).unwrap(), before);
+        // the book has its CBZ: it is not made again, and nothing else is made of a comic
+        assert_eq!(convert(&library, &data, id, Some("CBR"), "CBZ", 1_700_000_200, &AtomicBool::new(false), &|_| {}).unwrap_err().code, "convertAlready");
+        assert_eq!(convert(&library, &data, id, None, "EPUB", 1_700_000_300, &AtomicBool::new(false), &|_| {}).unwrap_err().code, "convertNoSource");
+        assert!(!data.join(WORK_DIR).read_dir().is_ok_and(|mut d| d.next().is_some()));
+        index::close(&data);
+        fs::remove_dir_all(&base).unwrap();
     }
 
     /// A real conversion into a scratch library: the new file is next to the old one, on the card
