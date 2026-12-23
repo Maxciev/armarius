@@ -2699,7 +2699,7 @@ What was found is in **what a tool costs the others, and in bounds that are not 
 
 **What holds.** One thing:
 
-- **No version holds the connector before CR5 is merged**, for its first point. Its other points, and the lines under C9, C10 and C12, hold no version.
+- **No version holds the connector before CR5 is merged**, for its first point (*done, 2026-12-23*). Its other points, and the lines under C9, C10 and C12, hold no version.
 
 ### 1. What each tool refuses
 
@@ -2823,6 +2823,8 @@ So 4, and 8 to 22, are closed, but 12, which is closed in part. Of what was clos
 
 **Not yet: a version may hold the connector once CR5 is merged, for finding 1; nothing else found here holds one.** No tool lets an assistant read, write or keep what it should not, and what the first review found is closed. But with "Make themes" on, one assistant, steered or simply wrong, stops every other and holds the window for as long as it likes. Whether version 1.0 holds the connector stays the maintainer's to say when 76 is started.
 
+**Since CR5, 2026-12-23**: finding 1 is closed, seen by the review's own script. This review holds no version any more.
+
 ### The sessions that follow
 
 **CR5**, new, is written under "The sessions of the connector": the code this review asks for. C9, C10 and C12, not yet done, each have a line "From the review of 2026-12-23, on the later tools". **A tool, or what a theme's file can say, that changes after this review is read again before a version holds it**: C9 is the first.
@@ -2835,7 +2837,7 @@ Written on 2026-12-22, on the maintainer's word of that day: the connector for a
 
 A session reads that page, this section and the files it names, not the whole of this page nor of the journal.
 
-**What this does to version 1.0.** As the mail account: a new field of work and a setting more, in `main` now (the maintainer's word of 2026-12-22), off until turned on. Version 0.9.3 is tagged before any of it. No version holds it before session CR has reviewed the door; whether 1.0 does is the maintainer's to say when 76 is started. CR reviewed it on 2026-12-23 ("Review of 2026-12-23, on the connector", above): no version holds the connector before CR1 and CR2 are merged, nor a tool before CR4 has read it. CR4 reviewed the later tools on 2026-12-23 ("Review of 2026-12-23, on the later tools", above): every tool is read now, and no version holds the connector before CR5 is merged.
+**What this does to version 1.0.** As the mail account: a new field of work and a setting more, in `main` now (the maintainer's word of 2026-12-22), off until turned on. Version 0.9.3 is tagged before any of it. No version holds it before session CR has reviewed the door; whether 1.0 does is the maintainer's to say when 76 is started. CR reviewed it on 2026-12-23 ("Review of 2026-12-23, on the connector", above): no version holds the connector before CR1 and CR2 are merged, nor a tool before CR4 has read it. CR4 reviewed the later tools on 2026-12-23 ("Review of 2026-12-23, on the later tools", above): every tool is read now, and no version holds the connector before CR5 is merged. CR5 did it the same day.
 
 The rules:
 
@@ -2863,7 +2865,7 @@ The rules:
 | CR2 | What is read is said to be read (**done**, 2026-12-23) | `connector/server.rs`, `connector/tools.rs`, `connector/library.rs`, `src/connector.ts`, `Assistant.tsx`, `src/locales/`, `README.md` | CR and C5 |
 | CR3 | The relay, where it was never started (**done**, 2026-12-23) | `connector/relay.rs`, `connector/door.rs`, `connector/hosts.rs`, `connector-run.mjs`, the window's workflow | CR |
 | CR4 | The later tools reviewed (not Opus: the model that audits) (**done**, 2026-12-23) | this page and CONNECTOR.md; nothing else | C5, C15 and C8; again after C14 |
-| CR5 | The later tools, bounded | `connector/` (`server.rs`, `mod.rs`, `trial.rs`, `organize.rs`, `series.rs`), `sorting/review.rs`, `sorting/proposal.rs`, `folder/gather.rs`, `src/themeTools.ts`, `src/trials.ts`, `Specimen.tsx`, `connector-run.mjs`, `README.md`, `src/locales/` | CR4 |
+| CR5 | The later tools, bounded (**done**, 2026-12-23) | `connector/` (`server.rs`, `mod.rs`, `trial.rs`, `organize.rs`, `series.rs`), `sorting/review.rs`, `sorting/proposal.rs`, `folder/gather.rs`, `src/themeTools.ts`, `src/trials.ts`, `Specimen.tsx`, `connector-run.mjs`, `README.md`, `src/locales/` | CR4 |
 | C5 | "To organize", as tools (**done**, 2026-12-23) | `connector/` (the tools), `lib.rs`, a little of `folder/gather.rs` | C3 and C4 |
 | C6 | An assistant's words on the review screen, and the user's rules (**done**, 2026-12-23) | `SortPage.tsx`, `SortBook.tsx`, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C4 |
 | C15 | A whole series, in the Rust and as tools (**done**, 2026-12-23) | `series_search.rs`, `releases/isfdb.rs`, `sorting/review.rs`, `sorting/arbitrate.rs`, `folder/rules.rs`, `connector/` (two tools), `lib.rs` | C5 |
@@ -3083,6 +3085,15 @@ From the review of 2026-12-23 on the later tools. Touches `connector/server.rs`,
 9. **A trial apart** (finding 9) **[read]**. Where: `scripts/connector-run.mjs:1003`, `:1015`. Done: `ask` and `http` give the window a profile of its own; weighed and said: an Armarius with a data folder of its own keeps its window's profile under it.
 
 **Done when**: the review's two floods leave a second assistant answered within a second; the tests hold each bound and each refusal; `connector-run` and `window-run pages` pass; CONNECTOR.md, "Changed while built", says each bound, and its sentence on a version is put right.
+
+**Done on 2026-12-23** (CONNECTOR.md, "By CR5"; the journal, "The later tools, bounded").
+
+- 1, 2: 32 calls under way for an assistant (`connectorBusy`), 4 of them trials, one trial at a time for all; what waits holds no thread. The review's floods: the other assistant answered in 18 and 12 ms at most, where it was refused for 756 and 40 s. "Turn everything off" is on the bar of a trial.
+- 3, 4: a batch notes its library and who began it; one made before is the library's that holds a book of it. Thirty not yet written for an assistant (`connectorEnough`), read on by a cursor; the times held to 2 MiB.
+- 5, 6: one function for the words the sources are asked under, no address in any form; a hundred askings again for a batch, thirty names an hour, for all together. `theme_keep`'s name is checked as the file's.
+- 7, 8: a trial is its connection's; a layout is pictured without the user's wallpaper (tried first: it was in the picture whole).
+- 9: `ask` and `http` set the window's profile too. **Left to the maintainer**: Armarius itself is not changed, since whoever uses a data folder of their own would lose the look they had set.
+- **Left**: a program that opens many connections has places for each; the counts of askings begin again when Armarius is opened.
 
 ### C5. "To organize", as tools
 
