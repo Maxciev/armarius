@@ -3388,3 +3388,20 @@ Session CR3 of the connector for an assistant, the last of those the review aske
 **Checked**: 628 tests of the Rust and 978 of the window (sessions C14 and C7 merged in), the linters, the types, the formats, the licences; in the application built for release, on this computer, `connector-run` whole and every gesture of `window-run pages`, with no error in the page; the new sentence looked at in five languages.
 
 **Not tried**: the desktop's way of opening Armarius and the usual data folder, which no session may use; a real desktop on Linux; an account that takes the door's name first; any real assistant.
+
+### The later tools, reviewed (2026-12-23)
+
+Session CR4 of the connector: the second review, by the model that audits, of the nineteen tools the first could not read (`organize_*`, `rules_*`, `series_*`, `theme_*`, `layout_*`) and of what CR1, CR2 and CR3 closed. It read their code and tried the application built from `main` at `5da69f6` on Windows 11, on a data folder, a window's profile and two made-up libraries of its own, the sources stood in for by a server that noted each request. No code changed: the audit has the review ("Review of 2026-12-23, on the later tools") and one new session, CR5.
+
+**What it found.**
+
+- **Nothing lets an assistant read, write or keep what it should not.** After more than 3,000 calls the library's 75 files held the same bytes. `theme_keep` and `layout_keep` keep nothing until the user presses. Every word of a card, a book or a source came back named in `writtenByOthers`, in every tool, the stand-in sources' own sentence included.
+- **A thousand themes to try stop the connector for everybody.** One program wrote a thousand different themes at once: for 756 seconds every call of another assistant was refused, and each call given up was still run and pictured. The window is under those trials meanwhile, which nobody looked at. The same theme a thousand times, which C8 had bounded, is answered in 33 seconds. It is the one finding that holds a version (CR5, its first point).
+- **A batch does not know its library.** With a second library open on the same data folder, the tools listed the first one's batches, gave a book's card, its sources and the first lines of its file, and wrote a proposal into the batch.
+- **Nothing counts the batches, nor the askings.** Sixty batches were started, none refused. A guess with an address and words of the review's in it reached five sources, twenty times in a row; a series' name is held to 120 characters, and refuses an address only by `://`. Rules that wait (200), lists kept (40 names) and orders (ten) are bounded, and were seen to be.
+- **Smaller**: `theme_keep` takes a name `theme_try` refuses; a trial is the window's, so one assistant drops or asks to keep another's; a layout's picture is drawn under the theme the user wears, a wallpaper of their own included (read, not tried).
+- **The first review's findings are closed**, seen again in this build: the file outside, the pipe at a low level of trust, the stray answer, the prefix of long paths, another data folder said in a quarter of a second. Its twelfth is closed in part (the two bounds above), its last is C10's.
+
+**To know.** A trial that sets `ARMARIUS_DATA_DIR` alone is not apart from the maintainer's own window: the look and the layout are kept in the window's profile, not in the data folder. This session's five starts each had `WEBVIEW2_USER_DATA_FOLDER` too, on a folder of its own. The rule of the sessions and CONNECTOR.md now name both variables; `connector-run.mjs ask` and `http` set one, and are CR5's. The second library was opened by changing `config.json` by hand, and the index stayed the first one's: said in the audit. The scripts and each answer are kept in `D:/Armarius/work/cr4/`.
+
+**Not tried**: any real assistant; the window, which was never driven, so what the user can press during a flood of trials is reasoned; a wallpaper of the user's own in a layout's picture; a second account; the Mac and Linux; the real sources under a guess (they were asked twice, for two public series, gently). Nothing was built and no test was run.
