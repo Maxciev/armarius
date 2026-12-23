@@ -2428,7 +2428,7 @@ ConvertTo-Json -Compress @($out)`;
     do lists = await one.call("series_lists", { name: sources.saga.name, mine: true });
     while (!lists.finished);
     const counts = lists.lists.map((list) => `${list.source} ${list.works.length}`).join(", ");
-    if (lists.failed.length || lists.lists.length !== 2) throw new Error(`the lists: ${counts}; failed: ${lists.failed.join()}`);
+    if (lists.failed.length || counts !== `isfdb ${books.length}, wikidata ${books.length}`) throw new Error(`the lists: ${counts}; failed: ${lists.failed.join()}`);
     const placed = Object.fromEntries(books.map((b, n) => [b.id, { cycleIndex: n + 1, reason: n in swapped ? "ISFDB puts it here, Wikidata one place away." : "Both lists put it here." }]));
     const placeOf = async (id) => {
       const { series, cycle } = await one.call("book_get", { book: id });
