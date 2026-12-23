@@ -921,11 +921,10 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         flags.retain(|f| !(hc_flags.contains(f) && matches!(f.code.as_str(), "hcRank" | "hcSeriesOnly")));
     }
     // --- The number in the series, beside the one the book's own first pages give: a source may count
-    // a prequel the book does not. The source's stays; the user is told both
+    // a prequel the book does not. The source's stays; the user is told both. So too when an assistant
+    // chose the other number: it sets the alert aside by its code, which the user sees
     if config.own_rules
         && guess.is_none()
-        && !set("series")
-        && !set("series_index")
         && let (Some(series), Some(mine)) = (filled(&prop.series), prop.series_index)
         && let Some(said) = super::pages::number_in_series(&file.head, series, &prop.title)
         && said != mine
@@ -1640,8 +1639,11 @@ mod tests {
             other["file"]["head"] = head;
             assert_eq!(of(&other, json!({}), &own), (Some(2.0), None));
         }
-        // a number decided book by book, by the user or an assistant, is not the source's any more
+        // an assistant that takes the pages' number leaves nothing to say; one that says the source's
+        // again does not silence it, unless by its code
         assert_eq!(of(&raw, json!({ "assistant": true, "proposed": { "series_index": 1.0 } }), &own), (Some(1.0), None));
+        assert!(of(&raw, json!({ "assistant": true, "proposed": { "series_index": 2.0 } }), &own).1.is_some());
+        assert_eq!(of(&raw, json!({ "assistant": true, "proposed": { "series_index": 2.0 }, "drop_flags": ["pagesRank"] }), &own), (Some(2.0), None));
         // a saga whose order the user keeps has no number from a source
         let kept = SortConfig { sagas: vec!["Salt Marsh".into()], ..mine(&[], &[]) };
         assert_eq!(of(&raw, json!({}), &kept), (None, None));
