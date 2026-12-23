@@ -7,6 +7,7 @@
 //! window drop it when that assistant goes, or when the themes are turned off.
 
 use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, length, text, tidy};
+use super::written::EVERY_WORD;
 use super::{Answer, Area, Shared, Told, lock};
 use crate::error::{AppError, AppResult};
 use serde_json::{Map, Value, json};
@@ -29,6 +30,7 @@ pub static TOOLS: [Tool; 5] = [
         effect: Effect::READS,
         takes: || json!({}),
         required: &[],
+        ours: EVERY_WORD,
         run: |shared, _| {
             let value = shared.ask_window("themeFormat", json!({}))?;
             Ok(Answer { value, summary: String::new(), books: None })
@@ -42,6 +44,7 @@ pub static TOOLS: [Tool; 5] = [
         effect: Effect::READS,
         takes: || json!({}),
         required: &[],
+        ours: &[],
         run: |shared, _| {
             let mut value = shared.ask_window("themesList", json!({}))?;
             for theme in value["themes"].as_array_mut().into_iter().flatten() {
@@ -60,6 +63,7 @@ pub static TOOLS: [Tool; 5] = [
         effect: WEARS,
         takes: || json!({ "file": { "type": "object", "description": "The whole theme, as theme_format says" } }),
         required: &["file"],
+        ours: &["problems.kind", "noPicture", "picture"],
         run: theme_try,
     },
     Tool {
@@ -71,6 +75,7 @@ pub static TOOLS: [Tool; 5] = [
         effect: WEARS,
         takes: || json!({ "name": { "type": "string", "description": "Its name, 60 characters at most; without it, the name in its file" } }),
         required: &[],
+        ours: &[],
         run: |shared, given| {
             let name = text(given, "name")?.map(|name| tidy(name, 60));
             let mut value = shared.ask_window("themeKeep", json!({ "name": name }))?;
@@ -87,6 +92,7 @@ pub static TOOLS: [Tool; 5] = [
         effect: WEARS,
         takes: || json!({}),
         required: &[],
+        ours: &[],
         run: |shared, _| {
             let value = shared.ask_window("themeDrop", json!({}))?;
             lock(&shared.trying).take();

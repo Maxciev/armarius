@@ -21,6 +21,7 @@ mod server;
 mod tests;
 mod themes;
 mod tools;
+mod written;
 
 use crate::error::{AppError, AppResult};
 use crate::faults;

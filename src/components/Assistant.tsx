@@ -47,6 +47,7 @@ export function AssistantPart({ settings, onChange }: Props) {
         <p>{t("connector.what")}</p>
         <p>{t("connector.proposes")}</p>
         <p>{t("connector.goes")}</p>
+        <p>{t("connector.steered", { switch: t("connector.areas.firstLines") })}</p>
         <label className="check connector-switch">
           <input type="checkbox" checked={on} disabled={!settings} onChange={(e) => void save(turned(e.currentTarget.checked))} /> {t("connector.on")}
         </label>
@@ -283,6 +284,7 @@ function AskedToday({ on, hosts, calls, onStop }: { on: boolean; hosts: readonly
           ) : (
             <p className="muted">{t("connector.nobody")}</p>
           )}
+          {hosts.length ? <p className="muted">{t("connector.saidName")}</p> : null}
           <div className="folder-actions">
             <button type="button" className="secondary" onClick={onStop}>
               {t("connector.stop")}

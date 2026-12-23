@@ -9,8 +9,10 @@ use super::{Answer, Area, Shared};
 use crate::error::{AppError, AppResult};
 use serde_json::{Map, Value, json};
 
-/// The most characters a tool answers, as JSON.
-pub const LONGEST_ANSWER: usize = 20_000;
+/// The most characters an assistant is given, as JSON, and a tool answers: what others wrote in it
+/// is named beside (`written`).
+pub const LONGEST_GIVEN: usize = 20_000;
+pub const LONGEST_ANSWER: usize = LONGEST_GIVEN - super::written::ROOM;
 
 pub struct Tool {
     /// Forty characters at most, of `[a-z_]`.
@@ -23,6 +25,9 @@ pub struct Tool {
     /// The schema of its arguments' properties; none is required but `required`.
     pub takes: fn() -> Value,
     pub required: &'static [&'static str],
+    /// Where, in its answer, the words are Armarius's own (see `written`, for how a place is said).
+    /// Any other is told as written by others: say here only what no card, book or source can fill.
+    pub ours: &'static [&'static str],
     /// Runs it, on a thread that may wait.
     pub run: fn(&Shared, &Map<String, Value>) -> AppResult<Answer>,
 }
@@ -116,6 +121,14 @@ pub fn fit(out: &mut Value, fields: &[&str]) {
     }
 }
 
+/// A map whose names were read, as a list: words read are never the name of a field.
+pub fn listed<V>(map: impl IntoIterator<Item = (V, Value)>, name: &str, value: &str) -> Value
+where
+    V: AsRef<str>,
+{
+    map.into_iter().map(|(key, said)| Value::Object(Map::from_iter([(name.to_string(), Value::from(tidy(key.as_ref(), 150))), (value.to_string(), said)]))).collect::<Vec<_>>().into()
+}
+
 /// Every text within a value, tidied.
 pub fn tidied(value: &Value) -> Value {
     match value {
@@ -129,15 +142,7 @@ pub fn tidied(value: &Value) -> Value {
 /// Words read in a card or a book, made fit to be given: on one line, without the characters that
 /// show nothing (which can hide words from the user that the assistant reads), and cut.
 pub fn tidy(text: &str, longest: usize) -> String {
-    let kept: String = text
-        .chars()
-        .filter(|c| !unseen(*c))
-        .map(|c| if c.is_whitespace() || c.is_control() { ' ' } else { c })
-        .collect::<String>()
-        .split(' ')
-        .filter(|word| !word.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ");
+    let kept: String = seen(text).split(' ').filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ");
     cut(kept, longest)
 }
 
@@ -154,11 +159,60 @@ fn cut(text: String, longest: usize) -> String {
     }
 }
 
-/// Characters that are not drawn, or turn round how the others are: the marks of direction that
-/// force it, the "tags" (a whole alphabet nobody sees), the byte order mark. Not the joiners,
-/// which Persian, Hindi and emoji are written with.
-fn unseen(c: char) -> bool {
-    matches!(c as u32, 0x200B | 0x202A..=0x202E | 0x2060..=0x206F | 0xFEFF | 0xE0000..=0xE0FFF)
+/// Letters that are drawn as nothing: two of Korean, their wide and narrow forms, and Braille's.
+fn blank(c: char) -> bool {
+    matches!(c as u32, 0x115F | 0x1160 | 0x2800 | 0x3164 | 0xFFA0)
+}
+
+/// A text without the characters nobody sees, which could hide words from the user.
+fn seen(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    // (a mark that is kept says something of the letter before it: one, never two in a row, which
+    // could be an alphabet of their own)
+    let (mut after, mut marked) = (None, false);
+    while let Some(c) = chars.next() {
+        match c as u32 {
+            // Taken out. The space of no width, the marks that force a direction, the invisible
+            // signs, the byte order mark, the notes between lines, the "tags" (a whole alphabet).
+            0x200B | 0x202A..=0x202E | 0x2060..=0x206F | 0xFEFF | 0xFFF9..=0xFFFB | 0xE0000..=0xE0FFF => {}
+            // The soft hyphen, which only says where a line may be cut; the joiner of sorting; the
+            // vowels of Khmer nobody writes; the selectors and the separator of Mongolian, and the
+            // selectors of variants: what they change is how a letter is drawn, not which it is.
+            0x00AD | 0x034F | 0x17B4 | 0x17B5 | 0x180B..=0x180F | 0xFE00..=0xFE0D => {}
+            // Kept, one beside a letter. The joiners: Persian, Hindi and emoji are written with them.
+            // The marks of direction that force nothing (Hebrew and Arabic titles hold them, before a
+            // letter too, and a series is found by its exact name).
+            0x200C..=0x200F | 0x061C => {
+                let turns = !matches!(c, '\u{200C}' | '\u{200D}');
+                if after.is_some() || (turns && !marked && chars.peek().is_some_and(|next| next.is_alphanumeric() && !blank(*next))) {
+                    out.push(c);
+                    marked = true;
+                }
+                after = None;
+                continue;
+            }
+            // The two that say whether a sign is an emoji: after a sign, or in a key ("1️⃣").
+            0xFE0E | 0xFE0F => {
+                if after.is_some_and(|before: char| !before.is_alphanumeric()) || (after.is_some() && chars.peek() == Some(&'\u{20E3}')) {
+                    out.push(c);
+                }
+                // (a joiner may follow it: a family, a flag)
+                after = after.filter(|_| chars.peek() == Some(&'\u{200D}'));
+                continue;
+            }
+            // The letters drawn as nothing are the space they look like.
+            _ if c.is_whitespace() || c.is_control() || blank(c) => {
+                out.push(' ');
+                (after, marked) = (None, false);
+            }
+            _ => {
+                out.push(c);
+                (after, marked) = (Some(c), false);
+            }
+        }
+    }
+    out
 }
 
 /// What the assistant is told of an error, beside its code: what to do about it.
@@ -218,7 +272,7 @@ mod tests {
         for tool in all() {
             assert!(names.insert(tool.name), "{} twice", tool.name);
             assert!(tool.name.len() <= 40 && tool.name.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'), "{}", tool.name);
-            assert!(!tool.title.is_empty() && tool.description.is_ascii() && tool.description.len() < 700, "{}", tool.name);
+            assert!(!tool.title.is_empty() && tool.description.is_ascii() && tool.description.len() + super::super::written::SAID.len() < 700, "{}", tool.name);
             let takes = (tool.takes)();
             for (name, takes) in takes.as_object().unwrap() {
                 assert!(takes["description"].as_str().is_some_and(|d| !d.is_empty()), "{} of {}", name, tool.name);
@@ -234,6 +288,15 @@ mod tests {
         // (what Persian and an emoji are written with stays)
         assert_eq!(tidy("می\u{200C}خواهم 👩\u{200D}🚀", 100), "می\u{200C}خواهم 👩\u{200D}🚀");
         assert_eq!(tidy("one two three", 7), "one two…");
+        // each of those the review weighed (session CR2)
+        assert_eq!(tidy("ex\u{AD}pli\u{34F}cit\u{180E}\u{FE00}ly \u{115F}a\u{2800}\u{2800}b\u{3164}", 100), "explicitly a b");
+        assert_eq!(tidy("ספר\u{200F} א׳ \u{61C}x", 100), "ספר\u{200F} א׳ \u{61C}x");
+        // a selector after an emoji, a key, a family stay; after a letter, or a run of them, nothing
+        for kept in ["❤\u{FE0F}", "1\u{FE0F}\u{20E3}", "🏳\u{FE0F}\u{200D}🌈", "👩\u{200D}❤\u{FE0F}\u{200D}👩"] {
+            assert_eq!(tidy(kept, 100), kept);
+        }
+        assert_eq!(tidy("a\u{FE0F}b ❤\u{FE0F}\u{FE0E}\u{FE0F}\u{FE0F}", 100), "ab ❤\u{FE0F}");
+        assert_eq!(tidy("a\u{200C}\u{200D}\u{200C}\u{200E}\u{200F}b \u{200D}\u{200C}", 100), "a\u{200C}b");
         assert_eq!(tidy_lines("one\r\n\n  two \nthree", 100), "one\ntwo\nthree");
     }
 }

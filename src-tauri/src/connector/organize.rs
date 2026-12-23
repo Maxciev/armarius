@@ -12,7 +12,7 @@
 //! batch stays within Armarius.
 
 use super::library::{INDEX_READY, of_the_index};
-use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, fit, length, text, tidied, tidy, truth};
+use super::tools::{Effect, LONGEST_ANSWER, Tool, bad, fit, length, listed, text, tidied, tidy, truth};
 use super::{Answer, Area, Shared, Told, evidence, lock};
 use crate::error::{AppError, AppResult};
 use crate::folder::{card, gather, index, rules};
@@ -58,6 +58,7 @@ pub static TOOLS: [Tool; 8] = [
         effect: Effect::READS,
         takes: || json!({}),
         required: &[],
+        ours: &[],
         run: batches,
     },
     Tool {
@@ -79,6 +80,7 @@ pub static TOOLS: [Tool; 8] = [
             })
         },
         required: &["books"],
+        ours: &["batch", "sameId.why"],
         run: start,
     },
     Tool {
@@ -96,6 +98,7 @@ pub static TOOLS: [Tool; 8] = [
             })
         },
         required: &["batch"],
+        ours: &["next", "failed", "books.state", "books.flags"],
         run: status,
     },
     Tool {
@@ -107,12 +110,13 @@ pub static TOOLS: [Tool; 8] = [
         effect: Effect::READS,
         takes: || json!({ "batch": batch_schema(), "book": book_schema() }),
         required: &["batch", "book"],
+        ours: &["state", "flags.code", "leftOut", "evidence.note", "evidence.failed", "evidence.leftOut"],
         run: book,
     },
     Tool {
         name: "organize_propose",
         title: "Propose details for books",
-        description: "Proposes values for books of a batch, fifty at most, each with a reason the user will read. Armarius checks them and answers book by book what it now proposes, or why it refused. \
+        description: "Proposes values for books of a batch, fifty at most, each with a reason the user will read. Armarius checks them and answers in `books`, for each `id`, what it now proposes, or why it refused. \
                       What you say of a book replaces what you said of it before. Nothing is written in the library: the user accepts or not.",
         area: Area::Organize,
         effect: PROPOSES,
@@ -123,6 +127,7 @@ pub static TOOLS: [Tool; 8] = [
             })
         },
         required: &["batch", "books"],
+        ours: &["books.code", "books.detail", "books.flags", "books.leftOut"],
         run: propose,
     },
     Tool {
@@ -133,16 +138,18 @@ pub static TOOLS: [Tool; 8] = [
         effect: ASKS,
         takes: || json!({ "batch": batch_schema(), "book": book_schema(), "guess": guess_schema() }),
         required: &["batch", "book", "guess"],
+        ours: &["batch"],
         run: ask_again,
     },
     Tool {
         name: "rules_get",
         title: "Read the user's rules",
-        description: "The user's own rules for organizing: the series' names they keep (from: to), the tags never replaced, the sagas whose order they keep (`sagas`, by what its numbers are). `waiting` is how many proposed rules wait for their word.",
+        description: "The user's own rules for organizing: the series' names they keep (`from` another name, `to` theirs), the tags never replaced, the sagas whose order they keep (`sagas`, with what its numbers are). `waiting` is how many proposed rules wait for their word.",
         area: Area::Organize,
         effect: Effect::READS,
         takes: || json!({}),
         required: &[],
+        ours: &[],
         run: rules_get,
     },
     Tool {
@@ -159,6 +166,7 @@ pub static TOOLS: [Tool; 8] = [
             })
         },
         required: &[],
+        ours: &[],
         run: rules_propose,
     },
 ];
@@ -430,6 +438,12 @@ pub(super) fn keys(data: &Path) -> (Option<String>, Option<String>) {
     (settings::hardcover_token(&saved), settings::google_books_key(&saved))
 }
 
+/// What is said of a book, with its id in it.
+pub(super) fn named(id: &str, mut said: Value) -> Value {
+    said["id"] = id.into();
+    said
+}
+
 fn start(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = library_of(shared)?;
@@ -482,7 +496,8 @@ fn start(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     })?;
     let mut value = json!({ "batch": batch });
     if !same.is_empty() {
-        value["sameId"] = json!(same);
+        // (a list: an id is a card's word, never the name of a field)
+        value["sameId"] = same.into_iter().map(|(id, said)| named(&id, said)).collect::<Vec<_>>().into();
     }
     Ok(Answer { value, summary: name, books: Some(books) })
 }
@@ -502,7 +517,11 @@ fn ask_again(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
     let guess = guess("`guess`", &given["guess"])?;
     let turn = shared.collect.take()?;
     // what is refused is refused now, not once the sources were asked
-    of_the_index(data, INDEX_READY, || gather::ready_to_ask_again(&library, data, &id, number, &guess))?;
+    of_the_index(data, INDEX_READY, || gather::ready_to_ask_again(&library, data, &id, number, &guess)).map_err(|error| match error.code {
+        // (its detail is the book's title, which others wrote)
+        "bookNotInLibrary" => AppError::new(error.code, tidy(batch.cards.get(&number).map_or("", String::as_str), 60)),
+        _ => error,
+    })?;
     let summary = tidy(&guess.title, 300);
     let asked = id.clone();
     search(shared, turn, &id, 1, move |shared, progress| {
@@ -648,13 +667,13 @@ fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
         return Err(too_many());
     }
     let batch = opened(shared, id)?;
-    let mut answers = Map::new();
+    let mut answers: Vec<Value> = Vec::new();
     let mut proposals: BTreeMap<i64, Proposal> = BTreeMap::new();
     for (book, said) in said {
         let one = number_of(&batch, book).ok_or_else(|| AppError::new("notFound", "book")).and_then(|number| Ok((number, proposal(said)?)));
         match one {
             Ok((number, proposal)) => drop(proposals.insert(number, proposal)),
-            Err(error) => drop(answers.insert(tidy(book, 100), refused(&error))),
+            Err(error) => answers.push(named(&tidy(book, 100), refused(&error))),
         }
     }
     if !proposals.is_empty() {
@@ -673,12 +692,12 @@ fn propose(shared: &Shared, given: &Map<String, Value>) -> AppResult<Answer> {
                 }
                 review::Answer::Refused { code, detail } => refused(&AppError { code, detail }),
             };
-            answers.insert(batch.cards[&number].clone(), answer);
+            answers.push(named(&batch.cards[&number], answer));
         }
     }
-    let mut value = Value::Object(answers);
+    let mut value = json!({ "books": answers });
     if length(&value) > LONGEST_ANSWER {
-        for answer in value.as_object_mut().into_iter().flat_map(|answers| answers.values_mut()) {
+        for answer in value["books"].as_array_mut().into_iter().flatten() {
             if answer.as_object_mut().is_some_and(|answer| answer.remove("proposed").is_some()) {
                 answer["leftOut"] = json!(["proposed"]);
             }
@@ -693,7 +712,7 @@ fn rules_get(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
     let library = library_of(shared)?;
     let kept = rules::read(&library)?;
     let waiting = rules::waiting(&library, &shared.data)?.len();
-    let mut value = json!({ "seriesAliases": {}, "tagsProtected": [], "waiting": waiting });
+    let mut value = json!({ "seriesAliases": [], "tagsProtected": [], "waiting": waiting });
     // (thousands may be kept: as many as an answer holds, and how many were left out)
     let mut room = LONGEST_ANSWER - 300;
     let mut left_out = 0;
@@ -704,15 +723,15 @@ fn rules_get(shared: &Shared, _: &Map<String, Value>) -> AppResult<Answer> {
         fits
     };
     let tags: Vec<String> = kept.tags_protected.iter().map(|tag| tidy(tag, 60)).filter(|tag| fits(length(&json!(tag)) + 1)).collect();
-    let aliases: Map<String, Value> =
-        kept.series_aliases.iter().map(|(from, to)| (tidy(from, 200), Value::from(tidy(to, 200)))).filter(|(from, to)| fits(length(&json!(from)) + length(to) + 2)).collect();
-    value["seriesAliases"] = aliases.into();
+    let aliases: Vec<(String, Value)> =
+        kept.series_aliases.iter().map(|(from, to)| (tidy(from, 200), Value::from(tidy(to, 200)))).filter(|(from, to)| fits(length(&json!(from)) + length(to) + 20)).collect();
+    value["seriesAliases"] = listed(aliases, "from", "to");
     value["tagsProtected"] = json!(tags);
     // (as many as fit too, after the rest)
-    let sagas: Map<String, Value> =
-        kept.sagas.iter().map(|(name, saga)| (tidy(name, 200), Value::from(tidy(&saga.numbers, 20)))).filter(|(name, numbers)| fits(length(&json!(name)) + length(numbers) + 2)).collect();
+    let sagas: Vec<(String, Value)> =
+        kept.sagas.iter().map(|(name, saga)| (tidy(name, 200), Value::from(tidy(&saga.numbers, 20)))).filter(|(name, numbers)| fits(length(&json!(name)) + length(numbers) + 25)).collect();
     if !sagas.is_empty() {
-        value["sagas"] = sagas.into();
+        value["sagas"] = listed(sagas, "name", "numbers");
     }
     if left_out > 0 {
         value["leftOut"] = left_out.into();
