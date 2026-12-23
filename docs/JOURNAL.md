@@ -3164,6 +3164,21 @@ Session C3 of the connector for an assistant (docs/CONNECTOR.md). C1's Rust and 
 
 **Not tried**: any real assistant, since a question put to one spends the maintainer's allowance; the relay opening the user's own Armarius, on their own library; the application's window on a Mac while an assistant is connected. What to do by hand, step by step, is in CONNECTOR.md, "What only hands can do".
 
+### To organize, as tools (2026-12-23)
+
+Session C5 of the connector for an assistant (docs/CONNECTOR.md). Eight tools: an assistant has the sources asked about fifty books at most, reads what they answered, proposes with reasons, asks again under another title, proposes a rule. What it says lands in a batch, which the user accepts and writes; no tool does either.
+
+- **A call gives the batch's name and goes; the sources are asked behind it.** A batch had its name only once made: `folder/gather.rs` now prepares it first (the name, the guesses checked), then asks. What can be refused is refused at once, not minutes later.
+- **One turn, the window's.** An assistant's asking and the user's never go on together; "Stop" stops either.
+- **Turned off means stopped.** The user who turns "To organize" off while an assistant has the sources asked no longer wants it: the asking ends there, and the books already done stay as a batch.
+- **Which books to read was said nowhere.** The contract gave the number of flagged books, not which: `organize_status` lists them. A flag that only says "no better cover" is not one to read.
+- **What a source wrote can speak to the assistant.** A store's description beginning with "Ignore the user" is one of the tests: it is given under `read`, after a note that says whose words these are, once, cut to 300 characters, without the characters nobody sees.
+- **The turn is given back before the end is said**, so that an assistant told "finished" that asks again at once is not refused.
+- **In the tests alone**, the pauses between two requests are left out (`net.rs`): fifty books would take minutes. The run on the application keeps them.
+- **Checked**: 575 tests in the Rust (9 new), clippy, format, licences; 933 in the window, which nothing here touches; `connector-run` on the release's executable, twelve tools in both revisions. Fifty books at the real pace: 285 seconds, followed by 57 calls, the longest 5.1 seconds.
+- **Not tried**: a real source, a real model (how well one follows the way through is C7's to measure), the window open on a batch while an assistant speaks, a Mac.
+- **Seen, and left**: `main`'s Mac job at `82869f7` passes the door's test that failed before, and fails on one ceiling of the budgets, a page of tags for a word (10.1 ms, 1.2 at most), which nothing here touches.
+
 ### A theme tried by an assistant, and seen (2026-12-23)
 
 Session C8 of the connector for an assistant (docs/CONNECTOR.md). An assistant reads how a theme is written, tries one in the user's window, sees its picture, corrects it, and the user keeps it or drops it. Until now the user carried a prompt to an assistant and a file back, and the assistant never saw what it had made.

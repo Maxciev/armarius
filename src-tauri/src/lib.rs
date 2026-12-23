@@ -2036,16 +2036,19 @@ async fn set_watch_frequency(app: AppHandle, frequency: settings::WatchFrequency
 struct ConnectorHeld(std::sync::OnceLock<connector::Connector>);
 
 /// The connector of this data folder. What it says goes to the window as events:
-/// "connector-state", "connector-call" and "connector-ask" (docs/CONNECTOR.md, "The bridge").
+/// "connector-state", "connector-call" and "connector-ask" (docs/CONNECTOR.md, "The bridge"), and
+/// those of "To organize", which an assistant's asking and words are told by as the window's own.
 fn connector_of<'a>(app: &AppHandle, held: &'a ConnectorHeld, data: &Path) -> &'a connector::Connector {
     use connector::Told;
     held.0.get_or_init(|| {
         let window = app.clone();
-        let made = connector::Connector::new(data, move |told| {
+        let made = connector::Connector::beside(data, app.state::<CollectState>().inner().clone(), move |told| {
             let _ = match told {
                 Told::State(state) => window.emit("connector-state", state),
                 Told::Call(call) => window.emit("connector-call", call),
                 Told::Ask { id, kind, payload } => window.emit("connector-ask", serde_json::json!({ "id": id, "kind": kind, "payload": payload })),
+                Told::Asking { done, total, title } => window.emit("sort-collect", (done, total, title)),
+                Told::BatchChanged { batch, book } => window.emit("sort-batch-changed", (batch, book)),
             };
         });
         #[cfg(windows)]
@@ -2305,10 +2308,7 @@ async fn sort_propose(app: AppHandle, id: String, proposals: std::collections::B
 /// it is proposed now.
 #[tauri::command]
 async fn sort_ask_again(app: AppHandle, state: State<'_, CollectState>, id: String, book: i64, guess: sorting::evidence::Guess) -> AppResult<sorting::Decision> {
-    let Some(running) = Running::start(&state.running) else {
-        return Err(AppError::new("alreadyRunning", ""));
-    };
-    state.cancel.store(false, Ordering::SeqCst);
+    let running = state.take()?;
     let data = data_dir(&app)?;
     let cancel = state.cancel.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -2363,10 +2363,21 @@ async fn sort_remove_batch(app: AppHandle, id: String) -> AppResult<()> {
     in_turn(data_dir(&app), move |data| sorting::review::remove(data, &id)).await
 }
 
-#[derive(Default)]
-struct CollectState {
+/// The asking of the sources: one at a time, whether the window or an assistant asks (its copies
+/// are one and the same turn).
+#[derive(Default, Clone)]
+pub(crate) struct CollectState {
     running: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
+}
+
+impl CollectState {
+    /// Takes the turn, for as long as what is returned lives: `alreadyRunning` when it is taken.
+    fn take(&self) -> AppResult<Running> {
+        let running = Running::start(&self.running).ok_or_else(|| AppError::new("alreadyRunning", ""))?;
+        self.cancel.store(false, Ordering::SeqCst);
+        Ok(running)
+    }
 }
 
 /// Asks the sources about books of the library and makes a batch of their answers, to review.
@@ -2380,10 +2391,7 @@ async fn sort_collect(
     books: Vec<i64>,
     guesses: Option<HashMap<i64, sorting::evidence::Guess>>,
 ) -> AppResult<sorting::review::ReviewBatch> {
-    let Some(running) = Running::start(&state.running) else {
-        return Err(AppError::new("alreadyRunning", ""));
-    };
-    state.cancel.store(false, Ordering::SeqCst);
+    let running = state.take()?;
     let data = data_dir(&app)?;
     let cancel = state.cancel.clone();
     let emitter = app.clone();

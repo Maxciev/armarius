@@ -42,7 +42,7 @@ impl Effect {
 
 /// Every tool, in the order an assistant is told of them.
 pub fn all() -> impl Iterator<Item = &'static Tool> {
-    super::library::TOOLS.iter().chain(&super::themes::TOOLS)
+    super::library::TOOLS.iter().chain(&super::organize::TOOLS).chain(&super::themes::TOOLS)
 }
 
 impl Tool {
@@ -99,6 +99,33 @@ pub fn length(value: &Value) -> usize {
     value.to_string().chars().count()
 }
 
+/// Leaves fields out of an answer, in this order, until it is one a tool may give: `leftOut` names
+/// them.
+pub fn fit(out: &mut Value, fields: &[&str]) {
+    let mut left_out = Vec::new();
+    for field in fields {
+        if length(out) + 100 <= LONGEST_ANSWER {
+            break;
+        }
+        if out.as_object_mut().is_some_and(|out| out.remove(*field).is_some()) {
+            left_out.push(*field);
+        }
+    }
+    if !left_out.is_empty() {
+        out["leftOut"] = json!(left_out);
+    }
+}
+
+/// Every text within a value, tidied.
+pub fn tidied(value: &Value) -> Value {
+    match value {
+        Value::String(text) => tidy(text, 300).into(),
+        Value::Array(list) => list.iter().take(40).map(tidied).collect::<Vec<_>>().into(),
+        Value::Object(map) => Value::Object(map.iter().take(40).map(|(key, value)| (tidy(key, 150), tidied(value))).collect()),
+        other => other.clone(),
+    }
+}
+
 /// Words read in a card or a book, made fit to be given: on one line, without the characters that
 /// show nothing (which can hide words from the user that the assistant reads), and cut.
 pub fn tidy(text: &str, longest: usize) -> String {
@@ -149,6 +176,12 @@ pub fn advice(error: &AppError) -> String {
         "noLibrary" | "noLibraryFolder" => "There is no library yet. Ask the user to open or create one in Armarius.",
         "libraryUnreachable" => "The library's folder cannot be reached (a disk not plugged in, a network drive). Ask the user to look.",
         "badCard" => "This book's card cannot be read. The other books are not touched by it.",
+        "connectorTooMany" => "Too many books in one call: `detail` is the most. Ask for the first ones, then for the others.",
+        "proposalRefused" => "Not taken: `detail` names the field, then why. Correct it and call again; nothing of it was kept.",
+        "alreadyRunning" => "Armarius is asking the sources already, or writing this batch. Wait, look at organize_status, then call again.",
+        "notFound" => "There is no such batch (organize_batches lists them), or it does not hold this book (organize_status lists them).",
+        "cancelled" => "The user stopped it. The books asked about before that are in the batch, when there is one. Do not start again unless they ask for it.",
+        "nothingCollected" => "None of these books could be asked about.",
         "newerLibrary" => "The library was written by a newer Armarius. Ask the user to update this one.",
         _ => "Armarius could not do this. The user can read why in its journal of faults (Settings, About).",
     };
@@ -158,7 +191,21 @@ pub fn advice(error: &AppError) -> String {
 /// Whether an error's detail may be given: ours, and not a folder of the user's or the system's
 /// words, which stay in the journal of faults.
 pub fn detail_is_ours(code: &str) -> bool {
-    matches!(code, "connectorAreaOff" | "connectorBadArgument" | "connectorTooLong" | "connectorNoWindow" | "connectorNotYet" | "connectorUnknownKind" | "connectorNoTrial")
+    matches!(
+        code,
+        "connectorAreaOff"
+            | "connectorBadArgument"
+            | "connectorTooLong"
+            | "connectorNoWindow"
+            | "connectorNotYet"
+            | "connectorUnknownKind"
+            | "connectorTooMany"
+            | "connectorNoTrial"
+            | "proposalRefused"
+            | "alreadyRunning"
+            | "notFound"
+            | "bookNotInLibrary"
+    )
 }
 
 #[cfg(test)]
