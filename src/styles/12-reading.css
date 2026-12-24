@@ -199,9 +199,18 @@
   --paper-ink: #b9b5ab;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.1 0 0 0 -0.02'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
 }
+/*
+ * The page is light or dark as its paper is, not as the window's theme: a web view paints an opaque
+ * ground, white or near black, under a page whose scheme (`pageStyles`) is not that of the box it
+ * is in, and the paper no longer shows through it.
+ */
 .reading-page {
   position: absolute;
   inset: 0;
+  color-scheme: light;
+}
+.reading-stage[data-paper="night"] .reading-page {
+  color-scheme: dark;
 }
 .reading-page foliate-view {
   display: block;
