@@ -106,9 +106,11 @@ A CBR and a CBZ hold the same thing, one picture a page; only the archive differ
 - **A zip named `.cbr`**, as many are, is read as the zip it is and gives the same CBZ.
 - **What is refused**, with why: an archive under a password; one with no picture; a damaged one; a solid archive of the old RAR format (RAR 4), which rar-reader does not read past its first file; one part of an archive cut in several; what RAR 7 or the versions before RAR 2.9 pack their own way; a 7z archive; a picture of more than 256 MB, a comic of more than 8 GB or 50,000 files, an archive that asks for more than 320 MB of memory to unpack.
 
-The window offers it in the CBR's menu on the book's page, for a book that has no CBZ, with a word that the pictures are copied as they are and the CBR kept; when books are sent, rule 8. The CBZ can then be read in Armarius, which does not open a CBR. `examples/convert_check.rs` makes the CBZ of every CBR in a folder.
+The window offers it in the CBR's menu on the book's page, for a book that has no CBZ, with a word that the pictures are copied as they are and the CBR kept; when books are sent, rule 8. The CBR itself is read in Armarius without a CBZ being made (below). `examples/convert_check.rs` makes the CBZ of every CBR in a folder.
 
-Not done: a CBR read in Armarius's own reader, or given a cover when it is added, without a CBZ being made; a RAR 4 solid archive; a CBZ whose pictures are named out of order put right the same way.
+**Read as it is** (2026-12-24). Armarius's reader opens a CBR: its engine opens a zip of pictures and no RAR, so the program gives it the zip above, made in memory when the book is opened and written nowhere (`cbr::pages_of`, called by `reading::file`). The same pages in the same order as the CBZ would have, on the light paper of books of pages; a second or two longer to open than a CBZ, each time. A book that has both is read from its CBZ. A comic that unpacks to more than 1 GB is not held in memory: the reader says so, and a CBZ can be made of it. What is refused above is refused here with the same reason, said as a comic that cannot be read (`comicUnread`).
+
+Not done: a CBR given a cover when it is added; a RAR 4 solid archive; a CBZ whose pictures are named out of order put right the same way; the zip of a CBR kept from one opening to the next.
 
 ## Later
 

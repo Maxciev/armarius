@@ -198,6 +198,7 @@
     "readerStalled": "L’e-reader non risponde più. Scollega il cavo, ricollegalo e riprova.",
     "duplicateCopyFailed": "Non è stato possibile copiare un file nel libro che tieni: {{detail}}. Non è stato rimosso nulla.",
     "bookFileMissing": "Impossibile trovare il file di questo libro: {{detail}}",
+    "comicUnread": "Questo fumetto non può essere letto: {{detail}}",
     "hardcoverConnect": "L’accesso a Hardcover non è riuscito. ({{detail}})",
     "hardcoverConnectTimeout": "L’accesso a Hardcover ha richiesto troppo tempo. Riprovate.",
     "convertDrm": "Questo file è protetto dalla copia (DRM): non può essere convertito.",

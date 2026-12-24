@@ -1189,7 +1189,9 @@ export function installDevMock() {
           return keepReading({ look: args?.look });
         case "book_file": {
           const hostile = new URLSearchParams(location.search).has("hostile");
-          const res = await fetch(hostile ? "/dev/books/hostile.epub" : `/dev/books/sample.${String(args?.format).toLowerCase()}`);
+          // (a CBR is given as the zip of its pictures, as the program gives it)
+          const sample = String(args?.format).toLowerCase() === "cbr" ? "cbz" : String(args?.format).toLowerCase();
+          const res = await fetch(hostile ? "/dev/books/hostile.epub" : `/dev/books/sample.${sample}`);
           if (!res.ok || res.headers.get("content-type")?.includes("text/html")) throw { code: "bookFileMissing", detail: String(args?.format) };
           return res.arrayBuffer();
         }

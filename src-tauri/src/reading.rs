@@ -93,9 +93,17 @@ pub fn save_look(data: &Path, look: serde_json::Value) -> AppResult<()> {
 
 /// The bytes of the book's file in this format, for the reading engine. `files` are those the
 /// book's card names; only a file of the book's own folder is ever read (`card::own_file`).
+///
+/// A CBR is the one file not given as it is: the engine opens a zip of pictures and no RAR, so
+/// it gets the comic's pictures, byte for byte and in the order of the pages, in a zip made in
+/// memory (`convert::cbr`). Nothing is written, in the library or elsewhere.
 pub fn file(folder: &Path, files: &[BookFile], format: &str) -> AppResult<Vec<u8>> {
     let found = files.iter().find(|f| f.format.eq_ignore_ascii_case(format)).ok_or_else(|| AppError::new("bookFileMissing", format))?;
     let path = own_file(folder, &found.name).ok_or_else(|| AppError::new("bookFileMissing", &found.name))?;
+    if found.format.eq_ignore_ascii_case("CBR") {
+        // (said as a comic that cannot be read, not as a conversion that failed)
+        return crate::convert::cbr::pages_of(&path).map_err(|e| if e.code == "convertFailed" { AppError::new("comicUnread", e.detail) } else { e });
+    }
     fs::read(path).map_err(|e| AppError::new("bookFileMissing", format!("{}: {e}", found.name)))
 }
 
@@ -163,5 +171,46 @@ mod tests {
         assert_eq!(file(&book, &files, "FB2").unwrap_err().code, "bookFileMissing");
         assert_eq!(file(&book, &files, "AZW3").unwrap_err().code, "bookFileMissing");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_cbr_is_given_as_the_zip_of_its_pictures() {
+        use crate::convert::cbr::tests::rar_of;
+        use std::io::Read;
+        let book = scratch("cbr");
+        let pages: [(&str, &[u8]); 4] =
+            [("Album/page10.jpg", b"the tenth page"), ("Album/page2.jpg", b"the second page"), ("Album/Page1.png", b"the first page"), ("Album/Thumbs.db", b"a system's file")];
+        let cbr = rar_of(&pages, false);
+        fs::write(book.join("Album.cbr"), &cbr).unwrap();
+        fs::write(book.join("Locked.cbr"), rar_of(&pages, true)).unwrap();
+        fs::write(book.join("Words.cbr"), b"not an archive at all").unwrap();
+        let named = |name: &str, format: &str| vec![BookFile { name: name.into(), format: format.into(), size: 1, sha256: None, converted: None }];
+
+        // the pictures as they are, in the order of the pages, under names every engine sorts right
+        let given = file(&book, &named("Album.cbr", "CBR"), "cbr").unwrap();
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(given)).unwrap();
+        let read: Vec<(String, Vec<u8>)> = (0..zip.len())
+            .map(|i| {
+                let mut entry = zip.by_index(i).unwrap();
+                let mut bytes = Vec::new();
+                entry.read_to_end(&mut bytes).unwrap();
+                (entry.name().unwrap().to_string(), bytes)
+            })
+            .collect();
+        let read: Vec<(&str, &[u8])> = read.iter().map(|(name, bytes)| (name.as_str(), bytes.as_slice())).collect();
+        assert_eq!(read, [("001.png", pages[2].1), ("002.jpg", pages[1].1), ("003.jpg", pages[0].1)]);
+        // nothing was written beside the CBR, which is as it was
+        assert_eq!(fs::read_dir(&book).unwrap().count(), 3);
+        assert_eq!(fs::read(book.join("Album.cbr")).unwrap(), cbr);
+
+        // what cannot be read says why, as a comic and not as a conversion
+        let locked = file(&book, &named("Locked.cbr", "CBR"), "CBR").unwrap_err();
+        assert_eq!(locked.code, "comicUnread");
+        assert!(locked.detail.contains("password"), "{}", locked.detail);
+        assert_eq!(file(&book, &named("Words.cbr", "CBR"), "CBR").unwrap_err().code, "comicUnread");
+        assert_eq!(file(&book, &named("gone.cbr", "CBR"), "CBR").unwrap_err().code, "bookFileMissing");
+        // a file of another format named like a comic's is given as it is
+        assert_eq!(file(&book, &named("Words.cbr", "EPUB"), "EPUB").unwrap(), b"not an archive at all");
+        let _ = fs::remove_dir_all(&book);
     }
 }
