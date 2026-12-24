@@ -362,6 +362,8 @@ Drafted by M6, to be put in `armarius-site` **before** the review is asked. Read
 
 **The privacy page**, in English (the French says the same). It is only true in a version that has the identifiers: it goes on the site with the review, not before.
 
+**Written on 2026-12-24**, at the maintainer's word, ahead of the registrations: `privacy/en.json` and `privacy/fr.json` in `armarius-site`, built into `/privacy/` and `/fr/confidentialite/`, linked from the foot of every page in place of the link to the README. They are the lines below, with four changes. A first part says what Armarius sends at all and links to the README's list. Microsoft's leave is named (`SMTP.Send`), and it is said that a sign-out cannot tell Microsoft, as the README has it. A part on the website itself points to the legal notice. And a note says that version 0.9.3 has neither the sending by mail nor the sign-ins, so that the page is true before the version that brings them: **to be taken away when that version is out**. Not written yet: the home page's line and the guide's, below, which speak of a version nobody has.
+
 > **Armarius and your Google or Microsoft account**
 >
 > Armarius is an application for your computer. It has no server: what it knows stays on your computer, and its publisher receives none of it.
@@ -422,7 +424,7 @@ Read by M6 on 2026-12-23: [what is to be sent](https://developers.google.com/ide
 
 What Google refuses a video for: a link that does not open, another application than the one sent for review, no consent page, the use of the scope not shown.
 
-**To look at before asking**: the policy also wants the privacy page easy to find in the application itself. Settings has no link to it, the page not being written: to be added with the page, beside the button.
+**To look at before asking**: the policy also wants the privacy page easy to find in the application itself. Settings links to it since 2026-12-24 (`src/components/Privacy.tsx`): in About, under the guide, with its address written, and at the end of the sentence under the sign-in's buttons. A French window opens the French page, any other the English one, as for the guide.
 
 ## Tried, and not tried
 

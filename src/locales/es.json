@@ -304,6 +304,7 @@
     "watch": "Buscar novedades",
     "watchHint": "Sus series se comprueban con la frecuencia elegida aquí, y las que tienen un libro anunciado, cada día, salvo si elige «Solo cuando lo pida».",
     "guide": "La guía",
+    "privacy": "Privacidad",
     "report": "¿Un problema, una idea?",
     "reportHint": "Escriba a {{address}}: se abre un mensaje en su programa de correo, con la versión de Armarius ya indicada. No se envía nada hasta que usted lo envíe.",
     "reportWrite": "Escribir un mensaje",

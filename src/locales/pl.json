@@ -314,6 +314,7 @@
     "watch": "Sprawdzaj nowości",
     "watchHint": "Twoje serie są sprawdzane tak często, jak wybrano tutaj, a serie z zapowiedzianą książką codziennie, chyba że wybierzesz „Tylko na żądanie”.",
     "guide": "Przewodnik",
+    "privacy": "Prywatność",
     "report": "Problem, pomysł?",
     "reportHint": "Napisz na {{address}}: w programie pocztowym otworzy się wiadomość z wpisaną już wersją Armariusa. Nic nie zostanie wysłane, dopóki sam jej nie wyślesz.",
     "reportWrite": "Napisz wiadomość",

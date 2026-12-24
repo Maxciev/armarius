@@ -304,6 +304,7 @@
     "watch": "Vérifier les nouvelles sorties",
     "watchHint": "Vos séries sont vérifiées aussi souvent que choisi ici, et celles qui ont un livre annoncé chaque jour, sauf si vous choisissez « Seulement à ma demande ».",
     "guide": "Le guide",
+    "privacy": "Confidentialité",
     "report": "Un problème, une idée ?",
     "reportHint": "Écrivez à {{address}} : un message s’ouvre dans votre messagerie, avec la version d’Armarius déjà indiquée. Rien n’est envoyé tant que vous ne l’envoyez pas.",
     "reportWrite": "Écrire un message",

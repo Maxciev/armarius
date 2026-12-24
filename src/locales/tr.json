@@ -294,6 +294,7 @@
     "watch": "Yeni çıkanları denetle",
     "watchHint": "Serileriniz burada seçilen sıklıkta, duyurulmuş bir kitabı olanlar ise her gün denetlenir; “Yalnızca istediğimde” seçilmedikçe.",
     "guide": "Kılavuz",
+    "privacy": "Gizlilik",
     "report": "Bir sorun mu, bir fikir mi?",
     "reportHint": "{{address}} adresine yazın: e-posta programınızda, Armarius sürümü yazılmış bir ileti açılır. Siz göndermedikçe hiçbir şey gönderilmez.",
     "reportWrite": "İleti yaz",

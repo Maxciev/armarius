@@ -294,6 +294,7 @@
     "watch": "Check for new releases",
     "watchHint": "Your series are checked as often as chosen here, and those with a book announced every day, unless you choose “Only when I ask”.",
     "guide": "The guide",
+    "privacy": "Privacy",
     "report": "A problem, an idea?",
     "reportHint": "Write to {{address}}: a message opens in your mail program, with the version of Armarius already written. Nothing is sent until you send it.",
     "reportWrite": "Write a message",
