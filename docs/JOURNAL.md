@@ -3759,3 +3759,11 @@ The choices and their reasons are in CONNECTOR.md, "By the relay, opened by the 
 **Checked**: 706 tests of the Rust and 1,061 of the window, clippy, the examples, the linters, the types, the formats; the first file 517 kB (ceiling 600). The client's run whole on the application built for release, with a step more that waits sixty seconds with an assistant that asks nothing, and as long once Armarius is closed; the connector's steps of `window-run`.
 
 **Not tried**: Claude Desktop itself, or any real assistant; the maintainer's own Armarius opened by the desktop; the Mac and Linux by hand.
+
+### The trial build is of `bf327c3` (2026-12-24)
+
+The build the maintainer tries by hand (`D:\Armarius\work\night\armarius-with-connector\Armarius.exe`) is now of `main` at `bf327c3`: it has the relay that opens Armarius at the first call of a tool. CONNECTOR.md, "What only hands can do", names it in steps 1 and 5.
+
+**Checked**: on disk, 60,331,008 bytes, `commit.txt` beside it; the same file as the one built (same SHA-256); no Armarius was running when it was put there.
+
+**Not tried**: this build itself, which was never started before the maintainer's own start (it has the real identifier). The relay was shown on the same code built with an identifier of its own (`a8b647a`; only a test differs since). Claude Desktop with it.
