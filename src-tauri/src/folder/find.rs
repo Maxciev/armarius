@@ -3302,7 +3302,7 @@ mod tests {
             }
         }
         let reading = |a: &&crate::calibre::Book, b: &&crate::calibre::Book| {
-            let series = |x: &crate::calibre::Book| none(x.series.as_deref()).map(&key);
+            let series = |x: &crate::calibre::Book| none(x.series.as_deref()).map(key);
             (series(a).is_none().cmp(&series(b).is_none()))
                 .then(series(a).cmp(&series(b)))
                 .then(a.series_index.total_cmp(&b.series_index))
