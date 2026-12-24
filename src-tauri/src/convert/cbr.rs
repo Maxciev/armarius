@@ -21,12 +21,15 @@
 //! one that is damaged (a picture that does not match its sum is never copied), a solid archive
 //! of the old RAR format (which the reader used here does not read past its first file), one part
 //! of an archive cut in several, a 7z archive, and anything past the limits below.
+//!
+//! Armarius's own reader is given the same zip, made in memory and never written (`pages_of`):
+//! its engine opens a zip of pictures and no RAR, so a CBR is read without a CBZ being made of it.
 
 use super::bounds;
 use crate::error::{AppError, AppResult};
 use std::cmp::Ordering as Order;
 use std::fs::File;
-use std::io::{BufReader, BufWriter, Read, Write};
+use std::io::{BufReader, BufWriter, Cursor, Read, Seek, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -189,6 +192,20 @@ fn pages(parts: &[Part]) -> (Vec<&Part>, Option<&Part>) {
 
 /// Makes a CBZ at `made` from the CBR at `source`. `progress` goes from 0 to 100.
 pub fn write(source: &Path, made: &Path, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<()> {
+    pack(source, BufWriter::new(File::create(made)?), COMIC_BYTES, cancel, progress)?.flush()?;
+    Ok(())
+}
+
+/// The pages of the CBR at `source` as the bytes of a CBZ, for Armarius's own reader: the same
+/// zip as `write` makes, held in memory and written nowhere. A comic that unpacks to more than
+/// `bounds::BOOK_BYTES` is not held whole in memory: it is refused (a CBZ can be made of it).
+pub fn pages_of(source: &Path) -> AppResult<Vec<u8>> {
+    Ok(pack(source, Cursor::new(Vec::new()), bounds::BOOK_BYTES, &AtomicBool::new(false), &|_| {})?.into_inner())
+}
+
+/// Writes into `out` the CBZ of the CBR at `source`, whose pictures may unpack to `most` bytes
+/// in all.
+fn pack<W: Write + Seek>(source: &Path, out: W, most: u64, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<W> {
     let mut shelf = Shelf::open(source)?;
     let parts = shelf.parts();
     let (pictures, details) = pages(&parts);
@@ -199,11 +216,11 @@ pub fn write(source: &Path, made: &Path, cancel: &AtomicBool, progress: &dyn Fn(
         return Err(failed("the archive is protected by a password"));
     }
     // what the archive says it unpacks to, before anything is read
-    if pictures.len() > COMIC_FILES as usize || pictures.iter().any(|p| p.size > bounds::PART_BYTES) || pictures.iter().map(|p| p.size).fold(0u64, u64::saturating_add) > COMIC_BYTES {
-        return Err(bounds::refused(format!("the comic unpacks to more than {} a picture or {} in all", bounds::size(bounds::PART_BYTES), bounds::size(COMIC_BYTES))));
+    if pictures.len() > COMIC_FILES as usize || pictures.iter().any(|p| p.size > bounds::PART_BYTES) || pictures.iter().map(|p| p.size).fold(0u64, u64::saturating_add) > most {
+        return Err(bounds::refused(format!("the comic unpacks to more than {} a picture or {} in all", bounds::size(bounds::PART_BYTES), bounds::size(most))));
     }
     let digits = pictures.len().to_string().len().max(3);
-    let mut zip = zip::ZipWriter::new(BufWriter::new(File::create(made)?));
+    let mut zip = zip::ZipWriter::new(out);
     // (pictures are compressed already)
     let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored).large_file(false);
     for (at, picture) in pictures.iter().enumerate() {
@@ -223,8 +240,7 @@ pub fn write(source: &Path, made: &Path, cancel: &AtomicBool, progress: &dyn Fn(
         zip.start_file(DETAILS, zip::write::SimpleFileOptions::default()).map_err(failed)?;
         shelf.copy(details, &mut zip)?;
     }
-    zip.finish().map_err(failed)?.flush()?;
-    Ok(())
+    zip.finish().map_err(failed)
 }
 
 #[cfg(test)]

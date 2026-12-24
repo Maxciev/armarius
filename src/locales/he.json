@@ -208,6 +208,7 @@
     "readerStalled": "הקורא האלקטרוני הפסיק להגיב. נתקו את הכבל, חברו אותו מחדש ונסו שוב.",
     "duplicateCopyFailed": "לא ניתן היה להעתיק קובץ אל הספר שאתם שומרים: {{detail}}. שום דבר לא הוסר.",
     "bookFileMissing": "הקובץ של הספר הזה לא נמצא: {{detail}}",
+    "comicUnread": "לא ניתן לקרוא את הקומיקס הזה: {{detail}}",
     "hardcoverConnect": "הכניסה ל־Hardcover לא הצליחה. ({{detail}})",
     "hardcoverConnectTimeout": "הכניסה ל־Hardcover ארכה זמן רב מדי. נסו שוב.",
     "convertDrm": "קובץ זה מוגן מפני העתקה (DRM): לא ניתן להמיר אותו.",

@@ -188,6 +188,7 @@
     "readerStalled": "The e-reader stopped answering. Unplug its cable, plug it back in, then try again.",
     "duplicateCopyFailed": "A file could not be copied into the book you keep: {{detail}}. Nothing was removed.",
     "bookFileMissing": "The file of this book cannot be found: {{detail}}",
+    "comicUnread": "This comic cannot be read: {{detail}}",
     "hardcoverConnect": "Signing in to Hardcover did not work. ({{detail}})",
     "hardcoverConnectTimeout": "Signing in to Hardcover took too long. Try again.",
     "convertDrm": "This file is protected against copying (DRM): it cannot be converted.",

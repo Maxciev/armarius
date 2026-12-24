@@ -208,6 +208,7 @@
     "readerStalled": "Czytnik przestał odpowiadać. Odłącz kabel, podłącz go ponownie i spróbuj jeszcze raz.",
     "duplicateCopyFailed": "Nie udało się skopiować pliku do książki, którą zachowujesz: {{detail}}. Nic nie zostało usunięte.",
     "bookFileMissing": "Nie można znaleźć pliku tej książki: {{detail}}",
+    "comicUnread": "Tego komiksu nie można odczytać: {{detail}}",
     "hardcoverConnect": "Logowanie do Hardcover się nie powiodło. ({{detail}})",
     "hardcoverConnectTimeout": "Logowanie do Hardcover trwało zbyt długo. Spróbuj ponownie.",
     "convertDrm": "Ten plik jest chroniony przed kopiowaniem (DRM): nie można go przekonwertować.",

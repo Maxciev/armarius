@@ -188,6 +188,7 @@
     "readerStalled": "De e-reader reageert niet meer. Koppel de kabel los, sluit hem opnieuw aan en probeer het nog eens.",
     "duplicateCopyFailed": "Een bestand kon niet worden gekopieerd naar het boek dat je bewaart: {{detail}}. Er is niets verwijderd.",
     "bookFileMissing": "Het bestand van dit boek is niet gevonden: {{detail}}",
+    "comicUnread": "Deze strip kan niet worden gelezen: {{detail}}",
     "hardcoverConnect": "Aanmelden bij Hardcover is niet gelukt. ({{detail}})",
     "hardcoverConnectTimeout": "Aanmelden bij Hardcover duurde te lang. Probeer het opnieuw.",
     "convertDrm": "Dit bestand is beveiligd tegen kopiëren (DRM) en kan niet worden omgezet.",

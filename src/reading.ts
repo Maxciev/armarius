@@ -94,7 +94,7 @@ export function readLook(raw: unknown): ReadingLook {
 /**
  * The formats whose pages are pictures, or drawn as they were printed: a comic, a PDF. At night a
  * PDF's page is turned over, which suits text and not pictures (`12-reading.css`): these open on a
- * light paper, in their true colours. (CBR is not read here yet; it is named for the day it is.)
+ * light paper, in their true colours.
  */
 const PAGE_FORMATS = ["PDF", "CBZ", "CBR"];
 const ofPages = (format?: string | null) => PAGE_FORMATS.includes(format ?? "");
@@ -144,9 +144,10 @@ export function readingKey(book: Book): string {
 /**
  * The formats Armarius's reader shows, the most comfortable first: a PDF's pages are shown as
  * they were printed, their text cannot be made larger, so a book that has another format is read
- * in that one.
+ * in that one. A comic is read from its CBZ, or from its CBR, whose pictures the program takes
+ * out of the archive for the engine (`reading.rs`): the same pages, a moment longer to open.
  */
-export const READABLE_FORMATS = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "FBZ", "CBZ", "PDF"];
+export const READABLE_FORMATS = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "FBZ", "CBZ", "CBR", "PDF"];
 
 /** The format the book is read in here; nothing when it has none the reader shows. */
 export function readableFormat(book: Book, preferred?: string | null): string | null {
@@ -155,9 +156,12 @@ export function readableFormat(book: Book, preferred?: string | null): string | 
   return READABLE_FORMATS.find((format) => formats.includes(format)) ?? null;
 }
 
-/** The file name the reading engine recognises a format by. */
+/**
+ * The file name the reading engine recognises a format by. (A CBR reaches it as a zip of its
+ * pictures, which is what a CBZ is: the engine opens no RAR.)
+ */
 export function readingFileName(format: string): string {
-  const ext: Record<string, string> = { KEPUB: "kepub.epub", FBZ: "fb2.zip", AZW: "mobi", PRC: "mobi" };
+  const ext: Record<string, string> = { KEPUB: "kepub.epub", FBZ: "fb2.zip", AZW: "mobi", PRC: "mobi", CBR: "cbz" };
   return `book.${ext[format] ?? format.toLowerCase()}`;
 }
 

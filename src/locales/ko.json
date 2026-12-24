@@ -178,6 +178,7 @@
     "readerStalled": "전자책 단말기가 응답하지 않습니다. 케이블을 뽑았다가 다시 꽂은 뒤 다시 시도하세요.",
     "duplicateCopyFailed": "남길 책으로 파일을 복사하지 못했습니다: {{detail}}. 삭제된 것은 없습니다.",
     "bookFileMissing": "이 책의 파일을 찾을 수 없습니다: {{detail}}",
+    "comicUnread": "이 만화를 읽을 수 없습니다: {{detail}}",
     "hardcoverConnect": "Hardcover에 로그인하지 못했습니다. ({{detail}})",
     "hardcoverConnectTimeout": "Hardcover 로그인에 시간이 너무 오래 걸렸습니다. 다시 시도하세요.",
     "convertDrm": "이 파일은 복사 방지(DRM)되어 있어 변환할 수 없습니다.",

@@ -188,6 +188,7 @@
     "readerStalled": "E-kitap okuyucu yanıt vermiyor. Kablosunu çıkarıp yeniden takın, sonra tekrar deneyin.",
     "duplicateCopyFailed": "Bir dosya, tuttuğunuz kitaba kopyalanamadı: {{detail}}. Hiçbir şey kaldırılmadı.",
     "bookFileMissing": "Bu kitabın dosyası bulunamadı: {{detail}}",
+    "comicUnread": "Bu çizgi roman okunamıyor: {{detail}}",
     "hardcoverConnect": "Hardcover’da oturum açılamadı. ({{detail}})",
     "hardcoverConnectTimeout": "Hardcover’da oturum açmak çok uzun sürdü. Yeniden deneyin.",
     "convertDrm": "Bu dosya kopyalamaya karşı korumalı (DRM): dönüştürülemez.",

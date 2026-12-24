@@ -178,6 +178,7 @@
     "readerStalled": "電子書籍リーダーが応答しなくなりました。ケーブルを抜いて差し直し、もう一度お試しください。",
     "duplicateCopyFailed": "残す本にファイルをコピーできませんでした：{{detail}}。何も削除されていません。",
     "bookFileMissing": "この本のファイルが見つかりません：{{detail}}",
+    "comicUnread": "このコミックを読み込めません：{{detail}}",
     "hardcoverConnect": "Hardcover にサインインできませんでした。（{{detail}}）",
     "hardcoverConnectTimeout": "Hardcover へのサインインに時間がかかりすぎました。もう一度お試しください。",
     "convertDrm": "このファイルはコピー防止（DRM）されているため変換できません。",

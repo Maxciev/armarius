@@ -178,6 +178,7 @@
     "readerStalled": "電子書閱讀器已停止回應。請拔下傳輸線，重新插上，然後再試一次。",
     "duplicateCopyFailed": "有一個檔案無法複製到您保留的那本書中：{{detail}}。沒有移除任何內容。",
     "bookFileMissing": "找不到這本書的檔案：{{detail}}",
+    "comicUnread": "無法讀取這本漫畫：{{detail}}",
     "hardcoverConnect": "登入 Hardcover 未成功。（{{detail}}）",
     "hardcoverConnectTimeout": "登入 Hardcover 花費的時間過長。請再試一次。",
     "convertDrm": "此檔案受複製保護（DRM），無法轉換。",
