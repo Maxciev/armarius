@@ -3717,9 +3717,25 @@ The maintainer registered Armarius at Microsoft, as [MAIL.md](MAIL.md) says ("Th
 
 **Not tried**: whether the message of "Try" arrived, and under which sender (the account tried has its address at another provider: [MAIL.md](MAIL.md) says what that may change for a Kindle); an account whose address is at Outlook.com; a book received on a real Kindle; a work or school account, which is refused by design; a Mac and Linux.
 
+### Signed in at Google for real (2026-12-24)
+
+The maintainer registered Armarius at Google (a project, the Gmail API, a "Desktop app" client, the audience in "Testing") and tried the sign-in built by M4 to M6, which nobody had gone through against Google itself. It was run from the source with `ARMARIUS_GOOGLE_CLIENT_ID`, on a data folder of its own.
+
+- **The first try stopped at the exchange**: "client_secret is missing." Google asks a "Desktop app" for its "client secret", whatever its page on installed applications says ("optional"). It is now said with the identifier whenever Google is asked for a token (`Provider::client_secret`, in `oauth.rs`), at the exchange and at each renewal; Microsoft and Hardcover are asked as before.
+- **It is a constant in the source**, on the maintainer's word of that day ("no other way in the end"): Google's own page has it embedded there, "obviously not treated as a secret". `ARMARIUS_GOOGLE_CLIENT_SECRET` gives another for a trial. The identifier stays out of the source until Google's review has passed, so no release offers Google yet. An identifier without its "client secret" is no registration: Google is not offered, and a leave already held is kept, not ended.
+- **The second try went through**: the address shown, "Signed in with Google", and the message of "Try" received.
+- **Found on Google's page**: the box that gives the leave to send comes unticked. Whoever goes on without it comes back with `mailSignInRefused`. The window says so under Google's button and where one signs in again (`mail.signInTick`), and in that refusal, in the 17 languages.
+- **The "G"**: the flat one stays. Google's page was read again: its text asks for a gradient one, and every button it hands out, generated or "pre-approved", is flat.
+- **The website** says on its home page, as something to come, that books will be sent by mail and with what permission (`armarius-site`, the card "Your e-reader in step").
+- **The video for Google's review** is made ready in MAIL.md: what to have before recording, the words for each step, what to give YouTube and Google. It is not recorded.
+
+**Checked**: the Rust's tests, whole, and clippy; the window's tests, whole; the layout. A first run of the Rust's tests, on a busy computer, had one of the journal of faults fail; it passed alone, and in the whole run made since.
+
+**Not tried**: a book sent to a real Kindle through Google; a leave renewed by Google after its hour; the new sentence looked at in the window, in any language, and read by a speaker of each. Microsoft was not tried here: the entry above has it.
+
 ### A Microsoft account whose address is elsewhere (2026-12-24)
 
-The answer to the question the entry above left open came the same day: the message of "Try" had arrived, among the junk. The maintainer's Microsoft account has an address of Gmail's; the message bore that address and left from Microsoft's servers, which Gmail shows as "via outlook.com" and does not trust.
+The answer to the question the entry "Armarius is registered at Microsoft" left open came the same day: the message of "Try" had arrived, among the junk. The maintainer's Microsoft account has an address of Gmail's; the message bore that address and left from Microsoft's servers, which Gmail shows as "via outlook.com" and does not trust.
 
 - **Armarius had said "It works"**, and it was true of the one thing it can see: the server took the message.
 - **What is said now**, in the window alone: under such an account, that its messages may arrive among the junk or not at all, and what does not have the problem (an address at Outlook.com, or this address set up at its own provider); and "Try" says the message left through Microsoft's servers, and to look among the junk. The account is not refused: an address on one's own domain may be Microsoft's to send for.

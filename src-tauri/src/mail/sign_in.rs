@@ -20,8 +20,9 @@ use std::time::Duration;
 
 /// Armarius's public identifiers at Google and at Microsoft. They are no secrets (anyone can read
 /// them in the installed application). Empty until the maintainer has registered Armarius there
-/// (`docs/MAIL.md`, "The registrations"): signing in at that provider is then not offered.
-/// Microsoft's is the registration of 2026-12-24, tried by the maintainer before it was put here.
+/// (`docs/MAIL.md`, "The registrations"; at Google, until its review has passed): signing in at that
+/// provider is then not offered. Microsoft's is the registration of 2026-12-24, tried by the maintainer
+/// before it was put here.
 const GOOGLE_CLIENT_ID: &str = "";
 const MICROSOFT_CLIENT_ID: &str = "f48f9337-f395-4c26-9c68-50cb9038f23d";
 
@@ -32,28 +33,60 @@ const MICROSOFT_SCOPE: &str = "openid email offline_access https://outlook.offic
 
 const CODES: Codes = Codes { refused: "mailSignInRefused", timeout: "mailSignInTimeout", network: "mailSignInFailed", failed: "mailSignInFailed" };
 
-/// The identifier in use at a provider: the variable first (trying a registration before it is
-/// built in), then the one built in. None when Armarius is not registered there.
-pub fn client_id(with: MailSignIn) -> Option<String> {
+/// Google gives a "Desktop app" a "client secret" beside its identifier, and refuses to give a
+/// token without it ("client_secret is missing": tried by the maintainer on 2026-12-24). It is no
+/// secret, whatever its name: Google has it embedded in the source of such an application ("In this
+/// context, the client secret is obviously not treated as a secret",
+/// https://developers.google.com/identity/protocols/oauth2), and anyone can read it in the installed
+/// application, as the identifier. It gives nothing by itself: a leave is given by the user alone,
+/// on Google's page, and comes back to their own computer. Written here on the maintainer's word of
+/// 2026-12-24 (`docs/MAIL.md`, "To be said by the maintainer", 3); it is the one of the client whose
+/// identifier is to be written above once Google's review has passed.
+const GOOGLE_CLIENT_SECRET: &str = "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";
+
+/// The variable that gives another one, with another identifier, for a trial.
+const GOOGLE_CLIENT_SECRET_VARIABLE: &str = "ARMARIUS_GOOGLE_CLIENT_SECRET";
+
+/// Armarius as a provider knows it.
+struct Registered {
+    client_id: String,
+    /// At Google alone.
+    client_secret: Option<String>,
+}
+
+/// What Armarius is registered as at a provider: the variable first (trying a registration before
+/// it is built in), then what is built in. None when Armarius is not registered there, and at
+/// Google when the word that goes with its identifier is missing: nobody could sign in.
+fn registered(with: MailSignIn) -> Option<Registered> {
+    let (client_id, client_secret) = given(with);
+    let client_id = client_id?;
+    match with {
+        MailSignIn::Google => Some(Registered { client_id, client_secret: Some(client_secret?) }),
+        MailSignIn::Microsoft => Some(Registered { client_id, client_secret: None }),
+    }
+}
+
+/// The identifier given for a provider, and the word that goes with it.
+fn given(with: MailSignIn) -> (Option<String>, Option<String>) {
     #[cfg(test)]
     if let Some(given) = testing::given() {
         return given;
     }
-    let (variable, built_in) = match with {
-        MailSignIn::Google => ("ARMARIUS_GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID),
-        MailSignIn::Microsoft => ("ARMARIUS_MICROSOFT_CLIENT_ID", MICROSOFT_CLIENT_ID),
-    };
-    [std::env::var(variable).unwrap_or_default(), built_in.to_string()].iter().map(|id| id.trim().to_string()).find(|id| !id.is_empty())
+    let said = |variable: &str, built_in: &str| [std::env::var(variable).unwrap_or_default(), built_in.to_string()].iter().map(|word| word.trim().to_string()).find(|word| !word.is_empty());
+    match with {
+        MailSignIn::Google => (said("ARMARIUS_GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID), said(GOOGLE_CLIENT_SECRET_VARIABLE, GOOGLE_CLIENT_SECRET)),
+        MailSignIn::Microsoft => (said("ARMARIUS_MICROSOFT_CLIENT_ID", MICROSOFT_CLIENT_ID), None),
+    }
 }
 
 /// The providers this build can sign in at.
 pub fn offered() -> Vec<MailSignIn> {
-    [MailSignIn::Google, MailSignIn::Microsoft].into_iter().filter(|with| client_id(*with).is_some()).collect()
+    [MailSignIn::Google, MailSignIn::Microsoft].into_iter().filter(|with| registered(*with).is_some()).collect()
 }
 
 /// A provider, as it wants to be asked (the pages read are in `docs/MAIL.md`).
 fn provider(with: MailSignIn) -> AppResult<Provider> {
-    let client_id = client_id(with).ok_or_else(|| AppError::new("mailSignInUnavailable", ""))?;
+    let Registered { client_id, client_secret } = registered(with).ok_or_else(|| AppError::new("mailSignInUnavailable", ""))?;
     // the user chooses the account, even where the browser is signed in to one already
     let also = &[("prompt", "select_account")];
     Ok(match with {
@@ -66,6 +99,7 @@ fn provider(with: MailSignIn) -> AppResult<Provider> {
                 issuer: "https://accounts.google.com".into(),
             },
             client_id,
+            client_secret,
             scope: GOOGLE_SCOPE,
             host: "127.0.0.1",
             path: "",
@@ -85,6 +119,7 @@ fn provider(with: MailSignIn) -> AppResult<Provider> {
                 issuer: "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0".into(),
             },
             client_id,
+            client_secret,
             scope: MICROSOFT_SCOPE,
             // the one address whose port its page says is not compared
             host: "localhost",
@@ -273,16 +308,27 @@ impl Leave {
 pub(crate) mod testing {
     use std::cell::RefCell;
 
+    /// The identifier, and the word that goes with it at Google.
+    type Given = (Option<String>, Option<String>);
+
     thread_local! {
-        static GIVEN: RefCell<Option<Option<String>>> = const { RefCell::new(None) };
+        static GIVEN: RefCell<Option<Given>> = const { RefCell::new(None) };
     }
+
+    /// The word that goes with a test's identifier at Google.
+    pub const SECRET: &str = "armarius-test-word";
 
     /// From now on this thread's sign-ins have this identifier, or none, whatever is built in.
     pub fn registered_as(id: Option<&str>) {
-        GIVEN.with(|given| given.replace(Some(id.map(str::to_string))));
+        registered_with(id, id.map(|_| SECRET));
     }
 
-    pub(super) fn given() -> Option<Option<String>> {
+    /// The same, with the word that goes with the identifier at Google, or without it.
+    pub fn registered_with(id: Option<&str>, secret: Option<&str>) {
+        GIVEN.with(|given| given.replace(Some((id.map(str::to_string), secret.map(str::to_string)))));
+    }
+
+    pub(super) fn given() -> Option<Given> {
         GIVEN.with(|given| given.borrow().clone())
     }
 }

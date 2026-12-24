@@ -164,7 +164,7 @@ Nothing on the screen was changed for these; the words of the errors do not name
 
 ## Signing in without a password
 
-Written on 2026-12-23, on the maintainer's word of that day: Gmail is among the mailboxes most used, a password made for one application is the hard step of setting the account up, and Outlook.com and Hotmail cannot be set up at all. It is built: the Rust (M4), the window (M5), and the two joined and tried against stand-ins of both providers (M6). Nothing shows until a build has an identifier. **Nobody has signed in for real yet.** The sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in" (M4 to M6).
+Written on 2026-12-23, on the maintainer's word of that day: Gmail is among the mailboxes most used, a password made for one application is the hard step of setting the account up, and Outlook.com and Hotmail cannot be set up at all. It is built: the Rust (M4), the window (M5), and the two joined and tried against stand-ins of both providers (M6). Nothing shows until a build has an identifier. **Signed in for real at Google by the maintainer on 2026-12-24** (a client in "Testing", the identifier by its variable): the account signed in, and "Try" sent a message that arrived. Nobody has at Microsoft, and no book has gone to a real reader that way yet. The sessions are in the [audit](AUDIT.md), "The sessions of the mail sign-in" (M4 to M6).
 
 ### What it is
 
@@ -189,11 +189,12 @@ Read on 2026-12-23 on Google's and Microsoft's own pages, signed in nowhere. A l
 - **Read by M4, the same day:**
   - The largest message by the API is 35 MB, 36,700,160 bytes ([Google's own description of the interface](https://gmail.googleapis.com/$discovery/rest?version=v1), `maxSize`), and Gmail's help speaks of 25 MB of **attachments** ([size](https://support.google.com/mail/answer/6584)): a file of some 25 MB, not 18. What Google does with a file between the two is for hands to try.
   - The address signed in is the `email` of the `id_token`, given with the scope `email`; `prompt=select_account` has the user choose the account. ([OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect))
-  - The user may untick the leave to send: the scopes granted are in the answer, to be looked at. ([granular permissions](https://developers.google.com/identity/protocols/oauth2/resources/granular-permissions))
+  - The user may untick the leave to send (in truth they have to tick it: the box comes unticked, as the maintainer saw on 2026-12-24): the scopes granted are in the answer, to be looked at. ([granular permissions](https://developers.google.com/identity/protocols/oauth2/resources/granular-permissions))
   - **Google names itself in its answer** (`iss`): it announces `authorization_response_iss_parameter_supported`. An answer without the name is not taken for its own. ([its configuration](https://accounts.google.com/.well-known/openid-configuration))
   - **Taken back, a leave ends for the whole project**, so on the user's other computers too. ([Using OAuth 2.0](https://developers.google.com/identity/protocols/oauth2))
   - What each status of a refusal means, and that a 200 is no promise that the message was delivered. ([errors](https://developers.google.com/workspace/gmail/api/guides/handle-errors))
-- **[thought]** Google's address for the exchange may still ask a "Desktop app" for its secret: another of its pages says the identifier "and, in some cases, a client secret". The words Gmail refuses the reader's or the sender's address with are on no page read: Armarius looks for "To header", "recipient" and "From header" in them, and any other refusal is `mailFailed` with Google's words.
+- **Tried by the maintainer on 2026-12-24**, with a "Desktop app" client of their own project, in "Testing": the browser opens on Google's page, the account is chosen, the screen that warns of an application in test is passed, and **the exchange is refused: "client_secret is missing."** So Google's address does ask a "Desktop app" for its "client secret", whatever its page on such applications says ("optional"). Armarius says it since, at the exchange and at each renewal ("Changed while built", below). **Tried again the same day, with it: signed in**, the address shown with "Signed in with Google", and the message of "Try" received in the mailbox, among the ordinary messages. **On Google's page the box that gives the leave to send is not ticked**: the user has to tick it, or comes back with `mailSignInRefused`. The window says so under Google's button, before they go, and in that refusal (`mail.signInTick`, in the 17 languages).
+- **[thought]** The words Gmail refuses the reader's or the sender's address with are on no page read: Armarius looks for "To header", "recipient" and "From header" in them, and any other refusal is `mailFailed` with Google's words.
 
 **Microsoft.**
 
@@ -214,6 +215,7 @@ Read on 2026-12-23 on Google's and Microsoft's own pages, signed in nowhere. A l
 - **Google** ([Sign in with Google branding guidelines](https://developers.google.com/identity/branding-guidelines)): following them is part of the review. The words are "Sign in with Google", "Sign up with…" or "Continue with…", and may be put in the window's language; "Google" alone may not stand for them. Light: ground `#FFFFFF`, edge `#747775`, words `#1F1F1F`; dark: `#131314`, `#8E918F`, `#E3E3E3`; the edge 1 px, inside. 40 px high, corners of 4, 12 px at each end and 10 between the "G" and the words, the "G" 20 px in its own colours, never in one colour nor stretched. The button is at least as prominent as another provider's beside it. Leave is asked for when the user comes to what needs it, which the button does.
 - **Google's typeface** is Google Sans Medium, 14/20. Armarius does not carry it: the button takes it where the computer has it, then Roboto, then Arial, as the code Google's own page writes does.
 - **Two drawings of the "G" on that one page.** The text asks for "the standard color gradient super G logo" and says an outdated one may not be used; the button that the same page generates ("featuring the current button design") has the "G" in four flat colours. The window has the generated one, as it is. The gradient one is in the archive the page offers (`signin-assets.zip`), which was not downloaded.
+- **Read again on 2026-12-24.** The text is as it was: the "G" "must be the standard color version (the standard color gradient super G logo)", and an outdated one is not to be used. But the buttons the page shows as its own "pre-approved" ones, which it says the archive holds (`branding_guideline_sample_…_sl.svg`, in light, dark and neutral), bear the "G" in four flat colours (`#4285F4`, `#34A853`, `#FBBC04`, `#E94235`), with no gradient in them. So every drawing Google hands out on that page is flat: the generated button and the pre-approved ones. The archive itself was still not downloaded.
 - **Microsoft** ([Sign in with Microsoft, branding guidelines](https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps), dated 2023-12-15): the logo, not altered, and "Sign in with Microsoft" ("Sign in" where there is no room), in the words Microsoft's own products use in each language. Light: ground `#FFFFFF`, edge `#8C8C8C`, words `#5E5E5E`; dark: `#2F2F2F` and `#FFFFFF`. 41 px high, 12 px at each end and between, Segoe UI 15 px at 600. The user can sign out and take another account; "Azure" is not named to them.
 - **[thought]** The words "Sign in with Microsoft" in the 17 languages are Armarius's own: Microsoft's search of its products' words was not looked through.
 
@@ -233,7 +235,7 @@ Taken by the main session on 2026-12-23. Those that are the maintainer's are und
 2. **Google: Gmail's own API, with `gmail.send`**, and `openid email` to know the address. Never SMTP with `https://mail.google.com/`: Armarius asks for no leave to read a mailbox.
 3. **Microsoft: the carrier that exists, signed in with `XOAUTH2`**, for personal accounts alone (`consumers`: Outlook.com, Hotmail, Live, MSN). A work or school account is "Another provider" as today, with a password where its organisation allows one.
 4. **The sign-in written for Hardcover serves the three.** It is lifted into a module of its own; Hardcover's sign-in behaves as before and its tests pass as they are. The issuer's name is checked for a provider that sends one.
-5. **The identifiers are constants in the source, empty until the maintainer has registered Armarius**, as Hardcover's was. A variable gives one for a trial (`ARMARIUS_GOOGLE_CLIENT_ID`, `ARMARIUS_MICROSOFT_CLIENT_ID`). Without an identifier the sign-in is not offered at that provider. No secret is written in the source.
+5. **The identifiers are constants in the source, empty until the maintainer has registered Armarius**, as Hardcover's was. A variable gives one for a trial (`ARMARIUS_GOOGLE_CLIENT_ID`, `ARMARIUS_MICROSOFT_CLIENT_ID`). Without an identifier the sign-in is not offered at that provider. No secret is written in the source. Google's "client secret", which its exchange asks for (tried on 2026-12-24), is none: it is a constant beside the identifier, on the maintainer's word of that day ("To be said by the maintainer", 3), and `ARMARIUS_GOOGLE_CLIENT_SECRET` gives another for a trial.
 6. **The address is the one the provider says.** The user types none. Another address of the same mailbox (an alias) is not offered.
 7. **The leave is kept as Hardcover's session is** (the secure store, a new name; the file where the system has no store), renewed before a sending when it has little time left, and saved again each time it is renewed. When the provider no longer takes it, nothing is sent: one code says so, and the window leads back to the sign-in.
 8. **The sending does not change**: the same commands, the same events, the same report. What Gmail's API answers is told with the codes that exist (too large, the reader's address refused, not known whether it left).
@@ -291,6 +293,7 @@ By M4, on 2026-12-23. The commands, the event and the codes are as written above
 - **Signing in again** at the same address does not take the earlier leave back: Google would end the new one with it. At another address, or at another provider, the earlier one is taken back.
 - **Signing out on one computer signs out of Google on the user's others** (what Google takes back is the whole project's): they are told `mailSignInLost`.
 - **The leave may be long**: Windows' store takes 1,280 letters a key. A longer one is kept there in several keys (`mail-session`, `mail-session-1`…), never in the settings file.
+- **Google's "client secret"** (2026-12-24, after the maintainer's first trial: "client_secret is missing."). It is said with the identifier whenever Google is asked for a token, at the exchange and at each renewal; taking a leave back needs none. It is a constant in the source (`GOOGLE_CLIENT_SECRET`, in `mail/sign_in.rs`), that of the client the maintainer made on 2026-12-24, and `ARMARIUS_GOOGLE_CLIENT_SECRET` gives another, with another identifier, for a trial. **An identifier without it is no registration**: Google is then not among `mailSignIns`, a sign-in there is `mailSignInUnavailable`, and so is the renewal of a leave already held, which is kept and not ended. Microsoft and Hardcover are asked as before, without such a word.
 
 What the window found unsaid ("What the contract leaves unsaid", above), as the Rust has it:
 
@@ -354,9 +357,9 @@ The account tried has its address at another provider, and the message arrived a
 1. On the website first: the home page says what Armarius does and links to a privacy page on `armarius.app`, which says what is done with what comes from Google (the address, shown and written on the message; the leave to send, kept on the user's computer; nothing sent to us). Those lines are drafted below ("For the website"); the page is in `armarius-site`.
 2. A Google Cloud project, the Gmail API turned on in it.
 3. "Branding": the name, the logo, an address for support, the home page and the privacy page; `armarius.app` shown to be the maintainer's in Search Console.
-4. "Data access": `gmail.send`, `openid`, `email`. "Clients": one "Desktop app" (it asks for no address to come back to).
+4. "Data access": `gmail.send`, `openid`, `email`. "Clients": one "Desktop app" (it asks for no address to come back to). Google shows its "client secret" once, when the client is made: the file it offers then (JSON) is to be kept. **Done on 2026-12-24**: the client is made, and its "client secret" is in the source.
 5. "Audience": external, in "Testing", with the maintainer's and the testers' addresses listed. Tried with `ARMARIUS_GOOGLE_CLIENT_ID`; a leave ends after 7 days there.
-   Before the review is asked: which "G" the button has to bear ("The buttons, as their owners ask").
+   The "G" the button bears is chosen: the flat one ("To be said by the maintainer", 6).
 6. Once the trial is good: production, and the review asked, with the reason for `gmail.send` and the video ("For Google's review", below).
 7. Once the review has passed: the identifier put in the source.
 
@@ -364,10 +367,10 @@ The account tried has its address at another provider, and the message arrived a
 
 1. **Whose accounts hold the two registrations**, and the name shown to the user (Armarius). Until then nothing is registered; all of it is built, and nothing shows.
 2. **Google, before its review has passed**: in the release with the warning screen and 100 users at most, or only once reviewed. Until said: only once reviewed, the testers signing in with the variable.
-3. **Google's "client secret", if its address asks for one.** Google does not hold it for a secret in an application installed, but it reads as one to whoever opens the source and to the tools that look for secrets there. Until said: tried without, and none in the source.
+3. **Google's "client secret": where a release has it from.** Google's address asks for one (tried on 2026-12-24: "client_secret is missing."). Google does not hold it for a secret in an application installed, but it reads as one to whoever opens the source and to the tools that look for secrets there. A release that signs in at Google has to carry it: written in the source beside the identifier, or given when the release is built, which nothing is today. **Said on 2026-12-24: in the source**, there being no other way in the end. Google's own page has it embedded there ("In this context, the client secret is obviously not treated as a secret", [Using OAuth 2.0](https://developers.google.com/identity/protocols/oauth2)). A tool that looks for secrets, GitHub's own first, may stop the push that brings it or report it: it is to be answered that this one is public by its nature. Should it ever have to be changed, Google's page of the client makes another, and the releases that carry the old one sign in no more once it is removed there.
 4. **Work and school accounts at Microsoft**: left out (decision 3).
 5. **Version 1.0**: as for the mail account, whether it holds this is the maintainer's. Nothing shows without an identifier, so merging the sessions changes no release.
-6. **Which "G" Google's button bears.** Google's page contradicts itself: its text asks for the "G" in a gradient and refuses an outdated one, and the button it generates on the same page has the flat one. M5 took the flat one, and M6 changed nothing. Until said: the flat one. The gradient one is in the archive that page offers.
+6. **Which "G" Google's button bears.** Google's page contradicts itself: its text asks for the "G" in a gradient and refuses an outdated one, and the button it generates on the same page has the flat one. M5 took the flat one, and M6 changed nothing. **Said on 2026-12-24, the maintainer leaving the choice to the session: the flat one stays**, as Google's own generated button has it. The page was read again that day: the buttons it shows as "pre-approved" are flat too, so nothing Google hands out there has the gradient, and a "G" drawn here after a picture would be one's own icon, which the same page refuses. Should the review ask for the gradient, it is to be taken from Google's archive as it is, and `SignInButton.tsx` is the one place to change.
 7. **Whether Google's review is worth asking.** Its list of the uses allowed for Gmail's scopes (read by M6, "For Google's review") names mail programs and applications that make mailing handier, not one that sends a file to an e-reader. It may be refused. Microsoft asks for no review, and Gmail keeps its password. Until said: the maintainer asks once the trial is good, and nothing is lost by a refusal.
 
 ### For the website
@@ -378,7 +381,7 @@ Drafted by M6, to be put in `armarius-site` **before** the review is asked. Read
 
 **The privacy page**, in English (the French says the same). It is only true in a version that has the identifiers: it goes on the site with the review, not before.
 
-**Written on 2026-12-24**, at the maintainer's word, ahead of the registrations: `privacy/en.json` and `privacy/fr.json` in `armarius-site`, built into `/privacy/` and `/fr/confidentialite/`, linked from the foot of every page in place of the link to the README. They are the lines below, with four changes. A first part says what Armarius sends at all and links to the README's list. Microsoft's leave is named (`SMTP.Send`), and it is said that a sign-out cannot tell Microsoft, as the README has it. A part on the website itself points to the legal notice. And a note says that version 0.9.3 has neither the sending by mail nor the sign-ins, so that the page is true before the version that brings them: **to be taken away when that version is out**. Not written yet: the home page's line and the guide's, below, which speak of a version nobody has.
+**Written on 2026-12-24**, at the maintainer's word, ahead of the registrations: `privacy/en.json` and `privacy/fr.json` in `armarius-site`, built into `/privacy/` and `/fr/confidentialite/`, linked from the foot of every page in place of the link to the README. They are the lines below, with four changes. A first part says what Armarius sends at all and links to the README's list. Microsoft's leave is named (`SMTP.Send`), and it is said that a sign-out cannot tell Microsoft, as the README has it. A part on the website itself points to the legal notice. And a note says that version 0.9.3 has neither the sending by mail nor the sign-ins, so that the page is true before the version that brings them: **to be taken away when that version is out**. The home page's line was written the same day, as something to come ("The home page", below). Not written yet: the guide's, which speaks of a version nobody has.
 
 > **Armarius and your Google or Microsoft account**
 >
@@ -404,11 +407,11 @@ Drafted by M6, to be put in `armarius-site` **before** the review is asked. Read
 
 (The sentence on Limited Use is the one [Google's policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy) gives as its example: it is to be left as it is.)
 
-**The home page** has to say what it says of the library, and besides:
+**The home page** has to say what it says of the library, and besides the line below. **Written ahead on 2026-12-24** in `armarius-site` (`f5Text`, the card "Your e-reader in step", in English and in French), shorter and as something to come, so that it is true before the version that sends by mail: "**Coming next:** books sent by mail to a Kindle or a PocketBook from your own Gmail or Outlook.com account, with permission to send only, never to read your messages. Privacy", the last word leading to the privacy page. The review can then be asked before that version is out. **When it is out**: "Coming next:" taken away and the line said as done, as below, with the note of the privacy page. The site changes for its readers only when it is next sent to its host.
 
 > **Send a book to your e-reader, with or without its cable.** Armarius can send books by mail to a Kindle or a PocketBook, from your own mail account. Sign in with Google or Microsoft, or use a password: Armarius asks only for the permission to send, never to read your messages. ([Privacy](https://armarius.app/privacy/))
 
-**The guide** needs a line on how a user ends the leave and removes their address: Google's policy asks for help that says so. It is the third paragraph from the end, above.
+**The guide** needs a line on how a user ends the leave and removes their address: Google's policy asks for help that says so. It is the third paragraph from the end, above. It should also say to tick the box on Google's page, which comes unticked.
 
 ### For Google's review
 
@@ -428,15 +431,40 @@ Read by M6 on 2026-12-23: [what is to be sent](https://developers.google.com/ide
 
 **The video, step by step.** The application and Google's page in English; what each step shows written on the picture, or said. No real customer's address: an account made for this by the maintainer, and their own Kindle.
 
+**Before recording** (made ready on 2026-12-24; nothing is recorded yet):
+
+- **An Armarius that has the button, on a library that has a book**: built from `main`, started with `ARMARIUS_GOOGLE_CLIENT_ID` (the identifier of the client sent for review, since it is the one the address bar has to show), and without `ARMARIUS_DATA_DIR`, so that it opens the usual library. Its language set to English (Settings › Language and opening).
+- **The account**: one listed among the testers in "Audience", signed out of Armarius before the recording starts, so that the sign-in is seen whole. Google's pages in English: the account's own language, or the choice at the foot of the consent page.
+- **The Kindle**: its address typed in Settings › E-readers, and the account's address approved at Amazon ("Personal Document Settings"), tried once before, so that the book does arrive while it is recorded.
+- **The website sent to its host** with the home page's line and the privacy page: step 1 shows them.
+- **Nothing else on the screen**: no other tab, no bookmark bar, no notification; the browser's window wide enough for the address bar to be read.
+- One recording of the whole screen, the browser and Armarius side by side or one after the other; some three minutes. The Kindle itself is a photograph or a few seconds filmed, put at the end of step 8.
+
 1. The website's home page, then its privacy page: the name Armarius and the same logo as on Google's page.
 2. Armarius opened on its library: "This is Armarius, an e-book library for the computer."
 3. Settings › E-readers. The Kindle's address, already typed. Under "By mail", the button "Sign in with Google" and the sentence under it, which says that Armarius is given permission to send and not to read: stay on it long enough to be read.
 4. The button pressed. The browser opens: **its address bar whole, so that `client_id=…` can be read**. (It is long: widen the window, or put the pointer in the bar and move along it.)
-5. The account chosen, then the consent page, **its language set to English at the foot of the page**, showing the name Armarius and the permission "Send email on your behalf". Stay on it. Then say yes.
+5. The account chosen, then the consent page, **its language set to English at the foot of the page**, showing the name Armarius and the permission "Send email on your behalf". Stay on it. **Tick its box**, which comes unticked, so that it is seen ticked. Then say yes.
 6. The tab that says one can go back to Armarius; Armarius, with the address signed in and "Signed in with Google".
 7. "Try it", then Gmail in the browser with the short message received.
 8. The library: a book, the menu of its cover, "Send by mail to Kindle"; what Armarius says once it has left. Then Gmail's "Sent" with the message and its attachment, and the book on the Kindle.
 9. Settings › E-readers, "Sign out": the address gone. Then Google's page of linked apps, where Armarius no longer is.
+
+**The words for each step**, to write on the picture or to say, in English:
+
+1. "Armarius is a free, open-source e-book library for the computer. This is its website, armarius.app, and its privacy policy."
+2. "This is Armarius, opened on a library of e-books."
+3. "Armarius can send a book to a Kindle by e-mail, from the user's own Gmail account. It asks for permission to send, and not to read."
+4. "The user presses 'Sign in with Google'. The system's browser opens on Google's own page. The client ID is in the address."
+5. "The consent page. Armarius asks for one Gmail permission: 'Send email on your behalf' (gmail.send). The user ticks it and continues."
+6. "Back in Armarius: the account is signed in. Armarius never saw the password."
+7. "'Try it' sends one short message from the user's address to itself. Here it is in Gmail."
+8. "The user sends a book to their Kindle. Armarius sends one message, with the book attached, to the Kindle's address. Here it is in 'Sent', and here is the book on the Kindle."
+9. "'Sign out' removes the address and the permission from the computer and tells Google. Armarius is no longer among the linked apps."
+
+**On YouTube**: visibility "Unlisted" (not "Private": Google could not open it). Title: "Armarius: Sign in with Google and the gmail.send scope (OAuth verification)". Description: "How Armarius (https://armarius.app), a free and open-source e-book library for the computer, uses the scope https://www.googleapis.com/auth/gmail.send: to send a book the user chose to their own e-reader, by e-mail, from their own Gmail account. Source code: https://github.com/Maxciev/armarius".
+
+**In Google's form** ("Data access", then the "Verification Center"): the reason for `gmail.send` above, as it is, and the video's address.
 
 What Google refuses a video for: a link that does not open, another application than the one sent for review, no consent page, the use of the scope not shown.
 
@@ -465,7 +493,7 @@ Not tried, for the Rust:
 
 Not tried:
 
-- **Google and Microsoft themselves**: nobody has signed in at either. Whether Google's exchange asks for the secret, what each page looks like, the words Gmail refuses an address with, a file between 25 MB and what 35 MB of message holds.
+- **Google and Microsoft themselves**: at Google the maintainer signed in on 2026-12-24 and "Try" arrived (a first time the exchange was refused for want of the "client secret", which is said since); nobody has signed in at Microsoft. What Microsoft's page looks like, the words Gmail refuses an address with, a file between 25 MB and what 35 MB of message holds.
 - **The commands in the application**: called since (M6, below); the browser itself was opened by no run.
 - **A Mac's and a Linux's store with a long leave**: they set no limit, so it is kept there in one key.
 
@@ -486,7 +514,7 @@ With a real account and a real reader, which no session has. For each, what to l
 3. **A provider that refuses**: a wrong password, the account's own password where an app password is wanted, GMX or WEB.DE with "POP3/IMAP" off. The words shown should fit what happened.
 4. **A book over 18 MB through Gmail, set up with a password** (25 MB once in a message): Armarius should say it is too large, and send nothing.
 5. **A PocketBook**, by its Send-to-PocketBook address: whether the book arrives, and what is asked of a sender it does not know.
-6. **Signed in at Google, then at Microsoft**, once each has its identifier (the variables): the page shown, the account chosen, the way back to Armarius; "Try", then a book, **received on a real Kindle**. If Google's exchange fails with words about a `client_secret`, that is question 3 above.
+6. **Signed in at Google, then at Microsoft**, once each has its identifier (the variables): the page shown, the account chosen, the way back to Armarius; "Try", then a book, **received on a real Kindle**. At Google, done on 2026-12-24 as far as "Try", on Windows: a book, and a real Kindle, are still to be tried.
 7. **Signed in at Google, a book of some 24 MB, then one over 26 MB**: the first arrives; the second is said to be too large, by Armarius or by Google.
 8. **The leave taken back on the provider's own page**, then, another time, **the account's password changed** (Google ends a leave on Gmail with it): the next sending says to sign in again, and sends nothing; signed in again, the book leaves.
 9. **Google's warning screen**, for as long as the review is not passed: what it says, how many presses lead past it, and whether somebody who was not told would go on. That is question 2 above.

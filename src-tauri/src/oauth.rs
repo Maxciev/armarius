@@ -1,5 +1,6 @@
 //! Signing in at a service without a password nor a key to copy: OAuth for an application installed
-//! on the user's own computer (authorization code with PKCE, RFC 6749 and RFC 7636; no secret).
+//! on the user's own computer (authorization code with PKCE, RFC 6749 and RFC 7636; no secret of
+//! Armarius's own: the "client secret" Google gives such an application is asked for all the same).
 //!
 //! Armarius opens the browser on the service's own page and listens on a local address for the user
 //! coming back. The code they bring back is exchanged for an access token and for a refresh token,
@@ -51,6 +52,9 @@ pub struct Provider {
     pub endpoints: Endpoints,
     /// Armarius's public identifier there.
     pub client_id: String,
+    /// What a provider gives beside the identifier and wants said whenever a token is asked for.
+    /// None for one that asks an application installed for no such word (Hardcover, Microsoft).
+    pub client_secret: Option<String>,
     pub scope: &'static str,
     /// What the user comes back to: this host, at the port of the moment, and this path (empty: the
     /// address without a path). As registered at the provider.
@@ -363,7 +367,8 @@ pub(crate) fn ask(url: &str, form: &[(&str, &str)]) -> Result<(u16, Value), Stri
 }
 
 pub(crate) fn ask_token(provider: &Provider, form: &[(&str, &str)]) -> Result<Value, TokenError> {
-    let form: Vec<(&str, &str)> = form.iter().copied().chain(provider.scope_again.then_some(("scope", provider.scope))).collect();
+    let secret = provider.client_secret.as_deref().map(|secret| ("client_secret", secret));
+    let form: Vec<(&str, &str)> = form.iter().copied().chain(provider.scope_again.then_some(("scope", provider.scope))).chain(secret).collect();
     let (status, answer) = ask(&provider.endpoints.token, &form).map_err(TokenError::Unreachable)?;
     match status {
         200..=299 => Ok(answer),
