@@ -1026,15 +1026,28 @@
     "other": "Outro assistente",
     "how": {
       "file": "No {{name}}, abra {{path}}: um arquivo se abre. Cole isto nele e salve. Se o arquivo já lista outros programas em “mcpServers”, acrescente só a parte “armarius” ao lado deles.",
-      "terminal": "Cole esta linha em um terminal e execute, depois inicie o {{name}} de novo.",
+      "terminal": "O {{name}} é conectado por uma linha, executada uma única vez em um terminal: a janela onde se digitam comandos, que todo computador tem. Nunca abriu um? Veja como:",
+      "terminalSteps": {
+        "open": {
+          "windows": "Abra um terminal: pressione a tecla Windows, digite “Terminal” e pressione Enter. Se nada com esse nome aparecer, digite “PowerShell”.",
+          "mac": "Abra um terminal: pressione Ctrl e a barra de espaço ao mesmo tempo, digite “Terminal” e pressione Return.",
+          "linux": "Abra um terminal: procure “Terminal” entre seus aplicativos. Em muitos sistemas, Ctrl+Alt+T abre um."
+        },
+        "paste": {
+          "windows": "Pressione Copiar sob a linha abaixo, clique na janela do terminal, cole com Ctrl+V (ou com o botão direito do mouse) e pressione Enter.",
+          "mac": "Pressione Copiar sob a linha abaixo, clique na janela do terminal, cole com Ctrl+V e pressione Return.",
+          "linux": "Pressione Copiar sob a linha abaixo, clique na janela do terminal, cole com Ctrl+Shift+V (ou com o botão direito do mouse, depois Colar) e pressione Enter."
+        },
+        "done": "O terminal responde em uma ou duas linhas, e está feito: feche-o e inicie o {{name}} de novo. Se ele responder que “{{command}}” não foi encontrado ou não é reconhecido, o {{name}} ainda não está instalado neste computador: instale-o primeiro e repita isto."
+      },
       "fields": "No {{name}}, abra {{path}} e preencha o formulário com isto:",
       "other": "Qualquer assistente capaz de iniciar um programa neste computador (“MCP”, por “stdio”) pode ser conectado. Dê isto a ele:",
       "restart": "Depois, feche o {{name}} por completo e abra de novo.",
       "thisFile": "O arquivo:",
       "orFile": "Ou, sem o formulário, acrescente isto no fim do arquivo:",
-      "bundle": "Crie um arquivo para o {{name}} e abra-o: o {{name}} mostra o que é e pergunta antes de instalar. Se você mover o Armarius para outra pasta, crie o arquivo de novo.",
+      "bundle": "Crie um arquivo para o {{name}}. Depois, no {{name}}, abra {{path}} e arraste o arquivo para essa janela: o {{name}} mostra o que é e pergunta antes de instalar. Se você mover o Armarius para outra pasta, crie o arquivo de novo.",
       "makeBundle": "Criar o arquivo…",
-      "bundleMade": "O arquivo foi criado. Abra-o para conectar o {{name}}.",
+      "bundleMade": "O arquivo foi criado. No {{name}}, abra {{path}} e arraste-o para a janela.",
       "bundleNotMade": "O arquivo não foi criado.",
       "showBundle": "Mostrar o arquivo",
       "byHand": "Ou à mão",

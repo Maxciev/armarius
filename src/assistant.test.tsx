@@ -163,6 +163,29 @@ describe("connecting an assistant", () => {
     expect(region.textContent).toMatch(/In ChatGPT, open/);
   });
 
+  it("says, for a line run in a terminal, how one is opened and what it answers, to somebody who never opened one", async () => {
+    const { user } = await openPart(on());
+    const region = await screen.findByRole("region", { name: "Connect an assistant" });
+    expect(within(region).queryByRole("list")).toBeNull();
+    for (const [name, command] of [
+      ["Claude Code", "claude"],
+      ["Gemini CLI", "gemini"],
+      ["Grok Build", "grok"],
+    ]) {
+      await user.click(within(region).getByRole("radio", { name }));
+      const steps = within(await within(region).findByRole("list")).getAllByRole("listitem");
+      expect(steps.map((step) => step.textContent)).toEqual([
+        expect.stringMatching(/^Open a terminal: press the Windows key, type “Terminal”, then press Enter\./),
+        expect.stringMatching(/^Press Copy under the line below, click in the terminal’s window, paste with Ctrl\+V/),
+        expect.stringMatching(new RegExp(`close it, then start ${name} again\\. If it answers that “.?${command}.?” is not found or not recognized, ${name} is not installed`)),
+      ]);
+      expect(region.textContent).toMatch(new RegExp(`^.*${name} is connected by one line, run once in a terminal`));
+    }
+    // a file or a form has no such steps
+    await user.click(within(region).getByRole("radio", { name: "Jan" }));
+    await waitFor(() => expect(within(region).queryByRole("list")).toBeNull());
+  });
+
   it("says where Claude Desktop takes it, its file, and that it must be opened again", async () => {
     await openPart(on());
     const region = await screen.findByRole("region", { name: "Connect an assistant" });
@@ -176,6 +199,8 @@ describe("connecting an assistant", () => {
     const region = await screen.findByRole("region", { name: "Connect an assistant" });
     const make = await within(region).findByRole("button", { name: "Make the file…" });
     expect(region.textContent).toMatch(/asks before it installs it/);
+    // a double click opens nothing where Claude Desktop is a Windows package: the file is dragged
+    expect(region.textContent).toMatch(/in Claude Desktop, open .?Settings › Extensions.? and drag the file into that window/);
     // the dialog closed without an answer: nothing is made, nothing is said
     backend.answer("plugin:dialog|save", () => null);
     await user.click(make);
@@ -183,7 +208,13 @@ describe("connecting an assistant", () => {
     expect([backend.asked("connector_bundle").length, saidNow().length]).toEqual([0, 0]);
     backend.answer("plugin:dialog|save", () => "C:/Users/me/Armarius.mcpb").answer("plugin:opener|reveal_item_in_dir", () => null);
     await user.click(make);
-    await waitFor(() => expect(saidNow()[0]).toMatchObject({ text: "The file is made. Open it to connect Claude Desktop.", about: "C:/Users/me/Armarius.mcpb", failed: false }));
+    await waitFor(() =>
+      expect(saidNow()[0]).toMatchObject({
+        text: expect.stringMatching(/^The file is made\. In Claude Desktop, open .?Settings › Extensions.? and drag it into the window\.$/),
+        about: "C:/Users/me/Armarius.mcpb",
+        failed: false,
+      }),
+    );
     expect(backend.asked("connector_bundle")).toEqual([{ path: "C:/Users/me/Armarius.mcpb" }]);
     await user.click(screen.getByRole("button", { name: "Show the file" }));
     await waitFor(() => expect(backend.asked("plugin:opener|reveal_item_in_dir")).toEqual([{ paths: ["C:/Users/me/Armarius.mcpb"] }]));

@@ -973,15 +973,28 @@
     "other": "Another assistant",
     "how": {
       "file": "In {{name}}, open {{path}}: a file opens. Paste this into it and save. If the file already lists other programs under “mcpServers”, add only the “armarius” part beside them.",
-      "terminal": "Paste this line into a terminal and run it, then start {{name}} again.",
+      "terminal": "{{name}} is connected by one line, run once in a terminal: the window in which commands are typed, which every computer has. Never opened one? Here is how:",
+      "terminalSteps": {
+        "open": {
+          "windows": "Open a terminal: press the Windows key, type “Terminal”, then press Enter. If nothing of that name is found, type “PowerShell”.",
+          "mac": "Open a terminal: press Ctrl and the space bar together, type “Terminal”, then press Return.",
+          "linux": "Open a terminal: look for “Terminal” among your applications. On many systems, Ctrl+Alt+T opens one."
+        },
+        "paste": {
+          "windows": "Press Copy under the line below, click in the terminal’s window, paste with Ctrl+V (or with a right click), then press Enter.",
+          "mac": "Press Copy under the line below, click in the terminal’s window, paste with Ctrl+V, then press Return.",
+          "linux": "Press Copy under the line below, click in the terminal’s window, paste with Ctrl+Shift+V (or with a right click, then Paste), then press Enter."
+        },
+        "done": "The terminal answers in a line or two, and it is done: close it, then start {{name}} again. If it answers that “{{command}}” is not found or not recognized, {{name}} is not installed on this computer yet: install it first, then do this again."
+      },
       "fields": "In {{name}}, open {{path}}, and fill in the form with this:",
       "other": "Any assistant that can start a program on this computer (“MCP”, by “stdio”) can be connected. Give it this:",
       "restart": "Then quit {{name}} completely, and open it again.",
       "thisFile": "The file:",
       "orFile": "Or, without the form, add this at the end of the file:",
-      "bundle": "Make a file for {{name}}, then open it: {{name}} shows what it is, and asks before it installs it. If you move Armarius to another folder, make the file again.",
+      "bundle": "Make a file for {{name}}. Then, in {{name}}, open {{path}} and drag the file into that window: {{name}} shows what it is, and asks before it installs it. If you move Armarius to another folder, make the file again.",
       "makeBundle": "Make the file…",
-      "bundleMade": "The file is made. Open it to connect {{name}}.",
+      "bundleMade": "The file is made. In {{name}}, open {{path}} and drag it into the window.",
       "bundleNotMade": "The file was not made.",
       "showBundle": "Show the file",
       "byHand": "Or by hand",

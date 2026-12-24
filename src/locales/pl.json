@@ -1079,15 +1079,28 @@
     "other": "Inny asystent",
     "how": {
       "file": "W {{name}} otwórz {{path}}: otworzy się plik. Wklej do niego to i zapisz. Jeśli plik wymienia już inne programy w „mcpServers”, dodaj obok nich tylko część „armarius”.",
-      "terminal": "Wklej ten wiersz do terminala i uruchom go, a potem uruchom {{name}} ponownie.",
+      "terminal": "{{name}} łączy się jednym wierszem, uruchamianym raz w terminalu: oknie, w którym wpisuje się polecenia i które ma każdy komputer. Pierwszy raz? Oto jak to zrobić:",
+      "terminalSteps": {
+        "open": {
+          "windows": "Otwórz terminal: naciśnij klawisz Windows, wpisz „Terminal” i naciśnij Enter. Jeśli nic o tej nazwie się nie znajdzie, wpisz „PowerShell”.",
+          "mac": "Otwórz terminal: naciśnij jednocześnie Ctrl i spację, wpisz „Terminal” i naciśnij Return.",
+          "linux": "Otwórz terminal: poszukaj „Terminal” wśród swoich programów. W wielu systemach otwiera go Ctrl+Alt+T."
+        },
+        "paste": {
+          "windows": "Naciśnij Kopiuj pod wierszem poniżej, kliknij w oknie terminala, wklej za pomocą Ctrl+V (albo prawym przyciskiem myszy) i naciśnij Enter.",
+          "mac": "Naciśnij Kopiuj pod wierszem poniżej, kliknij w oknie terminala, wklej za pomocą Ctrl+V i naciśnij Return.",
+          "linux": "Naciśnij Kopiuj pod wierszem poniżej, kliknij w oknie terminala, wklej za pomocą Ctrl+Shift+V (albo prawym przyciskiem myszy, potem Wklej) i naciśnij Enter."
+        },
+        "done": "Terminal odpowie w jednym lub dwóch wierszach i gotowe: zamknij go, a potem uruchom {{name}} ponownie. Jeśli odpowie, że nie znaleziono lub nie rozpoznano „{{command}}”, {{name}} nie jest jeszcze zainstalowany na tym komputerze: najpierw go zainstaluj, potem powtórz te kroki."
+      },
       "fields": "W {{name}} otwórz {{path}} i wypełnij formularz tak:",
       "other": "Można połączyć każdego asystenta, który potrafi uruchomić program na tym komputerze („MCP”, przez „stdio”). Podaj mu to:",
       "restart": "Następnie zamknij {{name}} całkowicie i otwórz ponownie.",
       "thisFile": "Plik:",
       "orFile": "Albo, bez formularza, dodaj to na końcu pliku:",
-      "bundle": "Utwórz plik dla {{name}}, a potem go otwórz: {{name}} pokaże, co to jest, i zapyta przed instalacją. Jeśli przeniesiesz Armarius do innego folderu, utwórz plik ponownie.",
+      "bundle": "Utwórz plik dla {{name}}. Potem w {{name}} otwórz {{path}} i przeciągnij plik do tego okna: {{name}} pokaże, co to jest, i zapyta przed instalacją. Jeśli przeniesiesz Armarius do innego folderu, utwórz plik ponownie.",
       "makeBundle": "Utwórz plik…",
-      "bundleMade": "Plik jest gotowy. Otwórz go, aby połączyć {{name}}.",
+      "bundleMade": "Plik jest gotowy. W {{name}} otwórz {{path}} i przeciągnij go do okna.",
       "bundleNotMade": "Plik nie został utworzony.",
       "showBundle": "Pokaż plik",
       "byHand": "Albo ręcznie",
