@@ -242,6 +242,9 @@ pub fn advice(error: &AppError) -> String {
         "connectorEnough" => "Not done: `detail` says which bound was reached, and what makes room. Do not call again before that; tell the user if they wait for it.",
         "connectorNoTrial" => "Nothing of yours is being tried now: `detail` says why. If the user dropped it, ask them before trying again.",
         "connectorTooLong" => "This took too long and was given up. Ask for less, or call again later.",
+        // (the ones of the relay's own)
+        "connectorNoDoor" | "connectorNotYours" => "Armarius could not be reached: `detail` says why. Tell the user, and call again once they have seen to it.",
+        "connectorClosed" => "Armarius was closed, or its connector turned off, before it answered: this may have been done, or not. Ask the user before you call again: that opens Armarius again.",
         "bookNotInLibrary" => "No book of the library has this id. Find the book with books_find and use its `id`.",
         "searchNotReady" => "Armarius is still reading the library's folder. Call again in a minute.",
         "noLibrary" | "noLibraryFolder" => "There is no library yet. Ask the user to open or create one in Armarius.",
@@ -274,6 +277,7 @@ pub fn detail_is_ours(code: &str) -> bool {
             | "connectorBusy"
             | "connectorEnough"
             | "connectorNoTrial"
+            | "connectorClosed"
             | "proposalRefused"
             | "alreadyRunning"
             | "notFound"

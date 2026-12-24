@@ -1,6 +1,6 @@
 //! The connector for an assistant (docs/CONNECTOR.md): an assistant the user already has starts
-//! `Armarius --mcp`, a relay (`relay`) that carries its words to the Armarius that is open,
-//! through a door of the system's own (`door`), where a server of the Model Context Protocol
+//! `Armarius --mcp`, a relay (`relay`, `carry`) that carries its words to the Armarius that is open,
+//! or opens it at the first call of a tool, through a door of the system's own (`door`), where a server of the Model Context Protocol
 //! (`server`) answers with a few tools (`tools`, `library`, `organize`, `themes`).
 //!
 //! Off until the user turns it on: with it off nothing listens. No tool writes the library.
@@ -11,6 +11,7 @@
 mod asked;
 pub mod bundle;
 mod caller;
+mod carry;
 pub mod door;
 mod evidence;
 pub mod hosts;

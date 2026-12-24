@@ -4,6 +4,7 @@
 
 mod hostile;
 mod limits;
+mod opening;
 mod ordering;
 mod organizing;
 mod trying;
@@ -599,9 +600,10 @@ fn the_program_started() {
         // the relay as `main` runs it, but for what it starts: an Armarius of the tests'
         "relay" => {
             let patience = if data.join("impatient").exists() { 2 } else { 30 };
-            std::process::exit(relay::run(&data, &identifier(&data), Duration::from_secs(patience), || {
-                std::fs::write(data.join("asked to start"), "").unwrap();
-                let mut armarius = program("armarius", &data);
+            let folder = data.clone();
+            std::process::exit(relay::run(&data, &identifier(&data), Duration::from_secs(patience), move || {
+                std::fs::write(folder.join("asked to start"), "").unwrap();
+                let mut armarius = program("armarius", &folder);
                 relay::apart(armarius.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())).map(Some).map_err(|error| ("io", error.to_string()))
             }))
         }
@@ -686,21 +688,27 @@ fn a_relay_that_finds_no_door_says_which_armarius_is_open() {
     settings_say(&made.data, everything_on());
     let other = made.root.join("other");
     std::fs::create_dir_all(&other).unwrap();
-    let ends = |says: &str, within: u64| {
+    let says = |says: &str, within: u64| {
         let from = Instant::now();
-        let (code, said) = Relay::of(&made.data).ended();
-        assert!(code == Some(1) && said.starts_with(says), "{code:?} {said}");
+        let mut relay = Relay::of(&made.data);
+        let answer = relay.ask(&request(Revision::Of2026, 1, "tools/call", json!({ "name": "library_overview", "arguments": {} })));
+        let error = &answer["result"]["structuredContent"];
+        let said = format!("{}: {}", error["code"].as_str().unwrap(), error["detail"].as_str().unwrap());
+        assert!(answer["result"]["isError"] == true && said.starts_with(says), "{answer}");
         assert!(from.elapsed() < Duration::from_secs(within), "{says}: {:?}", from.elapsed());
+        // the relay is still there, and its journal has the same words
+        assert_eq!(relay.ask(&request(Revision::Of2026, 2, "tools/list", json!({})))["id"], 2);
+        assert_eq!(relay.ended(), (Some(0), format!("{said}\n")));
     };
     let started = made.data.join("asked to start");
     // one on another data folder: nothing is started, and nobody waits
     let open = presence::here(&identifier(&other), &other).unwrap();
-    ends("connectorNoDoor: another Armarius is open, on another data folder", 3);
+    says("connectorNoDoor: another Armarius is open, on another data folder", 3);
     drop(open);
     // one on this folder, with the connector on and no door
     std::fs::write(made.data.join("impatient"), "").unwrap();
     let open = presence::here(&identifier(&made.data), &made.data).unwrap();
-    ends("connectorNoDoor: Armarius is open, and its connector could not be", 6);
+    says("connectorNoDoor: Armarius is open, and its connector could not be", 6);
     drop(open);
     assert!(!started.exists(), "an Armarius was started beside the one that is open");
     // one that was closing as the assistant came: the next is started once it is gone
@@ -724,7 +732,7 @@ fn a_relay_that_finds_no_door_says_which_armarius_is_open() {
     std::fs::remove_file(made.data.join("asked to start")).unwrap();
     // one that ends as it is started
     std::fs::write(made.data.join("ends"), "").unwrap();
-    ends("connectorNoDoor: Armarius was started, and ended at once", 12);
+    says("connectorNoDoor: Armarius was started, and ended at once", 12);
     assert!(started.exists());
 }
 
@@ -806,13 +814,21 @@ fn the_relay_carries_a_call_to_the_armarius_that_is_open() {
         assert_eq!(relay.ended(), (Some(0), String::new()));
     }
     assert!(!made.data.join("started").exists(), "no other Armarius was started");
-    // the connector turned off, the relay ends by itself and says why
+    // the connector turned off: the next call is told so, and nothing is started
     let mut relay = Relay::of(&made.data);
     relay.ask(&request(Revision::Of2026, 1, "tools/list", json!({})));
+    settings_say(&made.data, ConnectorSettings::default());
     connector.follow(&ConnectorSettings::default());
-    assert_eq!(relay.next(), None);
+    let call = |id| request(Revision::Of2026, id, "tools/call", json!({ "name": "library_overview", "arguments": {} }));
+    let answer = relay.ask(&call(2));
+    assert_eq!((&answer["result"]["isError"], &answer["result"]["structuredContent"]["code"]), (&json!(true), &json!("connectorOff")), "{answer}");
+    assert!(!made.data.join("asked to start").exists());
+    // and turned on again, it is answered
+    settings_say(&made.data, everything_on());
+    connector.follow(&everything_on());
+    assert_eq!(relay.ask(&call(3))["result"]["structuredContent"]["books"], 60);
     let (code, said) = relay.ended();
-    assert!(code == Some(0) && said.contains("closed the door"), "{code:?} {said}");
+    assert!(code == Some(0) && said.contains("closed the door") && said.contains("connectorOff: "), "{code:?} {said}");
 }
 
 #[test]
