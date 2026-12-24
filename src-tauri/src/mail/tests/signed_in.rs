@@ -1,7 +1,10 @@
 //! Signing in at Google and at Microsoft, and sending with the leave they give. Both are a server
 //! started by the test on this computer, with an identifier of the test's; no browser is opened.
 
-use super::super::sign_in::{self, testing::registered_as};
+use super::super::sign_in::{
+    self,
+    testing::{SECRET, registered_as, registered_with},
+};
 use super::*;
 use crate::error::AppError;
 use crate::net::testing::{Standing, stand_in_for_the_internet};
@@ -324,7 +327,9 @@ fn signing_in_saves_the_account_under_the_address_the_provider_said() {
                 ("authorization_code".into(), "the-code".into(), "armarius-test".into(), back.clone())
             );
             assert_eq!((of("code_challenge_method"), challenge(&one.form("code_verifier"))), ("S256".into(), of("code_challenge")));
-            assert_eq!((one.form("scope"), one.form("client_secret")), (if with == Microsoft { scope.into() } else { String::new() }, String::new()));
+            // Google wants the word that goes with the identifier, Microsoft the scopes again
+            let (again, word) = if with == Google { ("", SECRET) } else { (scope, "") };
+            assert_eq!((one.form("scope"), one.form("client_secret")), (again.to_string(), word.to_string()));
         });
         assert_eq!(at.asked("/token", |_| ()).len(), 1);
     }
@@ -367,6 +372,24 @@ fn a_build_without_an_identifier_offers_no_sign_in() {
     for with in [Google, Microsoft] {
         assert_eq!(code(sign_in::begin(with)), "mailSignInUnavailable");
     }
+}
+
+/// Google gives no token for its identifier alone ("client_secret is missing").
+#[test]
+fn an_identifier_without_its_word_offers_no_sign_in_at_google() {
+    registered_with(Some("armarius-test"), None);
+    assert_eq!(sign_in::offered(), [Microsoft]);
+    assert_eq!(code(sign_in::begin(Google)), "mailSignInUnavailable");
+
+    // a leave given to a build that had the word is not asked to be renewed, and so not ended
+    let _at = provider(Says { lasts: 30, ..Says::default() });
+    let data = Data::new("no-word");
+    data.signed_in(Google);
+    registered_with(Some("armarius-test"), None);
+    let kept = data.kept();
+    let mut leave = Leave::of(&data.0, &kept, kept.mail.as_ref().unwrap(), Google).unwrap();
+    assert_eq!(code(leave.token()), "mailSignInUnavailable");
+    assert_eq!(data.leave(), ("at-1".to_string(), true));
 }
 
 #[test]
@@ -416,7 +439,8 @@ fn a_leave_is_renewed_before_a_sending_and_kept_again() {
         let kept = data.kept();
         let mut leave = Leave::of(&data.0, &kept, kept.mail.as_ref().unwrap(), with).unwrap();
         assert_eq!((leave.token().unwrap().as_str(), data.leave()), ("at-2", ("at-2".to_string(), true)));
-        assert_eq!(at.asked("/token", |one| (one.form("grant_type"), one.form("refresh_token")))[1], ("refresh_token".to_string(), "rt-1".to_string()));
+        let word = if with == Google { SECRET } else { "" };
+        assert_eq!(at.asked("/token", |one| (one.form("grant_type"), one.form("refresh_token"), one.form("client_secret")))[1], ("refresh_token".to_string(), "rt-1".to_string(), word.to_string()));
         // good for an hour: asked for no more, by this sending nor by the next
         assert_eq!(leave.token().unwrap(), "at-2");
         let kept = data.kept();

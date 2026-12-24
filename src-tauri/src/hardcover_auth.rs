@@ -57,6 +57,7 @@ fn provider(endpoints: &Endpoints, client_id: &str) -> Provider {
         name: "Hardcover",
         endpoints: endpoints.clone(),
         client_id: client_id.to_string(),
+        client_secret: None,
         scope: SCOPE,
         host: "127.0.0.1",
         path: CALLBACK_PATH,

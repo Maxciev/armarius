@@ -6,7 +6,13 @@ import { useTranslation } from "react-i18next";
 import type { MailSignIn } from "../types";
 import { SIGN_IN_NAMES } from "../mailProviders";
 
-/** Google's "G", as the button its guidelines generate has it. */
+/**
+ * Google's "G", as the button its guidelines generate has it: in four flat colours. Their text asks
+ * for a gradient one, but the buttons the same page shows as pre-approved are flat too, and a "G"
+ * drawn here would be an icon of one's own, which they refuse. Chosen on 2026-12-24 (docs/MAIL.md,
+ * "To be said by the maintainer", 6); if Google's review wants the gradient, it is taken from
+ * Google's archive as it is, and put here.
+ */
 const Google = () => (
   <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
     <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
