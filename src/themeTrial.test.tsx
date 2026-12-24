@@ -12,9 +12,11 @@ import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, takeInstalled } from "./testing/backend";
-import { storedCustomThemes } from "./customThemes";
+import { addCustomTheme, CUSTOM_THEMES_KEY, removeCustomTheme, storedCustomThemes } from "./customThemes";
 import { READY_MADE_FILES } from "./readyMade";
 import { wearSettings } from "./setup";
+import { MADE } from "./testing/madeThemes";
+import { FORMAT, themeFormat } from "./themeFormat";
 import { dropTried, readTried } from "./themeTools";
 import { windowSettings } from "./windowSettings";
 
@@ -73,7 +75,7 @@ describe("a theme tried", () => {
       const tried = (await ask("themeTry", { file: NEON })).ok as { ok: boolean; problems: unknown[] };
       expect(tried).toMatchObject({ ok: true, problems: [], dropped: [], moved: [] });
       const shown = await page();
-      expect(document.documentElement.dataset).toMatchObject({ skin: "trial", dress: "street" });
+      expect(document.documentElement.dataset).toMatchObject({ skin: "trial", windowLayout: "bitten" });
       expect(document.documentElement.style.getPropertyValue("--bg")).toBe(NEON.colors.bg);
       expect(shown.contains(document.activeElement)).toBe(true);
       // (nothing chosen, nothing written, not even the frame the next opening begins with)
@@ -220,6 +222,30 @@ describe("what is said of a theme's file", () => {
     for (const name of ["Night: the river", "Data: blue", "50 // 50", "Dr. No", "Day/Night", "Vol.2", "What? No."]) expect(readTried({ ...NEON, name }).theme).not.toBeNull();
   });
 
+  it("says of a file of version 2 what it says of the others, and refuses an address in each of its keys", () => {
+    for (const file of [...MADE, ...themeFormat().examples]) expect(readTried(file).report).toMatchObject({ problems: [], dropped: [] });
+    const said = { window: { layout: "apart", gap: 99 }, corners: { sizes: [1, 2, 30], shape: "star" }, states: "bright", marks: { lamp: "#ffee00" } };
+    // (brought within its bounds, or not taken: a value of no list, the dark's lights and a lamp that does not read on a light page)
+    const { report } = readTried({ ...MADE[0], ...said });
+    expect(report.dropped.sort()).toEqual(["corners.shape", "marks", "states"]);
+    expect(report.moved).toEqual(
+      expect.arrayContaining([
+        { key: "window.gap", from: 99, to: 24 },
+        { key: "corners.sizes", from: [1, 2, 30], to: [1, 2, 24] },
+      ]),
+    );
+    // in a file of version 1 they are keys that are not understood, as they were
+    expect(readTried({ ...NEON, ...said }).report.dropped.sort()).toEqual(["corners", "marks", "states", "window"]);
+    expect(readTried({ ...NEON, armariusTheme: 3 }).report.problems).toMatchObject([{ key: "armariusTheme", wanted: "2, or 1" }]);
+    for (const { at: key } of FORMAT) {
+      if (key === "armariusTheme") continue;
+      const [part, name] = key.split(".");
+      const given = readTried({ ...MADE[2], [part]: name ? { [name]: "url(https://example.org/a.svg)" } : "url(https://example.org/a.svg)" });
+      expect(given.theme, key).toBeNull();
+      expect(given.report.problems, key).toMatchObject([{ kind: "format", key, wanted: "no address" }]);
+    }
+  });
+
   it("is asked to be kept under a name, and under no address nor path (each of the review's of 2026-12-23)", async () => {
     const { ask } = await open();
     await ask("themeTry", { file: NEON });
@@ -251,6 +277,16 @@ describe("what is said of a theme's file", () => {
     await waitFor(() => expect(backend.asked("set_connector")).toHaveLength(1));
     expect(backend.connector).toMatchObject({ on: false });
     expect((await ask("themeKeep")).error).toEqual({ code: "connectorNoTrial", detail: "the user turned the connector off" });
+  });
+
+  it("loses no theme of a later version of the format when one is kept or taken away", () => {
+    const later = { id: "of-later", file: { ...NEON, armariusTheme: 3 } };
+    localStorage.setItem(CUSTOM_THEMES_KEY, JSON.stringify([later, { id: "of-nobody", file: { name: "Nothing" } }]));
+    expect(storedCustomThemes()).toEqual([]);
+    const id = addCustomTheme(readTried(NEON).theme!);
+    expect(storedCustomThemes().map((t) => t.id)).toEqual([id]);
+    removeCustomTheme(id);
+    expect(JSON.parse(localStorage.getItem(CUSTOM_THEMES_KEY)!)).toEqual([later]);
   });
 
   it("says a figure under its least, never one rounded up to it", () => {

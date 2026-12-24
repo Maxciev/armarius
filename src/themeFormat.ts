@@ -6,9 +6,10 @@
 // its own, and `themeFormat.test.ts` holds that every key it reads is described, and no other.
 
 import { PAPERS, type Paper } from "./reading";
-import { READY_MADE_FILES, READY_MADE_ORDER } from "./readyMade";
+import { READY_MADE_FILES } from "./readyMade";
 import { SCENES, type SceneKind } from "./scenes";
-import { CONTRAST_CHECKS, DRESSES, FACES, FILE_FURNITURE, TEXTURES, type Dress, type Face, type Furniture, type Texture } from "./themes";
+import { DRESSES, LISTS, NUMBERS, type Dress, type ListKey, type NumberKey, type ValueOf } from "./dress";
+import { CONTRAST_CHECKS, FACES, FILE_FURNITURE, TEXTURES, type Face, type Furniture, type Texture } from "./themes";
 
 type Means<V extends string> = Record<V, string>;
 
@@ -21,7 +22,8 @@ export type Takes =
   /** Three whole numbers of pixels. */
   | { kind: "three"; from: number; to: number }
   | { kind: "text"; most: number }
-  | { kind: "exactly"; value: number };
+  /** The format's version: what a file is written in, and what is read too. */
+  | { kind: "exactly"; value: number; too: number };
 
 export interface Key {
   /** Where it stands in the file, "colors.bg". */
@@ -56,9 +58,9 @@ const SCENE: Means<SceneKind> = {
   pixels: "small squares scattered on a grid, thicker toward the window's foot",
 };
 const DRESS: Means<Dress> = {
-  grid: "a console of light (cut corners, double frames, a strip over the page), for a very dark theme",
-  street: "a street terminal (a flat column, cut corners, broken rules, hatchings), for a very dark theme with one loud accent",
-  tiles: "a tiled desktop (a bar over it, column and page as two square windows with a gap, panels as boxes with their title in their upper line), for a dark theme written in a monospace",
+  grid: "a console of light, for a very dark theme",
+  street: "a street terminal, for a very dark theme with one loud accent",
+  tiles: "a tiled desktop, for a dark theme in a monospace",
 };
 const FACE: Means<Face> = {
   system: "the system's own",
@@ -74,13 +76,65 @@ const FACE: Means<Face> = {
 };
 const PAPER: Means<Paper> = { eink: "an e-ink screen's grey", cream: "a paperback's cream", night: "pale ink on near black" };
 
+/** What each value of a drawing draws (`dress.ts`), but the first of a list, which is the window as it is; the values whose names say it are not said again. */
+const DRAWS: { [K in ListKey]: { says: string; means: Omit<Partial<Means<ValueOf<K>>>, "at"> } } = {
+  "corners.shape": { says: "the shape of every cornered thing below", means: { scoop: "hollow, as a label's", notch: "stepped, as in Art Deco" } },
+  "window.layout": { says: "the column and the page", means: { apart: "two pieces with a gap", bitten: "the column's edge notched" } },
+  "window.frame": { says: "round each, when apart", means: { "two-colours": "accent and glow round the one in use" } },
+  "window.bar": { says: "the version and the day, true ones", means: { strip: "over the page", bar: "over the window", stamp: "small, over the title's line" } },
+  "column.entries": {
+    says: "the column's entries",
+    means: {
+      lamps: "signs in hexagons, the open one lit",
+      slabs: "the open one filled with `sidebarInk`",
+      lines: "a tint and a bar at its side",
+      underlined: "a table of contents, in the titles' typeface",
+    },
+  },
+  "column.rule": { says: "between its parts", means: {} },
+  "titles.case": { says: "capitals", means: { heads: "for titles", capitals: "for titles, tabs and tables too" } },
+  "titles.weight": { says: "their weight", means: {} },
+  "titles.manner": { says: "a page's title", means: { lit: "glowing", doubled: "in the accent, a second print behind", square: "after a small square" } },
+  "titles.rule": { says: "under it", means: { circuit: "traces", broken: "in lengths, hatched at its end", ornament: "lozenges between two lines" } },
+  "covers.frame": { says: "round a cover", means: { corner: "one corner marked, one cut", mount: "on a mount, as a print" } },
+  "covers.row": { says: "under a row, with `furniture` `light`", means: { console: "steps in light" } },
+  "panels.frame": { says: "panels, menus and dialogs", means: { box: "one line", broken: "one corner cut, lengths of accent on its edge", inlaid: "a second line inside" } },
+  "panels.title": { says: "a panel's title", means: { slab: "on the accent", ruled: "a line runs from it", centred: "between two lines" } },
+  "panels.shadow": { says: "under what stands over the page", means: { hard: "black, unblurred", printed: "unblurred, in `lineStrong`, under panels too" } },
+  "buttons.corners": { says: "which are shaped", means: { own: "none, `shape.radius` rounds them" } },
+  "buttons.case": { says: "their words", means: {} },
+  "buttons.face": { says: "their typeface", means: {} },
+  "buttons.text": { says: "their size", means: {} },
+  "buttons.edge": { says: "round the quiet ones", means: { second: "in `glow`" } },
+  "buttons.chosen": { says: "the one chosen", means: {} },
+  "buttons.main": { says: "the main button", means: { bar: "a bar of `glow` at its side", printed: "a hard shadow" } },
+  "fields.frame": { says: "fields", means: { barred: "a bar at their start" } },
+  "fields.tick": { says: "what is ticked", means: {} },
+  "fields.progress": { says: "progress", means: {} },
+  "shape.size": { says: "small words, for a wide typeface", means: { small: "all of the text" } },
+  motion: { says: "once, as a page opens", means: { light: "a light along the rule", glitch: "the title shakes" } },
+  states: { says: "red, green and amber, for a dark theme", means: {} },
+};
+const COUNTS: Record<NumberKey, string> = {
+  "window.gap": "pixels between the two, when apart",
+  "frames.weight": "every line's, in pixels",
+  "titles.tracking": "small titles' letters set apart, in em",
+  "titles.apart": "a page's title's, in em",
+  "titles.size": "a page's title, in pixels",
+  "titles.book": "a book's",
+  "buttons.size": "their corners, in pixels (a scoop at most 10, a notch 7)",
+  "buttons.tracking": "their letters set apart, in em",
+};
+
 const colour = (at: string, says: string, needed?: true): Key => ({ at, takes: { kind: "colour" }, says, needed });
 const one = <V extends string>(at: string, of: readonly (V | Furniture)[], means: Means<V>, says: string): Key => ({ at, takes: { kind: "one", of, means }, says });
+const drawn = (at: ListKey): Key => ({ at, takes: { kind: "one", of: LISTS[at], means: DRAWS[at].means as Record<string, string> }, says: DRAWS[at].says });
+const count = (at: NumberKey): Key => ({ at, takes: { kind: "number", from: NUMBERS[at][0], to: NUMBERS[at][1] }, says: COUNTS[at] });
 const strength = (at: string, says: string): Key => ({ at, takes: { kind: "number", from: 0, to: 1 }, says });
 
 /** Every key of a theme's file, in the order it is written. */
 export const FORMAT: readonly Key[] = [
-  { at: "armariusTheme", takes: { kind: "exactly", value: 1 }, says: "the format's version", needed: true },
+  { at: "armariusTheme", takes: { kind: "exactly", value: 2, too: 1 }, says: "the format's version; the keys from `corners` on are read in 2 alone", needed: true },
   { at: "name", takes: { kind: "text", most: 60 }, says: "the theme's name" },
   { at: "dark", takes: { kind: "yesNo" }, says: "whether the background is dark; worked out from `bg`, whatever is written here" },
   colour("colors.bg", "the page's background: the covers and the page's words stand on it", true),
@@ -111,14 +165,52 @@ export const FORMAT: readonly Key[] = [
   colour("scene.line", "what the scene is drawn in: words stand on it, so close to `bg` (needed with a scene)"),
   colour("scene.light", "what shines in the scene; close to `bg` too"),
   { at: "marks.prompt", takes: { kind: "yesNo" }, says: "a prompt and a cursor round the page's title" },
-  colour("marks.glow", "the light round the titles and the covers, and the second colour of a dress; for a dark theme"),
-  one("dress", DRESSES, DRESS, "the whole window drawn as something else: its frames, its column, its buttons"),
+  colour("marks.glow", "the light round the titles and the covers, for a dark theme; the second colour of a drawing"),
+  colour("marks.lamp", "what is chosen, where a value is `lamp`; 4.5:1 on `bg` and `surface` (amber on the dark, or `accent`, if left out)"),
+  one("dress", DRESSES, DRESS, "a set of all the keys below, which they then change one by one; without it, they start from the window as it is"),
   one("paper", PAPERS, PAPER, "what a book is read on, until the reader chooses"),
   colour("darkColumn.sidebar", "a second, darker column the user may turn to, for a theme whose column is loud (the two together)"),
   colour("darkColumn.sidebarInk", "its words, at least 7:1 on it"),
   { at: "shape.radius", takes: { kind: "three", from: 0, to: 24 }, says: "the small, medium and large roundings; 0, 0, 0 for square corners" },
   one("shape.text", FACES, FACE, "the interface's typeface: small words, so a plain one"),
   one("shape.titles", FACES, FACE, "the titles' typeface: where the character goes"),
+  drawn("shape.size"),
+  drawn("corners.shape"),
+  { at: "corners.sizes", takes: { kind: "three", from: 0, to: 24 }, says: "those of small things, of panels, of the window (a scoop's at most 8, 14, 18, a notch's 6, 10, 16)" },
+  count("frames.weight"),
+  drawn("window.layout"),
+  count("window.gap"),
+  drawn("window.frame"),
+  drawn("window.bar"),
+  drawn("column.entries"),
+  drawn("column.rule"),
+  drawn("titles.case"),
+  drawn("titles.weight"),
+  count("titles.size"),
+  count("titles.book"),
+  count("titles.tracking"),
+  count("titles.apart"),
+  drawn("titles.manner"),
+  drawn("titles.rule"),
+  drawn("covers.frame"),
+  drawn("covers.row"),
+  drawn("panels.frame"),
+  drawn("panels.title"),
+  drawn("panels.shadow"),
+  drawn("buttons.corners"),
+  count("buttons.size"),
+  drawn("buttons.case"),
+  count("buttons.tracking"),
+  drawn("buttons.face"),
+  drawn("buttons.text"),
+  drawn("buttons.edge"),
+  drawn("buttons.chosen"),
+  drawn("buttons.main"),
+  drawn("fields.frame"),
+  drawn("fields.tick"),
+  drawn("fields.progress"),
+  drawn("motion"),
+  drawn("states"),
 ];
 
 /** The checks of `readThemeFile`, in words. */
@@ -144,20 +236,27 @@ export const RULES: readonly string[] = [
   "Materials go together and are few: wood, leather, paint and paper with a serif title and roundings of 2 to 8; brushed metal with a plain title; a scene or a dress with a technical face and square or cut corners. A texture and a scene on the page are not drawn together: the scene wins. A wallpaper on the page asks for a plain column.",
   "`scene.line` and `scene.light` are 1.1 to 2.4:1 on `bg`: a drawing one notices after the books. Brighter, Armarius fades the whole scene until the words read.",
   "Moods: a study or a library, wood, leather or paper, warm inks; night and stars, `sky`; a city or a machine, `skyline`, `traces`, `circuit` or `horizon`; a printer or a terminal, `bars` or `pixels`; a cloister or a gallery, `arcade`.",
-  "A dress asks for a very dark `bg` and for `furniture` `light`. Without one, the window keeps its own quiet shapes: that is the right choice for most themes.",
+  "A dress asks for a very dark `bg` and for `furniture` `light`. Without one, the window keeps its own quiet shapes, right for most themes; the keys from `corners` on change them one by one, for the light as for the dark. Choose those that say one same thing (a printed label, a poster, a machine), leave the others out, and give `titles.size` less with a wide typeface.",
   "Only these keys: no address, no picture, no style sheet, no other typeface. What is not understood is left out.",
 ];
 
 // ---------------------------------------------------------------- For the connector
 
-const HEX = "^#[0-9a-fA-F]{6}$";
+/** What every colour is, said once (`$defs`). */
+const COLOUR = { type: "string", pattern: "^#[0-9a-fA-F]{6}$" };
+
+/** What the values of a list draw, those whose names do not say it: " (a: ...; b: ...)". */
+function saying({ of, means }: Extract<Takes, { kind: "one" }>): string {
+  const said = of.filter((value) => means[value]).map((value) => `${value}: ${means[value]}`);
+  return said.length ? ` (${said.join("; ")})` : "";
+}
 
 function schemaOf({ takes, says }: Key): Record<string, unknown> {
   switch (takes.kind) {
     case "colour":
-      return { type: "string", pattern: HEX, description: says };
+      return { $ref: "#/$defs/colour", description: says };
     case "one":
-      return { type: "string", enum: takes.of, description: `${says}. ${takes.of.map((value) => `${value}: ${takes.means[value]}`).join("; ")}` };
+      return { enum: takes.of, description: `${says}${saying(takes)}` };
     case "yesNo":
       return { type: "boolean", description: says };
     case "number":
@@ -167,11 +266,12 @@ function schemaOf({ takes, says }: Key): Record<string, unknown> {
     case "text":
       return { type: "string", maxLength: takes.most, description: says };
     case "exactly":
-      return { const: takes.value, description: says };
+      return { enum: [takes.value, takes.too], description: says };
   }
 }
 
 interface Schema {
+  $defs?: { colour: typeof COLOUR };
   type: "object";
   properties: Record<string, unknown>;
   required?: string[];
@@ -181,7 +281,7 @@ interface Schema {
 /** The format as a JSON Schema: what `theme_try` takes. */
 export function themeSchema(): Schema {
   const empty = (): Schema => ({ type: "object", properties: {}, additionalProperties: false });
-  const whole = empty();
+  const whole: Schema = { $defs: { colour: COLOUR }, ...empty() };
   const need = (of: Schema, name: string) => {
     if (!of.required?.includes(name)) (of.required ??= []).push(name);
   };
@@ -202,9 +302,39 @@ export function themeSchema(): Schema {
   return whole;
 }
 
-/** What `theme_format` answers: the format, what makes a theme hold, and the themes shipped as examples. */
+/** A theme whose drawing is its own: what the shipped ones, which name a dress or none, do not show. */
+const DRAWN_EXAMPLE = {
+  armariusTheme: 2,
+  name: "Night train",
+  dark: true,
+  colors: {
+    bg: "#0d1117",
+    surface: "#151b24",
+    surface2: "#1f2833",
+    sidebar: "#101620",
+    sidebarInk: "#e8e2d2",
+    ink: "#e8e2d2",
+    muted: "#a9a796",
+    line: "#232c38",
+    lineStrong: "#5f6a78",
+    accent: "#d9a441",
+    accentInk: "#1a1204",
+  },
+  furniture: "light",
+  shape: { text: "hyperlegible", titles: "caslon" },
+  corners: { shape: "notch", sizes: [4, 8, 14] },
+  window: { layout: "apart", gap: 10, frame: "line" },
+  column: { entries: "framed" },
+  titles: { size: 30, rule: "ornament" },
+  covers: { frame: "line", row: "line" },
+  panels: { frame: "inlaid", title: "centred" },
+  buttons: { corners: "four", size: 4, edge: "line", chosen: "accent" },
+};
+
+/** What `theme_format` answers: the format, what makes a theme hold, and examples: themes shipped (a scene, a dress, panels of their own), and one drawn value by value. */
 export function themeFormat(): { schema: Schema; rules: readonly string[]; examples: unknown[] } {
-  return { schema: themeSchema(), rules: RULES, examples: READY_MADE_ORDER.map((id) => READY_MADE_FILES[id]) };
+  const shipped = (["printout", "tiles", "grimoire"] as const).map((id) => ({ ...(READY_MADE_FILES[id] as object), armariusTheme: 2 }));
+  return { schema: themeSchema(), rules: RULES, examples: [...shipped, DRAWN_EXAMPLE] };
 }
 
 // ---------------------------------------------------------------- For one's own AI, by copying
@@ -240,9 +370,10 @@ export function themePrompt(describe: string): string {
   }
   // (a colour's own line says what it is; the others are said under the skeleton)
   const said = FORMAT.filter(({ takes }) => takes.kind !== "colour" && takes.kind !== "exactly" && takes.kind !== "text").map(({ at, takes, says }) => {
-    const means = takes.kind === "one" ? ` ${takes.of.map((value) => `"${value}", ${takes.means[value]}`).join("; ")}.` : "";
+    // (no list beside it here, as a schema has: every value is named, those that say themselves too)
+    const means = takes.kind === "one" ? ` (${takes.of.map((value) => `"${value}"${takes.means[value] ? `: ${takes.means[value]}` : ""}`).join("; ")})` : "";
     const range = takes.kind === "number" ? `, ${takes.from} to ${takes.to}` : takes.kind === "three" ? `, in pixels, ${takes.from} to ${takes.to}` : "";
-    return `- ${at}: ${says}${range}.${means}`;
+    return `- ${at}: ${says}${range}${means}`;
   });
   return `You will design a colour theme for Armarius, a desktop app for a library of e-books.
 Answer with one JSON object and nothing else: no explanation, no comments, no code fence.

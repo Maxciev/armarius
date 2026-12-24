@@ -1,71 +1,66 @@
-/* The dress "tiles" (themes.ts, `dress`): the window as a tiled desktop, a bar over it, the column and the page as two square windows with a gap between them, everything in one monospace. */
+/* The pieces of the dress "tiles" (dress.ts): the window as a tiled desktop, a bar over it, the column and the page as two square windows with a gap between them, panels as boxes drawn in one line. */
 
 /*
- * Asked for by `data-dress="tiles"` on <html> (theme.ts, `markRoot`), never by a theme's name: any
- * theme file may ask for it, and it takes every colour from that theme, so that another palette
- * under the same dress is another desktop. Two colours draw it: the accent, and the glow of the
- * theme's marks, here the second colour of the edge of the window looked at (`--tile-second`).
+ * Each rule is asked for by one value of the drawing (20-grid.css says how): Omarchy is the set that
+ * asks for all of them, and any theme's file of version 2 may ask for some. Two colours draw it: the
+ * accent, and the glow of the theme's marks, here the second colour of the edge of the window looked
+ * at (`--tile-second`).
  *
  * - The window looked at has its edge in the two colours; the other, a quiet line. It is the page,
  *   unless the pointer or the keyboard is in the column.
- * - Nothing shines and nothing is lifted: flat grounds, thin lines, square corners (the theme's own
- *   roundings, if it has any, are kept).
+ * - Nothing shines and nothing is lifted: flat grounds, thin lines, the theme's own roundings.
  * - What is only drawn (the squares of the bar, the small square before a title, the rules) says
  *   nothing: no word in it. The bar's words are true (`components/TileBar.tsx`).
- * - The four kinds of buttons are drawn by their own rules (04-controls.css): this gives them their
- *   shape by the named values, nothing else.
  * - Forced colours: none of it but the shapes; the system draws the rest.
  */
-:root[data-dress="tiles"] {
-  --tile-gap: 8px;
-  --tile-bar: 28px;
-  --tile-edge: var(--line-strong);
-  --tile-second: var(--glow, var(--accent));
-  --tile-active: linear-gradient(45deg, var(--tile-second), var(--accent));
-  --tile-chosen: color-mix(in srgb, var(--accent) 13%, transparent);
+:root[data-panels-frame="box"] {
   --radius-pill: var(--radius-s);
-  --title: 24px;
-  --title-page: 24px;
-  --control-face: var(--font-ui);
-  --control-radius: var(--radius-m);
+}
+:root[data-buttons-text="smaller"] {
   --control-size: var(--text-s);
+}
+:root[data-buttons-edge="line"] {
   --chip-edge: var(--line-strong);
-  --chip-on-edge: var(--accent);
   --quiet-edge: var(--line-strong);
+}
+:root[data-buttons-chosen="accent"] {
+  --chip-on-edge: var(--accent);
   --track-on: color-mix(in srgb, var(--accent) 16%, var(--surface));
   --track-on-glow: inset 0 0 0 1px var(--accent);
+  --shadow-lift: none;
+}
+:root[data-panels-shadow="flat"] {
   --shadow: 0 0 0 1px var(--bg), 0 14px 36px rgb(0 0 0 / 0.5);
   --shadow-high: 0 0 0 1px var(--bg), 0 22px 60px rgb(0 0 0 / 0.6);
   --shadow-small: none;
-  --shadow-lift: none;
-  --shadow-cover: 0 0 0 1px var(--line-strong);
+}
+:root[data-covers-frame="line"] {
+  --shadow-cover: 0 0 0 var(--weight) var(--line-strong);
 }
 
 /* the letters: a monospace is wide, the window's text a size smaller */
-:root[data-dress="tiles"] body {
+:root[data-shape-size="small"] body {
   font-size: var(--text-m);
 }
-:root[data-dress="tiles"] :is(h1, h2, h3) {
+:root[data-panels-title="ruled"] :is(h2, h3) {
   letter-spacing: normal;
 }
-:root[data-dress="tiles"] main h1 {
-  font-weight: 700;
+:root[data-titles-manner="square"] main h1 {
   text-shadow: none;
 }
 /* (a title that has a size of its own keeps it) */
-:where(:root[data-dress="tiles"]) h2 {
+:where(:root[data-panels-title="ruled"]) h2 {
   font-size: var(--text-l);
 }
 
 /* ---- the desktop: a bar, a gap, two windows ---- */
-:root[data-dress="tiles"] .app {
+:root[data-window-bar="bar"] .app {
   position: relative;
 }
-:root[data-dress="tiles"] .app:not(.reading-wide) {
-  gap: var(--tile-gap);
-  padding: calc(var(--tile-bar) + var(--tile-gap)) var(--tile-gap) var(--tile-gap);
+:root[data-window-bar="bar"] .app:not(.reading-wide) {
+  padding-block-start: calc(var(--tile-bar) + var(--window-gap));
 }
-:root[data-dress="tiles"] .tile-bar {
+:root[data-window-bar="bar"] .tile-bar {
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
@@ -79,11 +74,11 @@
   font-size: var(--text-s);
   white-space: nowrap;
 }
-:root[data-dress="tiles"] .app.reading-wide .tile-bar {
+:root[data-window-bar="bar"] .app.reading-wide .tile-bar {
   display: none;
 }
 /* (five squares, as the desks of a tiled desktop are counted; the first is the one shown) */
-:root[data-dress="tiles"] .tile-bar-spaces {
+:root[data-window-bar="bar"] .tile-bar-spaces {
   width: 78px;
   height: 8px;
   background:
@@ -93,85 +88,81 @@
     linear-gradient(var(--tile-edge), var(--tile-edge)) 50px 1px / 6px 6px no-repeat,
     linear-gradient(var(--tile-edge), var(--tile-edge)) 66px 1px / 6px 6px no-repeat;
 }
-[dir="rtl"][data-dress="tiles"] .tile-bar-spaces {
+[dir="rtl"][data-window-bar="bar"] .tile-bar-spaces {
   transform: scaleX(-1);
 }
-:root[data-dress="tiles"] .tile-bar-version {
+:root[data-window-bar="bar"] .tile-bar-version {
   justify-self: end;
   color: var(--sidebar-muted);
 }
-:root[data-dress="tiles"] :is(.sidebar, .workspace) {
-  border: 2px solid var(--tile-edge);
+:root[data-window-frame="two-colours"] :is(.sidebar, .workspace) {
+  border: calc(var(--weight) + 1px) solid var(--tile-edge);
 }
-:root[data-dress="tiles"] .app.reading-wide .workspace {
+:root[data-window-frame="two-colours"] .app.reading-wide .workspace {
   border: 0;
 }
 
 @media not (forced-colors: active) {
   /* the window looked at: the page, unless the pointer or the keyboard is in the column */
-  :root[data-dress="tiles"] .app:not(.reading-wide, :has(.sidebar:hover, .sidebar :focus-visible)) .workspace,
-  :root[data-dress="tiles"] .sidebar:is(:hover, :has(:focus-visible)) {
+  :root[data-window-frame="two-colours"] .app:not(.reading-wide, :has(.sidebar:hover, .sidebar :focus-visible)) .workspace,
+  :root[data-window-frame="two-colours"] .sidebar:is(:hover, :has(:focus-visible)) {
     border-image: var(--tile-active) 1;
   }
 
-  :root[data-dress="tiles"] ::selection {
+  :root[data-buttons-chosen="accent"] ::selection {
     background: color-mix(in srgb, var(--tile-second) 40%, var(--bg));
     color: var(--ink);
   }
-  :root[data-dress="tiles"] body {
+  :root[data-fields-frame="box"] body {
     caret-color: var(--accent);
   }
-  :root[data-dress="tiles"] ::-webkit-scrollbar-thumb {
+  :root[data-fields-progress="squares"] ::-webkit-scrollbar-thumb {
     border-radius: var(--radius-s);
   }
 
   /* ---- the column: a list in a terminal, the entry shown under a bar of the accent ---- */
-  :root[data-dress="tiles"] .sidebar {
+  :root[data-column-entries="lines"] .sidebar {
     --muted: var(--sidebar-muted);
   }
-  :root[data-dress="tiles"] .brand :is(span, .nav-name) {
-    font-weight: 700;
-    letter-spacing: normal;
-  }
-  :root[data-dress="tiles"] .nav-icon {
+  :root[data-column-entries="lines"] .nav-icon {
     stroke-width: 1.6;
     stroke-linecap: square;
     stroke-linejoin: miter;
   }
-  :root[data-dress="tiles"] .nav-icon rect {
+  :root[data-column-entries="lines"] .nav-icon rect {
     rx: 0;
   }
   /* (not the entry books are held over: it has its own ground and ink, `03-sidebar.css`) */
-  :root[data-dress="tiles"] .nav-item:hover:not(:disabled, .active, [data-drop="over"]) {
+  :root[data-column-entries="lines"] .nav-item:hover:not(:disabled, .active, [data-drop="over"]) {
     background: color-mix(in srgb, var(--sidebar-ink) 8%, transparent);
   }
-  :root[data-dress="tiles"] .sidebar .nav-item.active:not([data-drop="over"]) {
+  :root[data-column-entries="lines"] .sidebar .nav-item.active:not([data-drop="over"]) {
     background: var(--tile-chosen);
     color: var(--sidebar-accent);
     font-weight: 700;
     box-shadow: inset calc(var(--dir, 1) * 2px) 0 0 var(--sidebar-accent);
   }
-  :root[data-dress="tiles"] .sidebar .nav-item.active .nav-icon {
+  :root[data-column-entries="lines"] .sidebar .nav-item.active .nav-icon {
     color: inherit;
   }
-  :root[data-dress="tiles"] .nav-separator {
+  :root[data-column-rule="dashed"] .nav-separator {
     height: 1px;
     margin-inline: 0;
     background: repeating-linear-gradient(to right, var(--tile-edge) 0 4px, transparent 4px 8px);
   }
-  :root[data-dress="tiles"] .search {
-    border: 1px solid var(--tile-edge);
+  :root[data-column-entries="lines"] .search {
+    border: var(--weight) solid var(--tile-edge);
     background: transparent;
   }
-  :root[data-dress="tiles"] .search:focus-within {
+  :root[data-column-entries="lines"] .search:focus-within {
     border-color: var(--sidebar-accent);
   }
-  :root[data-dress="tiles"] .sidebar-bottom {
+  :root[data-column-entries="lines"] .sidebar-bottom {
     border-top: 1px solid var(--tile-edge);
   }
 
   /* ---- a page's title: a square before it, a rule under its line ---- */
-  :root[data-dress="tiles"] .page-head h1::before {
+  :root[data-titles-manner="square"] .page-head h1::before {
     content: "";
     display: inline-block;
     width: 0.5em;
@@ -179,40 +170,40 @@
     margin-inline-end: var(--space-6);
     background: var(--accent);
   }
-  :root[data-dress="tiles"] .page-head::after {
+  :root[data-titles-rule="line"] .page-head::after {
     content: "";
     flex: 0 0 100%;
-    height: 1px;
+    height: var(--weight);
     background: var(--tile-edge);
   }
-  :root[data-dress="tiles"] .home-row-head h2 {
-    color: var(--tile-second);
+  :root[data-panels-title="ruled"] .home-row-head h2 {
+    color: var(--second-ink, var(--tile-second));
   }
 
   /* ---- the covers: a thin edge, the two colours round the one pointed at ---- */
-  :root[data-dress="tiles"] .cover {
+  :root[data-covers-frame="line"] .cover {
     box-shadow: var(--shadow-cover);
   }
-  :root[data-dress="tiles"] .book-card:hover .cover {
+  :root[data-covers-frame="line"] .book-card:hover .cover {
     box-shadow: 0 0 0 2px var(--accent);
   }
-  :root[data-dress="tiles"] .cover-grid[data-scrolling] .book-card:hover:not(:focus-visible) .cover {
+  :root[data-covers-frame="line"] .cover-grid[data-scrolling] .book-card:hover:not(:focus-visible) .cover {
     box-shadow: var(--shadow-cover);
   }
-  :root[data-dress="tiles"] .book-card:hover .book-title {
+  :root[data-covers-frame="line"] .book-card:hover .book-title {
     color: var(--accent);
   }
-  :root[data-dress="tiles"] .book-card[data-chosen] .cover {
+  :root[data-covers-frame="line"] .book-card[data-chosen] .cover {
     outline: 3px solid var(--accent);
     outline-offset: 0;
     box-shadow: none;
   }
-  :root[data-dress="tiles"] :is(.badge, .read-mark) {
+  :root[data-covers-frame="line"] :is(.badge, .read-mark) {
     background: var(--accent);
     color: var(--accent-ink);
   }
   /* the line under each row: a rule in dashes, a square at its start */
-  :root[data-dress="tiles"] .cover-grid.shelves .cover-row::before {
+  :root[data-covers-row="dashes"] .cover-grid.shelves .cover-row::before {
     height: 5px;
     border-radius: 0;
     box-shadow: none;
@@ -222,24 +213,24 @@
   }
 
   /* ---- panels, cards: a box drawn in one line ---- */
-  :root[data-dress="tiles"] :is(.panel, .import-bar, .series-card, .watch-bar, .book-table, .dup-book) {
-    border: 1px solid var(--tile-edge);
+  :root[data-panels-frame="box"] :is(.panel, .import-bar, .series-card, .watch-bar, .book-table, .dup-book) {
+    border: var(--weight) solid var(--tile-edge);
   }
-  :root[data-dress="tiles"] .series-card:hover {
+  :root[data-panels-frame="box"] .series-card:hover {
     border-color: var(--accent);
   }
   /* a panel's title, and a part's: in the second colour, a rule running from it to the box's edge */
-  :root[data-dress="tiles"] :is(.panel > h2, .panel-head h2, .section-head h2, .settings-sub, .book-part-head, .filter-panel h3, .shelf-menu h3) {
-    color: var(--tile-second);
+  :root[data-panels-title="ruled"] :is(.panel > h2, .panel-head h2, .section-head h2, .settings-sub, .book-part-head, .filter-panel h3, .shelf-menu h3) {
+    color: var(--second-ink, var(--tile-second));
   }
-  :root[data-dress="tiles"] :is(.panel:not(.confirming) > h2, .settings-sub, .book-part-head) {
+  :root[data-panels-title="ruled"] :is(.panel:not(.confirming) > h2, .settings-sub, .book-part-head) {
     display: flex;
     align-items: center;
     align-self: stretch;
     justify-self: stretch;
     gap: var(--space-5);
   }
-  :root[data-dress="tiles"] :is(.panel:not(.confirming) > h2, .settings-sub, .book-part-head)::after {
+  :root[data-panels-title="ruled"] :is(.panel:not(.confirming) > h2, .settings-sub, .book-part-head)::after {
     content: "";
     flex: 1;
     min-width: var(--space-8);
@@ -248,41 +239,41 @@
   }
 
   /* ---- Settings: its parts ---- */
-  :root[data-dress="tiles"] .settings-parts button[aria-current="page"] {
+  :root[data-column-entries="lines"] .settings-parts button[aria-current="page"] {
     background: var(--tile-chosen);
     color: var(--accent);
     box-shadow: inset calc(var(--dir, 1) * 2px) 0 0 var(--accent);
   }
-  :root[data-dress="tiles"] :is(.theme-card, .theme-sample) {
+  :root[data-panels-frame="box"] :is(.theme-card, .theme-sample) {
     border-radius: var(--radius-s);
   }
 
   /* ---- fields ---- */
-  :root[data-dress="tiles"] :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):not(.sidebar *, .palette input) {
-    border: 1px solid var(--tile-edge);
+  :root[data-fields-frame="box"] :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):not(.sidebar *, .palette input) {
+    border: var(--weight) solid var(--tile-edge);
   }
-  :root[data-dress="tiles"] :is(select, textarea, input):focus-visible:not(.sidebar *) {
+  :root[data-fields-frame="box"] :is(select, textarea, input):focus-visible:not(.sidebar *) {
     border-color: var(--accent);
   }
-  :root[data-dress="tiles"] :is([type="checkbox"], [type="radio"], [type="range"]) {
+  :root[data-fields-frame="box"] :is([type="checkbox"], [type="radio"], [type="range"]) {
     accent-color: var(--accent);
   }
 
   /* ---- bars of progress: a meter of small squares ---- */
-  :root[data-dress="tiles"] progress {
+  :root[data-fields-progress="squares"] progress {
     appearance: none;
     height: 8px;
     border: 0;
     background: repeating-linear-gradient(to right, var(--tile-edge) 0 6px, transparent 6px 9px);
   }
-  :root[data-dress="tiles"] progress::-webkit-progress-bar {
+  :root[data-fields-progress="squares"] progress::-webkit-progress-bar {
     background: transparent;
   }
-  :root[data-dress="tiles"] progress::-webkit-progress-value {
+  :root[data-fields-progress="squares"] progress::-webkit-progress-value {
     background: repeating-linear-gradient(to right, var(--accent) 0 6px, transparent 6px 9px);
   }
   /* (how far is not known: the squares go by) */
-  :root[data-dress="tiles"] progress:indeterminate {
+  :root[data-fields-progress="squares"] progress:indeterminate {
     background: repeating-linear-gradient(to right, var(--accent) 0 6px, transparent 6px 9px, var(--tile-edge) 9px 15px, transparent 15px 18px) 0 0 / 200% 100%;
     animation: tiles-run 1.2s steps(6) infinite;
   }
@@ -293,64 +284,64 @@
   }
 
   /* ---- what opens over the page: a window that floats, looked at ---- */
-  :root[data-dress="tiles"] :is(.context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .palette, .selection-bar, .whats-new, .reading-look, .veil > .panel) {
-    border: 2px solid var(--accent);
+  :root[data-panels-frame="box"] :is(.context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .palette, .selection-bar, .whats-new, .reading-look, .veil > .panel) {
+    border: calc(var(--weight) + 1px) solid var(--accent);
     border-image: var(--tile-active) 1;
   }
-  :root[data-dress="tiles"] .context-menu button:hover:not(:disabled),
-  :root[data-dress="tiles"] .context-menu button:focus-visible,
-  :root[data-dress="tiles"] .shelf-menu-item:hover:not(:disabled),
-  :root[data-dress="tiles"] .palette-item[aria-selected="true"] {
+  :root[data-panels-frame="box"] .context-menu button:hover:not(:disabled),
+  :root[data-panels-frame="box"] .context-menu button:focus-visible,
+  :root[data-panels-frame="box"] .shelf-menu-item:hover:not(:disabled),
+  :root[data-panels-frame="box"] .palette-item[aria-selected="true"] {
     background: var(--tile-chosen);
     color: var(--accent);
     box-shadow: inset calc(var(--dir, 1) * 2px) 0 0 var(--accent);
   }
-  :root[data-dress="tiles"] .context-menu button.danger:hover:not(:disabled),
-  :root[data-dress="tiles"] .context-menu button.danger:focus-visible {
+  :root[data-panels-frame="box"] .context-menu button.danger:hover:not(:disabled),
+  :root[data-panels-frame="box"] .context-menu button.danger:focus-visible {
     background: var(--error-bg);
     color: var(--error-ink);
     box-shadow: inset calc(var(--dir, 1) * 2px) 0 0 var(--error-ink);
   }
-  :root[data-dress="tiles"] kbd {
-    border: 1px solid var(--tile-edge);
+  :root[data-panels-frame="box"] kbd {
+    border: var(--weight) solid var(--tile-edge);
     border-radius: var(--radius-s);
     background: transparent;
   }
-  :root[data-dress="tiles"] .veil {
+  :root[data-panels-frame="box"] .veil {
     background: color-mix(in srgb, var(--sidebar) 78%, transparent);
   }
   /* a question that takes something away: its edge and its yes in the colour of what failed */
-  :root[data-dress="tiles"] .veil > .confirming[data-danger] {
+  :root[data-panels-frame="box"] .veil > .confirming[data-danger] {
     --accent: var(--error-ink);
     --surface-accent: var(--error-ink);
     border-image: none;
     border-color: var(--error-ink);
   }
-  :root[data-dress="tiles"] .toast {
+  :root[data-panels-frame="box"] .toast {
     border-width: 2px;
   }
 
   /* ---- a book's page ---- */
-  :root[data-dress="tiles"] .book-side > .cover-zoom {
+  :root[data-covers-frame="line"] .book-side > .cover-zoom {
     box-shadow: 0 0 0 1px var(--tile-edge);
   }
 
   /* ---- reading: the tabs as a terminal's, the one shown under a line of the accent ---- */
-  :root[data-dress="tiles"] .tabs {
+  :root[data-panels-frame="box"] .tabs {
     border-bottom-color: var(--tile-edge);
   }
-  :root[data-dress="tiles"] .tab[data-active] {
+  :root[data-panels-frame="box"] .tab[data-active] {
     box-shadow: inset 0 2px 0 var(--accent);
   }
-  :root[data-dress="tiles"] .reading-bar {
+  :root[data-panels-frame="box"] .reading-bar {
     border-bottom: 1px solid var(--tile-edge);
   }
-  :root[data-dress="tiles"] .reading-foot {
+  :root[data-panels-frame="box"] .reading-foot {
     border-top: 1px solid var(--tile-edge);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :root[data-dress="tiles"] progress:indeterminate {
+    :root[data-fields-progress="squares"] progress:indeterminate {
       animation: none;
     }
   }
@@ -358,11 +349,11 @@
 
 /* a short window: the bar steps aside, the gaps narrow */
 @media (max-height: 640px) {
-  :root[data-dress="tiles"] .tile-bar {
+  :root[data-window-bar="bar"] .tile-bar {
     display: none;
   }
-  :root[data-dress="tiles"] .app:not(.reading-wide) {
-    padding: var(--space-2);
-    gap: var(--space-2);
+  :root[data-window-layout="apart"][data-window-bar="bar"] .app:not(.reading-wide) {
+    padding: min(var(--window-gap), var(--space-2));
+    gap: min(var(--window-gap), var(--space-2));
   }
 }

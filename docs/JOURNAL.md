@@ -3618,6 +3618,21 @@ An archive built by hand in the tests, cut at every length and with each of its 
 
 **Not tried**: a real CBR in RAR 5 (the five are RAR 4; RAR 5 was read only from libarchive's test archives, by the trial program and not by Armarius's own code); a CBR under a password from real life (refused in the tests, on an archive built by hand); a CBR in several parts or a solid one of RAR 4 (refused by the error rar-reader names, which no test of ours raises); the CBZ on a real e-reader, and the sending to a Supernote, which only the plan's tests cover; what rar-reader adds to the program's size; the Mac and Linux; the new sentence by a speaker of each language.
 
+### The dress as values (2026-12-23)
+
+Session C9 of the [audit](AUDIT.md). Until now a theme's file could name one of three dresses, each several hundred lines of style sheet it could not change. It can now say the drawing itself, value by value, and so make a dress of its own.
+
+- **What a dress was made of** was read rule by rule and named: the window (its layout, frame, bar, the space round it), the corners, the lines' weight, the column, the titles, the covers, the panels, the buttons, the fields, the movement, the states. Twenty-eight closed lists, eight numbers, three corners (`src/dress.ts`). The Grid, Neon City and Omarchy are three sets of them; the style sheets ask for a value and never for a dress.
+- **What no dress had** was drawn, or the lists would only have mixed the three: hollow and stepped corners, titles between two lines or over an ornament, covers in a mount, panels inlaid, titles centred, fields underlined, a printed shadow (`24-drawn.css`).
+- **The comparison is made in one page.** Two runs a minute apart differ by themselves: a list scrolled, a cover drawn later. So one page is opened and pictured, main's style sheet and its marks are put in the place of the new ones without closing anything, and it is pictured again. That is what found Neon City's date, in Arabic, no longer spaced as it was.
+- **The inks are the hard part.** A dress was drawn for its own colours. A file puts the same frame on any: a second colour that is the page's own, a red on red, a pale panel on a dark page. Each ink of the drawing is now worked out from the file's colours, for the page and for a panel apart. The test that measures every word tried the values on four themes whose panels are of their page's light, and passed; the review of the format named a fifth, Grimoire, and there some ten rules were unreadable.
+- **Two ends that did not hold** were seen by asking for every number at its most: a hollow or a stepped corner of 24 pixels ate the first letters of what it held. Those two shapes have bounds of their own.
+- **A theme of a later version of the format is no longer lost** when a theme is kept or taken away in an Armarius that does not read it. The versions already published do lose it: they rewrite the list with what they read.
+
+**Tried**: the comparison, on every state of `look` (some 53 a theme and a size), at 1,280 by 820 and 900 by 600, in English and Arabic for the three dresses (in German and Japanese too, before the last corrections), in English at the larger size for the six other looks; besides, seven things pointed at, the dark column, the stronger contrast, and every element's computed values, movements included. What differs is a line one pixel wide, the caret that blinks, in the two states that hold one. Herbarium, Poster and Grand Hotel on every page at both sizes, and five themes nobody would make. On the application built for release (Windows 11): `connector-run` whole, with an address in each key of version 2; the three themes tried, seen, asked to be kept and kept by the press; and `window-run look` with their three files, on every page at both sizes, all looked at.
+
+**Not tried**: a real assistant, so whether one makes a good theme of these words; a Mac and Linux, where `corner-shape` may be missing and every corner is then round; the three themes at the interface's other sizes; a user's own large library under them.
+
 ### The privacy page, and its link in Settings (2026-12-24)
 
 Asked by the maintainer before registering Armarius at Microsoft and at Google: M6 had found that Google wants a privacy page on the site and within reach in the application, and that neither existed.

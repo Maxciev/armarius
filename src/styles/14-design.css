@@ -294,6 +294,11 @@
   --warn-bg: var(--surface-warn-bg);
   --error-ink: var(--surface-error-ink);
   --error-bg: var(--surface-error-bg);
+  --second-ink: var(--surface-second-ink);
+  --lamp: var(--surface-lamp);
+  --lamp-ink: var(--surface-lamp-ink);
+  --grid-ground: var(--surface-ground);
+  --files-ground: var(--surface-files-ground);
   color-scheme: var(--surface-scheme);
   color: var(--ink);
 }

@@ -9,7 +9,7 @@
 // size([w, h]), and begin(kept), which opens the page again with these things kept in its storage.
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { BEGINNINGS, SIZES, englishLeft, flat, gathered, libraryWords, lookAtWords, madeUpEpub, menuOf, page as sign, part, press, reported, typed, wall } from "./words.mjs";
@@ -184,13 +184,15 @@ function unknownStyles() {
 }
 
 /**
- * The tour. `options`: themes, sizes, langs, only (as the command line gives them); `place.library`
+ * The tour. `options`: themes, theme-files, sizes, langs, only (as the command line gives them); `place.library`
  * the copy of the made-up library, none in a browser, whose stand-in's words are `data`. Pictures
  * <out>/<theme>-<size>[-<language>]/<state>.png; what the words show and what the engine does not
  * know, <out>/look.md.
  */
 export async function tour(page, options, { out, place, sources, sleep, data = null, errors = [] }) {
-  const themes = (options.themes ?? "light,dark,oak").split(",");
+  // (a theme's own file: kept among the user's, and named after it)
+  const made = (options["theme-files"]?.split(",") ?? []).map((path) => ({ id: basename(path, ".json"), file: JSON.parse(readFileSync(path, "utf8")) }));
+  const themes = [...(options.themes ?? (made.length ? "" : "light,dark,oak")).split(",").filter(Boolean), ...made.map((m) => m.id)];
   const sizes = options.sizes ? options.sizes.split(",").map((s) => s.split("x").map(Number)) : SIZES;
   const langs = (options.langs ?? "en").split(",");
   const only = options.only ? new RegExp(options.only) : null;
@@ -212,7 +214,15 @@ export async function tour(page, options, { out, place, sources, sleep, data = n
     }
   };
   const begin = async (theme, lang) => {
-    await page.begin({ "armarius.theme": LOOKS[theme] ?? theme, "armarius.language": lang, "armarius.version.seen": VERSION, "armarius.library.view": null, "armarius.library.group": null });
+    const worn = made.some((m) => m.id === theme) ? `custom:${theme}` : (LOOKS[theme] ?? theme);
+    await page.begin({
+      ...(made.length ? { "armarius.customThemes": JSON.stringify(made) } : {}),
+      "armarius.theme": worn,
+      "armarius.language": lang,
+      "armarius.version.seen": VERSION,
+      "armarius.library.view": null,
+      "armarius.library.group": null,
+    });
     await helped(page, given, sleep);
   };
 
