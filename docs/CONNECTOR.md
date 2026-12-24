@@ -345,7 +345,7 @@ A universe's name is not always a series there: "Warhammer 40,000" gives Wikidat
 - **For C14**: `Shared::picture()` takes the picture of the page that shows everything, and is for the layout too, once `Specimen.tsx` wears a layout. `Shared::trying` and `trial_left` (`connector/themes.rs`) are a theme's alone; two trials at once are not thought of. In the window a trial is `tryOn` (`theme.ts`).
 - **For C10**: some assistants show the user a tool's picture, others give it to the model only; none is tried. A picture is held under 650,000 bytes, some 870 KB once written in an answer, since some programs are said to refuse a megabyte (what C10 read of it: "The limits read").
 
-**By C9** (2026-12-23), the dress as values. *Not merged before the maintainer's word on its pictures.*
+**By C9** (2026-12-23), the dress as values. *Merged on 2026-12-24, on the maintainer's word on its pictures.*
 
 - **A theme's file of version 2** (`armariusTheme: 2`) says how the window is drawn: twenty-eight closed lists, eight numbers within bounds and the three sizes of its corners, in parts (`window`, `frames`, `corners`, `column`, `titles`, `covers`, `panels`, `buttons`, `fields`, `shape.size`, `motion`, `states`), and one more colour, `marks.lamp`. All of it may be left out. **Version 1 is read as before**: a key of the drawing in it is dropped, and said to be. The themes ready made are still of version 1. An Armarius from before says of a file of version 2 that it does not read it.
 - **The three dresses are three sets of these values** (`SETS`, `src/dress.ts`). `dress` still names one, and what else a file of version 2 says goes over it. The style sheets ask for values (`data-panels-frame="double"`), never for a dress; a test holds it.
@@ -503,7 +503,9 @@ Said with these answers: organizing may not go faster, and it should come out be
 - **C8's and C14's pictures**, seen the same evening: yes. C9 could start.
 - **Safari's pages**, not run on the last commits when that was accepted, have passed since, at `241d9a1`.
 
-**Still theirs**: C9's own pictures, before it merges; HTTP on the computer (C11), not decided (they asked how hard it is to build); each real assistant, which only hands can try, and after it whether version 1.0 holds the connector; a second account of the computer. **A version may hold the connector since session CR5** (until it, one assistant could stop the connector for every other and hold the window under its trials).
+**Said on 2026-12-24**, on C9's pictures (Herbarium, Poster and Grand Hotel): **merge**. The three themes were shown as proofs of what a file can say; this word does not make them themes ready made of Armarius.
+
+**Still theirs**: HTTP on the computer (C11), not decided (they asked how hard it is to build); each real assistant, which only hands can try, and after it whether version 1.0 holds the connector; a second account of the computer. **A version may hold the connector since session CR5** (until it, one assistant could stop the connector for every other and hold the window under its trials).
 
 ## Tried, and not tried
 
