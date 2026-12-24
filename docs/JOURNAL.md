@@ -3707,3 +3707,12 @@ The maintainer tried the build with the connector in Claude Desktop, and stopped
 - **A terminal, for somebody who never opened one.** The maintainer asked that the way by a terminal be said in more detail: "not everybody works with computers". For Claude Code, Gemini CLI and Grok Build, Settings now says how a terminal is opened on this system, how the line is pasted, and what it answers when the assistant is not installed; the guide has a part of its own for it, with what goes wrong most.
 
 **Not tried**: the new sentences on a Mac and on Linux; the seventeen languages by their speakers; the lines by somebody who never opened a terminal.
+
+### Armarius is registered at Microsoft (2026-12-24)
+
+The maintainer registered Armarius at Microsoft, as [MAIL.md](MAIL.md) says ("The registrations"), and tried the identifier it gave with `ARMARIUS_MICROSOFT_CLIENT_ID` in a build of `main`, on Windows: signed in with a personal account, "Signed in with Microsoft" in Settings, and "Try" said the message had left. Until then the leave had only been given to servers of the tests.
+
+- **What changed.** `MICROSOFT_CLIENT_ID` in `src-tauri/src/mail/sign_in.rs` holds the identifier. It is no secret: anyone can read it in the installed application. A build offers "Sign in with Microsoft" from now on; Google's constant is still empty, and its button is still not shown.
+- **The tests do not move**: each says which identifier it has (`registered_as`), or none, whatever is built in; the run in the window gives its own by the variables.
+
+**Not tried**: whether the message of "Try" arrived, and under which sender (the account tried has its address at another provider: [MAIL.md](MAIL.md) says what that may change for a Kindle); an account whose address is at Outlook.com; a book received on a real Kindle; a work or school account, which is refused by design; a Mac and Linux.

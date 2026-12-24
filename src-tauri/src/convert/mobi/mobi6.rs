@@ -651,7 +651,7 @@ pub fn read(records: &[&[u8]], header: &Header, pdb_name: &str) -> AppResult<Boo
             if href.contains("://") || href.starts_with("mailto:") {
                 return c[0].to_string();
             }
-            match href.strip_prefix('#').and_then(&target) {
+            match href.strip_prefix('#').and_then(target) {
                 Some((page, fragment)) => {
                     let file = if page == n { String::new() } else { page_href(page).trim_start_matches("text/").to_string() };
                     match fragment {

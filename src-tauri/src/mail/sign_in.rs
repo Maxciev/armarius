@@ -21,8 +21,9 @@ use std::time::Duration;
 /// Armarius's public identifiers at Google and at Microsoft. They are no secrets (anyone can read
 /// them in the installed application). Empty until the maintainer has registered Armarius there
 /// (`docs/MAIL.md`, "The registrations"): signing in at that provider is then not offered.
+/// Microsoft's is the registration of 2026-12-24, tried by the maintainer before it was put here.
 const GOOGLE_CLIENT_ID: &str = "";
-const MICROSOFT_CLIENT_ID: &str = "";
+const MICROSOFT_CLIENT_ID: &str = "f48f9337-f395-4c26-9c68-50cb9038f23d";
 
 /// What each is asked for: who signs in, and to send. At Google, `gmail.send` neither reads, lists
 /// nor deletes a message.
