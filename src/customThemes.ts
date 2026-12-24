@@ -44,9 +44,22 @@ const watch = (tell: () => void) => {
 /** The user's themes, drawn again when one is kept or taken away from anywhere (the connector keeps some). */
 export const useCustomThemes = (): CustomTheme[] => useSyncExternalStore(watch, storedCustomThemes);
 
+/** What a later Armarius kept here, of a version of the format this one does not read: not shown, and not lost. */
+function ofLater(): unknown[] {
+  const raw: unknown = JSON.parse(localStorage.getItem(CUSTOM_THEMES_KEY) ?? "[]");
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((entry) => typeof entry?.id === "string" && typeof entry.file?.armariusTheme === "number" && entry.file.armariusTheme > 2);
+}
+
 function saveCustomThemes(themes: CustomTheme[]) {
+  let later: unknown[] = [];
   try {
-    localStorage.setItem(CUSTOM_THEMES_KEY, JSON.stringify(themes));
+    later = ofLater();
+  } catch {
+    // (not a list that reads: written anew)
+  }
+  try {
+    localStorage.setItem(CUSTOM_THEMES_KEY, JSON.stringify([...themes, ...later]));
   } catch {
     // kept until the window closes
   }

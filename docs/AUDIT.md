@@ -2872,7 +2872,7 @@ The rules:
 | C16 | A saga's order, on the review screen (**done**, 2026-12-23) | `SortPage.tsx`, a new file for the list, `src/sorting.ts`, `SettingsPage.tsx` (My library), `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | C6 |
 | C7 | Measured (**done**, 2026-12-23, with a script for an assistant: no real one) | a new `examples/organize_bench.rs`, `connector-run.mjs` (`bench`), the tools' words | C5, C6, C15 and C16 |
 | C8 | A theme tried, and seen (**done**, 2026-12-23) | `connector/` (the theme's tools, the picture), a new `Specimen.tsx`, `src/connector.ts`, `themes.ts`, `theme.ts`, `src/locales/`, `src/styles/` | C3 |
-| C9 | The dress as values | `themes.ts`, `src/styles/` (the three dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
+| C9 | The dress as values (**done**, 2026-12-24) | `themes.ts`, `src/styles/` (the three dresses), `src/readyMade/`, the format's text | C8, and the maintainer's word on its pictures |
 | C10 | Each assistant, said and tried (**done**, 2026-12-23, but for what only hands can try) | `Assistant.tsx`, `connector/` (`hosts.rs`, `bundle.rs`, a test of the limits), `docs/guide-assistant.json` (the guide, for `armarius-site`) | C7, C8 and CR3 |
 | C11 | HTTP on the computer (**not to be built now**: the review of 2026-12-23, part 6) | `connector/`, `settings.rs`, `Assistant.tsx` | a tester's word, and what part 6 asks |
 | C12 | A model on the computer | `connector-run.mjs`, the tools' words | C10 |
@@ -3236,6 +3236,15 @@ What a theme's file can say, grown: the named values the three dresses already s
 **Done when**: The Grid, Neon City and Omarchy are drawn as before, to the pixel, from values; a theme of none of their dresses holds on every page of `window-run look`; the maintainer has said yes.
 
 **From the review of 2026-12-23, on the later tools** (parts 1 and 6). What a theme's file can say was read as it is today. Each new key is a closed list or a number within bounds, never a text that is drawn or fetched; the one text is the name, held by CR5's check. `theme_try`'s refusals are tried on a file of version 2 with an address in each new key, and the test that holds that no word of others passes for Armarius's own is run on it. **A file of version 2 is read by a review before a version holds it**: a short one, on the format alone.
+
+**Done on 2026-12-24** (the journal, "The dress as values"): built on the 23rd, merged on the maintainer's word on its pictures.
+
+- **Built**: the drawing as twenty-eight lists, eight numbers and three corners (`src/dress.ts`), the three dresses as three sets of them, the file's version 2, a sheet for what no dress had (`24-drawn.css`). The contract is in CONNECTOR.md, "By C9".
+- **As before, to the pixel**: main's style sheet and this one put on the same page in turn, every page, menu and dialog, two sizes, English and Arabic (German and Japanese too, before the last corrections). What differs is a caret that blinks.
+- **Three themes of no dress**, Herbarium, Poster and Grand Hotel, written by the session and carried through the connector's tools by a script: no real assistant made them. They are proofs of the format, not themes ready made.
+- **On every page of `window-run look`**: looked at, and `look` now takes a theme's own file (`--theme-files`).
+- **The review of the format**: done, on the format alone; six faults, put right.
+- No look of a theme ready made was changed; Grimoire's file neither.
 
 ### C10. Each assistant, said and tried
 

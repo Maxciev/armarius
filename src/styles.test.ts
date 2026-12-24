@@ -51,7 +51,7 @@ describe("the stylesheet's files", () => {
     const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
     const rules = [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
     const painted = rules.filter(
-      (rule) => !rule.selector.includes("::") && /:root\[data-dress="\w+"\][^,]*\.nav-item(?:\.active|:hover)[^\s]*(?: [^.\s]+)*$/.test(rule.selector) && /background/.test(rule.body),
+      (rule) => !rule.selector.includes("::") && /:root\[data-column-entries="\w+"\].*\.nav-item(?:\.active|:hover)[^\s]*(?: [^.\s]+)*$/.test(rule.selector) && /background/.test(rule.body),
     );
     expect(painted.length).toBeGreaterThan(2);
     // (one that says its ink with its ground stays readable)
@@ -70,7 +70,7 @@ describe("the stylesheet's files", () => {
     const sources = readdirSync(resolve(__dirname, "components")).filter((name) => name.endsWith(".tsx") && !name.includes(".test."));
     const worn = new Set(sources.flatMap((name) => [...readFileSync(resolve(__dirname, "components", name), "utf8").matchAll(/className="panel ([\w-]+)"/g)].map((m) => m[1])));
     const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
-    const listed = /:root\[data-dress="grid"\] :is\(([^)]*)\)\s*\{\s*--panel-pad: var\(--space-12\);/.exec(text)?.[1].split(/,\s*/) ?? [];
+    const listed = /:root\[data-panels-title="band"\] :is\(([^)]*)\)\s*\{\s*--panel-pad: var\(--space-12\);/.exec(text)?.[1].split(/,\s*/) ?? [];
     const narrow = [...worn].filter((name) => new RegExp(`\\.${name}\\s*\\{[^}]*?padding: var\\(--space-12\\)`).test(text));
     // (the question before a removal draws its own band)
     expect(narrow.filter((name) => name !== "confirming").sort()).toEqual(listed.map((name) => name.slice(1)).sort());

@@ -159,6 +159,12 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
     every.call("theme_format", json!({}));
     every.call("themes_list", json!({}));
     every.call("theme_try", json!({ "file": { "armariusTheme": 1, "name": words(7), "colors": {} } }));
+    // (a file of version 2, with words in every part of the drawing it may say, and under names of their own)
+    let mut drawn = json!({ "armariusTheme": 2, "name": words(7), "colors": {}, "motion": words(1), "states": words(1), words(1): { words(1): words(1) } });
+    for part in ["corners", "window", "frames", "column", "titles", "covers", "panels", "buttons", "fields", "shape", "marks"] {
+        drawn[part] = json!({ "shape": words(1), "sizes": [words(1)], "case": words(1), "lamp": words(1), words(1): words(1) });
+    }
+    every.call("theme_try", json!({ "file": drawn }));
     every.call("theme_keep", json!({ "name": HOSTILE }));
     every.call("theme_drop", json!({}));
 

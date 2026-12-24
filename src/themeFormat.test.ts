@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { READY_MADE_FILES, READY_MADE_ORDER } from "./readyMade";
+import { LISTS } from "./dress";
+import { READY_MADE_FILES } from "./readyMade";
 import { FORMAT, RULES, themeFormat, themePrompt, themeSchema, type Key } from "./themeFormat";
 import { CONTRAST_CHECKS, readThemeFile, type ThemeFile } from "./themes";
 
@@ -23,7 +24,7 @@ const anyValue = ({ at: path, takes }: Key): unknown => {
       // (a bookcase takes the place of the furniture)
       return path !== "bookcase";
     case "number":
-      return 0.4;
+      return (takes.from + takes.to) / 2;
     case "three":
       return [1, 2, 3];
     case "text":
@@ -69,7 +70,9 @@ describe("the format of a theme, as it is said", () => {
   it("says every value the reader takes, and none it refuses", () => {
     for (const { at: path, takes } of FORMAT) {
       if (takes.kind !== "one") continue;
-      expect(Object.keys(takes.means).sort(), path).toEqual([...takes.of].sort());
+      // (a value of the drawing whose name says it all is not said again)
+      if (!(path in LISTS)) expect(Object.keys(takes.means).sort(), path).toEqual([...takes.of].sort());
+      for (const value of Object.keys(takes.means)) expect(takes.of, path).toContain(value);
       for (const value of takes.of) expect(at(taken(put(EVERY, path, value)), path), `${path} ${value}`).toBe(value);
       expect(at(taken(put(EVERY, path, "nonsense")), path), path).not.toBe("nonsense");
     }
@@ -115,7 +118,7 @@ describe("the format of a theme, as it is said", () => {
       if (takes.kind === "one")
         for (const value of takes.of) {
           expect(one.enum, path).toContain(value);
-          expect(prompt, `${path} ${value}`).toContain(`"${value}", ${takes.means[value]}`);
+          expect(prompt, `${path} ${value}`).toContain(takes.means[value] ? `"${value}": ${takes.means[value]}` : `"${value}"`);
         }
     }
     for (const rule of RULES) expect(prompt).toContain(rule);
@@ -124,10 +127,12 @@ describe("the format of a theme, as it is said", () => {
     expect(Object.keys(JSON.parse(skeleton) as Tree)).toEqual(Object.keys(schema.properties as Tree));
   });
 
-  it("gives the themes shipped as examples, each one that is taken, in one answer of a fair length", () => {
+  it("gives examples, each one that is taken whole, in one answer of a fair length", () => {
     const { examples, ...said } = themeFormat();
-    expect(examples).toHaveLength(READY_MADE_ORDER.length);
-    for (const example of examples) taken(example);
+    expect(examples).toHaveLength(4);
+    // (whatever the case a colour is written in)
+    const low = (of: unknown) => JSON.parse(JSON.stringify(of).toLowerCase()) as object;
+    for (const example of examples) expect(low(taken(example))).toMatchObject(low(example));
     expect(JSON.stringify({ ...said, examples }).length).toBeLessThan(19_000);
     // (an assistant's own words: nothing but plain letters)
     // eslint-disable-next-line no-control-regex
