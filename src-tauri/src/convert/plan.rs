@@ -10,10 +10,17 @@ use serde::Serialize;
 /// other programs (DOCX, RTF, TXT, PDF) have no use on a reader.
 pub const WRITABLE: [&str; 3] = ["EPUB", "KEPUB", "AZW3"];
 
-/// What a PDF of pictures of pages, which has no text to flow, is made into instead: a comic's
-/// zip of pictures, for the readers that open it (a Kobo; never a Kindle, which opens no comic
-/// file). Made from a PDF only, and only when the user chose it (`Plan::Convert::instead`).
-pub const FROM_PAGES: &str = "CBZ";
+/// The comic's file Armarius makes: a zip of pictures, one a page, which every reader of comics
+/// opens (a Kobo; never a Kindle, which opens no comic file).
+pub const COMIC: &str = "CBZ";
+
+/// What a PDF of pictures of pages, which has no text to flow, is made into instead, and only
+/// when the user chose it (`Plan::Convert::instead`).
+pub const FROM_PAGES: &str = COMIC;
+
+/// The files a CBZ is made from, best first: a CBR, whose pictures are copied as they are
+/// (`cbr.rs`); a PDF, whose pictures are copied or whose pages are drawn (`pdf/cbz.rs`).
+pub const COMIC_SOURCES: [&str; 2] = ["CBR", "PDF"];
 
 /// Comic files a reader may open: pictures of pages, shown one a screen.
 const COMICS: [&str; 2] = ["CBZ", "CBR"];
@@ -23,8 +30,8 @@ const COMICS: [&str; 2] = ["CBZ", "CBR"];
 pub const SOURCES: [&str; 15] = ["EPUB", "KEPUB", "AZW3", "AZW", "MOBI", "PRC", "FB2", "FBZ", "DOCX", "ODT", "HTMLZ", "HTML", "RTF", "TXT", "PDF"];
 
 /// Formats that hold pages rather than text: never converted without the user's say, since the
-/// result has to be checked. A PDF is asked about when the book is sent (`Why::Pages`); the
-/// others are not read by the engine.
+/// result has to be checked. A PDF is asked about when the book is sent (`Why::Pages`); a DjVu is
+/// not read by the engine; a comic's pictures are only ever put from a CBR into a CBZ.
 const PAGE_FORMATS: [&str; 4] = ["PDF", "DJVU", "CBZ", "CBR"];
 
 /// A plan for one book and one reader.
@@ -113,6 +120,17 @@ pub fn plan(profile: &str, reader: &[&str], book: &[String], kept: Option<&str>)
     }
 }
 
+/// A CBR on a reader that opens comics as CBZ only (a Supernote): the same pictures, put into a
+/// CBZ first. Nothing is lost in it, so it is made like any file the reader cannot open.
+fn comic_made(reader: &[&str], book_upper: &[String]) -> Option<Plan> {
+    (has(book_upper, "CBR") && !has(book_upper, COMIC) && reader.contains(&COMIC) && !reader.contains(&"CBR")).then(|| Plan::Convert {
+        from: "CBR".into(),
+        to: COMIC.into(),
+        why: Why::Unreadable,
+        instead: None,
+    })
+}
+
 /// The plan for a book the reader does not hold yet (formats in upper case).
 fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
     let book_upper = book_upper.to_vec();
@@ -124,6 +142,9 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
         // a comic file beside it, which the reader opens: the pages as they are, fitted to the screen
         if let Some(comic) = reader.iter().find(|f| COMICS.contains(f) && has(&book_upper, f)) {
             return Plan::Send { format: comic.to_string() };
+        }
+        if let Some(made) = comic_made(reader, &book_upper) {
+            return made;
         }
         // (a PDF of pictures of pages has no text to flow: a comic's file is made instead, where
         // the reader opens one)
@@ -141,8 +162,7 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
     let Some(source) = source else {
         return match sendable {
             Some(format) => Plan::Send { format: format.to_string() },
-            None if PAGE_FORMATS.iter().any(|f| has(&book_upper, f)) => Plan::Impossible { why: Blocked::PagesOnly },
-            None => Plan::Impossible { why: Blocked::NoSource },
+            None => comic_made(reader, &book_upper).unwrap_or(Plan::Impossible { why: if PAGE_FORMATS.iter().any(|f| has(&book_upper, f)) { Blocked::PagesOnly } else { Blocked::NoSource } }),
         };
     };
     let writable = |f: &&&str| WRITABLE.contains(f) && !f.eq_ignore_ascii_case(source);
@@ -160,13 +180,18 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
 /// with the file each would be made from. A PDF can be made into any of them (the page says the
 /// result is to be checked), and, when it is the book's only text and no comic file is beside
 /// it, into a CBZ (`FROM_PAGES`): whether its pages are pictures alone is only known by trying,
-/// and the CBZ is refused with the page's number when one is not. Comics cannot be converted, as
-/// their pictures are not read.
+/// and a page that is not is drawn. A CBR can be made into a CBZ, its pictures as they are, when
+/// the book has no CBZ; a comic is made into nothing else, as it has no text.
 pub fn offers(book: &[String]) -> Vec<(String, String)> {
-    let Some(source) = SOURCES.iter().find(|format| has(book, format)) else { return Vec::new() };
-    let mut offered: Vec<(String, String)> = WRITABLE.iter().filter(|to| !has(book, to) && *to != source).map(|to| (source.to_string(), to.to_string())).collect();
-    if *source == "PDF" && !COMICS.iter().any(|f| has(book, f)) {
-        offered.push((source.to_string(), FROM_PAGES.to_string()));
+    let mut offered: Vec<(String, String)> = Vec::new();
+    if let Some(source) = SOURCES.iter().find(|format| has(book, format)) {
+        offered.extend(WRITABLE.iter().filter(|to| !has(book, to) && *to != source).map(|to| (source.to_string(), to.to_string())));
+        if *source == "PDF" && !COMICS.iter().any(|f| has(book, f)) {
+            offered.push((source.to_string(), FROM_PAGES.to_string()));
+        }
+    }
+    if has(book, "CBR") && !has(book, COMIC) {
+        offered.push(("CBR".to_string(), COMIC.to_string()));
     }
     offered
 }
@@ -272,6 +297,21 @@ mod tests {
     }
 
     #[test]
+    fn a_cbr_becomes_a_cbz_where_the_reader_opens_only_that() {
+        // a Supernote opens a CBZ, not a CBR: the same pictures, put into a CBZ first
+        assert_eq!(plan_for("supernote", &["CBR"]), convert("CBR", "CBZ", Why::Unreadable));
+        assert_eq!(plan_for("supernote", &["cbr", "PDF"]), convert("CBR", "CBZ", Why::Unreadable));
+        // the book has the CBZ already
+        assert_eq!(plan_for("supernote", &["CBR", "CBZ"]), Plan::Send { format: "CBZ".into() });
+        // a reader that opens a CBR gets it as it is; one that opens no comic gets nothing
+        assert_eq!(plan_for("kobo", &["CBR"]), Plan::Send { format: "CBR".into() });
+        assert_eq!(plan_for("pocketbook", &["CBR"]), Plan::Send { format: "CBR".into() });
+        assert_eq!(plan_for("kindle", &["CBR"]), Plan::Impossible { why: Blocked::PagesOnly });
+        // a book that flows beside the comic goes as it did
+        assert_eq!(plan_for("supernote", &["CBR", "EPUB"]), Plan::Send { format: "EPUB".into() });
+    }
+
+    #[test]
     fn nothing_to_convert_from() {
         assert_eq!(plan_for("kindle", &[]), Plan::Impossible { why: Blocked::NoSource });
         assert_eq!(plan_for("kindle", &["KFX"]), Plan::Send { format: "KFX".into() });
@@ -292,9 +332,13 @@ mod tests {
         let comic: Vec<String> = offers(&["PDF".to_string(), "CBZ".to_string()]).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
         assert_eq!(comic, ["PDF>EPUB", "PDF>KEPUB", "PDF>AZW3"]);
         let cbr: Vec<String> = offers(&["PDF".to_string(), "CBR".to_string()]).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
-        assert_eq!(cbr, ["PDF>EPUB", "PDF>KEPUB", "PDF>AZW3"]);
-        // comics are not read: nothing to offer
-        assert!(offers(&["CBR".to_string()]).is_empty());
+        // a CBR's pictures can be put into a CBZ, whatever else the book has but a CBZ
+        assert_eq!(cbr, ["PDF>EPUB", "PDF>KEPUB", "PDF>AZW3", "CBR>CBZ"]);
+        assert_eq!(offers(&["CBR".to_string()]), [("CBR".to_string(), "CBZ".to_string())]);
+        assert_eq!(offers(&["EPUB".to_string(), "CBR".to_string()]).last(), Some(&("CBR".to_string(), "CBZ".to_string())));
+        assert!(offers(&["CBR".to_string(), "CBZ".to_string()]).is_empty());
+        // a CBZ is made into nothing, and a format that is not read gives nothing
+        assert!(offers(&["CBZ".to_string()]).is_empty());
         assert!(offers(&["KFX".to_string()]).is_empty());
     }
 }

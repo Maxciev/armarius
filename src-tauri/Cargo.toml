@@ -70,6 +70,9 @@ pdfboss-text = "2.16"
 pdfboss-aio = "2.16"
 # drawing a page of a PDF into a picture (docs/TECH-CHOICES.md says why not pdfboss's own renderer)
 hayro = "0.10"
+# reading a CBR (a RAR archive of pictures) to make a CBZ of it: a port of libarchive's readers,
+# in safe Rust, with no code under the unRAR licence (docs/TECH-CHOICES.md); it cannot write RAR
+rar-reader = "=0.1.0"
 # e-readers that speak MTP instead of showing up as a disk (recent Kindles, Boox…): Windows' own
 # MTP stack on Windows, USB on macOS and Linux, in pure Rust
 mtp-rs = "0.38"

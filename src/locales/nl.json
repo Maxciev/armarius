@@ -1070,6 +1070,7 @@
     "pagesWarning": "Een {{format}}-bestand bevat pagina's in plaats van tekst: controleer het resultaat voordat u het houdt.",
     "cbzInstead": "Deze pdf bevat alleen afbeeldingen van pagina's. Armarius kan ze ongewijzigd in een CBZ zetten, het bestand voor strips: een e-reader die strips opent (een Kobo, een PocketBook, geen Kindle) toont ze één per scherm.",
     "cbzWarning": "De pagina's worden afbeeldingen: hun tekst kan niet meer worden geselecteerd of doorzocht. De pdf blijft naast de CBZ bewaard.",
+    "cbrNote": "De afbeeldingen worden ongewijzigd gekopieerd, in de volgorde van de pagina's. De CBR blijft naast de CBZ bewaard.",
     "drawn_one": "{{n}} pagina is als afbeelding getekend: eventuele tekst erop kan niet meer worden geselecteerd of doorzocht. De pdf blijft naast de CBZ bewaard.",
     "drawn_other": "{{n}} pagina's zijn als afbeeldingen getekend: eventuele tekst erop kan niet meer worden geselecteerd of doorzocht. De pdf blijft naast de CBZ bewaard.",
     "done": "Het {{format}}-bestand is aan het boek toegevoegd.",

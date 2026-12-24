@@ -1009,6 +1009,7 @@
     "pagesWarning": "{{format}} 檔案包含的是頁面而非文字：保留前請檢查結果。",
     "cbzInstead": "此 PDF 只含頁面圖片。Armarius 可以把它們原樣放進 CBZ（漫畫檔案）：能開啟漫畫的閱讀器（Kobo、PocketBook，Kindle 不行）會每個畫面顯示一頁。",
     "cbzWarning": "頁面會變成圖片：其中的文字不能再選取或搜尋。PDF 會與 CBZ 一起保留。",
+    "cbrNote": "圖片依頁面順序原樣複製。CBR 會與 CBZ 一起保留。",
     "drawn_other": "已將 {{n}} 頁繪製為圖片：其中的文字不能再選取或搜尋。PDF 會與 CBZ 一起保留。",
     "done": "{{format}} 檔案已加入這本書。",
     "from": "由 {{format}} 轉換",
