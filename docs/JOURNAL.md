@@ -3668,6 +3668,21 @@ Session C9 had said of the versions already published that they erase a theme of
 
 **Not tried**: the published application itself beside this one on one profile; its code was run in the tests' page.
 
+### An older Armarius spoils only a copy (2026-12-24)
+
+Two things were left by "Themes of version 2, kept apart", said there to be past putting right: a theme made from Omarchy came back from 0.9.3's list without its dress, its letters and its scene, and the choice of a theme of version 2 was forgotten as 0.9.3 opened. Both had one cause: the list an older Armarius rewrites was the only place such a theme, or its id, was kept. The maintainer asked for it the same day.
+
+- **Every theme whole under `armarius.customThemes.later`**, whatever its version, in their order (the list's own: there is no `order` beside it any more; the one a trial build of that morning wrote is still read). A file is kept there as it was written: a word this version does not understand stays in it, so that this Armarius, once it is the older one, spoils nothing either.
+- **`armarius.customThemes` is a copy**, written at each change under the same ids: a file of version 1 as it is, one of version 2 as version 1 says it (`inVersion1`, which is the reader of version 1 itself). 0.9.3 then lists the theme, draws its colours, and keeps the choice, since it names something there. A dress whose own states would not read on the file's colours is left out of the copy: this Armarius sees to that in version 2 alone, 0.9.3 nowhere.
+- **A file of a later version** (3, one day) stays as it is, and is shown by its copy where the Armarius that kept it left one: this version will be to that one what 0.9.3 is to it.
+- **The price, known when it was asked for**: a theme removed in an older Armarius comes back in this one. It cannot be told from one dropped there because it was not read, and nothing is to be lost.
+- **Before this**: a theme of version 1 in the old key alone is taken whole into the other at the next change. One that 0.9.3 had already spoiled stays spoiled.
+- **What else read the old key**: nothing takes the copy for the theme. `windowSettings.ts` reads the choice again when either key changes; Settings, the setup and the connector's tools ask `customThemes.ts`. `scripts/look.mjs` writes the old key alone in a profile of its own, which is read as a list kept before.
+
+**Checked**: 0.9.3's own code (tag v0.9.3) run on the list in the tests' page, as the tests here imitate it. Omarchy, Herbarium, Poster, Grand Hotel and Neon City kept: it lists the five; it opens on each of the three of version 2 in its colours and `armarius.theme` holds; one added and one removed there, everything is here whole, once, in order, Omarchy with its dress, its letters and its scene.
+
+**Not tried**: the published application itself beside this one on one profile.
+
 ### The file is dragged, and a terminal is said (2026-12-24)
 
 The maintainer tried the build with the connector in Claude Desktop, and stopped at the first step: a double click on `Armarius.mcpb` asked which program to open it with, and Claude Desktop was not offered.

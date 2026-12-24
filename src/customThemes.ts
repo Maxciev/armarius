@@ -2,18 +2,18 @@
 // checks each), beside the choice of the one worn, which `windowSettings.ts` keeps.
 
 import { useSyncExternalStore } from "react";
-import { readThemeFile, type ThemeFile } from "./themes";
+import { inVersion1, readThemeFile, type ThemeFile } from "./themes";
 
 /**
- * The themes whose file is of version 1. Every Armarius reads this list, and one up to 0.9.3 writes
- * it back with only what it reads: nothing of a later version may stay here.
+ * Every theme, whole, whatever the version of its file: the list this Armarius reads. An older one (up
+ * to 0.9.3) does not know this key, and so leaves it alone.
  */
-export const CUSTOM_THEMES_KEY = "armarius.customThemes";
+export const WHOLE_THEMES_KEY = "armarius.customThemes.later";
 /**
- * The themes of version 2 and later, under a key those Armarius do not know, and so leave alone:
- * `{ order, themes }`, the order being that of both lists together, by their ids.
+ * What an older Armarius reads, and writes back with only what it understands: a copy, under the same
+ * ids, each theme in a file of version 1. What it spoils there costs nothing here.
  */
-export const LATER_THEMES_KEY = "armarius.customThemes.later";
+export const COPIES_KEY = "armarius.customThemes";
 
 /** A theme the user imported, kept on this device. */
 export interface CustomTheme {
@@ -21,17 +21,28 @@ export interface CustomTheme {
   file: ThemeFile;
 }
 
-/** A theme as it is kept, before it is read. */
+/** A theme as it is kept. */
 interface Entry {
   id: string;
+  /** Its file, as it was written: what this version does not understand of it is kept too. */
   file: unknown;
+  /** What is shown of it. Nothing: a file of a later version, without a copy that reads. */
+  theme: ThemeFile | null;
 }
 
-const isEntry = (raw: unknown): raw is Entry => typeof (raw as Entry | null)?.id === "string";
-const entriesOf = (raw: unknown): Entry[] => (Array.isArray(raw) ? raw.filter(isEntry) : []);
+/** The files of a list, by their ids. */
+function filesOf(list: unknown): Map<string, unknown> {
+  const files = new Map<string, unknown>();
+  for (const entry of Array.isArray(list) ? list : []) if (typeof entry?.id === "string" && !files.has(entry.id)) files.set(entry.id, entry.file);
+  return files;
+}
 const versionOf = (file: unknown): number => {
-  const version = (file as { armariusTheme?: unknown } | null)?.armariusTheme;
+  const version = (file as { armariusTheme?: unknown } | null | undefined)?.armariusTheme;
   return typeof version === "number" ? version : 0;
+};
+const themeOf = (file: unknown): ThemeFile | null => {
+  const read = readThemeFile(file);
+  return "theme" in read ? read.theme : null;
 };
 
 function textAt(key: string): string | null {
@@ -51,18 +62,25 @@ function parsedAt(key: string): unknown {
 }
 
 /** The text the user's themes are read from: another one, and they have changed. */
-export const customThemesText = (): string => JSON.stringify([textAt(CUSTOM_THEMES_KEY), textAt(LATER_THEMES_KEY)]);
+export const customThemesText = (): string => JSON.stringify([textAt(WHOLE_THEMES_KEY), textAt(COPIES_KEY)]);
 
-/** Both lists as one, in the order the themes were kept in. */
+/**
+ * Every theme once, in the order they were kept in; a theme whole goes before its copy. One that is in
+ * the copies alone was added by an older Armarius, or kept before there were two lists: last.
+ */
 function kept(): Entry[] {
-  const later = (parsedAt(LATER_THEMES_KEY) ?? {}) as { order?: unknown; themes?: unknown };
-  const all = new Map<string, Entry>();
-  // (one of version 2 still in the first list, left there by a trial of this format, is taken from there)
-  for (const entry of [...entriesOf(later.themes), ...entriesOf(parsedAt(CUSTOM_THEMES_KEY))]) if (!all.has(entry.id)) all.set(entry.id, entry);
-  // what the order does not name was kept since, by an Armarius that does not know of it: last
-  const order = new Map((Array.isArray(later.order) ? later.order : []).map((id: unknown, at) => [id, at]));
+  const whole = (parsedAt(WHOLE_THEMES_KEY) ?? {}) as { order?: unknown; themes?: unknown };
+  const [files, copies] = [filesOf(whole.themes), filesOf(parsedAt(COPIES_KEY))];
+  const entries = [...new Set([...files.keys(), ...copies.keys()])].flatMap((id): Entry[] => {
+    const both = [files.get(id), copies.get(id)].map((file) => ({ id, file, theme: themeOf(file) }));
+    const entry = both.find(({ file, theme }) => theme || versionOf(file) > 2);
+    // (of a version later than this one's: shown by its copy, as an older Armarius shows it)
+    return entry ? [{ ...entry, theme: entry.theme ?? both[1].theme }] : [];
+  });
+  // (a trial of this format kept the files of version 1 in the other list alone, and the order of both here)
+  const order = new Map((Array.isArray(whole.order) ? whole.order : []).map((id: unknown, at) => [id, at]));
   const place = ({ id }: Entry) => order.get(id) ?? order.size;
-  return [...all.values()].sort((one, other) => place(one) - place(other));
+  return entries.sort((one, other) => place(one) - place(other));
 }
 
 /** The list read last, and the text it was read from. */
@@ -72,13 +90,8 @@ let last: { text: string; themes: CustomTheme[] } = { text: "", themes: [] };
 export function storedCustomThemes(): CustomTheme[] {
   const text = customThemesText();
   // read again on every start: a file changed by hand is checked like a new one
-  if (text !== last.text) last = { text, themes: kept().flatMap(read) };
+  if (text !== last.text) last = { text, themes: kept().flatMap(({ id, theme }) => (theme ? [{ id, file: theme }] : [])) };
   return last.themes;
-}
-
-function read({ id, file }: Entry): CustomTheme[] {
-  const said = readThemeFile(file);
-  return "theme" in said ? [{ id, file: said.theme }] : [];
 }
 
 const watchers = new Set<() => void>();
@@ -90,16 +103,17 @@ const watch = (tell: () => void) => {
 /** The user's themes, drawn again when one is kept or taken away from anywhere (the connector keeps some). */
 export const useCustomThemes = (): CustomTheme[] => useSyncExternalStore(watch, storedCustomThemes);
 
-/** Writes the list changed. What a later Armarius kept, of a version this one does not read, stays as it is: not shown, and not lost. */
+/** What an older Armarius is given of a theme: a file of version 1 as it is, another one as version 1 says it. */
+const copyOf = ({ file, theme }: Entry): unknown => (versionOf(file) === 1 ? file : theme && inVersion1(theme));
+
+/** Writes the list changed, then its copy. What a later Armarius kept stays as it is, shown or not. */
 function change(to: (entries: Entry[]) => Entry[]) {
-  const entries = to(kept().flatMap((entry) => (versionOf(entry.file) > 2 ? [entry] : read(entry))));
-  const isLater = ({ file }: Entry) => versionOf(file) > 1;
-  const later = entries.filter(isLater);
+  const entries = to(kept());
+  const copies = entries.map((entry) => ({ id: entry.id, file: copyOf(entry) })).filter(({ file }) => file);
   try {
     // (this key first: a theme on its way from the other is never in neither)
-    if (later.length) localStorage.setItem(LATER_THEMES_KEY, JSON.stringify({ order: entries.map((entry) => entry.id), themes: later }));
-    else localStorage.removeItem(LATER_THEMES_KEY);
-    localStorage.setItem(CUSTOM_THEMES_KEY, JSON.stringify(entries.filter((entry) => !isLater(entry))));
+    localStorage.setItem(WHOLE_THEMES_KEY, JSON.stringify({ themes: entries.map(({ id, file }) => ({ id, file })) }));
+    localStorage.setItem(COPIES_KEY, JSON.stringify(copies));
   } catch {
     // kept until the window closes
   }
@@ -119,7 +133,7 @@ export function addCustomTheme(file: ThemeFile): string {
   const taken = new Set(kept().map((entry) => entry.id));
   let id = made;
   for (let n = 2; taken.has(id); n++) id = `${made}-${n}`;
-  change((entries) => [...entries, { id, file }]);
+  change((entries) => [...entries, { id, file, theme: file }]);
   return id;
 }
 
