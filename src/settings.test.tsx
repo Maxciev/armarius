@@ -164,6 +164,27 @@ describe("Settings, one part at a time", () => {
     await waitFor(() => expect(opened()).toEqual(["https://armarius.app/guide/", "https://armarius.app/guide/", "https://armarius.app/fr/guide/"]));
   });
 
+  // (docs/MAIL.md, "For the website": Google asks that the page be found in the application)
+  it("opens the privacy page on the website, from About and from beside the sign-in to a mail account", async () => {
+    const backend = new Backend().answer("device_profiles", () => []);
+    backend.mailSignIns = ["google", "microsoft"];
+    const { user } = await open(backend);
+    const opened = () => backend.asked("plugin:opener|open_url").map((asked) => asked.url);
+    const english = "https://armarius.app/privacy/";
+    await user.click(nav("Settings"));
+    await user.click(within(parts()).getByRole("button", { name: "About" }));
+    await user.click(screen.getByRole("button", { name: "Privacy armarius.app/privacy" }));
+    await waitFor(() => expect(opened()).toEqual([english]));
+    await user.click(within(parts()).getByRole("button", { name: "E-readers" }));
+    const byMail = await screen.findByRole("region", { name: "By mail" });
+    await within(byMail).findByRole("button", { name: "Sign in with Google" });
+    await user.click(within(byMail).getByRole("button", { name: "Privacy" }));
+    await waitFor(() => expect(opened()).toEqual([english, english]));
+    await act(() => i18n.changeLanguage("fr"));
+    await user.click(within(screen.getByRole("region", { name: "Par e-mail" })).getByRole("button", { name: "Confidentialité" }));
+    await waitFor(() => expect(opened()).toEqual([english, english, "https://armarius.app/fr/confidentialite/"]));
+  });
+
   it("shows the licences, and says Armarius's own with the address of its source", async () => {
     const backend = new Backend().answer("licences_text", () => "Armarius: licences and notices\n\n- react 19.3.1: MIT [1]\n");
     const { user } = await open(backend);

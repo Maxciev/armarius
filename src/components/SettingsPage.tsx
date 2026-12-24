@@ -49,6 +49,7 @@ import { AddReader, AddressField, KindleNote, MailAccountPart } from "./ByMail";
 import { Shortcuts } from "./Shortcuts";
 import { Licences } from "./Licences";
 import { Guide } from "./Guide";
+import { Privacy } from "./Privacy";
 
 interface Props {
   /** The part shown (Look when none is asked for). */
@@ -915,7 +916,7 @@ function LanguagePart() {
 
 // ---------------------------------------------------------------- About
 
-/** The updates, the guide, a message to write, the journal of faults, the keyboard shortcuts, the licences. */
+/** The updates, the guide, the privacy page, a message to write, the journal of faults, the keyboard shortcuts, the licences. */
 function AboutPart({ updates, openMs }: { updates: Updates; openMs: number | null }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -923,6 +924,7 @@ function AboutPart({ updates, openMs }: { updates: Updates; openMs: number | nul
     <>
       <UpdateSettings updates={updates} />
       <Guide />
+      <Privacy />
       <section className="panel settings" aria-labelledby="t-report">
         <h2 id="t-report">{t("settings.report")}</h2>
         <p className="muted">{t("settings.reportHint", { address: CONTACT })}</p>

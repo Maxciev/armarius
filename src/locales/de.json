@@ -293,6 +293,7 @@
     "watch": "Nach Neuerscheinungen suchen",
     "watchHint": "Ihre Reihen werden so oft geprüft wie hier gewählt, Reihen mit einem angekündigten Buch jeden Tag, außer Sie wählen „Nur auf Anfrage“.",
     "guide": "Das Handbuch",
+    "privacy": "Datenschutz",
     "report": "Ein Problem, eine Idee?",
     "reportHint": "Schreiben Sie an {{address}}: In Ihrem E-Mail-Programm öffnet sich eine Nachricht, in der die Version von Armarius schon steht. Nichts wird gesendet, bevor Sie es senden.",
     "reportWrite": "Nachricht schreiben",
