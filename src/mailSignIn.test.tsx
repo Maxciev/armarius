@@ -111,6 +111,8 @@ describe("the button that signs in", () => {
     expect(button(GOOGLE)).toBeTruthy();
     expect(button(MICROSOFT)).toBeNull();
     expect(part().textContent).toMatch(/given permission to send from it, not to read your messages\./);
+    // Google's page leaves that box unticked: said before the user goes there
+    expect(part().textContent).toMatch(/At Google, tick the box that allows Armarius to send e-mail: it is not ticked for you/);
     expect(part().textContent).toMatch(/Or with a password:/);
     // the button first, then the password
     const password = within(part()).getByLabelText("App password");
@@ -118,6 +120,7 @@ describe("the button that signs in", () => {
     await choose(user, "Outlook.com (Hotmail)");
     expect(button(MICROSOFT)).toBeTruthy();
     expect(button(GOOGLE)).toBeNull();
+    expect(part().textContent).not.toMatch(/tick the box/);
     expect(part().textContent).not.toMatch(/not possible yet/);
     expect(within(part()).queryByLabelText(/password/i)).toBeNull();
     expect(button("Save and try")).toBeNull();
@@ -224,7 +227,7 @@ describe("while the user is in their browser", () => {
   });
 
   it.each([
-    ["mailSignInRefused", "", /was not given permission to send\. Sign in again, and accept it on your mail provider’s page\./],
+    ["mailSignInRefused", "", /was not given permission to send\. Sign in again, and accept it on your mail provider’s page\. At Google, it is a box to tick, which is not ticked for you\./],
     ["mailSignInTimeout", "", /took too long\. Try again\./],
     ["mailSignInUnavailable", "", /cannot sign in at this mail provider: use a password, or an account elsewhere\./],
     ["mailSignInFailed", "invalid_client", /Try again in a moment\. \(invalid_client\)/],
@@ -346,6 +349,7 @@ describe("a leave the provider no longer takes", () => {
     const { user } = await open(backend);
     await user.click(button("Try it")!);
     await waitFor(() => expect(part().textContent).toMatch(/Google no longer lets Armarius send from someone@gmail\.com\. Sign in again\./));
+    expect(part().textContent).toMatch(/At Google, tick the box/);
     // (nothing over the button, nor said twice; and no word of a permission kept)
     expect(said()).toEqual([]);
     expect(part().textContent).not.toMatch(/is kept in/);
@@ -371,6 +375,7 @@ describe("a leave the provider no longer takes", () => {
     await user.click(within(document.querySelector<HTMLElement>(".toast")!).getByRole("button", { name: "Settings › E-readers" }));
     await screen.findByRole("region", { name: "By mail" });
     expect(part().textContent).toMatch(/Microsoft no longer lets Armarius send from someone@outlook\.com\. Sign in again\./);
+    expect(part().textContent).not.toMatch(/tick the box/);
     expect(button(MICROSOFT)).toBeTruthy();
     // known to be lost: the next sending leads there by itself
     await send();
