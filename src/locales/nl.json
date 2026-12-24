@@ -972,15 +972,28 @@
     "other": "Een andere assistent",
     "how": {
       "file": "Open in {{name}} {{path}}: er gaat een bestand open. Plak dit erin en sla op. Noemt het bestand al andere programma’s onder ‘mcpServers’, voeg dan alleen het deel ‘armarius’ ernaast toe.",
-      "terminal": "Plak deze regel in een terminal en voer hem uit, en start daarna {{name}} opnieuw.",
+      "terminal": "{{name}} wordt verbonden met één regel, die je één keer in een terminal uitvoert: het venster waarin je opdrachten typt, en dat elke computer heeft. Nog nooit een geopend? Zo doe je het:",
+      "terminalSteps": {
+        "open": {
+          "windows": "Open een terminal: druk op de Windows-toets, typ ‘Terminal’ en druk op Enter. Vind je niets met die naam, typ dan ‘PowerShell’.",
+          "mac": "Open een terminal: druk tegelijk op Ctrl en de spatiebalk, typ ‘Terminal’ en druk op Return.",
+          "linux": "Open een terminal: zoek ‘Terminal’ tussen je programma’s. Op veel systemen opent Ctrl+Alt+T er een."
+        },
+        "paste": {
+          "windows": "Druk op Kopiëren onder de regel hieronder, klik in het venster van de terminal, plak met Ctrl+V (of met de rechtermuisknop) en druk op Enter.",
+          "mac": "Druk op Kopiëren onder de regel hieronder, klik in het venster van de terminal, plak met Ctrl+V en druk op Return.",
+          "linux": "Druk op Kopiëren onder de regel hieronder, klik in het venster van de terminal, plak met Ctrl+Shift+V (of met de rechtermuisknop, dan Plakken) en druk op Enter."
+        },
+        "done": "De terminal antwoordt in een regel of twee, en het is klaar: sluit hem en start {{name}} opnieuw. Antwoordt hij dat ‘{{command}}’ niet is gevonden of niet wordt herkend, dan is {{name}} nog niet op deze computer geïnstalleerd: installeer het eerst en doe dit dan opnieuw."
+      },
       "fields": "Open in {{name}} {{path}} en vul het formulier zo in:",
       "other": "Elke assistent die een programma op deze computer kan starten (‘MCP’, via ‘stdio’) kan worden verbonden. Geef hem dit:",
       "restart": "Sluit daarna {{name}} helemaal af en open het opnieuw.",
       "thisFile": "Het bestand:",
       "orFile": "Of voeg dit, zonder het formulier, toe aan het eind van het bestand:",
-      "bundle": "Maak een bestand voor {{name}} en open het: {{name}} laat zien wat het is en vraagt het vóór de installatie. Verplaats je Armarius naar een andere map, maak het bestand dan opnieuw.",
+      "bundle": "Maak een bestand voor {{name}}. Open daarna in {{name}} {{path}} en sleep het bestand naar dat venster: {{name}} laat zien wat het is en vraagt het vóór de installatie. Verplaats je Armarius naar een andere map, maak het bestand dan opnieuw.",
       "makeBundle": "Bestand maken…",
-      "bundleMade": "Het bestand is gemaakt. Open het om {{name}} te verbinden.",
+      "bundleMade": "Het bestand is gemaakt. Open in {{name}} {{path}} en sleep het naar het venster.",
       "bundleNotMade": "Het bestand is niet gemaakt.",
       "showBundle": "Bestand tonen",
       "byHand": "Of met de hand",

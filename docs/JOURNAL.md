@@ -3667,3 +3667,14 @@ Session C9 had said of the versions already published that they erase a theme of
 - **What cannot be put right in it**: with a theme of version 2 chosen, 0.9.3 draws the system's light or dark, and removes the choice as it opens (`applyTheme(storedTheme())`), without a gesture. The newer Armarius, opened again, has the theme in its list and follows the system until it is chosen again. And a file of version 1 made from Omarchy comes back from 0.9.3's list without its dress, its letters and its scene, which 0.9.3 does not know.
 
 **Not tried**: the published application itself beside this one on one profile; its code was run in the tests' page.
+
+### The file is dragged, and a terminal is said (2026-12-24)
+
+The maintainer tried the build with the connector in Claude Desktop, and stopped at the first step: a double click on `Armarius.mcpb` asked which program to open it with, and Claude Desktop was not offered.
+
+- **Why.** Claude Desktop, installed as a Windows package, tells Windows of its links (`claude:`) and of no type of file. The maker's page gives the double click first; Settings › Assistant and the guide had taken it from there, and no session could try it.
+- **What is said now.** Make the file, then drag it into Settings › Extensions of Claude Desktop. Taken so, it was installed, and its twenty-three tools were listed.
+- **By hand, quit Claude Desktop first.** Pasted while it was open, the text was not in the file afterwards: Claude Desktop keeps its own preferences there and writes them all the time. The guide says it.
+- **A terminal, for somebody who never opened one.** The maintainer asked that the way by a terminal be said in more detail: "not everybody works with computers". For Claude Code, Gemini CLI and Grok Build, Settings now says how a terminal is opened on this system, how the line is pasted, and what it answers when the assistant is not installed; the guide has a part of its own for it, with what goes wrong most.
+
+**Not tried**: the new sentences on a Mac and on Linux; the seventeen languages by their speakers; the lines by somebody who never opened a terminal.

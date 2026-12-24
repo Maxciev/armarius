@@ -972,15 +972,28 @@
     "other": "Ein anderer Assistent",
     "how": {
       "file": "Öffnen Sie in {{name}} {{path}}: Eine Datei wird geöffnet. Fügen Sie dies ein und speichern Sie. Nennt die Datei unter „mcpServers“ schon andere Programme, fügen Sie nur den Teil „armarius“ daneben ein.",
-      "terminal": "Fügen Sie diese Zeile in ein Terminal ein und führen Sie sie aus, dann starten Sie {{name}} neu.",
+      "terminal": "{{name}} wird mit einer Zeile verbunden, die Sie einmal in einem Terminal ausführen: dem Fenster, in das man Befehle tippt und das jeder Computer hat. Noch nie eines geöffnet? So geht es:",
+      "terminalSteps": {
+        "open": {
+          "windows": "Öffnen Sie ein Terminal: Drücken Sie die Windows-Taste, tippen Sie „Terminal“ und drücken Sie die Eingabetaste. Wird nichts mit diesem Namen gefunden, tippen Sie „PowerShell“.",
+          "mac": "Öffnen Sie ein Terminal: Drücken Sie Strg und die Leertaste zugleich, tippen Sie „Terminal“ und drücken Sie den Zeilenschalter.",
+          "linux": "Öffnen Sie ein Terminal: Suchen Sie „Terminal“ unter Ihren Anwendungen. Auf vielen Systemen öffnet Strg+Alt+T eines."
+        },
+        "paste": {
+          "windows": "Drücken Sie unter der Zeile unten auf Kopieren, klicken Sie in das Terminalfenster, fügen Sie mit Strg+V ein (oder mit einem Rechtsklick) und drücken Sie die Eingabetaste.",
+          "mac": "Drücken Sie unter der Zeile unten auf Kopieren, klicken Sie in das Terminalfenster, fügen Sie mit Strg+V ein und drücken Sie den Zeilenschalter.",
+          "linux": "Drücken Sie unter der Zeile unten auf Kopieren, klicken Sie in das Terminalfenster, fügen Sie mit Strg+Umschalt+V ein (oder mit einem Rechtsklick, dann Einfügen) und drücken Sie die Eingabetaste."
+        },
+        "done": "Das Terminal antwortet mit ein oder zwei Zeilen, und es ist getan: Schließen Sie es und starten Sie {{name}} neu. Antwortet es, dass „{{command}}“ nicht gefunden oder nicht erkannt wird, ist {{name}} auf diesem Computer noch nicht installiert: Installieren Sie es zuerst und wiederholen Sie dies dann."
+      },
       "fields": "Öffnen Sie in {{name}} {{path}} und füllen Sie das Formular so aus:",
       "other": "Jeder Assistent, der ein Programm auf diesem Computer starten kann („MCP“, über „stdio“), lässt sich verbinden. Geben Sie ihm dies:",
       "restart": "Beenden Sie dann {{name}} vollständig und öffnen Sie es wieder.",
       "thisFile": "Die Datei:",
       "orFile": "Oder fügen Sie, ohne das Formular, dies am Ende der Datei hinzu:",
-      "bundle": "Erstellen Sie eine Datei für {{name}} und öffnen Sie sie: {{name}} zeigt, was sie ist, und fragt vor der Installation nach. Wenn Sie Armarius in einen anderen Ordner verschieben, erstellen Sie die Datei neu.",
+      "bundle": "Erstellen Sie eine Datei für {{name}}. Öffnen Sie dann in {{name}} {{path}} und ziehen Sie die Datei in dieses Fenster: {{name}} zeigt, was sie ist, und fragt vor der Installation nach. Wenn Sie Armarius in einen anderen Ordner verschieben, erstellen Sie die Datei neu.",
       "makeBundle": "Datei erstellen…",
-      "bundleMade": "Die Datei ist erstellt. Öffnen Sie sie, um {{name}} zu verbinden.",
+      "bundleMade": "Die Datei ist erstellt. Öffnen Sie in {{name}} {{path}} und ziehen Sie sie in das Fenster.",
       "bundleNotMade": "Die Datei wurde nicht erstellt.",
       "showBundle": "Datei anzeigen",
       "byHand": "Oder von Hand",
