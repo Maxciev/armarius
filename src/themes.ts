@@ -3,7 +3,7 @@
 // the same kind of file: named colours, a texture for the column and the page, the shelves'
 // colours. Base light and dark stay in the stylesheet (`styles/01-values.css`, `02-base.css`); a theme paints over them, on <html>.
 
-import { attributesOf, asWritten, DRESSES, drawingOf, numbersOf, readOwn, type Drawing, type Dress, type Written } from "./dress";
+import { attributesOf, asWritten, DRESSES, drawingOf, numbersOf, readOwn, SETS, type Drawing, type Dress, type Written } from "./dress";
 import { PAPERS, type Paper } from "./reading";
 import { drawTexture, drawWallpaper, grainExtremes, WALLPAPER_GROUND, type WallpaperPattern, type Wood } from "./textures";
 import { SCENES, sceneColours, sceneLayer, type Scene, type SceneKind } from "./scenes";
@@ -509,6 +509,14 @@ function drawnBy(theme: ThemeFile): { drawing: Drawing; own: boolean } | null {
 /** The states of `states: "bright"`, as `21-neon.css` writes them: each with the ground it is written on in its own block. */
 const BRIGHT = { ok: "#5fe9f8", warn: "#ffc940", error: "#ff6a5e" };
 const brightReads = (grounds: string[]) => Object.values(BRIGHT).every((ink) => grounds.every((ground) => contrast(ink, ground) >= 4.5));
+
+/** A theme as a file of version 1 says it: its colours and its materials, without the values of its drawing. */
+export function inVersion1(theme: ThemeFile): ThemeFile | null {
+  // (nor a dress whose own states would not read on its grounds: `drawnBy` sees to that in version 2 alone)
+  const unread = theme.dress && SETS[theme.dress].states === "bright" && !brightReads([theme.colors.bg, theme.colors.surface]);
+  const read = readThemeFile({ ...theme, armariusTheme: 1, ...(unread ? { dress: undefined } : {}) });
+  return "theme" in read ? read.theme : null;
+}
 
 /** What <html> says of a theme's drawing, for the stylesheet: its attributes, by their names in `dataset`. */
 export function drawnMarks(theme: ThemeFile | null): Record<string, string> {
