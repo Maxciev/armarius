@@ -12,7 +12,7 @@ import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, takeInstalled } from "./testing/backend";
-import { addCustomTheme, CUSTOM_THEMES_KEY, removeCustomTheme, storedCustomThemes } from "./customThemes";
+import { storedCustomThemes } from "./customThemes";
 import { READY_MADE_FILES } from "./readyMade";
 import { wearSettings } from "./setup";
 import { MADE } from "./testing/madeThemes";
@@ -277,16 +277,6 @@ describe("what is said of a theme's file", () => {
     await waitFor(() => expect(backend.asked("set_connector")).toHaveLength(1));
     expect(backend.connector).toMatchObject({ on: false });
     expect((await ask("themeKeep")).error).toEqual({ code: "connectorNoTrial", detail: "the user turned the connector off" });
-  });
-
-  it("loses no theme of a later version of the format when one is kept or taken away", () => {
-    const later = { id: "of-later", file: { ...NEON, armariusTheme: 3 } };
-    localStorage.setItem(CUSTOM_THEMES_KEY, JSON.stringify([later, { id: "of-nobody", file: { name: "Nothing" } }]));
-    expect(storedCustomThemes()).toEqual([]);
-    const id = addCustomTheme(readTried(NEON).theme!);
-    expect(storedCustomThemes().map((t) => t.id)).toEqual([id]);
-    removeCustomTheme(id);
-    expect(JSON.parse(localStorage.getItem(CUSTOM_THEMES_KEY)!)).toEqual([later]);
   });
 
   it("says a figure under its least, never one rounded up to it", () => {

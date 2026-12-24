@@ -13,7 +13,7 @@
 // language; the themes and the wallpapers themselves (`customThemes.ts`, `wallpapers.ts`).
 
 import { useSyncExternalStore } from "react";
-import { CUSTOM_THEMES_KEY, storedCustomThemes } from "./customThemes";
+import { customThemesText, storedCustomThemes } from "./customThemes";
 import { GROUPINGS, ORDERS, type Grouping, type Order } from "./questions";
 import type { ReaderColumn } from "./readers";
 import { READY_MADE_ORDER } from "./readyMade";
@@ -212,7 +212,7 @@ const OLD_WALL = new Map([
 ]);
 
 /** What else a key's settings are read from. */
-const LEANS_ON: Record<string, string> = { "armarius.theme": CUSTOM_THEMES_KEY, "armarius.library.order": OLD_WALL_KEY };
+const LEANS_ON: Record<string, () => string | null> = { "armarius.theme": customThemesText, "armarius.library.order": () => textAt(OLD_WALL_KEY) };
 
 /** What is kept under a key, before it is checked. */
 function keptAt(key: string, as: Described<unknown>["as"]): unknown {
@@ -249,7 +249,7 @@ let last = {} as WindowSettings;
 export function windowSettings(): WindowSettings {
   let changed = false;
   for (const [key, names] of BY_KEY) {
-    const from = JSON.stringify([textAt(key), key in LEANS_ON ? textAt(LEANS_ON[key]) : null]);
+    const from = JSON.stringify([textAt(key), LEANS_ON[key]?.() ?? null]);
     if (read.get(key)?.from === from) continue;
     const kept = keptAt(key, SETTINGS[names[0]].as);
     const values = Object.fromEntries(names.map((name) => [name, understood(name, within(kept, SETTINGS[name].at)) ?? SETTINGS[name].usual]));
