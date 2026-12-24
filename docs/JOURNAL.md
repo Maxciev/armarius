@@ -3682,3 +3682,17 @@ Two things were left by "Themes of version 2, kept apart", said there to be past
 **Checked**: 0.9.3's own code (tag v0.9.3) run on the list in the tests' page, as the tests here imitate it. Omarchy, Herbarium, Poster, Grand Hotel and Neon City kept: it lists the five; it opens on each of the three of version 2 in its colours and `armarius.theme` holds; one added and one removed there, everything is here whole, once, in order, Omarchy with its dress, its letters and its scene.
 
 **Not tried**: the published application itself beside this one on one profile.
+
+### A page has the ground of its paper, under every theme (2026-12-24)
+
+A novel read at night under a light theme showed its text on a rectangle darker than the paper around it. Seen in the browser the day before; the maintainer confirmed it in the application.
+
+- **The cause.** A page says whether it is light or dark, and so does the window. When the two differ, the web view paints an opaque ground under the page, near black or white, and the paper behind no longer shows through.
+- **The page's box now follows the paper**, not the theme: dark at night, light on e-ink and cream paper. Nothing changes in the page itself.
+- **Books of fixed pages gain from it too.** At night under a light theme, one with no ground of its own had black text on the dark paper; its page is now white, as it already was under a dark theme. On a light paper under a dark theme it had a white ground; the paper now shows, as under a light theme. So a book looks the same whatever the theme.
+
+**Tried**, in a browser with made-up books, before and after: a novel, a book of fixed pages, a PDF and a CBZ, each on night and e-ink paper, under the light and the dark theme; and the paper changed from cream to night with the novel open.
+
+**Checked**: 1,056 tests of the window (one more: the box and the page say the same for each paper; it fails on the styles as they were), the linters, the types, the formats; the first file 517 kB (ceiling 600). The computer being busy, some tests ran out of time and passed when run again with fewer at once, the last one alone.
+
+**Not tried**: the application built for release; the web views of a Mac and of Linux, which may not paint that ground the same way.
