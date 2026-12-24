@@ -3245,6 +3245,7 @@ What a theme's file can say, grown: the named values the three dresses already s
 - **On every page of `window-run look`**: looked at, and `look` now takes a theme's own file (`--theme-files`).
 - **The review of the format**: done, on the format alone; six faults, put right.
 - No look of a theme ready made was changed; Grimoire's file neither.
+- **After it, on the maintainer's word of 2026-12-24**: a theme of version 2 is kept under a key an older Armarius does not know, so that it erases none (the journal, "Themes of version 2, kept apart").
 
 ### C10. Each assistant, said and tried
 
