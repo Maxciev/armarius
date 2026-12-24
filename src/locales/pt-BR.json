@@ -303,6 +303,7 @@
     "watch": "Buscar lançamentos",
     "watchHint": "Suas séries são verificadas com a frequência escolhida aqui, e as que têm um livro anunciado, todos os dias, a menos que você escolha “Só quando eu pedir”.",
     "guide": "O guia",
+    "privacy": "Privacidade",
     "report": "Um problema, uma ideia?",
     "reportHint": "Escreva para {{address}}: uma mensagem se abre no seu programa de e-mail, com a versão do Armarius já indicada. Nada é enviado até que você envie.",
     "reportWrite": "Escrever uma mensagem",

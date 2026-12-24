@@ -13,6 +13,7 @@ import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
 import { codeOf, openApproved } from "../sending";
 import { signInAt, signOut, stopSigningIn, useSigningIn, useSigningOut, type SigningIn } from "../mailSignIn";
+import { PrivacyLink } from "./Privacy";
 import { SignInButton } from "./SignInButton";
 import { OTHER, PROVIDERS, SIGN_IN_NAMES, accountAt, isAddress, providerAt, providerOf } from "../mailProviders";
 
@@ -280,7 +281,9 @@ function AccountForm({
             ))}
             {onCancel && !provider?.server && chosen ? cancel : null}
           </div>
-          <p className="muted">{t("mail.signInLeave")}</p>
+          <p className="muted">
+            {t("mail.signInLeave")} <PrivacyLink />
+          </p>
         </div>
       ) : null}
       {provider && !provider.server ? (

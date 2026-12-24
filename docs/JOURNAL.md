@@ -3633,6 +3633,15 @@ Session C9 of the [audit](AUDIT.md). Until now a theme's file could name one of 
 
 **Not tried**: a real assistant, so whether one makes a good theme of these words; a Mac and Linux, where `corner-shape` may be missing and every corner is then round; the three themes at the interface's other sizes; a user's own large library under them.
 
+### The privacy page, and its link in Settings (2026-12-24)
+
+Asked by the maintainer before registering Armarius at Microsoft and at Google: M6 had found that Google wants a privacy page on the site and within reach in the application, and that neither existed.
+
+- **On the website** (`armarius-site`, its own repository): `/privacy/` and `/fr/confidentialite/`, from M6's lines in MAIL.md, with what Armarius sends at all before them, Microsoft's leave named, and a note that version 0.9.3 has neither the sending by mail nor the sign-ins. The foot of every page links to it. Google's sentence on "Limited Use" was read again on its page that day and is word for word.
+- **In the window**: "Privacy" in Settings › About, under the guide, and at the end of the sentence under the sign-in's buttons (one word, 17 languages). French opens the French page, the others the English one.
+- **Checked**: the site built (20 pages) and its two new pages looked at in a browser, in both languages; the window's 1,032 tests, one of them new (the link opened from About and from beside the sign-in, in English and in French), the types and the linter; both links looked at in the preview. The whole suite passed when run alone with six workers; three runs before it, two of them overlapping and all three beside a browser and two servers, failed 13, 5 and 11 tests, not the same ones, each passing when run alone. Once main was merged in: 1,046, all passing. The Rust is not touched, and the run in the application's own window was not made.
+- **Not done**: the home page's line on sending by mail and the guide's on ending the leave, which speak of a version nobody has yet; the note on 0.9.3 is to be taken away with that version. The page is online only once the maintainer has sent `dist`. The new word was read by no speaker of the fifteen other languages.
+
 ### Themes of version 2, kept apart (2026-12-24)
 
 Session C9 had said of the versions already published that they erase a theme of version 2 from the list, and that this could not be put right. The maintainer asked that it be, and it could: what an older Armarius rewrites is a key it knows.
