@@ -228,6 +228,7 @@
     "readerStalled": "توقّف القارئ الإلكتروني عن الاستجابة. افصل الكابل ثم أعد توصيله، ثم حاول مرة أخرى.",
     "duplicateCopyFailed": "تعذّر نسخ ملف إلى الكتاب الذي تحتفظ به: {{detail}}. لم يُزَل أي شيء.",
     "bookFileMissing": "تعذّر العثور على ملف هذا الكتاب: {{detail}}",
+    "comicUnread": "تعذّرت قراءة هذه القصة المصوّرة: {{detail}}",
     "hardcoverConnect": "لم ينجح تسجيل الدخول إلى Hardcover. ({{detail}})",
     "hardcoverConnectTimeout": "استغرق تسجيل الدخول إلى Hardcover وقتًا طويلًا. حاول مرة أخرى.",
     "convertDrm": "هذا الملف محمي من النسخ (DRM): لا يمكن تحويله.",

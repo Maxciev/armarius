@@ -31,11 +31,14 @@ describe("what can be read here", () => {
     expect(readableFormat(book(["AZW3"]))).toBe("AZW3");
     expect(readableFormat(book(["CBZ"]))).toBe("CBZ");
     expect(readableFormat(book(["PDF"]))).toBe("PDF");
-    expect(readableFormat(book(["pdf", "CBR"]))).toBe("PDF");
+    // a comic's own file before its PDF, and its CBZ before its CBR, which takes longer to open
+    expect(readableFormat(book(["CBR"]))).toBe("CBR");
+    expect(readableFormat(book(["pdf", "CBR"]))).toBe("CBR");
+    expect(readableFormat(book(["cbr", "CBZ"]))).toBe("CBZ");
   });
 
   it("offers nothing for formats the reader does not show", () => {
-    expect(readableFormat(book(["CBR", "LIT"]))).toBeNull();
+    expect(readableFormat(book(["DJVU", "LIT"]))).toBeNull();
     expect(readableFormat(book([]))).toBeNull();
   });
 
@@ -51,6 +54,8 @@ describe("what can be read here", () => {
     expect(readingFileName("EPUB")).toBe("book.epub");
     expect(readingFileName("KEPUB")).toBe("book.kepub.epub");
     expect(readingFileName("CBZ")).toBe("book.cbz");
+    // (a CBR is given to the engine as the zip of its pictures)
+    expect(readingFileName("CBR")).toBe("book.cbz");
     expect(readingFileName("FB2")).toBe("book.fb2");
     expect(readingFileName("PDF")).toBe("book.pdf");
     expect(readingFileName("AZW")).toBe("book.mobi");

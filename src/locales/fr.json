@@ -198,6 +198,7 @@
     "readerStalled": "La liseuse ne répond plus. Débranchez son câble, rebranchez-le, puis réessayez.",
     "duplicateCopyFailed": "Un fichier n’a pas pu être copié dans le livre que vous gardez : {{detail}}. Rien n’a été retiré.",
     "bookFileMissing": "Le fichier de ce livre est introuvable : {{detail}}",
+    "comicUnread": "Cette bande dessinée ne peut pas être lue : {{detail}}",
     "hardcoverConnect": "La connexion à Hardcover n’a pas abouti. ({{detail}})",
     "hardcoverConnectTimeout": "La connexion à Hardcover a pris trop de temps. Réessayez.",
     "convertDrm": "Ce fichier est protégé contre la copie (DRM) : il ne peut pas être converti.",

@@ -198,6 +198,7 @@
     "readerStalled": "O e-reader parou de responder. Desconecte o cabo, conecte-o de novo e tente outra vez.",
     "duplicateCopyFailed": "Não foi possível copiar um arquivo para o livro que você vai manter: {{detail}}. Nada foi removido.",
     "bookFileMissing": "Não foi possível encontrar o arquivo deste livro: {{detail}}",
+    "comicUnread": "Não foi possível ler este quadrinho: {{detail}}",
     "hardcoverConnect": "Não foi possível entrar no Hardcover. ({{detail}})",
     "hardcoverConnectTimeout": "A entrada no Hardcover demorou demais. Tente de novo.",
     "convertDrm": "Este arquivo é protegido contra cópia (DRM): não pode ser convertido.",

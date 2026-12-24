@@ -188,6 +188,7 @@
     "readerStalled": "Der E-Reader antwortet nicht mehr. Ziehen Sie das Kabel ab, stecken Sie es wieder ein und versuchen Sie es erneut.",
     "duplicateCopyFailed": "Eine Datei konnte nicht in das Buch kopiert werden, das Sie behalten: {{detail}}. Es wurde nichts entfernt.",
     "bookFileMissing": "Die Datei dieses Buches wurde nicht gefunden: {{detail}}",
+    "comicUnread": "Dieser Comic kann nicht gelesen werden: {{detail}}",
     "hardcoverConnect": "Die Anmeldung bei Hardcover hat nicht funktioniert. ({{detail}})",
     "hardcoverConnectTimeout": "Die Anmeldung bei Hardcover hat zu lange gedauert. Versuchen Sie es erneut.",
     "convertDrm": "Diese Datei ist kopiergeschützt (DRM) und kann nicht umgewandelt werden.",
