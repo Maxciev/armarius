@@ -118,6 +118,7 @@ export function MailAccountPart({ settings, onChange, onLost }: AccountProps) {
               <SignInButton provider={signedIn} onClick={() => void signIn(signedIn)} />
               {out}
             </div>
+            {signedIn === "google" ? <TickAtGoogle /> : null}
           </>
         )
       ) : saved && ready && !editing ? (
@@ -153,6 +154,15 @@ export function MailAccountPart({ settings, onChange, onLost }: AccountProps) {
 }
 
 /** While the user is in their browser: what they are waited for, the address if it did not open, and Stop. */
+/**
+ * Google's page leaves the box that lets Armarius send unticked (seen by the maintainer on
+ * 2026-12-24): whoever goes on without it has signed in for nothing. Said before they go there.
+ */
+function TickAtGoogle() {
+  const { t } = useTranslation();
+  return <p>{t("mail.signInTick")}</p>;
+}
+
 function Waiting({ signingIn }: { signingIn: SigningIn }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -284,6 +294,7 @@ function AccountForm({
           <p className="muted">
             {t("mail.signInLeave")} <PrivacyLink />
           </p>
+          {signIns.includes("google") ? <TickAtGoogle /> : null}
         </div>
       ) : null}
       {provider && !provider.server ? (
