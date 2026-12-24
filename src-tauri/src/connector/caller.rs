@@ -157,7 +157,8 @@ mod tests {
         ours: &[],
         run: |_, _| {
             RAN.fetch_add(1, Ordering::SeqCst);
-            std::thread::sleep(Duration::from_millis(400));
+            // (well over what the calls below are given, for a busy computer)
+            std::thread::sleep(Duration::from_millis(4_000));
             Ok(Answer { value: json!({}), summary: String::new(), books: None })
         },
     };
@@ -176,22 +177,22 @@ mod tests {
                 async move { caller.answered(places, &SLOW, Map::new(), Duration::from_millis(longest)).await.err().map(|error| error.code) }
             };
             let (one, two): (&'static Places, &'static Places) = (Box::leak(Box::new(one)), Box::leak(Box::new(two)));
-            let mut calls: Vec<_> = (0..UNDER_WAY).map(|_| tokio::spawn(ask(one, 100))).collect();
+            let mut calls: Vec<_> = (0..UNDER_WAY).map(|_| tokio::spawn(ask(one, 2_000))).collect();
             tokio::time::sleep(Duration::from_millis(30)).await;
             let from = Instant::now();
-            assert_eq!(ask(one, 5_000).await, Some("connectorBusy"));
-            assert!(from.elapsed() < Duration::from_millis(50));
+            assert_eq!(ask(one, 60_000).await, Some("connectorBusy"));
+            assert!(from.elapsed() < Duration::from_millis(1_500));
             // (another assistant's are its own)
-            assert_eq!(ask(two, 5_000).await, None);
+            assert_eq!(ask(two, 60_000).await, None);
             for call in calls.drain(..) {
                 assert_eq!(call.await.unwrap(), Some("connectorTooLong"));
             }
             tokio::time::sleep(Duration::from_millis(500)).await;
             assert_eq!(RAN.load(Ordering::SeqCst), RUNNING + 1);
-            assert_eq!(ask(one, 5_000).await, None);
+            assert_eq!(ask(one, 60_000).await, None);
             // gone: what it asks is over
             one.gone.cancel();
-            assert_eq!(ask(one, 5_000).await, Some("cancelled"));
+            assert_eq!(ask(one, 60_000).await, Some("cancelled"));
             assert_eq!(RAN.load(Ordering::SeqCst), RUNNING + 2);
         });
     }

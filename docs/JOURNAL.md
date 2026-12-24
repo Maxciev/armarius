@@ -3754,6 +3754,8 @@ Trying the connector with Claude Desktop, the maintainer saw Armarius open with 
 
 The choices and their reasons are in CONNECTOR.md, "By the relay, opened by the first call".
 
-**Checked**: 699 tests of the Rust and 1,057 of the window, clippy, the examples, the linters, the types, the formats; the first file 517 kB (ceiling 600). The client's run whole on the application built for release, with a step more that waits sixty seconds with an assistant that asks nothing, and as long once Armarius is closed; the connector's steps of `window-run`.
+**From the review**: a line is a call only when it is read as one the way Armarius reads it, and a hello counts once it was accepted; the relay says that the tools changed whoever told the last list; the setting is read again just before Armarius is started. The client's run found that a call under way as Armarius closes was told `cancelled`, "the user stopped it", and the tests under load that one waiting its turn was told `connectorOff`: both are told `connectorClosed`. The step `closed` took for granted, wrongly, that the last of four trials sent is the last answered, and failed on Linux: one call is now held by a source that keeps its answer, and the answers of each are counted.
+
+**Checked**: 706 tests of the Rust and 1,061 of the window, clippy, the examples, the linters, the types, the formats; the first file 517 kB (ceiling 600). The client's run whole on the application built for release, with a step more that waits sixty seconds with an assistant that asks nothing, and as long once Armarius is closed; the connector's steps of `window-run`.
 
 **Not tried**: Claude Desktop itself, or any real assistant; the maintainer's own Armarius opened by the desktop; the Mac and Linux by hand.
