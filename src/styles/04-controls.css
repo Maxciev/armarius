@@ -270,6 +270,12 @@ h2 {
   color: var(--error-ink);
 }
 
+/* (it works, with something to know: a Microsoft account whose address is elsewhere) */
+.banner-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
 .import-bar {
   display: flex;
   flex-direction: column;

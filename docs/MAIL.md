@@ -326,6 +326,18 @@ By M6, on 2026-12-23. The window's types were put beside the Rust's, field by fi
 
 The four other points (no identifier, the detail never empty, a second sign-in, `null` or an error changing nothing) and the address typed fitted as they were: the window says each as the Rust gives it.
 
+### A Microsoft account whose address is elsewhere
+
+Found on 2026-12-24, by the maintainer's first real sign-in. A Microsoft account can have any address as its name, one of Gmail's for instance. Signed in to, it is an account like another for Armarius: the `id_token` names that address, and Microsoft's mail server takes the leave and the message.
+
+- **What was seen.** "Try" said the message had left. It arrived in the account's own mailbox, at Gmail, **among the junk**, shown as from the address "via outlook.com": the sender written on it is the account's address, not one Microsoft made, and it left from servers that address's house did not allow to send for it.
+- **What it means for a reader.** The address to approve at Amazon is the account's own, as for any account. Whether Amazon takes such a message, holds it back or asks the sender to confirm was not tried.
+- **What Armarius does.** It does not refuse the account: an address on one's own domain may be Microsoft's to send for, and Armarius cannot know. Under an account signed in to at Microsoft whose address is not one of Microsoft's (`outlook.*`, `hotmail.*`, `live.*`, `msn.com`: the list of `src/mailProviders.ts`), the window says that messages may arrive among the junk or not at all, and that an account with an address at Outlook.com, or this address set up at its own provider, does not have the problem. "Try" no longer says "It works" there: it says the message left through Microsoft's servers, and to look among the junk.
+- **Where.** In the window alone (`sentThroughMicrosoft`): the Rust and the contract are as they were. Nothing is said at Google, whose accounts on one's own domain are its own to send for.
+- **In the preview**: `?mailsignin=elsewhere` in the address of `pnpm dev`.
+
+Not tried: a book sent from such an account to a real Kindle; the two sentences by a speaker of each of the 17 languages; an account on one's own domain.
+
 ### The registrations, which only the maintainer can make
 
 No session makes an account, nor agrees to a provider's terms. These steps wait for no session and no session waits for them: they can be started the day this is read.
@@ -338,7 +350,7 @@ No session makes an account, nor agrees to a provider's terms. These steps wait 
 
 **Done on 2026-12-24.** The maintainer registered Armarius and tried the identifier with the variable, on Windows, in a build of `main` (`d394c11`): the button was there, the browser opened on Microsoft's page, a personal account was chosen, Microsoft wrote to that account that Armarius was connected to it, Settings said "Signed in with Microsoft", and "Try" said the message had left. The identifier is in `MICROSOFT_CLIENT_ID` since: a build of `main` offers "Sign in with Microsoft" without a variable. It is the first time Microsoft's own mail server was given the leave, and it took it.
 
-Not known from that trial: the account's address is at another provider (a Microsoft account can have one), and nobody has said yet whether the message arrived, nor under which sender. Microsoft may send for such an account under an address of its own (`outlook_…@outlook.com`), and the sender Amazon has to approve is the one written on the message. An account whose address is at Outlook.com, a book sent, and a real Kindle are still to be tried ("What only hands can do", 6).
+The account tried has its address at another provider, and the message arrived among the junk: "A Microsoft account whose address is elsewhere", above, says why and what Armarius says of it. An account whose address is at Outlook.com, a book sent, and a real Kindle are still to be tried ("What only hands can do", 6).
 
 **At Google**:
 
