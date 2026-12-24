@@ -378,10 +378,11 @@ fn a_tool_is_refused_while_its_area_or_the_connector_is_off() {
         assert_eq!(assistant.ask("tools/list", json!({}))["result"]["tools"].as_array().unwrap().len(), tools::all().count());
         connector.follow(&everything_on());
     }
-    // the connector itself: whoever is still within when it is turned off is refused too
+    // the connector itself: whoever is still within as it is turned off is refused too, and told that
+    // it closes
     *connector.shared.settings.write().unwrap() = ConnectorSettings { on: false, ..everything_on() };
     for (tool, arguments) in each_tool() {
-        assert_eq!(assistant.refusal(tool, arguments).0, "connectorOff");
+        assert_eq!(assistant.refusal(tool, arguments).0, "connectorClosed");
     }
 }
 

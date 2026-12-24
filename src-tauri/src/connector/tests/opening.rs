@@ -109,9 +109,10 @@ fn armarius_is_opened_by_the_first_call_and_again_once_closed() {
 #[test]
 fn a_call_under_way_is_told_that_armarius_closed() {
     let made = made("under-way");
-    let (connector, _) = connector(&made.data);
+    let (connector, told) = connector(&made.data);
     for revision in BOTH {
         connector.follow(&everything_on());
+        told.lock().unwrap().clear();
         let mut relay = Relay::of(&made.data);
         if revision == Revision::Of2025 {
             relay.ask(&request(revision, 1, "initialize", hello()));
@@ -121,8 +122,14 @@ fn a_call_under_way_is_told_that_armarius_closed() {
         for id in 2..5 {
             relay.say(&request(revision, id, "tools/call", json!({ "name": "themes_list", "arguments": {} })).to_string());
         }
-        // (answered once Armarius has the three)
+        // (two run at a time: they are under way once the window was asked, and the third waits its turn,
+        // Armarius having read it before it answers this)
         assert_eq!(relay.ask(&request(revision, 9, "tools/list", json!({})))["id"], 9);
+        let until = Instant::now() + Duration::from_secs(20);
+        while told.lock().unwrap().iter().filter(|what| matches!(what, Told::Ask { .. })).count() < 2 {
+            assert!(Instant::now() < until, "the window was not asked");
+            std::thread::sleep(Duration::from_millis(10));
+        }
         connector.follow(&ConnectorSettings::default());
         let mut ids: Vec<u64> = (2..5)
             .map(|_| {

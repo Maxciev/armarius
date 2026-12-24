@@ -227,7 +227,6 @@ impl ServerHandler for Server {
             // (the assistant says it no longer waits for it)
             () = context.ct.cancelled() => Err(AppError::new("cancelled", "")),
         };
-        let answer = answer.map_err(|error| if error.code == "cancelled" && self.closing.is_cancelled() { AppError::new("connectorClosed", CLOSED) } else { error });
         if let Err(error) = &answer
             && !tools::detail_is_ours(error.code)
             && !matches!(error.code, "connectorOff" | "bookNotInLibrary" | "searchNotReady" | "noLibrary" | "noLibraryFolder" | "cancelled")
@@ -237,6 +236,11 @@ impl ServerHandler for Server {
         self.shared.note(tool.name, answer.as_ref());
         Ok(match answer {
             Ok(answer) => given(written::marked(answer.value, tool.ours)),
+            // (the door is open only while the connector is on: off, it is closing, whether the user
+            // turned it off or closed Armarius, which does as much on its way out)
+            Err(error) if error.code == "connectorOff" || (error.code == "cancelled" && self.closing.is_cancelled()) => {
+                CallToolResult::structured_error(said(&AppError::new("connectorClosed", CLOSED)))
+            }
             Err(error) => CallToolResult::structured_error(said(&error)),
         }
         .into())

@@ -107,6 +107,8 @@ export class Assistant {
     this.asked = 0;
     /** What came under no request's number. */
     this.unasked = [];
+    /** How many answers each request had, by its number. */
+    this.answers = new Map();
     /** What the relay said on its error output, which an assistant keeps in its journal. */
     this.said = "";
     this.child.stderr.on("data", (text) => (this.said += text));
@@ -115,6 +117,7 @@ export class Assistant {
     createInterface({ input: this.child.stdout }).on("line", (line) => {
       const message = JSON.parse(line);
       if (message.id === undefined) this.unasked.push(message);
+      else this.answers.set(message.id, (this.answers.get(message.id) ?? 0) + 1);
       this.waiting.get(message.id)?.(message);
     });
     /** Settled once the relay has ended: its code, and what it said. */
@@ -905,15 +908,22 @@ const STEPS = [
     "Armarius closed: the relay stays, the calls it had not answered are told so, nothing is started; the next call starts it again",
     async (t) => {
       const assistant = await t.assistant({ revision: "2025-11-25" });
-      // (four looks are tried one after the other: the last are not done when it closes)
-      const looks = Array.from({ length: 4 }, (_, n) => assistant.send("tools/call", { name: "theme_try", arguments: { file: theme(`Closed ${n}`) } }));
-      await sleep(500);
+      // one that cannot be answered before it closes: the source it waits for has the question, and keeps its answer
+      const [first, before] = [assistant.asked + 1, t.asked.length];
+      t.hold(true);
+      const calls = [assistant.send("tools/call", { name: "series_lists", arguments: { name: "A saga no source has told yet" } })];
+      for (const until = performance.now() + 10_000; t.asked.length === before; await sleep(20)) must(performance.now() < until, "no source was asked");
+      // others, that may be answered or not, in any order
+      for (let n = 0; n < 3; n++) calls.push(assistant.send("tools/call", { name: "theme_try", arguments: { file: theme(`Closed ${n}`) } }));
+      // (answered once Armarius has them all: one said after it closed would open it again)
+      await assistant.ask("ping");
       const from = performance.now();
       await close(t.armarius);
       t.armarius = null;
-      const codes = (await Promise.all(looks)).map(({ result }) => (result.isError ? result.structuredContent.code : "done"));
+      const codes = (await Promise.all(calls)).map(({ result }) => (result.isError ? result.structuredContent.code : "done"));
       const took = Math.round(performance.now() - from);
-      must(codes.at(-1) === "connectorClosed" && codes.every((code) => ["done", "connectorClosed"].includes(code)), "what the calls under way were told", codes);
+      t.hold(false);
+      must(codes[0] === "connectorClosed" && codes.every((code) => ["done", "connectorClosed"].includes(code)), "what the calls under way were told", codes);
       must(assistant.said.includes("closed the door"), "the relay's journal", assistant.said);
       must((await assistant.ask("tools/list")).tools.length === TOOLS.length, "the relay no longer lists the tools");
       await t.nobody([assistant], filesOf(t.place.data));
@@ -921,6 +931,12 @@ const STEPS = [
       const { books } = await t.first(assistant);
       const back = Math.round(performance.now() - again);
       must(books === 60, "the library read again", books);
+      const answers = calls.map((_, n) => assistant.answers.get(first + n));
+      must(
+        answers.every((times) => times === 1),
+        "each call has one answer",
+        answers,
+      );
       const end = await assistant.leave();
       must(end.code === 0, "the relay's end", end);
       must(alive(t.armarius), "Armarius closed with its assistant");
@@ -1077,6 +1093,8 @@ async function run(options) {
     place,
     /** What the sources were asked. */
     asked: sources.asked,
+    /** The sources keep their answers to what they are asked from now on; or no longer. */
+    hold: (held) => (sources.takes = held ? () => true : null),
     out,
     /** The Armarius the relay started, by its number. */
     armarius: null,

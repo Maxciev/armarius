@@ -886,6 +886,26 @@ mod tests {
         talk.leave().await;
     }
 
+    /// What Armarius answered before it closed is given, and is not said to be lost: one answer each.
+    #[tokio::test(start_paused = true)]
+    async fn each_call_has_one_answer_when_armarius_closes() {
+        let mut talk = Talk::new();
+        talk.hello().await;
+        let together: String = (1..=30).map(|id| format!("{}\n", call(id, if id == 30 { "close" } else { ["one", "hold"][id % 2] }))).collect();
+        talk.write.write_all(together.as_bytes()).await.unwrap();
+        let mut answered = Vec::new();
+        for _ in 0..30 {
+            let answer = talk.next().await;
+            let id = answer["id"].as_u64().unwrap();
+            assert_eq!(answer["result"]["did"] == "tools/call", id % 2 == 0 && id != 30, "{answer}");
+            answered.push(id);
+        }
+        answered.sort_unstable();
+        assert_eq!(answered, (1..=30).collect::<Vec<_>>());
+        assert_eq!(talk.ask(request(31, "ping")).await["id"], 31, "nothing more");
+        talk.leave().await;
+    }
+
     #[tokio::test(start_paused = true)]
     async fn what_the_relay_can_answer_is_answered_when_armarius_closes_before() {
         let mut talk = Talk::with(Plan { open: true, tools: vec![json!([])], ..Plan::default() });
