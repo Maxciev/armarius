@@ -3716,3 +3716,13 @@ The maintainer registered Armarius at Microsoft, as [MAIL.md](MAIL.md) says ("Th
 - **The tests do not move**: each says which identifier it has (`registered_as`), or none, whatever is built in; the run in the window gives its own by the variables.
 
 **Not tried**: whether the message of "Try" arrived, and under which sender (the account tried has its address at another provider: [MAIL.md](MAIL.md) says what that may change for a Kindle); an account whose address is at Outlook.com; a book received on a real Kindle; a work or school account, which is refused by design; a Mac and Linux.
+
+### A Microsoft account whose address is elsewhere (2026-12-24)
+
+The answer to the question the entry above left open came the same day: the message of "Try" had arrived, among the junk. The maintainer's Microsoft account has an address of Gmail's; the message bore that address and left from Microsoft's servers, which Gmail shows as "via outlook.com" and does not trust.
+
+- **Armarius had said "It works"**, and it was true of the one thing it can see: the server took the message.
+- **What is said now**, in the window alone: under such an account, that its messages may arrive among the junk or not at all, and what does not have the problem (an address at Outlook.com, or this address set up at its own provider); and "Try" says the message left through Microsoft's servers, and to look among the junk. The account is not refused: an address on one's own domain may be Microsoft's to send for.
+- **How it is told**: signed in at Microsoft, and the address not among Microsoft's in the window's list of providers ([MAIL.md](MAIL.md), "A Microsoft account whose address is elsewhere").
+
+**Not tried**: a book sent from such an account to a real Kindle, so what Amazon does with it; the two sentences by their speakers, in 15 of the 17 languages; the run in the application's own window.

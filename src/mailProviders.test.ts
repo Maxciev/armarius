@@ -1,6 +1,6 @@
 // The mail providers of the list: found by the address, and the account made of them.
 import { describe, expect, it } from "vitest";
-import { OTHER, PROVIDERS, accountAt, isAddress, providerAt, providerOf } from "./mailProviders";
+import { OTHER, PROVIDERS, accountAt, isAddress, providerAt, providerOf, sentThroughMicrosoft } from "./mailProviders";
 
 describe("the mail providers", () => {
   it("are found by the address, in any country, and not by a name that only looks like theirs", () => {
@@ -31,6 +31,15 @@ describe("the mail providers", () => {
   it("signed in to, are known by where, whatever the server the account goes by", () => {
     const at = (signIn: "google" | "microsoft") => providerOf({ address: "someone@example.com", host: "smtp.example.com", port: 587, security: "starttls", username: "someone", signIn }).id;
     expect([at("google"), at("microsoft")]).toEqual(["gmail", "outlook"]);
+  });
+
+  it("a Microsoft account is told from its address: of Microsoft's, or of another house", () => {
+    const through = (signIn: "google" | "microsoft" | null, address: string) =>
+      sentThroughMicrosoft({ address, host: "smtp-mail.outlook.com", port: 587, security: "starttls", username: address, signIn });
+    for (const theirs of ["someone@outlook.com", "someone@hotmail.fr", "someone@live.co.uk", "Someone@MSN.com"]) expect([theirs, through("microsoft", theirs)]).toEqual([theirs, false]);
+    for (const another of ["someone@gmail.com", "someone@example.org", "someone@outlook.example.com"]) expect([another, through("microsoft", another)]).toEqual([another, true]);
+    // (only Microsoft sends for an address it does not hold: Google's own domains are its to send for)
+    expect([through("google", "someone@example.org"), through(null, "someone@gmail.com")]).toEqual([false, false]);
   });
 
   it("each go by a secure connection on its usual port, and a page is opened over https", () => {

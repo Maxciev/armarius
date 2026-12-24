@@ -15,7 +15,7 @@ import { codeOf, openApproved } from "../sending";
 import { signInAt, signOut, stopSigningIn, useSigningIn, useSigningOut, type SigningIn } from "../mailSignIn";
 import { PrivacyLink } from "./Privacy";
 import { SignInButton } from "./SignInButton";
-import { OTHER, PROVIDERS, SIGN_IN_NAMES, accountAt, isAddress, providerAt, providerOf } from "../mailProviders";
+import { OTHER, PROVIDERS, SIGN_IN_NAMES, accountAt, isAddress, providerAt, providerOf, sentThroughMicrosoft } from "../mailProviders";
 
 interface AccountProps {
   settings: Settings | null;
@@ -44,7 +44,8 @@ export function MailAccountPart({ settings, onChange, onLost }: AccountProps) {
     setChecking(true);
     try {
       await invoke("check_mail_account");
-      say(t("mail.works", { address: account.address }), { about: account.address });
+      // (the server took it: whether it arrives is another matter for an address of another house)
+      say(t(sentThroughMicrosoft(account) ? "mail.worksThroughMicrosoft" : "mail.works", { address: account.address }), { about: account.address });
     } catch (e) {
       // (said here, in the account's place, beside the button that signs in again)
       const isLost = codeOf(e) === "mailSignInLost";
@@ -97,16 +98,23 @@ export function MailAccountPart({ settings, onChange, onLost }: AccountProps) {
         </p>
       ) : saved && signedIn && settings?.hasMailSession ? (
         signingIn ? null : (
-          <div className="key-form">
-            <p>
-              <bdi>{saved.address}</bdi>
-            </p>
-            <p className="muted">{t("mail.signedInWith", { provider: SIGN_IN_NAMES[signedIn] })}</p>
-            <button type="button" className="secondary" onClick={() => void check(saved)}>
-              {t("mail.check")}
-            </button>
-            {out}
-          </div>
+          <>
+            <div className="key-form">
+              <p>
+                <bdi>{saved.address}</bdi>
+              </p>
+              <p className="muted">{t("mail.signedInWith", { provider: SIGN_IN_NAMES[signedIn] })}</p>
+              <button type="button" className="secondary" onClick={() => void check(saved)}>
+                {t("mail.check")}
+              </button>
+              {out}
+            </div>
+            {sentThroughMicrosoft(saved) ? (
+              <p className="banner banner-warn" role="note">
+                {t("mail.throughMicrosoft")}
+              </p>
+            ) : null}
+          </>
         )
       ) : saved && signedIn && lost ? (
         signingIn ? null : (

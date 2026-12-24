@@ -264,6 +264,31 @@ describe("an account signed in to", () => {
     expect(within(part()).getByLabelText<HTMLInputElement>("Your mail address").value).toBe("");
   });
 
+  it("at Microsoft with an address of another house: said under the account, and when tried", async () => {
+    const backend = signedIn("microsoft");
+    backend.mail = { ...signedInAt("microsoft"), address: "someone@gmail.com", username: "someone@gmail.com" };
+    const { user } = await open(backend);
+    expect(await within(part()).findByText("someone@gmail.com")).toBeTruthy();
+    expect(part().textContent).toContain("Signed in with Microsoft.");
+    expect(within(part()).getByRole("note").textContent).toMatch(/has its address at another provider\. Messages leave from Microsoft’s servers under that address/);
+    await user.click(button("Try it")!);
+    await saying(/A message left someone@gmail\.com for itself, through Microsoft’s servers: look for it in the junk folder too/);
+    expect(said().join(" ")).not.toMatch(/It works/);
+  });
+
+  it.each([
+    ["microsoft", "someone@hotmail.fr"],
+    ["google", "someone@example.org"],
+  ] as const)("at %s, %s is not said to be of another house", async (provider, address) => {
+    const backend = signedIn(provider);
+    backend.mail = { ...signedInAt(provider), address, username: address };
+    const { user } = await open(backend);
+    expect(await within(part()).findByText(address)).toBeTruthy();
+    expect(within(part()).queryByRole("note")).toBeNull();
+    await user.click(button("Try it")!);
+    await saying(/It works: a message left/);
+  });
+
   it("signing out says so for as long as the provider is waited for, and is asked once", async () => {
     const backend = signedIn("google");
     let told = () => {};
