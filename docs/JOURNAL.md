@@ -3696,3 +3696,14 @@ A novel read at night under a light theme showed its text on a rectangle darker 
 **Checked**: 1,056 tests of the window (one more: the box and the page say the same for each paper; it fails on the styles as they were), the linters, the types, the formats; the first file 517 kB (ceiling 600). The computer being busy, some tests ran out of time and passed when run again with fewer at once, the last one alone.
 
 **Not tried**: the application built for release; the web views of a Mac and of Linux, which may not paint that ground the same way.
+
+### The file is dragged, and a terminal is said (2026-12-24)
+
+The maintainer tried the build with the connector in Claude Desktop, and stopped at the first step: a double click on `Armarius.mcpb` asked which program to open it with, and Claude Desktop was not offered.
+
+- **Why.** Claude Desktop, installed as a Windows package, tells Windows of its links (`claude:`) and of no type of file. The maker's page gives the double click first; Settings › Assistant and the guide had taken it from there, and no session could try it.
+- **What is said now.** Make the file, then drag it into Settings › Extensions of Claude Desktop. Taken so, it was installed, and its twenty-three tools were listed.
+- **By hand, quit Claude Desktop first.** Pasted while it was open, the text was not in the file afterwards: Claude Desktop keeps its own preferences there and writes them all the time. The guide says it.
+- **A terminal, for somebody who never opened one.** The maintainer asked that the way by a terminal be said in more detail: "not everybody works with computers". For Claude Code, Gemini CLI and Grok Build, Settings now says how a terminal is opened on this system, how the line is pasted, and what it answers when the assistant is not installed; the guide has a part of its own for it, with what goes wrong most.
+
+**Not tried**: the new sentences on a Mac and on Linux; the seventeen languages by their speakers; the lines by somebody who never opened a terminal.

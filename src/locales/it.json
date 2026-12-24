@@ -1025,15 +1025,28 @@
     "other": "Un altro assistente",
     "how": {
       "file": "In {{name}}, apri {{path}}: si apre un file. Incolla questo e salva. Se il file elenca già altri programmi in «mcpServers», aggiungi solo la parte «armarius» accanto a loro.",
-      "terminal": "Incolla questa riga in un terminale ed eseguila, poi riavvia {{name}}.",
+      "terminal": "{{name}} si collega con una riga, eseguita una volta sola in un terminale: la finestra in cui si scrivono i comandi, che ogni computer ha. Mai aperto uno? Ecco come:",
+      "terminalSteps": {
+        "open": {
+          "windows": "Apri un terminale: premi il tasto Windows, scrivi «Terminale», poi premi Invio. Se non trovi niente con quel nome, scrivi «PowerShell».",
+          "mac": "Apri un terminale: premi insieme Ctrl e la barra spaziatrice, scrivi «Terminale», poi premi Invio.",
+          "linux": "Apri un terminale: cerca «Terminale» tra le tue applicazioni. Su molti sistemi Ctrl+Alt+T ne apre uno."
+        },
+        "paste": {
+          "windows": "Premi Copia sotto la riga qui sotto, fai clic nella finestra del terminale, incolla con Ctrl+V (o con un clic destro), poi premi Invio.",
+          "mac": "Premi Copia sotto la riga qui sotto, fai clic nella finestra del terminale, incolla con Ctrl+V, poi premi Invio.",
+          "linux": "Premi Copia sotto la riga qui sotto, fai clic nella finestra del terminale, incolla con Ctrl+Maiusc+V (o con un clic destro, poi Incolla), poi premi Invio."
+        },
+        "done": "Il terminale risponde in una riga o due, ed è fatto: chiudilo, poi riavvia {{name}}. Se risponde che «{{command}}» non è stato trovato o non è riconosciuto, {{name}} non è ancora installato su questo computer: installalo prima, poi ripeti."
+      },
       "fields": "In {{name}}, apri {{path}} e compila il modulo con questo:",
       "other": "Si può collegare qualsiasi assistente in grado di avviare un programma su questo computer («MCP», tramite «stdio»). Dagli questo:",
       "restart": "Poi chiudi del tutto {{name}} e riaprilo.",
       "thisFile": "Il file:",
       "orFile": "Oppure, senza il modulo, aggiungi questo alla fine del file:",
-      "bundle": "Crea un file per {{name}}, poi aprilo: {{name}} mostra che cos’è e chiede prima di installarlo. Se sposti Armarius in un’altra cartella, crea di nuovo il file.",
+      "bundle": "Crea un file per {{name}}. Poi, in {{name}}, apri {{path}} e trascina il file in quella finestra: {{name}} mostra che cos’è e chiede prima di installarlo. Se sposti Armarius in un’altra cartella, crea di nuovo il file.",
       "makeBundle": "Crea il file…",
-      "bundleMade": "Il file è creato. Aprilo per collegare {{name}}.",
+      "bundleMade": "Il file è creato. In {{name}}, apri {{path}} e trascinalo nella finestra.",
       "bundleNotMade": "Il file non è stato creato.",
       "showBundle": "Mostra il file",
       "byHand": "Oppure a mano",

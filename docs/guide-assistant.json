@@ -25,9 +25,14 @@
       ],
       [
         "steps",
-        "Press <strong>Make the file…</strong> and save <code>Armarius.mcpb</code> where you like.",
-        "Open that file. Claude Desktop shows what it is: press <strong>Install</strong>, then confirm. You have to be signed in to Claude.",
+        "Press <strong>Make the file…</strong> and save <code>Armarius.mcpb</code> where you will find it again: on the desktop, for instance.",
+        "In Claude Desktop, open <strong>Settings › Extensions</strong>.",
+        "Drag <code>Armarius.mcpb</code> from its folder into that window. Claude Desktop shows what it is: press <strong>Install</strong>, then confirm. You have to be signed in to Claude.",
         "Ask it, for instance: “How many books are in my Armarius library, and in which languages?”"
+      ],
+      [
+        "note",
+        "A double click on the file does not do it everywhere: Windows may ask which program should open it, and Claude Desktop is not in its list. Close that question, and drag the file as said above."
       ],
       [
         "p",
@@ -35,7 +40,7 @@
       ],
       [
         "p",
-        "Nothing opens? Do it by hand: Armarius shows, under the button, the text to paste into Claude Desktop’s own settings file, and where that file is. On Linux, that is the only way."
+        "Claude Desktop does not take the file? Do it by hand: Armarius shows, under the button, the text to paste into Claude Desktop’s own settings file, and where that file is. Quit Claude Desktop completely before you change that file: it writes there itself, and may write over what you pasted. On Linux, that is the only way."
       ],
       [
         "h2",
@@ -49,7 +54,7 @@
         ],
         [
           "Claude Code, Gemini CLI, Grok Build",
-          "Paste into a terminal the line Armarius shows, then start the assistant again. Claude Code and Gemini CLI start no program from a folder you have not told them you trust: they then say “Not checked” or “Disconnected”."
+          "One line to run in a terminal, which Armarius writes for you. Never opened a terminal? It is said step by step below."
         ],
         [
           "ChatGPT’s desktop application, Codex",
@@ -71,6 +76,32 @@
       [
         "p",
         "The assistants that live on a website or a phone (claude.ai, ChatGPT in a browser, the Gemini and Grok applications, Le Chat) cannot reach your computer: they would need your library at a public address, and Armarius does not put it there."
+      ],
+      [
+        "h2",
+        "With a terminal, step by step"
+      ],
+      [
+        "p",
+        "A terminal is the window in which commands are typed; every computer has one. Claude Code, Gemini CLI and Grok Build are connected by one line, run there once. You need not know what the line means: Armarius writes it for this computer."
+      ],
+      [
+        "steps",
+        "In Armarius, under <strong>Connect an assistant</strong>, press the name of yours, then <strong>Copy</strong> under the line.",
+        "Open a terminal. On Windows: press the Windows key, type “Terminal”, then press Enter (if nothing of that name is found, type “PowerShell”). On a Mac: press ⌘ and the space bar together, type “Terminal”, then press Return. On Linux: look for “Terminal” among your applications.",
+        "Click in the terminal’s window and paste: Ctrl+V on Windows (or a right click), ⌘V on a Mac, Ctrl+Shift+V on Linux. The line appears, whole. Press Enter.",
+        "The terminal answers in a line or two. Close it, then start the assistant again: it now knows Armarius.",
+        "Ask it, for instance: “How many books are in my Armarius library?”"
+      ],
+      [
+        "p",
+        "<strong>If it does not go as said</strong>:"
+      ],
+      [
+        "list",
+        "The terminal answers that “claude”, “gemini” or “grok” is not found or not recognized: the assistant itself is not installed on this computer yet. Install it first, then run the line again.",
+        "Only a part of the line was pasted, or nothing: go back to Armarius, press Copy again, and paste once more.",
+        "The assistant says “Not checked” or “Disconnected”: Claude Code and Gemini CLI start no program from a folder you have not told them you trust. Claude Code asks about it when it is started in a folder: answer yes. For Gemini CLI, type <code>gemini trust</code> in that folder, then start it again."
       ],
       [
         "h2",
@@ -161,7 +192,7 @@
         "steps",
         "Install <code>uv</code>, which runs mcpo without installing it.",
         "In Armarius, under <strong>Another assistant</strong>, copy the command.",
-        "In a terminal, run the line below, with your command in place of the one between quotes and a password of your own. Leave the terminal open.",
+        "In a terminal (how to open one is said above, under “With a terminal, step by step”), run the line below, with your command in place of the one between quotes and a password of your own. Leave the terminal open.",
         "In Open WebUI, as its administrator, add <code>http://localhost:8000</code> as a tool server of the type OpenAPI, with that password.",
         "It answers this computer alone, and whoever has the password on it. Open WebUI in a container is another computer to it: do not open the bridge wider for that unless you know who else could reach it."
       ],
@@ -186,7 +217,7 @@
       ],
       [
         "p",
-        "As of 23 December 2026. Codex’s own program (0.179.0) was given Armarius on Windows, started it and listed its tools; no question was put to a model. Claude Code and Gemini CLI took the line as Armarius gives it. The others are written from their makers’ pages, and <strong>nobody has told us yet</strong> how they do: write to <a href=\"mailto:contact@armarius.app\">contact@armarius.app</a>, even in one line."
+        "As of 24 December 2026. Claude Desktop on Windows took the file from within its own window, and listed Armarius’s tools; a double click on the file opened nothing there. Codex’s own program (0.179.0) was given Armarius on Windows, started it and listed its tools; no question was put to a model. Claude Code and Gemini CLI took the line as Armarius gives it. The others are written from their makers’ pages, and <strong>nobody has told us yet</strong> how they do: write to <a href=\"mailto:contact@armarius.app\">contact@armarius.app</a>, even in one line."
       ]
     ]
   },
@@ -216,9 +247,14 @@
       ],
       [
         "steps",
-        "Appuyez sur <strong>Créer le fichier…</strong> et enregistrez <code>Armarius.mcpb</code> où vous voulez.",
-        "Ouvrez ce fichier. Claude Desktop montre ce que c'est : appuyez sur <strong>Install</strong> (ou son nom en français), puis confirmez. Il faut être connecté à Claude.",
+        "Appuyez sur <strong>Créer le fichier…</strong> et enregistrez <code>Armarius.mcpb</code> là où vous le retrouverez : sur le bureau, par exemple.",
+        "Dans Claude Desktop, ouvrez <strong>Paramètres › Extensions</strong> (<strong>Settings › Extensions</strong> s'il est en anglais).",
+        "Glissez <code>Armarius.mcpb</code> depuis son dossier dans cette fenêtre. Claude Desktop montre ce que c'est : appuyez sur <strong>Installer</strong>, puis confirmez. Il faut être connecté à Claude.",
         "Demandez-lui par exemple : « Combien de livres y a-t-il dans ma bibliothèque Armarius, et en quelles langues ? »"
+      ],
+      [
+        "note",
+        "Un double clic sur le fichier ne suffit pas partout : Windows peut demander avec quel programme l'ouvrir, et Claude Desktop n'est pas dans sa liste. Fermez cette question, et glissez le fichier comme dit ci-dessus."
       ],
       [
         "p",
@@ -226,7 +262,7 @@
       ],
       [
         "p",
-        "Rien ne s'ouvre ? Faites-le à la main : Armarius montre, sous le bouton, le texte à coller dans le fichier de réglages de Claude Desktop, et où est ce fichier. Sous Linux, c'est le seul moyen."
+        "Claude Desktop ne prend pas le fichier ? Faites-le à la main : Armarius montre, sous le bouton, le texte à coller dans le fichier de réglages de Claude Desktop, et où est ce fichier. Quittez complètement Claude Desktop avant de modifier ce fichier : il y écrit lui-même, et peut réécrire par-dessus ce que vous avez collé. Sous Linux, c'est le seul moyen."
       ],
       [
         "h2",
@@ -240,7 +276,7 @@
         ],
         [
           "Claude Code, Gemini CLI, Grok Build",
-          "Collez dans un terminal la ligne qu'Armarius montre, puis relancez l'assistant. Claude Code et Gemini CLI ne lancent aucun programme depuis un dossier auquel vous n'avez pas dit faire confiance : ils écrivent alors « Not checked » ou « Disconnected »."
+          "Une ligne à lancer dans un terminal, qu'Armarius écrit pour vous. Vous n'avez jamais ouvert de terminal ? C'est dit pas à pas plus bas."
         ],
         [
           "L'application de bureau de ChatGPT, Codex",
@@ -262,6 +298,32 @@
       [
         "p",
         "Les assistants qui vivent sur un site ou sur un téléphone (claude.ai, ChatGPT dans un navigateur, les applications Gemini et Grok, Le Chat) ne peuvent pas atteindre votre ordinateur : il leur faudrait votre bibliothèque à une adresse publique, et Armarius ne l'y met pas."
+      ],
+      [
+        "h2",
+        "Avec un terminal, pas à pas"
+      ],
+      [
+        "p",
+        "Un terminal est la fenêtre où l'on tape des commandes ; tout ordinateur en a un. Claude Code, Gemini CLI et Grok Build se connectent par une ligne, lancée là une seule fois. Inutile de savoir ce que la ligne veut dire : Armarius l'écrit pour cet ordinateur."
+      ],
+      [
+        "steps",
+        "Dans Armarius, sous <strong>Connecter un assistant</strong>, appuyez sur le nom du vôtre, puis sur <strong>Copier</strong> sous la ligne.",
+        "Ouvrez un terminal. Sous Windows : appuyez sur la touche Windows, tapez « Terminal », puis appuyez sur Entrée (si rien ne porte ce nom, tapez « PowerShell »). Sur un Mac : appuyez en même temps sur ⌘ et la barre d'espace, tapez « Terminal », puis appuyez sur Entrée. Sous Linux : cherchez « Terminal » parmi vos applications.",
+        "Cliquez dans la fenêtre du terminal et collez : Ctrl+V sous Windows (ou un clic droit), ⌘V sur un Mac, Ctrl+Maj+V sous Linux. La ligne apparaît, entière. Appuyez sur Entrée.",
+        "Le terminal répond en une ligne ou deux. Fermez-le, puis redémarrez l'assistant : il connaît maintenant Armarius.",
+        "Demandez-lui par exemple : « Combien de livres y a-t-il dans ma bibliothèque Armarius ? »"
+      ],
+      [
+        "p",
+        "<strong>Si cela ne se passe pas comme dit</strong> :"
+      ],
+      [
+        "list",
+        "Le terminal répond que « claude », « gemini » ou « grok » est introuvable ou n'est pas reconnu : l'assistant lui-même n'est pas encore installé sur cet ordinateur. Installez-le d'abord, puis relancez la ligne.",
+        "Une partie seulement de la ligne a été collée, ou rien : retournez dans Armarius, appuyez de nouveau sur Copier, et collez encore.",
+        "L'assistant écrit « Not checked » ou « Disconnected » : Claude Code et Gemini CLI ne lancent aucun programme depuis un dossier auquel vous n'avez pas dit faire confiance. Claude Code le demande quand on le lance dans un dossier : répondez oui. Pour Gemini CLI, tapez <code>gemini trust</code> dans ce dossier, puis relancez-le."
       ],
       [
         "h2",
@@ -352,7 +414,7 @@
         "steps",
         "Installez <code>uv</code>, qui fait tourner mcpo sans l'installer.",
         "Dans Armarius, sous <strong>Un autre assistant</strong>, copiez la commande.",
-        "Dans un terminal, lancez la ligne ci-dessous, avec votre commande à la place de celle entre guillemets et un mot de passe à vous. Laissez le terminal ouvert.",
+        "Dans un terminal (comment en ouvrir un est dit plus haut, sous « Avec un terminal, pas à pas »), lancez la ligne ci-dessous, avec votre commande à la place de celle entre guillemets et un mot de passe à vous. Laissez le terminal ouvert.",
         "Dans Open WebUI, en administrateur, ajoutez <code>http://localhost:8000</code> comme serveur d'outils du type OpenAPI, avec ce mot de passe.",
         "Le pont ne répond qu'à cet ordinateur, et à qui a le mot de passe. Pour lui, Open WebUI dans un conteneur est un autre ordinateur : ne l'ouvrez pas plus largement pour cela sans savoir qui d'autre pourrait l'atteindre."
       ],
@@ -377,7 +439,7 @@
       ],
       [
         "p",
-        "Au 23 décembre 2026. Le programme de Codex (0.179.0) a reçu Armarius sous Windows, l'a lancé et a fait la liste de ses outils ; aucune question n'a été posée à un modèle. Claude Code et Gemini CLI ont pris la ligne telle qu'Armarius la donne. Les autres sont décrits d'après les pages de leurs fabricants, et <strong>personne ne nous a encore dit</strong> ce qu'il en est : écrivez à <a href=\"mailto:contact@armarius.app\">contact@armarius.app</a>, même en une ligne."
+        "Au 24 décembre 2026. Claude Desktop sous Windows a pris le fichier depuis sa propre fenêtre, et a fait la liste des outils d'Armarius ; un double clic sur le fichier n'y ouvrait rien. Le programme de Codex (0.179.0) a reçu Armarius sous Windows, l'a lancé et a fait la liste de ses outils ; aucune question n'a été posée à un modèle. Claude Code et Gemini CLI ont pris la ligne telle qu'Armarius la donne. Les autres sont décrits d'après les pages de leurs fabricants, et <strong>personne ne nous a encore dit</strong> ce qu'il en est : écrivez à <a href=\"mailto:contact@armarius.app\">contact@armarius.app</a>, même en une ligne."
       ]
     ]
   }

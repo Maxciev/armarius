@@ -972,15 +972,28 @@
     "other": "Başka bir asistan",
     "how": {
       "file": "{{name}} içinde {{path}} yolunu açın: bir dosya açılır. Bunu içine yapıştırıp kaydedin. Dosyada “mcpServers” altında başka programlar varsa, yanlarına yalnızca “armarius” bölümünü ekleyin.",
-      "terminal": "Bu satırı bir terminale yapıştırıp çalıştırın, sonra {{name}} programını yeniden başlatın.",
+      "terminal": "{{name}}, bir terminalde bir kez çalıştırılan tek bir satırla bağlanır: terminal, komutların yazıldığı penceredir ve her bilgisayarda bulunur. Hiç açmadınız mı? Şöyle yapılır:",
+      "terminalSteps": {
+        "open": {
+          "windows": "Bir terminal açın: Windows tuşuna basın, “Terminal” yazın ve Enter’a basın. Bu adla bir şey bulunmazsa “PowerShell” yazın.",
+          "mac": "Bir terminal açın: Ctrl ve boşluk tuşuna birlikte basın, “Terminal” yazın ve Return’e basın.",
+          "linux": "Bir terminal açın: uygulamalarınız arasında “Terminal”i arayın. Birçok sistemde Ctrl+Alt+T bir terminal açar."
+        },
+        "paste": {
+          "windows": "Aşağıdaki satırın altındaki Kopyala’ya basın, terminal penceresine tıklayın, Ctrl+V ile (ya da sağ tıklayarak) yapıştırın ve Enter’a basın.",
+          "mac": "Aşağıdaki satırın altındaki Kopyala’ya basın, terminal penceresine tıklayın, Ctrl+V ile yapıştırın ve Return’e basın.",
+          "linux": "Aşağıdaki satırın altındaki Kopyala’ya basın, terminal penceresine tıklayın, Ctrl+Shift+V ile (ya da sağ tıklayıp Yapıştır’ı seçerek) yapıştırın ve Enter’a basın."
+        },
+        "done": "Terminal bir iki satırla yanıt verir ve iş biter: terminali kapatın, sonra {{name}} programını yeniden başlatın. “{{command}}” bulunamadı ya da tanınmıyor diye yanıt verirse, {{name}} bu bilgisayara henüz kurulmamıştır: önce onu kurun, sonra bu adımları yineleyin."
+      },
       "fields": "{{name}} içinde {{path}} yolunu açın ve formu şöyle doldurun:",
       "other": "Bu bilgisayarda bir program başlatabilen her asistan (“stdio” üzerinden “MCP”) bağlanabilir. Ona şunu verin:",
       "restart": "Sonra {{name}} programından tamamen çıkın ve yeniden açın.",
       "thisFile": "Dosya:",
       "orFile": "Ya da form olmadan, dosyanın sonuna şunu ekleyin:",
-      "bundle": "{{name}} için bir dosya oluşturun, sonra açın: {{name}} bunun ne olduğunu gösterir ve kurmadan önce sorar. Armarius’u başka bir klasöre taşırsanız dosyayı yeniden oluşturun.",
+      "bundle": "{{name}} için bir dosya oluşturun. Sonra {{name}} içinde {{path}} yolunu açın ve dosyayı o pencereye sürükleyin: {{name}} bunun ne olduğunu gösterir ve kurmadan önce sorar. Armarius’u başka bir klasöre taşırsanız dosyayı yeniden oluşturun.",
       "makeBundle": "Dosyayı oluştur…",
-      "bundleMade": "Dosya oluşturuldu. {{name}} ile bağlanmak için dosyayı açın.",
+      "bundleMade": "Dosya oluşturuldu. {{name}} içinde {{path}} yolunu açın ve dosyayı pencereye sürükleyin.",
       "bundleNotMade": "Dosya oluşturulamadı.",
       "showBundle": "Dosyayı göster",
       "byHand": "Ya da elle",

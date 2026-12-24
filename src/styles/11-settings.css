@@ -201,6 +201,13 @@
 .connector-areas .muted {
   padding-inline-start: calc(13px + var(--space-4) + 0.5em);
 }
+/* (the steps of a line run in a terminal, each a sentence or two) */
+.connector-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-10);
+}
 .connector-copy {
   display: grid;
   justify-items: start;
