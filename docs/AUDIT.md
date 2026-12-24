@@ -3240,7 +3240,7 @@ What a theme's file can say, grown: the named values the three dresses already s
 **Built on 2026-12-23, not merged** (the journal, "The dress as values"): the maintainer's word on its pictures is what is left of "Done when".
 
 - **Built**: the drawing as twenty-eight lists, eight numbers and three corners (`src/dress.ts`), the three dresses as three sets of them, the file's version 2, a sheet for what no dress had (`24-drawn.css`). The contract is in CONNECTOR.md, "By C9".
-- **As before, to the pixel**: main's style sheet and this one put on the same page in turn, every page, menu and dialog, two sizes, English, German, Arabic and Japanese. What differs is a caret that blinks.
+- **As before, to the pixel**: main's style sheet and this one put on the same page in turn, every page, menu and dialog, two sizes, English and Arabic (German and Japanese too, before the last corrections). What differs is a caret that blinks.
 - **Three themes of no dress**, Herbarium, Poster and Grand Hotel, written by the session and carried through the connector's tools by a script: no real assistant made them.
 - **On every page of `window-run look`**: looked at, and `look` now takes a theme's own file (`--theme-files`).
 - **The review of the format**: done, on the format alone; six faults, put right.
