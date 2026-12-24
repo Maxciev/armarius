@@ -3708,6 +3708,15 @@ The maintainer tried the build with the connector in Claude Desktop, and stopped
 
 **Not tried**: the new sentences on a Mac and on Linux; the seventeen languages by their speakers; the lines by somebody who never opened a terminal.
 
+### Armarius is registered at Microsoft (2026-12-24)
+
+The maintainer registered Armarius at Microsoft, as [MAIL.md](MAIL.md) says ("The registrations"), and tried the identifier it gave with `ARMARIUS_MICROSOFT_CLIENT_ID` in a build of `main`, on Windows: signed in with a personal account, "Signed in with Microsoft" in Settings, and "Try" said the message had left. Until then the leave had only been given to servers of the tests.
+
+- **What changed.** `MICROSOFT_CLIENT_ID` in `src-tauri/src/mail/sign_in.rs` holds the identifier. It is no secret: anyone can read it in the installed application. A build offers "Sign in with Microsoft" from now on; Google's constant is still empty, and its button is still not shown.
+- **The tests do not move**: each says which identifier it has (`registered_as`), or none, whatever is built in; the run in the window gives its own by the variables.
+
+**Not tried**: whether the message of "Try" arrived, and under which sender (the account tried has its address at another provider: [MAIL.md](MAIL.md) says what that may change for a Kindle); an account whose address is at Outlook.com; a book received on a real Kindle; a work or school account, which is refused by design; a Mac and Linux.
+
 ### Signed in at Google for real (2026-12-24)
 
 The maintainer registered Armarius at Google (a project, the Gmail API, a "Desktop app" client, the audience in "Testing") and tried the sign-in built by M4 to M6, which nobody had gone through against Google itself. It was run from the source with `ARMARIUS_GOOGLE_CLIENT_ID`, on a data folder of its own.
@@ -3722,4 +3731,4 @@ The maintainer registered Armarius at Google (a project, the Gmail API, a "Deskt
 
 **Checked**: the Rust's tests, whole, and clippy; the window's tests, whole; the layout. A first run of the Rust's tests, on a busy computer, had one of the journal of faults fail; it passed alone, and in the whole run made since.
 
-**Not tried**: a book sent to a real Kindle through Google; a leave renewed by Google after its hour; the new sentence looked at in the window, in any language, and read by a speaker of each; Microsoft.
+**Not tried**: a book sent to a real Kindle through Google; a leave renewed by Google after its hour; the new sentence looked at in the window, in any language, and read by a speaker of each. Microsoft was not tried here: the entry above has it.

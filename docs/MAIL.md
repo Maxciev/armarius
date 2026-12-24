@@ -336,6 +336,10 @@ No session makes an account, nor agrees to a provider's terms. These steps wait 
 2. "Authentication": the platform "Mobile and desktop applications", and `http://localhost` as the address the user comes back to (typed in the portal's own field; the port is not compared).
 3. The "Application (client) ID" it gives: tried with `ARMARIUS_MICROSOFT_CLIENT_ID`, then put in the source by a pull request of one line.
 
+**Done on 2026-12-24.** The maintainer registered Armarius and tried the identifier with the variable, on Windows, in a build of `main` (`d394c11`): the button was there, the browser opened on Microsoft's page, a personal account was chosen, Microsoft wrote to that account that Armarius was connected to it, Settings said "Signed in with Microsoft", and "Try" said the message had left. The identifier is in `MICROSOFT_CLIENT_ID` since: a build of `main` offers "Sign in with Microsoft" without a variable. It is the first time Microsoft's own mail server was given the leave, and it took it.
+
+Not known from that trial: the account's address is at another provider (a Microsoft account can have one), and nobody has said yet whether the message arrived, nor under which sender. Microsoft may send for such an account under an address of its own (`outlook_…@outlook.com`), and the sender Amazon has to approve is the one written on the message. An account whose address is at Outlook.com, a book sent, and a real Kindle are still to be tried ("What only hands can do", 6).
+
 **At Google**:
 
 1. On the website first: the home page says what Armarius does and links to a privacy page on `armarius.app`, which says what is done with what comes from Google (the address, shown and written on the message; the leave to send, kept on the user's computer; nothing sent to us). Those lines are drafted below ("For the website"); the page is in `armarius-site`.
