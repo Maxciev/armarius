@@ -23,7 +23,9 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { KEPT_OPEN } from "./useReadingTabs";
-import { stylesheet } from "./testing/stylesheet";
+import { rulesOf, stylesheet } from "./testing/stylesheet";
+import { DEFAULT_LOOK, PAPERS } from "./reading";
+import { pageStyles } from "./readingPage";
 
 /** What the stand-in engine was asked, for every book opened. */
 const engine = vi.hoisted(() => ({
@@ -372,6 +374,20 @@ describe("the paper of a book of pages", () => {
     const { look } = backend.asked("reading_save_look").slice(-1)[0] as { look: object };
     expect(look).toMatchObject({ paper: "eink", pagesPaper: "cream" });
     expect(look).not.toHaveProperty("themePaper");
+  });
+});
+
+describe("the ground of a page", () => {
+  // (a page whose scheme is not that of the box it is in is given an opaque ground by the web view:
+  // a novel at night under a light theme was a darker rectangle on its paper)
+  it("is its paper under every theme: the page's box is light or dark as the page is", () => {
+    const rules = rulesOf(stylesheet());
+    const box = (selector: string) => rules.filter((rule) => rule.selector === selector).flatMap((rule) => rule.decls["color-scheme"] ?? []);
+    for (const paper of PAPERS) {
+      const own = box(`.reading-stage[data-paper="${paper}"] .reading-page`);
+      const scheme = [...box(".reading-page"), ...own].slice(-1)[0];
+      expect(pageStyles({ ...DEFAULT_LOOK, paper }), paper).toContain(`color-scheme: ${scheme};`);
+    }
   });
 });
 
