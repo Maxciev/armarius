@@ -51,7 +51,7 @@ const isNumber = (value: unknown): value is number => typeof value === "number" 
 /** Something given, short enough to be said back. */
 const short = (value: unknown): string => (typeof value === "string" ? value : (JSON.stringify(value) ?? "nothing")).slice(0, 40);
 
-const wanted = (takes: Takes): string => (takes.kind === "exactly" ? String(takes.value) : takes.kind === "colour" ? '"#rrggbb"' : takes.kind);
+const wanted = (takes: Takes): string => (takes.kind === "exactly" ? `${takes.value}, or ${takes.too}` : takes.kind === "colour" ? '"#rrggbb"' : takes.kind);
 
 /** Whether a value is of its key's kind, though it may be out of its bounds. */
 function ofItsKind(takes: Takes, value: unknown): boolean {
@@ -69,7 +69,7 @@ function ofItsKind(takes: Takes, value: unknown): boolean {
     case "text":
       return typeof value === "string" && !!value.trim();
     case "exactly":
-      return value === takes.value;
+      return value === takes.value || value === takes.too;
   }
 }
 

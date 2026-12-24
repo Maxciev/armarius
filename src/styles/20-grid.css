@@ -1,82 +1,106 @@
-/* The dress "grid" (themes.ts, "dress"): the window as a console of light, its frames doubled and their corners cut, its lists and its bars ruled in light. */
+/* The pieces of the dress "grid" (dress.ts), a console of light: frames doubled and their corners cut, lists and bars ruled in light. And what every drawn window has: its colours by name, its letters. */
 
 /*
- * Asked for by `data-dress="grid"` on <html> (theme.ts, `markRoot`), never by a theme's name: any
- * theme file may ask for it, and it takes its colours from that theme. One colour is its own, the
- * amber of what is chosen or at work, as a second lamp on the console.
+ * Each rule is asked for by one value of the drawing, an attribute of <html> named after its key in a
+ * theme's file (`data-window-frame="double"` is "window.frame"), never by a theme's name nor by the
+ * dress's: The Grid is the set that asks for all of them (`SETS`), and any theme's file of
+ * version 2 may ask for some. They take their colours from that theme. One colour is the drawing's own,
+ * the lamp (`marks.lamp`, an amber unless it is said) of what is chosen or at work.
  *
  * What is drawn here is ornament: no label is replaced, no word or code is made up, and nothing moves by itself. A light runs once along a line when a page opens or a cover is
  * pointed at, and not at all when the system asks for less movement. The wall's covers and rows take
  * no filter, no blur of what is behind them and no animation of their own: they scroll as before.
  *
- * The corners are cut by `corner-shape` (WebView2 has it; where the system's web view does not, they
- * are rounded by the same measure).
+ * The corners take their shape from `corner-shape` (WebView2 has it; where the system's web view does
+ * not, they are rounded by the same measure).
+ *
+ * The numbers are set on <html> by `numbersOf`: --corner, --cut-xs to --cut-l, --weight, --window-gap,
+ * --title, --title-page, --control-radius, --lamp, and the letters' --set-title, --set-page, --set-control.
  */
-:root[data-dress="grid"] {
+:root[data-drawn] {
   --grid-edge: var(--line-strong);
   --grid-glow: var(--glow, var(--accent));
-  --grid-hot: #ffb84d;
-  --grid-hot-ink: #201200;
-  --grid-alarm: #ff6f52; /* what takes something away */
-  --grid-cut: 18px;
-  --grid-cut-m: 12px;
-  --grid-cut-s: 7px;
-  --grid-cut-xs: 5px;
-  --grid-gap: 12px;
+  --grid-alarm: var(--alarm, #ff6f52); /* what takes something away */
+  --lamp-ink: #201200;
+  --surface-lamp: var(--lamp);
+  --surface-lamp-ink: var(--lamp-ink);
+  --ice: var(--glow, var(--line-strong));
+  --ice-dim: color-mix(in srgb, var(--ice) 45%, var(--bg));
+  /* (the panels' stronger tint, for what the column opens over the page) */
+  --panel-2: var(--surface-2);
+  --tile-bar: 28px;
+  --tile-edge: var(--line-strong);
+  --tile-second: var(--glow, var(--accent));
+  --tile-active: linear-gradient(45deg, var(--tile-second), var(--accent));
+  --tile-chosen: color-mix(in srgb, var(--accent) 13%, transparent);
+  /* the letters set apart; closer in the Library's head line and in the table's heads, which have no room */
+  --title-tracking: var(--set-title);
+  --page-tracking: var(--set-page);
+  --control-tracking: var(--set-control);
+  --head-tracking: min(var(--control-tracking), 0.01em);
+  --table-tracking: min(var(--title-tracking), 0.04em);
   /* the drawings: their shape only, painted in the theme's colours through a mask */
   --grid-hexagon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M9.6 4h14.8L32 17l-7.6 13H9.6L2 17z' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3C/svg%3E");
   --grid-rule-start: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='14'%3E%3Cpath d='M0 0h96l8 8H8z'/%3E%3Cpath d='M112 1.5h70l9 9h69' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M112 6h8v5h-8zM124 6h8v5h-8zM136 6h8v5h-8zM148 6h8v5h-8zM160 6h8v5h-8z'/%3E%3C/svg%3E");
   --grid-rule-end: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='14'%3E%3Cpath d='M0 10.5h44l8-8h98' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M60 6h52v2H60zM118 6h12v5h-12zM136 6h14v5h-14z'/%3E%3C/svg%3E");
   /* the frame every panel has: a line, a dark one, a fainter one, and the light round them */
   --grid-frame: 0 0 0 3px var(--grid-ground, #02070b), 0 0 0 4px color-mix(in srgb, var(--grid-edge) 45%, transparent), 0 0 22px color-mix(in srgb, var(--grid-glow) 18%, transparent);
+}
+/* the scripts whose letters join, and those without capitals, are left as they are written */
+:root[data-drawn]:is(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)):not([data-apart="all"]) {
+  --title-tracking: 0em;
+  --page-tracking: 0em;
+  --control-tracking: 0em;
+}
+:root[data-drawn] h1 {
+  letter-spacing: var(--page-tracking);
+}
 
-  /* the four kinds of buttons, through their named values (04-controls.css) */
-  --control-corner: bevel;
-  --control-radius: 9px;
+/* the four kinds of buttons, through their named values (04-controls.css) */
+:root[data-buttons-case="capitals"] {
   --control-case: uppercase;
-  --control-tracking: 0.035em;
-  --grid-tracking: 0.08em;
+}
+:root[data-buttons-text="small"] {
   --control-size: var(--text-m);
+}
+:root[data-buttons-edge="faint"] {
   --chip-edge: color-mix(in srgb, var(--grid-edge) 75%, transparent);
-  --chip-on-edge: var(--grid-hot);
-  --chip-on-glow: inset 0 0 12px color-mix(in srgb, var(--grid-hot) 28%, transparent);
-  --track-on: color-mix(in srgb, var(--grid-glow) 38%, var(--grid-ground, #02070b));
-  --track-on-glow: inset 0 0 0 1px var(--accent), 0 0 14px color-mix(in srgb, var(--grid-glow) 40%, transparent);
   --quiet-edge: color-mix(in srgb, var(--grid-edge) 38%, transparent);
+}
+:root[data-buttons-chosen="lamp"] {
+  --chip-on-edge: var(--lamp);
+  --chip-on-glow: inset 0 0 12px color-mix(in srgb, var(--lamp) 28%, transparent);
+  --track-on: color-mix(in srgb, var(--grid-glow) var(--lit-track, 38%), var(--track-ground, #02070b));
+  --track-on-glow: inset 0 0 0 1px var(--accent), 0 0 14px color-mix(in srgb, var(--grid-glow) 40%, transparent);
+  --shadow-lift: none;
+}
+:root[data-buttons-main="halo"] {
   --primary-glow: 0 0 16px color-mix(in srgb, var(--grid-glow) 55%, transparent), inset 0 0 0 2px color-mix(in srgb, #ffffff 45%, transparent);
-
-  --title: 24px;
-  --title-page: 26px;
+}
+:root[data-panels-shadow="lit"] {
   --shadow: var(--grid-frame), 0 18px 50px rgba(0, 0, 0, 0.75);
   --shadow-high: var(--grid-frame), 0 26px 80px rgba(0, 0, 0, 0.85);
   --shadow-small: 0 0 10px color-mix(in srgb, var(--grid-glow) 25%, transparent);
-  --shadow-lift: none;
-}
-
-/* letters: capitals set wide for what names a page, a part, an entry; the scripts whose letters join, and those without capitals, are left as they are written */
-:root[data-dress="grid"]:is(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)) {
-  --control-tracking: normal;
-  --grid-tracking: normal;
 }
 /* the Library's head line drawn closer, its capitals less apart: "Group by" keeps its name at 1,280 (session 75f; `headLine.ts` folds it only when the line has no room) */
-:root[data-dress="grid"] .head-actions {
+:root[data-buttons-case="capitals"] .head-actions {
+  --control-tracking: var(--head-tracking);
   column-gap: var(--space-4);
 }
-:root[data-dress="grid"]:not(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)) .head-actions {
-  --control-tracking: 0.01em;
-}
 /* (the table's heads too: "1re publication" was cut in its word at 900, the window having no hyphenation) */
-:root[data-dress="grid"]:not(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh)) .book-table-head {
-  --grid-tracking: 0.04em;
+:root[data-titles-case="capitals"] .book-table-head {
+  --title-tracking: var(--table-tracking);
 }
-:root[data-dress="grid"] :is(h1, h2, h3, .brand span, .brand-button .nav-name, .series-name, .book-plain-title, .cover-missing) {
+
+/* ---------- The letters: capitals set wide for what names a page, a part, an entry ---------- */
+:root[data-titles-weight="light"] :is(h1, h2, h3, .brand span, .brand-button .nav-name, .series-name, .book-plain-title, .cover-missing) {
   font-weight: 400;
   font-synthesis: none;
 }
-:root[data-dress="grid"]:is(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh), :lang(ru), :lang(uk)) :is(h1, h2, h3, .series-name) {
+:root[data-titles-weight="light"]:is(:lang(ar), :lang(he), :lang(ja), :lang(ko), :lang(zh), :lang(ru), :lang(uk)) :is(h1, h2, h3, .series-name) {
   font-weight: 600;
 }
-:root[data-dress="grid"]
+:root[data-titles-case="capitals"]
   :is(
     .page-head h1:not([dir="auto"]),
     .settings h1,
@@ -93,38 +117,37 @@
   ) {
   text-transform: uppercase;
 }
-:root[data-dress="grid"] :is(.nav-item, .settings-parts button, .theme-card-name, .book-part-head, .book-table-head .table-cell) {
-  letter-spacing: var(--grid-tracking);
+:root[data-titles-case="capitals"] :is(.nav-item, .settings-parts button, .theme-card-name, .book-part-head, .book-table-head .table-cell) {
+  letter-spacing: var(--title-tracking);
 }
 /* a user's own words keep their case, capitals are for Armarius's (session 75f): they are the words set apart for the reading's direction, `bdi` and `dir="auto"` (a name, a series, a tag, a batch, an e-reader). The dialogs whose title names a book or a tag keep it as it is written, as the question does */
-:root[data-dress="grid"] :is(bdi, [dir="auto"]) {
+:root[data-titles-case="capitals"] :is(bdi, [dir="auto"]) {
   text-transform: none;
   letter-spacing: normal;
 }
-:root[data-dress="grid"] h1 {
-  letter-spacing: normal;
+:root[data-titles-manner="lit"] h1 {
   text-shadow:
     0 0 2px color-mix(in srgb, var(--grid-glow) 70%, transparent),
     0 0 22px color-mix(in srgb, var(--grid-glow) 70%, transparent);
 }
-:root[data-dress="grid"] h2 {
+:root[data-panels-title="band"] h2 {
   font-size: var(--text-l);
 }
-:root[data-dress="grid"] ::selection {
-  background: var(--grid-hot);
-  color: var(--grid-hot-ink);
+:root[data-buttons-chosen="lamp"] ::selection {
+  background: var(--lamp);
+  color: var(--lamp-ink);
 }
 
 /* ---------- The window: two consoles standing on the plan, the column and the page ---------- */
-:root[data-dress="grid"] .app:not(.reading-wide) {
-  gap: var(--space-6);
-  padding: var(--space-6);
+:root[data-window-layout="apart"] .app:not(.reading-wide) {
+  gap: var(--window-gap);
+  padding: var(--window-gap);
 }
-:root[data-dress="grid"] .sidebar {
+:root[data-window-frame="double"] .sidebar {
   position: relative;
-  border: 1px solid var(--grid-edge);
-  border-radius: var(--grid-cut);
-  corner-shape: bevel;
+  border: var(--weight) solid var(--grid-edge);
+  border-radius: var(--cut-l);
+  corner-shape: var(--corner);
   background: linear-gradient(to bottom, color-mix(in srgb, var(--grid-glow) 16%, transparent), transparent 120px), var(--sidebar);
   box-shadow:
     inset 0 0 0 3px var(--sidebar),
@@ -132,7 +155,7 @@
     0 0 20px color-mix(in srgb, var(--grid-glow) 16%, transparent);
 }
 /* the page's strip: the version and the day (`components/ConsoleStrip.tsx`), over a double rule */
-:root[data-dress="grid"] .console-strip {
+:root[data-window-bar="strip"] .console-strip {
   flex: none;
   height: 26px;
   margin: 0 0 var(--space-4);
@@ -143,57 +166,57 @@
     var(--font-ui);
   white-space: pre;
   background:
-    linear-gradient(var(--grid-hot), var(--grid-hot)) right 16px top 6px / 26px 6px no-repeat,
+    linear-gradient(var(--lamp), var(--lamp)) right 16px top 6px / 26px 6px no-repeat,
     repeating-linear-gradient(to right, var(--grid-edge) 0 6px, transparent 6px 10px) right 52px top 6px / 120px 6px no-repeat,
     linear-gradient(var(--grid-edge), var(--grid-edge)) 0 100% / 100% 1px no-repeat,
     linear-gradient(var(--accent), var(--accent)) 0 calc(100% - 3px) / 220px 2px no-repeat;
 }
-:root[data-dress="grid"] .app.reading-wide .console-strip {
+:root[data-window-bar="strip"] .app.reading-wide .console-strip {
   display: none;
 }
 /* the page's frame lies over the page and takes no click; nothing under it is cut, so that the wall scrolls as before */
-:root[data-dress="grid"] .app:not(.reading-wide) .workspace-body::after {
+:root[data-window-frame="double"] .app:not(.reading-wide) .workspace-body::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 7;
   pointer-events: none;
-  border: 1px solid var(--grid-edge);
-  border-radius: var(--grid-cut);
-  corner-shape: bevel;
+  border: var(--weight) solid var(--grid-edge);
+  border-radius: var(--cut-l);
+  corner-shape: var(--corner);
   box-shadow:
     inset 0 0 0 3px color-mix(in srgb, var(--bg) 70%, transparent),
     inset 0 0 0 4px color-mix(in srgb, var(--grid-edge) 40%, transparent),
     inset 0 0 30px color-mix(in srgb, var(--grid-glow) 12%, transparent),
     0 0 20px color-mix(in srgb, var(--grid-glow) 16%, transparent);
 }
-:root[data-dress="grid"] .app:not(.reading-wide) :is(.book-layer, .reading-layer) {
-  border-radius: var(--grid-cut);
-  corner-shape: bevel;
+:root[data-window-frame="double"] .app:not(.reading-wide) :is(.book-layer, .reading-layer) {
+  border-radius: var(--cut-l);
+  corner-shape: var(--corner);
 }
 /* (a narrow window: the page's margins inside its frame narrower, so that the table keeps every column it shows elsewhere, session 75f; it had 723 px where its six need 724) */
 @media (max-width: 1000px) {
-  :root[data-dress="grid"] .app:not(.reading-wide) main.content {
+  :root[data-window-frame="double"] .app:not(.reading-wide) main.content {
     padding-inline: var(--space-12);
   }
 }
 @media (max-height: 720px) {
-  :root[data-dress="grid"] .console-strip {
+  :root[data-window-bar="strip"] .console-strip {
     display: none;
   }
-  :root[data-dress="grid"] .app:not(.reading-wide) {
-    padding: var(--space-4);
-    gap: var(--space-4);
+  :root[data-window-layout="apart"]:not([data-window-bar="bar"]) .app:not(.reading-wide) {
+    padding: min(var(--window-gap), var(--space-4));
+    gap: min(var(--window-gap), var(--space-4));
   }
 }
 
 /* ---------- The column ---------- */
-:root[data-dress="grid"] .brand {
+:root[data-titles-rule="circuit"] .brand {
   position: relative;
   padding-block-end: var(--space-6);
 }
-:root[data-dress="grid"] .brand::after,
-:root[data-dress="grid"] .page-head::after {
+:root[data-titles-rule="circuit"] .brand::after,
+:root[data-titles-rule="circuit"] .page-head::after {
   content: "";
   height: 14px;
   background: var(--grid-edge);
@@ -202,40 +225,48 @@
     var(--grid-rule-end) 100% 0 / 150px 14px no-repeat,
     linear-gradient(#000 0 0) 260px 9.75px / calc(100% - 410px) 1.5px no-repeat;
 }
-:root[data-dress="grid"] .brand::after {
+:root[data-titles-rule="circuit"] .brand::after {
   position: absolute;
   inset: auto 0 -6px;
   mask: var(--grid-rule-start) 0 0 / 260px 14px no-repeat;
 }
-[dir="rtl"][data-dress="grid"] :is(.brand, .page-head)::after {
+[dir="rtl"][data-titles-rule="circuit"] :is(.brand, .page-head)::after {
   transform: scaleX(-1);
 }
-:root[data-dress="grid"] .brand :is(span, .nav-name) {
+:root[data-column-entries="lamps"] .brand :is(span, .nav-name) {
   font-size: var(--text-l);
+}
+:root[data-titles-manner="lit"] .brand :is(span, .nav-name) {
   text-shadow: 0 0 14px color-mix(in srgb, var(--grid-glow) 80%, transparent);
 }
-:root[data-dress="grid"] .search {
-  border: 1px solid var(--grid-edge);
-  border-radius: 0 var(--grid-cut-m) 0 var(--grid-cut-m);
-  corner-shape: bevel;
+:root[data-column-entries="lamps"] .search {
+  border: var(--weight) solid var(--grid-edge);
+  border-radius: 0 var(--cut-m) 0 var(--cut-m);
+  corner-shape: var(--corner);
+}
+:root[data-column-entries="lamps"] .sidebar .search {
   background: color-mix(in srgb, var(--grid-glow) 7%, var(--sidebar));
 }
-:root[data-dress="grid"] .search:focus-within {
-  border-color: var(--grid-hot);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--grid-hot) 30%, transparent);
+/* (away from the column: on the column's black in The Grid, on the panels' ground in a theme whose column may be loud) */
+:root[data-column-entries="lamps"] .search:not(.sidebar *) {
+  background: color-mix(in srgb, var(--grid-glow) 7%, var(--search-away, var(--sidebar)));
 }
-:root[data-dress="grid"] .nav {
+:root[data-column-entries="lamps"] .search:focus-within {
+  border-color: var(--lamp);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--lamp) 30%, transparent);
+}
+:root[data-column-entries="lamps"] .nav {
   gap: var(--space-2);
 }
-:root[data-dress="grid"] .nav-item {
+:root[data-column-entries="lamps"] .nav-item {
   position: relative;
   border: 1px solid transparent;
-  border-radius: 0 var(--grid-cut-m) 0 0;
-  corner-shape: bevel;
+  border-radius: 0 var(--cut-m) 0 0;
+  corner-shape: var(--corner);
   padding-inline-start: var(--space-7);
   font-size: var(--text-m);
 }
-:root[data-dress="grid"] .nav-icon {
+:root[data-column-entries="lamps"] .nav-icon {
   stroke-width: 1.5;
   stroke-linecap: butt;
   stroke-linejoin: miter;
@@ -243,11 +274,11 @@
   height: 15px;
   margin-inline: 1px;
 }
-:root[data-dress="grid"] .nav-icon rect {
+:root[data-column-entries="lamps"] .nav-icon rect {
   rx: 0;
 }
 /* each sign in its hexagon */
-:root[data-dress="grid"] .nav-item:not(.nav-shelf)::before {
+:root[data-column-entries="lamps"] .nav-item:not(.nav-shelf)::before {
   content: "";
   position: absolute;
   inset-inline-start: 6px;
@@ -258,29 +289,29 @@
   mask: var(--grid-hexagon) center / contain no-repeat;
   opacity: 0.7;
 }
-:root[data-dress="grid"] .nav-item:not(.nav-shelf) .nav-name {
+:root[data-column-entries="lamps"] .nav-item:not(.nav-shelf) .nav-name {
   margin-inline-start: var(--space-3);
 }
 /* (not the entry books are held over: it has its own ground and ink, `03-sidebar.css`) */
-:root[data-dress="grid"] .nav-item:hover:not(:disabled, [data-drop="over"]) {
+:root[data-column-entries="lamps"] .nav-item:hover:not(:disabled, [data-drop="over"]) {
   border-color: color-mix(in srgb, var(--grid-edge) 70%, transparent);
-  background: color-mix(in srgb, var(--grid-glow) 10%, var(--sidebar));
+  background: color-mix(in srgb, var(--grid-glow) var(--lit-over, 10%), var(--sidebar));
 }
-:root[data-dress="grid"] .nav-item.active:not([data-drop="over"]) {
+:root[data-column-entries="lamps"] .nav-item.active:not([data-drop="over"]) {
   border-color: var(--grid-edge);
-  background: color-mix(in srgb, var(--grid-glow) 22%, var(--sidebar));
+  background: color-mix(in srgb, var(--grid-glow) var(--lit, 22%), var(--sidebar));
   box-shadow:
     inset calc(var(--dir, 1) * 3px) 0 0 var(--accent),
     0 0 16px color-mix(in srgb, var(--grid-glow) 35%, transparent);
 }
-:root[data-dress="grid"] .nav-item.active::before {
+:root[data-column-entries="lamps"] .nav-item.active::before {
   background: var(--accent);
   opacity: 1;
 }
-:root[data-dress="grid"] .nav-item .count {
+:root[data-column-entries="lamps"] .nav-item .count {
   letter-spacing: normal;
 }
-:root[data-dress="grid"] .nav-separator {
+:root[data-column-rule="ruled"] .nav-separator {
   height: 5px;
   margin-inline: 0;
   background:
@@ -288,34 +319,34 @@
     linear-gradient(var(--grid-edge), var(--grid-edge)) 0 0 / 28px 5px no-repeat,
     linear-gradient(var(--grid-edge), var(--grid-edge)) 100% 0 / 8px 5px no-repeat;
 }
-:root[data-dress="grid"] .sidebar-bottom {
+:root[data-column-entries="lamps"] .sidebar-bottom {
   border-top: 1px solid color-mix(in srgb, var(--grid-edge) 45%, transparent);
   margin-inline: var(--space-3);
   padding-inline: var(--space-5);
 }
 
 /* the narrow column: the hexagons in its middle */
-:root[data-dress="grid"] .sidebar.rail:not(.open) .nav-item:not(.nav-shelf)::before {
+:root[data-column-entries="lamps"] .sidebar.rail:not(.open) .nav-item:not(.nav-shelf)::before {
   inset-inline-start: calc(50% - 17px);
 }
-:root[data-dress="grid"] .sidebar.rail:not(.open) .sidebar-bottom {
+:root[data-column-entries="lamps"] .sidebar.rail:not(.open) .sidebar-bottom {
   margin-inline: 0;
   padding-inline: 0;
 }
-:root[data-dress="grid"] .sidebar.rail:not(.open) .nav-item {
+:root[data-column-entries="lamps"] .sidebar.rail:not(.open) .nav-item {
   padding-inline: 0;
 }
 
 /* ---------- The page's head ---------- */
-:root[data-dress="grid"] .page-head::after {
+:root[data-titles-rule="circuit"] .page-head::after {
   flex: 1 0 100%;
   margin-top: calc(-1 * var(--space-2));
 }
 /* the light that runs once along the rule as the page opens: to the rule's end and no farther (past it, the page had a bar to scroll sideways for as long as it ran), from right to left where the language is */
-:root[data-dress="grid"] .page-head {
+:root[data-motion="light"] .page-head {
   position: relative;
 }
-:root[data-dress="grid"] .page-head::before {
+:root[data-motion="light"] .page-head::before {
   content: "";
   position: absolute;
   inset-inline-start: 0;
@@ -326,10 +357,10 @@
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-dress="grid"] .page-head::before {
+  :root[data-motion="light"] .page-head::before {
     animation: grid-run 1.1s cubic-bezier(0.5, 0, 0.3, 1) 0.1s 1;
   }
-  :root[data-dress="grid"] :is([role="dialog"], .context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .toast) {
+  :root[data-motion="light"] :is([role="dialog"], .context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .toast) {
     animation: grid-light 0.28s steps(5) 1;
   }
 }
@@ -356,54 +387,54 @@
 }
 
 /* ---------- The covers and their line ---------- */
-:root[data-dress="grid"] .cover {
-  border-radius: 0 var(--grid-cut-m) 0 var(--grid-cut-m);
-  corner-shape: bevel;
+:root[data-covers-frame="double"] .cover {
+  border-radius: 0 var(--cut-m) 0 var(--cut-m);
+  corner-shape: var(--corner);
   box-shadow:
     0 0 0 1px var(--grid-edge),
     0 0 0 4px var(--bg),
     0 0 0 5px color-mix(in srgb, var(--grid-edge) 40%, transparent);
 }
-:root[data-dress="grid"] .book-card:is(:hover, :focus-visible) .cover {
+:root[data-covers-frame="double"] .book-card:is(:hover, :focus-visible) .cover {
   box-shadow:
     0 0 0 2px var(--accent),
     0 0 0 4px var(--bg),
     0 0 0 5px var(--accent),
     0 0 26px color-mix(in srgb, var(--grid-glow) 75%, transparent);
 }
-:root[data-dress="grid"] .book-card[data-chosen] .cover {
+:root[data-covers-frame="double"] .book-card[data-chosen] .cover {
   outline: none;
   box-shadow:
-    0 0 0 3px var(--grid-hot),
+    0 0 0 3px var(--lamp),
     0 0 0 5px var(--bg),
-    0 0 0 6px var(--grid-hot),
-    0 0 26px color-mix(in srgb, var(--grid-hot) 60%, transparent);
+    0 0 0 6px var(--lamp),
+    0 0 26px color-mix(in srgb, var(--lamp) 60%, transparent);
 }
-:root[data-dress="grid"] .book-card:focus-visible .cover {
+:root[data-covers-frame="double"] .book-card:focus-visible .cover {
   outline: 2px solid var(--ink);
   outline-offset: 7px;
 }
-:root[data-dress="grid"] :is(.pick, .badge, .read-mark) {
-  border-radius: var(--grid-cut-s);
-  corner-shape: bevel;
+:root[data-covers-frame="double"] :is(.pick, .badge, .read-mark) {
+  border-radius: var(--cut-s);
+  corner-shape: var(--corner);
 }
-:root[data-dress="grid"] .book-card[data-chosen] .pick {
-  background: var(--grid-hot);
-  border-color: var(--grid-hot-ink);
-  color: var(--grid-hot-ink);
+:root[data-covers-frame="double"] .book-card[data-chosen] .pick {
+  background: var(--lamp);
+  border-color: var(--lamp-ink);
+  color: var(--lamp-ink);
 }
-:root[data-dress="grid"] .book-card .book-title {
+:root[data-covers-frame="double"] .book-card .book-title {
   margin-top: var(--space-2);
 }
 /* (piled covers keep to a thin line and a short shade: the wide one fell on the names under them) */
-:root[data-dress="grid"] :is(.stack img, .stack-empty) {
-  border-radius: 0 var(--grid-cut-s) 0 var(--grid-cut-s);
-  corner-shape: bevel;
+:root[data-covers-frame="double"] :is(.stack img, .stack-empty) {
+  border-radius: 0 var(--cut-s) 0 var(--cut-s);
+  corner-shape: var(--corner);
   box-shadow:
     0 0 0 1px var(--grid-edge),
     0 4px 8px rgba(0, 0, 0, 0.6);
 }
-:root[data-dress="grid"][data-furniture="light"] .cover-grid.shelves .cover-row::before {
+:root[data-covers-row="console"] .cover-grid.shelves .cover-row::before {
   top: calc(var(--cover-height) + var(--shelf-under) + 6px);
   height: 11px;
   border-radius: 0;
@@ -411,13 +442,13 @@
   background:
     linear-gradient(var(--accent), var(--accent)) 0 0 / 64px 5px no-repeat,
     repeating-linear-gradient(to right, var(--grid-edge) 0 8px, transparent 8px 13px) 74px 0 / 117px 5px no-repeat,
-    linear-gradient(var(--grid-hot), var(--grid-hot)) 100% 0 / 18px 5px no-repeat,
+    linear-gradient(var(--lamp), var(--lamp)) 100% 0 / 18px 5px no-repeat,
     linear-gradient(var(--grid-edge), var(--grid-edge)) calc(100% - 24px) 0 / 60px 5px no-repeat,
     linear-gradient(var(--accent), var(--accent)) 0 7px / 100% 1.5px no-repeat;
 }
 
 /* ---------- Panels, menus, dialogs ---------- */
-:root[data-dress="grid"]
+:root[data-panels-frame="double"]
   :is(
     .panel,
     .empty,
@@ -437,23 +468,23 @@
     .series-card,
     [role="dialog"]
   ) {
-  border: 1px solid var(--grid-edge);
-  border-radius: var(--grid-cut-m);
-  corner-shape: bevel;
+  border: var(--weight) solid var(--grid-edge);
+  border-radius: var(--cut-m);
+  corner-shape: var(--corner);
 }
-:root[data-dress="grid"] .panel {
+:root[data-panels-frame="double"] .panel {
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   box-shadow: var(--grid-frame);
 }
 /* a dialog over the page is whole: the page's words do not read through it (session 75f) */
-:root[data-dress="grid"] .veil > .panel {
+:root[data-panels-frame="double"] .veil > .panel {
   background: var(--surface);
 }
 /* a panel's title is its band: the title at the start, a drawn mark at the end. It is drawn over the panel's own padding, as wide as it is (wider, a dialog had a bar to scroll sideways) */
-:root[data-dress="grid"] :is(.edit-books, .merge-books, .rename-tag, .hang) {
+:root[data-panels-title="band"] :is(.edit-books, .merge-books, .rename-tag, .hang) {
   --panel-pad: var(--space-12);
 }
-:root[data-dress="grid"] .panel > h2:first-child {
+:root[data-panels-title="band"] .panel > h2:first-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -463,42 +494,42 @@
   border-bottom: 1px solid var(--grid-edge);
   background: linear-gradient(to right, color-mix(in srgb, var(--grid-glow) 26%, transparent), transparent 70%);
 }
-:root[data-dress="grid"] .panel > h2:first-child::after {
+:root[data-panels-title="band"] .panel > h2:first-child::after {
   content: "";
   flex: none;
   width: 45px;
   height: 5px;
   background: repeating-linear-gradient(to right, var(--grid-edge) 0 5px, transparent 5px 8px);
 }
-:root[data-dress="grid"] :is(.context-menu button, .shelf-menu-item, .palette-item, .filter-row) {
-  border-radius: 0 var(--grid-cut-s) 0 var(--grid-cut-s);
-  corner-shape: bevel;
+:root[data-panels-frame="double"] :is(.context-menu button, .shelf-menu-item, .palette-item, .filter-row) {
+  border-radius: 0 var(--cut-s) 0 var(--cut-s);
+  corner-shape: var(--corner);
 }
-:root[data-dress="grid"]
+:root[data-panels-frame="double"]
   :is(.context-menu button:hover:not(:disabled), .context-menu button:focus-visible, .shelf-menu-item:hover:not(:disabled), .shelf-menu-item:focus-visible, .palette-item[aria-selected="true"]) {
-  box-shadow: inset calc(var(--dir, 1) * 3px) 0 0 var(--grid-hot);
+  box-shadow: inset calc(var(--dir, 1) * 3px) 0 0 var(--lamp);
 }
-:root[data-dress="grid"] .veil {
+:root[data-panels-frame="double"] .veil {
   background: rgba(0, 6, 10, 0.72);
 }
 
 /* the question before something that cannot be taken back lightly: a console of its own, its question in the band as it is written (it may name a book) */
-:root[data-dress="grid"] .confirming {
+:root[data-panels-frame="double"] :where(.panel).confirming {
   background: var(--surface);
   box-shadow: var(--shadow-high);
 }
-:root[data-dress="grid"] .confirming > h2:first-child {
+:root[data-panels-title="band"] .confirming > h2:first-child {
   margin: calc(-1 * var(--space-12)) calc(-1 * var(--space-12)) 0;
   padding: var(--space-7) var(--space-12);
   font-size: var(--text-l);
   line-height: 1.5;
 }
-:root[data-dress="grid"] .confirming .confirming-answers {
+:root[data-panels-frame="double"] .confirming .confirming-answers {
   padding-top: var(--space-7);
   border-top: 1px solid color-mix(in srgb, var(--grid-edge) 40%, transparent);
 }
 /* a yes that takes something away: the whole console turns to the red */
-:root[data-dress="grid"] .confirming[data-danger] {
+:root[data-panels-frame="double"] .confirming[data-danger] {
   --accent: var(--grid-alarm);
   --surface-accent: var(--grid-alarm);
   --grid-edge: var(--grid-alarm);
@@ -513,31 +544,31 @@
 }
 
 /* ---------- Settings, a book's page, the table ---------- */
-:root[data-dress="grid"] .settings-parts button {
+:root[data-column-entries="lamps"] .settings-parts button {
   border: 1px solid transparent;
-  border-radius: 0 var(--grid-cut-s) 0 var(--grid-cut-s);
-  corner-shape: bevel;
+  border-radius: 0 var(--cut-s) 0 var(--cut-s);
+  corner-shape: var(--corner);
   font-size: var(--text-m);
 }
-:root[data-dress="grid"] .settings-parts button[aria-current="page"] {
+:root[data-drawn="set"][data-column-entries="lamps"] .settings-parts button[aria-current="page"] {
   border-color: var(--grid-edge);
   background: color-mix(in srgb, var(--grid-glow) 22%, var(--surface));
   box-shadow: inset calc(var(--dir, 1) * 3px) 0 0 var(--accent);
 }
-:root[data-dress="grid"] :is(.theme-card, .theme-sample) {
+:root[data-panels-frame="double"] :is(.theme-card, .theme-sample) {
   border-radius: var(--radius-m);
-  corner-shape: bevel;
+  corner-shape: var(--corner);
 }
 /* the table's lines a size smaller: its fixed columns are as wide as the system's type needs, and this dress's is wider (a date lost its year, session 75f) */
-:root[data-dress="grid"] .book-table-row {
+:root[data-shape-size="snug"] .book-table-row {
   font-size: var(--text-m);
 }
-:root[data-dress="grid"] .theme-card[aria-checked="true"] {
-  border-color: var(--grid-hot);
+:root[data-buttons-chosen="lamp"] .theme-card[aria-checked="true"] {
+  border-color: var(--lamp);
 }
-:root[data-dress="grid"] .book-big-cover {
-  border-radius: 0 var(--grid-cut) 0 var(--grid-cut);
-  corner-shape: bevel;
+:root[data-covers-frame="double"] .book-big-cover {
+  border-radius: 0 var(--cut-l) 0 var(--cut-l);
+  corner-shape: var(--corner);
   box-shadow:
     0 0 0 1px var(--accent),
     0 0 0 6px var(--bg),
@@ -545,142 +576,143 @@
     0 0 44px color-mix(in srgb, var(--grid-glow) 45%, transparent);
 }
 /* the book's file on the console: its files, its summary, each in a frame under its band */
-:root[data-dress="grid"] :is(.book-files, .book-summary-part, .book-about[open]) {
+:root[data-panels-frame="double"] :is(.book-files, .book-summary-part, .book-about[open]) {
   justify-items: stretch;
   padding: 0 var(--space-10) var(--space-8);
   border: 1px solid color-mix(in srgb, var(--grid-edge) 70%, transparent);
-  border-radius: 0 var(--grid-cut-m) 0 var(--grid-cut-m);
-  corner-shape: bevel;
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  border-radius: 0 var(--cut-m) 0 var(--cut-m);
+  corner-shape: var(--corner);
+  background: color-mix(in srgb, var(--files-ground, var(--surface)) 86%, transparent);
   box-shadow: 0 0 18px color-mix(in srgb, var(--grid-glow) 12%, transparent);
 }
-:root[data-dress="grid"] :is(.book-files, .book-summary-part) > .book-part-head {
+:root[data-panels-title="band"] :is(.book-files, .book-summary-part) > .book-part-head {
   margin: 0 calc(-1 * var(--space-10)) var(--space-6);
   padding: var(--space-4) var(--space-10);
   border-bottom: 1px solid color-mix(in srgb, var(--grid-edge) 55%, transparent);
   background: linear-gradient(to right, color-mix(in srgb, var(--grid-glow) 24%, transparent), transparent 70%);
 }
-:root[data-dress="grid"] .book-attach,
-:root[data-dress="grid"] .book-summary-part > button {
+:root[data-panels-frame="double"] .book-attach,
+:root[data-panels-frame="double"] .book-summary-part > button {
   justify-self: start;
 }
-:root[data-dress="grid"] .book-attach {
+:root[data-panels-frame="double"] .book-attach {
   margin-inline-start: 0;
 }
-:root[data-dress="grid"] .book-part-head {
+:root[data-panels-title="band"] .book-part-head {
   display: flex;
   align-items: center;
   gap: var(--space-6);
   color: var(--accent);
 }
-:root[data-dress="grid"] .book-part-head::after {
+:root[data-panels-title="band"] .book-part-head::after {
   content: "";
   flex: 1;
   height: 5px;
   background: repeating-linear-gradient(to right, var(--grid-edge) 0 5px, transparent 5px 8px) 100% 0 / 45px 5px no-repeat;
 }
-:root[data-dress="grid"] .book-star[data-on] {
-  color: var(--grid-hot);
+:root[data-buttons-chosen="lamp"] .book-star[data-on] {
+  color: var(--lamp);
 }
-:root[data-dress="grid"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.search input, .palette input) {
-  border-radius: 0 var(--grid-cut-s) 0 var(--grid-cut-s);
-  corner-shape: bevel;
+:root[data-fields-frame="cut"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select):not(.search input, .palette input) {
+  border-radius: 0 var(--cut-s) 0 var(--cut-s);
+  corner-shape: var(--corner);
 }
 
 /* what is ticked: a lamp behind its cut frame, lit in amber */
 @media not (forced-colors: active) {
-  :root[data-dress="grid"] input:is([type="checkbox"], [type="radio"]) {
+  :root[data-fields-tick="lamp"] input:is([type="checkbox"], [type="radio"]) {
     appearance: none;
     flex: none;
     width: 16px;
     height: 16px;
-    border: 1px solid var(--grid-edge);
-    border-radius: 0 var(--grid-cut-xs) 0 var(--grid-cut-xs);
-    corner-shape: bevel;
+    border: var(--weight) solid var(--grid-edge);
+    border-radius: 0 var(--cut-xs) 0 var(--cut-xs);
+    corner-shape: var(--corner);
     background: var(--grid-ground, var(--bg));
     vertical-align: -3px;
   }
-  :root[data-dress="grid"] input[type="radio"] {
-    border-radius: var(--grid-cut-xs);
+  :root[data-fields-tick="lamp"] input[type="radio"] {
+    border-radius: var(--cut-xs);
   }
-  :root[data-dress="grid"] input:is([type="checkbox"], [type="radio"]):hover:not(:disabled) {
+  :root[data-fields-tick="lamp"] input:is([type="checkbox"], [type="radio"]):hover:not(:disabled) {
     border-color: var(--accent);
   }
-  :root[data-dress="grid"] input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate[type="checkbox"]) {
-    border-color: var(--grid-hot);
-    background: var(--grid-hot);
+  :root[data-fields-tick="lamp"] input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate[type="checkbox"]) {
+    border-color: var(--lamp);
+    background: var(--lamp);
     box-shadow:
       inset 0 0 0 2px var(--grid-ground, var(--bg)),
-      0 0 10px color-mix(in srgb, var(--grid-hot) 45%, transparent);
+      0 0 10px color-mix(in srgb, var(--lamp) 45%, transparent);
   }
-  :root[data-dress="grid"] input:is([type="checkbox"], [type="radio"]):disabled {
+  :root[data-fields-tick="lamp"] input:is([type="checkbox"], [type="radio"]):disabled {
     opacity: 0.5;
   }
 }
 
 /* the paper of the night, here the console's own dark */
-:root[data-dress="grid"] .reading-stage[data-paper="night"] {
+:root[data-panels-frame="double"] .reading-stage[data-paper="night"] {
   --paper: #040c11;
 }
 
 /* (its capitals are wider: the three papers stay on one line) */
-:root[data-dress="grid"] .reading-look {
+:root[data-panels-frame="double"] .reading-look {
   width: min(364px, calc(100% - 24px));
 }
 
 /* ---------- Bars: progress in steps, the page's scroll, the reader's head and foot ---------- */
-:root[data-dress="grid"] progress[value] {
+:root[data-fields-progress="segments"] progress[value] {
   appearance: none;
   height: 10px;
-  border: 1px solid var(--grid-edge);
+  border: var(--weight) solid var(--grid-edge);
   background: transparent;
 }
-:root[data-dress="grid"] progress[value]::-webkit-progress-bar {
+:root[data-fields-progress="segments"] progress[value]::-webkit-progress-bar {
   background: transparent;
 }
-:root[data-dress="grid"] progress[value]::-webkit-progress-value {
-  background: repeating-linear-gradient(to right, var(--grid-hot) 0 6px, transparent 6px 9px);
+:root[data-fields-progress="segments"] progress[value]::-webkit-progress-value {
+  background: repeating-linear-gradient(to right, var(--lamp) 0 6px, transparent 6px 9px);
 }
 @media not (forced-colors: active) {
-  :root[data-dress="grid"] ::-webkit-scrollbar-thumb {
+  :root[data-fields-progress="segments"] ::-webkit-scrollbar-thumb {
     border-width: 4px;
     border-radius: 0;
     background-color: var(--grid-edge);
   }
-  :root[data-dress="grid"] ::-webkit-scrollbar-thumb:hover {
+  :root[data-fields-progress="segments"] ::-webkit-scrollbar-thumb:hover {
     background-color: var(--accent);
   }
 }
 /* the place in the book: a rule in steps, its mark a cut one */
-:root[data-dress="grid"] input[type="range"] {
+:root[data-fields-progress="segments"] input[type="range"] {
   appearance: none;
   height: 18px;
   background: repeating-linear-gradient(to right, var(--grid-edge) 0 6px, transparent 6px 9px) 0 50% / 100% 5px no-repeat;
 }
-:root[data-dress="grid"] input[type="range"]::-webkit-slider-thumb {
+:root[data-fields-progress="segments"] input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
   height: 18px;
   border: 0;
-  border-radius: var(--grid-cut-s);
-  corner-shape: bevel;
-  background: var(--grid-hot);
+  border-radius: var(--cut-s);
+  corner-shape: var(--corner);
+  background: var(--lamp);
 }
-:root[data-dress="grid"] .tabs {
+:root[data-panels-frame="double"] .tabs {
   border-bottom: 0;
   background: none;
 }
-:root[data-dress="grid"] .tab {
-  border-radius: 0 var(--grid-cut-m) 0 0;
-  corner-shape: bevel;
+:root[data-panels-frame="double"] .tab {
+  border-radius: 0 var(--cut-m) 0 0;
+  corner-shape: var(--corner);
 }
-:root[data-dress="grid"] .tab[data-active] {
+:root[data-panels-frame="double"] .tab[data-active] {
   border-color: var(--grid-edge);
   background: color-mix(in srgb, var(--grid-glow) 20%, var(--bg));
+  color: var(--page-ink);
 }
-:root[data-dress="grid"] .reading-bar {
+:root[data-panels-frame="double"] .reading-bar {
   border-bottom: 3px double var(--grid-edge);
 }
-:root[data-dress="grid"] .reading-foot {
+:root[data-panels-frame="double"] .reading-foot {
   border-top: 3px double var(--grid-edge);
 }

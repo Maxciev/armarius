@@ -3,6 +3,7 @@
 // the same kind of file: named colours, a texture for the column and the page, the shelves'
 // colours. Base light and dark stay in the stylesheet (`styles/01-values.css`, `02-base.css`); a theme paints over them, on <html>.
 
+import { attributesOf, asWritten, DRESSES, drawingOf, numbersOf, readOwn, type Drawing, type Dress, type Written } from "./dress";
 import { PAPERS, type Paper } from "./reading";
 import { drawTexture, drawWallpaper, grainExtremes, WALLPAPER_GROUND, type WallpaperPattern, type Wood } from "./textures";
 import { SCENES, sceneColours, sceneLayer, type Scene, type SceneKind } from "./scenes";
@@ -30,8 +31,9 @@ export interface ThemeColors {
 }
 
 /** A theme file, as imported (and as the built-in themes are written). */
-export interface ThemeFile {
-  armariusTheme: 1;
+export interface ThemeFile extends Omit<Written, "shape" | "marks"> {
+  /** 2: the file may say how the window is drawn, value by value (`dress.ts`). A file of version 1 names a dress, or none. */
+  armariusTheme: 1 | 2;
   name: string;
   dark: boolean;
   colors: ThemeColors;
@@ -51,7 +53,7 @@ export interface ThemeFile {
   scene?: Scene;
   /** What a theme adds to the page's titles and to the covers (`styles/19-themes.css`). */
   marks?: ThemeMarks;
-  /** The whole application dressed: its frames, its column, its controls' shape, its marks. */
+  /** The whole application dressed: its frames, its column, its controls' shape, its marks. A set of the values of `dress.ts`. */
   dress?: Dress;
   /** The paper a book is read on while the theme is worn, until another is chosen (`reading.ts`, `lookUnder`). */
   paper?: Paper;
@@ -59,15 +61,13 @@ export interface ThemeFile {
   darkColumn?: { sidebar: string; sidebarInk: string };
 }
 
-/** The dresses there are, each a file of rules under `:root[data-dress="…"]`: "grid" (`styles/20-grid.css`), "street" (`styles/21-neon.css`), "tiles" (`styles/22-tiles.css`). */
-export type Dress = "grid" | "street" | "tiles";
-export const DRESSES: Dress[] = ["grid", "street", "tiles"];
-
 export interface ThemeMarks {
   /** A prompt before the page's title and a cursor after it. */
   prompt?: boolean;
   /** The colour the titles and the covers shine in, as a lit sign does. */
   glow?: string;
+  /** The colour of what is chosen or at work, where the drawing has a lamp for it (version 2). */
+  lamp?: string;
 }
 
 /** The typefaces a theme may give the interface or its titles: those every system has, or Armarius ships. */
@@ -115,6 +115,8 @@ export interface ThemeShape {
   text?: Face;
   /** The titles' typeface. */
   titles?: Face;
+  /** The size of the window's small text, for a wide typeface (version 2). */
+  size?: Drawing["shape.size"];
 }
 
 /** A theme file's shape, kept only as far as it is understood. */
@@ -404,7 +406,8 @@ export type ThemeProblem = { kind: "format"; detail: string } | { kind: "contras
 export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: ThemeProblem[] } {
   const file = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<string, unknown>>;
   const problems: ThemeProblem[] = [];
-  if (file.armariusTheme !== 1) problems.push({ kind: "format", detail: "armariusTheme" });
+  const version = file.armariusTheme === 1 || file.armariusTheme === 2 ? file.armariusTheme : null;
+  if (!version) problems.push({ kind: "format", detail: "armariusTheme" });
   const given = (file.colors && typeof file.colors === "object" ? file.colors : {}) as Record<string, unknown>;
   const colors = {} as ThemeColors;
   for (const key of COLOR_KEYS) {
@@ -414,7 +417,7 @@ export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: 
   }
   if (typeof given.surfaceInk === "string" && COLOR.test(given.surfaceInk)) colors.surfaceInk = given.surfaceInk.toLowerCase();
   if (typeof given.surfaceAccent === "string" && COLOR.test(given.surfaceAccent)) colors.surfaceAccent = given.surfaceAccent.toLowerCase();
-  if (problems.length) return { problems };
+  if (!version || problems.length) return { problems };
   for (const check of CONTRAST_CHECKS) {
     const fg = check.key === "inkSurface" ? (colors.surfaceInk ?? colors.ink) : colors[check.fg]!;
     const ratio = contrast(fg, colors[check.bg]!);
@@ -428,12 +431,18 @@ export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: 
   const strength = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : undefined);
   const s = (file.shelf && typeof file.shelf === "object" ? file.shelf : {}) as Record<string, unknown>;
   const dark = luminance(colors.bg) < 0.2;
+  // (a file of version 1 says nothing of the drawing but a dress's name: it is read as it always was)
+  const own = version === 2 ? readOwn(file) : {};
+  // the bright states are kept where they read
+  if (own.states === "bright" && !brightReads([colors.bg, colors.surface])) delete own.states;
+  const { shape: ownShape, ...written } = asWritten(own);
+  const shape = { ...readShape(file.shape), ...ownShape };
   const shelf = ["top", "front", "edge"].every((k) => typeof s[k] === "string" && COLOR.test(s[k] as string))
     ? { top: (s.top as string).toLowerCase(), front: (s.front as string).toLowerCase(), edge: (s.edge as string).toLowerCase() }
     : undefined;
   return {
     theme: {
-      armariusTheme: 1,
+      armariusTheme: version,
       name: (typeof file.name === "string" && file.name.trim() ? file.name.trim() : "Theme").slice(0, 60),
       // what the colours say, rather than what the file says
       dark,
@@ -449,9 +458,10 @@ export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: 
       shelf,
       bookcase: file.bookcase === true,
       furniture: file.bookcase === true ? "wood" : FILE_FURNITURE.find((f) => f === file.furniture),
-      shape: readShape(file.shape),
+      shape: Object.keys(shape).length ? shape : undefined,
       ...readScene(file.scene),
-      ...readMarks(file.marks),
+      ...readMarks(file.marks, version === 2 ? [colors.bg, colors.surface] : null),
+      ...written,
       ...(DRESSES.includes(file.dress as Dress) ? { dress: file.dress as Dress } : {}),
       ...(PAPERS.includes(file.paper as Paper) ? { paper: file.paper as Paper } : {}),
       ...readDarkColumn(file.darkColumn),
@@ -475,14 +485,90 @@ function readScene(raw: unknown): { scene?: Scene } {
   return { scene: { kind: given.kind as SceneKind, line, light: colour(given.light) ?? line } };
 }
 
-/** A theme file's marks, kept only as far as they are understood. */
-function readMarks(raw: unknown): { marks?: ThemeMarks } {
+/** A theme file's marks, kept only as far as they are understood. A lamp must read on the page and on the panels (`grounds`; none: a file that has no lamp). */
+function readMarks(raw: unknown, grounds: string[] | null): { marks?: ThemeMarks } {
   const given = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const marks: ThemeMarks = {
     ...(given.prompt === true ? { prompt: true } : {}),
     ...(typeof given.glow === "string" && COLOR.test(given.glow) ? { glow: given.glow.toLowerCase() } : {}),
+    ...(grounds && typeof given.lamp === "string" && COLOR.test(given.lamp) && grounds.every((ground) => contrast(given.lamp as string, ground) >= 4.5) ? { lamp: given.lamp.toLowerCase() } : {}),
   };
   return Object.keys(marks).length ? { marks } : {};
+}
+
+/** How a theme draws the window (`dress.ts`): its dress's set, with what a file of version 2 says over it. None: the window as it is drawn plainly. */
+function drawnBy(theme: ThemeFile): { drawing: Drawing; own: boolean } | null {
+  const own = theme.armariusTheme === 2 ? { ...readOwn(theme), ...(theme.marks?.lamp ? { "marks.lamp": theme.marks.lamp } : {}) } : {};
+  if (!theme.dress && !Object.keys(own).length) return null;
+  const drawing = drawingOf(theme.dress, own);
+  // (a dress brings its own states, drawn for its own dark: on another file's grounds they may not read)
+  if (theme.armariusTheme === 2 && drawing.states === "bright" && !brightReads([theme.colors.bg, theme.colors.surface])) drawing.states = "usual";
+  return { drawing, own: theme.armariusTheme === 2 };
+}
+
+/** The states of `states: "bright"`, as `21-neon.css` writes them: each with the ground it is written on in its own block. */
+const BRIGHT = { ok: "#5fe9f8", warn: "#ffc940", error: "#ff6a5e" };
+const brightReads = (grounds: string[]) => Object.values(BRIGHT).every((ink) => grounds.every((ground) => contrast(ink, ground) >= 4.5));
+
+/** What <html> says of a theme's drawing, for the stylesheet: its attributes, by their names in `dataset`. */
+export function drawnMarks(theme: ThemeFile | null): Record<string, string> {
+  const drawn = theme && drawnBy(theme);
+  return drawn ? attributesOf(drawn.drawing, theme.dress, { own: drawn.own, light: theme.furniture === "light" }) : {};
+}
+
+/** What stands over the window or over the page, said by a component: a theme's `window.bar`. */
+export const barOf = (theme: ThemeFile | null | undefined): Drawing["window.bar"] => (theme && drawnBy(theme)?.drawing["window.bar"]) || "none";
+
+/** The custom properties of a theme's drawing, over its colours as they are worn (`vars`). */
+function drawnVars(theme: ThemeFile, vars: Record<string, string>): Record<string, string> {
+  const drawn = drawnBy(theme);
+  if (!drawn) return {};
+  const numbers = numbersOf(drawn.drawing);
+  if (!drawn.own) return numbers;
+  const inks = [vars["--accent-ink"], "#201200", "#ffffff"];
+  const inkOn = (...grounds: string[]) => inks.find((ink) => grounds.every((ground) => contrast(ink, ground) >= 4.5)) ?? readable(grounds[0], 4.5, "#201200", "#ffffff");
+  // what takes something away: the console's red on the dark, the theme's own for what failed on the light
+  // (it stands on a panel, which may be light on a dark page)
+  const surface = vars["--surface"];
+  const failed = drawn.drawing.states === "bright" ? BRIGHT.error : vars["--surface-error-ink"];
+  const alarm = luminance(surface) < 0.18 && contrast("#ff6f52", surface) >= 4.5 ? "#ff6f52" : failed;
+  const grounds = [vars["--bg"], surface];
+  const glow = theme.marks?.glow ?? vars["--accent"];
+  // the open entry's light: as strong as its words allow
+  const litOn = (ground: string, ...words: string[]) => [38, 30, 22, 18, 14, 10, 6, 3].find((share) => words.every((ink) => contrast(ink, mix(ground, glow, share / 100)) >= 4.5)) ?? 0;
+  const lit = Math.min(22, litOn(vars["--sidebar"], vars["--sidebar-ink"], vars["--sidebar-muted"]));
+  const litPanel = litOn(surface, vars["--surface-ink"]);
+  // (the amber is for the dark: on the light the lamp is the accent, unless the file says one)
+  const lampOn = (...on: string[]) => [drawn.drawing["marks.lamp"], vars["--accent"], vars["--surface-accent"]].find((colour) => on.every((ground) => contrast(colour, ground) >= 4.5));
+  const lamp = lampOn(...grounds) ?? lampOn(vars["--bg"]) ?? vars["--ink"];
+  const panelLamp = lampOn(...grounds) ?? lampOn(surface) ?? vars["--surface-ink"];
+  return {
+    ...numbers,
+    // (a dress's frames stand on The Grid's own black, a file's on its page)
+    "--grid-ground": "var(--bg)",
+    "--surface-ground": "var(--surface-page)",
+    "--search-away": "var(--surface)",
+    "--lamp": lamp,
+    "--lamp-ink": readable(lamp, 4.5, "#201200", "#ffffff"),
+    "--surface-lamp": panelLamp,
+    "--surface-lamp-ink": readable(panelLamp, 4.5, "#201200", "#ffffff"),
+    // (what the column opens on a slab is a panel)
+    "--slab-ink": "var(--surface-ink)",
+    "--slab-muted": "var(--surface-muted)",
+    // the second colour as an ink, for the titles written in it: on the page, and on a panel
+    "--second-ink": readingOn(glow, 4.5, vars["--bg"], ...themeGrounds(theme).page.slice(1)),
+    "--surface-second-ink": readingOn(glow, 4.5, surface),
+    "--alarm": alarm,
+    "--alarm-ink": inkOn(alarm, failed),
+    "--lit": `${lit}%`,
+    "--lit-page": `${Math.min(22, litOn(vars["--bg"], vars["--ink"]), litPanel)}%`,
+    "--lit-track": `${litPanel}%`,
+    "--track-ground": "var(--surface-page)",
+    // (a frame on the page is filled as a panel where the page's words read on it)
+    "--files-ground": [vars["--ink"], vars["--muted"], vars["--accent"]].every((ink) => contrast(ink, surface) >= 4.5) ? "var(--surface)" : "var(--bg)",
+    "--surface-files-ground": "var(--surface)",
+    "--lit-over": `${Math.min(10, lit)}%`,
+  };
 }
 
 // ---------------------------------------------------------------- textures
@@ -751,7 +837,7 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
   const sidebarAccent =
     [c.accent, ...(accent ? [accent[theme.dark ? 0 : 1][0]] : []), luminance(c.sidebar) < 0.18 ? "#d6b06a" : "#2f5a3a"].find((a) => grounds.column.every((g) => contrast(a, g) >= 4.5)) ?? c.sidebarInk;
   const sidebarSurface = mix(c.sidebar, "#ffffff", luminance(c.sidebar) < 0.18 ? 0.08 : 0.55);
-  return {
+  const vars: Record<string, string> = {
     "--sidebar-accent": sidebarAccent,
     "--bg": c.bg,
     "--surface": c.surface,
@@ -777,4 +863,5 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     ...(theme.marks?.glow ? { "--glow": theme.marks.glow } : {}),
     ...shapeVars(theme.shape),
   };
+  return { ...vars, ...drawnVars(theme, vars) };
 }

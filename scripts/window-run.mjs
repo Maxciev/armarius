@@ -209,7 +209,7 @@
 //       The same look in the application's own window, on a copy of <from>/1000: each language
 //       chosen in Settings › Language, then every page, menu and dialog that changes nothing.
 //
-//   node scripts/window-run.mjs look --work <folder> [--from <libraries>] [--out <folder>] [--themes light,dark,oak] [--sizes 1280x820,900x600] [--langs en] [--only <states>]
+//   node scripts/window-run.mjs look --work <folder> [--from <libraries>] [--out <folder>] [--themes light,dark,oak] [--theme-files <a theme's file>,…] [--sizes 1280x820,900x600] [--langs en] [--only <states>]
 //       The pictures WebKit's are put beside (session 69): the pages, the menus and a book being read,
 //       each at that size at one pixel to one, whatever the screen, on a copy of <from>/1000. The same
 //       tour as `scripts/webkit-run.mjs look` takes on Linux: a picture has the same name in both.

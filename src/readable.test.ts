@@ -11,8 +11,11 @@
 
 import { describe, expect, it } from "vitest";
 import { rulesOf, stylesheet, type Rule } from "./testing/stylesheet";
-import { READY_MADE_ORDER, readyMade } from "./readyMade";
-import { COLUMN_ORDER, LEATHER_ORDER, PAINT_ORDER, TERMINAL, WALLPAPER_ORDER, composeTheme, themeVars, type Back, type ThemeFile } from "./themes";
+import { LISTS } from "./dress";
+import { READY_MADE_FILES, READY_MADE_ORDER, readyMade } from "./readyMade";
+import { attribute, DRAWN } from "./testing/drawn";
+import { MADE } from "./testing/madeThemes";
+import { COLUMN_ORDER, LEATHER_ORDER, PAINT_ORDER, TERMINAL, WALLPAPER_ORDER, composeTheme, drawnMarks, readThemeFile, themeVars, type Back, type ThemeFile } from "./themes";
 
 // ---------------------------------------------------------------- colours
 
@@ -124,8 +127,8 @@ interface Theme {
   /** The custom properties of <html>, computed. */
   root: Vars;
   skin: boolean;
-  /** The dress its file asks for (`data-dress`), whose rules are measured in it alone. */
-  dress?: string;
+  /** What its file asks of the drawing (`data-window-layout="apart"` and the rest), whose rules are measured in it alone. */
+  drawn: Record<string, string>;
 }
 
 /** <html>'s custom properties computed: each one's `var()` replaced by the others'. */
@@ -144,8 +147,11 @@ function plain(dark: boolean, high: boolean, accent?: string): Theme {
   if (dark) sel.push(':root[data-theme="dark"]');
   if (high) sel.push(':root[data-contrast="high"]', ...(dark ? [':root[data-theme="dark"][data-contrast="high"]'] : []));
   if (accent) sel.push(`:root[data-accent="${accent}"]`, ...(dark ? [`:root[data-theme="dark"][data-accent="${accent}"]`] : []));
-  return { name: `${dark ? "dark" : "light"}${high ? " high" : ""}${accent ? ` ${accent}` : ""}`, root: computed(declsOf(...sel)), skin: false };
+  return { name: `${dark ? "dark" : "light"}${high ? " high" : ""}${accent ? ` ${accent}` : ""}`, root: computed(declsOf(...sel)), skin: false, drawn: {} };
 }
+
+/** The attributes of a theme's drawing, by the names the stylesheet has for them. */
+const drawnAttributes = (theme: ThemeFile): Record<string, string> => Object.fromEntries(Object.entries(drawnMarks(theme)).map(([name, value]) => [attribute(name), value]));
 
 function skinned(theme: ThemeFile, name: string, options: { accent?: string; highContrast?: boolean } = {}): Theme {
   const base = declsOf(
@@ -153,14 +159,27 @@ function skinned(theme: ThemeFile, name: string, options: { accent?: string; hig
     ...(theme.dark ? [':root[data-theme="dark"]'] : []),
     ...(options.highContrast ? [':root[data-contrast="high"]', ...(theme.dark ? [':root[data-theme="dark"][data-contrast="high"]'] : [])] : []),
   );
-  const dress = theme.dress ? declsOf(`:root[data-dress="${theme.dress}"]`) : {};
+  const drawn = drawnAttributes(theme);
+  const drawing = declsOf(...(Object.keys(drawn).length ? [":root[data-drawn]"] : []), ...Object.entries(drawn).map(([name, value]) => `:root[${name}="${value}"]`));
   // the theme's colours are set on <html>'s style, over the stylesheet's
   return {
     name: `${name}${options.highContrast ? " high" : ""}${options.accent ? ` ${options.accent}` : ""}`,
-    root: computed({ ...base, ...dress, ...themeVars(theme, options) }),
+    root: computed({ ...base, ...drawing, ...themeVars(theme, options) }),
     skin: true,
-    dress: theme.dress,
+    drawn,
   };
+}
+
+/** A theme file read, which must be taken. */
+function taken(file: unknown): ThemeFile {
+  const read = readThemeFile(file);
+  if (!("theme" in read)) throw new Error(JSON.stringify(read.problems));
+  return read.theme;
+}
+/** One value of the drawing, as a file writes it, beside what the file has in the same part. */
+function withValue(file: unknown, key: string, value: string): object {
+  const [first, second] = key.split(".");
+  return { [first]: second ? { ...((file as Record<string, object | undefined>)[first] ?? {}), [second]: value } : value };
 }
 
 const ACCENTS = ["blue", "burgundy", "amber", "violet", "teal", "graphite"];
@@ -186,6 +205,13 @@ export const THEMES: Theme[] = [
     const dark = { ...theme, colors: { ...theme.colors, ...theme.darkColumn } };
     return [false, true].map((highContrast) => skinned(dark, `${id} dark column`, { highContrast }));
   }),
+  // (files of version 2: three whole ones, and every value of every list on the colours of a dark theme, a loud one, two light ones, and a dark page with light panels)
+  ...MADE.flatMap((file) => [false, true].flatMap((highContrast) => [undefined, ...ACCENTS].map((accent) => skinned(taken(file), file.name, { highContrast, accent })))),
+  ...[READY_MADE_FILES.tiles, READY_MADE_FILES.neon, READY_MADE_FILES.printout, MADE[0], READY_MADE_FILES.grimoire].flatMap((colours, n) =>
+    Object.entries(LISTS).flatMap(([key, of]) =>
+      of.slice(1).map((value) => skinned(taken({ ...(colours as object), armariusTheme: 2, dress: undefined, ...withValue(colours, key, value) }), `${n} ${key} ${value}`)),
+    ),
+  ),
 ];
 
 // ---------------------------------------------------------------- where a block may stand
@@ -352,16 +378,27 @@ const NO_WORDS: Record<string, string> = {
   ".cover-grid[data-scrolling]:not([data-choosing]) .book-card:hover:not(:focus-visible, [data-chosen]) .pick":
     "the circle to choose a book, held back while the wall scrolls: no word in it (session 60)",
   ".veil": "the shade behind a dialog: the words are on the dialog",
-  ':root[data-dress="grid"] .veil': "the shade behind a dialog: the words are on the dialog",
-  ':root[data-dress="grid"] .nav-item:not(.nav-shelf)::before': "the hexagon round an entry's sign",
-  ':root[data-dress="grid"] .nav-item.active::before': "the hexagon round an entry's sign",
-  ':root[data-dress="grid"] .brand::after, :root[data-dress="grid"] .page-head::after': "the rule drawn under a title",
-  ':root[data-dress="grid"] input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate[type="checkbox"])': "a box ticked: its words are beside it",
-  ':root[data-dress="street"] .sidebar::after': "the bitten edge of the column",
-  ':root[data-dress="street"] .sidebar:not(.rail) .sidebar-scroll::after': "the circuit drawn at the column's foot",
-  ':root[data-dress="tiles"] .page-head h1::before': "the square drawn before a page's title",
-  ':root[data-dress="tiles"] .page-head::after': "the rule drawn under a page's head",
-  ':root[data-dress="tiles"] :is(.panel:not(.confirming) > h2, .settings-sub, .book-part-head)::after': "the rule drawn from a title to the box's edge",
+  ':root[data-drawn="own"][data-panels-frame="box"] .veil': "the shade behind a dialog: the words are on the dialog",
+  ':root[data-panels-frame="double"] .veil': "the shade behind a dialog: the words are on the dialog",
+  ':root[data-column-entries="lamps"] .nav-item:not(.nav-shelf)::before': "the hexagon round an entry's sign",
+  ':root[data-column-entries="lamps"] .nav-item.active::before': "the hexagon round an entry's sign",
+  ':root[data-titles-rule="circuit"] .brand::after, :root[data-titles-rule="circuit"] .page-head::after': "the rule drawn under a title",
+  ':root[data-fields-tick="lamp"] input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate[type="checkbox"])': "a box ticked: its words are beside it",
+  ':root[data-window-layout="bitten"] .sidebar::after': "the bitten edge of the column",
+  ':root[data-window-layout="bitten"] .sidebar:not(.rail) .sidebar-scroll::after': "the circuit drawn at the column's foot",
+  ':root[data-titles-manner="square"] .page-head h1::before': "the square drawn before a page's title",
+  ':root[data-titles-rule="line"] .page-head::after': "the rule drawn under a page's head",
+  ':root[data-panels-title="ruled"] :is(.panel:not(.confirming) > h2, .settings-sub, .book-part-head)::after': "the rule drawn from a title to the box's edge",
+  ':root[data-fields-tick="lamp"] input:is([type="checkbox"], [type="radio"]):disabled': "a box to tick: its words are beside it",
+  ':where(html:not([data-fields-tick="lamp"])) input:is([type="checkbox"], [type="radio"])': "a box to tick, where WebKit draws it: its words are beside it",
+  ':where(html:not([data-fields-tick="lamp"])) input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate[type="checkbox"])': "a box ticked: its words are beside it",
+  ':where(html:not([data-fields-tick="lamp"])) input:is([type="checkbox"], [type="radio"]):disabled': "a box to tick: its words are beside it",
+  ':root[data-window-bar="bar"] .tile-bar-version': "on the bar over the window, in the column's colour with its small words' ink: measured with the column",
+  ':root[data-panels-frame="box"] .veil': "the shade behind a dialog: the words are on the dialog",
+  ':root[data-titles-rule="ornament"] .page-head::after': "the rule drawn under a page's head",
+  ':root[data-covers-row="line"] .cover-grid.shelves .cover-row::before': "the line under a row of covers",
+  ':root[data-panels-title="centred"] :is(.panel:not(.confirming) > h2:first-child, .settings-sub, .book-part-head)::before, :root[data-panels-title="centred"] :is(.panel:not(.confirming) > h2:first-child, .settings-sub, .book-part-head)::after':
+    "the lines on either side of a title",
   ".palette-layer": "the shade behind the palette: the words are on the palette",
   ".connector-dot": "the dot of an assistant connected: its name is beside it",
   ".settings .connector-dot": "the dot of an assistant connected: its name is beside it",
@@ -435,8 +472,8 @@ function appliesIn(rule: Rule, theme: Theme): boolean {
   const plainOnly = /:root:not\(\[data-skin\]\)/.test(s);
   if (plainOnly && theme.skin) return false;
   if (!plainOnly && /\[data-skin/.test(s) && !theme.skin) return false;
-  const dress = /\[data-dress="([\w-]+)"\]/.exec(s)?.[1];
-  if (dress && dress !== theme.dress) return false;
+  // (a piece of a drawing: only where the theme asks for it)
+  for (const [, name, value] of s.replace(/:not\((?:[^()]|\([^)]*\))*\)/g, "").matchAll(DRAWN)) if (value ? theme.drawn[name] !== value : !theme.drawn[name]) return false;
   if (/\[data-skin="terminal"\]/.test(s) && theme.name !== "terminal") return false;
   if (/:root:not\(\[data-theme="light"\]\)|\[data-theme="dark"\]/.test(s) || rule.media?.includes("prefers-color-scheme")) return false;
   if (/\[data-contrast="high"\]/.test(s) && !theme.name.includes(" high")) return false;
@@ -501,7 +538,7 @@ describe("every word readable", () => {
 
   const leather =
     ":root {\n  --bg: #1d3027;\n  --surface: #ecdcc6;\n  --ink: #f2ebe0;\n  --muted: #c8c0b0;\n  --surface-ink: #22180e;\n  --surface-muted: #5a4a3a;\n}\n:where(:root[data-skin]) :is(.held) {\n  --ink: var(--surface-ink);\n  --muted: var(--surface-muted);\n  --bg: var(--surface);\n  color: var(--ink);\n}\n";
-  const leatherTheme = (rules: Rule[]): Theme => ({ name: "leather", root: computed(rules[0].decls), skin: true });
+  const leatherTheme = (rules: Rule[]): Theme => ({ name: "leather", root: computed(rules[0].decls), skin: true, drawn: {} });
 
   it("finds a panel that takes the page's ink, as the bar of the books chosen did on leather", () => {
     const rules = rulesOf(`${leather}.bar {\n  background: var(--surface);\n}\n.held {\n  background: var(--surface);\n}\n.held .count {\n  color: var(--muted);\n}\n`);
