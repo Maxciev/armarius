@@ -266,8 +266,9 @@ export function installDevMock() {
   const mailFormatsOf = (profile: string) => (profile === "kindle" ? ["EPUB", "PDF", "TXT", "RTF", "HTML"] : (readerProfiles.find((p) => p.id === profile)?.formats ?? []));
   let mailStopped = false;
   // signing in to the mail account: ?mailsignin in the address, a build that can (?mailsignin=google
-  // and ?mailsignin=microsoft: signed in there already; ?mailsignin=lost: at Google, the leave no
-  // longer taken once tried); the browser is never opened, and the user "says yes" after a while
+  // and ?mailsignin=microsoft: signed in there already; ?mailsignin=elsewhere: at Microsoft, with an
+  // address of Gmail's; ?mailsignin=lost: at Google, the leave no longer taken once tried); the
+  // browser is never opened, and the user "says yes" after a while
   // (?mailwaits: never, and the provider told of a sign-out never answers; ?mailsaysno: they refuse)
   const mailQuery = new URLSearchParams(location.search);
   const mailSignIn = mailQuery.get("mailsignin");
@@ -275,7 +276,8 @@ export function installDevMock() {
     provider === "google"
       ? { address: "someone@gmail.com", host: "smtp.gmail.com", port: 465, security: "tls", username: "someone@gmail.com", signIn: provider }
       : { address: "someone@outlook.com", host: "smtp-mail.outlook.com", port: 587, security: "starttls", username: "someone@outlook.com", signIn: provider };
-  const mailSignedIn = mailSignIn === "microsoft" ? signedInAt("microsoft") : mailSignIn ? signedInAt("google") : null;
+  const elsewhere = { address: "someone@gmail.com", username: "someone@gmail.com" };
+  const mailSignedIn = mailSignIn === "microsoft" ? signedInAt("microsoft") : mailSignIn === "elsewhere" ? { ...signedInAt("microsoft"), ...elsewhere } : mailSignIn ? signedInAt("google") : null;
   let mailLeaveTaken = mailSignIn !== "lost";
   // (as the Rust side: what the account lacks, a leave lost being so from then on)
   const mailAccountReady = () => {

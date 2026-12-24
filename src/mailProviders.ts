@@ -107,6 +107,14 @@ export function providerOf(account: MailAccount): { id: string } {
   return PROVIDERS.find((p) => p.server?.host === account.host && p.server.port === account.port) ?? { id: OTHER };
 }
 
+/** Whether an account signed in to at Microsoft has its address at another house. A Microsoft
+ *  account can have any address (one of Gmail's, say): its messages then leave from Microsoft's
+ *  servers under an address they are not allowed to send for, and are taken for junk
+ *  (docs/MAIL.md, "A Microsoft account whose address is elsewhere"). */
+export function sentThroughMicrosoft(account: MailAccount): boolean {
+  return account.signIn === "microsoft" && providerAt(account.address)?.signIn !== "microsoft";
+}
+
 /** The account of an address at a provider of the list, by its password. */
 export function accountAt(server: MailServer, address: string): MailAccount {
   const { host, port, security, user } = server;
