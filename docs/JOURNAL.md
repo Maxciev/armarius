@@ -3742,3 +3742,20 @@ The answer to the question the entry "Armarius is registered at Microsoft" left 
 - **How it is told**: signed in at Microsoft, and the address not among Microsoft's in the window's list of providers ([MAIL.md](MAIL.md), "A Microsoft account whose address is elsewhere").
 
 **Not tried**: a book sent from such an account to a real Kindle, so what Amazon does with it; the two sentences by their speakers, in 15 of the 17 languages; the run in the application's own window.
+
+### The relay opens Armarius at the first call (2026-12-24)
+
+Trying the connector with Claude Desktop, the maintainer saw Armarius open with it, and come back each time they closed it. Asked whether the relay should open it at the first call of a tool only: "Corrige le relais" (correct the relay).
+
+- **Why it did so.** Claude Desktop starts `Armarius.exe --mcp` for each session at its own start. The relay looked for a door, found none and opened Armarius, whatever was asked of it. When Armarius closed, the relay ended, Claude Desktop started it again, and it opened Armarius again.
+- **What it does now.** With no Armarius open, the relay answers hello and the list of tools itself, by the server's own code, and opens nothing. The first call of a tool opens Armarius and goes through. Armarius closed, the relay stays; the next call opens it again. When it cannot be reached, the call is told why, and the next one may try again.
+- **What stays.** An Armarius that is open is joined at once. With the connector off, the relay still says so and ends as it starts. The door, its rights and the way the data folder is found have not changed.
+- **Found by the client's run, on the built program**: a call under way as Armarius closed was told "The user stopped it", since closing the door gives up every call as the user's own stop does. It is now told that Armarius was closed (`connectorClosed`), that the thing may have been done or not, and to ask the user before calling again, which would open what they had just closed.
+
+The choices and their reasons are in CONNECTOR.md, "By the relay, opened by the first call".
+
+**From the review**: a line is a call only when it is read as one the way Armarius reads it, and a hello counts once it was accepted; the relay says that the tools changed whoever told the last list; the setting is read again just before Armarius is started. The client's run found that a call under way as Armarius closes was told `cancelled`, "the user stopped it", and the tests under load that one waiting its turn was told `connectorOff`: both are told `connectorClosed`. The step `closed` took for granted, wrongly, that the last of four trials sent is the last answered, and failed on Linux: one call is now held by a source that keeps its answer, and the answers of each are counted.
+
+**Checked**: 706 tests of the Rust and 1,061 of the window, clippy, the examples, the linters, the types, the formats; the first file 517 kB (ceiling 600). The client's run whole on the application built for release, with a step more that waits sixty seconds with an assistant that asks nothing, and as long once Armarius is closed; the connector's steps of `window-run`.
+
+**Not tried**: Claude Desktop itself, or any real assistant; the maintainer's own Armarius opened by the desktop; the Mac and Linux by hand.

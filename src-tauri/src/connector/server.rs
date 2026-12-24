@@ -7,8 +7,8 @@ use super::{Shared, tools, written};
 use crate::error::AppError;
 use crate::faults;
 use rmcp::model::{
-    CacheScope, CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ErrorData, Implementation, InitializeResult, JsonRpcMessage, ListToolsResult, PaginatedRequestParams,
-    ServerCapabilities, ServerConfig, Tool, ToolAnnotations,
+    CacheScope, CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ErrorData, Implementation, InitializeRequestParams, InitializeResult, JsonRpcMessage, ListToolsResult,
+    PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool, ToolAnnotations,
 };
 use rmcp::service::{RequestContext, RxJsonRpcMessage, TxJsonRpcMessage};
 use rmcp::transport::{IntoTransport, Transport};
@@ -49,11 +49,17 @@ To put a whole series or a saga in order, when the user asks for it:
 3. series_propose one order for every book the library has of it, saying which it is, with a reason for each book and what you read; the rest of a large saga with the same `batch`.
 4. Tell the user to look at \"To organize\": they keep the order or not. Once kept, no source numbers those books again.";
 
+/// What a call is told that was under way when the door closed (`connectorClosed`), by Armarius
+/// when it has the time, by the relay otherwise.
+pub(super) const CLOSED: &str = "Armarius was closed, or its connector was turned off, before it answered";
+
 /// One assistant's connection.
 struct Server {
     shared: Arc<Shared>,
     connection: u64,
     places: Arc<Places>,
+    /// The door closes.
+    closing: CancellationToken,
 }
 
 /// Answers the assistant at the other end of `door` until it goes, or until `stop`.
@@ -64,7 +70,7 @@ pub async fn serve(shared: Arc<Shared>, door: impl AsyncRead + AsyncWrite + Send
     let _here = Here { shared: shared.clone(), connection, places: places.clone() };
     // (an error is an assistant that went before it said anything, or spoke something else)
     let asked = Asked(door.into_transport(), Some(places.gone.clone().drop_guard()));
-    if let Ok(running) = rmcp::service::serve_server_with_ct(Server { shared, connection, places }, asked, stop).await {
+    if let Ok(running) = rmcp::service::serve_server_with_ct(Server { shared, connection, places, closing: stop.clone() }, asked, stop.child_token()).await {
         let _ = running.waiting().await;
     }
 }
@@ -123,22 +129,91 @@ impl Server {
     }
 }
 
+/// What Armarius says of itself. This, `hello` and `listed` are all that is answered before a tool
+/// is called: by `Server`, and by the relay while no Armarius is open (`Asleep`).
+fn info() -> ServerConfig {
+    let me = Implementation::new("armarius", env!("CARGO_PKG_VERSION")).with_title("Armarius");
+    InitializeResult::new(ServerCapabilities::builder().enable_tools().build()).with_server_info(me).with_instructions(INSTRUCTIONS)
+}
+
+/// The answer to `initialize`. It says that the list of tools may change: it does under a relay of
+/// another version than the Armarius it joins, which then says so (`carry`). The revision of
+/// 2026-07-28 has another way to be told of it, that is not served, so `info` does not say it.
+fn hello(server: &impl ServerHandler, request: &InitializeRequestParams, context: &RequestContext<RoleServer>) -> Result<InitializeResult, ErrorData> {
+    context.peer.set_peer_info(request.clone());
+    let mut answer = server.negotiate_initialize(request)?;
+    if let Some(tools) = &mut answer.capabilities.tools {
+        tools.list_changed = Some(true);
+    }
+    Ok(answer)
+}
+
+/// The tools, as an assistant is told of them: the same whatever is turned off.
+fn listed() -> ListToolsResult {
+    let tools = tools::all().map(|tool| {
+        let effect = tool.effect;
+        let hints = ToolAnnotations::from_raw(Some(tool.title.into()), Some(effect.read_only), Some(false), Some(effect.idempotent), Some(effect.open_world));
+        // (said of each: an assistant may not show its model the words of `INSTRUCTIONS`)
+        let others = if tool.ours == written::EVERY_WORD { "" } else { written::SAID };
+        Tool::new(tool.name, format!("{}{others}", tool.description), tool.schema()).with_title(tool.title).with_annotations(hints)
+    });
+    ListToolsResult::with_all_items(tools.collect()).with_ttl_ms(LIST_KEPT_MS).with_cache_scope(CacheScope::Public)
+}
+
+/// The list of tools alone, to be put beside what the relay tells.
+#[cfg(test)]
+pub(super) fn tools_listed() -> Value {
+    serde_json::to_value(listed().tools).unwrap_or_default()
+}
+
+/// The server as the relay has it in itself while no Armarius is open: it says what Armarius is and
+/// what its tools are, in the same words, and has no library, no setting and no tool to run.
+struct Asleep;
+
+impl ServerHandler for Asleep {
+    fn get_info(&self) -> ServerConfig {
+        info()
+    }
+
+    async fn initialize(&self, request: InitializeRequestParams, context: RequestContext<RoleServer>) -> Result<InitializeResult, ErrorData> {
+        hello(self, &request, &context)
+    }
+
+    async fn list_tools(&self, _request: Option<PaginatedRequestParams>, _context: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
+        Ok(listed())
+    }
+}
+
+/// Answers for an Armarius that is not open, until the other end of `door` goes.
+pub(super) async fn serve_asleep(door: impl AsyncRead + AsyncWrite + Send + 'static) {
+    if let Ok(running) = rmcp::service::serve_server(Asleep, Asked(door.into_transport(), None)).await {
+        let _ = running.waiting().await;
+    }
+}
+
+/// The answer to a call the relay could not have answered, in the form of a tool's refusal; `today`:
+/// the call is of the revision of 2026-07-28. Its words are Armarius's own.
+pub(super) fn not_answered(code: &'static str, detail: &str, today: bool) -> Value {
+    let value = json!({ "code": code, "detail": detail, "message": tools::advice(&AppError::new(if code == "io" { "connectorNoDoor" } else { code }, "")) });
+    let mut result = serde_json::to_value(CallToolResult::structured_error(value)).unwrap_or_default();
+    if !today && let Some(result) = result.as_object_mut() {
+        result.remove("resultType");
+    }
+    result
+}
+
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
-        let me = Implementation::new("armarius", env!("CARGO_PKG_VERSION")).with_title("Armarius");
-        InitializeResult::new(ServerCapabilities::builder().enable_tools().build()).with_server_info(me).with_instructions(INSTRUCTIONS)
+        info()
+    }
+
+    async fn initialize(&self, request: InitializeRequestParams, context: RequestContext<RoleServer>) -> Result<InitializeResult, ErrorData> {
+        hello(self, &request, &context)
     }
 
     async fn list_tools(&self, _request: Option<PaginatedRequestParams>, context: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         self.seen(&context);
-        let tools = tools::all().map(|tool| {
-            let effect = tool.effect;
-            let hints = ToolAnnotations::from_raw(Some(tool.title.into()), Some(effect.read_only), Some(false), Some(effect.idempotent), Some(effect.open_world));
-            // (said of each: an assistant may not show its model the words of `INSTRUCTIONS`)
-            let others = if tool.ours == written::EVERY_WORD { "" } else { written::SAID };
-            Tool::new(tool.name, format!("{}{others}", tool.description), tool.schema()).with_title(tool.title).with_annotations(hints)
-        });
-        Ok(ListToolsResult::with_all_items(tools.collect()).with_ttl_ms(LIST_KEPT_MS).with_cache_scope(CacheScope::Public))
+        Ok(listed())
     }
 
     async fn call_tool(&self, request: CallToolRequestParams, context: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
@@ -161,6 +236,11 @@ impl ServerHandler for Server {
         self.shared.note(tool.name, answer.as_ref());
         Ok(match answer {
             Ok(answer) => given(written::marked(answer.value, tool.ours)),
+            // (the door is open only while the connector is on: off, it is closing, whether the user
+            // turned it off or closed Armarius, which does as much on its way out)
+            Err(error) if error.code == "connectorOff" || (error.code == "cancelled" && self.closing.is_cancelled()) => {
+                CallToolResult::structured_error(said(&AppError::new("connectorClosed", CLOSED)))
+            }
             Err(error) => CallToolResult::structured_error(said(&error)),
         }
         .into())

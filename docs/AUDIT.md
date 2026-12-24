@@ -2887,7 +2887,7 @@ The rules:
 Everything of CONNECTOR.md's decisions 1 to 4 and 9 to 11, and the library's four tools. Nothing under `src/`.
 
 - **First, three things tried, each a [thought]**: the release's executable, built for the window, answers on its standard output when a program starts it with pipes (as `--enhance-worker` does on its error output), on Windows; `rmcp` serves both revisions over a pipe that is not the standard one; its crates pass the licences' check (`scripts/licences.mjs`) and what they add to the executable is said, before and after. If `rmcp` fails one of the three, the session says so and writes the few messages the tools need by hand.
-- **The relay** (`Armarius --mcp`, in `main.rs` before `run()`): finds the door of the Armarius that is open for this data folder; starts Armarius if none is, and waits for the door; then carries bytes both ways and ends when either side does. It reads no settings, opens no library, and says in one line on its error output why it cannot go on (`connectorOff`).
+- **The relay** (`Armarius --mcp`, in `main.rs` before `run()`): finds the door of the Armarius that is open for this data folder; starts Armarius if none is, and waits for the door; then carries bytes both ways and ends when either side does. It reads no settings, opens no library, and says in one line on its error output why it cannot go on (`connectorOff`). *Since 2026-12-24* it opens Armarius at the first call of a tool only, and stays when Armarius closes (CONNECTOR.md, "By the relay").
 - **The door** (`connector/`): a named pipe on Windows, a socket file in the data folder elsewhere, for the same user only (the pipe's own rights; the file's mode, and the caller's identity asked of the system). Open only while `connector.on`; closed at once when it is turned off, the calls under way given up.
 - **The server**: `rmcp`, its version held, both revisions answered; the server's name, version and a few lines of instructions; every tool with its title and what it does to the world; an answer's size held (a page of twenty-five books; 20,000 characters at most).
 - **The settings** (`settings.rs`): `connector { on, areas }`, off; the library and a book's first lines on once it is turned on, the three other areas off; `set_connector`, `connector_state`, the event `connector-call`. The day's calls are kept in memory, not on the disk.
@@ -3059,6 +3059,8 @@ From the review of 2026-12-23, parts 1, 2 and 5. Touches `connector/relay.rs`, `
 - **The client's run** has five steps more, on the three systems of the window's workflow (a new job, on Windows and on a Mac; not on pull requests).
 - **A second account** was refused on each: the table is in CONNECTOR.md, "Tried by CR3".
 - **Left to hands**: the desktop's way and the usual folder, which no session may use (step 8 of "What only hands can do").
+
+**Corrected on 2026-12-24**, on the maintainer's word (the journal, "The relay opens Armarius at the first call"): an assistant that only starts no longer opens Armarius, and an Armarius that is closed stays closed until a tool is called. Touches `connector/relay.rs`, a new `connector/carry.rs`, `connector/server.rs`, `connector/tools.rs`, the runs' scripts and the documents.
 
 ### CR4. The later tools reviewed
 

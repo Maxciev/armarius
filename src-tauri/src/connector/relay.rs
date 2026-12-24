@@ -1,20 +1,23 @@
-//! `Armarius --mcp`, which an assistant starts and talks to on its standard input and output. A
-//! relay and nothing else: it carries what comes in to the Armarius that is open, through its
-//! door, and the answers back, without reading a word of them. None open, it starts one and waits
-//! for its door.
+//! `Armarius --mcp`, which an assistant starts and talks to on its standard input and output. It
+//! carries what comes in to the Armarius that is open, through its door, and the answers back. None
+//! open, it opens none until a tool is called: an assistant starts its relays with itself, and
+//! starts again those that end, so that an Armarius opened then could not be kept closed. Until a
+//! call it answers by itself what an assistant asks before any question (`carry`).
 //!
-//! It opens no library. Of the settings it reads one thing, and only when it finds no door:
-//! whether the connector is on. Without it, a connector turned off would open Armarius's window
-//! each time the assistant starts, for nothing.
+//! It opens no library. Of the settings it reads one thing, and only when it finds no door, as it
+//! starts and at a call: whether the connector is on. Off as it starts, it says so and ends; off at
+//! a call, it says so to the assistant and opens nothing. What it tells of the tools depends on no
+//! setting.
 //!
 //! It may be started with a handful of variables, inside another application's package, or while
 //! another Armarius is open: it finds the data folder as the application does (`usual`), the user's
 //! session where it was not told of it (`session`), and who is open (`presence`) before it starts
 //! anything.
 //!
-//! What it cannot do is said in one line on its error output, which the assistants keep in their
-//! journals: a code of docs/CONNECTOR.md, then a few words.
+//! What it cannot do is said to the assistant in answer to its call, and in one line on its error
+//! output, which the assistants keep in their journals: a code of docs/CONNECTOR.md, then a few words.
 
+use super::carry::{Door, Refusal, carry};
 use super::door::{self, Knocked, Name};
 use super::presence::{Who, who};
 use crate::settings;
@@ -22,8 +25,8 @@ use std::ffi::OsString;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 /// How long an Armarius that was just started has to open its door (a first opening after an
 /// update reads the library's folder again, and the door does not wait for it).
@@ -33,10 +36,6 @@ const OPEN_ALREADY: Duration = Duration::from_secs(10);
 /// How long one that ended as soon as it was started is given to be another's fault: the one that
 /// was open, or was opening, is then seen.
 const ENDED: Duration = Duration::from_secs(3);
-/// Once the assistant has said its last word, the answers still coming are carried until none
-/// has come for so long, and no longer than so long in all.
-const QUIET: Duration = Duration::from_secs(1);
-const LAST_ANSWERS: Duration = Duration::from_secs(5);
 
 /// Runs the relay when the program was started with `--mcp`, and gives its exit code. Asked by
 /// `main` before anything else, as `folder::ncnn::worker` is.
@@ -49,7 +48,10 @@ pub fn asked(args: &[OsString]) -> Option<i32> {
     let Some(data) = chosen.clone().or_else(|| usual(&identifier)) else {
         return Some(refuse("io", "the data folder is not known"));
     };
-    Some(run(&data, &identifier, OPENS_IN, || start(chosen.as_deref())))
+    // (named now: the file may be replaced by an update while the relay stays, which is then no longer
+    // the program of that name)
+    let program = super::hosts::program();
+    Some(run(&data, &identifier, OPENS_IN, move || start(&program, chosen.as_deref())))
 }
 
 /// The usual data folder, as the application finds it (Tauri's `app_data_dir`): the system is asked,
@@ -77,47 +79,74 @@ fn refuse(code: &str, why: &str) -> i32 {
 
 /// What the relay started: the program, when it is one of its own and not the desktop's; or why
 /// nothing was, by its code.
-type Started = Result<Option<Child>, (&'static str, String)>;
+type Started = Result<Option<Child>, Refusal>;
 
-pub(super) fn run(data: &Path, identifier: &str, opens_in: Duration, start: impl FnOnce() -> Started) -> i32 {
+pub(super) fn run(data: &Path, identifier: &str, opens_in: Duration, start: impl Fn() -> Started + Send + Sync + 'static) -> i32 {
     let Ok(runtime) = tokio::runtime::Builder::new_current_thread().enable_all().build() else {
         return refuse("io", "the relay could not start");
     };
     let code = runtime.block_on(async {
-        match find(data, identifier, opens_in, start).await {
-            Ok(door) => match carry(door, tokio::io::stdin(), tokio::io::stdout()).await {
-                End::Assistant => 0,
-                End::Armarius => {
-                    let _ = writeln!(io::stderr(), "Armarius closed the door: it was closed, or its connector was turned off.");
-                    0
-                }
-            },
-            Err((code, why)) => refuse(code, &why),
-        }
+        // (one that is open is joined at once: its own list of tools is then the one told, and
+        // Settings shows the assistant as it comes)
+        let door = match door::knock(&Name::of(data)).await {
+            Ok(door) => Some(Box::new(door) as Door),
+            Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+                let (code, why) = failed(error);
+                return refuse(code, &why);
+            }
+            Err(_) if !settings::load_file(data).connector.on => return refuse("connectorOff", OFF),
+            Err(_) => None,
+        };
+        let (data, identifier, start) = (data.to_path_buf(), identifier.to_string(), Arc::new(start));
+        let find = || {
+            let (data, identifier, start) = (data.clone(), identifier.clone(), start.clone());
+            async move { find(&data, &identifier, opens_in, || start()).await.map(|door| Box::new(door) as Door) }
+        };
+        carry(tokio::io::stdin(), tokio::io::stdout(), door, find).await;
+        0
     });
     // (the standard input may still be read by a thread nothing can stop: it is not waited for)
     runtime.shutdown_background();
     code
 }
 
-/// The door of the Armarius that is open, or of the one it starts.
-async fn find(data: &Path, identifier: &str, opens_in: Duration, start: impl FnOnce() -> Started) -> Result<Knocked, (&'static str, String)> {
-    let name = Name::of(data);
-    let failed = |error: io::Error| match error.kind() {
+const OFF: &str = "turn it on in Armarius, Settings, Assistant";
+
+fn failed(error: io::Error) -> Refusal {
+    match error.kind() {
         io::ErrorKind::PermissionDenied => ("connectorNotYours", "the door of this name is another user's".to_string()),
         _ => ("io", format!("the door did not open: {error}")),
-    };
+    }
+}
+
+/// Lets a program live its own life. Its end is waited for by a thread and nobody else: some systems
+/// keep a program that ended until then, and the relay may outlive several.
+fn let_go(mut child: Child) {
+    std::thread::spawn(move || child.wait());
+}
+
+/// The door of the Armarius that is open, or of the one it starts.
+async fn find(data: &Path, identifier: &str, opens_in: Duration, start: impl FnOnce() -> Started) -> Result<Knocked, Refusal> {
+    let mut started: Option<Child> = None;
+    let found = look(data, identifier, opens_in, start, &mut started).await;
+    if let Some(started) = started {
+        let_go(started);
+    }
+    found
+}
+
+async fn look(data: &Path, identifier: &str, opens_in: Duration, start: impl FnOnce() -> Started, started: &mut Option<Child>) -> Result<Knocked, Refusal> {
+    let name = Name::of(data);
     match door::knock(&name).await {
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         other => return other.map_err(failed),
     }
     if !settings::load_file(data).connector.on {
-        return Err(("connectorOff", "turn it on in Armarius, Settings, Assistant".into()));
+        return Err(("connectorOff", OFF.into()));
     }
     // one that is open is not started again: that would bring its window forward, for nothing. (It
     // may be closing: the next is started once it is gone)
     let mut start = Some(start);
-    let mut started: Option<Child> = None;
     let mut since = Instant::now();
     let mut ended: Option<(Instant, String)> = None;
     loop {
@@ -128,13 +157,17 @@ async fn find(data: &Path, identifier: &str, opens_in: Duration, start: impl FnO
             open = who(identifier, data);
         }
         if open == Who::OnAnother {
-            let why = "another Armarius is open, on another data folder (or on this one, written another way): close it, then start the assistant again";
+            let why = "another Armarius is open, on another data folder (or on this one, written another way): close it, then ask again";
             return Err(("connectorNoDoor", why.into()));
         }
         if open == Who::Nobody
             && let Some(start) = start.take()
         {
-            started = start()?;
+            // (it may have been turned off since, in the one that was closing)
+            if !settings::load_file(data).connector.on {
+                return Err(("connectorOff", OFF.into()));
+            }
+            *started = start()?;
             since = Instant::now();
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
@@ -163,61 +196,28 @@ async fn find(data: &Path, identifier: &str, opens_in: Duration, start: impl FnO
     }
 }
 
-/// Who ended it.
-#[derive(Debug, PartialEq)]
-enum End {
-    Assistant,
-    Armarius,
-}
-
-/// Carries bytes both ways until either side is done.
-async fn carry(door: impl AsyncRead + AsyncWrite, mut input: impl AsyncRead + Unpin, mut output: impl AsyncWrite + Unpin) -> End {
-    let (mut answers, mut words) = tokio::io::split(door);
-    let sending = async {
-        // (an error is a door that closed: the answers' side sees it too)
-        let _ = tokio::io::copy(&mut input, &mut words).await;
-        let _ = words.flush().await;
-    };
-    tokio::pin!(sending);
-    let mut said_all: Option<Instant> = None;
-    let mut buffer = vec![0u8; 64 * 1024];
-    loop {
-        let wait = said_all.map_or(Duration::MAX, |since| QUIET.min(LAST_ANSWERS.saturating_sub(since.elapsed())));
-        tokio::select! {
-            _ = &mut sending, if said_all.is_none() => said_all = Some(Instant::now()),
-            read = answers.read(&mut buffer) => match read {
-                Ok(0) | Err(_) => return if said_all.is_some() { End::Assistant } else { End::Armarius },
-                Ok(length) => {
-                    if output.write_all(&buffer[..length]).await.is_err() || output.flush().await.is_err() {
-                        return End::Assistant;
-                    }
-                }
-            },
-            _ = tokio::time::sleep(wait), if said_all.is_some() => return End::Assistant,
-        }
-    }
-}
-
 /// Starts Armarius, so that it lives its own life: it is the user's application, that the
 /// assistant only caused to open, and must not close with it, nor hold its pipes.
-fn start(data: Option<&Path>) -> Started {
-    let program = super::hosts::program();
+fn start(program: &Path, data: Option<&Path>) -> Started {
     let failed = |error: io::Error| ("io", format!("Armarius could not be started: {error}"));
     // (an Armarius with a data folder of its own is told of it by a variable, which the desktop
     // would not pass on)
     let by_the_desktop = match data {
         Some(_) => Err("it has a data folder of its own".to_string()),
-        None => opener(&program).and_then(|mut opener| apart(quiet(&mut opener)).map_err(|error| error.to_string())),
+        None => opener(program).and_then(|mut opener| apart(quiet(&mut opener)).map_err(|error| error.to_string())),
     };
     match by_the_desktop {
-        Ok(_) => return Ok(None),
+        Ok(opener) => {
+            let_go(opener);
+            return Ok(None);
+        }
         // (elsewhere there is no such way, and nothing to say of it)
         Err(why) if cfg!(any(windows, target_os = "macos")) => {
             let _ = writeln!(io::stderr(), "Armarius is started by the assistant's own program, not by the desktop ({why}): it may be closed with the assistant.");
         }
         Err(_) => {}
     }
-    let mut command = Command::new(&program);
+    let mut command = Command::new(program);
     if let Some(data) = data {
         command.env("ARMARIUS_DATA_DIR", data);
     }
@@ -225,8 +225,7 @@ fn start(data: Option<&Path>) -> Started {
     {
         let missing = super::session::missing();
         if !super::session::has_a_screen(missing) {
-            let why =
-                "no window can be opened from here: this program was told of no screen (DISPLAY, WAYLAND_DISPLAY), and the user's session says none. Open Armarius, then start the assistant again";
+            let why = "no window can be opened from here: this program was told of no screen (DISPLAY, WAYLAND_DISPLAY), and the user's session says none. Open Armarius, then ask again";
             return Err(("connectorNoDoor", why.into()));
         }
         command.envs(missing.iter().map(|(name, value)| (name, value)));
@@ -319,43 +318,5 @@ mod tests {
         assert_eq!(folder(&["--data-dir", "said"], Some("variable")), Some("said".into()));
         assert_eq!(folder(&[], Some("variable")), Some("variable".into()));
         assert_eq!((folder(&[], None), folder(&[], Some("")), folder(&["--data-dir"], None)), (None, None, None));
-    }
-
-    /// What `carry` gives the assistant, and who ended it, when Armarius answers each line after
-    /// `slow`, and either side ends.
-    fn carried(lines: &'static str, slow: Duration, closes: bool) -> (String, End) {
-        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
-        runtime.block_on(async {
-            let (ours, theirs) = tokio::io::duplex(64);
-            tokio::spawn(async move {
-                let (read, mut write) = tokio::io::split(theirs);
-                let mut lines = tokio::io::AsyncBufReadExt::lines(tokio::io::BufReader::new(read));
-                while let Ok(Some(line)) = lines.next_line().await {
-                    tokio::time::sleep(slow).await;
-                    let _ = write.write_all(format!("{line}!\n").as_bytes()).await;
-                    if closes {
-                        return;
-                    }
-                }
-                std::future::pending::<()>().await;
-            });
-            let (mut assistant, input) = tokio::io::duplex(1024);
-            assistant.write_all(lines.as_bytes()).await.unwrap();
-            if !closes {
-                drop(assistant);
-            }
-            let mut output = Vec::new();
-            let end = carry(ours, input, &mut output).await;
-            (String::from_utf8(output).unwrap(), end)
-        })
-    }
-
-    #[test]
-    fn the_last_answers_are_carried_after_the_last_word() {
-        let long: &'static str = Box::leak(format!("{}\ntwo\n", "x".repeat(200)).into_boxed_str());
-        let (said, end) = carried(long, Duration::from_millis(100), false);
-        assert_eq!((said, end), (format!("{}!\ntwo!\n", "x".repeat(200)), End::Assistant));
-        // and the relay ends with Armarius when it is Armarius that goes
-        assert_eq!(carried("one\n", Duration::ZERO, true), ("one!\n".into(), End::Armarius));
     }
 }

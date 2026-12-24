@@ -116,7 +116,7 @@
       ],
       [
         "p",
-        "Armarius does not have to be open: the assistant opens it. Settings › Assistant shows who is connected and what was asked today, and <strong>Turn everything off</strong> stops it at once."
+        "Armarius does not have to be open: the assistant opens it when it first needs it for a question, not before. If you close it, it stays closed until the next such question. Settings › Assistant shows who is connected and what was asked today, and <strong>Turn everything off</strong> stops it at once."
       ],
       [
         "h2",
@@ -207,7 +207,7 @@
       [
         "list",
         "Quit the assistant completely and open it again: most read their settings only when they start.",
-        "Look at Settings › Assistant: the connector has to be on, and a program that reached Armarius is listed there.",
+        "Look at Settings › Assistant: the connector has to be on, and a program that reached Armarius is listed there (once you have asked it something about your books, if Armarius was closed).",
         "“connectorOff”, in the assistant’s journal, means that the connector is off; “connectorAreaOff”, that one switch is.",
         "Only one Armarius at a time: close another copy, or the one of another user of this computer."
       ],
@@ -338,7 +338,7 @@
       ],
       [
         "p",
-        "Armarius n'a pas besoin d'être ouvert : l'assistant l'ouvre. Paramètres › Assistant montre qui est connecté et ce qui a été demandé aujourd'hui, et <strong>Tout désactiver</strong> arrête tout d'un coup."
+        "Armarius n'a pas besoin d'être ouvert : l'assistant l'ouvre la première fois qu'une question le demande, pas avant. Si vous le fermez, il reste fermé jusqu'à la prochaine question de ce genre. Paramètres › Assistant montre qui est connecté et ce qui a été demandé aujourd'hui, et <strong>Tout désactiver</strong> arrête tout d'un coup."
       ],
       [
         "h2",
@@ -429,7 +429,7 @@
       [
         "list",
         "Quittez complètement l'assistant et rouvrez-le : la plupart ne lisent leurs réglages qu'au démarrage.",
-        "Regardez Paramètres › Assistant : le connecteur doit être allumé, et un programme qui a atteint Armarius y est nommé.",
+        "Regardez Paramètres › Assistant : le connecteur doit être allumé, et un programme qui a atteint Armarius y est nommé (une fois que vous lui avez demandé quelque chose sur vos livres, si Armarius était fermé).",
         "« connectorOff », dans le journal de l'assistant, veut dire que le connecteur est éteint ; « connectorAreaOff », qu'un interrupteur l'est.",
         "Un seul Armarius à la fois : fermez une autre copie, ou celui d'un autre utilisateur de cet ordinateur."
       ],
