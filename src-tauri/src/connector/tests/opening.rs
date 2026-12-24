@@ -121,7 +121,8 @@ fn a_call_under_way_is_told_that_armarius_closed() {
         for id in 2..5 {
             relay.say(&request(revision, id, "tools/call", json!({ "name": "themes_list", "arguments": {} })).to_string());
         }
-        std::thread::sleep(Duration::from_millis(500));
+        // (answered once Armarius has the three)
+        assert_eq!(relay.ask(&request(revision, 9, "tools/list", json!({})))["id"], 9);
         connector.follow(&ConnectorSettings::default());
         let mut ids: Vec<u64> = (2..5)
             .map(|_| {

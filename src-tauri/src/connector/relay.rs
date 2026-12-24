@@ -48,7 +48,10 @@ pub fn asked(args: &[OsString]) -> Option<i32> {
     let Some(data) = chosen.clone().or_else(|| usual(&identifier)) else {
         return Some(refuse("io", "the data folder is not known"));
     };
-    Some(run(&data, &identifier, OPENS_IN, move || start(chosen.as_deref())))
+    // (named now: the file may be replaced by an update while the relay stays, which is then no longer
+    // the program of that name)
+    let program = super::hosts::program();
+    Some(run(&data, &identifier, OPENS_IN, move || start(&program, chosen.as_deref())))
 }
 
 /// The usual data folder, as the application finds it (Tauri's `app_data_dir`): the system is asked,
@@ -160,6 +163,10 @@ async fn look(data: &Path, identifier: &str, opens_in: Duration, start: impl FnO
         if open == Who::Nobody
             && let Some(start) = start.take()
         {
+            // (it may have been turned off since, in the one that was closing)
+            if !settings::load_file(data).connector.on {
+                return Err(("connectorOff", OFF.into()));
+            }
             *started = start()?;
             since = Instant::now();
         }
@@ -191,14 +198,13 @@ async fn look(data: &Path, identifier: &str, opens_in: Duration, start: impl FnO
 
 /// Starts Armarius, so that it lives its own life: it is the user's application, that the
 /// assistant only caused to open, and must not close with it, nor hold its pipes.
-fn start(data: Option<&Path>) -> Started {
-    let program = super::hosts::program();
+fn start(program: &Path, data: Option<&Path>) -> Started {
     let failed = |error: io::Error| ("io", format!("Armarius could not be started: {error}"));
     // (an Armarius with a data folder of its own is told of it by a variable, which the desktop
     // would not pass on)
     let by_the_desktop = match data {
         Some(_) => Err("it has a data folder of its own".to_string()),
-        None => opener(&program).and_then(|mut opener| apart(quiet(&mut opener)).map_err(|error| error.to_string())),
+        None => opener(program).and_then(|mut opener| apart(quiet(&mut opener)).map_err(|error| error.to_string())),
     };
     match by_the_desktop {
         Ok(opener) => {
@@ -211,7 +217,7 @@ fn start(data: Option<&Path>) -> Started {
         }
         Err(_) => {}
     }
-    let mut command = Command::new(&program);
+    let mut command = Command::new(program);
     if let Some(data) = data {
         command.env("ARMARIUS_DATA_DIR", data);
     }

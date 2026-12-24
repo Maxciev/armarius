@@ -12,19 +12,21 @@
 //! A message is a line. Of a line the relay reads what it is (its method, its number, the call it
 //! gives up), and changes nothing. What it holds at a time: a line of `LONGEST_LINE` each way, the
 //! calls that wait for Armarius (as much again, and no more of them than Armarius would take), the
-//! two lines the conversation opened with, and `MOST_ASKED` of what has no answer yet. A longer line
+//! two lines the conversation opened with, `MOST_ASKED` of what has no answer yet, and the last list
+//! of tools the assistant was given. A longer line
 //! is carried by pieces to an Armarius that is open, which has its own bound, and is refused while
 //! none is.
 
 use super::{caller, server};
-use rmcp::model::RequestId;
+use rmcp::model::{ClientJsonRpcMessage, ClientRequest, GetMeta, ProtocolVersion, RequestId};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::io::{self, Write};
 use std::pin::Pin;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadHalf, WriteHalf};
+use tokio::time::Instant;
 use tokio_util::bytes::BytesMut;
 
 /// The longest line held whole: the longest answer, with its picture, is under a megabyte.
@@ -99,14 +101,31 @@ impl Lines {
 /// What the relay reads of a line; nothing of one it does not understand.
 #[derive(Deserialize, Default)]
 struct Said {
+    jsonrpc: Option<String>,
     id: Option<RequestId>,
     method: Option<String>,
     params: Option<Value>,
 }
 
+/// A line without the mark some programs begin with.
+fn bare(line: &[u8]) -> &[u8] {
+    line.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(line)
+}
+
+/// A request, as Armarius would read it; None when it would not take it for one.
+fn request(line: &[u8]) -> Option<ClientRequest> {
+    match serde_json::from_slice(bare(line)) {
+        Ok(ClientJsonRpcMessage::Request(request)) => Some(request.request),
+        _ => None,
+    }
+}
+
 impl Said {
     fn of(line: &[u8]) -> Said {
-        serde_json::from_slice(line.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(line)).unwrap_or_default()
+        let line = bare(line).trim_ascii_start();
+        // (a list would be read as the fields in their order)
+        let said: Said = if line.starts_with(b"{") { serde_json::from_slice(line).unwrap_or_default() } else { Said::default() };
+        if said.jsonrpc.as_deref() == Some("2.0") { said } else { Said::default() }
     }
 
     fn is(&self, method: &str) -> bool {
@@ -123,9 +142,18 @@ impl Said {
         self.params.as_ref().is_some_and(|params| params["_meta"]["io.modelcontextprotocol/protocolVersion"].is_string())
     }
 
-    /// Whether it calls a tool, and waits for the answer.
-    fn calls(&self) -> bool {
-        self.is("tools/call") && self.id.is_some() && self.params.as_ref().is_some_and(|params| params["name"].is_string())
+    /// Whether it is a call that Armarius would run a tool for: well formed, from an assistant that
+    /// said hello (`greeted`), or that says in it all that its revision asks.
+    fn needs_armarius(&self, line: &[u8], greeted: bool) -> bool {
+        if !self.is("tools/call") {
+            return false;
+        }
+        let Some(call @ ClientRequest::CallToolRequest(_)) = request(line) else { return false };
+        let (meta, today) = (call.get_meta(), ProtocolVersion::V_2026_07_28);
+        match meta.protocol_version() {
+            Some(revision) => ProtocolVersion::KNOWN_VERSIONS.contains(&revision) && (meta.missing_required_keys(&today).is_empty() || (greeted && revision.as_str() < today.as_str())),
+            None => greeted,
+        }
     }
 
     /// The request it says it no longer waits for.
@@ -134,10 +162,19 @@ impl Said {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Call,
+    /// A well-formed `initialize`.
+    Hello,
+    List,
+    Other,
+}
+
 /// A request that has no answer yet.
 struct Request {
     id: RequestId,
-    call: bool,
+    kind: Kind,
     of_today: bool,
     /// The line itself, of what the relay can answer in Armarius's place.
     line: Vec<u8>,
@@ -157,8 +194,13 @@ struct Asked(VecDeque<Request>, usize);
 impl Asked {
     fn note(&mut self, said: &Said, line: &[u8]) {
         let (Some(id), Some(_)) = (&said.id, &said.method) else { return };
-        let call = said.is("tools/call");
-        let request = Request { id: id.clone(), call, of_today: said.of_today(), line: if call { Vec::new() } else { line.to_vec() } };
+        let kind = match said.method.as_deref() {
+            Some("tools/call") => Kind::Call,
+            Some("tools/list") => Kind::List,
+            Some("initialize") if matches!(request(line), Some(ClientRequest::InitializeRequest(_))) => Kind::Hello,
+            _ => Kind::Other,
+        };
+        let request = Request { id: id.clone(), kind, of_today: said.of_today(), line: if kind == Kind::Call { Vec::new() } else { line.to_vec() } };
         self.1 += request.size();
         self.0.push_back(request);
         while self.1 > MOST_ASKED {
@@ -167,10 +209,14 @@ impl Asked {
     }
 
     /// Answered, or given up.
-    fn settled(&mut self, id: &RequestId) {
-        if let Some(settled) = self.0.iter().position(|one| one.id == *id).and_then(|at| self.0.remove(at)) {
-            self.1 -= settled.size();
-        }
+    fn settled(&mut self, id: &RequestId) -> Option<Request> {
+        let settled = self.0.iter().position(|one| one.id == *id).and_then(|at| self.0.remove(at))?;
+        self.1 -= settled.size();
+        Some(settled)
+    }
+
+    fn has(&self, kind: Kind) -> bool {
+        self.0.iter().any(|one| one.kind == kind)
     }
 }
 
@@ -219,16 +265,18 @@ impl Side {
         Some(())
     }
 
-    /// Whether its tools are not those the relay tells of.
-    async fn tells_other_tools(&mut self) -> Option<bool> {
+    /// Its list of tools. None when it does not answer.
+    async fn tools(&mut self) -> Option<Value> {
         let request = json!({ "jsonrpc": "2.0", "id": LIST, "method": "tools/list" });
         self.write.write_all(format!("{request}\n").as_bytes()).await.ok()?;
-        let answer: Value = serde_json::from_slice(&self.answer(&RequestId::String(LIST.into())).await?).ok()?;
-        Some(answer["result"]["tools"] != server::tools_listed())
+        let mut answer: Value = serde_json::from_slice(&self.answer(&RequestId::String(LIST.into())).await?).ok()?;
+        Some(answer["result"]["tools"].take())
     }
 }
 
-/// What the assistant said to open the conversation, as it said it: the last of each.
+/// What the assistant said to open the conversation, as it said it: the last of each. An
+/// `initialize` counts once it was answered: one that was refused opened nothing, and would be
+/// refused again.
 #[derive(Clone, Default)]
 struct Hello {
     initialize: Option<(RequestId, Vec<u8>)>,
@@ -242,17 +290,18 @@ struct Found {
     side: Side,
     /// How much of `Hello` it was told (`Hello::times`).
     told: usize,
-    other_tools: bool,
+    /// Its tools, when they were asked for.
+    tools: Option<Value>,
 }
 
 async fn greeted(mut side: Side, hello: Hello) -> Result<Found, Refusal> {
     let telling = async {
         side.greet(&hello).await?;
         // (without `initialize`, the assistant is of the revision that cannot be told of a change)
-        if hello.initialize.is_some() { side.tells_other_tools().await } else { Some(false) }
+        if hello.initialize.is_some() { side.tools().await.map(Some) } else { Some(None) }
     };
     match tokio::time::timeout(GREETED_IN, telling).await {
-        Ok(Some(other_tools)) => Ok(Found { side, told: hello.times, other_tools }),
+        Ok(Some(tools)) => Ok(Found { side, told: hello.times, tools }),
         _ => Err(("connectorNoDoor", "Armarius opened its door, and did not answer".into())),
     }
 }
@@ -298,8 +347,8 @@ struct Carrier<O, F> {
     waking: Option<Waking>,
     waiting: VecDeque<(Said, Vec<u8>)>,
     writing: Option<Writing>,
-    /// Whether the assistant was last told of the tools by the relay itself.
-    listed: bool,
+    /// The tools the assistant was last told of, by whoever answered it.
+    listed: Option<Value>,
     long: Option<Long>,
     /// Whether the assistant was given a piece of a line, and not its end.
     cut: bool,
@@ -320,7 +369,7 @@ where
         waking: None,
         waiting: VecDeque::new(),
         writing: None,
-        listed: false,
+        listed: None,
         long: None,
         cut: false,
     };
@@ -336,8 +385,11 @@ where
         let (from_armarius, to_armarius) = armarius.as_mut().map(|side| ((&mut side.lines, &mut side.read), &mut side.write)).unzip();
         let to_asleep = &mut asleep.write;
         let written = writing.is_none();
+        // (what comes next depends on whether it is accepted, which the relay's own server says at once)
+        let greeting = from_armarius.is_none() && asleep.asked.has(Kind::Hello);
+        let listing = asleep.asked.has(Kind::List);
         let event = tokio::select! {
-            piece = lines.next(&mut input), if written && said_all.is_none() => Event::Assistant(piece),
+            piece = lines.next(&mut input), if written && !greeting && said_all.is_none() => Event::Assistant(piece),
             piece = asleep.lines.next(&mut asleep.read) => Event::Asleep(piece),
             piece = async {
                 match from_armarius {
@@ -352,13 +404,13 @@ where
                     _ => std::future::pending().await,
                 }
             } => Event::Wrote(wrote),
-            // (once the relay's own server has all it was being given)
+            // (once the relay's own server has all it was being given, and has told the tools it was asked for)
             found = async {
                 match waking {
                     Some(waking) => waking.await,
                     None => std::future::pending().await,
                 }
-            }, if written => Event::Found(found),
+            }, if written && !listing => Event::Found(found),
             () = tokio::time::sleep(wait), if said_all.is_some() && settled => Event::Quiet,
         };
         let handled = match event {
@@ -414,15 +466,12 @@ where
             Piece::End => return Ok(()),
         };
         let said = Said::of(&line);
-        match &said.id {
-            Some(id) if said.is("initialize") => (self.hello.initialize, self.hello.times) = (Some((id.clone(), line.clone())), self.hello.times + 1),
-            _ if said.is("notifications/initialized") => (self.hello.initialized, self.hello.times) = (Some(line.clone()), self.hello.times + 1),
-            _ => {}
+        if said.is("notifications/initialized") && line.len() <= MOST_ASKED {
+            (self.hello.initialized, self.hello.times) = (Some(line.clone()), self.hello.times + 1);
         }
         if self.armarius.is_none() {
-            // (one that says neither who it is nor its revision opens nothing: it is told what is
-            // missing, as Armarius would)
-            if said.calls() && (self.hello.initialize.is_some() || said.of_today()) {
+            // (one that Armarius would refuse opens nothing: it is told what is wrong, as Armarius would)
+            if said.needs_armarius(&line, self.hello.initialize.is_some()) {
                 return self.wait(said, line).await;
             }
             let given_up = said.gives_up().and_then(|id| self.waiting.iter().position(|(call, _)| call.id.as_ref() == Some(&id)));
@@ -456,9 +505,6 @@ where
         let side = self.armarius.as_mut().unwrap_or(&mut self.asleep);
         let mut bytes = Vec::new();
         for (said, line) in lines {
-            if said.is("tools/list") {
-                self.listed = !to_armarius;
-            }
             if let Some(id) = said.gives_up() {
                 side.asked.settled(&id);
             }
@@ -481,7 +527,7 @@ where
         self.waiting.push_back((said, line));
         if self.waking.is_none() {
             let finding = (self.find)();
-            self.waking = Some(Box::pin(async { Ok(Found { side: Side::of(finding.await?), told: 0, other_tools: false }) }));
+            self.waking = Some(Box::pin(async { Ok(Found { side: Side::of(finding.await?), told: 0, tools: None }) }));
         }
         Ok(())
     }
@@ -503,7 +549,10 @@ where
             Ok(found) if found.told < self.hello.times => self.waking = Some(Box::pin(greeted(found.side, self.hello.clone()))),
             Ok(found) => {
                 self.armarius = Some(found.side);
-                if found.other_tools && std::mem::take(&mut self.listed) {
+                if let Some(tools) = found.tools.filter(Value::is_array)
+                    && self.listed.as_ref().is_some_and(|listed| *listed != tools)
+                {
+                    self.listed = Some(tools);
                     self.say(json!({ "jsonrpc": "2.0", "method": "notifications/tools/list_changed" })).await?;
                 }
                 let waiting = std::mem::take(&mut self.waiting);
@@ -522,12 +571,24 @@ where
         }
     }
 
+    /// What an answer teaches: the hello that was accepted, the tools the assistant knows of.
+    fn learn(&mut self, asked: Option<Request>, answer: &[u8]) {
+        let Some(asked) = asked.filter(|asked| matches!(asked.kind, Kind::Hello | Kind::List)) else { return };
+        let mut result = serde_json::from_slice::<Value>(answer).map(|mut answer| answer["result"].take()).unwrap_or_default();
+        if asked.kind == Kind::Hello && result.is_object() {
+            (self.hello.initialize, self.hello.times) = (Some((asked.id, asked.line)), self.hello.times + 1);
+        } else if asked.kind == Kind::List && result["tools"].is_array() {
+            self.listed = Some(result["tools"].take());
+        }
+    }
+
     /// Something of Armarius's.
     async fn answered(&mut self, piece: Piece) -> Result<(), Gone> {
         match piece {
             Piece::Line(line) => {
                 if let (Some(armarius), Some(id)) = (&mut self.armarius, Said::of(&line).answers()) {
-                    armarius.asked.settled(id);
+                    let asked = armarius.asked.settled(id);
+                    self.learn(asked, &line);
                 }
                 self.give(&line).await
             }
@@ -544,7 +605,8 @@ where
         match piece {
             Piece::Line(line) => {
                 if let Some(id) = Said::of(&line).answers() {
-                    self.asleep.asked.settled(id);
+                    let asked = self.asleep.asked.settled(id);
+                    self.learn(asked, &line);
                 }
                 self.give(&line).await
             }
@@ -578,15 +640,12 @@ where
         }
         // (a new one: what the assistant said meanwhile, to open the conversation, was said to Armarius)
         let before = std::mem::replace(&mut self.asleep, Side::asleep());
-        let (calls, others): (Vec<_>, Vec<_>) = before.asked.0.into_iter().chain(armarius.asked.0).partition(|one| one.call);
+        let (calls, others): (Vec<_>, Vec<_>) = before.asked.0.into_iter().chain(armarius.asked.0).partition(|one| one.kind == Kind::Call);
         for call in calls {
             self.refuse(&call.id, call.of_today, "connectorClosed", server::CLOSED).await?;
         }
         let others: Vec<_> = others.into_iter().map(|one| (Said::of(&one.line), one.line)).collect();
-        // (`initialize` among them has had no answer: it is to have this one)
-        if !others.iter().any(|(said, _)| said.is("initialize")) {
-            self.greet_here().await;
-        }
+        self.greet_here().await;
         self.send(others);
         Ok(())
     }
@@ -597,13 +656,15 @@ mod tests {
     use super::*;
     use std::sync::{Arc, Mutex};
     use tokio::io::{AsyncBufReadExt, BufReader, DuplexStream};
+    use tokio::sync::Semaphore;
 
     /// What the Armarius of these tests was told, each time it was opened.
     type Heard = Arc<Mutex<Vec<Vec<Value>>>>;
 
     /// An assistant of the tests', the relay in the middle, and an Armarius that is not one: it
     /// answers a call by its number, but for the tools `hold` (never), `cut` (half an answer, then
-    /// it closes) and `close`.
+    /// it closes) and `close`. The clock is the tests' own (`start_paused`): it goes on only when
+    /// nobody has anything to do, however slow the computer is.
     struct Talk {
         write: WriteHalf<DuplexStream>,
         read: tokio::io::Lines<BufReader<ReadHalf<DuplexStream>>>,
@@ -611,7 +672,41 @@ mod tests {
         relay: tokio::task::JoinHandle<()>,
     }
 
-    async fn armarius(door: DuplexStream, heard: Heard, at: usize, tools: Value) {
+    /// What the Armarius of a test does.
+    #[derive(Clone)]
+    struct Plan {
+        /// Open before the relay.
+        open: bool,
+        /// Why it cannot be opened, the first times.
+        refused: Vec<&'static str>,
+        /// Its tools, each time it is opened, the last for all that follow. `MUTE`: it answers
+        /// nothing; `LEAVES`: it closes at the first word.
+        tools: Vec<Value>,
+        /// It is opened, and answers a hello, by one of these each time.
+        may_open: Arc<Semaphore>,
+        may_greet: Arc<Semaphore>,
+    }
+
+    const MUTE: &str = "mute";
+    const LEAVES: &str = "leaves";
+
+    impl Default for Plan {
+        fn default() -> Plan {
+            let freely = || Arc::new(Semaphore::new(1000));
+            Plan { open: false, refused: Vec::new(), tools: vec![server::tools_listed()], may_open: freely(), may_greet: freely() }
+        }
+    }
+
+    fn not_yet() -> Arc<Semaphore> {
+        Arc::new(Semaphore::new(0))
+    }
+
+    async fn one_of(these: &Semaphore) {
+        these.acquire().await.unwrap().forget();
+    }
+
+    async fn armarius(door: DuplexStream, heard: Heard, at: usize, plan: Plan) {
+        let tools = plan.tools.get(at).or(plan.tools.last()).unwrap();
         let (read, mut write) = tokio::io::split(door);
         let mut lines = BufReader::new(read).lines();
         while let Ok(Some(line)) = lines.next_line().await {
@@ -620,7 +715,11 @@ mod tests {
                 continue;
             };
             heard.lock().unwrap()[at].push(message.clone());
+            if *tools == MUTE {
+                continue;
+            }
             let result = match (message["method"].as_str(), message["params"]["name"].as_str()) {
+                _ if *tools == LEAVES => return,
                 (_, Some("hold")) => continue,
                 (_, Some("close")) => return,
                 (_, Some("cut")) => {
@@ -628,7 +727,10 @@ mod tests {
                     return;
                 }
                 (Some("tools/list"), _) => json!({ "tools": tools }),
-                (Some("initialize"), _) => json!({ "from": "Armarius" }),
+                (Some("initialize"), _) => {
+                    one_of(&plan.may_greet).await;
+                    json!({ "from": "Armarius" })
+                }
                 _ if message.get("id").is_none() => continue,
                 (method, _) => json!({ "did": method }),
             };
@@ -637,27 +739,25 @@ mod tests {
     }
 
     impl Talk {
-        /// `refused`: how many times Armarius cannot be opened before it is; it opens in `slow`.
-        fn with(open: bool, refused: usize, slow: Duration, tools: Value) -> Talk {
+        fn with(plan: Plan) -> Talk {
             let (ours, theirs) = tokio::io::duplex(1 << 16);
-            let (heard, tries) = (Heard::default(), Arc::new(Mutex::new(0)));
+            let (heard, tries) = (Heard::default(), Arc::new(Mutex::new(plan.refused.clone().into_iter())));
             let opens = {
-                let heard = heard.clone();
+                let (heard, plan) = (heard.clone(), plan.clone());
                 move || {
                     let (door, inside) = tokio::io::duplex(1 << 16);
                     heard.lock().unwrap().push(Vec::new());
                     let at = heard.lock().unwrap().len() - 1;
-                    tokio::spawn(armarius(inside, heard.clone(), at, tools.clone()));
+                    tokio::spawn(armarius(inside, heard.clone(), at, plan.clone()));
                     Box::new(door) as Door
                 }
             };
-            let door = open.then(&opens);
+            let door = plan.open.then(&opens);
             let find = move || {
-                *tries.lock().unwrap() += 1;
-                let (fails, opens) = (*tries.lock().unwrap() <= refused, opens.clone());
+                let (refused, opens, may_open) = (tries.lock().unwrap().next(), opens.clone(), plan.may_open.clone());
                 async move {
-                    tokio::time::sleep(slow).await;
-                    if fails { Err(("connectorNoDoor", "not today".to_string())) } else { Ok(opens()) }
+                    one_of(&may_open).await;
+                    refused.map_or_else(|| Ok(opens()), |code| Err((code, "not today".to_string())))
                 }
             };
             let (input, output) = tokio::io::split(theirs);
@@ -667,7 +767,7 @@ mod tests {
         }
 
         fn new() -> Talk {
-            Talk::with(false, 0, Duration::ZERO, server::tools_listed())
+            Talk::with(Plan::default())
         }
 
         async fn say(&mut self, message: &Value) {
@@ -731,7 +831,7 @@ mod tests {
         GREETING.iter().chain(more).map(|word| word.to_string()).collect()
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn armarius_is_opened_by_a_call_and_told_what_was_said_before_it() {
         let mut talk = Talk::new();
         talk.hello().await;
@@ -751,9 +851,9 @@ mod tests {
         talk.leave().await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn an_armarius_that_was_open_answers_from_the_first_word() {
-        let mut talk = Talk::with(true, 0, Duration::ZERO, json!([]));
+        let mut talk = Talk::with(Plan { open: true, tools: vec![json!([])], ..Plan::default() });
         assert_eq!(talk.ask(hello()).await["result"]["from"], "Armarius");
         talk.say(&initialized()).await;
         assert_eq!(talk.ask(request(1, "tools/list")).await["result"]["tools"], json!([]));
@@ -764,7 +864,7 @@ mod tests {
         talk.leave().await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn armarius_closed_the_calls_are_answered_and_the_next_opens_it_again() {
         let mut talk = Talk::new();
         talk.hello().await;
@@ -786,9 +886,9 @@ mod tests {
         talk.leave().await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn what_the_relay_can_answer_is_answered_when_armarius_closes_before() {
-        let mut talk = Talk::with(true, 0, Duration::ZERO, json!([]));
+        let mut talk = Talk::with(Plan { open: true, tools: vec![json!([])], ..Plan::default() });
         // written at once, behind a call that closes it
         let together = [call(1, "close"), hello(), request(2, "tools/list")].map(|message| format!("{message}\n")).concat();
         talk.write.write_all(together.as_bytes()).await.unwrap();
@@ -798,40 +898,46 @@ mod tests {
         talk.leave().await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn an_armarius_that_cannot_be_opened_is_said_and_tried_again() {
-        let mut talk = Talk::with(false, 1, Duration::from_millis(200), server::tools_listed());
+        let may_open = not_yet();
+        let mut talk = Talk::with(Plan { refused: vec!["connectorNoDoor", "connectorNotYours"], may_open: may_open.clone(), ..Plan::default() });
         talk.hello().await;
         talk.say(&call(1, "one")).await;
         talk.say(&call(2, "two")).await;
         // (the relay answers what it can meanwhile, and one that is given up is not told)
         talk.say(&json!({ "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": 2 } })).await;
         assert_eq!(talk.ask(request(3, "ping")).await["id"], 3);
+        may_open.add_permits(3);
         let answer = talk.next().await;
         assert_eq!((code(&answer), &answer["id"], &answer["result"]["structuredContent"]["detail"]), ("connectorNoDoor", &json!(1), &json!("not today")));
-        assert_eq!(talk.ask(call(4, "one")).await["id"], 4);
+        // another user's took its place meanwhile
+        assert_eq!(code(&talk.ask(call(4, "one")).await), "connectorNotYours");
+        assert_eq!(talk.ask(call(5, "one")).await["id"], 5);
         assert_eq!(talk.heard(), [greeted_then(&["one"])]);
         talk.leave().await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn no_more_calls_wait_than_armarius_would_take() {
-        let mut talk = Talk::with(false, 0, Duration::from_millis(500), server::tools_listed());
+        let may_open = not_yet();
+        let mut talk = Talk::with(Plan { may_open: may_open.clone(), ..Plan::default() });
         talk.hello().await;
         for id in 0..caller::UNDER_WAY {
             talk.say(&call(id, "one")).await;
         }
         let answer = talk.ask(call("over", "one")).await;
         assert_eq!((code(&answer), &answer["id"]), ("connectorBusy", &json!("over")));
+        may_open.add_permits(1);
         for id in 0..caller::UNDER_WAY {
             assert_eq!(talk.next().await["id"], id);
         }
         talk.leave().await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn other_tools_than_were_told_are_said_once() {
-        let mut talk = Talk::with(false, 0, Duration::ZERO, json!([{ "name": "of tomorrow" }]));
+        let mut talk = Talk::with(Plan { tools: vec![json!([{ "name": "of tomorrow" }])], ..Plan::default() });
         talk.hello().await;
         // not to one that never asked for the list
         assert_eq!(talk.ask(call(1, "close")).await["id"], 1);
@@ -844,7 +950,122 @@ mod tests {
         talk.leave().await;
     }
 
-    #[tokio::test]
+    /// Armarius replaced while the relay stays: the first told its tools itself.
+    #[tokio::test(start_paused = true)]
+    async fn the_tools_of_an_armarius_that_took_anothers_place_are_said() {
+        let of = |name: &str| json!([{ "name": name }]);
+        let mut talk = Talk::with(Plan { open: true, tools: vec![of("one"), of("two"), of("two"), of("three")], ..Plan::default() });
+        talk.ask(hello()).await;
+        talk.say(&initialized()).await;
+        assert_eq!(talk.ask(request(1, "tools/list")).await["result"]["tools"], of("one"));
+        assert_eq!(code(&talk.ask(call(2, "close")).await), "connectorClosed");
+        assert_eq!(talk.ask(call(3, "one")).await["method"], "notifications/tools/list_changed");
+        assert_eq!(talk.next().await["id"], 3);
+        // the same again: said once; and another: said
+        talk.ask(call(4, "close")).await;
+        assert_eq!(talk.ask(call(5, "one")).await["id"], 5);
+        talk.ask(call(6, "close")).await;
+        assert_eq!(talk.ask(call(7, "one")).await["method"], "notifications/tools/list_changed");
+        assert_eq!(talk.next().await["id"], 7);
+        talk.leave().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_armarius_that_opens_and_does_not_answer_is_said() {
+        let mut talk = Talk::with(Plan { tools: vec![json!(MUTE), json!(LEAVES), json!([])], ..Plan::default() });
+        talk.hello().await;
+        for (id, waited) in [(1, GREETED_IN), (2, Duration::ZERO)] {
+            let from = Instant::now();
+            let answer = talk.ask(call(id, "one")).await;
+            assert_eq!((code(&answer), &answer["result"]["structuredContent"]["detail"]), ("connectorNoDoor", &json!("Armarius opened its door, and did not answer")));
+            assert!(from.elapsed() >= waited && from.elapsed() < waited + Duration::from_secs(1), "{:?}", from.elapsed());
+        }
+        assert_eq!(talk.ask(call(3, "one")).await["id"], 3);
+        talk.leave().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_hello_said_while_another_is_given_to_armarius_is_given_too() {
+        let may_greet = not_yet();
+        let mut talk = Talk::with(Plan { may_greet: may_greet.clone(), ..Plan::default() });
+        talk.hello().await;
+        talk.say(&call(1, "one")).await;
+        // (the clock goes on once Armarius has the first, and waits)
+        tokio::time::sleep(Duration::from_millis(1)).await;
+        assert_eq!(talk.heard(), [["initialize"]]);
+        let mut second = hello();
+        (second["id"], second["params"]["clientInfo"]["name"]) = (json!("again"), json!("another"));
+        assert_eq!(talk.ask(second.clone()).await["id"], "again");
+        may_greet.add_permits(2);
+        assert_eq!(talk.next().await["id"], 1);
+        assert_eq!(talk.heard(), [[GREETING.to_vec(), GREETING.to_vec(), vec!["one"]].concat()]);
+        assert_eq!(talk.heard.lock().unwrap()[0][3], second);
+        talk.leave().await;
+    }
+
+    /// What is written at once, the hello and a call behind it, is as said one after the other.
+    #[tokio::test(start_paused = true)]
+    async fn a_call_written_behind_its_hello_opens_armarius() {
+        let mut talk = Talk::new();
+        let together = [hello(), initialized(), request(1, "tools/list"), call(2, "one")].map(|message| format!("{message}\n")).concat();
+        talk.write.write_all(together.as_bytes()).await.unwrap();
+        for id in 0..3 {
+            assert_eq!(talk.next().await["id"], id);
+        }
+        assert_eq!(talk.heard(), [greeted_then(&["one"])]);
+        talk.leave().await;
+    }
+
+    /// What Armarius would not take for a call opens nothing, before a hello and after.
+    #[tokio::test(start_paused = true)]
+    async fn what_is_no_call_opens_nothing() {
+        let mut talk = Talk::new();
+        let version = |more: Value| {
+            let mut meta = json!({ "io.modelcontextprotocol/protocolVersion": "2026-07-28" });
+            meta.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            let mut call = call(9, "one");
+            call["params"]["_meta"] = meta;
+            call
+        };
+        // a hello that is none, then a call
+        let mut hollow = hello();
+        hollow["params"] = json!({});
+        assert!(talk.ask(hollow).await["error"].is_object());
+        assert_eq!(talk.ask(call(1, "one")).await["error"]["code"], -32602);
+        for greeted in [false, true] {
+            if greeted {
+                talk.hello().await;
+            }
+            // the revision of today, and not all it asks for; one nobody knows
+            assert_eq!(talk.ask(version(json!({}))).await["error"]["code"], -32602);
+            let unknown = version(json!({ "io.modelcontextprotocol/protocolVersion": "2199-01-01", "io.modelcontextprotocol/clientCapabilities": {} }));
+            assert!(talk.ask(unknown).await["error"].is_object());
+            // no message of the protocol's: a list of its fields, one that does not say what it is
+            if greeted {
+                let mut unsaid = call(2, "one");
+                unsaid.as_object_mut().unwrap().remove("jsonrpc");
+                for odd in [json!([1, "tools/call", { "name": "one" }]), json!(["2.0", 1, "tools/call", { "name": "one" }]), unsaid] {
+                    let answer = talk.ask(odd).await;
+                    assert_eq!((&answer["error"]["code"], answer.get("id")), (&json!(-32600), None), "{answer}");
+                }
+            }
+        }
+        // a hello refused after one that was not: the first still holds
+        let mut hollow = hello();
+        hollow["params"] = json!({ "protocolVersion": 5 });
+        assert!(talk.ask(hollow).await["error"].is_object());
+        assert!(talk.heard().is_empty(), "{:?}", talk.heard());
+        assert_eq!(talk.ask(call(3, "one")).await["id"], 3);
+        assert_eq!(talk.heard.lock().unwrap()[0][0], hello());
+        // all that today's revision asks for, and no hello
+        let mut other = Talk::new();
+        assert_eq!(other.ask(version(json!({ "io.modelcontextprotocol/clientCapabilities": {} }))).await["id"], 9);
+        assert_eq!(other.heard(), [["one"]]);
+        other.leave().await;
+        talk.leave().await;
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn odd_words_open_nothing() {
         let mut talk = Talk::new();
         // a call before anybody said who they are, nor of which revision
@@ -867,7 +1088,7 @@ mod tests {
         talk.leave().await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_line_without_an_end_is_not_held() {
         // asleep: refused once, and what follows it is read
         let mut talk = Talk::new();
@@ -917,24 +1138,29 @@ mod tests {
         assert_eq!((asked.0.len(), asked.1), (0, 0));
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn an_assistant_that_goes_ends_the_relay() {
         // asleep: at once
-        let from = Instant::now();
         let mut talk = Talk::new();
         talk.hello().await;
+        let from = Instant::now();
         talk.leave().await;
-        assert!(from.elapsed() < Duration::from_millis(800), "{:?}", from.elapsed());
+        assert_eq!(from.elapsed(), Duration::ZERO);
         // in the middle of an opening, gone for good
-        let mut talk = Talk::with(false, 0, Duration::from_millis(300), server::tools_listed());
+        let may_open = not_yet();
+        let mut talk = Talk::with(Plan { may_open: may_open.clone(), ..Plan::default() });
         talk.hello().await;
         talk.say(&call(1, "one")).await;
-        talk.leave().await;
+        drop((talk.write, talk.read));
+        may_open.add_permits(1);
+        tokio::time::timeout(Duration::from_secs(10), talk.relay).await.expect("the relay ends").unwrap();
         // in the middle of an opening, still reading: its last call is answered
-        let mut talk = Talk::with(false, 0, Duration::from_millis(1500), server::tools_listed());
+        let may_open = not_yet();
+        let mut talk = Talk::with(Plan { may_open: may_open.clone(), ..Plan::default() });
         talk.hello().await;
         talk.say(&call(2, "one")).await;
         talk.write.shutdown().await.unwrap();
+        may_open.add_permits(1);
         assert_eq!(talk.next().await["id"], 2);
         talk.leave().await;
     }

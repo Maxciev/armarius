@@ -105,6 +105,8 @@ export class Assistant {
     this.child = spawn(program, [...first, "--mcp", ...args], { env: { ...(only ? {} : process.env), ...apart, ...env }, stdio: ["pipe", "pipe", "pipe"] });
     this.waiting = new Map();
     this.asked = 0;
+    /** What came under no request's number. */
+    this.unasked = [];
     /** What the relay said on its error output, which an assistant keeps in its journal. */
     this.said = "";
     this.child.stderr.on("data", (text) => (this.said += text));
@@ -112,6 +114,7 @@ export class Assistant {
     this.child.stdin.on("error", () => {});
     createInterface({ input: this.child.stdout }).on("line", (line) => {
       const message = JSON.parse(line);
+      if (message.id === undefined) this.unasked.push(message);
       this.waiting.get(message.id)?.(message);
     });
     /** Settled once the relay has ended: its code, and what it said. */
@@ -341,6 +344,16 @@ export function startedBy(pid) {
   return lines.filter(([child, parent]) => child && (windows || parent === pid)).map(([child]) => child);
 }
 
+/** The memory a program holds, in MB: the most it ever had on Windows and Linux, what it has now on a Mac. */
+function memoryOf(pid) {
+  if (process.platform === "linux") return Number(/VmHWM:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, "utf8"))[1]) / 1024;
+  const windows = process.platform === "win32";
+  const asked = windows
+    ? spawnSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${pid}).PeakPagedMemorySize64`], { encoding: "utf8" })
+    : spawnSync("ps", ["-o", "rss=", "-p", String(pid)], { encoding: "utf8" });
+  return Number(asked.stdout.trim()) / (windows ? 1 << 20 : 1024);
+}
+
 const alive = (pid) => {
   try {
     process.kill(pid, 0);
@@ -561,6 +574,24 @@ const STEPS = [
         must(end.code === 0 && !end.said, "the relay's end", end);
       }
       return `listed after ${times.join(" and ")} ms; no Armarius in ${NOBODY / 1000} s`;
+    },
+  ],
+  [
+    "endless",
+    "none open, a line of 300 MB: refused once and not held, what follows it is answered, and nothing is started",
+    async (t) => {
+      const assistant = await t.assistant({ revision: "2025-11-25" });
+      const before = memoryOf(assistant.child.pid);
+      const piece = Buffer.alloc(1 << 20, "a");
+      for (let n = 0; n < 300; n++) if (!assistant.child.stdin.write(piece)) await new Promise((done) => assistant.child.stdin.once("drain", done));
+      assistant.child.stdin.write("\n");
+      must((await assistant.ask("tools/list")).tools.length === TOOLS.length, "the tools, after it");
+      const after = memoryOf(assistant.child.pid);
+      must(assistant.unasked.length === 1 && assistant.unasked[0].error.code === -32600, "how it is refused", assistant.unasked);
+      must(before > 0 && after < 100, "the memory held", [before, after]);
+      must(!startedBy(assistant.child.pid).length, "it started something");
+      await assistant.leave();
+      return `${Math.round(after)} MB held at most, ${Math.round(before)} before it`;
     },
   ],
   [

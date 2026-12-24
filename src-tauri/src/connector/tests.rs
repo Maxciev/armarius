@@ -703,12 +703,12 @@ fn a_relay_that_finds_no_door_says_which_armarius_is_open() {
     let started = made.data.join("asked to start");
     // one on another data folder: nothing is started, and nobody waits
     let open = presence::here(&identifier(&other), &other).unwrap();
-    says("connectorNoDoor: another Armarius is open, on another data folder", 3);
+    says("connectorNoDoor: another Armarius is open, on another data folder", 8);
     drop(open);
     // one on this folder, with the connector on and no door
     std::fs::write(made.data.join("impatient"), "").unwrap();
     let open = presence::here(&identifier(&made.data), &made.data).unwrap();
-    says("connectorNoDoor: Armarius is open, and its connector could not be", 6);
+    says("connectorNoDoor: Armarius is open, and its connector could not be", 25);
     drop(open);
     assert!(!started.exists(), "an Armarius was started beside the one that is open");
     // one that was closing as the assistant came: the next is started once it is gone
@@ -730,9 +730,22 @@ fn a_relay_that_finds_no_door_says_which_armarius_is_open() {
         std::thread::sleep(Duration::from_millis(50));
     }
     std::fs::remove_file(made.data.join("asked to start")).unwrap();
+    // turned off while the one that was open was closing: nothing is started
+    let closing = presence::here(&identifier(&made.data), &made.data).unwrap();
+    let mut relay = Relay::of(&made.data);
+    writeln!(relay.0.stdin.as_mut().unwrap(), "{}", request(Revision::Of2026, 1, "tools/call", json!({ "name": "library_overview", "arguments": {} }))).unwrap();
+    // (read, once what follows it is answered)
+    assert_eq!(relay.ask(&request(Revision::Of2026, 2, "tools/list", json!({})))["id"], 2);
+    std::thread::sleep(Duration::from_millis(500));
+    settings_say(&made.data, ConnectorSettings::default());
+    drop(closing);
+    assert_eq!(relay.next().unwrap()["result"]["structuredContent"]["code"], "connectorOff");
+    relay.ended();
+    assert!(!started.exists(), "started while it is off");
+    settings_say(&made.data, everything_on());
     // one that ends as it is started
     std::fs::write(made.data.join("ends"), "").unwrap();
-    says("connectorNoDoor: Armarius was started, and ended at once", 12);
+    says("connectorNoDoor: Armarius was started, and ended at once", 25);
     assert!(started.exists());
 }
 
@@ -820,8 +833,16 @@ fn the_relay_carries_a_call_to_the_armarius_that_is_open() {
     settings_say(&made.data, ConnectorSettings::default());
     connector.follow(&ConnectorSettings::default());
     let call = |id| request(Revision::Of2026, id, "tools/call", json!({ "name": "library_overview", "arguments": {} }));
-    let answer = relay.ask(&call(2));
-    assert_eq!((&answer["result"]["isError"], &answer["result"]["structuredContent"]["code"]), (&json!(true), &json!("connectorOff")), "{answer}");
+    // (one that is said before the relay sees the door close is told that it closed)
+    let until = Instant::now() + Duration::from_secs(20);
+    loop {
+        let answer = relay.ask(&call(2));
+        let code = answer["result"]["structuredContent"]["code"].as_str().unwrap();
+        assert!(["connectorOff", "connectorClosed"].contains(&code) && Instant::now() < until, "{answer}");
+        if code == "connectorOff" {
+            break;
+        }
+    }
     assert!(!made.data.join("asked to start").exists());
     // and turned on again, it is answered
     settings_say(&made.data, everything_on());

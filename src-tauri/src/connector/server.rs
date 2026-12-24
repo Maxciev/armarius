@@ -160,7 +160,8 @@ fn listed() -> ListToolsResult {
     ListToolsResult::with_all_items(tools.collect()).with_ttl_ms(LIST_KEPT_MS).with_cache_scope(CacheScope::Public)
 }
 
-/// The list of tools alone, to be put beside another Armarius's.
+/// The list of tools alone, to be put beside what the relay tells.
+#[cfg(test)]
 pub(super) fn tools_listed() -> Value {
     serde_json::to_value(listed().tools).unwrap_or_default()
 }

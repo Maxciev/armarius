@@ -110,6 +110,8 @@ webview2-com = "0.39"
 libc = "0.2"
 
 [dev-dependencies]
+# a clock of the tests' own, for what waits (connector/carry.rs)
+tokio = { version = "1", features = ["test-util"] }
 # Tauri's own test double of the window, for the tests that go through the commands as the window
 # calls them (a command that fails, a panic, a lock left poisoned)
 tauri = { version = "2", features = ["protocol-asset", "test"] }
