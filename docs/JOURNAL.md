@@ -3642,19 +3642,6 @@ Asked by the maintainer before registering Armarius at Microsoft and at Google: 
 - **Checked**: the site built (20 pages) and its two new pages looked at in a browser, in both languages; the window's 1,032 tests, one of them new (the link opened from About and from beside the sign-in, in English and in French), the types and the linter; both links looked at in the preview. The whole suite passed when run alone with six workers; three runs before it, two of them overlapping and all three beside a browser and two servers, failed 13, 5 and 11 tests, not the same ones, each passing when run alone. Once main was merged in: 1,046, all passing. The Rust is not touched, and the run in the application's own window was not made.
 - **Not done**: the home page's line on sending by mail and the guide's on ending the leave, which speak of a version nobody has yet; the note on 0.9.3 is to be taken away with that version. The page is online only once the maintainer has sent `dist`. The new word was read by no speaker of the fifteen other languages.
 
-<<<<<<< HEAD
-### Themes of version 2, kept apart (2026-12-24)
-
-Session C9 had said of the versions already published that they erase a theme of version 2 from the list, and that this could not be put right. The maintainer asked that it be, and it could: what an older Armarius rewrites is a key it knows.
-
-- **A key of their own.** The files of version 2 and later are kept under `armarius.customThemes.later`, with the order of both lists. `armarius.customThemes` holds the files of version 1. Everything else still sees one list (`customThemes.ts`).
-- **The order** is written, not worked out from the ids: an id ends with the time it was made, but two themes of one setup share theirs, and an older Armarius drops whatever else is put beside a theme.
-- **One already kept under the old key** by a trial of this format is moved at the next change of the list, the new key being written first.
-- **What 0.9.3 does was run, not only read**: its own code (tag v0.9.3) on lists holding both versions, a theme added, two taken away. The themes of version 2 are all there after it, in their order.
-- **What cannot be put right in it**: with a theme of version 2 chosen, 0.9.3 draws the system's light or dark, and removes the choice as it opens (`applyTheme(storedTheme())`), without a gesture. The newer Armarius, opened again, has the theme in its list and follows the system until it is chosen again. And a file of version 1 made from Omarchy comes back from 0.9.3's list without its dress, its letters and its scene, which 0.9.3 does not know.
-
-**Not tried**: the published application itself beside this one on one profile; its code was run in the tests' page.
-=======
 ### A CBR read in the reader (2026-12-24)
 
 Since the day before a CBR could be made into a CBZ, and the CBZ read; the CBR itself still said "Armarius cannot show this format yet". The maintainer asked for it to be read.
@@ -3668,4 +3655,15 @@ Since the day before a CBR could be made into a CBZ, and the CBZ read; the CBR i
 **Checked**: the tests of what changed (the CBR module, the reading module and the converter in the Rust; reading, the book's page and the languages in the window), clippy, the layouts, the lint, the types, the examples, the licences; the first file 517 kB (ceiling 600). The whole suites did not pass whole on this computer that day: in two runs of each, 1 or 2 tests of the Rust failed (the journal of faults, books put back from the recycle bin) and 9 of the window (Settings, the mail, a list to draw in under 200 ms), by a delay passed or a thing not yet on the screen, while the computer was busy with other work. Every one of them passes when run alone; none is about comics. The workflow's own run is the one to go by.
 
 **Not tried**: the program itself with its window, where the zip crosses from the Rust to the window (the browser's stand-in fetched it as a file); a real CBR in RAR 5; a comic near 1 GB, and the memory it takes while open; the Mac and Linux; the new sentence by a speaker of each language.
->>>>>>> origin/main
+
+### Themes of version 2, kept apart (2026-12-24)
+
+Session C9 had said of the versions already published that they erase a theme of version 2 from the list, and that this could not be put right. The maintainer asked that it be, and it could: what an older Armarius rewrites is a key it knows.
+
+- **A key of their own.** The files of version 2 and later are kept under `armarius.customThemes.later`, with the order of both lists. `armarius.customThemes` holds the files of version 1. Everything else still sees one list (`customThemes.ts`).
+- **The order** is written, not worked out from the ids: an id ends with the time it was made, but two themes of one setup share theirs, and an older Armarius drops whatever else is put beside a theme.
+- **One already kept under the old key** by a trial of this format is moved at the next change of the list, the new key being written first.
+- **What 0.9.3 does was run, not only read**: its own code (tag v0.9.3) on lists holding both versions, a theme added, two taken away. The themes of version 2 are all there after it, in their order.
+- **What cannot be put right in it**: with a theme of version 2 chosen, 0.9.3 draws the system's light or dark, and removes the choice as it opens (`applyTheme(storedTheme())`), without a gesture. The newer Armarius, opened again, has the theme in its list and follows the system until it is chosen again. And a file of version 1 made from Omarchy comes back from 0.9.3's list without its dress, its letters and its scene, which 0.9.3 does not know.
+
+**Not tried**: the published application itself beside this one on one profile; its code was run in the tests' page.
