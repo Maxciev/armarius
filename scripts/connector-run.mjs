@@ -14,7 +14,8 @@
 //
 //   node scripts/connector-run.mjs ask --app <Armarius> --data <data folder> [--revision 2025-11-25] [<tool> ['<arguments, JSON>']]
 //       One call, by hand, to the Armarius of that data folder (started if none is open, and left
-//       open): its answer. With no tool, the tools it has. The connector has to be on there.
+//       open): its answer. With no tool, the tools it has, which starts none. The connector has to be
+//       on there.
 //
 //   node scripts/connector-run.mjs http --app <Armarius> --data <data folder> [--port 9300]
 //       The same behind an address of this computer, for the protocol's own checks, which ask one of a
@@ -521,6 +522,9 @@ function byAnotherAccount(app, data) {
 
 const EVERY_AREA = { library: true, firstLines: true, organize: true, themes: true, layout: true };
 
+/** How long it is looked at that no Armarius is opened. */
+const NOBODY = 60_000;
+
 /** The steps of `run`, in their order. `t` is the trial: see `run`. */
 const STEPS = [
   [
@@ -536,8 +540,32 @@ const STEPS = [
     },
   ],
   [
+    "asleep",
+    "turned on and none open: the relay says hello and lists the tools in both revisions, and starts nothing",
+    async (t) => {
+      t.settings({ on: true, areas: EVERY_AREA });
+      const before = filesOf(t.place.data);
+      const assistants = [];
+      const times = [];
+      for (const revision of REVISIONS) {
+        const from = performance.now();
+        const assistant = await t.assistant({ revision });
+        const { tools } = await assistant.ask("tools/list");
+        times.push(Math.round(performance.now() - from));
+        must(tools.map((tool) => tool.name).join() === TOOLS.map((tool) => tool.tool).join(), "the list is not the run's (TOOLS)", tools);
+        assistants.push(assistant);
+      }
+      await t.nobody(assistants, before);
+      for (const assistant of assistants) {
+        const end = await assistant.leave();
+        must(end.code === 0 && !end.said, "the relay's end", end);
+      }
+      return `listed after ${times.join(" and ")} ms; no Armarius in ${NOBODY / 1000} s`;
+    },
+  ],
+  [
     "started",
-    "turned on and none open: the relay starts Armarius",
+    "the first call of a tool: the relay starts Armarius",
     async (t) => {
       const took = await t.open({ on: true, areas: EVERY_AREA });
       return `its first answer after ${took} ms`;
@@ -843,29 +871,44 @@ const STEPS = [
   ],
   [
     "closed",
-    "Armarius closed, the relay ends; asked again, it starts it again",
+    "Armarius closed: the relay stays, the calls it had not answered are told so, nothing is started; the next call starts it again",
     async (t) => {
-      const assistant = await t.assistant();
+      const assistant = await t.assistant({ revision: "2025-11-25" });
+      // (four looks are tried one after the other: the last are not done when it closes)
+      const looks = Array.from({ length: 4 }, (_, n) => assistant.send("tools/call", { name: "theme_try", arguments: { file: theme(`Closed ${n}`) } }));
+      await sleep(500);
       const from = performance.now();
       await close(t.armarius);
-      const end = await assistant.over();
+      t.armarius = null;
+      const codes = (await Promise.all(looks)).map(({ result }) => (result.isError ? result.structuredContent.code : "done"));
       const took = Math.round(performance.now() - from);
-      must(end.code === 0 && end.said.includes("closed the door"), "the relay's end", end);
-      await t.open({ on: true, areas: EVERY_AREA });
-      return `ended after ${took} ms`;
+      must(codes.at(-1) === "connectorClosed" && codes.every((code) => ["done", "connectorClosed"].includes(code)), "what the calls under way were told", codes);
+      must(assistant.said.includes("closed the door"), "the relay's journal", assistant.said);
+      must((await assistant.ask("tools/list")).tools.length === TOOLS.length, "the relay no longer lists the tools");
+      await t.nobody([assistant], filesOf(t.place.data));
+      const again = performance.now();
+      const { books } = await t.first(assistant);
+      const back = Math.round(performance.now() - again);
+      must(books === 60, "the library read again", books);
+      const end = await assistant.leave();
+      must(end.code === 0, "the relay's end", end);
+      must(alive(t.armarius), "Armarius closed with its assistant");
+      return `${codes.filter((code) => code === "connectorClosed").length} calls told so within ${took} ms; no Armarius in ${NOBODY / 1000} s; asked again, answered after ${back} ms`;
     },
   ],
   [
     "elsewhere",
-    "one is open, on another data folder: the relay says so at once, and starts nothing",
+    "one is open, on another data folder: a call is told so at once, and nothing is started",
     async (t) => {
       const other = join(t.out, "another data folder");
       mkdirSync(other);
       writeFileSync(join(other, "settings.json"), JSON.stringify({ connector: { on: true, areas: EVERY_AREA } }));
       const from = performance.now();
-      const end = await new Assistant(t.app, t.how({ data: other })).ended;
+      const assistant = await t.assistant({ data: other });
+      const refusal = await assistant.refusal("library_overview");
       const took = Math.round(performance.now() - from);
-      must(end.code === 1 && end.said.startsWith("connectorNoDoor: another Armarius is open, on another data folder"), "the relay's end", end);
+      must(refusal.startsWith("connectorNoDoor: another Armarius is open, on another data folder"), "what the call is told", refusal);
+      await assistant.leave();
       must(took < 10_000 && readdirSync(other).join() === "settings.json", "it waited, or an Armarius was started there", { took, files: readdirSync(other) });
       return `said after ${took} ms`;
     },
@@ -907,7 +950,7 @@ const STEPS = [
   ],
   [
     "doorless",
-    "one is open on this folder, with the connector on and no door: the relay says so, and starts nothing",
+    "one is open on this folder, with the connector on and no door: a call is told so, and nothing is started",
     async (t) => {
       await t.shut();
       t.settings({ on: false });
@@ -917,10 +960,11 @@ const STEPS = [
       // (as if the door had been refused: an Armarius that is open does not read its settings again)
       t.settings({ on: true, areas: EVERY_AREA });
       const from = performance.now();
-      const relay = new Assistant(t.app, t.how());
-      const end = await relay.ended;
+      const assistant = await t.assistant();
+      const refusal = await assistant.refusal("library_overview");
       const took = Math.round(performance.now() - from);
-      must(end.code === 1 && end.said.startsWith("connectorNoDoor: Armarius is open, and its connector could not be"), "the relay's end", end);
+      must(refusal.startsWith("connectorNoDoor: Armarius is open, and its connector could not be"), "what the call is told", refusal);
+      await assistant.leave();
       must(took < 20_000 && alive(armarius.pid), "it waited, or Armarius is gone", took);
       return `said after ${took} ms`;
     },
@@ -940,7 +984,10 @@ const STEPS = [
         relay.who = { name: "connector-run", version: "1" };
         const answer = await relay.call("library_overview").catch((error) => error.message);
         const took = Math.round(performance.now() - from);
-        if (answer.books === undefined) return { took, refused: relay.said.trim() || answer };
+        if (answer.books === undefined) {
+          await relay.leave();
+          return { took, refused: relay.said.trim() || answer };
+        }
         [t.armarius] = startedBy(relay.child.pid);
         const { said } = await relay.leave();
         must(process.platform === "linux" || said.includes("not by the desktop"), "the relay does not say how it started Armarius", said);
@@ -1009,24 +1056,41 @@ async function run(options) {
     open: async (connector) => {
       await t.shut();
       t.settings(connector);
-      const from = performance.now();
       const assistant = await t.assistant();
-      const took = Math.round(performance.now() - from);
-      const started = startedBy(assistant.child.pid);
-      must(started.length === 1, "the relay did not start one program", started);
-      [t.armarius] = started;
-      // (its first reading of the folder: said not to be over yet on a slow computer, and asked again as it says)
+      must(!startedBy(assistant.child.pid).length, "an Armarius was started before a tool was called");
+      const { took } = await t.first(assistant);
+      await assistant.leave();
+      return took;
+    },
+    /** The first call of an assistant, which starts Armarius: how long its answer took, and the books read once they all are. */
+    first: async (assistant) => {
+      // (its first reading of the folder: said not to be over yet on a slow computer, and asked again as it says; its area may be off)
       const counted = () =>
         assistant.call("library_overview").then(
           ({ books }) => books,
           (error) => {
-            if (error.message.startsWith("searchNotReady")) return 0;
+            if (error.code === "searchNotReady") return 0;
+            if (error.code === "connectorAreaOff") return 60;
             throw error;
           },
         );
-      for (const until = performance.now() + 90_000; connector.areas.library && (await counted()) < 60; await sleep(100)) must(performance.now() < until, "the library is still being read after 90 s");
-      await assistant.leave();
-      return took;
+      const from = performance.now();
+      let books = await counted();
+      const took = Math.round(performance.now() - from);
+      const started = startedBy(assistant.child.pid);
+      must(started.length === 1, "the relay did not start one program", started);
+      [t.armarius] = started;
+      for (const until = performance.now() + 90_000; books < 60; books = await counted()) {
+        must(performance.now() < until, "the library is still being read after 90 s");
+        await sleep(100);
+      }
+      return { took, books };
+    },
+    /** Nobody opens an Armarius while these assistants stay without calling a tool: no program started, nothing written in the data folder. */
+    nobody: async (assistants, before) => {
+      for (const until = performance.now() + NOBODY; performance.now() < until; await sleep(5000))
+        for (const { child } of assistants) must(child.exitCode === null && !startedBy(child.pid).length, "a relay ended, or started something");
+      must(JSON.stringify(filesOf(t.place.data)) === JSON.stringify(before), "something was written in the data folder");
     },
     shut: async () => {
       if (t.armarius) await close(t.armarius);

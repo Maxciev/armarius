@@ -2693,8 +2693,11 @@ ConvertTo-Json -Compress @($out)`;
       await press(".specimen-bar button", "connector.stop");
       if (!(await until(`${W}.invoke("get_settings").then((s) => !s.connector.on)`, 5000))) throw new Error("the connector is still on");
       const took = Math.round(performance.now() - from);
-      await flooding.over();
-      await other.over();
+      // (the relays stay with their assistants, and say it)
+      going = false;
+      const off = await other.refusal("library_overview");
+      if (!off.startsWith("connectorOff")) throw new Error(`everything turned off, a call is answered: ${off}`);
+      await flooding.leave();
       if (!(await until(`!document.querySelector(".specimen")`, 5000))) throw new Error("the window still wears a trial");
       await sleep(3000);
       if (await page.eval(`!!document.querySelector(".specimen")`)) throw new Error("a trial came after everything was turned off");
@@ -2711,8 +2714,9 @@ ConvertTo-Json -Compress @($out)`;
 
   await step("connector-stopped", "everything turned off by its button: the assistant cut off, the next one refused", async () => {
     await press('section[aria-labelledby="t-asked"] button', "connector.stop");
-    const end = await assistants.at(-1).over();
-    if (!end.said.includes("closed the door")) throw new Error(`the assistant's end: ${JSON.stringify(end)}`);
+    const last = assistants.at(-1);
+    const off = await last.refusal("library_overview");
+    if (!/^connector(Off|Closed)/.test(off) || !last.said.includes("closed the door")) throw new Error(`the assistant was not cut off: ${off}, ${last.said}`);
     if ((await connectorNow()).on) throw new Error("the connector is still on");
     const next = await new Assistant(app, assistantHow).leave();
     if (next.code !== 1 || !next.said.startsWith("connectorOff:")) throw new Error(`the next assistant was not refused: ${JSON.stringify(next)}`);

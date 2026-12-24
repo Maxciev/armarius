@@ -280,6 +280,8 @@ export async function bench({ app, out, books = 100, by, only }) {
   try {
     // --- The engine alone: every book, the saga's too, under its card's own name
     const client = await Assistant.start(app, { data: place.data, env, name: "bench" });
+    // (the relay opens Armarius at the first call of a tool, whatever it answers)
+    await client.call("library_overview").catch(() => {});
     // (asked again when the computer is too busy to say: one left open would answer for the next run)
     for (let i = 0; i < 10 && !armarius; i++) [armarius] = startedBy(client.child.pid);
     if (!armarius) throw new Error("the Armarius this run started was not found: close it by hand");
