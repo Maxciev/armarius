@@ -1070,6 +1070,7 @@
     "pagesWarning": "A {{format}} file holds pages rather than text: check the result before keeping it.",
     "cbzInstead": "This PDF holds only pictures of pages. Armarius can put them into a CBZ, the comic book file, as they are: an e-reader that opens comics (a Kobo, a PocketBook, not a Kindle) shows them one to a screen.",
     "cbzWarning": "The pages become pictures: their text can no longer be selected or searched. The PDF is kept beside the CBZ.",
+    "cbrNote": "The pictures are copied as they are, in the order of the pages. The CBR is kept beside the CBZ.",
     "drawn_one": "{{n}} page was drawn as a picture: any text on it can no longer be selected or searched. The PDF is kept beside the CBZ.",
     "drawn_other": "{{n}} pages were drawn as pictures: any text on them can no longer be selected or searched. The PDF is kept beside the CBZ.",
     "done": "The {{format}} file was added to the book.",

@@ -58,3 +58,19 @@ The choice was made on the pictures: seven pages of a real comic (*White Sand*, 
 | **pdf.js in the window** | Not needed: the page would have to be open for the work to go on, and the pictures sent through the window |
 
 What it costs: hayro has no limit of its own on what a file made to harm may ask, so what a page holds is checked against ours before it is drawn, and the drawing is done on a thread that can be left behind.
+
+## Reading a CBR: rar-reader (2026-12-23)
+
+A CBR is a RAR archive of pictures; making a CBZ of it ([CONVERSION.md](CONVERSION.md), "CBR to CBZ") means reading RAR. RAR's own code, unRAR, is given under a licence that forbids using it to write a program that makes RAR archives: it is not a free licence (Debian and Fedora keep unRAR out of their free parts), and such a condition cannot be added to a program under the GPL. So the question was what reads RAR without it.
+
+| Option | What it is |
+|---|---|
+| **rar-reader** 0.1.0 | libarchive's two RAR readers (RAR 1.5 to 4, RAR 5) carried over to Rust, under libarchive's own licence (BSD, two clauses). 8,000 lines, no dependency, no `unsafe` (the crate forbids it), limits of its own on what an archive may ask. Its notice says no unRAR code was used or read |
+| **unrar** (the crate) | unRAR's C++ code built into the program: the licence above. Left out |
+| **rars** | Rust alone, Apache 2.0, the most used; 200,000 lines, and it writes RAR too, which nothing here needs. Where its packing code comes from was not looked into: not needed once the first read the files |
+| **libarchive** itself | The same readers in C: a library to build and ship for each system, for what 8,000 lines of Rust do |
+| **A program on the computer** (7-Zip, WinRAR) | Armarius converts with nothing to install |
+
+rar-reader was tried on the five CBRs of the maintainer's library before it was taken (the journal has the figures), and each picture it gives was compared with what calibre's own reader of RAR gives.
+
+What it costs: it is a first version, three weeks old when taken (2026-11-29), so the version is held exactly (`=0.1.0`) and a newer one is taken on purpose, tried on the same files. It reads what libarchive reads: not a solid archive of RAR 4 past its first file, not an archive under a password, not what RAR 7 packs its own way, nor what the versions before RAR 2.9 packed. Each is refused with why.

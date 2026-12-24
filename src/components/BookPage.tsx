@@ -565,14 +565,17 @@ export function BookPage({
           label: t("book.convertTo", { format: to }),
           separated: i === 0,
           disabled: busy || convert.running,
-          // (pages rebuilt into text are to be checked; those of a CBZ look the same, and lose their text)
+          // (pages rebuilt into text are to be checked; those of a CBZ look the same, and lose their
+          // text; a CBR's pictures are copied as they are)
           note: convert.running
             ? t("work.seeBelow")
-            : to === "CBZ"
-              ? (convert.pictures ? `${t("convert.cbzInstead")} ` : "") + t("convert.cbzWarning")
-              : PAGE_FORMATS.includes(from)
-                ? t("convert.pagesWarning", { format: from })
-                : undefined,
+            : from === "CBR"
+              ? t("convert.cbrNote")
+              : to === "CBZ"
+                ? (convert.pictures ? `${t("convert.cbzInstead")} ` : "") + t("convert.cbzWarning")
+                : PAGE_FORMATS.includes(from)
+                  ? t("convert.pagesWarning", { format: from })
+                  : undefined,
           onSelect: () => void convert.run(from, to),
         }),
       );

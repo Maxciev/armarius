@@ -484,7 +484,8 @@ export function installDevMock() {
           if (!book) throw { code: "bookNotInLibrary", detail: String(args?.id) };
           const edited = bookEdits.get(book.id) ?? {};
           return {
-            book: { ...book, ...edited },
+            // (with what was made of it since: a CBZ made of a CBR is one the window can read)
+            book: { ...book, ...edited, formats: formatsOf(book) },
             description: book.hasComments
               ? "<p>Death comes to us all. When he came to Mort, he offered him a job.</p><p>After being assured that being dead was not compulsory, Mort accepted.</p>"
               : null,
@@ -908,10 +909,13 @@ export function installDevMock() {
           const book = ((view?.books ?? []) as { id: number; formats: string[] }[]).find((b) => b.id === args?.id);
           if (!book || !book.formats.length) return [];
           const have = formatsOf(book);
-          const offered = WRITABLE.filter((f) => !have.includes(f)).map((to) => [book.formats[0], to]);
+          // (a comic has no text: it is made into nothing but, from a CBR, a CBZ of the same pictures)
+          const comic = ["CBZ", "CBR"].includes(book.formats[0].toUpperCase());
+          const offered = comic ? [] : WRITABLE.filter((f) => !have.includes(f)).map((to) => [book.formats[0], to]);
           // (a lone PDF may be a comic: a CBZ is offered too, as convert/plan.rs does)
           const lonePdf = book.formats[0].toUpperCase() === "PDF" && !have.some((f) => f === "CBZ" || f === "CBR");
-          return lonePdf ? [...offered, ["PDF", "CBZ"]] : offered;
+          const fromCbr = have.includes("CBR") && !have.includes("CBZ");
+          return [...offered, ...(lonePdf ? [["PDF", "CBZ"]] : []), ...(fromCbr ? [["CBR", "CBZ"]] : [])];
         }
         case "convert_book": {
           const id = Number(args?.id);
@@ -926,7 +930,7 @@ export function installDevMock() {
           return {
             book: id,
             file: { name: `book.${made.format.toLowerCase()}`, format: made.format, size: 0.9e6, converted: { from: made.from, engine: "Armarius 0.1.0", date: "" } },
-            drawnPages: made.format === "CBZ" ? 12 : 0,
+            drawnPages: made.format === "CBZ" && made.from === "PDF" ? 12 : 0,
           };
         }
         case "convert_books": {
