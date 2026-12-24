@@ -3707,3 +3707,18 @@ The maintainer tried the build with the connector in Claude Desktop, and stopped
 - **A terminal, for somebody who never opened one.** The maintainer asked that the way by a terminal be said in more detail: "not everybody works with computers". For Claude Code, Gemini CLI and Grok Build, Settings now says how a terminal is opened on this system, how the line is pasted, and what it answers when the assistant is not installed; the guide has a part of its own for it, with what goes wrong most.
 
 **Not tried**: the new sentences on a Mac and on Linux; the seventeen languages by their speakers; the lines by somebody who never opened a terminal.
+
+### The relay opens Armarius at the first call (2026-12-24)
+
+Trying the connector with Claude Desktop, the maintainer saw Armarius open with it, and come back each time they closed it. Asked whether the relay should open it at the first call of a tool only: "Corrige le relais" (correct the relay).
+
+- **Why it did so.** Claude Desktop starts `Armarius.exe --mcp` for each session at its own start. The relay looked for a door, found none and opened Armarius, whatever was asked of it. When Armarius closed, the relay ended, Claude Desktop started it again, and it opened Armarius again.
+- **What it does now.** With no Armarius open, the relay answers hello and the list of tools itself, by the server's own code, and opens nothing. The first call of a tool opens Armarius and goes through. Armarius closed, the relay stays; the next call opens it again. When it cannot be reached, the call is told why, and the next one may try again.
+- **What stays.** An Armarius that is open is joined at once. With the connector off, the relay still says so and ends as it starts. The door, its rights and the way the data folder is found have not changed.
+- **Found by the client's run, on the built program**: a call under way as Armarius closed was told "The user stopped it", since closing the door gives up every call as the user's own stop does. It is now told that Armarius was closed (`connectorClosed`), that the thing may have been done or not, and to ask the user before calling again, which would open what they had just closed.
+
+The choices and their reasons are in CONNECTOR.md, "By the relay, opened by the first call".
+
+**Checked**: 699 tests of the Rust and 1,057 of the window, clippy, the examples, the linters, the types, the formats; the first file 517 kB (ceiling 600). The client's run whole on the application built for release, with a step more that waits sixty seconds with an assistant that asks nothing, and as long once Armarius is closed; the connector's steps of `window-run`.
+
+**Not tried**: Claude Desktop itself, or any real assistant; the maintainer's own Armarius opened by the desktop; the Mac and Linux by hand.
