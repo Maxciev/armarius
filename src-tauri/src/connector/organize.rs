@@ -90,7 +90,7 @@ pub static TOOLS: [Tool; 8] = [
     Tool {
         name: "organize_status",
         title: "Where a batch is",
-        description: "How far the sources' asking is (`done` of `total`, `finished`; while they are asked the call waits, fifteen seconds at most), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, and those no source knew (`nothingFound`), 25 a page. \
+        description: "How far the sources' asking is (`done` of `total`, `finished`; while they are asked the call waits, fifteen seconds at most), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, and those no source knew (`nothingFound`), 25 a page. `warnings` names the sources that refused or did not answer. \
                       When `next` is in the answer, call again with `cursor` set to it.",
         area: Area::Organize,
         effect: Effect::READS,

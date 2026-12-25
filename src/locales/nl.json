@@ -676,6 +676,7 @@
       "omnibus": "Dit bestand is een omnibus (meerdere romans).",
       "notFoundSaga": "Titel niet gevonden in ISFDB en niet gedateerd op Wookieepedia: controleer de datum.",
       "notInIsfdb": "Titel niet in de ISFDB-bibliografie van de auteur: controleer reeks en datum.",
+      "isfdbNotRead": "ISFDB heeft niet geantwoord: controleer reeks en datum.",
       "noSourceKnows": "Boek in geen enkele bron gevonden: controleer titel, reeks en datum.",
       "wikiDateDiffers": "Eerste publicatie: {{source}} geeft {{year}}, Wikipedia geeft {{wikiYear}} (‘{{raw}}’). Controleer dit.",
       "hcRank": "Nummer in de reeks: Hardcover geeft {{position}} (reeks ‘{{series}}’), ik stel {{mine}} voor.",
@@ -708,6 +709,7 @@
       "sagaOrderKept": "je houdt je eigen volgorde voor ‘{{name}}’: geen bron geeft dit boek daarin een nummer",
       "singleBookSeries": "enige boek van ‘{{series}}’: geen reeks behouden",
       "sourceKeyRefused": "{{source}} heeft je sleutel geweigerd: controleer hem in Instellingen. De resultaten ontbreken.",
+      "sourceRefused": "{{source}} weigert verzoeken van Armarius: de resultaten ontbreken.",
       "sourceBusy": "{{source}} antwoordt ‘te veel verzoeken’: de resultaten ontbreken. Probeer het later opnieuw.",
       "sourceFailed": "{{source}} was niet bereikbaar: de resultaten ontbreken.",
       "assistant": "Assistent"

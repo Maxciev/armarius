@@ -357,6 +357,17 @@ pub fn cand_dir(data: &Path, id: &str) -> PathBuf {
 /// that did not answer. "Nothing found" is not a failure and is not reported.
 pub(crate) fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> {
     let mut out = Vec::new();
+    // ISFDB is asked for several pages: it failed when nothing but errors came of them. It takes no
+    // key, so a refusal is of Armarius itself
+    let pages = found["isfdb"].as_array().map(Vec::as_slice).unwrap_or_default();
+    if let Some(error) = pages.first().and_then(|page| page["error"].as_str()).filter(|error| *error != "cancelled" && pages.iter().all(|page| !page["error"].is_null())) {
+        let code = match error {
+            "HTTP 401" | "HTTP 403" => "sourceRefused",
+            "HTTP 429" => "sourceBusy",
+            _ => "sourceFailed",
+        };
+        out.push(super::Message::new(code).with("source", "ISFDB"));
+    }
     for (key, name) in [("gbooks", "Google Books"), ("hardcover", "Hardcover"), ("ol", "Open Library"), ("wiki", "Wikipedia"), ("bnf", "BnF")] {
         let Some(error) = found[key]["error"].as_str() else { continue };
         let code = if ["HTTP 400", "HTTP 401", "HTTP 403"].iter().any(|refused| error.starts_with(refused)) && (key == "gbooks" || key == "hardcover") {
@@ -1052,6 +1063,21 @@ mod tests {
         let scripts = open_scripts_batch(&data, &folder, 1).unwrap().id;
         assert_eq!(propose(&data, &scripts, &[(1, series(1.0))].into(), &none).unwrap_err().code, "proposalRefused");
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn an_isfdb_that_does_not_answer_is_said() {
+        let said = |pages: Value| source_warnings(&json!({ "isfdb": pages })).iter().map(|w| (w.code.clone(), w.str("source").to_string())).collect::<Vec<_>>();
+        let isfdb = |code: &str| vec![(code.to_string(), "ISFDB".to_string())];
+        assert_eq!(said(json!([{ "error": "HTTP 403" }])), isfdb("sourceRefused"));
+        assert_eq!(said(json!([{ "error": "HTTP 429" }])), isfdb("sourceBusy"));
+        for error in ["HTTP 503", "timeout: global", "empty ISFDB record (server overloaded)"] {
+            assert_eq!(said(json!([{ "id": "1", "error": error }, { "id": "2", "error": error }])), isfdb("sourceFailed"), "{error}");
+        }
+        // one page read is an answer; so is a book it does not have; a stop is the user's own
+        for pages in [json!([{ "id": "1", "title": "Mort" }, { "id": "2", "error": "HTTP 503" }]), json!([]), json!([{ "error": "cancelled" }]), Value::Null] {
+            assert_eq!(said(pages), []);
+        }
     }
 
     #[test]
