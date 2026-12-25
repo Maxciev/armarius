@@ -17,12 +17,13 @@ import { createServer } from "node:http";
  * `knows`, given at any time (`(host, path, url) => { html } | { json } | undefined`), answers before all of this
  * (a whole set of books: `organize-set.mjs`). `takes`, given at any time
  * (`(request, response, host, path, url) => boolean`), answers a request by itself, its method and what it
- * carries being its own to read, or leaves it to the sources (`mail-providers-stand-in.mjs`).
+ * carries being its own to read, or leaves it to the sources (`mail-providers-stand-in.mjs`). One it only
+ * put off is given to `answer(request, response)` later.
  */
 export async function sourcesStandIn(differently = () => ({})) {
   const asked = [];
   const stand = { saga: null, knows: null, takes: null };
-  const server = createServer((request, response) => {
+  const answer = (request, response) => {
     const url = new URL(request.url, "http://stand-in");
     const [, host, ...rest] = url.pathname.split("/");
     const path = `/${rest.join("/")}`;
@@ -54,9 +55,10 @@ export async function sourcesStandIn(differently = () => ({})) {
     else if (host === "itunes.apple.com") json(200, { resultCount: 0, results: [] });
     else if (host === "www.googleapis.com") json(200, { totalItems: 0 });
     else json(404, { error: "not found (the run's stand-in for the sources)" });
-  });
+  };
+  const server = createServer(answer);
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
-  return Object.assign(stand, { url: `http://127.0.0.1:${server.address().port}`, asked, close: () => server.close() });
+  return Object.assign(stand, { answer, url: `http://127.0.0.1:${server.address().port}`, asked, close: () => server.close() });
 }
 
 const entity = (id) => ({ value: `http://www.wikidata.org/entity/Q${id}` });
