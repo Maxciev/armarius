@@ -663,6 +663,7 @@
       "wikiDateDiffers": "首次出版：{{source}} 为 {{year}}，Wikipedia 为 {{wikiYear}}（“{{raw}}”）。请检查。",
       "hcRank": "系列中的编号：Hardcover 为 {{position}}（系列“{{series}}”），我建议 {{mine}}。",
       "pagesRank": "系列中的编号：书的开头几页为 {{position}}，我建议 {{mine}}。",
+      "hcSeriesNoNumber": "系列“{{series}}”（无编号）仅由 Hardcover 提供：请检查。",
       "hcSeriesOnly": "系列“{{series}}”第 {{position}} 部仅由 Hardcover 提供：请检查。",
       "hcDateDiffers": "首次出版：当前日期为 {{year}}，Hardcover 为 {{hcYear}}。请检查。",
       "isfdbHcDate": "首次出版：ISFDB 为 {{isfdbYear}}，Hardcover 为 {{hcYear}}。请检查。",

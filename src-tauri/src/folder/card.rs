@@ -33,8 +33,20 @@ const TRIES: usize = 3;
 #[serde(rename_all = "camelCase")]
 pub struct SeriesRef {
     pub name: String,
+    /// The book's number in the series. Absent: the book is in the series and has no number there
+    /// (an omnibus, a companion); it is not the first, which has the number 1 written.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub index: Option<f64>,
+}
+
+/// Two numbers of a series are the same: both absent, or both the same number. A book without a
+/// number is not the first.
+pub fn same_number(a: Option<f64>, b: Option<f64>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => (a - b).abs() < 1e-9,
+        _ => false,
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]

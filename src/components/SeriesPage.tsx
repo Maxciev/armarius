@@ -1,7 +1,7 @@
 import { useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView, Volume } from "../types";
-import { CYCLE_COLORS, cycleOf, fmtIndex, thumbUrl, year, yearRange, type SeriesInfo } from "../library";
+import { CYCLE_COLORS, cycleOf, fmtIndex, seriesPlace, thumbUrl, year, yearRange, type SeriesInfo } from "../library";
 import { byReleaseDate, fmtDateTime, fmtReleaseDate, sourceLabel, type SeriesReleases } from "../releases";
 import { BookCard } from "./BookCard";
 import { gridArrows, type Point } from "../bookList";
@@ -65,7 +65,8 @@ export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack,
   const shown = filter ? info.books.filter((b) => (cycleOf(b)?.value ?? NO_CYCLE) === filter) : info.books;
   // Missing volumes take their place in the grid when the numbering is the series' own.
   const grid: GridItem[] = useMemo(() => {
-    const items: GridItem[] = shown.map((book) => ({ kind: "book", position: book.seriesIndex, book }));
+    // (a book without a number has its place after those that have one, the oldest first)
+    const items: GridItem[] = shown.map((book) => ({ kind: "book", position: seriesPlace(book.seriesIndex, book.pubdate), book }));
     if (!filter && releases && !releases.byCycle) {
       for (const { volume } of gaps.main) items.push({ kind: "gap", position: volume.position, volume });
       items.sort((a, b) => a.position - b.position);
@@ -214,7 +215,7 @@ export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack,
                 <div className="lane-books">
                   {cycles.books.get(name)!.map((book) => {
                     const src = thumbUrl(lib, book);
-                    const alt = t("series.laneAlt", { title: book.title, index: fmtIndex(book.seriesIndex) });
+                    const alt = book.seriesIndex === null ? book.title : t("series.laneAlt", { title: book.title, index: fmtIndex(book.seriesIndex) });
                     return src ? (
                       <img key={book.id} src={src} alt={alt} title={book.title} loading="lazy" draggable={false} />
                     ) : (

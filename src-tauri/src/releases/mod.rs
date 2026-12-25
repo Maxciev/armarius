@@ -39,7 +39,7 @@ pub struct WatchedBook {
     pub title: String,
     pub authors: Vec<String>,
     pub series: Option<String>,
-    pub series_index: f64,
+    pub series_index: Option<f64>,
     /// The first of its custom series (calibre's #cycle): the cycle, or the saga, it is part of.
     pub cycle: Option<String>,
     /// Its place in that cycle.
@@ -417,7 +417,7 @@ pub fn units(books: &[WatchedBook]) -> (Vec<WatchUnit>, HashMap<String, Vec<Watc
     let mut series_units = Vec::new();
     let mut cycles: HashMap<String, Vec<WatchUnit>> = HashMap::new();
     for (series, list) in by_series {
-        let owned = list.iter().map(|b| as_owned(b, Some(b.series_index))).collect();
+        let owned = list.iter().map(|b| as_owned(b, b.series_index)).collect();
         let mut sagas: HashMap<&str, usize> = HashMap::new();
         for book in &list {
             if let Some(cycle) = &book.cycle
@@ -1339,7 +1339,7 @@ mod tests {
             title: title.into(),
             authors: vec![author.into()],
             series: series.map(str::to_string),
-            series_index: index,
+            series_index: series.map(|_| index),
             custom_series: cycle.map(|(value, index)| vec![crate::calibre::CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: value.into(), index: Some(index) }]).unwrap_or_default(),
             pubdate: Some(pubdate.into()),
             ..Book::default()

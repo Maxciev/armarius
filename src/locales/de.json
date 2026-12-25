@@ -680,6 +680,7 @@
       "wikiDateDiffers": "Erstveröffentlichung: {{source}} nennt {{year}}, Wikipedia nennt {{wikiYear}} („{{raw}}“). Bitte prüfen.",
       "hcRank": "Nummer in der Reihe: Hardcover nennt {{position}} (Reihe „{{series}}“), ich schlage {{mine}} vor.",
       "pagesRank": "Nummer in der Reihe: Die ersten Seiten des Buches nennen {{position}}, ich schlage {{mine}} vor.",
+      "hcSeriesNoNumber": "Reihe „{{series}}“, ohne Nummer, nur von Hardcover angegeben: bitte prüfen.",
       "hcSeriesOnly": "Reihe „{{series}}“ Nr. {{position}} nur von Hardcover angegeben: bitte prüfen.",
       "hcDateDiffers": "Erstveröffentlichung: Das aktuelle Datum nennt {{year}}, Hardcover nennt {{hcYear}}. Bitte prüfen.",
       "isfdbHcDate": "Erstveröffentlichung: ISFDB nennt {{isfdbYear}}, Hardcover nennt {{hcYear}}. Bitte prüfen.",

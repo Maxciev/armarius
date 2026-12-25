@@ -54,7 +54,7 @@ fn main() {
             println!(
                 "  {} | {} | {} | {} | {} | {}",
                 book.path,
-                book.series.as_ref().map(|s| format!("{s} #{}", book.series_index)).unwrap_or_else(|| "-".into()),
+                book.series.as_ref().map(|s| book.series_index.map_or(s.clone(), |n| format!("{s} #{n}"))).unwrap_or_else(|| "-".into()),
                 book.languages.join(","),
                 card.published.as_deref().unwrap_or("-"),
                 book.formats.join("+"),

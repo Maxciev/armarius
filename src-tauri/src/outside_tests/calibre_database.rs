@@ -51,7 +51,7 @@ fn the_books_are_read_as_calibre_shows_them() {
     let mort = &books[0];
     assert_eq!((mort.title.as_str(), mort.sort.as_str(), mort.author_sort.as_str()), ("Mort: a novel?", "Mort", "Pratchett, Terry"));
     assert_eq!(mort.authors, ["Terry Pratchett"]);
-    assert_eq!((mort.series.as_deref(), mort.series_index), (Some("Discworld"), 4.0));
+    assert_eq!((mort.series.as_deref(), mort.series_index), (Some("Discworld"), Some(4.0)));
     assert_eq!(mort.custom_series, [CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: "Death".into(), index: Some(1.0) }]);
     assert_eq!((mort.tags.clone(), mort.languages.clone(), mort.formats.clone()), (vec!["Fantasy".to_string()], vec!["eng".to_string()], vec!["EPUB".to_string(), "PDF".to_string()]));
     // calibre keeps 1987-10-31 at 23:00 for a book of 1 November seen from Europe: the day shown is its own

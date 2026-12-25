@@ -680,6 +680,7 @@
       "wikiDateDiffers": "İlk yayın: {{source}} kaynağına göre {{year}}, Wikipedia’ya göre {{wikiYear}} (“{{raw}}”). Lütfen kontrol edin.",
       "hcRank": "Serideki numara: Hardcover’a göre {{position}} (“{{series}}” serisi), önerim {{mine}}.",
       "pagesRank": "Serideki numara: kitabın ilk sayfalarına göre {{position}}, önerim {{mine}}.",
+      "hcSeriesNoNumber": "“{{series}}” serisi, numarasız, yalnızca Hardcover’da: Lütfen kontrol edin.",
       "hcSeriesOnly": "“{{series}}” serisi, {{position}}. kitap bilgisi yalnızca Hardcover’da: Lütfen kontrol edin.",
       "hcDateDiffers": "İlk yayın: Mevcut tarihe göre {{year}}, Hardcover’a göre {{hcYear}}. Lütfen kontrol edin.",
       "isfdbHcDate": "İlk yayın: ISFDB’ye göre {{isfdbYear}}, Hardcover’a göre {{hcYear}}. Lütfen kontrol edin.",

@@ -111,7 +111,8 @@ export function sortedRows(rows: readonly ReaderRow[], column: ReaderColumn, des
     if (column === "library") return Number(a.mine) - Number(b.mine);
     const [x, y] = [text(a), text(b)];
     const by = words.compare(x, y);
-    return by || (column === "series" ? (a.seriesIndex ?? 0) - (b.seriesIndex ?? 0) : 0);
+    // (a book without a number after those of its series that have one)
+    return by || (column === "series" ? (a.seriesIndex ?? Number.MAX_VALUE) - (b.seriesIndex ?? Number.MAX_VALUE) : 0);
   };
   const empty = (row: ReaderRow) => (column === "size" ? row.size === null : column === "library" ? false : !text(row));
   return [...rows].sort((a, b) => {
