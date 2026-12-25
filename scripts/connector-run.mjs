@@ -633,9 +633,14 @@ const STEPS = [
           }
           took.push(Math.round(performance.now() - from));
           must((await assistant.ask("tools/list")) && [...assistant.answers.values()].every((times) => times === 1), "a call was answered twice");
+        } catch (error) {
+          throw new Error(`${tool}, after ${took.length} others: ${error.message}`, { cause: error });
         } finally {
           for (const pid of startedBy(assistant.child.pid)) await close(pid);
           await assistant.leave();
+          // (the next is on another data folder, refused at once while this one is there; and Windows
+          // says a program has ended a little before it takes back the names it held)
+          await sleep(2000);
         }
       }
       return `${took.length} tools, each answered after ${Math.min(...took)} to ${Math.max(...took)} ms`;
