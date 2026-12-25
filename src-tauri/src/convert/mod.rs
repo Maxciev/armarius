@@ -101,7 +101,7 @@ fn details(card: &Card) -> Meta {
         published: card.published.clone(),
         isbn: card.identifiers.get("isbn").cloned(),
         description: card.description.clone(),
-        series: card.series.as_ref().map(|s| (s.name.clone(), s.index.unwrap_or(1.0))),
+        series: card.series.as_ref().map(|s| (s.name.clone(), s.index)),
         tags: card.tags.clone(),
         uuid: Some(card.id.clone()),
     }

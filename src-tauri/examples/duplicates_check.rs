@@ -27,7 +27,7 @@ fn main() {
                 b.title,
                 b.authors.join(" & "),
                 b.series.as_deref().unwrap_or("-"),
-                b.series_index,
+                b.series_index.map(|n| n.to_string()).unwrap_or_default(),
                 files.join(", "),
                 twin.cover.as_ref().map_or("none".to_string(), |c| format!("{}x{}", c.w, c.h)),
                 twin.isbn.as_deref().unwrap_or("no isbn"),

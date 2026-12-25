@@ -515,6 +515,8 @@ function App() {
                                 onCheck={() => startWatch(true)}
                                 onOpenSettings={() => setView({ kind: "settings", part: "sources" })}
                                 onOpenSeries={(name) => setView({ kind: "serie", name })}
+                                onOpenAssistant={() => setView({ kind: "settings", part: "assistant" })}
+                                onOpenBook={(id) => setView({ kind: "book", id, back: page })}
                               />
                             )}
                           </WithWords>

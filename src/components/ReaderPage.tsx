@@ -568,7 +568,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     const image = thumb ? <img src={thumb} alt="" loading="lazy" draggable={false} /> : <span className="compare-noimg">{book.title}</span>;
     const caption = (
       <span className="ellipsis small" dir="auto">
-        {book.series ? `${nf.format(book.seriesIndex)} · ${book.title}` : book.title}
+        {book.series && book.seriesIndex !== null ? `${nf.format(book.seriesIndex)} · ${book.title}` : book.title}
       </span>
     );
     if (side === "library" || on) {

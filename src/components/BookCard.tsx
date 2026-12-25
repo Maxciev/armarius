@@ -29,7 +29,7 @@ interface Props {
 }
 
 export function defaultSubtitle(book: Book): string {
-  if (book.series) return `${book.series} ${fmtIndex(book.seriesIndex)}`;
+  if (book.series) return [book.series, fmtIndex(book.seriesIndex)].filter(Boolean).join(" ");
   return [book.authors[0], year(book)].filter(Boolean).join(" · ");
 }
 

@@ -15,8 +15,8 @@ use std::path::Path;
 pub struct Embed<'a> {
     pub title: &'a str,
     pub authors: &'a [String],
-    /// Series name and number.
-    pub series: Option<(&'a str, f64)>,
+    /// Series name and number; a series without a number is written without one.
+    pub series: Option<(&'a str, Option<f64>)>,
     /// The library's cover (a JPEG file), put in place of the file's own when that one is a JPEG.
     pub cover: Option<&'a [u8]>,
 }
@@ -93,13 +93,19 @@ pub fn rewrite_opf(opf: &str, meta: &Embed) -> Option<String> {
         }
     }
     if let Some((series, index)) = meta.series {
-        added.push_str(&format!("<meta name=\"calibre:series\" content=\"{}\"/><meta name=\"calibre:series_index\" content=\"{}\"/>", escape(series), number(index)));
+        // (a book without a number: neither field of a number, which EPUB 3 allows; calibre reads 1)
+        added.push_str(&format!("<meta name=\"calibre:series\" content=\"{}\"/>", escape(series)));
+        if let Some(index) = index {
+            added.push_str(&format!("<meta name=\"calibre:series_index\" content=\"{}\"/>", number(index)));
+        }
         if epub3 {
             added.push_str(&format!(
-                "<meta property=\"belongs-to-collection\" id=\"armarius-series\">{}</meta><meta refines=\"#armarius-series\" property=\"collection-type\">series</meta><meta refines=\"#armarius-series\" property=\"group-position\">{}</meta>",
-                escape(series),
-                number(index)
+                "<meta property=\"belongs-to-collection\" id=\"armarius-series\">{}</meta><meta refines=\"#armarius-series\" property=\"collection-type\">series</meta>",
+                escape(series)
             ));
+            if let Some(index) = index {
+                added.push_str(&format!("<meta refines=\"#armarius-series\" property=\"group-position\">{}</meta>", number(index)));
+            }
         }
     }
     // new elements go at the end of <metadata>
@@ -121,10 +127,10 @@ pub fn rewrite_opf(opf: &str, meta: &Embed) -> Option<String> {
 /// True when the file already says what the card says: nothing to embed.
 pub fn already_says(path: &Path, meta: &Embed) -> bool {
     let Some(file) = read_epub(path) else { return false };
-    let series = file.series.as_deref().map(|s| (s, file.series_index.unwrap_or(1.0)));
+    let series = file.series.as_deref().map(|s| (s, file.series_index));
     let same_series = match (series, meta.series) {
         (None, None) => true,
-        (Some((a, i)), Some((b, j))) => a == b && (i - j).abs() < 1e-9,
+        (Some((a, i)), Some((b, j))) => a == b && crate::folder::card::same_number(i, j),
         _ => false,
     };
     file.title == meta.title && file.authors == meta.authors && same_series && meta.cover.is_none_or(|cover| file.cover.as_deref() == Some(cover))
@@ -208,7 +214,7 @@ mod tests {
 
         let new_cover = to_jpeg(&png(300, 450)).unwrap();
         let authors = vec!["Terry Pratchett".to_string(), "A & B <Editors>".to_string()];
-        let meta = Embed { title: "Mort", authors: &authors, series: Some(("Discworld: Death", 1.5)), cover: Some(&new_cover) };
+        let meta = Embed { title: "Mort", authors: &authors, series: Some(("Discworld: Death", Some(1.5))), cover: Some(&new_cover) };
         assert!(!already_says(&source, &meta));
         let target = tmp.join("copy.epub");
         write_copy(&source, &target, &meta).unwrap();
@@ -257,6 +263,39 @@ mod tests {
         std::fs::write(tmp.join("broken.epub"), b"not a zip").unwrap();
         assert!(write_copy(&tmp.join("broken.epub"), &tmp.join("broken-copy.epub"), &meta).is_err());
         assert!(!tmp.join("broken-copy.epub").exists());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_series_without_a_number_is_written_without_one() {
+        let authors = vec!["Terry Pratchett".to_string()];
+        let meta = Embed { title: "Mort", authors: &authors, series: Some(("Discworld", None)), cover: None };
+        // calibre's fields: the series, and no field of a number (the file's own goes)
+        assert!(MORT_OPF.contains("calibre:series_index"));
+        let out = rewrite_opf(MORT_OPF, &meta).unwrap();
+        assert!(out.contains("<meta name=\"calibre:series\" content=\"Discworld\"/>") && !out.contains("calibre:series_index"), "{out}");
+        // EPUB 3: the collection, and no position in it
+        let epub3 = r##"<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <dc:title>Mort</dc:title><dc:creator id="a1">Terry Pratchett</dc:creator>
+            <meta property="belongs-to-collection" id="c1">Discworld</meta><meta refines="#c1" property="group-position">1</meta>
+            </metadata><manifest><item id="x" href="c.png" media-type="image/png" properties="cover-image"/></manifest></package>"##;
+        let out = rewrite_opf(epub3, &meta).unwrap();
+        assert!(out.contains("id=\"armarius-series\">Discworld</meta>") && out.contains("collection-type") && !out.contains("group-position") && !out.contains("series_index"), "{out}");
+        // read back: in the series, without a number; and a file that says 1 does not say that
+        let tmp = std::env::temp_dir().join(format!("armarius-embed-unnumbered-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        let (source, target) = (tmp.join("source.epub"), tmp.join("copy.epub"));
+        write_epub(
+            &source,
+            &MORT_OPF.replace("<dc:title>Mort</dc:title>", "<dc:title>Mort</dc:title><meta name=\"calibre:series\" content=\"Discworld\"/><meta name=\"calibre:series_index\" content=\"1.0\"/>"),
+            None,
+        );
+        assert!(!already_says(&source, &meta));
+        write_copy(&source, &target, &meta).unwrap();
+        let copy = read(&target);
+        assert_eq!((copy.series.as_deref(), copy.series_index), (Some("Discworld"), None));
+        assert!(already_says(&target, &meta) && !already_says(&target, &Embed { series: Some(("Discworld", Some(1.0))), ..meta.clone() }));
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ReleaseStore, Settings, UnitResult, Volume } from "../types";
 import { normalize } from "../library";
 import { byReleaseDate, isRecent, releasesByList, sourceLabel } from "../releases";
+import { Discover } from "./Discover";
 import { VolumeRow } from "./VolumeRow";
 import { WatchBar } from "./WatchBar";
 
@@ -17,6 +18,9 @@ interface Props {
   onCheck: () => void;
   onOpenSettings: () => void;
   onOpenSeries: (series: string) => void;
+  /** Settings, at the assistant's part ("You might like"). */
+  onOpenAssistant: () => void;
+  onOpenBook: (id: number) => void;
 }
 
 export function MissingPage(props: Props) {
@@ -163,6 +167,7 @@ export function MissingPage(props: Props) {
           </section>
         </>
       )}
+      <Discover settings={props.settings} words={words} onOpenAssistant={props.onOpenAssistant} onOpenBook={props.onOpenBook} />
     </>
   );
 }

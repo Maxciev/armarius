@@ -1219,7 +1219,7 @@ mod tests {
             assert_eq!(d.book.tags, vec!["Fantasy".to_string(), "Death".to_string()]);
             #[allow(clippy::cast_precision_loss)]
             let number = (n + 1) as f64;
-            assert_eq!((d.book.series.as_deref(), d.book.series_index), (Some("Discworld: Death"), number));
+            assert_eq!((d.book.series.as_deref(), d.book.series_index), (Some("Discworld: Death"), Some(number)));
             assert_eq!(d.publisher.as_deref(), Some("Corgi"));
             // the fields left alone are as they were, and one entry of `history/` was kept
             assert_eq!((&d.book.title, &d.book.authors, &d.book.languages, d.book.rating), (&before[n].book.title, &before[n].book.authors, &before[n].book.languages, before[n].book.rating));

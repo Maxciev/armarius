@@ -496,3 +496,82 @@ fn a_rule_proposed_waits_for_the_user() {
     assert_eq!(assistant.call("rules_get", json!({})).unwrap()["seriesAliases"], json!([{ "from": "The Lanterns 0", "to": "The Lanterns" }]));
     index::close(&made.data);
 }
+
+/// The word of the user for every book of a batch, then the batch written.
+fn accept_and_write(made: &Made, batch: &str) {
+    for d in held(&made.data, &json!(batch)).batch.books {
+        review::set_choice(&made.data, batch, d.id, BookChoice { status: "validated".into(), ..Default::default() }).unwrap();
+    }
+    crate::folder::apply::apply_batch(&made.library, &made.data, batch, 1_798_000_000, &|_| panic!("no cover is proposed here"), |_, _| {}).unwrap();
+}
+
+#[test]
+fn a_book_proposed_in_its_series_without_a_number_is_written_so_and_read_back() {
+    let made = made("unnumbered");
+    let folder = |n: usize| made.library.join("Ada Lune").join(format!("Lantern {n}"));
+    let in_series = |n: usize| Card::read(&folder(n)).unwrap().series.map(|s| (s.name, s.index));
+    // a prequel, numbered nought by its card
+    let mut prequel = Card::read(&folder(2)).unwrap();
+    prequel.series.as_mut().unwrap().index = Some(0.0);
+    prequel.write(&folder(2)).unwrap();
+    index::scan(&made.library, &made.data, |_, _| {}).unwrap();
+    let (at, _) = sources(Arc::default());
+    stand_in_for_searches_of(&made.data, &at);
+    let (connector, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    let mut assistant = Timed(Assistant::at(&made.data, Revision::Of2026), Duration::ZERO);
+    assert_eq!(assistant.call("book_get", json!({ "book": "card-01" }))["series"], json!({ "name": "The Lanterns 1", "index": 1.0 }));
+
+    let batch = assistant.call("organize_start", json!({ "books": ["card-01", "card-02", "card-13", "card-14"], "name": "Unnumbered" }))["batch"].clone();
+    assistant.wait(&batch);
+    // --- Proposed: one in its series without a number, one numbered nought; the two others left alone
+    let answered = assistant.call(
+        "organize_propose",
+        json!({ "batch": batch, "books": {
+            "card-13": { "proposed": { "seriesIndex": null }, "reasons": { "seriesIndex": "An omnibus: its source lists it in the series without a number." } },
+            "card-14": { "proposed": { "seriesIndex": 0 }, "reasons": { "seriesIndex": "A prequel." } },
+        } }),
+    );
+    let answers: HashMap<&str, &Value> = answered["books"].as_array().unwrap().iter().map(|one| (one["id"].as_str().unwrap(), one)).collect();
+    // said back as kept: the series, and "no number" in so many words, not a number left out
+    let kept = answers["card-13"]["proposed"].as_object().unwrap();
+    assert_eq!((kept.get("series"), kept.get("seriesIndex")), (Some(&json!("The Lanterns 1")), Some(&Value::Null)), "{answered}");
+    assert_eq!(answers["card-14"]["proposed"]["seriesIndex"], json!(0.0), "{answered}");
+    let read = assistant.call("organize_book", json!({ "batch": batch, "book": "card-13" }));
+    assert_eq!((read["proposed"].as_object().unwrap().get("seriesIndex"), &read["current"]["seriesIndex"]), (Some(&Value::Null), &json!(13.0)), "{read}");
+    // (a number that is not one is still refused, and "no number" of no series)
+    let refused = assistant.call("organize_propose", json!({ "batch": batch, "books": { "card-01": { "proposed": { "seriesIndex": "none" }, "reasons": { "seriesIndex": "x" } } } }));
+    assert!(refused["books"][0]["detail"].as_str().unwrap().starts_with("seriesIndex: "), "{refused}");
+    // the batch holds it, by the assistant's reason; nothing is written yet
+    let held_now = held(&made.data, &batch);
+    let d = held_now.batch.books.iter().find(|d| held_now.cards[&d.id] == "card-13").unwrap();
+    assert_eq!(
+        (d.proposed.series.as_deref(), d.proposed.series_index, d.sources["seriesIndex"][0].str("reason")),
+        (Some("The Lanterns 1"), None, "An omnibus: its source lists it in the series without a number.")
+    );
+    assert_eq!(in_series(13), Some(("The Lanterns 1".to_string(), Some(13.0))));
+
+    // --- Validated by the user, written, read back
+    accept_and_write(&made, batch.as_str().unwrap());
+    assert_eq!(in_series(13), Some(("The Lanterns 1".to_string(), None)));
+    // (in the card's file itself: the series' name, and no number at all, not a 1 in its place)
+    let file: Value = serde_json::from_slice(&std::fs::read(folder(13).join("book.json")).unwrap()).unwrap();
+    assert_eq!((&file["series"], &file["cycle"]), (&json!({ "name": "The Lanterns 1" }), &json!({ "name": "The Estuary", "index": 13.5 })));
+    assert_eq!(in_series(14), Some(("The Lanterns 2".to_string(), Some(0.0))));
+    // nought stays nought and one stays one, for the books nobody spoke of
+    assert_eq!((in_series(2), in_series(1)), (Some(("The Lanterns 2".to_string(), Some(0.0))), Some(("The Lanterns 1".to_string(), Some(1.0)))));
+    // as the assistant reads the library: a series, and no number
+    assert_eq!(assistant.call("book_get", json!({ "book": "card-13" }))["series"], json!({ "name": "The Lanterns 1" }));
+    assert_eq!(assistant.call("book_get", json!({ "book": "card-14" }))["series"], json!({ "name": "The Lanterns 2", "index": 0.0 }));
+    let listed = assistant.call("books_find", json!({ "series": "The Lanterns 1" }));
+    let listed: Vec<(&str, Option<f64>)> = listed["books"].as_array().unwrap().iter().map(|b| (b["id"].as_str().unwrap(), b["index"].as_f64())).collect();
+    assert!(listed.contains(&("card-13", None)) && listed.contains(&("card-01", Some(1.0))), "{listed:?}");
+    // and as the window shows it, the book without a number after those of its series that have one
+    let shown = index::load(&made.data).unwrap();
+    let book = |card: &str| shown.iter().find(|b| b.uuid.as_deref() == Some(card)).unwrap();
+    assert_eq!((book("card-13").series_index, book("card-14").series_index, book("card-01").series_index), (None, Some(0.0), Some(1.0)));
+    let filters: crate::folder::find::Filters = serde_json::from_value(json!({ "series": "The Lanterns 1" })).unwrap();
+    let page = crate::folder::find::ask(&made.data, Some(&made.library), &crate::folder::find::Question { filters, order: "series".into(), ..Default::default() }, 0).unwrap().ids;
+    assert_eq!(page.last(), Some(&book("card-13").id));
+    index::close(&made.data);
+}

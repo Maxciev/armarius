@@ -22,7 +22,8 @@ use std::time::Instant;
 
 /// 6: what the lists are ordered and grouped on, with keys of order, the rows of series and
 /// authors (`find`), which an index of 5 does not have: its cards are read again.
-const INDEX_VERSION: &str = "6";
+/// 7: a book in a series without a number is shown without one (an index of 6 said 1 of it).
+const INDEX_VERSION: &str = "7";
 
 pub fn index_path(data: &Path) -> PathBuf {
     data.join("index.db")
@@ -364,7 +365,7 @@ pub fn view(id: i64, folder: &str, card: &Card, has_cover: bool) -> Book {
         authors: crate::calibre::split_authors(&card.authors),
         author_sort: card.author_sort.clone().unwrap_or_else(|| card::author_sort(&crate::calibre::split_authors(&card.authors))),
         series: card.series.as_ref().map(|s| s.name.clone()),
-        series_index: card.series.as_ref().and_then(|s| s.index).unwrap_or(1.0),
+        series_index: card.series.as_ref().and_then(|s| s.index),
         custom_series: card.cycle.as_ref().map(|c| vec![CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: c.name.clone(), index: c.index }]).unwrap_or_default(),
         tags: card.tags.clone(),
         languages: card.languages.clone(),
@@ -1247,7 +1248,7 @@ pub fn watched(data: &Path) -> AppResult<Vec<crate::releases::WatchedBook>> {
                 title: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
                 authors: r.get::<_, Option<String>>(2)?.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default(),
                 series: r.get(3)?,
-                series_index: r.get::<_, Option<f64>>(4)?.unwrap_or_default(),
+                series_index: r.get(4)?,
                 cycle: r.get(5)?,
                 cycle_index: r.get(6)?,
                 language: r.get(7)?,
@@ -1890,7 +1891,7 @@ mod tests {
         assert_eq!(whole.len(), 3);
         assert_eq!(watched(&data).unwrap(), whole);
         let first = whole.iter().find(|b| b.title.starts_with("Tales")).unwrap();
-        assert_eq!((first.series_index, first.cycle.as_deref(), first.cycle_index, first.language.as_deref(), first.year), (126.0, Some("Star Wars Tales"), Some(2.5), Some("eng"), Some(1996)));
+        assert_eq!((first.series_index, first.cycle.as_deref(), first.cycle_index, first.language.as_deref(), first.year), (Some(126.0), Some("Star Wars Tales"), Some(2.5), Some("eng"), Some(1996)));
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
@@ -2451,5 +2452,15 @@ mod tests {
             let key = names::key(outside);
             assert!(!(key >= from && key < to), "{outside}");
         }
+    }
+
+    #[test]
+    fn a_book_in_a_series_without_a_number_is_shown_without_one() {
+        let card = |index: Option<f64>| Card { title: "Mort".into(), series: Some(crate::folder::card::SeriesRef { name: "Discworld".into(), index }), ..Default::default() };
+        // not the first: no number; nought and one are numbers
+        assert_eq!([None, Some(0.0), Some(1.0)].map(|index| view(1, "x", &card(index), false).series_index), [None, Some(0.0), Some(1.0)]);
+        assert_eq!(serde_json::to_value(view(1, "x", &card(None), false)).unwrap()["seriesIndex"], serde_json::Value::Null);
+        // a book in no series has none either
+        assert_eq!(view(1, "x", &Card { title: "Solaris".into(), ..Default::default() }, false).series_index, None);
     }
 }

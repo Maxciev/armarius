@@ -369,8 +369,8 @@ struct Xmp {
     published: Option<String>,
     subjects: Vec<String>,
     isbn: Option<String>,
-    /// calibre's own series, with its number (1 when it writes none).
-    series: Option<(String, f64)>,
+    /// calibre's own series, with its number (none when it writes none).
+    series: Option<(String, Option<f64>)>,
 }
 
 /// The Dublin Core details of the XMP packet in the catalog's `/Metadata`.
@@ -415,7 +415,7 @@ fn parse_xmp(text: &str) -> Option<Xmp> {
     let series = doc.descendants().find(|n| n.tag_name().namespace() == Some(CALIBRE) && n.tag_name().name() == "series").and_then(|n| {
         let name = n.descendants().find(|c| c.tag_name().name() == "value").and_then(|c| c.text()).map(str::trim).filter(|t| !t.is_empty())?;
         let index = n.descendants().find(|c| c.tag_name().name() == "series_index").and_then(|c| c.text()).and_then(|t| t.trim().parse::<f64>().ok()).filter(|i| i.is_finite() && *i >= 0.0);
-        Some((name.to_string(), index.unwrap_or(1.0)))
+        Some((name.to_string(), index))
     });
     Some(Xmp {
         title: items("title").into_iter().next(),
@@ -704,7 +704,7 @@ pub(crate) mod tests {
         assert_eq!(x.published.as_deref(), Some("1987-11-12T00:00:00+00:00"));
         assert_eq!(x.subjects, ["Fantasy", "Humour"]);
         assert_eq!(x.isbn.as_deref(), Some("9780552131063"));
-        assert_eq!(x.series, Some(("Discworld".to_string(), 4.0)));
+        assert_eq!(x.series, Some(("Discworld".to_string(), Some(4.0))));
     }
 
     #[test]

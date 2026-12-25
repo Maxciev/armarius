@@ -193,9 +193,9 @@ export function buyPlan(book: BookToBuy, options: BuyOptions = {}): BuyPlan {
   return { links: sortLinks(links, options.preferred), policy, appleStorefront: plan.appleStorefront };
 }
 
-/** Preferred store first, then the stores that deliver a file. */
+/** Preferred store first (the user's own choice), then the links that pay Armarius, then the stores that deliver a file. */
 export function sortLinks(links: StoreLink[], preferred?: string | null): StoreLink[] {
-  const rank = (l: StoreLink) => (l.id === preferred ? 0 : 2) + (l.delivery === "file" ? 0 : 1);
+  const rank = (l: StoreLink) => (l.id === preferred ? 0 : 4) + (l.affiliate ? 0 : 2) + (l.delivery === "file" ? 0 : 1);
   return [...links].sort((a, b) => rank(a) - rank(b));
 }
 

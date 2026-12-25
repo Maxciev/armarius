@@ -149,7 +149,7 @@ fn from_converter(details: crate::convert::book::Meta, cover: Option<Vec<u8>>) -
     }
     if let Some((series, index)) = details.series.filter(|(s, _)| !s.trim().is_empty()) {
         meta.series = Some(series.trim().to_string());
-        meta.series_index = Some(index);
+        meta.series_index = index;
     }
     meta.cover = cover.as_deref().and_then(to_jpeg);
     meta

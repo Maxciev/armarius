@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { NO_LANGUAGE, authorNames, bookLanguageKeys, inLanguage, languageCounts, normalize, personOf, personsOf, searchText, seriesInfo, splitAuthors, wideMatch } from "./library";
+import {
+  NO_LANGUAGE,
+  authorNames,
+  bookLanguageKeys,
+  fmtIndex,
+  inLanguage,
+  languageCounts,
+  normalize,
+  personOf,
+  personsOf,
+  searchText,
+  seriesInfo,
+  seriesPlace,
+  splitAuthors,
+  wideMatch,
+} from "./library";
 import { askLocally, authorsLocally } from "./questions";
 import type { Filters } from "./finding";
 
@@ -14,7 +29,7 @@ function book(title: string, more: Partial<Book> & { cycle?: [string, number | n
     authors: ["R.A. Salvatore"],
     authorSort: "Salvatore, R.A.",
     series: null,
-    seriesIndex: 1,
+    seriesIndex: more.series ? 1 : null,
     customSeries: cycle ? [{ label: "cycle", name: "Cycle", value: cycle[0], index: cycle[1] }] : [],
     tags: [],
     languages: ["eng"],
@@ -63,6 +78,25 @@ describe("the books of an author or a cycle, as the index answers them", () => {
   it("takes the author's name as it is written, co-authored books included", () => {
     expect(shelfBooks(books, "author", "Geno Salvatore").map((b) => b.title)).toEqual(["Stone of Tymora"]);
     expect(shelfBooks(books, "author", "Salvatore")).toEqual([]);
+  });
+
+  it("puts a book that has no number in its series after those that have one, the oldest first", () => {
+    const realms: Book[] = [
+      book("The Atlas", { series: "Forgotten Realms", seriesIndex: null, pubdate: "1990-08-01" }),
+      book("Undated", { series: "Forgotten Realms", seriesIndex: null }),
+      book("The Grey Box", { series: "Forgotten Realms", seriesIndex: null, pubdate: "1987-07-01" }),
+      book("Before", { series: "Forgotten Realms", seriesIndex: 0 }),
+      book("Late", { series: "Forgotten Realms", seriesIndex: 99_999 }),
+    ];
+    const all = [...realms, ...books];
+    const page = askLocally(all, [], { query: "", filters: { series: "Forgotten Realms" }, order: "series", descending: false, relevance: false }).ids;
+    const titles = page.map((id) => all.find((b) => b.id === id)?.title);
+    expect(titles).toEqual(["Before", "Homeland", "Exile", "Elminster", "Canticle", "Late", "The Grey Box", "The Atlas", "Undated"]);
+    // a number is its own place, nought too; a year alone is a date; no number shows as nothing
+    expect([seriesPlace(0, null), seriesPlace(2.5, "1990-08-01")]).toEqual([0, 2.5]);
+    expect(seriesPlace(null, "1961")).toBeLessThan(seriesPlace(null, "1961-05-02"));
+    expect(seriesPlace(null, "1961-05-02")).toBeLessThan(seriesPlace(null, null));
+    expect([fmtIndex(null), fmtIndex(0), fmtIndex(1)]).toEqual(["", "0", "1"]);
   });
 
   it("lists a cycle in its own order", () => {
