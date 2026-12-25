@@ -50,6 +50,12 @@ use tokio_util::sync::CancellationToken;
 const THREADS_THAT_WAIT: usize = 8;
 /// How long the window has to answer what is asked of it.
 const WINDOW_ANSWERS: Duration = Duration::from_secs(10);
+/// How long a question waits for a page that listens, before that: the first call of a tool opens
+/// Armarius, and comes before its page does. (With the ten seconds above, what a call may last:
+/// `server::LONGEST_CALL`.)
+const PAGE_COMES: Duration = Duration::from_secs(15);
+/// How often a question no page was told yet looks whether its call is still waited for.
+const LOOKS_AGAIN: Duration = Duration::from_millis(100);
 /// How long the door may take to close: it does in a few milliseconds.
 const DOOR_CLOSES: Duration = Duration::from_secs(3);
 /// The calls are kept for a day, in memory only, and no more than so many.
@@ -166,6 +172,26 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// What the window is asked, kept for as long as a thread waits for its answer, and no longer: there
+/// are never more of them than `THREADS_THAT_WAIT`.
+struct Question {
+    kind: String,
+    payload: Value,
+    /// When the page that listens was told of it; None while there is no such page.
+    told: Option<Instant>,
+    /// Cancelled when nobody waits for the call any more.
+    over: Option<CancellationToken>,
+    answer: mpsc::Sender<Value>,
+}
+
+/// One, as a page that begins to listen is given it: what the event `Told::Ask` holds.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Asked {
+    pub id: u64,
+    pub kind: String,
+    pub payload: Value,
+}
+
 /// What the server and its tools share.
 pub struct Shared {
     /// Itself, for what a tool starts and does not wait for.
@@ -183,7 +209,10 @@ pub struct Shared {
     hosts: Mutex<Vec<(u64, Host)>>,
     calls: Mutex<VecDeque<Call>>,
     /// What the window was asked and has not answered.
-    asked: Mutex<HashMap<u64, mpsc::Sender<Value>>>,
+    asked: Mutex<HashMap<u64, Question>>,
+    /// The page that listens, by the name it gave itself: another one is another page, which was told
+    /// nothing. None until the first says so, an event being lost until then.
+    page: Mutex<Option<String>>,
     numbers: AtomicU64,
     /// Held from what happened until the window is told of it: told in another order, the window
     /// would lose a call or show one twice (a state takes the place of all it knew).
@@ -288,20 +317,52 @@ impl Shared {
         (self.tell)(Told::State(self.state()));
     }
 
-    /// Asks the window for what only it can do, and waits for its answer: `connectorNoWindow`
-    /// when it gives none in ten seconds. Called by a tool, on the thread it runs on.
-    pub fn ask_window(&self, kind: &str, payload: Value) -> AppResult<Value> {
-        self.ask_window_for(kind, payload, WINDOW_ANSWERS)
+    /// Asks the window for what only it can do, and waits for its answer: `connectorNoWindow` when
+    /// it gives none in ten seconds, or when no page listens in fifteen. Called by a tool, on the
+    /// thread it runs on. `over`: cancelled when the call is.
+    pub fn ask_window(&self, kind: &str, payload: Value, over: Option<&CancellationToken>) -> AppResult<Value> {
+        self.ask_window_for(kind, payload, over, PAGE_COMES, WINDOW_ANSWERS)
     }
 
-    fn ask_window_for(&self, kind: &str, payload: Value, wait: Duration) -> AppResult<Value> {
+    fn ask_window_for(&self, kind: &str, payload: Value, over: Option<&CancellationToken>, comes: Duration, answers: Duration) -> AppResult<Value> {
         let (answer, answered) = mpsc::channel();
-        let id = self.next_number();
-        lock(&self.asked).insert(id, answer);
-        (self.tell)(Told::Ask { id, kind: kind.to_string(), payload });
-        let result = answered.recv_timeout(wait);
-        lock(&self.asked).remove(&id);
-        let mut result = result.map_err(|_| AppError::new("connectorNoWindow", kind))?;
+        let (id, begun) = (self.next_number(), Instant::now());
+        {
+            // (kept and told at once: a page that begins to listen meanwhile is given it once)
+            let _in_order = lock(&self.telling);
+            let there = lock(&self.page).is_some();
+            let question = Question { kind: kind.to_string(), payload: payload.clone(), told: there.then_some(begun), over: over.cloned(), answer };
+            lock(&self.asked).insert(id, question);
+            if there {
+                (self.tell)(Told::Ask { id, kind: kind.to_string(), payload });
+            }
+        }
+        let result = loop {
+            let wait = {
+                // (given up under the lock a page is given it under: a page that has it is waited for,
+                // or it would wear for nobody what a call tried)
+                let mut asked = lock(&self.asked);
+                // (taken out by its answer, which is on its way)
+                let Some(question) = asked.get(&id) else { break answered.recv().ok() };
+                let told = question.told;
+                // (told again to another page, it has the time anew, and no more than so long in all)
+                let until = told.map_or(begun + comes, |told| (told + answers).min(begun + comes + answers));
+                let left = until.saturating_duration_since(Instant::now());
+                let over = told.is_none() && over.is_some_and(CancellationToken::is_cancelled);
+                if over || left.is_zero() {
+                    asked.remove(&id);
+                    if over {
+                        return Err(AppError::new("cancelled", "nobody waits for this call any more"));
+                    }
+                    break None;
+                }
+                if told.is_some() { left } else { left.min(LOOKS_AGAIN) }
+            };
+            if let Ok(result) = answered.recv_timeout(wait) {
+                break Some(result);
+            }
+        };
+        let mut result = result.ok_or_else(|| AppError::new("connectorNoWindow", kind))?;
         if let Some(value) = result.get_mut("ok") {
             return Ok(value.take());
         }
@@ -352,10 +413,12 @@ pub struct Connector {
 }
 
 impl Connector {
-    /// One with a turn of its own to ask the sources in.
+    /// One with a turn of its own to ask the sources in, whose window listens already.
     #[cfg(test)]
     fn new(data: &Path, tell: impl Fn(Told) + Send + Sync + 'static) -> Connector {
-        Connector::beside(data, Default::default(), tell)
+        let made = Connector::beside(data, Default::default(), tell);
+        made.page_listens("the tests'");
+        made
     }
 
     /// A connector turned off, that tells `tell` what the window has to know, and asks the sources
@@ -373,6 +436,7 @@ impl Connector {
             hosts: Mutex::default(),
             calls: Mutex::default(),
             asked: Mutex::default(),
+            page: Mutex::default(),
             numbers: AtomicU64::new(0),
             telling: Mutex::default(),
             tell: Box::new(tell),
@@ -462,11 +526,32 @@ impl Connector {
         self.shared.state()
     }
 
+    /// A page of the window listens from now on: what it has to answer and was not told, the oldest
+    /// first. A page of another name takes the place of the one before, which will answer nothing
+    /// more: all that has no answer yet is for it.
+    pub fn page_listens(&self, name: &str) -> Vec<Asked> {
+        let _in_order = lock(&self.shared.telling);
+        let mut page = lock(&self.shared.page);
+        let another = page.as_deref() != Some(name);
+        *page = Some(name.to_string());
+        let mut asked = lock(&self.shared.asked);
+        let mut given: Vec<Asked> = Vec::new();
+        for (id, question) in asked.iter_mut() {
+            // (what a call given up asked is not done: its assistant may be gone)
+            if (another || question.told.is_none()) && !question.over.as_ref().is_some_and(CancellationToken::is_cancelled) {
+                question.told = Some(Instant::now());
+                given.push(Asked { id: *id, kind: question.kind.clone(), payload: question.payload.clone() });
+            }
+        }
+        given.sort_unstable_by_key(|question| question.id);
+        given
+    }
+
     /// The window's answer to what it was asked (`Told::Ask`): `{ "ok": … }`, or
     /// `{ "error": { "code", "detail" } }`. One that comes too late is dropped.
     pub fn answer(&self, id: u64, result: Value) {
-        if let Some(waiting) = lock(&self.shared.asked).remove(&id) {
-            let _ = waiting.send(result);
+        if let Some(question) = lock(&self.shared.asked).remove(&id) {
+            let _ = question.answer.send(result);
         }
     }
 }

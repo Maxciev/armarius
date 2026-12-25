@@ -1,7 +1,8 @@
 // The connector for an assistant (docs/CONNECTOR.md), the window's side: who is connected and what
 // they asked today, as the Rust side tells it (`connector_state`, then its events), and the bridge,
 // by which the Rust side asks the window for what only the window can do (`connector-ask`, answered
-// by `connector_answer`).
+// by `connector_answer`). An event is lost while nobody listens: the page says when it does
+// (`connector_listening`), and is given what was asked before.
 //
 // Like `underWay.ts`, plain functions and not a hook: the bridge answers whichever page is shown,
 // and the calls are there when Settings is opened after them.
@@ -134,18 +135,45 @@ async function answer({ id, kind, payload }: Asked): Promise<void> {
   await invoke("connector_answer", { id, result }).catch(() => {});
 }
 
+/** This page's name: another each time the window is loaded. */
+const PAGE = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+/**
+ * Says that this page listens, and answers what was asked before it did. (One may come by the event too
+ * as the page begins: `taken` holds the few of that moment, so that none is done twice.)
+ */
+async function listens(taken: Set<number>): Promise<void> {
+  const before = await invoke<Asked[]>("connector_listening", { page: PAGE });
+  for (const one of before) {
+    if (taken.has(one.id)) continue;
+    taken.add(one.id);
+    void answer(one);
+  }
+}
+
 /**
  * Listens to the connector for as long as the window is open, and asks who is there as soon as it
  * is on (`on`: whether it is, as the settings say).
  */
 export function useConnectorBridge(on: boolean): void {
   useEffect(() => {
+    let [over, early] = [false, true];
+    const taken = new Set<number>();
     const listening = [
       listen<ConnectorState>("connector-state", (e) => told(e.payload)),
       listen<ConnectorCall>("connector-call", (e) => called(e.payload)),
-      listen<Asked>("connector-ask", (e) => void answer(e.payload)),
+      listen<Asked>("connector-ask", (e) => {
+        if (taken.has(e.payload.id)) return;
+        if (early) taken.add(e.payload.id);
+        void answer(e.payload);
+      }),
     ];
+    void Promise.all(listening)
+      .then(() => (over ? undefined : listens(taken)))
+      .catch(() => {})
+      .finally(() => (early = false));
     return () => {
+      over = true;
       for (const one of listening) void one.then((stop) => stop()).catch(() => {});
     };
   }, []);
