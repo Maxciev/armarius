@@ -468,7 +468,8 @@ fn keep(shared: &Shared, next: Waiting, checked: AppResult<discover::Known>) -> 
 /// A book the suggestion comes from.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct Because {
-    pub id: String,
+    /// Its number in the index, by which the window opens a book (an assistant gave its card's id).
+    pub id: i64,
     pub title: String,
 }
 
@@ -541,7 +542,7 @@ impl Shared {
         let numbers = index::ids_by_uuid(&self.data).unwrap_or_default();
         let named: HashSet<i64> = of_it.iter().flat_map(|kept| &kept.book.because).filter_map(|id| numbers.get(id).copied()).collect();
         let books = index::books(&self.data, &named.into_iter().collect::<Vec<_>>()).unwrap_or_default();
-        let titles: HashMap<String, String> = books.into_iter().filter_map(|book| Some((book.uuid?, book.title))).collect();
+        let titles: HashMap<String, (i64, String)> = books.into_iter().filter_map(|book| Some((book.uuid?, (book.id, book.title)))).collect();
         let shown = of_it.into_iter().rev().map(|Kept { id, book, by, at, known, .. }| Shown {
             id,
             title: book.title,
@@ -553,7 +554,7 @@ impl Shared {
             publisher: known.publisher,
             isbn: known.isbn,
             reason: book.reason,
-            because: book.because.into_iter().filter_map(|id| Some(Because { title: titles.get(&id)?.clone(), id })).collect(),
+            because: book.because.into_iter().filter_map(|id| titles.get(&id).map(|(id, title)| Because { id: *id, title: title.clone() })).collect(),
             by,
             at,
             source: known.source,

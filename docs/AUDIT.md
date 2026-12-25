@@ -3430,13 +3430,8 @@ The rules of "The sessions of the connector" hold, all of them. With these:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-<<<<<<< HEAD
 | D1 | "You might like", in the Rust and as tools (**done**, 2026-12-25) | `connector/` (a new `discover.rs`, `tools.rs`, `mod.rs`, `server.rs`, tests), a new `src-tauri/src/discover.rs`, `settings.rs`, `lib.rs`, `connector-run.mjs` | nothing |
-| D2 | "You might like", in the window | `MissingPage.tsx`, a new `Discover.tsx` and `src/discover.ts`, `BuyPanel.tsx`, `stores.ts`, `Assistant.tsx`, `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
-=======
-| D1 | "You might like", in the Rust and as tools | `connector/` (a new `discover.rs`, `tools.rs`, `mod.rs`, `server.rs`, tests), a new `src-tauri/src/discover.rs`, `settings.rs`, `lib.rs`, `connector-run.mjs` | nothing |
 | D2 | "You might like", in the window (**done**, 2026-12-25) | `MissingPage.tsx`, a new `Discover.tsx` and `src/discover.ts`, `BuyPanel.tsx`, `stores.ts`, `Assistant.tsx`, `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
->>>>>>> origin/main
 | D3 | Joined, tried, and the two tools read | what D1 and D2 left apart, `window-run.mjs`, `README.md`, `docs/guide-assistant.json`, the documents | D1 and D2 |
 
 ### D1. "You might like", in the Rust and as tools

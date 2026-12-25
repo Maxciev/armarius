@@ -130,10 +130,11 @@ fn a_book_a_source_knows_is_shown_and_an_invented_one_is_not() {
     let listed = serde_json::to_value(connector.discover_list().unwrap()).unwrap();
     let at = listed["suggestions"][1]["at"].as_i64().unwrap();
     assert!((crate::now_secs() - at).abs() < 100);
+    let number = |card: &str| crate::folder::index::by_card_id(&made.data, card).unwrap().unwrap().id;
     let first = json!({
         "id": shown[0]["id"], "title": "Harbour Twins", "authors": ["Mira Sol"], "series": "The Harbours", "seriesIndex": 2.0, "language": "en", "published": 1987,
         "publisher": "Harbour Press", "isbn": "9780306406157", "reason": "You keep every book of the lanterns.",
-        "because": [{ "id": "card-01", "title": "Lantern 1" }, { "id": "card-02", "title": "Lantern 2" }], "by": "The tests' assistant", "at": at, "source": "Open Library",
+        "because": [{ "id": number("card-01"), "title": "Lantern 1" }, { "id": number("card-02"), "title": "Lantern 2" }], "by": "The tests' assistant", "at": at, "source": "Open Library",
     });
     assert_eq!(listed["suggestions"][1], first);
     let french = &listed["suggestions"][0];
