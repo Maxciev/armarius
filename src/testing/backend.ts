@@ -16,7 +16,7 @@
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
-import type { Book, ConnectorSettings, ConnectorState, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
+import type { Book, ConnectorSettings, ConnectorState, Discovered, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
 import { CONNECTOR_OFF } from "../connector";
 import type { KnownReader } from "../readers";
 import { revisionOf, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
@@ -217,6 +217,8 @@ export class Backend {
   connector: ConnectorSettings = CONNECTOR_OFF;
   /** Who is connected to it and what was asked today: nobody and nothing unless a test gives some. */
   connected: Pick<ConnectorState, "hosts" | "calls"> = { hosts: [], calls: [] };
+  /** "You might like": what an assistant proposed; nothing unless a test gives some. */
+  discovered: Discovered = { checking: 0, suggestions: [] };
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
   /** The covers each book keeps in reserve (their names), none unless a test gives some. */
@@ -360,6 +362,14 @@ export class Backend {
         return this.ownAnswer("get_settings", {});
       case "connector_state":
         return { listening: this.connector.on, hosts: this.connector.on ? [...this.connected.hosts] : [], calls: [...this.connected.calls] } satisfies ConnectorState;
+      case "discover_not_for_me":
+        this.discovered = { ...this.discovered, suggestions: this.discovered.suggestions.filter((s) => s.id !== args.id) };
+        return structuredClone(this.discovered);
+      case "discover_forget":
+        this.discovered = { ...this.discovered, suggestions: [] };
+        return structuredClone(this.discovered);
+      case "discover_list":
+        return structuredClone(this.discovered);
       case "connector_host":
         return {
           command: "C:\\Armarius\\Armarius.exe",

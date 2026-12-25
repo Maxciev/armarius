@@ -2,6 +2,7 @@
 // (without Tauri), it reads public/dev/library.json, public/dev/releases.json and
 // public/dev/thumbs/. These files are never committed (see .gitignore).
 import { assistantStandIn } from "./devAssistant";
+import { discoverStandIn } from "./devDiscover";
 import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
@@ -375,14 +376,22 @@ export function installDevMock() {
     hasMailPassword: mailReady && !mailSignedIn,
     hasMailSession: !!mailSignedIn,
     mailSignIns: (mailSignIn === null ? [] : ["google", "microsoft"]) as MailSignIn[],
-    connector: (connectorAsked === null ? CONNECTOR_OFF : { on: true, areas: { ...CONNECTOR_OFF.areas, organize: true } }) as ConnectorSettings,
+    connector: (connectorAsked === null
+      ? CONNECTOR_OFF
+      : { on: true, areas: { ...CONNECTOR_OFF.areas, organize: true, discover: new URLSearchParams(location.search).has("discover") } }) as ConnectorSettings,
   };
   let signInGivenUp: (() => void) | null = null;
   // what the last reading of the folder found, and the library's bin ("My library")
   const found = foundStandIn();
+  // "You might like": ?discover in the address, books proposed (and the area on, with ?connector)
+  const discover = discoverStandIn(
+    async () => ((await libraryView())?.books ?? []) as unknown as Book[],
+    () => emit("discover-changed", null),
+  );
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       if (found.answers(cmd)) return found.answer(cmd, args);
+      if (discover.answers(cmd)) return discover.answer(cmd, args);
       if (assistant.answers(cmd)) return assistant.answer(cmd, args);
       switch (cmd) {
         // ?reading in the address: the first opening after an update, the folder read again with

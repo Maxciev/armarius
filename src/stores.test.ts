@@ -51,10 +51,17 @@ describe("buyPlan", () => {
     expect(plan.links.find((l) => l.id === "amazon")!.delivery).toBe("app");
   });
 
-  it("lists the preferred store first, then stores that deliver a file", () => {
-    const plan = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "en" }, { preferred: "amazon" });
-    expect(plan.links[0].id).toBe("amazon");
-    expect(plan.links[1].delivery).toBe("file");
+  it("lists the preferred store first, then the links that pay Armarius, then the stores that deliver a file", () => {
+    const mort = { title: "Mort", authors: ["Terry Pratchett"] };
+    const order = (language: string, preferred?: string) => buyPlan({ ...mort, language }, { preferred }).links.map((l) => l.id);
+    expect(order("fr")).toEqual(["cultura", "kobo", "fnac", "leslibraires", "google", "amazon"]);
+    expect(order("fr", "leslibraires")).toEqual(["leslibraires", "cultura", "kobo", "fnac", "google", "amazon"]);
+    // (Bookshop.org UK pays, and keeps its books in its app: before the files all the same)
+    expect(order("en")).toEqual(["bookshopUk", "kobo", "google", "ebooks", "amazon", "bookshop"]);
+    expect(order("en", "amazon")).toEqual(["amazon", "bookshopUk", "kobo", "google", "ebooks", "bookshop"]);
+    // (no program there: as before)
+    expect(order("de")).toEqual(["kobo", "thalia", "buecher", "google", "amazon"]);
+    const plan = buyPlan({ ...mort, language: "en" }, { preferred: "amazon" });
     const withApple = sortLinks([...plan.links, appleLink("https://books.apple.com/x", null)], "apple");
     expect(withApple[0].id).toBe("apple");
   });

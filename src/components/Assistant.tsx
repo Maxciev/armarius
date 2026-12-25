@@ -316,6 +316,8 @@ const SAID_TOOLS = [
   "rules_propose",
   "series_lists",
   "series_propose",
+  "discover_get",
+  "discover_propose",
   "theme_format",
   "themes_list",
   "theme_try",

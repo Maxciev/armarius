@@ -496,6 +496,13 @@ No answer was cut or too long (the longest: 9,771 characters), no call was refus
 - **A layout's picture has a plain back in place of the user's own wallpaper**, on the screen as in the picture: its ground is the wallpaper's average colour, which is all it says of it. The bookcase, the colours and the font are still the user's.
 - **Asked of the maintainer, who said yes the same evening**: that an Armarius with a data folder of its own (`ARMARIUS_DATA_DIR`) keeps its window's profile under it, the look already set copied the first time. Built: "How a trial is kept apart".
 
+**By D2** ("You might like", in the window, 2026-12-25). Nothing of the contract changed; where it left room, the window reads:
+
+- `Shown.because[].id` as the index's number of the book, as every other command of the window takes: the card's id stays what the tools take.
+- `published` as a number or as text, its first four characters shown; `language` in two or three letters; `source` as a name already written ("Open Library"), or as one of the three codes the watch uses. What is absent may be null or left out.
+- `discover-changed` as a word and nothing more: the window asks `discover_list` again.
+- The three commands are asked only when `connector.areas` names `discover`.
+
 ### Where each assistant takes it
 
 Read by C2 on 2026-12-22 on the makers' own pages, and again by C10 on the 23rd; what was tried of it is under "Tried, and not tried". It is what Settings › Assistant says (`ASSISTANTS` in `Assistant.tsx`), the names of the menus in English as on those pages.

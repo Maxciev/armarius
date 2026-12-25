@@ -171,6 +171,42 @@
   font-size: var(--text-s);
 }
 
+/* "You might like" (`Discover.tsx`): the request, then each book with the assistant's reason */
+.discover h2:focus-visible {
+  outline-offset: var(--space-2);
+  border-radius: var(--radius-s);
+}
+
+.discover-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5) var(--space-7);
+  margin: var(--space-5) 0;
+}
+
+.discover-ask p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.discover-ask button {
+  margin-top: 0;
+}
+
+.discover-why {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-inline-start: var(--space-6);
+  border-inline-start: 2px solid var(--line-strong);
+  overflow-wrap: anywhere;
+}
+
+.discover-why p {
+  margin: 0;
+}
+
 .volume:last-child {
   border-bottom: 0;
 }

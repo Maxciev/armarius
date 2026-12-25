@@ -278,6 +278,26 @@
     "filtered": "Sono mostrati solo i volumi che corrispondono a «{{query}}».",
     "noMatch": "Nessun volume mancante corrisponde a «{{query}}»."
   },
+  "discover": {
+    "title": "Potrebbero piacerti",
+    "what": "Libri che la tua biblioteca non ha, proposti dal tuo assistente a partire da quelli che contiene. Armarius verifica con le sue fonti che ognuno esista prima di mostrarlo.",
+    "off": "È disattivato. Per usarlo, lascia che un assistente lavori con Armarius, poi attiva «{{area}}».",
+    "nobody": "Nessun assistente è collegato. Le impostazioni dicono come collegare il tuo; la richiesta da dargli sarà allora qui.",
+    "paste": "Incolla questa richiesta nel tuo assistente: i libri che propone appaiono qui.",
+    "copy": "Copia la richiesta",
+    "copied": "Richiesta copiata",
+    "checking": "In verifica: {{n}}",
+    "because": "Perché hai:",
+    "by": "Proposto da {{name}}",
+    "bySomeone": "Proposto dal tuo assistente",
+    "found": "Trovato su {{source}}",
+    "notForMe": "Non fa per me",
+    "notForMeDone": "«{{title}}» non verrà più proposto.",
+    "forget": "Dimentica questi libri",
+    "forgetConfirm": "Dimenticare tutti i libri proposti qui? Quelli che hai detto non fare per te restano in memoria.",
+    "notRead": "Non è stato possibile leggere i libri proposti.",
+    "notChanged": "Non è stato possibile modificare l’elenco dei libri proposti."
+  },
   "watch": {
     "title": "Monitoraggio delle uscite",
     "lastRun": "Ultima verifica: {{date}}",
@@ -1017,6 +1037,7 @@
       "library": "Leggere la biblioteca",
       "firstLines": "Leggere le prime righe di un libro",
       "organize": "Riordinare i libri",
+      "discover": "Proporre libri da leggere",
       "themes": "Creare temi",
       "layout": "Disporre la finestra"
     },
@@ -1024,6 +1045,7 @@
       "library": "Ciò che dice la scheda di ogni libro: titolo, autori, serie, etichette, date. Mai il file stesso.",
       "firstLines": "Per verificare che il file sia il libro giusto. Queste righe, quaranta al massimo, vanno al produttore dell’assistente.",
       "organize": "Propone titoli, autori, serie e il loro ordine. Accetti o rifiuti ogni proposta in «Da riordinare». Le fonti online vengono consultate con le parole che sceglie lui.",
+      "discover": "Libri che la tua biblioteca non ha, mostrati in «Libri mancanti». Le fonti online vengono consultate con le parole che sceglie lui.",
       "themes": "Prova un tema in questa finestra. Lo tieni oppure no.",
       "layout": "Prova in un altro modo le copertine, le colonne e l’ordine dei libri. Tieni il risultato oppure no."
     },
@@ -1088,6 +1110,8 @@
       "rules_propose": "Una regola proposta",
       "series_lists": "Gli elenchi delle fonti per una serie",
       "series_propose": "L’ordine di una saga proposto",
+      "discover_get": "I libri che ti sono proposti",
+      "discover_propose": "Libri proposti",
       "theme_format": "Come si scrive un tema",
       "themes_list": "I temi che ci sono",
       "theme_try": "Un tema provato",

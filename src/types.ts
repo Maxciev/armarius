@@ -201,7 +201,7 @@ export interface Settings {
 }
 
 /** What an assistant may do, each its own switch. */
-export type ConnectorArea = "library" | "firstLines" | "organize" | "themes" | "layout";
+export type ConnectorArea = "library" | "firstLines" | "organize" | "discover" | "themes" | "layout";
 
 export interface ConnectorSettings {
   on: boolean;
@@ -237,6 +237,36 @@ export interface ConnectorCall {
   books?: number;
   /** The code of the refusal, when the call was refused. */
   error?: string;
+}
+
+/** "You might like" (`discover_list`): the books proposed, and how many are still being checked. */
+export interface Discovered {
+  checking: number;
+  suggestions: Suggestion[];
+}
+
+/** A book the library does not have, proposed by an assistant, that a source knew. */
+export interface Suggestion {
+  id: string;
+  title: string;
+  authors: string[];
+  series?: string | null;
+  seriesIndex?: number | null;
+  language?: string | null;
+  /** Its year. */
+  published?: string | number | null;
+  publisher?: string | null;
+  isbn?: string | null;
+  /** The assistant's own words: shown as text, marked as its own. */
+  reason: string;
+  /** The library's books it comes from, by their numbers in the index. */
+  because: { id: number; title: string }[];
+  /** The assistant, by the name it gives itself (empty when it gives none). */
+  by: string;
+  /** When it was proposed (seconds since 1970). */
+  at: number;
+  /** The source that knew the book. */
+  source: string;
 }
 
 /** What to give an assistant so that it starts Armarius (`connector_host`). */

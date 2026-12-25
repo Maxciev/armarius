@@ -268,6 +268,26 @@
     "filtered": "Yalnızca “{{query}}” ile eşleşenler gösteriliyor.",
     "noMatch": "Eksik ciltlerden hiçbiri “{{query}}” ile eşleşmiyor."
   },
+  "discover": {
+    "title": "Hoşunuza gidebilir",
+    "what": "Kitaplığınızda olmayan, asistanınızın kitaplığınızdakilere bakarak önerdiği kitaplar. Armarius her birinin var olduğunu göstermeden önce kaynaklarından denetler.",
+    "off": "Bu kapalı. Kullanmak için bir asistanın Armarius ile çalışmasına izin verin ve “{{area}}” seçeneğini açın.",
+    "nobody": "Bağlı asistan yok. Ayarlar sizinkini nasıl bağlayacağınızı anlatır; ona vereceğiniz istek o zaman burada olur.",
+    "paste": "Bu isteği asistanınıza yapıştırın: önerdiği kitaplar burada görünür.",
+    "copy": "İsteği kopyala",
+    "copied": "İstek kopyalandı",
+    "checking": "Denetleniyor: {{n}}",
+    "because": "Çünkü sizde şunlar var:",
+    "by": "Öneren: {{name}}",
+    "bySomeone": "Öneren: asistanınız",
+    "found": "Kaynak: {{source}}",
+    "notForMe": "Bana göre değil",
+    "notForMeDone": "“{{title}}” bir daha önerilmeyecek.",
+    "forget": "Bunları unut",
+    "forgetConfirm": "Burada önerilen bütün kitaplar unutulsun mu? Size göre olmadığını söyledikleriniz hatırlanmaya devam eder.",
+    "notRead": "Önerilen kitaplar okunamadı.",
+    "notChanged": "Önerilen kitapların listesi değiştirilemedi."
+  },
   "watch": {
     "title": "Yeni çıkanları izleme",
     "lastRun": "Son denetim: {{date}}",
@@ -964,6 +984,7 @@
       "library": "Kitaplığı okumak",
       "firstLines": "Bir kitabın ilk satırlarını okumak",
       "organize": "Kitapları düzenlemek",
+      "discover": "Okunacak kitap önermek",
       "themes": "Tema yapmak",
       "layout": "Pencereyi yerleştirmek"
     },
@@ -971,6 +992,7 @@
       "library": "Her kitabın kartında yazanlar: başlık, yazarlar, seri, etiketler, tarihler. Dosyanın kendisi asla.",
       "firstLines": "Dosyanın doğru kitap olup olmadığını denetlemek için. En çok kırk olan bu satırlar asistanın üreticisine gider.",
       "organize": "Başlık, yazar, seri ve sıra önerir. Her öneriyi “Düzenlenecekler” sayfasında kabul eder ya da geri çevirirsiniz. Çevrimiçi kaynaklara onun seçtiği sözcüklerle sorulur.",
+      "discover": "Kitaplığınızda olmayan kitaplar, “Eksik kitaplar” sayfasında gösterilir. Çevrimiçi kaynaklara onun seçtiği sözcüklerle sorulur.",
       "themes": "Bu pencerede bir tema dener. Tutup tutmamak size kalır.",
       "layout": "Kapakları, sütunları ve kitapların sırasını başka türlü dener. Sonucu tutup tutmamak size kalır."
     },
@@ -1035,6 +1057,8 @@
       "rules_propose": "Önerilen bir kural",
       "series_lists": "Kaynakların bir seri için listeleri",
       "series_propose": "Bir destan için önerilen sıra",
+      "discover_get": "Size önerilen kitaplar",
+      "discover_propose": "Kitaplar önerildi",
       "theme_format": "Bir tema nasıl yazılır",
       "themes_list": "Var olan temalar",
       "theme_try": "Denenen bir tema",
