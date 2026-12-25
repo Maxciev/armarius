@@ -13,7 +13,10 @@
         6,
         7,
         8,
-        9
+        9,
+        12,
+        13,
+        14
       ],
       "question": {
         "descending": false,
@@ -28,7 +31,10 @@
         4,
         10,
         11,
-        9
+        9,
+        12,
+        13,
+        14
       ],
       "question": {
         "descending": false,
@@ -62,6 +68,9 @@
         10,
         4,
         5,
+        14,
+        13,
+        12,
         9,
         8,
         7,
@@ -83,6 +92,9 @@
         11,
         10,
         4,
+        14,
+        13,
+        12,
         9
       ],
       "question": {
@@ -192,7 +204,10 @@
         6,
         7,
         8,
-        9
+        9,
+        12,
+        13,
+        14
       ],
       "question": {
         "descending": false,
@@ -209,6 +224,9 @@
         10,
         4,
         5,
+        14,
+        13,
+        12,
         9,
         8,
         7,
@@ -228,11 +246,14 @@
     },
     {
       "ids": [
+        12,
         9,
+        13,
         5,
         10,
         11,
         1,
+        14,
         4,
         7,
         6,
@@ -250,9 +271,12 @@
     },
     {
       "ids": [
+        12,
         9,
+        13,
         10,
         11,
+        14,
         4
       ],
       "question": {
@@ -289,11 +313,14 @@
         6,
         7,
         4,
+        14,
         1,
         11,
         10,
         5,
-        9
+        13,
+        9,
+        12
       ],
       "question": {
         "descending": true,
@@ -306,9 +333,12 @@
     {
       "ids": [
         4,
+        14,
         11,
         10,
-        9
+        13,
+        9,
+        12
       ],
       "question": {
         "descending": true,
@@ -407,11 +437,14 @@
     },
     {
       "ids": [
+        12,
         9,
+        13,
         5,
         10,
         11,
         1,
+        14,
         4,
         7,
         6,
@@ -436,11 +469,14 @@
         6,
         7,
         4,
+        14,
         1,
         11,
         10,
         5,
-        9
+        13,
+        9,
+        12
       ],
       "question": {
         "descending": true,
@@ -461,6 +497,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         10,
         2,
         3
@@ -478,6 +517,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -514,6 +556,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         1,
         8,
         5,
@@ -533,7 +578,10 @@
         10,
         9,
         4,
-        11
+        11,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": true,
@@ -640,6 +688,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         10,
         2,
         3
@@ -661,6 +712,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         1,
         8,
         5,
@@ -685,7 +739,10 @@
         4,
         11,
         10,
+        14,
+        13,
         1,
+        12,
         7,
         6,
         3
@@ -703,7 +760,10 @@
         9,
         4,
         11,
-        10
+        10,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": false,
@@ -734,6 +794,8 @@
     {
       "ids": [
         1,
+        13,
+        14,
         10,
         11,
         4,
@@ -741,6 +803,7 @@
         5,
         8,
         2,
+        12,
         7,
         6,
         3
@@ -755,10 +818,13 @@
     },
     {
       "ids": [
+        13,
+        14,
         10,
         11,
         4,
-        9
+        9,
+        12
       ],
       "question": {
         "descending": true,
@@ -864,7 +930,10 @@
         4,
         11,
         10,
+        14,
+        13,
         1,
+        12,
         7,
         6,
         3
@@ -881,6 +950,8 @@
     {
       "ids": [
         1,
+        13,
+        14,
         10,
         11,
         4,
@@ -888,6 +959,7 @@
         5,
         8,
         2,
+        12,
         7,
         6,
         3
@@ -906,6 +978,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         7,
         6,
         5,
@@ -928,6 +1003,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -963,6 +1041,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         5,
         10,
         1,
@@ -983,6 +1064,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -1085,6 +1169,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         7,
         6,
         5,
@@ -1110,6 +1197,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         5,
         10,
         1,
@@ -1138,7 +1228,10 @@
         3,
         9,
         7,
-        6
+        6,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": false,
@@ -1153,7 +1246,10 @@
         11,
         4,
         10,
-        9
+        9,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": false,
@@ -1193,7 +1289,10 @@
         3,
         9,
         7,
-        6
+        6,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": true,
@@ -1208,7 +1307,10 @@
         4,
         11,
         10,
-        9
+        9,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": true,
@@ -1317,7 +1419,10 @@
         3,
         9,
         7,
-        6
+        6,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": false,
@@ -1340,7 +1445,10 @@
         3,
         9,
         7,
-        6
+        6,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": true,
@@ -1361,6 +1469,9 @@
         8,
         1,
         9,
+        14,
+        13,
+        12,
         10,
         2,
         3
@@ -1378,6 +1489,9 @@
         11,
         4,
         9,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -1416,6 +1530,9 @@
         8,
         1,
         9,
+        14,
+        13,
+        12,
         10,
         2,
         3
@@ -1433,6 +1550,9 @@
         4,
         11,
         9,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -1540,6 +1660,9 @@
         8,
         1,
         9,
+        14,
+        13,
+        12,
         10,
         2,
         3
@@ -1563,6 +1686,9 @@
         8,
         1,
         9,
+        14,
+        13,
+        12,
         10,
         2,
         3
@@ -1588,7 +1714,10 @@
         1,
         8,
         2,
-        3
+        3,
+        12,
+        13,
+        14
       ],
       "question": {
         "descending": false,
@@ -1603,7 +1732,10 @@
         9,
         4,
         11,
-        10
+        10,
+        12,
+        13,
+        14
       ],
       "question": {
         "descending": false,
@@ -1643,7 +1775,10 @@
         1,
         8,
         2,
-        3
+        3,
+        12,
+        13,
+        14
       ],
       "question": {
         "descending": true,
@@ -1658,7 +1793,10 @@
         11,
         4,
         9,
-        10
+        10,
+        12,
+        13,
+        14
       ],
       "question": {
         "descending": true,
@@ -1767,7 +1905,10 @@
         1,
         8,
         2,
-        3
+        3,
+        12,
+        13,
+        14
       ],
       "question": {
         "descending": false,
@@ -1790,7 +1931,10 @@
         1,
         8,
         2,
-        3
+        3,
+        12,
+        13,
+        14
       ],
       "question": {
         "descending": true,
@@ -1813,7 +1957,10 @@
         3,
         9,
         7,
-        6
+        6,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": false,
@@ -1828,7 +1975,10 @@
         11,
         4,
         10,
-        9
+        9,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": false,
@@ -1868,7 +2018,10 @@
         3,
         9,
         7,
-        6
+        6,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": true,
@@ -1883,7 +2036,10 @@
         11,
         4,
         10,
-        9
+        9,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": true,
@@ -1992,7 +2148,10 @@
         3,
         9,
         7,
-        6
+        6,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": false,
@@ -2015,7 +2174,10 @@
         3,
         9,
         7,
-        6
+        6,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": true,
@@ -2038,6 +2200,9 @@
         1,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2053,6 +2218,9 @@
         4,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2093,6 +2261,9 @@
         1,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2108,6 +2279,9 @@
         4,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2217,6 +2391,9 @@
         1,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2240,6 +2417,9 @@
         1,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2263,6 +2443,9 @@
         1,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2278,6 +2461,9 @@
         4,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2318,6 +2504,9 @@
         1,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2333,6 +2522,9 @@
         4,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2442,6 +2634,9 @@
         1,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2465,6 +2660,9 @@
         1,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2488,6 +2686,9 @@
         8,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2503,6 +2704,9 @@
         4,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2543,6 +2747,9 @@
         8,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2558,6 +2765,9 @@
         4,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2667,6 +2877,9 @@
         8,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2690,6 +2903,9 @@
         8,
         9,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2706,6 +2922,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         7,
         6,
         2,
@@ -2728,6 +2947,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2761,6 +2983,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         7,
         6,
         2,
@@ -2783,6 +3008,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -2885,6 +3113,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         7,
         6,
         2,
@@ -2908,6 +3139,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         7,
         6,
         2,
@@ -2930,7 +3164,10 @@
       "ids": [
         9,
         4,
-        11
+        11,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": false,
@@ -2944,7 +3181,10 @@
       "ids": [
         9,
         4,
-        11
+        11,
+        14,
+        13,
+        12
       ],
       "question": {
         "descending": false,
@@ -2975,6 +3215,9 @@
         9,
         4,
         11,
+        14,
+        13,
+        12,
         10
       ],
       "question": {
@@ -3157,14 +3400,14 @@
             "sort": "Martinez, Carole"
           },
           {
-            "books": 4,
+            "books": 7,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1990,
+            "lastYear": 1994,
             "name": "Terry Pratchett",
             "series": 1,
             "sort": "Pratchett, Terry"
@@ -3274,14 +3517,14 @@
       "answer": {
         "rows": [
           {
-            "books": 4,
+            "books": 7,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1990,
+            "lastYear": 1994,
             "name": "Terry Pratchett",
             "series": 1,
             "sort": "Pratchett, Terry"
@@ -3413,14 +3656,14 @@
       "answer": {
         "rows": [
           {
-            "books": 4,
+            "books": 7,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1990,
+            "lastYear": 1994,
             "name": "Terry Pratchett",
             "series": 1,
             "sort": "Pratchett, Terry"
@@ -3577,14 +3820,14 @@
             "sort": "Martinez, Carole"
           },
           {
-            "books": 4,
+            "books": 7,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1990,
+            "lastYear": 1994,
             "name": "Terry Pratchett",
             "series": 1,
             "sort": "Pratchett, Terry"
@@ -3625,14 +3868,14 @@
       "answer": {
         "rows": [
           {
-            "books": 4,
+            "books": 7,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1990,
+            "lastYear": 1994,
             "name": "Terry Pratchett",
             "series": 1,
             "sort": "Pratchett, Terry"
@@ -3788,14 +4031,14 @@
       "answer": {
         "rows": [
           {
-            "books": 4,
+            "books": 7,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1990,
+            "lastYear": 1994,
             "name": "Terry Pratchett",
             "series": 1,
             "sort": "Pratchett, Terry"
@@ -3927,14 +4170,14 @@
       "answer": {
         "rows": [
           {
-            "books": 4,
+            "books": 7,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1990,
+            "lastYear": 1994,
             "name": "Terry Pratchett",
             "series": 1,
             "sort": "Pratchett, Terry"
@@ -4047,14 +4290,14 @@
       "answer": {
         "rows": [
           {
-            "books": 4,
+            "books": 7,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1990,
+            "lastYear": 1994,
             "name": "Terry Pratchett",
             "series": 1,
             "sort": "Pratchett, Terry"
@@ -4158,7 +4401,7 @@
       "pubdate": "2007-02-08",
       "rating": null,
       "series": null,
-      "seriesIndex": 1.0,
+      "seriesIndex": null,
       "sort": "Le Cœur cousu",
       "tags": [],
       "title": "Le Cœur cousu",
@@ -4186,7 +4429,7 @@
       "rating": null,
       "read": "reading",
       "series": null,
-      "seriesIndex": 1.0,
+      "seriesIndex": null,
       "sort": "The Hobbit",
       "tags": [
         "Fantasy"
@@ -4215,7 +4458,7 @@
       "pubdate": null,
       "rating": null,
       "series": null,
-      "seriesIndex": 1.0,
+      "seriesIndex": null,
       "sort": "指輪物語 旅の仲間",
       "tags": [
         "Fantasy"
@@ -4283,7 +4526,7 @@
       "pubdate": "1975-01-01",
       "rating": 8,
       "series": null,
-      "seriesIndex": 1.0,
+      "seriesIndex": null,
       "sort": "Dépossédés, Les",
       "tags": [
         "Science-fiction"
@@ -4354,7 +4597,7 @@
       "pubdate": "1961",
       "rating": null,
       "series": null,
-      "seriesIndex": 1.0,
+      "seriesIndex": null,
       "sort": "Solaris",
       "tags": [],
       "title": "Solaris",
@@ -4402,7 +4645,7 @@
       "pubdate": "1990-05-01",
       "rating": null,
       "series": null,
-      "seriesIndex": 1.0,
+      "seriesIndex": null,
       "sort": "Good Omens",
       "tags": [],
       "title": "Good Omens",
@@ -4437,16 +4680,85 @@
       "tags": [],
       "title": "Guards! Guards!",
       "uuid": "Terry Pratchett-Guards"
+    },
+    {
+      "added": null,
+      "authorSort": "Pratchett, Terry",
+      "authors": [
+        "Terry Pratchett"
+      ],
+      "customSeries": [],
+      "formats": [],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 12,
+      "languages": [],
+      "organized": false,
+      "path": "Terry Pratchett/Almanak",
+      "pubdate": null,
+      "rating": null,
+      "series": "Discworld",
+      "seriesIndex": null,
+      "sort": "Almanak",
+      "tags": [],
+      "title": "Almanak",
+      "uuid": "Terry Pratchett-Almanak"
+    },
+    {
+      "added": null,
+      "authorSort": "Pratchett, Terry",
+      "authors": [
+        "Terry Pratchett"
+      ],
+      "customSeries": [],
+      "formats": [],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 13,
+      "languages": [],
+      "organized": false,
+      "path": "Terry Pratchett/Companion",
+      "pubdate": "1994-06-01",
+      "rating": null,
+      "series": "Discworld",
+      "seriesIndex": null,
+      "sort": "Companion",
+      "tags": [],
+      "title": "Companion",
+      "uuid": "Terry Pratchett-Companion"
+    },
+    {
+      "added": null,
+      "authorSort": "Pratchett, Terry",
+      "authors": [
+        "Terry Pratchett"
+      ],
+      "customSeries": [],
+      "formats": [],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 14,
+      "languages": [],
+      "organized": false,
+      "path": "Terry Pratchett/Mapp",
+      "pubdate": "1993",
+      "rating": null,
+      "series": "Discworld",
+      "seriesIndex": null,
+      "sort": "Mapp",
+      "tags": [],
+      "title": "Mapp",
+      "uuid": "Terry Pratchett-Mapp"
     }
   ],
   "grouped": [
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
-            "count": 3,
+            "count": 6,
             "name": "Discworld"
           },
           {
@@ -4463,8 +4775,11 @@
           }
         ],
         "ids": [
+          12,
           9,
+          13,
           11,
+          14,
           4,
           6,
           7,
@@ -4488,11 +4803,11 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
-            "count": 3,
+            "count": 6,
             "name": "Discworld"
           },
           {
@@ -4511,6 +4826,9 @@
         "ids": [
           11,
           4,
+          14,
+          13,
+          12,
           9,
           6,
           7,
@@ -4534,11 +4852,11 @@
     },
     {
       "answer": {
-        "books": 4,
+        "books": 7,
         "corrected": [],
         "groups": [
           {
-            "count": 3,
+            "count": 6,
             "name": "Discworld"
           },
           {
@@ -4550,6 +4868,9 @@
           9,
           4,
           11,
+          14,
+          13,
+          12,
           10
         ],
         "ranked": false
@@ -4595,11 +4916,11 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
-            "count": 3,
+            "count": 6,
             "name": "Discworld"
           },
           {
@@ -4619,6 +4940,9 @@
           9,
           4,
           11,
+          14,
+          13,
+          12,
           6,
           7,
           5,
@@ -4642,7 +4966,7 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
@@ -4662,7 +4986,7 @@
             "name": "Carole Martinez"
           },
           {
-            "count": 4,
+            "count": 7,
             "name": "Terry Pratchett"
           },
           {
@@ -4681,9 +5005,12 @@
           5,
           8,
           1,
+          12,
           9,
+          13,
           10,
           11,
+          14,
           4,
           2,
           3
@@ -4701,7 +5028,7 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
@@ -4721,7 +5048,7 @@
             "name": "Carole Martinez"
           },
           {
-            "count": 4,
+            "count": 7,
             "name": "Terry Pratchett"
           },
           {
@@ -4743,6 +5070,9 @@
           11,
           10,
           4,
+          14,
+          13,
+          12,
           9,
           2,
           3
@@ -4760,7 +5090,7 @@
     },
     {
       "answer": {
-        "books": 4,
+        "books": 7,
         "corrected": [],
         "groups": [
           {
@@ -4768,7 +5098,7 @@
             "name": "Neil Gaiman"
           },
           {
-            "count": 4,
+            "count": 7,
             "name": "Terry Pratchett"
           }
         ],
@@ -4777,7 +5107,10 @@
           9,
           4,
           11,
-          10
+          10,
+          14,
+          13,
+          12
         ],
         "ranked": false
       },
@@ -4826,7 +5159,7 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
@@ -4846,7 +5179,7 @@
             "name": "Carole Martinez"
           },
           {
-            "count": 4,
+            "count": 7,
             "name": "Terry Pratchett"
           },
           {
@@ -4868,6 +5201,9 @@
           9,
           4,
           11,
+          14,
+          13,
+          12,
           10,
           2,
           3
@@ -4886,7 +5222,7 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
@@ -4902,7 +5238,7 @@
             "name": "Science-fiction"
           },
           {
-            "count": 7,
+            "count": 10,
             "name": null
           }
         ],
@@ -4912,10 +5248,13 @@
           3,
           4,
           5,
+          12,
           9,
+          13,
           10,
           11,
           1,
+          14,
           7,
           6,
           8
@@ -4933,7 +5272,7 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
@@ -4949,7 +5288,7 @@
             "name": "Science-fiction"
           },
           {
-            "count": 7,
+            "count": 10,
             "name": null
           }
         ],
@@ -4961,6 +5300,9 @@
           5,
           11,
           10,
+          14,
+          13,
+          12,
           9,
           8,
           7,
@@ -4980,7 +5322,7 @@
     },
     {
       "answer": {
-        "books": 4,
+        "books": 7,
         "corrected": [],
         "groups": [
           {
@@ -4992,7 +5334,7 @@
             "name": "Humour"
           },
           {
-            "count": 3,
+            "count": 6,
             "name": null
           }
         ],
@@ -5001,7 +5343,10 @@
           4,
           9,
           11,
-          10
+          10,
+          14,
+          13,
+          12
         ],
         "ranked": false
       },
@@ -5046,7 +5391,7 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
@@ -5062,7 +5407,7 @@
             "name": "Science-fiction"
           },
           {
-            "count": 7,
+            "count": 10,
             "name": null
           }
         ],
@@ -5074,6 +5419,9 @@
           5,
           9,
           11,
+          14,
+          13,
+          12,
           7,
           6,
           10,
@@ -5094,12 +5442,20 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
             "count": 1,
             "name": "2007"
+          },
+          {
+            "count": 1,
+            "name": "1994"
+          },
+          {
+            "count": 1,
+            "name": "1993"
           },
           {
             "count": 1,
@@ -5130,12 +5486,14 @@
             "name": "1937"
           },
           {
-            "count": 3,
+            "count": 4,
             "name": null
           }
         ],
         "ids": [
           1,
+          13,
+          14,
           10,
           11,
           4,
@@ -5143,6 +5501,7 @@
           5,
           8,
           2,
+          12,
           7,
           6,
           3
@@ -5160,12 +5519,20 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
             "count": 1,
             "name": "2007"
+          },
+          {
+            "count": 1,
+            "name": "1994"
+          },
+          {
+            "count": 1,
+            "name": "1993"
           },
           {
             "count": 1,
@@ -5196,12 +5563,14 @@
             "name": "1937"
           },
           {
-            "count": 3,
+            "count": 4,
             "name": null
           }
         ],
         "ids": [
           1,
+          13,
+          14,
           10,
           11,
           4,
@@ -5209,6 +5578,7 @@
           5,
           8,
           2,
+          12,
           7,
           6,
           3
@@ -5226,9 +5596,17 @@
     },
     {
       "answer": {
-        "books": 4,
+        "books": 7,
         "corrected": [],
         "groups": [
+          {
+            "count": 1,
+            "name": "1994"
+          },
+          {
+            "count": 1,
+            "name": "1993"
+          },
           {
             "count": 1,
             "name": "1990"
@@ -5244,13 +5622,20 @@
           {
             "count": 1,
             "name": "1983"
+          },
+          {
+            "count": 1,
+            "name": null
           }
         ],
         "ids": [
+          13,
+          14,
           10,
           11,
           4,
-          9
+          9,
+          12
         ],
         "ranked": false
       },
@@ -5299,12 +5684,20 @@
     },
     {
       "answer": {
-        "books": 11,
+        "books": 14,
         "corrected": [],
         "groups": [
           {
             "count": 1,
             "name": "2007"
+          },
+          {
+            "count": 1,
+            "name": "1994"
+          },
+          {
+            "count": 1,
+            "name": "1993"
           },
           {
             "count": 1,
@@ -5335,12 +5728,14 @@
             "name": "1937"
           },
           {
-            "count": 3,
+            "count": 4,
             "name": null
           }
         ],
         "ids": [
           1,
+          13,
+          14,
           10,
           11,
           4,
@@ -5348,6 +5743,7 @@
           5,
           8,
           2,
+          12,
           7,
           6,
           3
@@ -5444,7 +5840,7 @@
             "kindle"
           ],
           "series": null,
-          "seriesIndex": 1.0,
+          "seriesIndex": null,
           "sort": "The Hobbit",
           "tags": [
             "Fantasy"
@@ -5470,7 +5866,7 @@
           "rating": null,
           "readers": [],
           "series": null,
-          "seriesIndex": 1.0,
+          "seriesIndex": null,
           "sort": "Solaris",
           "tags": [],
           "title": "Solaris",
@@ -5490,7 +5886,10 @@
         8,
         9,
         10,
-        11
+        11,
+        12,
+        13,
+        14
       ],
       "lines": [
         {
@@ -5513,7 +5912,7 @@
           "rating": null,
           "readers": [],
           "series": null,
-          "seriesIndex": 1.0,
+          "seriesIndex": null,
           "sort": "Le Cœur cousu",
           "tags": [],
           "title": "Le Cœur cousu",
@@ -5544,7 +5943,7 @@
             "kindle"
           ],
           "series": null,
-          "seriesIndex": 1.0,
+          "seriesIndex": null,
           "sort": "The Hobbit",
           "tags": [
             "Fantasy"
@@ -5574,7 +5973,7 @@
           "rating": null,
           "readers": [],
           "series": null,
-          "seriesIndex": 1.0,
+          "seriesIndex": null,
           "sort": "指輪物語 旅の仲間",
           "tags": [
             "Fantasy"
@@ -5646,7 +6045,7 @@
           "rating": 8,
           "readers": [],
           "series": null,
-          "seriesIndex": 1.0,
+          "seriesIndex": null,
           "sort": "Dépossédés, Les",
           "tags": [
             "Science-fiction"
@@ -5720,7 +6119,7 @@
           "rating": null,
           "readers": [],
           "series": null,
-          "seriesIndex": 1.0,
+          "seriesIndex": null,
           "sort": "Solaris",
           "tags": [],
           "title": "Solaris",
@@ -5770,7 +6169,7 @@
           "rating": null,
           "readers": [],
           "series": null,
-          "seriesIndex": 1.0,
+          "seriesIndex": null,
           "sort": "Good Omens",
           "tags": [],
           "title": "Good Omens",
@@ -5808,6 +6207,78 @@
           "tags": [],
           "title": "Guards! Guards!",
           "uuid": "Terry Pratchett-Guards"
+        },
+        {
+          "added": null,
+          "authorSort": "Pratchett, Terry",
+          "authors": [
+            "Terry Pratchett"
+          ],
+          "customSeries": [],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 12,
+          "languages": [],
+          "organized": false,
+          "path": "Terry Pratchett/Almanak",
+          "pubdate": null,
+          "rating": null,
+          "readers": [],
+          "series": "Discworld",
+          "seriesIndex": null,
+          "sort": "Almanak",
+          "tags": [],
+          "title": "Almanak",
+          "uuid": "Terry Pratchett-Almanak"
+        },
+        {
+          "added": null,
+          "authorSort": "Pratchett, Terry",
+          "authors": [
+            "Terry Pratchett"
+          ],
+          "customSeries": [],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 13,
+          "languages": [],
+          "organized": false,
+          "path": "Terry Pratchett/Companion",
+          "pubdate": "1994-06-01",
+          "rating": null,
+          "readers": [],
+          "series": "Discworld",
+          "seriesIndex": null,
+          "sort": "Companion",
+          "tags": [],
+          "title": "Companion",
+          "uuid": "Terry Pratchett-Companion"
+        },
+        {
+          "added": null,
+          "authorSort": "Pratchett, Terry",
+          "authors": [
+            "Terry Pratchett"
+          ],
+          "customSeries": [],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 14,
+          "languages": [],
+          "organized": false,
+          "path": "Terry Pratchett/Mapp",
+          "pubdate": "1993",
+          "rating": null,
+          "readers": [],
+          "series": "Discworld",
+          "seriesIndex": null,
+          "sort": "Mapp",
+          "tags": [],
+          "title": "Mapp",
+          "uuid": "Terry Pratchett-Mapp"
         }
       ]
     }
@@ -5856,14 +6327,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           },
           {
@@ -5942,14 +6413,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           }
         ],
@@ -6015,14 +6486,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           }
         ],
@@ -6041,14 +6512,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           },
           {
@@ -6091,14 +6562,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           }
         ],
@@ -6117,14 +6588,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           }
         ],
@@ -6228,14 +6699,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           },
           {
@@ -6279,14 +6750,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           },
           {
@@ -6365,14 +6836,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           }
         ],
@@ -6438,14 +6909,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           }
         ],
@@ -6464,14 +6935,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           },
           {
@@ -6514,14 +6985,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           }
         ],
@@ -6540,14 +7011,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           }
         ],
@@ -6651,14 +7122,14 @@
             "authors": [
               "Terry Pratchett"
             ],
-            "books": 3,
+            "books": 6,
             "firstYear": 1983,
             "firsts": [
               9,
               4,
               11
             ],
-            "lastYear": 1989,
+            "lastYear": 1994,
             "name": "Discworld"
           },
           {

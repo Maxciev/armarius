@@ -110,8 +110,9 @@ pub struct Proposed {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
     pub languages: Vec<String>,
-    /// A series proposed without a number is written without one: a book of a saga whose order the
-    /// user keeps has no place in it until they give it one. (Otherwise such a book is the first.)
+    /// The series is proposed without a number because the user keeps the order of its saga: the
+    /// book has no place in it until they give it one. (Any series proposed without a number is
+    /// written without one; this says why this one has none.)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unnumbered: bool,
 }

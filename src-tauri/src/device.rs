@@ -715,7 +715,7 @@ struct Copied {
 
 /// The card's details, for a reader's own database.
 fn details_for_kobo(card: &Card) -> kobo::Details {
-    kobo::Details { title: card.title.clone(), authors: card.authors.clone(), description: card.description.clone(), series: card.series.as_ref().map(|s| (s.name.clone(), s.index.unwrap_or(1.0))) }
+    kobo::Details { title: card.title.clone(), authors: card.authors.clone(), description: card.description.clone(), series: card.series.as_ref().map(|s| (s.name.clone(), s.index)) }
 }
 
 /// Tells a Kobo's database about the books whose files were replaced or whose details changed,
@@ -800,7 +800,7 @@ fn send_book(
 
     // EPUB: a copy that says what the card says, when the file itself says something else
     let cover = fs::read(dir.join(COVER_FILE)).ok();
-    let meta = embed::Embed { title: &card.title, authors: &card.authors, series: card.series.as_ref().map(|s| (s.name.as_str(), s.index.unwrap_or(1.0))), cover: cover.as_deref() };
+    let meta = embed::Embed { title: &card.title, authors: &card.authors, series: card.series.as_ref().map(|s| (s.name.as_str(), s.index)), cover: cover.as_deref() };
     let staged = store.staging(&relative);
     let embedded = (format == "EPUB" || format == "KEPUB") && !embed::already_says(&source, &meta) && embed::write_copy(&source, &staged, &meta).is_ok();
     let written = if embedded { store.put_staged(&relative, &staged, cancel) } else { store.put_file(&relative, &source, cancel) };

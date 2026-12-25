@@ -196,7 +196,8 @@ pub fn find(library: &Path, data: &Path) -> AppResult<Vec<Group>> {
                 // a book and its translation are two books
                 let translated = !a.languages.is_empty() && !b.languages.is_empty() && a.languages.iter().all(|l| !b.languages.contains(l));
                 // two numbers of one series are two books, whatever their titles say
-                let two_volumes = matches!((&a.series, &b.series), (Some(x), Some(y)) if titles::norm(x) == titles::norm(y)) && (a.series_index - b.series_index).abs() > f64::EPSILON;
+                let two_volumes = matches!((&a.series, &b.series), (Some(x), Some(y)) if titles::norm(x) == titles::norm(y))
+                    && matches!((a.series_index, b.series_index), (Some(i), Some(j)) if (i - j).abs() > f64::EPSILON);
                 if translated || two_volumes {
                     continue;
                 }

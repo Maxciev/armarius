@@ -150,7 +150,7 @@ impl Reader<'_> {
             if let Some(seq) = child(info, "sequence")
                 && let Some(name) = seq.attribute("name").map(str::trim).filter(|n| !n.is_empty())
             {
-                let number = seq.attribute("number").and_then(|n| n.trim().parse::<f64>().ok()).unwrap_or(1.0);
+                let number = seq.attribute("number").and_then(|n| n.trim().parse::<f64>().ok());
                 meta.series = Some((name.to_string(), number));
             }
             if let Some(date) = child(info, "date") {
@@ -483,7 +483,7 @@ mod tests {
         assert_eq!(m.title, "The Shadow & the Claw");
         assert_eq!(m.authors, ["Gene Wolfe"]);
         assert_eq!(m.language.as_deref(), Some("en"));
-        assert_eq!(m.series, Some(("New Sun".into(), 1.0)));
+        assert_eq!(m.series, Some(("New Sun".into(), Some(1.0))));
         assert_eq!(m.isbn.as_deref(), Some("0671253255"));
         assert_eq!(m.publisher.as_deref(), Some("Tor"));
         assert_eq!(m.tags, ["sf_fantasy"]);

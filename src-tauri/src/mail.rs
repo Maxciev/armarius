@@ -670,7 +670,7 @@ fn with_details(dir: &Path, card: &Card, source: &Path, format: &str) -> Option<
         return None;
     }
     let cover = fs::read(dir.join(COVER_FILE)).ok();
-    let meta = embed::Embed { title: &card.title, authors: &card.authors, series: card.series.as_ref().map(|s| (s.name.as_str(), s.index.unwrap_or(1.0))), cover: cover.as_deref() };
+    let meta = embed::Embed { title: &card.title, authors: &card.authors, series: card.series.as_ref().map(|s| (s.name.as_str(), s.index)), cover: cover.as_deref() };
     if embed::already_says(source, &meta) {
         return None;
     }

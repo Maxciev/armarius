@@ -12,7 +12,8 @@ export interface Book {
   authors: string[];
   authorSort: string;
   series: string | null;
-  seriesIndex: number;
+  /** Its number in the series. Null: in no series, or in one without a number (it is not the first). */
+  seriesIndex: number | null;
   customSeries: CustomSeries[];
   tags: string[];
   languages: string[];

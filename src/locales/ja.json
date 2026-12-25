@@ -664,6 +664,7 @@
       "wikiDateDiffers": "初版刊行：{{source}} では {{year}}、Wikipedia では {{wikiYear}}（「{{raw}}」）。確認してください。",
       "hcRank": "シリーズ内の番号：Hardcover では {{position}}（シリーズ「{{series}}」）、提案は {{mine}}。",
       "pagesRank": "シリーズ内の番号：本の冒頭のページでは {{position}}、提案は {{mine}}。",
+      "hcSeriesNoNumber": "シリーズ「{{series}}」（番号なし）は Hardcover のみの情報です。確認してください。",
       "hcSeriesOnly": "シリーズ「{{series}}」第 {{position}} 巻は Hardcover のみの情報です。確認してください。",
       "hcDateDiffers": "初版刊行：現在の日付は {{year}}、Hardcover では {{hcYear}}。確認してください。",
       "isfdbHcDate": "初版刊行：ISFDB では {{isfdbYear}}、Hardcover では {{hcYear}}。確認してください。",

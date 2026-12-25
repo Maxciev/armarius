@@ -172,7 +172,7 @@ pub(super) fn card_from_file(meta: &FileMeta, now: i64) -> Card {
         sort_title: Some(card::title_sort(&meta.title, language)),
         authors: meta.authors.clone(),
         author_sort: Some(card::author_sort(&meta.authors)).filter(|s| !s.is_empty()),
-        series: meta.series.clone().map(|name| SeriesRef { name, index: Some(meta.series_index.unwrap_or(1.0)) }),
+        series: meta.series.clone().map(|name| SeriesRef { name, index: meta.series_index }),
         tags: meta.tags.clone(),
         languages: meta.languages.clone(),
         published: meta.published.clone(),
@@ -563,5 +563,14 @@ mod tests {
         assert_eq!(to_bin(&file, &|f| fs::remove_file(f).map_err(|e| e.to_string())), Ok(()));
         assert!(!file.exists());
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_file_that_names_a_series_and_no_number_gives_none() {
+        let named = |index: Option<f64>| FileMeta { title: "Undeath Ascendant".into(), series: Some("Warhammer Chronicles".into()), series_index: index, ..Default::default() };
+        // (the book is not made the first of its series; a number the file says is believed, a 1 too)
+        assert_eq!(card_from_file(&named(None), 0).series, Some(SeriesRef { name: "Warhammer Chronicles".into(), index: None }));
+        assert_eq!(card_from_file(&named(Some(1.0)), 0).series.unwrap().index, Some(1.0));
+        assert_eq!(card_from_file(&named(Some(0.0)), 0).series.unwrap().index, Some(0.0));
     }
 }

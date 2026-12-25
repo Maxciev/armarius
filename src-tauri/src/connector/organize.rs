@@ -220,9 +220,9 @@ fn proposal_schema() -> Value {
                     "title": { "type": "string" },
                     "authors": { "type": "array", "items": { "type": "string" } },
                     "series": { "type": ["string", "null"], "description": "null: the book is in no series" },
-                    "seriesIndex": { "type": "number" },
+                    "seriesIndex": { "type": ["number", "null"], "description": "null: the book is in the series and has no number there (an omnibus, a companion). Never 1 for want of a number: 1 is the first book" },
                     "cycle": { "type": ["string", "null"] },
-                    "cycleIndex": { "type": "number" },
+                    "cycleIndex": { "type": ["number", "null"], "description": "null: in the cycle, without a number" },
                     "pubdate": { "type": "string", "description": "First publication: 1987, 1987-11 or 1987-11-12" },
                     "tags": { "type": "array", "items": { "type": "string" } },
                     "languages": { "type": "array", "items": { "type": "string" } }
@@ -372,6 +372,10 @@ fn proposed(d: &Decision) -> Value {
     if let Some(fields) = out.as_object_mut() {
         fields.remove("commentsHtml");
         fields.retain(|_, value| !value.is_null());
+        // (in a series without a number: said, where a number left out would read as one forgotten)
+        if d.proposed.series.as_deref().is_some_and(|s| !s.trim().is_empty()) && d.proposed.series_index.is_none() {
+            fields.insert("seriesIndex".into(), Value::Null);
+        }
         if d.proposed.comments_html.is_some() {
             fields.insert("newSummary".into(), true.into());
         }

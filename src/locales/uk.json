@@ -715,6 +715,7 @@
       "wikiDateDiffers": "Перша публікація: {{source}} дає {{year}}, Wikipedia дає {{wikiYear}} («{{raw}}»). Перевірте.",
       "hcRank": "Номер у серії: Hardcover дає {{position}} (серія «{{series}}»), я пропоную {{mine}}.",
       "pagesRank": "Номер у серії: на перших сторінках книги вказано {{position}}, я пропоную {{mine}}.",
+      "hcSeriesNoNumber": "Серію «{{series}}», без номера, вказано лише в Hardcover: перевірте.",
       "hcSeriesOnly": "Серію «{{series}}» № {{position}} вказано лише в Hardcover: перевірте.",
       "hcDateDiffers": "Перша публікація: поточна дата — {{year}}, Hardcover дає {{hcYear}}. Перевірте.",
       "isfdbHcDate": "Перша публікація: ISFDB дає {{isfdbYear}}, Hardcover дає {{hcYear}}. Перевірте.",

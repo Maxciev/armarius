@@ -698,6 +698,7 @@
       "wikiDateDiffers": "1re publication : {{source}} donne {{year}}, Wikipedia donne {{wikiYear}} (« {{raw}} ») — à vérifier.",
       "hcRank": "Rang dans la série : Hardcover donne {{position}} (série « {{series}} »), je propose {{mine}}.",
       "pagesRank": "Rang dans la série : les premières pages du livre donnent {{position}}, je propose {{mine}}.",
+      "hcSeriesNoNumber": "Série « {{series}} », sans numéro, donnée par Hardcover seulement : à vérifier.",
       "hcSeriesOnly": "Série « {{series}} » n° {{position}} donnée par Hardcover seulement : à vérifier.",
       "hcDateDiffers": "1re publication : la date actuelle donne {{year}}, Hardcover donne {{hcYear}} — à vérifier.",
       "isfdbHcDate": "1re publication : ISFDB donne {{isfdbYear}}, Hardcover donne {{hcYear}} — à vérifier.",
