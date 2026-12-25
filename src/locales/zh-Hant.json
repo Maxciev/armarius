@@ -659,6 +659,7 @@
       "omnibus": "此檔案為合集（包含多部長篇）。",
       "notFoundSaga": "ISFDB 中找不到此書名，Wookieepedia 上也沒有日期：請檢查日期。",
       "notInIsfdb": "此書名不在作者的 ISFDB 書目中：請檢查系列和日期。",
+      "isfdbNotRead": "ISFDB 沒有回應：請檢查系列和日期。",
       "noSourceKnows": "所有來源中均找不到此書：請檢查書名、系列和日期。",
       "wikiDateDiffers": "首次出版：{{source}} 為 {{year}}，Wikipedia 為 {{wikiYear}}（「{{raw}}」）。請檢查。",
       "hcRank": "系列中的編號：Hardcover 為 {{position}}（系列「{{series}}」），我建議 {{mine}}。",
@@ -691,6 +692,7 @@
       "sagaOrderKept": "您為「{{name}}」保留了自己的順序：任何來源都不會為這本書編號",
       "singleBookSeries": "「{{series}}」中唯一的一本書：不保留系列",
       "sourceKeyRefused": "{{source}} 拒絕了您的金鑰：請在設定中檢查。缺少該來源的結果。",
+      "sourceRefused": "{{source}} 拒絕了 Armarius 的請求：缺少該來源的結果。",
       "sourceBusy": "{{source}} 回覆「請求過多」：缺少該來源的結果。請稍後再試。",
       "sourceFailed": "無法連線至 {{source}}：缺少該來源的結果。",
       "assistant": "助理"

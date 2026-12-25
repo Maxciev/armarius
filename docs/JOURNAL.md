@@ -3806,3 +3806,21 @@ After pull request 211 was merged (the relay that opens Armarius at the first ca
 **Seen at GitHub's Windows**: the first try of the step was refused by `connectorNoDoor`, "another Armarius is open", 9 s after it began ([51837841162](https://github.com/Maxciev/armarius/actions/runs/51837841162)). The step opened the next Armarius, on another data folder, as soon as the one before was said to have ended; its name may outlast it a little there **[thought]**. The step now waits two seconds between two, and has passed since. The slowest of its first calls there took 16.9 s, the start of Armarius included.
 
 **Not tried**: a page loaded again, or a window closed and opened, while a question waits, in the application itself (the tests play both with stand-ins); a window that never comes, in the application (its fifteen seconds are the tests' too, with a shorter time); the signed application on a Mac; a real assistant.
+
+### ISFDB refuses Armarius, and Armarius says so (2026-12-25)
+
+An assistant saw ISFDB failed for every book it had asked about that day.
+
+- **The cause is at ISFDB, not here.** `www.isfdb.org` is behind Cloudflare, which answers each request with `403 Forbidden`, the header `Cf-Mitigated: challenge` and a page "Just a moment...": a check that a person is there, which a program cannot pass. It is the same for an author's page (`ea.cgi`), a title's (`title.cgi`) and a series' (`pe.cgi`), in 0.3 to 0.5 s, with the very addresses and headers of the organizing, by the application's own client as by `curl`. `robots.txt` answers, and allows `/` to a program it does not name: the check does not come from there.
+- **Since when**, by the answers kept from the batches (ISFDB's part only): on 2026-12-24, 17 books of 18 found; on 2026-12-25, from the first batch (08:06 UTC), none of 148. Before that, another fault gave the same word: from the 18th to the 21st ISFDB was overloaded, and 42 books of 77 had nothing from it, after waits of minutes.
+- **Nothing is changed in what is asked**, to get round the check or otherwise. While it lasts, ISFDB gives nothing: series, numbers, sagas and dates come from the other sources. Asking ISFDB's people to let Armarius through is the maintainer's to do.
+- **What was wrong here is what was said of it.** The reason was thrown away ("site down", whatever it was); the user was told nothing, `source_warnings` leaving ISFDB out; and each book in English carried "Title not in the author's ISFDB bibliography", untrue of a bibliography nobody had read.
+- **Now**: the reason is kept as it came ("HTTP 403"). The batch says "ISFDB refuses requests from Armarius: its results are missing" (`sourceRefused`), or that it could not be reached, or is too busy; an assistant reads the same in `warnings` of `organize_status`, whose description says what they are, and ISFDB stays in `failed` of `organize_book`. The book's alert is "ISFDB did not answer: check the series and date" (`isfdbNotRead`). It stands where `notInIsfdb` stood, so the same books are to check; as before, a year that Hardcover confirms lifts it, but the note "Not in ISFDB" is no longer added then. Batches made before keep their words until a book is decided again.
+- **An author ISFDB has no page for** (a 404) is an answer, no longer a failure: the next author is asked. The connector's test of fifty books showed it, its stand-in answering so.
+- **To know whether ISFDB answers again**: `cargo run --example isfdb_answers`, three requests.
+
+**Checked**: the tests of the Rust side and of the interface, the linters, the formats. The new ones: a 403 goes from the author's page to the batch as it came, asked once; what is said for each kind of failure, and nothing for a page missing among others or a stop of the user's; the alert, in English, with and without a year confirmed.
+
+**Seen, and left**: ISFDB is given 30 s a page when organizing and 120 s in the check of the series, which counted for the failures of the 18th to the 21st; it cannot be measured while ISFDB refuses. The check of the series ("New books in your series") goes on to Wikidata without a word when ISFDB fails. Apple Books failing is said to the assistant, not to the user.
+
+**Not tried**: the warning in the application's window; an assistant reading it; ISFDB answering again.

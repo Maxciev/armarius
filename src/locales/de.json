@@ -676,6 +676,7 @@
       "omnibus": "Diese Datei ist ein Sammelband (mehrere Romane).",
       "notFoundSaga": "Titel weder in ISFDB gefunden noch auf Wookieepedia datiert: Datum prüfen.",
       "notInIsfdb": "Titel nicht in der ISFDB-Bibliografie des Autors: Reihe und Datum prüfen.",
+      "isfdbNotRead": "ISFDB hat nicht geantwortet: Reihe und Datum prüfen.",
       "noSourceKnows": "Buch in keiner Quelle gefunden: Titel, Reihe und Datum prüfen.",
       "wikiDateDiffers": "Erstveröffentlichung: {{source}} nennt {{year}}, Wikipedia nennt {{wikiYear}} („{{raw}}“). Bitte prüfen.",
       "hcRank": "Nummer in der Reihe: Hardcover nennt {{position}} (Reihe „{{series}}“), ich schlage {{mine}} vor.",
@@ -708,6 +709,7 @@
       "sagaOrderKept": "Sie haben für „{{name}}“ eine eigene Reihenfolge behalten: Keine Quelle gibt diesem Buch dort seine Nummer",
       "singleBookSeries": "einziges Buch von „{{series}}“: keine Reihe übernommen",
       "sourceKeyRefused": "{{source}} hat Ihren Schlüssel abgelehnt: Prüfen Sie ihn in den Einstellungen. Die Ergebnisse fehlen.",
+      "sourceRefused": "{{source}} lehnt Anfragen von Armarius ab: Die Ergebnisse fehlen.",
       "sourceBusy": "{{source}} antwortet „zu viele Anfragen“: Die Ergebnisse fehlen. Versuchen Sie es später erneut.",
       "sourceFailed": "{{source}} war nicht erreichbar: Die Ergebnisse fehlen.",
       "assistant": "Assistent"
