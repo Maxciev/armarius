@@ -31,4 +31,4 @@ jobs:
           sudo mkdir -p /tmp/before && sudo chmod 777 /tmp/before && cp -R old-image/Armarius.app /tmp/before/Armarius.app
       - name: Tried
         run: |
-          OLD_APP=/tmp/before/Armarius.app/Contents/MacOS/Armarius node scripts/connector-run.mjs run --app /Applications/Armarius.app/Contents/MacOS/Armarius --out /tmp/connector
+          node scripts/connector-run.mjs run --app /Applications/Armarius.app/Contents/MacOS/Armarius --out /tmp/connector

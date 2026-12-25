@@ -58,7 +58,7 @@ import { sourcesStandIn } from "./sources-stand-in.mjs";
 /** The two revisions of the protocol Armarius answers: the one of today, and the one before. */
 export const REVISIONS = ["2026-07-28", "2025-11-25"];
 /** How long an answer is waited for: longer than Armarius gives a call (25 s) or its own start (45 s). */
-/* diagnosis */ const PATIENCE = 60_000;
+const PATIENCE = 60_000;
 /** The longest answer a tool gives, in characters (`LONGEST_ANSWER`, src-tauri/src/connector/tools.rs). */
 const LONGEST_ANSWER = 20_000;
 
@@ -511,15 +511,24 @@ function otherNames(folder, out) {
   return names;
 }
 
-/** The relay started by another account of this computer, made for it on Windows: its end. */
+/**
+ * The relay started by another account of this computer, made for it on Windows: its end. A program alone is
+ * copied where that account may read it. The application of a Mac is started where it is, as another account
+ * does: macOS ends a signed program that is taken out of its application, whoever starts it.
+ */
 function byAnotherAccount(app, data) {
+  const byNobody = (program) => {
+    const { status, signal, error, stderr } = spawnSync("sudo", ["-n", "-u", "nobody", program, "--mcp", "--data-dir", data], { input: "", encoding: "utf8", timeout: PATIENCE });
+    must(spawnSync("pgrep", ["-u", "nobody", "-f", program], { encoding: "utf8" }).stdout === "", "the other account's relay started something");
+    return { code: status, said: stderr.trim(), ...(signal ? { signal } : {}), ...(error ? { error: error.message } : {}) };
+  };
+  if (/\.app\/Contents\/MacOS\/[^/]+$/.test(resolve(app))) return byNobody(resolve(app));
   const place = mkdtempSync(join(process.platform === "win32" ? process.env.SYSTEMDRIVE + "\\" : "/tmp", "armarius-other-"));
   const [program, says] = [join(place, basename(app)), join(place, "said.txt")];
   copyFileSync(app, program);
   if (process.platform !== "win32") {
     chmodSync(place, 0o755);
-    const { status, stderr } = spawnSync("sudo", ["-n", "-u", "nobody", program, "--mcp", "--data-dir", data], { input: "", encoding: "utf8", timeout: PATIENCE });
-    return { code: status, said: stderr.trim() };
+    return byNobody(program);
   }
   const script = `
     $ErrorActionPreference = 'Stop'
@@ -876,36 +885,60 @@ const STEPS = [
   ],
   [
     "flood",
-    "DIAGNOSIS",
+    "an assistant that asks two hundred things at once is refused what is too much, and the other is answered as ever",
     async (t) => {
-      const relays = { before: process.env.OLD_APP, after: t.app };
-      for (let round = 0; round < 4; round++)
-        for (const [name, app] of Object.entries(relays))
-          for (const kind of ["mixed", "find", "held"]) {
-            const one = await Assistant.start(app, t.how());
-            const from = performance.now();
-            let last = 0;
-            t.hold(kind === "held");
-            const answers = await Promise.all(
-              Array.from({ length: 200 }, async (_, n) => {
-                const call =
-                  kind === "held"
-                    ? { name: "series_lists", arguments: { name: `A saga held ${name} ${round}` } }
-                    : n % 2 || kind === "find"
-                      ? { name: "books_find", arguments: { text: `lantern ${n}` } }
-                      : { name: "theme_try", arguments: { file: theme(`Flood ${n}`) } };
-                const { result } = await one.send("tools/call", call);
-                const at = performance.now() - from;
-                if (call.name === "books_find") last = Math.max(last, at);
-                return `${call.name} ${result.isError ? result.structuredContent.code + " " + result.structuredContent.detail : "done"}`;
-              }),
-            );
-            t.hold(false);
-            const counts = {};
-            for (const one of answers) counts[one] = (counts[one] ?? 0) + 1;
-            console.log(`DIAG ${round} ${name} ${kind}: ${JSON.stringify(counts)}; books_find all answered after ${Math.round(last)} ms, everything after ${Math.round(performance.now() - from)} ms`);
-            await one.leave();
-          }
+      const [one, two] = [await t.assistant(), await t.assistant({ revision: "2025-11-25" })];
+      let [longest, times] = [0, 0];
+      const flood = (call) => {
+        const answers = [];
+        const all = Promise.all(
+          Array.from({ length: 200 }, async (_, n) => {
+            const { result } = await one.send("tools/call", call(n));
+            answers.push(`${call(n).name}: ${result.isError ? `${result.structuredContent.code}: ${result.structuredContent.detail}` : "done"}`);
+          }),
+        );
+        return { answers, all, count: (answer) => answers.filter((one) => one.endsWith(answer)).length };
+      };
+      /** The other assistant asks and asks, until this is so. */
+      const meanwhile = async (over, what) => {
+        for (const until = performance.now() + PATIENCE; !over(); times++) {
+          must(performance.now() < until, what);
+          const from = performance.now();
+          await two.call("library_overview");
+          longest = Math.max(longest, performance.now() - from);
+          await sleep(200);
+        }
+      };
+      const [CALLS, LOOKS] = ["connectorBusy: 32 calls at a time", "connectorBusy: 4 trials of a look at a time"];
+
+      // Calls of which none can end, the sources keeping their answer: as many are taken as may be under
+      // way, and every other is refused, however fast or slowly the relay carries them.
+      t.hold(true);
+      const held = flood(() => ({ name: "series_lists", arguments: { name: SAGA.name, language: "fr" } }));
+      await meanwhile(() => held.answers.length >= 200 - 32, "the calls over the bound were not refused");
+      must(held.count(CALLS) === 200 - 32, "of calls that cannot end, others than thirty-two are under way", held.answers);
+      t.hold(false);
+      await held.all;
+      must(held.count(": done") === 32, "the calls under way were not answered", held.answers);
+      for (let i = 0; !(await one.call("series_lists", { name: SAGA.name, language: "fr" })).finished; i++) must(i < 20, "the sources are still asked");
+
+      // Calls that end: how many are refused depends on how fast they come. Those that try a look rest
+      // two seconds between two, so that so many are done and no more.
+      const from = performance.now();
+      const mixed = flood((n) => (n % 2 ? { name: "books_find", arguments: { text: `lantern ${n}` } } : { name: "theme_try", arguments: { file: theme(`Flood ${n}`) } }));
+      let over = false;
+      mixed.all.finally(() => (over = true)).catch(() => {});
+      await meanwhile(() => over, "the calls were not all answered");
+      await mixed.all;
+      const took = performance.now() - from;
+      const [done, looks] = [mixed.count(": done"), mixed.count("theme_try: done")];
+      must(done + mixed.count(CALLS) + mixed.count(LOOKS) === 200, "neither done nor refused", mixed.answers);
+      must(looks > 0 && (looks - 1) * 2000 <= took && mixed.count(LOOKS) > 0, "the looks tried at once", { looks, took, answers: mixed.answers });
+      must(longest < 1000, "the other assistant waited", longest);
+      await two.leave();
+      must((await one.call("theme_drop")).dropped, "nothing was tried");
+      await one.leave();
+      return `of 200 that cannot end, 32 taken and 168 refused at once; of 200 others, ${done} done, ${200 - done} refused at once; the other's ${times} calls answered within ${Math.round(longest)} ms`;
     },
   ],
   [
@@ -992,32 +1025,12 @@ const STEPS = [
   ],
   [
     "account",
-    "DIAGNOSIS",
+    "another account of the computer is refused at the door",
     async (t) => {
-      const show = (what, program, args) => {
-        const { status, signal, error, stdout, stderr } = spawnSync(program, args, { input: "", encoding: "utf8", timeout: PATIENCE });
-        console.log(`DIAG ${what}: status ${status} signal ${signal} error ${error} | ${(stdout + stderr).trim().slice(0, 1500)}`);
-      };
-      const line = ["--mcp", "--data-dir", t.place.data];
-      for (const [which, app] of Object.entries({ signed: t.app, adhoc: process.env.OLD_APP })) {
-        const place = mkdtempSync("/tmp/armarius-other-");
-        chmodSync(place, 0o755);
-        const alone = join(place, "Armarius");
-        copyFileSync(app, alone);
-        const bundle = dirname(dirname(dirname(app)));
-        spawnSync("cp", ["-R", bundle, place]);
-        const whole = join(place, "Armarius.app/Contents/MacOS/Armarius");
-        for (const [what, program] of Object.entries({ "in place": app, alone, "its bundle copied": whole })) {
-          show(`${which}, ${what}, nobody`, "sudo", ["-n", "-u", "nobody", program, ...line]);
-          show(`${which}, ${what}, the runner's account`, program, line);
-        }
-        show(`${which}, codesign of the copy alone`, "codesign", ["--verify", "--strict", "--verbose=4", alone]);
-        show(`${which}, codesign display`, "codesign", ["-d", "--entitlements", "-", "--verbose=4", alone]);
-        show(`${which}, spctl of the copy alone`, "spctl", ["--assess", "--type", "execute", "--verbose=4", alone]);
-      }
-      show("the folder of the application", "sh", ["-c", "ls -ld /Applications/Armarius.app /Applications/Armarius.app/Contents/MacOS /Applications/Armarius.app/Contents/MacOS/Armarius; id nobody"]);
-      show("the system's journal", "sh", ["-c", "log show --last 2m --style compact --predicate '(eventMessage CONTAINS[c] \"armarius-other\") OR (process == \"kernel\" AND eventMessage CONTAINS \"AMFI\") OR (process == \"kernel\" AND eventMessage CONTAINS \"Armarius\")' | tail -40 | cut -c1-400"]);
-      show("the journal's crashes", "sh", ["-c", "sleep 5; for d in ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports; do sudo ls -t $d | head -5; for f in $(sudo ls -t $d | grep -i armarius | head -1); do sudo head -c 1200 $d/$f; sudo grep -A6 -i 'termination' $d/$f; done; done"]);
+      if (!THROWN_AWAY) return "not done: it asks for an account to be made, which is only done on a computer thrown away after";
+      const end = byAnotherAccount(t.app, t.place.data);
+      must(end.code === 1 && end.said.startsWith("connectorNotYours:"), "the relay's end", end);
+      return end.said;
     },
   ],
   [
@@ -1113,13 +1126,18 @@ async function run(options) {
   const sources = await sourcesStandIn();
   sources.saga = SAGA;
   const env = { WEBVIEW2_USER_DATA_FOLDER: place.webview, ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: place.reader };
+  /** What the sources were asked, and have not answered. */
+  const kept = [];
   const t = {
     app,
     place,
     /** What the sources were asked. */
     asked: sources.asked,
-    /** The sources keep their answers to what they are asked from now on; or no longer. */
-    hold: (held) => (sources.takes = held ? () => true : null),
+    /** The sources keep their answers to what they are asked from now on; or no longer, and give them. */
+    hold: (held) => {
+      sources.takes = held ? (request, response) => kept.push([request, response]) : null;
+      if (!held) for (const [request, response] of kept.splice(0)) sources.answer(request, response);
+    },
     out,
     /** The Armarius the relay started, by its number. */
     armarius: null,
@@ -1174,8 +1192,7 @@ async function run(options) {
   const lines = [];
   let failed = false;
   try {
-    const ONLY = ["started", "account", "doorless", "few"];
-    for (const [name, what, step] of STEPS.filter(([name]) => ONLY.includes(name))) {
+    for (const [name, what, step] of STEPS) {
       process.stdout.write(`${name}: ${what}… `);
       const found = await step(t);
       lines.push(`- ${name}: ${what}${found ? ` (${found})` : ""}`);
