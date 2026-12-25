@@ -3410,3 +3410,53 @@ After M4 and M5 are both in `main`.
 - **Said**: the README; the website's lines and Google's review in MAIL.md, from Google's pages read that day.
 - **For the maintainer**: Google's list of allowed uses does not name one like this, so the review may be refused; which "G"; a privacy page and, in Settings, a link to it before the review (MAIL.md).
 - **Not tried**: a real sign-in, a real Kindle, a Mac, Linux: MAIL.md, "What only hands can do".
+
+## The sessions of "You might like"
+
+Written on 2026-12-25, on the maintainer's word of that day: under "Missing books", a box of books the library does not have and the user might like, proposed by the assistant the user connected, with the shops' links as for a missing book. What is built and the contract are in [CONNECTOR.md](CONNECTOR.md): "The tools", "You might like", and its line under "Between the Rust and the window". **Each session is started by itself, on Opus, in its own branch**, with one sentence:
+
+> Read `docs/CONNECTOR.md` and, in `docs/AUDIT.md`, the section "The sessions of "You might like"", then do session N, following its rules and its "Done when".
+
+A session reads that page, this section, the rules of "The sessions of the connector" and the files it names. Its first commands are `git fetch origin` and `git merge origin/main`.
+
+**Said by the maintainer on 2026-12-25.** The assistant stays on its side: Armarius calls no model (a model paid for everybody is not theirs to pay; the user's own key is for later, in the roadmap). So the box cannot start a search: it gives a request to copy into the assistant, as "Make your own with your AI" does for a theme. The box looks like "Missing books", with the shops' links, **those that pay Armarius first**.
+
+The rules of "The sessions of the connector" hold, all of them. With these:
+
+- **D1 writes nothing under `src/`, D2 nothing under `src-tauri/`.** D2 builds against the contract with the commands stood in for (`devMock.ts`, `src/testing/backend.ts`). D1 is right where the contract had to change, and writes the change in CONNECTOR.md, "Changed while built".
+- **No address, no price and no shop from the assistant** (decision 14). A suggestion's words are shown as text, marked as the assistant's.
+- **No source asked that needs an account**, to check a book: a user who never signed in to Hardcover has the box all the same.
+- Both sessions end in this page and in the journal: the second merged takes `main` in and keeps both sides.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| D1 | "You might like", in the Rust and as tools | `connector/` (a new `discover.rs`, `tools.rs`, `mod.rs`, `server.rs`, tests), a new `src-tauri/src/discover.rs`, `settings.rs`, `lib.rs`, `connector-run.mjs` | nothing |
+| D2 | "You might like", in the window | `MissingPage.tsx`, a new `Discover.tsx` and `src/discover.ts`, `BuyPanel.tsx`, `stores.ts`, `Assistant.tsx`, `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
+| D3 | Joined, tried, and the two tools read | what D1 and D2 left apart, `window-run.mjs`, `README.md`, `docs/guide-assistant.json`, the documents | D1 and D2 |
+
+### D1. "You might like", in the Rust and as tools
+
+- **The area** `discover` (`settings.rs`, `connector/mod.rs`): off; old settings files read as before.
+- **The two tools**, as CONNECTOR.md has them, each with its title, what it does to the world, and its description under the limits `connector/tests/limits.rs` holds. The server's opening lines say in two sentences how to propose books.
+- **The check** (a new `src-tauri/src/discover.rs`): which sources know a title and its authors without an account is read in the code first (`releases/`, `series_search.rs`, `sorting/collect.rs`) and said in CONNECTOR.md. Their pauses are kept; the check runs behind the call, never in it. "The library has it" is told as the engine tells it elsewhere (the watch of missing books, `folder/find`), translated titles included where the engine can.
+- **The list** (`discover.json` in the data folder, written in its turn): what is shown, what was said "not for me", the last refusals. A book that comes into the library leaves the list.
+- **The window's commands** and the event, as the contract has them, in `generate_handler!`.
+- **Bounds**, as CR5 set them for the other tools: books a call, shown in all, askings of the sources in an hour; an assistant's words held as a name is held before they go to a source.
+
+**Done when**: tests show both tools refused while the area or the connector is off; a suggestion kept with what a source of the test's gave; an invented book not shown and said `discoverUnknown`; a book of the library, one said "not for me" and one shown already refused, each with its code; "not for me" remembered after the list is emptied; a book added to the library leaving the list; the bounds; nothing written in the library by any call (the folder's files compared before and after). `connector-run.mjs` proposes books to an Armarius of its own. The licences' check and the examples build.
+
+### D2. "You might like", in the window
+
+- **The box**, at the foot of "Missing books", shown whether or not the watch has checked anything. Three states, read from the settings and from `useConnector()`: the connector or the area off (what it is in two lines, and a button to Settings, Assistant); on with no assistant connected (how to connect one, the same button); an assistant connected (**"Copy the request"**, and one line that says to paste it in the assistant). The books already proposed are shown in the three states.
+- **The request** (`src/discover.ts`), as `themePrompt` is made: it tells the assistant to read the library, then `discover_get`, then to propose with `discover_propose`, in the interface's language, and to read `discover_get` again until nothing is being checked. A test holds it to the tools' names.
+- **A book's line**, drawn as a missing volume's: title, authors, series and number, the reason marked as the assistant's (`by`), "Because you have" with the library's books (each opens its series or its card, as the page does elsewhere), "Where to buy", and "Not for me". "Forget these" empties the list.
+- **"Where to buy" for a book that is of no series**: `BuyPanel` takes a title, authors, a language, a publisher and an ISBN, from a missing volume as from a suggestion. No address of the assistant's is ever opened.
+- **The shops that pay Armarius first** (`sortLinks`, `stores.ts`), in "Missing books" too: the user's preferred store stays first (it is their choice, in Settings), then the links that pay, then those that give a file. The disclosure above the list stays.
+- **Settings, Assistant**: the area's switch and its line.
+- The words, in the 17 languages.
+
+**Done when**: tests show the three states; the request copied; a book's line with its reason and its "because"; "Not for me" and "Forget these" calling their commands; the list drawn again on `discover-changed`; the order of the shops, with and without a preferred store; `BuyPanel` for a missing volume as before. The pictures (the three looks, the two sizes, English and German, on made-up books) are in the pull request. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and the first file's ceiling pass.
+
+### D3. Joined, tried, and the two tools read
+
+What D1 and D2 left apart is joined; `window-run.mjs` gains the steps (an assistant of the run's proposes, the box shows, a book is said "not for me"); the two tools are read as CR4 read the others (what each refuses, what is written on the disk, what is sent to a source in the assistant's words), by the model that audits; the README and the guide say the box. What only a real assistant shows is listed for the maintainer.
