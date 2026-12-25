@@ -882,6 +882,9 @@ where
     let strays = Strays { conflicts: report.conflicts.clone(), unfinished: report.unfinished.clone(), unreadable: report.unreadable.clone(), copies };
     tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?])?;
     tx.commit()?;
+    if to_write > 0 || report.removed > 0 {
+        books_changed(data);
+    }
 
     if numbered_thumbs {
         drop_numbered_thumbs(data);
@@ -959,6 +962,22 @@ static TOLD: OnceLock<Box<Told>> = OnceLock::new();
 /// when the application starts.
 pub fn report_thumbs(told: impl Fn(&Path, ThumbsMade) + Send + Sync + 'static) {
     let _ = TOLD.set(Box::new(told));
+}
+
+type Books = dyn Fn(&Path) + Send + Sync;
+static BOOKS: OnceLock<Box<Books>> = OnceLock::new();
+
+/// Where it is told that books came into the index of this data folder, changed or left it: called
+/// on the thread that wrote them, after each write, so it has to be quick. Set once, when the
+/// application starts.
+pub fn report_books(told: impl Fn(&Path) + Send + Sync + 'static) {
+    let _ = BOOKS.set(Box::new(told));
+}
+
+fn books_changed(data: &Path) {
+    if let Some(told) = BOOKS.get() {
+        told(data);
+    }
 }
 
 /// A scan begins: a making of thumbnails under way stops after the thumbnails it is making.
@@ -1456,6 +1475,7 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     write_files(&tx, id, &card)?;
     find::write(&tx, id, &card, &book, find::Counts::Now)?;
     tx.commit()?;
+    books_changed(data);
     let thumb = thumb_path(data, &card.id);
     match cover_mtime {
         Some(mtime) if !thumb_is_current(data, &card.id, mtime) => {
@@ -1681,6 +1701,9 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
     }
     tx.commit()?;
     drop(alone);
+    if !changed.books.is_empty() || !gone.is_empty() {
+        books_changed(data);
+    }
 
     for (_, card_id) in &gone {
         library::remove_thumb(&thumb_path(data, card_id));
@@ -1755,6 +1778,32 @@ mod tests {
         }
         .write(&dir)
         .unwrap();
+    }
+
+    #[test]
+    fn it_is_told_that_books_came() {
+        static TOLD: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+        report_books(|data| TOLD.lock().unwrap().push(data.to_path_buf()));
+        let tmp = std::env::temp_dir().join(format!("armarius-index-told-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        // (the other tests' readings are told here too)
+        let times = || TOLD.lock().unwrap().iter().filter(|told| **told == data).count();
+        book(&library, "A/One", "one", "One", None);
+        scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!(times(), 1);
+        scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!(times(), 1, "nothing changed");
+        book(&library, "A/Two", "two", "Two", None);
+        read_places(&library, &data, &["A/Two".into()], &[]).unwrap();
+        read_places(&library, &data, &["A/Two".into()], &[]).unwrap();
+        assert_eq!(times(), 2);
+        book(&library, "A/Two", "two", "Another title", None);
+        let id = by_card_id(&data, "two").unwrap().unwrap().id;
+        refresh(&library, &data, id, "A/Two").unwrap();
+        assert_eq!(times(), 3);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]

@@ -190,6 +190,21 @@ Nothing of it writes the library: the suggestions are a small file of the data f
 
 ### Changed while built
 
+**D1, "You might like", in the Rust** (2026-12-25). The names and the shapes above hold: D2's window has nothing to change. What was settled or added:
+
+- **`because[].id` of `discover_list` is the book's number in the index**, as D2 reads it ("By D2", below): the window opens a book by it. An assistant gives, in `because`, the `id` of the card, as in every tool.
+- **The sources that check a book**, in their order: the BnF (a book in French alone), Open Library, Apple Books (the stores of the book's language), Google Books. The first that knows it ends the check. No account is needed: the user's own key of Google Books is used when there is one; without it Google Books mostly answers "too many requests", and counts as one that did not answer. **Left out**: Hardcover (an account) and ISFDB (it refuses Armarius since 2026-12-25). After two failures in a row a source is asked nothing more until the checks under way end. After an answer that took more than 12 seconds, the BnF is asked after Open Library and Apple Books.
+- **What a source has to know**: the title, and one of the authors. A title with its series or its subtitle is the same as without ("Mistborn: The Final Empire"); two that share only what is before the colon are two books ("Star Wars: …"); two numbers are two books.
+- **"The library has it"** is told as "Look for the series online" tells it (`series_search::Finder`), then by the book's other titles as the source gives them (in translation, the original's): looked at in the call, and once more after the check. So `refused` of `discover_get` may say `discoverOwned`, `discoverNotForMe` or `discoverShown` too. **Not told**: an omnibus that holds the book, a translation the source does not list.
+- **The shapes, to the letter**: `published` is a year, as a number (the source's first, else the assistant's); `language` is two letters ("fr") where the language has them; when the assistant gives none, the first book of `because` says it; `at` is in seconds since 1970; `source` is a name to show ("BnF", "Open Library", "Apple Books", "Google Books"); `suggestions` has the newest first. `isbn` and `publisher` are there when the source has an edition in the book's language.
+- **The event** `discover-changed` has nothing in it: `discover_list` is asked again. It is also sent when books are taken to be checked, when each check ends (known or not: `checking` has changed), when the area is turned off during a check, and after the library's books changed while there is a list (the titles of `because`).
+- **`discover_not_for_me`** with an id that is no longer there changes nothing and is no error. **`discover_forget`** also drops what is being checked. The three commands work with the area off. With no library, or one that cannot be reached, `discover_list` gives an empty list.
+- **The list is the open library's**: another library has its own. "Not for me" holds for every library.
+- **Two codes more in `refused`** of `discover_propose`, for one book, the others being taken: `connectorBadArgument` (a bound of the book's own: `detail` names the field) and `connectorEnough`; and `bookNotInLibrary` is what a `because` that names no book is refused with (`detail` is the id). More than twenty books: the whole call is refused, `connectorTooMany`.
+- **Bounds**: a title 200 characters, an author 100 and five of them, a series 120, all three held as a guess's words are (`asked.rs`); `reason` 300, without an address; fifty shown and being checked together; a hundred books checked an hour, for all the assistants together, counted again from nothing when Armarius is opened again.
+- **`discover_get` waits** as `organize_status` does, 15 seconds at most, while books are being checked. When a list does not fit in an answer it says how many it left (`leftOut: { shown, refused, notForMe }`), the last said "not for me" first. The refusals kept are those since the last time nothing was being checked, forty at most.
+- **What waits to be checked is in memory**: Armarius closed, or the area turned off, it is dropped, and the assistant proposes it again. The check waits while "To organize" asks the same sources, and never holds that turn itself.
+
 **What is asked before the window listens** (2026-12-25):
 
 - **The fault.** An event of Tauri's that nobody listens to is lost. Since a tool's call is what opens Armarius, the first call may come before the window's page listens. A tool that asks the window (the themes', the layout's, their pictures) then waited ten seconds for nothing, and said `connectorNoWindow`.
@@ -705,6 +720,14 @@ So the finding was right, and the path is what to look at, not the folder Armari
 | **A second account**, made or lent by the workflow, runs the relay on the first one's data folder | `connectorNotYours`, never an answer (an account made for it on GitHub's; not done on this computer) | `connectorNotYours` (`nobody`) | `connectorNotYours` (`nobody`) |
 
 In the tests: the pipe asked for from a low and from an untrusted level, to read only and to read and write, refused each time; the usual folder found with `APPDATA` and `LOCALAPPDATA` taken away, and with another `XDG_DATA_HOME`; a door held by another program. **Not tried by CR3**: the desktop's way (`explorer.exe`, `open`) and the usual folder with a real Armarius in it, on any computer; a real desktop's session on Linux (the workflow's screen is made for the trial, and its session told of it by hand); an account that takes the door's name first (the test's other program is the same user's); the new sentence by a speaker of each language.
+
+**Tried by D1** (2026-12-25, Windows 11, "You might like"):
+
+- in the tests, sources stood in for: a book known, one invented, one the library has in another language, one in French by the BnF; the bounds; the area turned off during a check; another library opened; the library's files the same before and after;
+- on the application built for release under an identifier of its own, a made-up library of sixty books: `connector-run.mjs` whole, its step `discover` with it;
+- **the real sources, once, gently**, by the check alone and without a key: "Kindred", "The Dispossessed", "Der Schwarm", "三体", "Piranesi" known by Open Library in some 1 s each; "Les Dépossédés", "L'Apprenti assassin", "La Horde du Contrevent" by the BnF, in 7 to 49 s; an invented title refused in English after 4 s, in French after 49 s. Google Books answered nobody. Seen, and put right: a graphic novel of Open Library's taken for the novel it is made from.
+
+**Not tried by D1**: any real assistant, so whether one proposes books that exist, and reads what was refused; the window's commands and event in the application's window (D3); a check of twenty books against the real sources; Google Books with a key; the Mac and Linux by hand (GitHub's runs are theirs).
 
 **Not tried by CR1**: a Mac and Linux, but for the tests the workflow runs there; a real scanned or damaged PDF of that size (a damaged one is read whole, as before, one at a time); a library on a network drive; the new words by a speaker of each language.
 

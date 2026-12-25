@@ -399,6 +399,20 @@ const IN_ORDER = { name: SAGA.name, numbers: "story", read: ["ISFDB", "Wikidata"
 const placed = (from, to) => Object.fromEntries(Array.from({ length: to - from }, (_, i) => [`card-${from + i}`, { cycleIndex: from + i + 1, reason: "ISFDB puts it there." }]));
 const KEEPERS = { proposed: { series: "The Keepers", seriesIndex: 7 }, reasons: { series: "The title page says: The Keepers, 7." } };
 
+/** "You might like": a book the sources know, one they do not, as an assistant suggests them. */
+const [KNOWN, INVENTED] = ["The Far Lighthouse", "The Book Nobody Wrote"];
+const suggested = (title) => ({ title, authors: ["Mira Sol"], reason: "You keep every book of the lanterns.", because: ["card-7"] });
+
+/** What Open Library says of the two, as `knows` of the stand-in takes it. */
+function lighthouse(host, path, url) {
+  if (host !== "openlibrary.org") return null;
+  if (path === "/works/OL77W/editions.json")
+    return { json: { entries: [{ title: KNOWN, languages: [{ key: "/languages/eng" }], isbn_13: ["9780306406157"], publishers: ["Harbour Press"], publish_date: "2001" }] } };
+  const title = url.searchParams.get("title");
+  if (title === KNOWN) return { json: { docs: [{ key: "/works/OL77W", title, author_name: ["Mira Sol"], first_publish_year: 1987 }] } };
+  return title === INVENTED ? { json: { docs: [] } } : null;
+}
+
 /**
  * Each tool: its area (as `set_connector` names it), arguments it answers, and what its answer has to hold. `asks`: it has the
  * sources asked, one asking at a time, whose end is waited for before anything else is called. `wears`: it changes what the
@@ -436,6 +450,10 @@ const TOOLS = [
   { tool: "layout_try", area: "layout", args: { values: { density: "large" } }, wears: true, holds: (a) => a.ok && a.changed.join() === "density" && !a.look },
   { tool: "layout_keep", area: "layout", args: {}, wears: true, holds: (a) => a.waiting === true },
   { tool: "layout_drop", area: "layout", args: {}, wears: true, holds: (a) => a.dropped === true },
+  // (what the step "discover" left: one shown, one not known)
+  { tool: "discover_get", area: "discover", args: {}, holds: (a) => a.checking === 0 && a.shown.length === 1 && a.shown[0].title === KNOWN && a.most === 50 },
+  // (it is shown already: said again at each pass, nothing is asked)
+  { tool: "discover_propose", area: "discover", args: { books: [suggested(KNOWN)] }, holds: (a) => a.taken === 0 && a.refused[0].code === "discoverShown" },
 ];
 
 /** Where a batch is, asked until its sources are: the last answer, and how long the longest call took. */
@@ -477,6 +495,8 @@ const REFUSED = [
   ["layout_try", {}, "connectorBadArgument"],
   ["layout_try", { values: ["small"] }, "connectorBadArgument"],
   ["layout_keep", {}, "connectorNoTrial"],
+  ["discover_propose", {}, "connectorBadArgument"],
+  ["discover_propose", { books: Array.from({ length: 21 }, (_, n) => suggested(`Lamp ${n}`)) }, "connectorTooMany"],
 ];
 
 /**
@@ -545,7 +565,7 @@ function byAnotherAccount(app, data) {
   return { code: stdout.trim() === "" ? null : Number(stdout.trim()), said: existsSync(says) ? readFileSync(says, "utf8").trim() || stderr.trim() : stderr.trim() };
 }
 
-const EVERY_AREA = { library: true, firstLines: true, organize: true, themes: true, layout: true };
+const EVERY_AREA = { library: true, firstLines: true, organize: true, themes: true, layout: true, discover: true };
 
 /** How long it is looked at that no Armarius is opened. */
 const NOBODY = 60_000;
@@ -717,6 +737,28 @@ const STEPS = [
       must(one.books === 59 && one.pending === 59 && !one.written, "nothing is accepted for the user", one);
       await assistant.leave();
       return `the lists after ${took} s, in ${pages} pages, the longest call ${Math.round(longest)} ms`;
+    },
+  ],
+  [
+    "discover",
+    "books suggested by an assistant: one the library has refused at once, one a source knows shown, one invented not shown; kept in the data folder, with what the source gave",
+    async (t) => {
+      const assistant = await t.assistant();
+      const empty = await assistant.call("discover_get");
+      must(!empty.checking && !empty.shown.length && !empty.refused.length, "the list before", empty);
+      const from = performance.now();
+      const owned = { ...suggested("Lantern 9"), authors: ["Ada Lune"] };
+      const said = await assistant.call("discover_propose", { books: [owned, suggested(KNOWN), suggested(INVENTED)] });
+      must(said.taken === 2 && said.refused.length === 1 && said.refused[0].code === "discoverOwned", "what is said at once", said);
+      let at = said;
+      for (let i = 0; at.checking && i < 20; i++) at = await assistant.call("discover_get");
+      const took = Math.round((performance.now() - from) / 100) / 10;
+      must(!at.checking && at.shown.length === 1 && at.shown[0].title === KNOWN, "what is shown", at);
+      must(at.refused.length === 1 && at.refused[0].title === INVENTED && at.refused[0].code === "discoverUnknown", "what is not", at);
+      const [kept] = JSON.parse(readFileSync(join(t.place.data, "discover.json"), "utf8")).suggestions;
+      must(kept.known.source === "Open Library" && kept.known.isbn === "9780306406157" && kept.by === "connector-run", "what is kept of it", kept);
+      await assistant.leave();
+      return `two books checked in ${took} s`;
     },
   ],
   ...REVISIONS.map((revision) => [
@@ -1165,6 +1207,7 @@ async function run(options) {
   const before = filesOf(place.library);
   const sources = await sourcesStandIn();
   sources.saga = SAGA;
+  sources.knows = lighthouse;
   const env = { WEBVIEW2_USER_DATA_FOLDER: place.webview, ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: place.reader };
   /** What the sources were asked, and have not answered. */
   const kept = [];

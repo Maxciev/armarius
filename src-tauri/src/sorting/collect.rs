@@ -207,7 +207,7 @@ pub(crate) fn encode(text: &str) -> String {
     out
 }
 
-fn query(params: &[(&str, &str)]) -> String {
+pub(crate) fn query(params: &[(&str, &str)]) -> String {
     params.iter().map(|(k, v)| format!("{k}={}", encode(v))).collect::<Vec<_>>().join("&")
 }
 
@@ -379,7 +379,7 @@ pub fn search_authors(authors: &[String]) -> Vec<String> {
 }
 
 /// The family name used in searches (last word of the first author).
-fn last_name(authors: &[String]) -> String {
+pub(crate) fn last_name(authors: &[String]) -> String {
     authors.first().and_then(|a| a.split_whitespace().last()).unwrap_or("").to_string()
 }
 
@@ -445,7 +445,7 @@ pub fn apple_stores(lang: &str) -> &'static [&'static str] {
 }
 
 /// The language as Open Library names it ("/languages/fre": MARC's codes).
-fn ol_language(lang: &str) -> String {
+pub(crate) fn ol_language(lang: &str) -> String {
     let marc = match lang {
         "fra" => "fre",
         "deu" => "ger",
@@ -758,7 +758,8 @@ fn other_people(artist: &str, authors: &[String]) -> bool {
 /// How many editions are kept per store: a classic has dozens, all with the same text.
 const APPLE_PER_STORE: usize = 6;
 
-fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &IsfdbIndex, lang: &str) -> Vec<Value> {
+/// `measured`: whether each cover's size is asked too, a request a cover.
+pub(crate) fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &IsfdbIndex, lang: &str, measured: bool) -> Vec<Value> {
     let mut seen: Vec<String> = Vec::new();
     let mut out = Vec::new();
     let author_last = authors.first().and_then(|a| person(a).pop()).unwrap_or_default();
@@ -797,8 +798,10 @@ fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &Isfd
         }
         let alone = found.iter().any(|(others, _, _)| !others);
         for (_, mut entry, base) in found.into_iter().filter(|(others, _, _)| !(alone && *others)).take(APPLE_PER_STORE) {
-            let dims = net.image_dims(Service::AppleImages, &format!("{base}/3000x3000bb.jpg"));
-            entry["dims"] = json!(dims.map(|(w, h)| vec![w, h]));
+            if measured {
+                let dims = net.image_dims(Service::AppleImages, &format!("{base}/3000x3000bb.jpg"));
+                entry["dims"] = json!(dims.map(|(w, h)| vec![w, h]));
+            }
             out.push(entry);
         }
     }
@@ -884,7 +887,8 @@ fn ol_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) -> V
 
 // ---------------------------------------------------------------- Google Books
 
-fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) -> Value {
+/// `measured`: whether the covers of the first editions are looked at too.
+pub(crate) fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str, measured: bool) -> Value {
     let mut queries: Vec<(String, &String)> = Vec::new();
     for v in variants.iter().take(2) {
         let base = before(v, &[':', '(', ',']);
@@ -953,7 +957,7 @@ fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) 
         }
     }
     // cover: the enlarged version of Google's thumbnail, measured; only for the first illustrated editions
-    for entry in out.iter_mut().filter(|e| e["has_image"] == json!(true)).take(4) {
+    for entry in out.iter_mut().filter(|e| e["has_image"] == json!(true)).take(if measured { 4 } else { 0 }) {
         let url = format!("https://books.google.com/books/content?id={}&printsec=frontcover&img=1&zoom=0", entry["id"].as_str().unwrap_or(""));
         if let Some((w, h)) = net.image_dims(Service::GoogleImages, &url).filter(|(_, h)| *h >= 300) {
             entry["cover"] = json!({ "url": url, "w": w, "h": h });
@@ -1287,9 +1291,9 @@ pub fn collect_covers(net: &Net, current: &Value, asking: &dyn Fn(&str)) -> Valu
     out.insert("web_variants".into(), json!(variants));
     type Lookup<'a> = Box<dyn Fn() -> Value + 'a>;
     let steps: Vec<(&str, &str, Lookup)> = vec![
-        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &variants, &authors, &index, &lang)))),
+        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &variants, &authors, &index, &lang, true)))),
         ("ol", "Open Library", Box::new(|| ol_lookup(net, &variants, &author_last, &lang))),
-        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &variants, &author_last, &lang))),
+        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &variants, &author_last, &lang, true))),
         ("hardcover", "Hardcover", Box::new(|| hardcover_lookup(net, &variants, &author_last, &lang))),
     ];
     for (key, name, lookup) in steps {
@@ -1456,9 +1460,9 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     out.insert("web_variants".into(), json!(editions));
     type Lookup<'a> = Box<dyn Fn() -> Value + 'a>;
     let steps: Vec<(&str, &str, Lookup)> = vec![
-        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &editions, &authors, &index, &lang)))),
+        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &editions, &authors, &index, &lang, true)))),
         ("ol", "Open Library", Box::new(|| ol_lookup(net, &editions, &author_last, &lang))),
-        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &editions, &author_last, &lang))),
+        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &editions, &author_last, &lang, true))),
         // (English Wikipedia knows a book in another language by its English title only)
         (
             "wiki",

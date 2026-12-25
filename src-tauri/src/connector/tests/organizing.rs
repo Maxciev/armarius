@@ -94,7 +94,7 @@ fn sources(held: Arc<Mutex<()>>) -> (String, Arc<Mutex<Vec<String>>>) {
     serve(held, answer)
 }
 
-fn serve(held: Arc<Mutex<()>>, answer: impl Fn(&str) -> (u16, String) + Send + Sync + 'static) -> (String, Arc<Mutex<Vec<String>>>) {
+pub(super) fn serve(held: Arc<Mutex<()>>, answer: impl Fn(&str) -> (u16, String) + Send + Sync + 'static) -> (String, Arc<Mutex<Vec<String>>>) {
     let answer = Arc::new(answer);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let at = format!("http://{}", listener.local_addr().unwrap());

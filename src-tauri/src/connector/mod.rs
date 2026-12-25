@@ -12,6 +12,7 @@ mod asked;
 pub mod bundle;
 mod caller;
 mod carry;
+mod discover;
 pub mod door;
 mod evidence;
 pub mod hosts;
@@ -36,6 +37,7 @@ use crate::error::{AppError, AppResult};
 use crate::faults;
 use crate::settings::ConnectorSettings;
 use caller::Caller;
+pub use discover::Discovered;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::{HashMap, VecDeque};
@@ -70,6 +72,7 @@ pub enum Area {
     Organize,
     Themes,
     Layout,
+    Discover,
 }
 
 impl Area {
@@ -81,6 +84,7 @@ impl Area {
             Area::Organize => "organize",
             Area::Themes => "themes",
             Area::Layout => "layout",
+            Area::Discover => "discover",
         }
     }
 
@@ -91,6 +95,7 @@ impl Area {
             Area::Organize => settings.areas.organize,
             Area::Themes => settings.areas.themes,
             Area::Layout => settings.areas.layout,
+            Area::Discover => settings.areas.discover,
         }
     }
 }
@@ -158,6 +163,8 @@ pub enum Told {
         batch: String,
         book: i64,
     },
+    /// The list of "You might like" is another, or what is being checked for it.
+    DiscoverChanged,
 }
 
 /// What a tool answers.
@@ -202,6 +209,8 @@ pub struct Shared {
     searches: organize::Searches,
     /// What the sources were asked in the assistants' words.
     words_asked: asked::Asked,
+    /// The suggestions being checked.
+    discover: discover::Discover,
     settings: RwLock<ConnectorSettings>,
     listening: AtomicBool,
     taken: AtomicBool,
@@ -430,6 +439,7 @@ impl Connector {
             collect,
             searches: Default::default(),
             words_asked: Default::default(),
+            discover: Default::default(),
             settings: RwLock::default(),
             listening: AtomicBool::new(false),
             taken: AtomicBool::new(false),
@@ -459,6 +469,7 @@ impl Connector {
     pub fn follow(&self, settings: &ConnectorSettings) {
         *self.shared.settings.write().unwrap_or_else(PoisonError::into_inner) = settings.clone();
         self.shared.trials_allowed();
+        self.shared.discover_allowed();
         let mut open = lock(&self.open);
         if settings.on == open.is_some() {
             // (turned off after a door that could not be opened: nothing holds it any more)

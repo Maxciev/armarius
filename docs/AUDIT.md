@@ -3430,7 +3430,7 @@ The rules of "The sessions of the connector" hold, all of them. With these:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| D1 | "You might like", in the Rust and as tools | `connector/` (a new `discover.rs`, `tools.rs`, `mod.rs`, `server.rs`, tests), a new `src-tauri/src/discover.rs`, `settings.rs`, `lib.rs`, `connector-run.mjs` | nothing |
+| D1 | "You might like", in the Rust and as tools (**done**, 2026-12-25) | `connector/` (a new `discover.rs`, `tools.rs`, `mod.rs`, `server.rs`, tests), a new `src-tauri/src/discover.rs`, `settings.rs`, `lib.rs`, `connector-run.mjs` | nothing |
 | D2 | "You might like", in the window (**done**, 2026-12-25) | `MissingPage.tsx`, a new `Discover.tsx` and `src/discover.ts`, `BuyPanel.tsx`, `stores.ts`, `Assistant.tsx`, `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | D3 | Joined, tried, and the two tools read | what D1 and D2 left apart, `window-run.mjs`, `README.md`, `docs/guide-assistant.json`, the documents | D1 and D2 |
 
@@ -3444,6 +3444,14 @@ The rules of "The sessions of the connector" hold, all of them. With these:
 - **Bounds**, as CR5 set them for the other tools: books a call, shown in all, askings of the sources in an hour; an assistant's words held as a name is held before they go to a source.
 
 **Done when**: tests show both tools refused while the area or the connector is off; a suggestion kept with what a source of the test's gave; an invented book not shown and said `discoverUnknown`; a book of the library, one said "not for me" and one shown already refused, each with its code; "not for me" remembered after the list is emptied; a book added to the library leaving the list; the bounds; nothing written in the library by any call (the folder's files compared before and after). `connector-run.mjs` proposes books to an Armarius of its own. The licences' check and the examples build.
+
+**Done on 2026-12-25** (the journal, "You might like", in the Rust).
+
+- **The contract's names and shapes hold**; what it left unsaid is in CONNECTOR.md, "Changed while built", D1: what D3 joins the window by.
+- **The sources**: the BnF (French), Open Library, Apple Books, Google Books. Not Hardcover (an account), nor ISFDB (it refuses Armarius).
+- **Checked**: each point of "Done when", in the tests; `connector-run.mjs` whole, on an application of its own, with its new step `discover`; the real sources, on some ten books.
+- **For D3**: the BnF took up to 49 s for one book, so twenty books in French may take some minutes; the window says how many are being checked.
+- **Not told as owned**: an omnibus, a translation the source does not list. **Not tried**: a real assistant, the window, a Mac and Linux by hand.
 
 ### D2. "You might like", in the window
 

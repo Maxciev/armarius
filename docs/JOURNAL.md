@@ -3852,3 +3852,17 @@ Session D2 of the audit, against stand-ins of D1's commands: at the foot of "Mis
 **Checked**: the tests of the interface, the types, the linters, the formats; the window's first file, 527 kB of 600. Looked at in Edge on the stand-ins and made-up books: light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German, with one picture each in French and Arabic; nothing runs out sideways.
 
 **Not tried**: the Rust side of D1, and so the application's own window; a real assistant given the request; the shops' links opened; the box in the 13 other languages, whose words no speaker has read; fifty books at once.
+
+### "You might like", in the Rust (2026-12-25)
+
+Books the library does not have, proposed by the assistant the user connected (session D1; the contract and what was settled are in CONNECTOR.md). The window is session D2's.
+
+- **An area of its own**, `discover`, off until it is turned on, and two tools: `discover_get` (what is shown, what is not for the user, what was refused) and `discover_propose` (twenty books a call). What was said "not for me" is remembered whatever is emptied; a book that comes into the library leaves the list, the index saying when it changed (`index::report_books`).
+- **An assistant invents books**, so none is shown on its word: each is looked up behind the call, one after the other, in the BnF (for French), Open Library, Apple Books, then Google Books, and shown only when one knows its title and one of its authors. Hardcover needs an account, ISFDB refuses Armarius: neither is asked.
+- **What the library has** is told by the title as elsewhere, and by the titles the book has in other languages, which Open Library and the BnF give: "The Dispossessed" is not proposed to somebody who has "Les Dépossédés".
+- **The real sources**, asked once about some ten books: Open Library in 1 to 2 s a book, the BnF in 7 to 49 s, Google Books nobody (no key). Two things came of it: a BnF that takes more than 12 s is asked after the two others; and a graphic novel is no longer taken for the novel (Open Library's only "Star Wars: Heir to the Empire" was the comic).
+- **Nothing is written in the library**: its files were compared before and after, in the tests and in the run.
+
+**Checked**: the tests of the Rust side, clippy, the formats, the examples, the licences; `connector-run.mjs` whole on Windows (but for its step `account`, which is not for this computer), on the application built for release with D2's window in it: its step `discover` checks two books in 4.5 s, and the library's 63 files are what they were. The first try of that step failed by its own order: it ran after the steps that call every tool; it now comes before.
+
+**Not tried**: a real assistant; the commands and the event in the application's window, which session D3 joins; twenty books at once against the real sources; Google Books with a key; the Mac and Linux by hand.

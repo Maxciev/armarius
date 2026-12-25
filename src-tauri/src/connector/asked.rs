@@ -29,7 +29,7 @@ fn is_a_name(text: &str) -> bool {
 /// Whether a text holds an address, with its scheme or without: `https://…`, `www.…`,
 /// `somewhere.example/a?b`, `somewhere.example:80`, `someone@somewhere.example`. A name with a point in
 /// it is none ("Node.js in Action", "S.T.A.L.K.E.R.").
-fn has_an_address(text: &str) -> bool {
+pub(super) fn has_an_address(text: &str) -> bool {
     // (the wide letters of the East are the same to whoever reads an address)
     let text: String = text.nfkc().map(|c| if matches!(c, '。' | '．' | '｡') { '.' } else { c }).flat_map(char::to_lowercase).collect();
     let host = |name: &str| {
