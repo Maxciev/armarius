@@ -729,6 +729,8 @@ export function installDevMock() {
           return connectorNow();
         case "connector_host":
           return connectorLaunch(String(args?.kind));
+        case "connector_listening":
+          return [];
         case "connector_answer":
           return null;
         case "set_mail_account": {

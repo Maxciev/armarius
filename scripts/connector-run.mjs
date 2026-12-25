@@ -607,6 +607,46 @@ const STEPS = [
     },
   ],
   [
+    "first-window",
+    "the first call opens Armarius and asks its window something, on a data folder and a window's profile never used: each such tool is answered, by a window that was not there yet",
+    async (t) => {
+      const took = [];
+      const nothingTried = "connectorNoTrial: nothing was tried";
+      for (const { tool, args, holds } of TOOLS.filter(({ area }) => ["themes", "layout"].includes(area))) {
+        const place = join(t.out, "first", tool);
+        const [data, library] = [join(place, "data"), join(place, "library")];
+        for (const folder of [data, library]) mkdirSync(folder, { recursive: true });
+        // (an empty library: with books to read, Armarius opens its door later, and its window may be there first)
+        copyFileSync(join(t.place.library, "armarius.json"), join(library, "armarius.json"));
+        writeFileSync(join(data, "config.json"), JSON.stringify({ importedAt: 1, libraryFolder: library }));
+        writeFileSync(join(data, "settings.json"), JSON.stringify({ watchFrequency: "off", connector: { on: true, areas: EVERY_AREA } }));
+        const assistant = await Assistant.start(t.app, t.how({ data, env: { ...t.how().env, WEBVIEW2_USER_DATA_FOLDER: join(place, "webview") } }));
+        try {
+          const from = performance.now();
+          // (nothing is tried yet, and only the window can say so: it refuses to keep, and drops nothing)
+          if (tool.endsWith("_keep")) {
+            const refusal = await assistant.refusal(tool, args);
+            must(refusal === nothingTried, `${tool}, as the first call`, refusal);
+          } else {
+            const answer = await assistant.call(tool, args);
+            must(tool.endsWith("_drop") ? answer.dropped === false : holds(answer), `${tool}, as the first call, answered something else`, answer);
+          }
+          took.push(Math.round(performance.now() - from));
+          must((await assistant.ask("tools/list")) && [...assistant.answers.values()].every((times) => times === 1), "a call was answered twice");
+        } catch (error) {
+          throw new Error(`${tool}, after ${took.length} others: ${error.message}`, { cause: error });
+        } finally {
+          for (const pid of startedBy(assistant.child.pid)) await close(pid);
+          await assistant.leave();
+          // (the next is on another data folder, refused at once while this one is there; and Windows
+          // says a program has ended a little before it takes back the names it held)
+          await sleep(2000);
+        }
+      }
+      return `${took.length} tools, each answered after ${Math.min(...took)} to ${Math.max(...took)} ms`;
+    },
+  ],
+  [
     "started",
     "the first call of a tool: the relay starts Armarius",
     async (t) => {

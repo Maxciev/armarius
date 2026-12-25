@@ -156,7 +156,7 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 - `PublicSettings` gains `connector: { on, areas: { library, firstLines, organize, themes, layout } }`; `set_connector(connector) → PublicSettings`.
 - `connector_state() → { listening, taken, hosts: [{ name, version, since }], calls: [{ at, tool, summary }] }`, and an event `connector-call` for each.
 - `connector_host(kind) → { command, args, file?, text }`: what to give each assistant so that it starts Armarius (the executable's own path, found by the Rust).
-- **The bridge**, for what only the window can do: an event `connector-ask` `{ id, kind, payload }`, answered by `connector_answer(id, result)`. Kinds: `themeTry`, `themeKeep`, `themeDrop`, `themesList`, `layoutGet`, `layoutTry`, `layoutKeep`, `layoutDrop`, `picture`.
+- **The bridge**, for what only the window can do: an event `connector-ask` `{ id, kind, payload }`, answered by `connector_answer(id, result)`. Kinds: `themeTry`, `themeKeep`, `themeDrop`, `themesList`, `layoutGet`, `layoutTry`, `layoutKeep`, `layoutDrop`, `picture`. A question asked before the page listens is kept for it: `connector_listening(page) → [{ id, kind, payload }]` ("What is asked before the window listens", below).
 - "To organize": `sort_collect` gains `guesses`; `sort_propose(id, proposals)`, `sort_ask_again(id, book, guess)`, an event `sort-batch-changed` `(id, book)` when an assistant's words changed a book the window shows.
 - The rules, kept with the library (`<library>/.armarius/rules.json`): `Rules { seriesAliases: { from: to }, tagsProtected: [tag], sagas: { name: { numbers, read: [text] } } }`; `rules_get() → Rules`, `rules_set(rules) → Rules`, `rules_waiting() → [{ id, rule, reason }]`, `rules_settle(id, keep: boolean) → Rules`.
 - A whole series: `series_lists(name, language) → Lists`, the same lists "Look for the series online" finds its books by; `sort_order(order: { name, numbers, books, read, listedAs, batch? }) → { batch, refused }`, a batch whose `kind` is `order`, each of its books with `places`, what every list says beside what is proposed (the exact shape, which the window reads: "By C16", below). `Rules.sagas` gains the saga when such a batch is written.
@@ -164,7 +164,7 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 | Code | When |
 |---|---|
 | `connectorOff`, `connectorAreaOff` | the connector, or that area, is turned off; `detail` names the area |
-| `connectorNoWindow` | the window did not answer the bridge |
+| `connectorNoWindow` | the window did not answer the bridge in 10 seconds, or no page of it listened in 15 |
 | `connectorTooMany` | more books than a call takes; `detail` is the most |
 | `connectorBusy` | this assistant has too many calls under way; `detail` is the most. Refused at once: it waits for the answers of the others, then calls again |
 | `connectorEnough` | a bound over time or in number is reached (batches with nothing written, askings for a batch, names in an hour); `detail` says which, and what makes room |
@@ -178,6 +178,14 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 | `connectorNoDoor`, `connectorNotYours` | the relay's own: said to the assistant in answer to its call, and on the relay's error output (`connectorOff` too). No door, and the sentence says which: another Armarius is open, on another data folder; Armarius is open and its connector could not be; it was started and ended at once, or did not answer; no window can be opened from here (Linux). The door is another user's |
 
 ### Changed while built
+
+**What is asked before the window listens** (2026-12-25):
+
+- **The fault.** An event of Tauri's that nobody listens to is lost. Since a tool's call is what opens Armarius, the first call may come before the window's page listens. A tool that asks the window (the themes', the layout's, their pictures) then waited ten seconds for nothing, and said `connectorNoWindow`.
+- **The page says when it listens**: `connector_listening(page)`, once its listeners are there. `page` is a name it gives itself, another each time it is loaded. Until the first page says so, a question is kept in memory and no event is sent. The answer of `connector_listening` is what was kept, the oldest first. From then on every question goes by the event at once, as before.
+- **Bounds.** A question is kept only while the thread of its call waits: eight at most for all the assistants, two for one. It waits 15 seconds at most for a page, then the window has its 10 seconds to answer: 25 in all, what a call may last. A window that never comes is `connectorNoWindow` after 15 seconds; one that listens and does not answer, after 10, as before.
+- **A page loaded again** has another name. What the page before had not answered is given to it, once, with 10 seconds anew and never more than the 25 in all. A question has one answer: a second is dropped.
+- **A call cancelled, given up, or whose assistant is gone** while its question waits: the question is taken out within a tenth of a second and is never given to a page, so nothing is tried on for nobody. If the page has it already, its answer is waited for: a trial is then its assistant's, and is dropped when that assistant goes, as before.
 
 **CR3, the relay where it was never started** (2026-12-23):
 
