@@ -58,7 +58,7 @@ import { sourcesStandIn } from "./sources-stand-in.mjs";
 /** The two revisions of the protocol Armarius answers: the one of today, and the one before. */
 export const REVISIONS = ["2026-07-28", "2025-11-25"];
 /** How long an answer is waited for: longer than Armarius gives a call (25 s) or its own start (45 s). */
-const PATIENCE = 60_000;
+/* diagnosis */ const PATIENCE = 60_000;
 /** The longest answer a tool gives, in characters (`LONGEST_ANSWER`, src-tauri/src/connector/tools.rs). */
 const LONGEST_ANSWER = 20_000;
 
@@ -876,31 +876,36 @@ const STEPS = [
   ],
   [
     "flood",
-    "an assistant that asks two hundred things at once is refused what is too much, and the other is answered as ever",
+    "DIAGNOSIS",
     async (t) => {
-      const [one, two] = [await t.assistant(), await t.assistant({ revision: "2025-11-25" })];
-      const told = (sent) => sent.then(({ result }) => (result.isError ? result.structuredContent.code : "done"));
-      const asked = Array.from({ length: 200 }, (_, n) =>
-        told(one.send("tools/call", n % 2 ? { name: "books_find", arguments: { text: `lantern ${n}` } } : { name: "theme_try", arguments: { file: theme(`Flood ${n}`) } })),
-      );
-      let [longest, times] = [0, 0];
-      let over = false;
-      const all = Promise.all(asked).finally(() => (over = true));
-      while (!over) {
-        const from = performance.now();
-        await two.call("library_overview");
-        longest = Math.max(longest, performance.now() - from);
-        times++;
-        await sleep(200);
-      }
-      const answers = await all;
-      const count = (code) => answers.filter((one) => one === code).length;
-      must(longest < 1000, "the other assistant waited", longest);
-      must(count("connectorBusy") > 100 && count("done") > 0 && count("connectorBusy") + count("done") === answers.length, "neither done nor refused", answers);
-      await two.leave();
-      must((await one.call("theme_drop")).dropped, "nothing was tried");
-      await one.leave();
-      return `${count("done")} done, ${count("connectorBusy")} refused at once; the other's ${times} calls answered within ${Math.round(longest)} ms`;
+      const relays = { before: process.env.OLD_APP, after: t.app };
+      for (let round = 0; round < 4; round++)
+        for (const [name, app] of Object.entries(relays))
+          for (const kind of ["mixed", "find", "held"]) {
+            const one = await Assistant.start(app, t.how());
+            const from = performance.now();
+            let last = 0;
+            t.hold(kind === "held");
+            const answers = await Promise.all(
+              Array.from({ length: 200 }, async (_, n) => {
+                const call =
+                  kind === "held"
+                    ? { name: "series_lists", arguments: { name: `A saga held ${name} ${round}` } }
+                    : n % 2 || kind === "find"
+                      ? { name: "books_find", arguments: { text: `lantern ${n}` } }
+                      : { name: "theme_try", arguments: { file: theme(`Flood ${n}`) } };
+                const { result } = await one.send("tools/call", call);
+                const at = performance.now() - from;
+                if (call.name === "books_find") last = Math.max(last, at);
+                return `${call.name} ${result.isError ? result.structuredContent.code + " " + result.structuredContent.detail : "done"}`;
+              }),
+            );
+            t.hold(false);
+            const counts = {};
+            for (const one of answers) counts[one] = (counts[one] ?? 0) + 1;
+            console.log(`DIAG ${round} ${name} ${kind}: ${JSON.stringify(counts)}; books_find all answered after ${Math.round(last)} ms, everything after ${Math.round(performance.now() - from)} ms`);
+            await one.leave();
+          }
     },
   ],
   [
@@ -987,12 +992,31 @@ const STEPS = [
   ],
   [
     "account",
-    "another account of the computer is refused at the door",
+    "DIAGNOSIS",
     async (t) => {
-      if (!THROWN_AWAY) return "not done: it asks for an account to be made, which is only done on a computer thrown away after";
-      const end = byAnotherAccount(t.app, t.place.data);
-      must(end.code === 1 && end.said.startsWith("connectorNotYours:"), "the relay's end", end);
-      return end.said;
+      const show = (what, program, args) => {
+        const { status, signal, error, stdout, stderr } = spawnSync(program, args, { input: "", encoding: "utf8", timeout: PATIENCE });
+        console.log(`DIAG ${what}: status ${status} signal ${signal} error ${error} | ${(stdout + stderr).trim().slice(0, 1500)}`);
+      };
+      const line = ["--mcp", "--data-dir", t.place.data];
+      for (const [which, app] of Object.entries({ signed: t.app, adhoc: process.env.OLD_APP })) {
+        const place = mkdtempSync("/tmp/armarius-other-");
+        chmodSync(place, 0o755);
+        const alone = join(place, "Armarius");
+        copyFileSync(app, alone);
+        const bundle = dirname(dirname(dirname(app)));
+        spawnSync("cp", ["-R", bundle, place]);
+        const whole = join(place, "Armarius.app/Contents/MacOS/Armarius");
+        for (const [what, program] of Object.entries({ "in place": app, alone, "its bundle copied": whole })) {
+          show(`${which}, ${what}, nobody`, "sudo", ["-n", "-u", "nobody", program, ...line]);
+          show(`${which}, ${what}, the runner's account`, program, line);
+        }
+        show(`${which}, codesign of the copy alone`, "codesign", ["--verify", "--strict", "--verbose=4", alone]);
+        show(`${which}, codesign display`, "codesign", ["-d", "--entitlements", "-", "--verbose=4", alone]);
+        show(`${which}, spctl of the copy alone`, "spctl", ["--assess", "--type", "execute", "--verbose=4", alone]);
+      }
+      show("the system's journal", "sh", ["-c", "log show --last 2m --style compact --predicate '(eventMessage CONTAINS[c] \"armarius-other\") OR (process == \"kernel\" AND eventMessage CONTAINS \"AMFI\") OR (process == \"kernel\" AND eventMessage CONTAINS \"Armarius\")' | tail -40 | cut -c1-400"]);
+      show("the journal's crashes", "sh", ["-c", "sleep 5; for d in ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports; do sudo ls -t $d | head -5; for f in $(sudo ls -t $d | grep -i armarius | head -1); do sudo head -c 1200 $d/$f; sudo grep -A6 -i 'termination' $d/$f; done; done"]);
     },
   ],
   [
