@@ -173,7 +173,9 @@ On the maintainer's word: an assistant the user already has (Claude first, then 
 - **The other assistants** (C10 to C12): each one that runs on the computer is said, and Claude Desktop has one file to open (C10, done on 2026-12-23; the real assistants are left to hands); a model on the computer (C12). HTTP on the computer is not built (C11).
 - **The layout** (C13, C14): what the window keeps of the user's setup under one description, saved and brought back as a file; then tried by an assistant.
 - Said by the maintainer on 2026-12-22 (CONNECTOR.md, "Said by the maintainer"): into `main` now; the books an assistant settled accepted by a gesture of their own; a book's first lines given to it; a theme to measure as proposed; the websites' assistants not built. Still theirs: C9's pictures, any run that spends with a real assistant, and each real assistant, which only hands can try.
-- Not built: an assistant that lives on a website (it asks for a public address); a model called by Armarius itself, with the user's key (weighed after this).
+- **"You might like"** (D1 to D3, started 2026-12-25): under "Missing books", books the library does not have, proposed by the assistant from what the library holds, checked by Armarius against its sources, with the shops' links (those that pay Armarius first) and "Not for me". The sessions are in the audit, "The sessions of "You might like"".
+- Not built: an assistant that lives on a website (it asks for a public address); a model called by Armarius itself.
+- **To do, later** (the maintainer's note of 2026-12-25): the assistant inside Armarius, called with the user's own key (and a model on the computer), so that "To organize", a theme and "You might like" start from a button of the window. Weighed that day and not built now: a model paid by Armarius for every user is not the maintainer's to pay, and a key asks the user for an account at the model's maker. The tools of the connector are what such an assistant would be given.
 
 ## After 1.0: everyday use, carried on
 

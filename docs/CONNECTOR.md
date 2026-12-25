@@ -151,6 +151,15 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 
 - `layout_get() → { values, schema }`, `layout_try({ values }) → { problems, picture? }`, `layout_keep()`, `layout_drop()`. What `values`, `schema` and `problems` are is under "Changed while built", C13. *CR*: `layout_keep` as `theme_keep`; and the picture, decision 5. *C14*: built so, the user's press keeps, and the picture is of made-up books.
 
+**"You might like"** (D1, shown by D2; written on 2026-12-25, on the maintainer's word of that day)
+
+Books the library does not have and the user might like, proposed by the assistant from what the library holds. An area of its own, `discover`, off until turned on. The assistant reads the library by the tools it has (`library_overview`, `books_find`); it gives no address, no price and no shop (decision 14): the shops' links are made by Armarius, as for a missing book.
+
+- `discover_get() → { checking, shown: [{ id, title, authors, series?, seriesIndex? }], notForMe: [{ title, authors }], refused: [{ title, code, detail }], most }`: what is shown to the user now, what they said was not for them (never to be proposed again), what the last call's check refused, and how many are still being checked. Read before proposing, and again after, until `checking` is 0.
+- `discover_propose({ books: [Suggestion] }) → { taken, refused: [{ title, code, detail }], checking }`: twenty books a call at most, `most` shown in all (fifty). `Suggestion { title, authors: [name], series?, seriesIndex?, language?, published?, reason, because: [id] }`: `reason` is the assistant's own sentence, in the user's language, 300 characters at most; `because` names one to five books of the library (cards' ids) that the suggestion comes from; `published` is a year. Refused at once: a book the library has (by the engine's own way of telling two books are one), one said "not for me", one shown already, a `because` that names no book of the library. **Then each is checked behind the call**: asked of the sources Armarius already asks for a title and its authors, those that need no account first. A book no source knows is not shown, and `discover_get` says so (`discoverUnknown`): an assistant invents books. What the source gives is kept with it (ISBN, publisher, language, date), so that the shops are asked as for a missing book. The title and the authors are an assistant's words sent to a source: held and counted as CR5 holds a guess.
+
+Nothing of it writes the library: the suggestions are a small file of the data folder (`discover.json`), written in its turn as the others are. What an assistant proposed is shown without the user's press, as a batch of "To organize" is: it is a list to read, marked as the assistant's, and "Not for me" takes a book out for good.
+
 ### Between the Rust and the window
 
 - `PublicSettings` gains `connector: { on, areas: { library, firstLines, organize, themes, layout } }`; `set_connector(connector) → PublicSettings`.
@@ -160,9 +169,11 @@ Their names and what crosses are the contract of sessions C1, C5, C15, C8 and C1
 - "To organize": `sort_collect` gains `guesses`; `sort_propose(id, proposals)`, `sort_ask_again(id, book, guess)`, an event `sort-batch-changed` `(id, book)` when an assistant's words changed a book the window shows.
 - The rules, kept with the library (`<library>/.armarius/rules.json`): `Rules { seriesAliases: { from: to }, tagsProtected: [tag], sagas: { name: { numbers, read: [text] } } }`; `rules_get() → Rules`, `rules_set(rules) → Rules`, `rules_waiting() → [{ id, rule, reason }]`, `rules_settle(id, keep: boolean) → Rules`.
 - A whole series: `series_lists(name, language) → Lists`, the same lists "Look for the series online" finds its books by; `sort_order(order: { name, numbers, books, read, listedAs, batch? }) → { batch, refused }`, a batch whose `kind` is `order`, each of its books with `places`, what every list says beside what is proposed (the exact shape, which the window reads: "By C16", below). `Rules.sagas` gains the saga when such a batch is written.
+- "You might like": `PublicSettings.connector.areas` gains `discover` (off). `discover_list() → { checking, suggestions: [Shown] }`, `Shown { id, title, authors, series?, seriesIndex?, language?, published?, publisher?, isbn?, reason, because: [{ id, title }], by, at, source }`: `by` is the assistant's name as it said it, `source` the source that knew the book, `because` the library's books still there. `discover_not_for_me(id) → { checking, suggestions }`: taken out and remembered. `discover_forget() → { checking, suggestions }`: the whole list emptied, what was said "not for me" kept. An event `discover-changed` when the list changed (a check ended, a book came into the library).
 
 | Code | When |
 |---|---|
+| `discoverUnknown`, `discoverOwned`, `discoverNotForMe`, `discoverShown` | a suggestion not taken: no source asked knows the book (`detail` names those asked, and those that did not answer); the library has it; the user said it was not for them; it is shown already |
 | `connectorOff`, `connectorAreaOff` | the connector, or that area, is turned off; `detail` names the area |
 | `connectorNoWindow` | the window did not answer the bridge in 10 seconds, or no page of it listened in 15 |
 | `connectorTooMany` | more books than a call takes; `detail` is the most |
@@ -504,7 +515,7 @@ Open WebUI is not among Settings' names: the guide says its way, and "Another as
 ## What it will not do
 
 - **Write the library by itself**, in any version of this page.
-- **Call a model itself.** An agent inside Armarius, with the user's own key or a model on the computer, is the roadmap's and is weighed after this (it is also the one way to the models of the assistants that live on a website).
+- **Call a model itself.** An agent inside Armarius, with the user's own key or a model on the computer, is the roadmap's and is weighed after this (it is also the one way to the models of the assistants that live on a website). *Weighed on 2026-12-25*, by the maintainer: not now. A model paid by Armarius for every user is not theirs to pay; one called with the user's own key is noted for later (the roadmap, "A connector for an assistant").
 - **Be reached from a website's assistant** (claude.ai, ChatGPT on the web, the Gemini and Grok applications, Le Chat): it would need a public address for the user's library, which is a server, ours or theirs.
 - **Take a style sheet from an assistant.** A theme stays a file of closed lists; what a file can say grows (session C9), by the maintainer's eye.
 - **Fetch an address an assistant gives** (decision 14).
