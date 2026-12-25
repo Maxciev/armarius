@@ -60,7 +60,7 @@
 //       home page, and only the start is timed, to the home page's covers (written to
 //       <work>/window-home-<date>.md).
 //
-//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>] [--theme <t>] [--size <w>x<h>]
+//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>] [--only <step,…>] [--theme <t>] [--size <w>x<h>]
 //       What a person does at each release, in the application built for release (session 40).
 //       The made-up library <from>/<books> (as `prepare` makes it: library/ and measure/data/) is
 //       first copied into <work>/pages-<date>/, with its data folder and a new WebView2 folder:
@@ -112,11 +112,19 @@
 //         proposed on the lists the run's server gives, seen in the window, kept but for one book,
 //         then taken back; one theme tried after the other, a thousand asked for at once, while the
 //         bar of the page they are seen on turns everything off; turned on again, everything turned off
-//         by its button: the assistant is cut off, and the next one refused.
+//         by its button: the assistant is cut off, and the next one refused;
+//       - "You might like" (docs/CONNECTOR.md), the steps `discover-*`: the box off, its switch
+//         turned on, the request copied (kept by the run, not put on the computer's clipboard); an
+//         assistant of the run's proposes books, the sources stood in for: those they know shown
+//         one after the other with their reason, an invented one never; "Where to buy", the shops in
+//         their order (none is opened), still open once the last book is found; "Because you have"
+//         opening the library's book; a book proposed then added to the library, "Not for me",
+//         "Forget these", each then refused or not when it is proposed again.
 //       What the program asks of the sources goes to that server for the whole run; the check for
 //       an update (the updater plugin, its own client) still asks armarius.app.
 //       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
-//       the code 1. --skip names steps not to run (a fault already known), each said in run.md. A question asked before something that cannot be taken back is answered yes.
+//       the code 1. --skip names steps not to run (a fault already known), each said in run.md; --only
+//       runs the steps it names alone (`connector-on,discover-*`). A question asked before something that cannot be taken back is answered yes.
 //       --theme light|dark|oak (or any theme's own name, "compose:walnut:green") opens every start
 //       in that theme; --size 900x600 makes the window that many CSS pixels inside once open
 //       (session 57: the pictures of a release in the three looks and at the smallest size).
@@ -1349,6 +1357,9 @@ async function pages(options) {
   writeFileSync(join(copy.data, "config.json"), JSON.stringify({ ...config, libraryFolder: copy.library }, null, 2));
   rmSync(join(copy.data, "gestures"), { recursive: true, force: true });
   rmSync(join(copy.data, "reading.json"), { force: true });
+  // (a store preferred, as Settings keeps it: "Where to buy" lists it first)
+  const settingsFile = join(copy.data, "settings.json");
+  writeFileSync(settingsFile, JSON.stringify({ ...(existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {}), preferredStore: "kobo" }, null, 2));
   // the files the gestures add, copied: adding a book moves its file into the library
   const inbox = join(out, "inbox");
   mkdirSync(inbox, { recursive: true });
@@ -1514,9 +1525,13 @@ ConvertTo-Json -Compress @($out)`;
   const done = [];
   let failed = null;
   // (steps given up by `--skip`, by their names: said in the run's list, not run)
-  const skipped = new Set((options.skip ?? "").split(",").filter(Boolean));
+  const named = (list) => (list ?? "").split(",").filter(Boolean);
+  const skipped = new Set(named(options.skip));
+  // (`--only`: those steps alone, or those whose names begin so: `discover-*`)
+  const only = named(options.only);
+  const chosenStep = (name) => !only.length || only.some((one) => (one.endsWith("*") ? name.startsWith(one.slice(0, -1)) : name === one));
   const step = async (name, what, run) => {
-    if (failed) return;
+    if (failed || !chosenStep(name)) return;
     if (skipped.has(name)) {
       done.push({ name, what, ms: 0, note: "skipped (--skip)" });
       console.log(`${name}: ${what}… skipped (--skip)`);
@@ -2524,6 +2539,8 @@ ConvertTo-Json -Compress @($out)`;
     await press(".settings-parts button", "settings.parts.assistant");
     if (!(await until(`document.querySelector("#t-assistant")`))) throw new Error("Settings › Assistant was not drawn");
   };
+  /** Presses the switch of an area, by its words: its place in the list changes with each area more. */
+  const tick = (area) => press(".connector-areas label", `connector.areas.${area}`);
   /** The lines of "Asked today", the newest first. */
   const askedToday = () => page.eval(`[...document.querySelectorAll(".connector-calls li")].map((li) => li.innerText.replace(/\\s+/g, " ").trim())`);
   /** The end of the part, where what is asked is shown. */
@@ -2539,7 +2556,7 @@ ConvertTo-Json -Compress @($out)`;
     await page.clickOn(".connector-switch input");
     if (!(await until(`${W}.invoke("connector_state").then((s) => s.listening)`))) throw new Error("nothing listens once it is turned on");
     const { on, areas } = await connectorNow();
-    if (!on || !areas.library || !areas.firstLines || areas.organize || areas.themes || areas.layout) throw new Error(`turned on, it allows ${JSON.stringify(areas)}`);
+    if (!on || !areas.library || !areas.firstLines || areas.organize || areas.discover || areas.themes || areas.layout) throw new Error(`turned on, it allows ${JSON.stringify(areas)}`);
     if (!(await until(`document.querySelector(".connector-copy pre")?.textContent.includes("--mcp")`, 5000))) throw new Error("what to give Claude Desktop is not shown");
     await picture("connector-on");
     const given = JSON.parse(await page.eval(`document.querySelector(".connector-copy pre").textContent`)).mcpServers.armarius;
@@ -2576,7 +2593,7 @@ ConvertTo-Json -Compress @($out)`;
     await toItsEnd();
     await picture("connector-asked");
     // one of the switches turned off counts from the next call
-    await page.clickOn(".connector-areas li:nth-child(2) input");
+    await tick("firstLines");
     if (!(await until(`${W}.invoke("get_settings").then((s) => !s.connector.areas.firstLines)`))) throw new Error("the switch of the first lines was not kept");
     const refusal = await before.refusal("book_first_lines", { book: found.id });
     if (refusal !== "connectorAreaOff: firstLines") throw new Error(`the first lines turned off: ${refusal}`);
@@ -2590,7 +2607,7 @@ ConvertTo-Json -Compress @($out)`;
 
   await step("connector-saga", "a saga's order proposed by an assistant on two lists that differ, seen in the window, kept but for one book, then taken back", async () => {
     await page.eval(`(document.querySelector("main.content").scrollTop = 0, 0)`);
-    await page.clickOn(".connector-areas li:nth-child(3) input");
+    await tick("organize");
     if (!(await until(`${W}.invoke("get_settings").then((s) => s.connector.areas.organize)`))) throw new Error("the switch of “To organize” was not kept");
     const [one] = assistants;
     // forty-eight books of the library, each of its own title
@@ -2661,8 +2678,223 @@ ConvertTo-Json -Compress @($out)`;
     return `the lists: ${counts}; ${books.length - 1} books written, and as they were once taken back`;
   });
 
+  // ---- "You might like" (docs/CONNECTOR.md), at the foot of "Missing books"
+
+  const WRITER = "Mira Sol";
+  const FAR = "The Far Lighthouse";
+  const WINTER = "Un hiver sans marée";
+  const ROPE = "Salt Rope and Paper";
+  const SLOW = "The Slow Tide";
+  const NOBODY = "The Book Nobody Wrote";
+  let reader1 = null;
+  /** The library's books the suggestions come from. */
+  let mine = [];
+  const suggestion = (title, reason, more = {}) => ({ title, authors: [WRITER], reason, because: mine.map((b) => b.id), ...more });
+  const BOX = ".discover";
+  const rowOf = (title) => `[...document.querySelectorAll("${BOX} li.volume")].find((li) => li.querySelector(".volume-title").textContent === ${JSON.stringify(title)})`;
+  /** The titles the box shows, in its order. */
+  const boxed = () => page.eval(`[...document.querySelectorAll("${BOX} .volume-title")].map((e) => e.textContent)`);
+  const boxSays = (text) => `document.querySelector("${BOX}")?.textContent.includes(${JSON.stringify(text)})`;
+  const checkingSaid = (n) => words.text("discover.checking").replace("{{n}}", n);
+  /** Presses, in a book's row, the button that says `key`'s words (or a text). */
+  const pressIn = async (title, key, text = words.text(key)) => {
+    const at = await page.eval(
+      `(() => { const e = [...(${rowOf(title)}?.querySelectorAll("button") ?? [])].find((b) => b.textContent === ${JSON.stringify(text)}); return e ? ${W}.at(e) : null; })()`,
+    );
+    if (!at) throw new Error(`“${title}” has no button “${text}”: the box shows ${JSON.stringify(await boxed())}`);
+    await page.click(at[0], at[1]);
+    await sleep(300);
+  };
+  const toBox = async () => {
+    await page.key("Escape");
+    await nav("nav.missing");
+    if (!(await until(`document.querySelector("${BOX}")`))) throw new Error("“You might like” is not at the foot of “Missing books”");
+  };
+  /** A picture with `what` (the box, by default) at the top of the page. */
+  const boxPicture = async (name, what = `document.querySelector("${BOX}")`) => {
+    await page.eval(`(${what}.scrollIntoView({ block: "start", behavior: "instant" }), 0)`);
+    await picture(name);
+  };
+  /** What `discover_get` says once nothing is being checked. */
+  const allChecked = async () => {
+    for (let i = 0; i < 20; i++) {
+      const got = await reader1.call("discover_get");
+      if (!got.checking) return got;
+    }
+    throw new Error("the check of the suggestions does not end");
+  };
+  /** Proposes one book again: the code it is refused with, or "taken". */
+  const again = async (title) => {
+    const said = await reader1.call("discover_propose", { books: [suggestion(title, "Proposed once more.")] });
+    return said.refused[0]?.code ?? "taken";
+  };
+
+  await step("discover-off", "“You might like” off: what it is, and the way to its switch; then on, with an assistant: the request copied", async () => {
+    await toLibrary();
+    await clearSaid();
+    await toBox();
+    if (!(await until(boxSays(words.text("discover.off").replace("{{area}}", words.text("connector.areas.discover")))))) throw new Error("the box does not say that it is off");
+    await boxPicture("discover-off");
+    await press(`${BOX} .discover-ask button`);
+    if (!(await until(`document.querySelector(".connector-areas")`))) throw new Error("the button does not lead to Settings › Assistant");
+    await tick("discover");
+    if (!(await until(`${W}.invoke("get_settings").then((s) => s.connector.areas.discover)`))) throw new Error("the switch was not kept");
+    reader1 = await assistant("The run's assistant");
+    // (it is connected once it has called: the relay opens nothing before)
+    const { books: some } = await reader1.call("books_find", {});
+    mine = some.filter((b, n) => some.findIndex((other) => other.title === b.title) === n).slice(0, 2);
+    await toBox();
+    // (what is copied is kept by the page: the clipboard is the computer's own)
+    await page.eval(`(navigator.clipboard.writeText = async (text) => { ${W}.copied = text; }, 0)`);
+    if (!(await until(`document.querySelector("${BOX} .discover-ask .primary")`))) throw new Error("no request to copy, with an assistant connected");
+    await boxPicture("discover-request");
+    await press(`${BOX} .discover-ask .primary`, "discover.copy");
+    const text = await page.eval(`${W}.copied`);
+    if (!["library_overview", "books_find", "discover_get", "discover_propose", "minutes"].every((word) => text?.includes(word))) throw new Error(`the request copied: ${text}`);
+    if (!(await until(boxSays(words.text("discover.copied")), 3000))) throw new Error("the button does not say that the request is copied");
+  });
+
+  /** The answers of a source held until they are let go, for a check seen under way. */
+  let held = [];
+  const letGo = () => {
+    const all = held;
+    held = null;
+    for (const [request, response] of all) sources.answer(request, response);
+  };
+
+  await step("discover-proposed", "books proposed by an assistant: those a source knows shown with their reason, one after the other; an invented one never", async () => {
+    const works = { [FAR]: ["OL71W", 1987, "Tor Books"], [WINTER]: ["OL72W", 2019, "Le Phare"], [ROPE]: ["OL73W", 1998, "Harbour Press"], [SLOW]: ["OL74W", 2011, "Harbour Press"] };
+    sources.knows = (host, path, url) => {
+      if (host !== "openlibrary.org") return undefined;
+      const title = url.searchParams.get("title");
+      if (path === "/search.json") {
+        const work = works[title];
+        return { json: { docs: work ? [{ key: `/works/${work[0]}`, title, author_name: [WRITER], first_publish_year: work[1] }] : [] } };
+      }
+      const [of, work] = Object.entries(works).find(([, [key]]) => path.includes(key)) ?? [];
+      const languages = [{ key: `/languages/${of === WINTER ? "fre" : "eng"}` }];
+      return work && { json: { entries: [{ title: of, languages, isbn_13: ["9780306406157"], publishers: [work[2]], publish_date: String(work[1]) }] } };
+    };
+    sources.takes = (request, response, host, path, url) => {
+      if (held && host === "openlibrary.org" && url.searchParams.get("title") === SLOW) return !!held.push([request, response]);
+      return providers.takes(request, response, host, path, url);
+    };
+    const reason =
+      "The same coast as the two books above, a century earlier, told by the keepers of the light: slower, closer to a chronicle than to an adventure, by an author the same readers follow.";
+    const said = await reader1.call("discover_propose", {
+      books: [
+        { ...suggestion(mine[0].title, "You have it already."), authors: mine[0].authors },
+        suggestion(FAR, reason, { series: "The Lighthouses", seriesIndex: 2, language: "en" }),
+        suggestion(NOBODY, "It does not exist.", { language: "en" }),
+        suggestion(WINTER, "A short novel on the same silence.", { language: "fr" }),
+        suggestion(ROPE, "Most of your essays are about the sea or about books: this one is about both.", { language: "en" }),
+        suggestion(SLOW, "For the evenings when the others are read.", { language: "en" }),
+      ],
+    });
+    if (said.taken !== 5 || said.refused.length !== 1 || said.refused[0].code !== "discoverOwned") throw new Error(`proposed: ${JSON.stringify(said)}`);
+    if (!(await until(`document.querySelectorAll("${BOX} li.volume").length === 3 && ${boxSays(checkingSaid(1))}`, 60_000)))
+      throw new Error(`the box shows ${JSON.stringify(await boxed())}: ${await page.eval(`document.querySelector("${BOX}").innerText`)}`);
+    if (!(await page.eval(boxSays(words.text("discover.slow"))))) throw new Error("the box does not say that the check can take some minutes");
+    const order = await boxed();
+    if (order.join() !== [ROPE, WINTER, FAR].join()) throw new Error(`the newest is not first: ${order.join(", ")}`);
+    const far = await page.eval(`${rowOf(FAR)}.innerText.replace(/[\\u2066-\\u2069]/g, "")`);
+    for (const part of [WRITER, "The Lighthouses 2", "1987", "Tor Books", reason, "The run's assistant", "Open Library", words.text("discover.because"), ...mine.map((b) => b.title)])
+      if (!far.includes(part)) throw new Error(`“${FAR}” does not say “${part}”: ${far}`);
+    await boxPicture("discover-checking");
+    return `${order.length} shown, one being checked; at once: ${said.refused[0].code}`;
+  });
+
+  await step("discover-buy", "“Where to buy” a book proposed: the store preferred, those that pay, then the files; still open once the last book is found", async () => {
+    const shops = {};
+    for (const title of [WINTER, ROPE]) {
+      await pressIn(title, "buy.open");
+      const looking = JSON.stringify(words.text("buy.lookingApple"));
+      if (!(await until(`${rowOf(title)}.querySelectorAll(".store-name").length && !${rowOf(title)}.textContent.includes(${looking})`))) throw new Error("the shops were not drawn");
+      const list = await page.eval(
+        `[...${rowOf(title)}.querySelectorAll(".stores .store")].map((li) => ({ name: li.querySelector(".store-name").textContent, pays: !!li.querySelector(".badge-affiliate"), says: li.querySelector(".store-meta").textContent }))`,
+      );
+      const inApp = ["buy.staysInKindle", "buy.staysInApple", "buy.staysInApp"].map((key) => new RegExp(words.like(key).slice(1), "u"));
+      const ranks = list.map(({ name, pays, says }) => (name === "Kobo" ? 0 : pays ? 1 : inApp.some((app) => app.test(says)) ? 3 : 2));
+      if (ranks.join() !== [...ranks].sort().join() || new Set(ranks).size !== 4) throw new Error(`the shops' order: ${list.map(({ name }, n) => `${name} (${ranks[n]})`).join(", ")}`);
+      shops[title] = list.map(({ name }) => name).join(", ");
+      await boxPicture(title === ROPE ? "discover-buy" : "discover-buy-french", rowOf(title));
+      if (title === WINTER) await pressIn(title, "buy.close");
+    }
+    // the last book found while the panel is open: nothing of it is drawn anew
+    await page.eval(`(${W}.panel = ${rowOf(ROPE)}.querySelector(".buy-panel"), 0)`);
+    letGo();
+    if (!(await until(`document.querySelectorAll("${BOX} li.volume").length === 4`, 60_000))) throw new Error("the last book did not come");
+    if (!(await until(`!${boxSays(checkingSaid(1))} && !${boxSays(words.text("discover.slow"))}`, 3000))) throw new Error("the box still says that a book is being checked");
+    if (!(await page.eval(`${W}.panel.isConnected && ${rowOf(ROPE)}.contains(${W}.panel)`))) throw new Error("the panel open was lost when the list changed");
+    if ((await boxed())[0] !== SLOW) throw new Error("the last book found is not first");
+    await boxPicture("discover-all");
+    await pressIn(ROPE, "buy.close");
+    const got = await allChecked();
+    if (got.refused.length !== 1 || got.refused[0].title !== NOBODY || got.refused[0].code !== "discoverUnknown") throw new Error(`refused by the check: ${JSON.stringify(got.refused)}`);
+    return Object.entries(shops)
+      .map(([title, list]) => `${title}: ${list}`)
+      .join("; ");
+  });
+
+  await step("discover-because", "“Because you have” opens the library's book", async () => {
+    for (const { title } of mine) {
+      await pressIn(FAR, null, title);
+      if (!(await until(`document.querySelector(".book-page h1")?.textContent.includes(${JSON.stringify(title)})`)))
+        throw new Error(`“${title}” did not open: ${await page.eval(`document.querySelector(".book-page h1")?.textContent`)}`);
+      await toBox();
+    }
+    return mine.map((b) => b.title).join(", ");
+  });
+
+  await step("discover-added", "a book proposed, then added to the library, leaves the list", async () => {
+    const file = join(inbox, `${FAR} - ${WRITER}.fb2`);
+    writeFileSync(
+      file,
+      readFileSync(fb2, "utf8").replaceAll(LETTERS, FAR).replace("<first-name>Ada</first-name><last-name>Example</last-name>", "<first-name>Mira</first-name><last-name>Sol</last-name>"),
+    );
+    if (!(await boxed()).includes(FAR)) throw new Error("it is not proposed before it is added");
+    await dropped(file);
+    // (a book added is shown on the wall)
+    await toBox();
+    if (!(await until(`document.querySelectorAll("${BOX} li.volume").length === 3 && !${rowOf(FAR)}`, 30_000))) throw new Error(`the box shows ${(await boxed()).join(", ")}`);
+    const code = await again(FAR);
+    if (code !== "discoverOwned") throw new Error(`proposed again: ${code}`);
+    return `left: ${(await boxed()).join(", ")}; proposed again: ${code}`;
+  });
+
+  await step("discover-not-for-me", "“Not for me”: the book leaves the list, and is refused when it is proposed again", async () => {
+    await clearSaid();
+    await pressIn(WINTER, "discover.notForMe");
+    if (!(await until(`!${rowOf(WINTER)}`))) throw new Error("it is still proposed");
+    if (!(await page.eval(`document.activeElement?.id === "t-discover"`))) throw new Error("the keyboard left the box");
+    await boxPicture("discover-not-for-me");
+    const code = await again(WINTER);
+    if (code !== "discoverNotForMe") throw new Error(`proposed again: ${code}`);
+    return `proposed again: ${code}`;
+  });
+
+  await step("discover-forget", "“Forget these”: asked first, the list empty; what was “not for me” still refused, the others not", async () => {
+    await press(`${BOX} .panel-head button`, "discover.forget");
+    if (!(await until(`document.querySelector(".confirming")`, 1900))) throw new Error("no question before the list is emptied");
+    if (!(await boxed()).length) throw new Error("the list was emptied before the answer");
+    await picture("discover-forget-asked");
+    await page.clickOn(".confirming [data-yes]");
+    if (!(await until(`!document.querySelector("${BOX} li.volume")`))) throw new Error("the list is not empty");
+    const codes = [await again(WINTER), await again(ROPE)];
+    if (codes.join() !== "discoverNotForMe,taken") throw new Error(`proposed again: ${codes.join()}`);
+    await allChecked();
+    if (!(await until(`!!${rowOf(ROPE)}`))) throw new Error("a book proposed after the list was emptied is not shown");
+    await toAssistant();
+    await toItsEnd();
+    await picture("discover-asked");
+    await page.eval(`(document.querySelector("main.content").scrollTop = 0, 0)`);
+    return `proposed again: ${codes.join(", ")}`;
+  });
+  sources.knows = null;
+  sources.takes = providers.takes;
+
   await step("connector-trials", "themes tried one after the other, a thousand at once: another assistant is answered, and the bar's button turns everything off", async () => {
-    await page.clickOn(".connector-areas li:nth-child(4) input");
+    await tick("themes");
     if (!(await until(`${W}.invoke("get_settings").then((s) => s.connector.areas.themes)`))) throw new Error("the switch of the themes was not kept");
     const flooding = await assistant("The one that floods", "2026-07-28");
     const other = assistants[0];

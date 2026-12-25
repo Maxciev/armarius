@@ -17,7 +17,7 @@ export function discoverPrompt(language: string): string {
    - reason: one or two sentences to me, in ${languageName(language)}, 300 characters at most, on why this book and not another;
    - because: the ids of one to five books of my library it comes from.
    Give no address, no price and no shop: Armarius makes the shops' links itself.
-4. Armarius then checks each book with its sources. Call discover_get again until "checking" is 0. If books were refused, read why, and propose others in their place, once.
+4. Armarius then checks each book with its sources, one after the other: this can take minutes, up to one for a single book. Meanwhile propose nothing again: call discover_get again, as often as it takes, until "checking" is 0. If books were refused, read why, and propose others in their place, once.
 
 Then tell me in a few words what you proposed: I look at the books in Armarius, under "Missing books".`;
 }

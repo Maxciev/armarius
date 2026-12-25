@@ -52,7 +52,7 @@ pub static TOOLS: [Tool; 2] = [
         name: "discover_get",
         title: "What \"You might like\" shows",
         description: "The books already suggested to the user, which the library does not have (`shown`, `most` at once), those they said were not for them (`notForMe`: never propose one again), and those the last check refused (`refused`; `discoverUnknown`: no source knows such a book). \
-                      Read it before discover_propose, and again after until `checking` is 0: the call itself waits.",
+                      Read it before discover_propose, and again after until `checking` is 0: the call itself waits, and twenty books can take minutes. Do not propose them again meanwhile.",
         area: Area::Discover,
         effect: Effect::READS,
         takes: || json!({}),
@@ -416,6 +416,9 @@ fn check_all(shared: &Shared, stop: &Arc<AtomicBool>) {
 
 /// What the sources gave of it; an error is why it is not shown.
 fn check(shared: &Shared, sources: &mut Sources, next: &Waiting) -> AppResult<discover::Known> {
+    let still = |library: &str| if library == next.library { Ok(()) } else { Err(AppError::new("cancelled", "another library was opened")) };
+    // (no source is asked for a library that is no longer open: what waits for it goes at once)
+    still(&rules::library_id(&library_of(shared)?)?)?;
     let known = match sources.check(&next.book) {
         Checked::Known(known) => known,
         Checked::Stopped => return Err(AppError::new("cancelled", "")),
@@ -432,9 +435,7 @@ fn check(shared: &Shared, sources: &mut Sources, next: &Waiting) -> AppResult<di
     };
     // (under the titles it has elsewhere too: the library may have it in another language)
     let (library, books) = books_of(shared)?;
-    if library != next.library {
-        return Err(AppError::new("cancelled", "another library was opened"));
-    }
+    still(&library)?;
     if let Some(owned) = Shelf::new(&books).has(&next.book.title, &known.titles, &next.book.authors) {
         return Err(AppError::new("discoverOwned", tidy(&owned.title, 200)));
     }

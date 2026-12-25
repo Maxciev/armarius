@@ -196,7 +196,8 @@ fn what_is_owned_shown_or_not_for_the_user_is_refused_at_once() {
 #[test]
 fn a_book_that_comes_into_the_library_leaves_the_list() {
     let made = made("discover-came");
-    let (connector, told, _) = beside(&made, &Arc::default());
+    let gate: Arc<Mutex<()>> = Arc::default();
+    let (connector, told, asked) = beside(&made, &gate);
     let mut assistant = Assistant::at(&made.data, Revision::Of2026);
     propose(&mut assistant, &[book("Harbour Twins"), book("Black Tide")]);
     assert_eq!(checked(&mut assistant)["shown"].as_array().unwrap().len(), 2);
@@ -228,6 +229,19 @@ fn a_book_that_comes_into_the_library_leaves_the_list() {
     assert!(connector.discover_list().unwrap().suggestions.is_empty());
     crate::library::write_config(&made.data, &config(&made.library)).unwrap();
     assert_eq!(connector.discover_list().unwrap().suggestions.len(), 1);
+
+    // opened during a check: of what waits for the first one, no source is asked, and the count is soon 0
+    let held = gate.lock().unwrap();
+    propose(&mut assistant, &[book("Harbour 1"), book("Harbour 2"), book("Harbour 3")]);
+    crate::library::write_config(&made.data, &config(&other)).unwrap();
+    drop(held);
+    let until = Instant::now() + Duration::from_secs(20);
+    while connector.discover_list().unwrap().checking > 0 {
+        assert!(Instant::now() < until, "still checked for a library that is closed");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let asked = asked.lock().unwrap();
+    assert!(!asked.iter().any(|address| address.contains("Harbour%202") || address.contains("Harbour%203")), "{asked:?}");
 }
 
 #[test]
