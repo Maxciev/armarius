@@ -20,7 +20,7 @@ const MADE_UP: (Omit<Suggestion, "because"> & { from: number[] })[] = [
     reason: LONG,
     by: "Claude Desktop",
     at: 0,
-    source: "isfdb",
+    source: "ISFDB",
     from: [0, 1, 2],
   },
   {
@@ -34,7 +34,7 @@ const MADE_UP: (Omit<Suggestion, "because"> & { from: number[] })[] = [
     reason: "A short novel on the same silence as the one you gave five stars.",
     by: "Claude Desktop",
     at: 0,
-    source: "openlibrary",
+    source: "Open Library",
     from: [3],
   },
   {
@@ -46,7 +46,7 @@ const MADE_UP: (Omit<Suggestion, "because"> & { from: number[] })[] = [
     reason: "Most of your essays are about the sea or about books: this one is about both.",
     by: "",
     at: 0,
-    source: "openlibrary",
+    source: "Open Library",
     from: [4, 5],
   },
 ];

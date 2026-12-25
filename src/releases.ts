@@ -105,19 +105,11 @@ export function fmtDateTime(seconds: number): string {
   return new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(seconds * 1000));
 }
 
-const SOURCES: Record<string, string> = {
-  hardcover: "Hardcover",
-  isfdb: "ISFDB",
-  wikidata: "Wikidata",
-  openlibrary: "Open Library",
-  apple: "Apple Books",
-  googlebooks: "Google Books",
-  bnf: "BnF",
-  wikipedia: "Wikipedia",
-};
-
 export function sourceLabel(source: string | null): string {
-  return source ? (SOURCES[source.toLowerCase()] ?? source) : "";
+  if (source === "hardcover") return "Hardcover";
+  if (source === "isfdb") return "ISFDB";
+  if (source === "wikidata") return "Wikidata";
+  return source ?? "";
 }
 
 /** Upcoming volumes first by date, unknown dates last. */

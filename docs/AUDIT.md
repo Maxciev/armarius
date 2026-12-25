@@ -3431,7 +3431,7 @@ The rules of "The sessions of the connector" hold, all of them. With these:
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | D1 | "You might like", in the Rust and as tools | `connector/` (a new `discover.rs`, `tools.rs`, `mod.rs`, `server.rs`, tests), a new `src-tauri/src/discover.rs`, `settings.rs`, `lib.rs`, `connector-run.mjs` | nothing |
-| D2 | "You might like", in the window | `MissingPage.tsx`, a new `Discover.tsx` and `src/discover.ts`, `BuyPanel.tsx`, `stores.ts`, `Assistant.tsx`, `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
+| D2 | "You might like", in the window (**done**, 2026-12-25) | `MissingPage.tsx`, a new `Discover.tsx` and `src/discover.ts`, `BuyPanel.tsx`, `stores.ts`, `Assistant.tsx`, `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
 | D3 | Joined, tried, and the two tools read | what D1 and D2 left apart, `window-run.mjs`, `README.md`, `docs/guide-assistant.json`, the documents | D1 and D2 |
 
 ### D1. "You might like", in the Rust and as tools
@@ -3456,6 +3456,13 @@ The rules of "The sessions of the connector" hold, all of them. With these:
 - The words, in the 17 languages.
 
 **Done when**: tests show the three states; the request copied; a book's line with its reason and its "because"; "Not for me" and "Forget these" calling their commands; the list drawn again on `discover-changed`; the order of the shops, with and without a preferred store; `BuyPanel` for a missing volume as before. The pictures (the three looks, the two sizes, English and German, on made-up books) are in the pull request. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and the first file's ceiling pass.
+
+**Done on 2026-12-25** (the journal, "You might like", in the window), against stand-ins of the commands, never the Rust side.
+
+- **Built**: the box (`Discover.tsx`), the request (`src/discover.ts`), `BuyPanel` for a book of no series, the shops' order in `sortLinks`, the area's switch and the two tools' names in Settings, the words in the 17 languages.
+- **Chosen here**: "Not for me" says that the book will not be proposed again; "Forget these" asks first; the page's search names these books too; a book's number is written with its series, not in the dashed square, which a book of no series would leave empty.
+- **An Armarius whose settings do not name the area is asked nothing**: the window holds with or without D1.
+- **For D3**: `because` is opened by the number of the index (CONNECTOR.md, "By D2"); the request's words are to be read beside the two tools' descriptions.
 
 ### D3. Joined, tried, and the two tools read
 

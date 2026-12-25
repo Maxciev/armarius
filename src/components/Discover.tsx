@@ -25,8 +25,11 @@ interface Props {
   onOpenBook: (id: number) => void;
 }
 
-/** What was proposed, asked again each time the Rust side says it changed; null until it is known. */
-function useDiscovered() {
+/**
+ * What was proposed, asked again each time the Rust side says it changed; null until it is known.
+ * `there`: the settings are read, and name the area (an Armarius whose Rust side does not is asked nothing).
+ */
+function useDiscovered(there: boolean) {
   const { t } = useTranslation();
   const [found, setFound] = useState<Discovered | null>(null);
   /** The answer awaited last: one to a question before it is dropped. */
@@ -37,6 +40,7 @@ function useDiscovered() {
     if (mine === asked.current) setFound(answer);
   }, []);
   useEffect(() => {
+    if (!there) return;
     const read = () =>
       ask("discover_list").then(
         () => sayAgain("discover"),
@@ -46,7 +50,7 @@ function useDiscovered() {
     // (asked once the window listens: a change in between is not lost)
     void listening.catch(() => {}).then(read);
     return () => void listening.then((stop) => stop()).catch(() => {});
-  }, [ask, t]);
+  }, [there, ask, t]);
   return { found, ask };
 }
 
@@ -55,7 +59,7 @@ export function Discover({ settings, words, onOpenAssistant, onOpenBook }: Props
   const connector = settings?.connector;
   const on = !!connector?.on && !!connector.areas.discover;
   const connected = !!useConnector()?.hosts.length;
-  const { found, ask } = useDiscovered();
+  const { found, ask } = useDiscovered(connector?.areas.discover !== undefined);
   const head = useRef<HTMLHeadingElement>(null);
 
   const all = found?.suggestions ?? [];

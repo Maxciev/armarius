@@ -39,9 +39,9 @@ const WAR: Suggestion = {
   ],
   by: "Claude Desktop",
   at: 0,
-  source: "openlibrary",
+  source: "Open Library",
 };
-const ALONE: Suggestion = { id: "s2", title: "A Winter Without Tides", authors: ["Ines Corbeau"], reason: "Short.", because: [], by: "", at: 0, source: "isfdb" };
+const ALONE: Suggestion = { id: "s2", title: "A Winter Without Tides", authors: ["Ines Corbeau"], reason: "Short.", because: [], by: "", at: 0, source: "ISFDB" };
 
 function backendWith({ connector = ON, hosts = [CLAUDE], suggestions = [WAR, ALONE], checking = 0 } = {}) {
   const backend = new Backend();
