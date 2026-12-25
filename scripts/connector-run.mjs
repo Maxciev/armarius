@@ -739,6 +739,28 @@ const STEPS = [
       return `the lists after ${took} s, in ${pages} pages, the longest call ${Math.round(longest)} ms`;
     },
   ],
+  [
+    "discover",
+    "books suggested by an assistant: one the library has refused at once, one a source knows shown, one invented not shown; kept in the data folder, with what the source gave",
+    async (t) => {
+      const assistant = await t.assistant();
+      const empty = await assistant.call("discover_get");
+      must(!empty.checking && !empty.shown.length && !empty.refused.length, "the list before", empty);
+      const from = performance.now();
+      const owned = { ...suggested("Lantern 9"), authors: ["Ada Lune"] };
+      const said = await assistant.call("discover_propose", { books: [owned, suggested(KNOWN), suggested(INVENTED)] });
+      must(said.taken === 2 && said.refused.length === 1 && said.refused[0].code === "discoverOwned", "what is said at once", said);
+      let at = said;
+      for (let i = 0; at.checking && i < 20; i++) at = await assistant.call("discover_get");
+      const took = Math.round((performance.now() - from) / 100) / 10;
+      must(!at.checking && at.shown.length === 1 && at.shown[0].title === KNOWN, "what is shown", at);
+      must(at.refused.length === 1 && at.refused[0].title === INVENTED && at.refused[0].code === "discoverUnknown", "what is not", at);
+      const [kept] = JSON.parse(readFileSync(join(t.place.data, "discover.json"), "utf8")).suggestions;
+      must(kept.known.source === "Open Library" && kept.known.isbn === "9780306406157" && kept.by === "connector-run", "what is kept of it", kept);
+      await assistant.leave();
+      return `two books checked in ${took} s`;
+    },
+  ],
   ...REVISIONS.map((revision) => [
     `tools-${revision}`,
     `every tool in the list, and answering, in the revision of ${revision}`,
@@ -790,28 +812,6 @@ const STEPS = [
       return `${Object.keys(HOSTILE).length} cards${existsSync(join(t.place.library, "Ada Lune", "Lantern 45", "link.txt")) ? "" : ", the link left out"}`;
     },
   ]),
-  [
-    "discover",
-    "books suggested by an assistant: one the library has refused at once, one a source knows shown, one invented not shown; kept in the data folder, with what the source gave",
-    async (t) => {
-      const assistant = await t.assistant();
-      const empty = await assistant.call("discover_get");
-      must(!empty.checking && !empty.shown.length && !empty.refused.length, "the list before", empty);
-      const from = performance.now();
-      const owned = { ...suggested("Lantern 9"), authors: ["Ada Lune"] };
-      const said = await assistant.call("discover_propose", { books: [owned, suggested(KNOWN), suggested(INVENTED)] });
-      must(said.taken === 2 && said.refused.length === 1 && said.refused[0].code === "discoverOwned", "what is said at once", said);
-      let at = said;
-      for (let i = 0; at.checking && i < 20; i++) at = await assistant.call("discover_get");
-      const took = Math.round((performance.now() - from) / 100) / 10;
-      must(!at.checking && at.shown.length === 1 && at.shown[0].title === KNOWN, "what is shown", at);
-      must(at.refused.length === 1 && at.refused[0].title === INVENTED && at.refused[0].code === "discoverUnknown", "what is not", at);
-      const [kept] = JSON.parse(readFileSync(join(t.place.data, "discover.json"), "utf8")).suggestions;
-      must(kept.known.source === "Open Library" && kept.known.isbn === "9780306406157" && kept.by === "connector-run", "what is kept of it", kept);
-      await assistant.leave();
-      return `two books checked in ${took} s`;
-    },
-  ],
   [
     "pages",
     "a list read to its end by its cursor",
