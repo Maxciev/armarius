@@ -68,7 +68,7 @@ export function VolumeRow({ unit, volume, series, onOpenSeries }: Props) {
           ) : null}
         </span>
       </div>
-      {buying ? <BuyPanel unit={unit} volume={volume} /> : null}
+      {buying ? <BuyPanel volume={volume} series={unit.series} /> : null}
     </li>
   );
 }

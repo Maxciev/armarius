@@ -268,6 +268,26 @@
     "filtered": "Showing only what matches “{{query}}”.",
     "noMatch": "Nothing missing matches “{{query}}”."
   },
+  "discover": {
+    "title": "You might like",
+    "what": "Books your library does not have, proposed by your assistant from those it holds. Armarius checks with its sources that each one exists before showing it.",
+    "off": "It is off. To use it, let an assistant work with Armarius, then turn on “{{area}}”.",
+    "nobody": "No assistant is connected. The settings say how to connect yours; the request to give it is then here.",
+    "paste": "Paste this request in your assistant: the books it proposes appear here.",
+    "copy": "Copy the request",
+    "copied": "Request copied",
+    "checking": "Being checked: {{n}}",
+    "because": "Because you have:",
+    "by": "Proposed by {{name}}",
+    "bySomeone": "Proposed by your assistant",
+    "found": "Found on {{source}}",
+    "notForMe": "Not for me",
+    "notForMeDone": "“{{title}}” will not be proposed again.",
+    "forget": "Forget these",
+    "forgetConfirm": "Forget all the books proposed here? What you said was not for you stays remembered.",
+    "notRead": "The books proposed could not be read.",
+    "notChanged": "The list of books proposed could not be changed."
+  },
   "watch": {
     "title": "Release watch",
     "lastRun": "Last check: {{date}}",
@@ -963,6 +983,7 @@
       "library": "Read the library",
       "firstLines": "Read a book’s first lines",
       "organize": "Organize books",
+      "discover": "Propose books to read",
       "themes": "Make themes",
       "layout": "Arrange the window"
     },
@@ -970,6 +991,7 @@
       "library": "What each book’s card says: title, authors, series, tags, dates. Never the file itself.",
       "firstLines": "So that it can check that the file is the right book. These lines, forty at most, go to the assistant’s maker.",
       "organize": "It proposes titles, authors, series and their order. You accept or refuse each one in “To organize”. The online sources are asked under the words it chooses.",
+      "discover": "Books your library does not have, shown under “Missing books”. The online sources are asked under the words it chooses.",
       "themes": "It tries a theme in this window. You keep it or not.",
       "layout": "It tries the covers, the columns and the order of the books another way. You keep the result or not."
     },
@@ -1034,6 +1056,8 @@
       "rules_propose": "A rule proposed",
       "series_lists": "The sources’ lists for a series",
       "series_propose": "A saga’s order proposed",
+      "discover_get": "The books proposed to you",
+      "discover_propose": "Books proposed to you",
       "theme_format": "How a theme is written",
       "themes_list": "The themes there are",
       "theme_try": "A theme tried",

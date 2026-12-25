@@ -288,6 +288,26 @@
     "filtered": "Pokazano tylko to, co pasuje do „{{query}}”.",
     "noMatch": "Żaden brakujący tom nie pasuje do „{{query}}”."
   },
+  "discover": {
+    "title": "Może Ci się spodobać",
+    "what": "Książki, których nie ma w Twojej bibliotece, proponowane przez Twojego asystenta na podstawie tych, które w niej są. Zanim Armarius pokaże książkę, sprawdza w swoich źródłach, czy istnieje.",
+    "off": "Ta funkcja jest wyłączona. Aby z niej korzystać, pozwól asystentowi pracować z programem Armarius i włącz „{{area}}”.",
+    "nobody": "Żaden asystent nie jest połączony. W ustawieniach opisano, jak połączyć swojego; prośba, którą trzeba mu dać, będzie wtedy tutaj.",
+    "paste": "Wklej tę prośbę w swoim asystencie: książki, które zaproponuje, pojawią się tutaj.",
+    "copy": "Kopiuj prośbę",
+    "copied": "Prośba skopiowana",
+    "checking": "W trakcie sprawdzania: {{n}}",
+    "because": "Ponieważ masz:",
+    "by": "Propozycja: {{name}}",
+    "bySomeone": "Propozycja Twojego asystenta",
+    "found": "Źródło: {{source}}",
+    "notForMe": "Nie dla mnie",
+    "notForMeDone": "„{{title}}” nie będzie już proponowana.",
+    "forget": "Zapomnij te książki",
+    "forgetConfirm": "Zapomnieć wszystkie zaproponowane tu książki? Te, które oznaczono jako „Nie dla mnie”, pozostaną zapamiętane.",
+    "notRead": "Nie udało się odczytać zaproponowanych książek.",
+    "notChanged": "Nie udało się zmienić listy zaproponowanych książek."
+  },
   "watch": {
     "title": "Śledzenie nowości",
     "lastRun": "Ostatnie sprawdzenie: {{date}}",
@@ -1069,6 +1089,7 @@
       "library": "Czytać bibliotekę",
       "firstLines": "Czytać pierwsze wiersze książki",
       "organize": "Porządkować książki",
+      "discover": "Proponować książki do czytania",
       "themes": "Tworzyć motywy",
       "layout": "Rozmieszczać elementy okna"
     },
@@ -1076,6 +1097,7 @@
       "library": "To, co jest na karcie każdej książki: tytuł, autorzy, seria, etykiety, daty. Nigdy sam plik.",
       "firstLines": "Aby sprawdzić, czy plik to właściwa książka. Te wiersze, najwyżej czterdzieści, trafiają do producenta asystenta.",
       "organize": "Proponuje tytuły, autorów, serie i ich kolejność. Każdą propozycję przyjmujesz lub odrzucasz w „Do uporządkowania”. Źródła internetowe są pytane słowami, które on wybiera.",
+      "discover": "Książki, których nie ma w Twojej bibliotece, pokazywane w „Brakujące książki”. Źródła internetowe są pytane słowami, które on wybiera.",
       "themes": "Wypróbowuje motyw w tym oknie. Zachowujesz go lub nie.",
       "layout": "Wypróbowuje inaczej okładki, kolumny i kolejność książek. Zachowujesz wynik lub nie."
     },
@@ -1140,6 +1162,8 @@
       "rules_propose": "Zaproponowana reguła",
       "series_lists": "Listy źródeł dla serii",
       "series_propose": "Zaproponowana kolejność sagi",
+      "discover_get": "Zaproponowane Ci książki",
+      "discover_propose": "Zaproponowano książki",
       "theme_format": "Jak zapisuje się motyw",
       "themes_list": "Dostępne motywy",
       "theme_try": "Wypróbowany motyw",

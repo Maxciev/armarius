@@ -86,8 +86,15 @@ describe("the connector", () => {
 
   it("has a switch for each area: the first lines on with it, with why they are read and where they go", async () => {
     const { backend, user } = await openPart(on());
-    const names = { library: "Read the library", firstLines: "Read a book’s first lines", organize: "Organize books", themes: "Make themes", layout: "Arrange the window" };
-    expect(Object.values(names).map((name) => area(name).checked)).toEqual([true, true, false, false, false]);
+    const names = {
+      library: "Read the library",
+      firstLines: "Read a book’s first lines",
+      organize: "Organize books",
+      discover: "Propose books to read",
+      themes: "Make themes",
+      layout: "Arrange the window",
+    };
+    expect(Object.values(names).map((name) => area(name).checked)).toEqual([true, true, false, false, false, false]);
     const why = document.getElementById(area(names.firstLines).getAttribute("aria-describedby")!)!;
     expect(why.textContent).toMatch(/check that the file is the right book.*go to the assistant’s maker/);
     for (const [key, name] of Object.entries(names)) {
