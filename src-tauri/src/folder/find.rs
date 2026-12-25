@@ -34,7 +34,9 @@ use std::time::Instant;
 /// 3 (on `main` the same day): the title, the authors and the series hold their words two by two
 /// joined as well (`joined`): "leguin" finds "Le Guin".
 /// 4: the two together; an index made by either is made again.
-pub(super) const SEARCH_VERSION: &str = "4";
+/// 5: a book may be in a series without a number: such books come after those that have one, the
+/// oldest first (`series_place`), where an index made before had them all as the first.
+pub(super) const SEARCH_VERSION: &str = "5";
 
 /// How much a word found in each column weighs, in the order of the `search` table's columns.
 const WEIGHTS: &str = "10.0, 6.0, 6.0, 3.0, 1.0, 1.0, 1.0, 0.5";
@@ -81,6 +83,7 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              series TEXT,
              series_key BLOB,
              series_index REAL,
+             series_place REAL,
              cycle TEXT,
              cycle_key BLOB,
              cycle_index REAL,
@@ -195,17 +198,17 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
 const ORDER_INDEXES: &str = "
     CREATE INDEX IF NOT EXISTS order_added ON book_order (added, book);
     CREATE INDEX IF NOT EXISTS order_title ON book_order (title_key, author_key, book);
-    CREATE INDEX IF NOT EXISTS order_author ON book_order (author_key, series_key, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_author ON book_order (author_key, series_key, series_place, title_key, book);
     CREATE INDEX IF NOT EXISTS order_published ON book_order (published, title_key, book);
-    CREATE INDEX IF NOT EXISTS order_series ON book_order (series_key, series_index, title_key, book);
-    CREATE INDEX IF NOT EXISTS order_cycle ON book_order (cycle_key, cycle_index, series_index, title_key, book);
-    CREATE INDEX IF NOT EXISTS order_rating ON book_order (rating, author_key, series_key, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_series ON book_order (series_key, series_place, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_cycle ON book_order (cycle_key, cycle_index, series_place, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_rating ON book_order (rating, author_key, series_key, series_place, title_key, book);
     CREATE INDEX IF NOT EXISTS order_series_index ON book_order (series_index, series_key, title_key, book);
-    CREATE INDEX IF NOT EXISTS order_cycle_index ON book_order (cycle_index, cycle_key, series_index, title_key, book);
-    CREATE INDEX IF NOT EXISTS order_languages ON book_order (languages_key, author_key, series_key, series_index, title_key, book);
-    CREATE INDEX IF NOT EXISTS order_tags ON book_order (tags_key, author_key, series_key, series_index, title_key, book);
-    CREATE INDEX IF NOT EXISTS order_formats ON book_order (formats_key, author_key, series_key, series_index, title_key, book);
-    CREATE INDEX IF NOT EXISTS order_in_series ON book_order (series, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_cycle_index ON book_order (cycle_index, cycle_key, series_place, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_languages ON book_order (languages_key, author_key, series_key, series_place, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_tags ON book_order (tags_key, author_key, series_key, series_place, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_formats ON book_order (formats_key, author_key, series_key, series_place, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_in_series ON book_order (series, series_place, title_key, book);
     CREATE INDEX IF NOT EXISTS order_in_cycle ON book_order (cycle);
     CREATE INDEX IF NOT EXISTS book_authors_person ON book_authors (person, name);";
 
@@ -309,6 +312,23 @@ fn rekey(conn: &Connection, language: &str) -> AppResult<()> {
     Ok(())
 }
 
+/// Where a book of a series stands in it (`series_place`): at its number; one without a number
+/// after every one that has a number, the oldest first and those without a date last. A column of
+/// its own, so that the orders still walk an index: what is absent comes first in SQLite's
+/// (`seriesPlace` in `src/questions.ts` is the same).
+pub fn series_place(index: Option<f64>, published: Option<&str>) -> f64 {
+    index.unwrap_or_else(|| {
+        // ("1961" and "1961-05" are dates too: the first day there is in them)
+        let day: String = published.unwrap_or("").chars().filter(char::is_ascii_digit).take(8).collect();
+        UNNUMBERED + if day.len() >= 4 { format!("{day:0<8}").parse().unwrap_or(NO_DAY) } else { NO_DAY }
+    })
+}
+
+/// Above every number a series gives a book.
+const UNNUMBERED: f64 = 1e12;
+/// The day of a book without a date, after every day there is.
+const NO_DAY: f64 = 99_999_999.0;
+
 /// One part of a list in order: the books it holds (a condition on `book_order o`) and their
 /// order. The filters, on `facts f`, join it by its number (`f.book = o.book`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -341,41 +361,41 @@ pub fn ordered(name: &str, descending: bool) -> Option<Vec<Ordered>> {
         // (the newest first is the wall's own order: ties too, the last added first)
         "added" => vec![part("o.added IS NOT NULL", format!("o.added{way}, o.book{way}")), part("o.added IS NULL", format!("o.book{way}"))],
         "title" => vec![part("1", format!("o.title_key{way}, o.author_key, o.book"))],
-        "author" => vec![part("1", format!("o.author_key{way}, o.series_key, o.series_index, o.title_key, o.book"))],
+        "author" => vec![part("1", format!("o.author_key{way}, o.series_key, o.series_place, o.title_key, o.book"))],
         "published" => vec![part("o.published IS NOT NULL", format!("o.published{way}, o.title_key, o.book")), part("o.published IS NULL", "o.title_key, o.book".into())],
         "series" => {
-            vec![part("o.series_key IS NOT NULL", format!("o.series_key{way}, o.series_index, o.title_key, o.book")), part("o.series_key IS NULL", "o.series_index, o.title_key, o.book".into())]
+            vec![part("o.series_key IS NOT NULL", format!("o.series_key{way}, o.series_place, o.title_key, o.book")), part("o.series_key IS NULL", "o.series_place, o.title_key, o.book".into())]
         }
         "cycle" => vec![
-            part("o.cycle_key IS NOT NULL", format!("o.cycle_key{way}, o.cycle_index, o.series_index, o.title_key, o.book")),
-            part("o.cycle_key IS NULL", "o.cycle_index, o.series_index, o.title_key, o.book".into()),
+            part("o.cycle_key IS NOT NULL", format!("o.cycle_key{way}, o.cycle_index, o.series_place, o.title_key, o.book")),
+            part("o.cycle_key IS NULL", "o.cycle_index, o.series_place, o.title_key, o.book".into()),
         ],
         "rating" => vec![
-            part("o.rating IS NOT NULL", format!("o.rating{way}, o.author_key, o.series_key, o.series_index, o.title_key, o.book")),
-            part("o.rating IS NULL", "o.author_key, o.series_key, o.series_index, o.title_key, o.book".into()),
+            part("o.rating IS NOT NULL", format!("o.rating{way}, o.author_key, o.series_key, o.series_place, o.title_key, o.book")),
+            part("o.rating IS NULL", "o.author_key, o.series_key, o.series_place, o.title_key, o.book".into()),
         ],
         // (a series' number alone: then by series, then title, as the table did)
         "seriesIndex" => {
             vec![part("o.series_index IS NOT NULL", format!("o.series_index{way}, o.series_key, o.title_key, o.book")), part("o.series_index IS NULL", "o.series_key, o.title_key, o.book".into())]
         }
         "cycleIndex" => vec![
-            part("o.cycle_index IS NOT NULL", format!("o.cycle_index{way}, o.cycle_key, o.series_index, o.title_key, o.book")),
-            part("o.cycle_index IS NULL", "o.cycle_key, o.series_index, o.title_key, o.book".into()),
+            part("o.cycle_index IS NOT NULL", format!("o.cycle_index{way}, o.cycle_key, o.series_place, o.title_key, o.book")),
+            part("o.cycle_index IS NULL", "o.cycle_key, o.series_place, o.title_key, o.book".into()),
         ],
         "languages" => vec![
-            part("o.languages_key IS NOT NULL", format!("o.languages_key{way}, o.author_key, o.series_key, o.series_index, o.title_key, o.book")),
-            part("o.languages_key IS NULL", "o.author_key, o.series_key, o.series_index, o.title_key, o.book".into()),
+            part("o.languages_key IS NOT NULL", format!("o.languages_key{way}, o.author_key, o.series_key, o.series_place, o.title_key, o.book")),
+            part("o.languages_key IS NULL", "o.author_key, o.series_key, o.series_place, o.title_key, o.book".into()),
         ],
         "tags" => vec![
-            part("o.tags_key IS NOT NULL", format!("o.tags_key{way}, o.author_key, o.series_key, o.series_index, o.title_key, o.book")),
-            part("o.tags_key IS NULL", "o.author_key, o.series_key, o.series_index, o.title_key, o.book".into()),
+            part("o.tags_key IS NOT NULL", format!("o.tags_key{way}, o.author_key, o.series_key, o.series_place, o.title_key, o.book")),
+            part("o.tags_key IS NULL", "o.author_key, o.series_key, o.series_place, o.title_key, o.book".into()),
         ],
         "formats" => vec![
-            part("o.formats_key IS NOT NULL", format!("o.formats_key{way}, o.author_key, o.series_key, o.series_index, o.title_key, o.book")),
-            part("o.formats_key IS NULL", "o.author_key, o.series_key, o.series_index, o.title_key, o.book".into()),
+            part("o.formats_key IS NOT NULL", format!("o.formats_key{way}, o.author_key, o.series_key, o.series_place, o.title_key, o.book")),
+            part("o.formats_key IS NULL", "o.author_key, o.series_key, o.series_place, o.title_key, o.book".into()),
         ],
         // (one way only: an author's page has no other)
-        "reading" => vec![part("1", "o.series_key IS NULL, o.series_key, o.series_index, coalesce(o.published, '9999'), o.title_key, o.book".into())],
+        "reading" => vec![part("1", "o.series_key IS NULL, o.series_key, o.series_place, coalesce(o.published, '9999'), o.title_key, o.book".into())],
         _ => return None,
     })
 }
@@ -456,9 +476,9 @@ fn groups_of(conn: &Connection, id: i64) -> AppResult<(BTreeSet<String>, BTreeSe
 fn series_rows(which: &str) -> String {
     format!(
         "SELECT series, min(series_key), count(*), min(year), max(year),
-             (SELECT json_group_array(book) FROM (SELECT o.book FROM book_order o WHERE o.series = f.series ORDER BY o.series_index, o.title_key, o.book LIMIT 3)),
+             (SELECT json_group_array(book) FROM (SELECT o.book FROM book_order o WHERE o.series = f.series ORDER BY o.series_place, o.title_key, o.book LIMIT 3)),
              (SELECT json_group_array(name) FROM (SELECT r.name FROM book_order o JOIN book_authors a ON a.book = o.book JOIN author_rows r ON r.person = a.person WHERE o.series = f.series
-                 GROUP BY a.person ORDER BY count(*) DESC, min(o.series_index), r.name LIMIT 3))
+                 GROUP BY a.person ORDER BY count(*) DESC, min(o.series_place), r.name LIMIT 3))
          FROM book_order f WHERE series IS NOT NULL AND {which} GROUP BY series"
     )
 }
@@ -473,7 +493,7 @@ fn author_rows(which: &str) -> String {
              count(*), count(DISTINCT f.series), min(f.year), max(f.year),
              (SELECT s.author_sort FROM book_authors b JOIN book_order s ON s.book = b.book WHERE b.person = a.person AND b.alone AND s.author_sort <> '' ORDER BY b.book DESC LIMIT 1),
              (SELECT json_group_array(book) FROM (SELECT o.book FROM book_authors b JOIN book_order o ON o.book = b.book WHERE b.person = a.person
-                 ORDER BY o.series IS NULL, o.series_key, o.series_index, coalesce(o.published, '9999'), o.title_key, o.book LIMIT 3))
+                 ORDER BY o.series IS NULL, o.series_key, o.series_place, coalesce(o.published, '9999'), o.title_key, o.book LIMIT 3))
          FROM book_authors a JOIN book_order f ON f.book = a.book WHERE {which} GROUP BY a.person"
     )
 }
@@ -690,9 +710,9 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
     conn.prepare_cached("INSERT INTO facts (book, publisher, year, added, rating, read, organized) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")?
         .execute(params![id, publisher, year, card.added, book.rating, book.read, book.organized])?;
     conn.prepare_cached(
-        "INSERT INTO book_order (book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, year, added, rating,
+        "INSERT INTO book_order (book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, series_place, cycle, cycle_key, cycle_index, published, year, added, rating,
                                  languages, languages_key, tags, tags_key, formats, formats_key)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
     )?
     .execute(params![
         id,
@@ -702,7 +722,8 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
         keys.key(&author),
         in_series,
         in_series.map(|s| keys.key(s)),
-        in_series.map(|_| book.series_index),
+        in_series.and(book.series_index),
+        in_series.map(|_| series_place(book.series_index, book.pubdate.as_deref())),
         cycle.map(|c| c.value.as_str()),
         cycle.map(|c| keys.key(&c.value)),
         cycle.and_then(|c| c.index),
@@ -3214,6 +3235,8 @@ mod tests {
         let books = index::load(data).unwrap();
         let key = |text: &str| order::key(language, text).iter().map(|x| format!("{x:02x}")).collect::<String>();
         let hex = |text: &str| serde_json::Value::from(key(text));
+        // (a book's place in its series: its number, one without a number after those that have one)
+        let place = |b: &crate::calibre::Book| b.series.as_ref().map_or(0.0, |_| series_place(b.series_index, b.pubdate.as_deref()));
         let none = named;
         let year = |b: &crate::calibre::Book| b.pubdate.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i64>().ok());
         let title = |b: &crate::calibre::Book| if b.sort.is_empty() { b.title.clone() } else { b.sort.clone() };
@@ -3235,7 +3258,7 @@ mod tests {
                     hex(&author),
                     series,
                     series.map(hex),
-                    series.map(|_| b.series_index),
+                    series.and(b.series_index),
                     cycle.map(|c| c.value.clone()),
                     cycle.map(|c| hex(&c.value)),
                     cycle.and_then(|c| c.index),
@@ -3273,7 +3296,7 @@ mod tests {
         let series: Vec<serde_json::Value> = by_series
             .into_iter()
             .map(|(name, mut own)| {
-                own.sort_by(|a, b| a.series_index.total_cmp(&b.series_index).then(key(&title(a)).cmp(&key(&title(b)))).then(a.id.cmp(&b.id)));
+                own.sort_by(|a, b| place(a).total_cmp(&place(b)).then(key(&title(a)).cmp(&key(&title(b)))).then(a.id.cmp(&b.id)));
                 let (first, last) = range(own.iter().filter_map(|b| year(b)).collect());
                 let firsts = serde_json::to_string(&own.iter().take(3).map(|b| b.id).collect::<Vec<_>>()).unwrap();
                 // its authors: the most books first, then the first book of theirs, then the name
@@ -3281,7 +3304,7 @@ mod tests {
                 for b in &own {
                     for person in who(b) {
                         let count = counts.entry(person).or_insert((0, f64::MAX));
-                        *count = (count.0 + 1, count.1.min(b.series_index));
+                        *count = (count.0 + 1, count.1.min(place(b)));
                     }
                 }
                 let mut authors: Vec<(&String, (usize, f64))> = counts.iter().map(|(person, count)| (&shown[person], *count)).collect();
@@ -3305,7 +3328,7 @@ mod tests {
             let series = |x: &crate::calibre::Book| none(x.series.as_deref()).map(key);
             (series(a).is_none().cmp(&series(b).is_none()))
                 .then(series(a).cmp(&series(b)))
-                .then(a.series_index.total_cmp(&b.series_index))
+                .then(place(a).total_cmp(&place(b)))
                 .then(a.pubdate.clone().unwrap_or("9999".into()).cmp(&b.pubdate.clone().unwrap_or("9999".into())))
                 .then(key(&title(a)).cmp(&key(&title(b))))
                 .then(a.id.cmp(&b.id))
@@ -3462,14 +3485,14 @@ mod tests {
         let conn = index::open(&data).unwrap();
         let facts: Vec<(i64, Vec<Option<Value>>)> = {
             let mut stmt = conn
-                .prepare("SELECT book, added, title_key, author_key, published, series_key, series_index, cycle_key, cycle_index, rating, languages_key, tags_key, formats_key FROM book_order")
+                .prepare("SELECT book, added, title_key, author_key, published, series_key, series_index, cycle_key, cycle_index, rating, languages_key, tags_key, formats_key, series_place FROM book_order")
                 .unwrap();
-            stmt.query_map([], |r| Ok((r.get(0)?, (1..13).map(|i| r.get::<_, Option<Value>>(i)).collect::<Result<Vec<_>, _>>()?))).unwrap().map(Result::unwrap).collect()
+            stmt.query_map([], |r| Ok((r.get(0)?, (1..14).map(|i| r.get::<_, Option<Value>>(i)).collect::<Result<Vec<_>, _>>()?))).unwrap().map(Result::unwrap).collect()
         };
         // each part's books in their order, as SQLite compares values (NULL first, then numbers,
         // text, bytes), each column of the order one way or the other
         let column = |name: &str| {
-            ["added", "title_key", "author_key", "published", "series_key", "series_index", "cycle_key", "cycle_index", "rating", "languages_key", "tags_key", "formats_key"]
+            ["added", "title_key", "author_key", "published", "series_key", "series_index", "cycle_key", "cycle_index", "rating", "languages_key", "tags_key", "formats_key", "series_place"]
                 .iter()
                 .position(|c| *c == name)
         };
@@ -3954,11 +3977,12 @@ mod tests {
         let mut expected = books.clone();
         let key = |text: &str| order::key("en", text);
         let title_of = |b: &crate::calibre::Book| if b.sort.is_empty() { b.title.clone() } else { b.sort.clone() };
+        let place = |b: &crate::calibre::Book| b.series.as_ref().map_or(0.0, |_| series_place(b.series_index, b.pubdate.as_deref()));
         expected.sort_by(|a, b| {
             let series = |x: &crate::calibre::Book| x.series.as_deref().filter(|s| !s.is_empty()).map(key);
             (series(a).is_none().cmp(&series(b).is_none()))
                 .then(series(a).cmp(&series(b)))
-                .then(a.series_index.total_cmp(&b.series_index))
+                .then(place(a).total_cmp(&place(b)))
                 .then(a.pubdate.clone().unwrap_or("9999".into()).cmp(&b.pubdate.clone().unwrap_or("9999".into())))
                 .then(key(&title_of(a)).cmp(&key(&title_of(b))))
                 .then(a.id.cmp(&b.id))
@@ -4252,6 +4276,14 @@ mod tests {
     #[test]
     fn the_stand_ins_are_given_the_index_answers() {
         let (tmp, library, data) = grouped_library("stand-ins");
+        // (and books in a series without a number there, with a date, with a year alone, with none)
+        for (folder, published) in [("Companion", Some("1994-06-01")), ("Mapp", Some("1993")), ("Almanak", None)] {
+            put(&library, &format!("Terry Pratchett/{folder}"), &|c| {
+                c.series = Some(SeriesRef { name: "Discworld".into(), index: None });
+                c.published = published.map(Into::into);
+            });
+        }
+        index::scan(&library, &data, |_, _| {}).unwrap();
         with_readers(&library, &data);
         let books = index::load(&data).unwrap();
         // (a Kindle written to by mail: the file holds what the window is sent of such a reader, and the
@@ -4337,5 +4369,70 @@ mod tests {
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
         assert_eq!(made, kept, "the index no longer answers as src/testing/questions.json says: write it again (ARMARIUS_WRITE_QUESTIONS=1) and look at what changed");
+    }
+
+    #[test]
+    fn a_book_without_a_number_comes_after_those_of_its_series_that_have_one() {
+        // at its number; without one, after every number, the oldest first, the undated last
+        assert_eq!((series_place(Some(0.0), None), series_place(Some(2.5), Some("1987-11-01"))), (0.0, 2.5));
+        let places = [
+            series_place(Some(99_999.0), None),
+            series_place(None, Some("0001-01-01")),
+            series_place(None, Some("1961")),
+            series_place(None, Some("1961-05")),
+            series_place(None, Some("1961-05-02")),
+            series_place(None, None),
+        ];
+        assert!(places.windows(2).all(|pair| pair[0] < pair[1]), "{places:?}");
+        assert_eq!(series_place(None, Some("soon")), series_place(None, None));
+
+        let (tmp, library, data) = grouped_library("unnumbered");
+        let in_discworld = |index: Option<f64>| Some(SeriesRef { name: "Discworld".into(), index });
+        put(&library, "Terry Pratchett/Companion", &|c| {
+            c.title = "The Discworld Companion".into();
+            c.series = in_discworld(None);
+            c.published = Some("1994-06-01".into());
+        });
+        put(&library, "Terry Pratchett/Mapp", &|c| {
+            c.title = "The Streets of Ankh-Morpork".into();
+            c.series = in_discworld(None);
+            c.published = Some("1993-11-01".into());
+        });
+        put(&library, "Terry Pratchett/Almanak", &|c| {
+            c.title = "Almanak".into();
+            c.series = in_discworld(None);
+        });
+        put(&library, "Terry Pratchett/Before", &|c| {
+            c.title = "Before the Beginning".into();
+            c.series = in_discworld(Some(0.0));
+        });
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let books = index::load(&data).unwrap();
+        let book = |title: &str| books.iter().find(|b| b.title == title).unwrap();
+        // shown without a number; nought is a number
+        assert_eq!((book("The Discworld Companion").series_index, book("Before the Beginning").series_index, book("Mort").series_index), (None, Some(0.0), Some(4.0)));
+        let asked = |with: &str, order: &str, descending: bool| -> Vec<String> {
+            let filters: Filters = serde_json::from_str(with).unwrap();
+            ask(&data, Some(&library), &question("", filters, order, descending), NOW).unwrap().ids.iter().map(|id| books.iter().find(|b| b.id == *id).unwrap().title.clone()).collect()
+        };
+        let series = ["Before the Beginning", "The Colour of Magic", "Mort", "Guards! Guards!", "The Streets of Ankh-Morpork", "The Discworld Companion", "Almanak"];
+        // the series' page, and the author's shelf in the order it is read
+        assert_eq!(asked(r#"{"series":"Discworld"}"#, "series", false), series);
+        assert_eq!(asked(r#"{"author":"Terry Pratchett"}"#, "reading", false), [&series[..], &["Good Omens"]].concat());
+        // by the number alone: those that have one, then the others
+        assert_eq!(asked(r#"{"series":"Discworld"}"#, "seriesIndex", false)[..4], series[..4]);
+        assert_eq!(asked(r#"{"series":"Discworld"}"#, "seriesIndex", true)[..4], ["Guards! Guards!", "Mort", "The Colour of Magic", "Before the Beginning"]);
+        // every order walks its index all the same, and puts the whole library in the same order twice
+        for name in ORDERS {
+            let whole = in_order(&data, name, false).unwrap();
+            assert_eq!((whole.len(), &whole), (books.len(), &ask(&data, Some(&library), &question("", Filters::default(), name, false), NOW).unwrap().ids), "{name}");
+        }
+        // the series' row shows its first books: those with a number
+        let rows = series_list(&data, Some(&library), &GroupQuestion { query: "discworld".into(), order: "name".into(), ..Default::default() }, NOW).unwrap();
+        let firsts: Vec<String> =
+            serde_json::to_value(&rows).unwrap()["rows"][0]["firsts"].as_array().unwrap().iter().map(|id| books.iter().find(|b| Some(b.id) == id.as_i64()).unwrap().title.clone()).collect();
+        assert_eq!(firsts, series[..3]);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

@@ -45,7 +45,9 @@ afterEach(() => clearMocks());
 
 describe("the stand-ins answer as the index", () => {
   it("has questions of every kind to answer", () => {
-    expect(books.length).toBe(11);
+    expect(books.length).toBe(14);
+    // (three of them in a series without a number there)
+    expect(books.filter((b) => b.series && b.seriesIndex === null).length).toBe(3);
     expect(asked.length).toBeGreaterThan(70);
     expect(series.length).toBe(28);
     expect(authors.length).toBe(28);

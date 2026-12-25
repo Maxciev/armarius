@@ -40,7 +40,7 @@ To organize books, when the user asks for it:
 2. organize_start asks the online sources about them, fifty at most; give a guess for a book whose card does not say what it is.
 3. organize_status until `finished` is true: some seconds a book. Each call waits for you, fifteen seconds at most: call again at once.
 4. organize_book for each book it lists: a flag says what is in doubt, or no source knew it. The first lines of its own file are in `evidence`: a title page often says the series, the number or the original title no source gave.
-5. organize_propose what you are sure of, with a reason for each field; organize_ask_again when the sources were asked under a wrong title, or know the book by its original one.
+5. organize_propose what you are sure of, with a reason for each field; organize_ask_again when the sources were asked under a wrong title, or know the book by its original one. A book that is in a series and has no number there (an omnibus, a companion) is proposed with `seriesIndex`: null, never 1.
 6. Tell the user to look at \"To organize\" in Armarius: only they accept a book and write it.
 
 To put a whole series or a saga in order, when the user asks for it:

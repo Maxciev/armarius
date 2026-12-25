@@ -78,7 +78,7 @@ export function madeUpBooks(count = 24): Book[] {
       authors: [authors[n % authors.length]],
       authorSort: authors[n % authors.length],
       series: inSeries,
-      seriesIndex: inSeries ? Math.floor(n / 3) + 1 : 1,
+      seriesIndex: inSeries ? Math.floor(n / 3) + 1 : null,
       customSeries: [],
       tags: [tags[n % tags.length]],
       languages: [n % 5 === 0 ? "fra" : "eng"],
@@ -578,7 +578,9 @@ export class Backend {
           const choice = this.batch.choices[String(d.id)];
           if (choice?.status !== "validated") continue;
           this.batch.choices[String(d.id)] = { ...choice, status: "applied", appliedAt: 1, history: `h-${d.id}` };
-          this.books = this.books.map((b) => (b.id === d.id ? { ...b, title: d.proposed.title, series: d.proposed.series, seriesIndex: d.proposed.seriesIndex ?? 1, organized: true } : b));
+          this.books = this.books.map((b) =>
+            b.id === d.id ? { ...b, title: d.proposed.title, series: d.proposed.series, seriesIndex: d.proposed.series ? d.proposed.seriesIndex : null, organized: true } : b,
+          );
           applied.push({ book: d.id, fields: ["title", "series"], cover: false, folder: d.path });
         }
         // (an order written is the saga's from then on)
@@ -607,7 +609,7 @@ export class Backend {
         const d = this.batch?.batch.books.find((x) => x.id === Number(args.book));
         if (!this.batch || !choice || !d || choice.status !== "applied") throw { code: "nothingToUndo", detail: String(args.book) };
         this.batch.choices[String(d.id)] = { ...choice, status: "pending", appliedAt: null, history: undefined };
-        const back: Book = { ...this.book(d.id), title: d.current.title, series: d.current.series, seriesIndex: d.current.seriesIndex ?? 1, organized: false };
+        const back: Book = { ...this.book(d.id), title: d.current.title, series: d.current.series, seriesIndex: d.current.series ? d.current.seriesIndex : null, organized: false };
         this.books = this.books.map((b) => (b.id === d.id ? back : b));
         // (its last book taken back, a saga is no longer in the order kept)
         const order = this.batch.order;

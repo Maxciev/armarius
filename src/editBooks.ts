@@ -59,7 +59,7 @@ export function applied(book: Book, change: Change, at: number): Book {
     const name = tidy(change.series.name);
     const start = Number.isFinite(change.series.start) ? change.series.start : 1;
     next.series = name || null;
-    next.seriesIndex = name ? start + at : 1;
+    next.seriesIndex = name ? start + at : null;
   }
   const authors = change.authors ? tidyList(change.authors) : [];
   if (authors.length) next.authors = authors;

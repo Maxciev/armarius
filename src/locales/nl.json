@@ -701,6 +701,7 @@
       "wikiDateDiffers": "Eerste publicatie: {{source}} geeft {{year}}, Wikipedia geeft {{wikiYear}} (‘{{raw}}’). Controleer dit.",
       "hcRank": "Nummer in de reeks: Hardcover geeft {{position}} (reeks ‘{{series}}’), ik stel {{mine}} voor.",
       "pagesRank": "Nummer in de reeks: de eerste bladzijden van het boek geven {{position}}, ik stel {{mine}} voor.",
+      "hcSeriesNoNumber": "Reeks ‘{{series}}’, zonder nummer, alleen door Hardcover opgegeven: controleer dit.",
       "hcSeriesOnly": "Reeks ‘{{series}}’ nr. {{position}} alleen door Hardcover opgegeven: controleer dit.",
       "hcDateDiffers": "Eerste publicatie: de huidige datum geeft {{year}}, Hardcover geeft {{hcYear}}. Controleer dit.",
       "isfdbHcDate": "Eerste publicatie: ISFDB geeft {{isfdbYear}}, Hardcover geeft {{hcYear}}. Controleer dit.",

@@ -21,7 +21,19 @@ export function year(book: Book): string {
   return book.pubdate ? book.pubdate.slice(0, 4) : "";
 }
 
-/** A series number in the current language (3, 2.5 → "2,5" in French). */
+/**
+ * Where a book of a series stands in it: at its number; one without a number after every one
+ * that has a number, the oldest first and those without a date last (`series_place` in
+ * `folder/find.rs` is the same).
+ */
+export function seriesPlace(index: number | null | undefined, published: string | null | undefined): number {
+  if (index !== null && index !== undefined) return index;
+  const day = (published ?? "").replace(/[^0-9]/g, "").slice(0, 8);
+  // ("1961" and "1961-05" are dates too: the first day there is in them)
+  return 1e12 + (day.length >= 4 ? Number(day.padEnd(8, "0")) : 99_999_999);
+}
+
+/** A series number in the current language (3, 2.5 → "2,5" in French); nothing for a book that has none. */
 export function fmtIndex(index: number | null | undefined): string {
   if (index === null || index === undefined) return "";
   return new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(index);
