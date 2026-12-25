@@ -659,6 +659,7 @@
       "omnibus": "このファイルは合本（複数の長編）です。",
       "notFoundSaga": "ISFDB でタイトルが見つからず、Wookieepedia にも日付がありません。日付を確認してください。",
       "notInIsfdb": "著者の ISFDB 書誌にこのタイトルがありません。シリーズと日付を確認してください。",
+      "isfdbNotRead": "ISFDB から応答がありませんでした。シリーズと日付を確認してください。",
       "noSourceKnows": "どのソースにもこの本が見つかりません。タイトル、シリーズ、日付を確認してください。",
       "wikiDateDiffers": "初版刊行：{{source}} では {{year}}、Wikipedia では {{wikiYear}}（「{{raw}}」）。確認してください。",
       "hcRank": "シリーズ内の番号：Hardcover では {{position}}（シリーズ「{{series}}」）、提案は {{mine}}。",
@@ -692,6 +693,7 @@
       "sagaOrderKept": "「{{name}}」はご自身の順番を残しているため、どの情報源もこの本に番号を付けません",
       "singleBookSeries": "「{{series}}」の唯一の本のため、シリーズは設定しません",
       "sourceKeyRefused": "{{source}} がキーを拒否しました。設定で確認してください。このソースの結果はありません。",
+      "sourceRefused": "{{source}} が Armarius からのリクエストを拒否しています。このソースの結果はありません。",
       "sourceBusy": "{{source}} が「リクエストが多すぎます」と応答しています。このソースの結果はありません。後でもう一度お試しください。",
       "sourceFailed": "{{source}} に接続できませんでした。このソースの結果はありません。",
       "assistant": "アシスタント"

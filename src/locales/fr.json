@@ -693,6 +693,7 @@
       "omnibus": "Ce fichier est un omnibus (plusieurs romans).",
       "notFoundSaga": "Titre absent d’ISFDB et non daté sur Wookieepedia : date à vérifier.",
       "notInIsfdb": "Titre absent de la bibliographie ISFDB de l’auteur ou de l’autrice : série et date à vérifier.",
+      "isfdbNotRead": "ISFDB n’a pas répondu : série et date à vérifier.",
       "noSourceKnows": "Livre introuvable dans les sources : titre, série et date à vérifier.",
       "wikiDateDiffers": "1re publication : {{source}} donne {{year}}, Wikipedia donne {{wikiYear}} (« {{raw}} ») — à vérifier.",
       "hcRank": "Rang dans la série : Hardcover donne {{position}} (série « {{series}} »), je propose {{mine}}.",
@@ -726,6 +727,7 @@
       "sagaOrderKept": "vous gardez votre propre ordre pour « {{name}} » : aucune source n’y donne son numéro à ce livre",
       "singleBookSeries": "seul livre de « {{series}} » : pas de série retenue",
       "sourceKeyRefused": "{{source}} a refusé votre clé : vérifiez-la dans les Paramètres. Ses résultats manquent.",
+      "sourceRefused": "{{source}} refuse les demandes d’Armarius : ses résultats manquent.",
       "sourceBusy": "{{source}} répond « trop de demandes » : ses résultats manquent. Réessayez plus tard.",
       "sourceFailed": "{{source}} n’a pas pu être joint : ses résultats manquent.",
       "assistant": "Assistant"

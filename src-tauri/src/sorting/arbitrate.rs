@@ -217,7 +217,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     }
     let (isf, isf_all) = pick_isfdb(&isf_entries);
     let ol = c.ol.clone().unwrap_or_default();
-    let not_in_isfdb = m("notInIsfdb");
+    // (an ISFDB that did not answer says nothing of the book: that it is not there would be untrue)
+    let isfdb_failed = config.own_rules && c.isfdb_failed();
+    let not_in_isfdb = m(if isfdb_failed { "isfdbNotRead" } else { "notInIsfdb" });
     if let (Some(isf), Some(g)) = (&isf, guess) {
         // saga: the identification stays the base; ISFDB corrects spelling, authors and date
         if let Some(t) = isf.title.as_deref().filter(|t| !t.is_empty() && no_variant(isf)) {
@@ -543,7 +545,10 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         {
             flags.remove(i);
             let ol_y = ol.first_publish_year.filter(|y| *y != 0).map(|y| y.to_string()).unwrap_or_default();
-            notes.push(m(if ol_y == hy { "yearConfirmedHcOl" } else { "yearConfirmedHc" }).with("year", hy.as_str()));
+            // (these notes say that ISFDB does not have the book)
+            if !isfdb_failed {
+                notes.push(m(if ol_y == hy { "yearConfirmedHcOl" } else { "yearConfirmedHc" }).with("year", hy.as_str()));
+            }
         }
     }
     // (as in the reference script, this slice is taken after the removal above)
@@ -1687,13 +1692,21 @@ mod tests {
         };
         let raised = |c: &Evidence, config: &SortConfig| -> Vec<String> {
             let codes = arbitrate(c, &Override::default(), config).flags.into_iter().map(|f| f.code);
-            codes.filter(|code| code == "noSourceKnows" || code == "notInIsfdb").collect()
+            codes.filter(|code| ["noSourceKnows", "notInIsfdb", "isfdbNotRead"].contains(&code.as_str())).collect()
         };
         let own = mine(&[], &[]);
         assert_eq!(raised(&of("fra", json!({})), &own), ["noSourceKnows"]);
         assert_eq!(raised(&of("deu", json!({})), &own), ["noSourceKnows"]);
         // one in English has its own alert, and one is enough
-        assert_eq!(raised(&of("eng", json!({})), &own), ["notInIsfdb"]);
+        assert_eq!(raised(&of("eng", json!({ "isfdb": [] })), &own), ["notInIsfdb"]);
+        // an ISFDB that did not answer is not said to be without the book
+        assert_eq!(raised(&of("eng", json!({})), &own), ["isfdbNotRead"]);
+        // nor when another source confirms the year, which is enough as it is for a book ISFDB lacks
+        let confirmed = |isfdb: Value| {
+            let d = arbitrate(&of("eng", json!({ "isfdb": isfdb, "hardcover": { "series": [], "release_year": 2021 } })), &Override::default(), &own);
+            (d.flags.iter().any(|f| f.code.contains("sfdb")), d.notes.iter().any(|n| n.code == "yearConfirmedHc"))
+        };
+        assert_eq!((confirmed(json!([])), confirmed(json!([{ "error": "HTTP 403" }]))), ((false, true), (false, false)));
         // a work of another title is not the book
         assert_eq!(raised(&of("fra", json!({ "ol": { "first_publish_year": 1987 } })), &own), ["noSourceKnows"]);
         for found in [

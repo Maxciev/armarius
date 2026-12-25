@@ -122,6 +122,7 @@ pub fn render(msg: &Message) -> String {
         "omnibus" => "Ce fichier est un omnibus (recueil de plusieurs romans).".into(),
         "notFoundSaga" => "Titre non trouvé sur ISFDB ni daté sur Wookieepedia : date à vérifier.".into(),
         "notInIsfdb" => "Titre absent de la bibliographie ISFDB de l’auteur ou de l’autrice : série et date à vérifier.".into(),
+        "isfdbNotRead" => "ISFDB n’a pas répondu : série et date à vérifier.".into(),
         "wikiDateDiffers" => {
             let source: Source = msg.params.get("source").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
             format!("Date de 1re publication : {} donne {}, Wikipedia donne {} (« {} ») — à vérifier.", render_source(&source), p("year"), p("wikiYear"), p("raw"))

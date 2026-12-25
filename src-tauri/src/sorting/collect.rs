@@ -465,13 +465,13 @@ fn ol_language(lang: &str) -> String {
 #[derive(Default, Debug)]
 pub struct IsfdbIndex {
     titles: Vec<(String, Vec<String>)>,
-    /// False when the author's page could not be fetched (the site is down).
-    reached: bool,
+    /// Why the author's page could not be read ("HTTP 403", "timeout: global"), when it was not.
+    failed: Option<String>,
 }
 
 impl IsfdbIndex {
     pub fn parse(html: &str) -> Self {
-        let mut index = IsfdbIndex { titles: Vec::new(), reached: true };
+        let mut index = IsfdbIndex::default();
         for m in re!(r#"title\.cgi\?(\d+)" dir="ltr">([^<]+)"#).captures_iter(html) {
             let key = norm(&strip_tags(&m[2]));
             let id = m[1].to_string();
@@ -509,7 +509,9 @@ fn latin1(bytes: &[u8]) -> String {
 pub fn isfdb_author(net: &Net, author: &str) -> IsfdbIndex {
     match net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/ea.cgi?{}", encode(author))) {
         Ok(bytes) => IsfdbIndex::parse(&latin1(&bytes)),
-        Err(_) => IsfdbIndex::default(),
+        // (no page for that name is an answer: ISFDB does not know them)
+        Err(e) if e == "HTTP 404" => IsfdbIndex::default(),
+        Err(e) => IsfdbIndex { failed: Some(e), ..Default::default() },
     }
 }
 
@@ -1274,7 +1276,7 @@ pub fn collect_covers(net: &Net, current: &Value, asking: &dyn Fn(&str)) -> Valu
     let authors = search_authors(&listed);
     let variants = search_titles(title);
     let author_last = last_name(&authors);
-    let index = IsfdbIndex { titles: Vec::new(), reached: true };
+    let index = IsfdbIndex::default();
     // the covers of the editions in the book's language
     let lang = book_language(current, &Value::Null);
     let mut out = Map::new();
@@ -1369,10 +1371,10 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     }
 
     // the bibliography of the first author ISFDB knows (a cookbook's co-author may not be there)
-    let mut index = Arc::new(IsfdbIndex { titles: Vec::new(), reached: true });
+    let mut index = Arc::new(IsfdbIndex::default());
     for author in authors.iter().take(3) {
         index = authors_known.index(net, author);
-        if !index.is_empty() || !index.reached {
+        if !index.is_empty() || index.failed.is_some() {
             break;
         }
     }
@@ -1380,7 +1382,10 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     let mut pages: HashMap<String, String> = HashMap::new();
     // a translation is found on ISFDB under its original title
     let isfdb_variants: Vec<String> = if foreign { originals.iter().chain(own.iter()).cloned().collect() } else { variants.clone() };
-    let mut isfdb = if index.reached { isfdb_lookup(net, &index, &isfdb_variants, &mut pages) } else { vec![json!({ "error": "ISFDB bibliography unavailable (site down)" })] };
+    let mut isfdb = match &index.failed {
+        Some(why) => vec![json!({ "error": why })],
+        None => isfdb_lookup(net, &index, &isfdb_variants, &mut pages),
+    };
     // what to search the web for: the library's title, plus the canonical titles ISFDB gives
     let mut web_variants = variants.clone();
     for entry in &isfdb {
@@ -1718,6 +1723,24 @@ mod tests {
         let server = crate::net::testing::serve(|_| (404, "{}"));
         assert_eq!(quick_net(Arc::default()).get(Service::Bnf, &server.url), Err("HTTP 404".to_string()));
         assert_eq!(server.count(), 1);
+    }
+
+    // On 2026-12-25 ISFDB answered 403 to every page (a check that a person is there), and the batch
+    // kept "site down" of it.
+    #[test]
+    fn a_refusal_of_isfdb_is_kept_as_it_was_given() {
+        let server = crate::net::testing::serve(|_| (403, "<title>Just a moment...</title>"));
+        let _standing = crate::net::testing::stand_in_for_the_internet(&server.url);
+        let cancel = Arc::new(AtomicBool::new(false));
+        // the author's page is asked before ISFDB is named: stopped there, no other source is
+        let stop = |source: &str| cancel.store(source == "ISFDB", std::sync::atomic::Ordering::Relaxed);
+        let current = json!({ "id": 1, "title": "Mort", "authors": ["Terry Pratchett"], "languages": ["eng"] });
+        let found = collect_book(&quick_net(cancel.clone()), &Authors::default(), &current, None, &stop);
+        assert_eq!((&found["isfdb"], server.count()), (&json!([{ "error": "HTTP 403" }]), 1));
+        // an author it has no page for is no failure
+        let unknown = crate::net::testing::serve(|_| (404, "no such author"));
+        let _standing = crate::net::testing::stand_in_for_the_internet(&unknown.url);
+        assert_eq!(isfdb_author(&quick_net(Arc::default()), "Ada Vale").failed, None);
     }
 
     #[test]
