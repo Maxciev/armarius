@@ -3767,3 +3767,16 @@ The build the maintainer tries by hand (`D:\Armarius\work\night\armarius-with-co
 **Checked**: on disk, 60,331,008 bytes, `commit.txt` beside it; the same file as the one built (same SHA-256); no Armarius was running when it was put there.
 
 **Not tried**: this build itself, which was never started before the maintainer's own start (it has the real identifier). The relay was shown on the same code built with an identifier of its own (`a8b647a`; only a test differs since). Claude Desktop with it.
+
+
+### Google's identifier is in the source (2026-12-25)
+
+The maintainer tried the build of `bf327c3` and found no "Sign in with Google": only Microsoft's button, and for Gmail the password made for one application. The button was not gone. Google's identifier was empty in the source, kept so until Google's review; the button seen before was in an Armarius started with `ARMARIUS_GOOGLE_CLIENT_ID`.
+
+- **Said by the maintainer**: put it back, shown by default as Microsoft's is. They gave the identifier of the client made on 2026-12-24, whose "client secret" the source already has.
+- **Done**: `GOOGLE_CLIENT_ID` in `mail/sign_in.rs`. Nothing else changes: the window draws a button for each provider the build is registered at.
+- **What it means until Google's review has passed**: only the addresses listed as testers can sign in, and a leave ends after 7 days. Whether a published version goes out so is not said yet (MAIL.md, "To be said by the maintainer", 2).
+
+**Checked**: the tests name their own identifiers and do not read the one built in.
+
+**Not tried**: signing in at Google with the identifier built in (the maintainer signed in on 2026-12-24 with the same one, given by the variable).
