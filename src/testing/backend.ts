@@ -371,6 +371,8 @@ export class Backend {
         };
       case "connector_bundle":
         return args.path;
+      case "connector_listening":
+        return [];
       case "connector_answer":
         return null;
       // books sent by mail (docs/MAIL.md): the password is kept, never given back

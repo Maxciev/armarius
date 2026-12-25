@@ -2148,6 +2148,13 @@ async fn connector_bundle(path: PathBuf) -> AppResult<PathBuf> {
     tauri::async_runtime::spawn_blocking(move || connector::bundle::save(&path, &connector_host("claudeDesktop".into()))).await.map_err(join_error)?
 }
 
+/// The window's page listens to "connector-ask" from now on: what was asked before it did. `page`
+/// is a name it gave itself, another each time it is loaded.
+#[tauri::command]
+async fn connector_listening(app: AppHandle, held: State<'_, ConnectorHeld>, page: String) -> AppResult<Vec<connector::Asked>> {
+    Ok(connector_of(&app, &held, &data_dir(&app)?).page_listens(&page))
+}
+
 /// The window's answer to "connector-ask": `{ ok }`, or `{ error: { code, detail } }`.
 #[tauri::command]
 fn connector_answer(app: AppHandle, held: State<ConnectorHeld>, id: u64, result: serde_json::Value) -> AppResult<()> {
@@ -2871,6 +2878,7 @@ pub fn run() {
             connector_state,
             connector_host,
             connector_bundle,
+            connector_listening,
             connector_answer
         ]))
         .build(context)

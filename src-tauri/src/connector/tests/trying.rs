@@ -237,7 +237,7 @@ fn a_picture_that_may_show_something_else_is_not_given() {
         *turn += 1;
         match *turn {
             // (the user presses "Drop" while the picture is taken)
-            1 => shared.upgrade().unwrap().ask_window("themeDrop", json!({})).map(|_| a_picture()),
+            1 => shared.upgrade().unwrap().ask_window("themeDrop", json!({}), None).map(|_| a_picture()),
             2 => Err(crate::error::AppError::new("internal", "no answer")),
             _ => Ok(b"not a picture".to_vec()),
         }

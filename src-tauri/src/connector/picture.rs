@@ -38,9 +38,9 @@ impl Shared {
             }
             "The picture could not be taken: ask the user what they see.".to_string()
         };
-        let ready = self.ask_window("picture", json!({})).map_err(not_taken)?;
+        let ready = self.ask_window("picture", json!({}), None).map_err(not_taken)?;
         let taken = takes(ready["zoom"].as_f64().filter(|zoom| (0.25..=4.0).contains(zoom)).unwrap_or(1.0));
-        let whole = self.ask_window("pictured", json!({ "turn": ready["turn"] })).map_err(not_taken)?;
+        let whole = self.ask_window("pictured", json!({ "turn": ready["turn"] }), None).map_err(not_taken)?;
         if whole["whole"] != true {
             return Err("What was tried was dropped or changed while its picture was taken.".into());
         }

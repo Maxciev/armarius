@@ -88,7 +88,7 @@ impl Caller {
     /// What `Shared::ask_window` does, for a call that is still waited for.
     pub fn ask_window(&self, kind: &str, payload: Value) -> AppResult<Value> {
         self.awaited()?;
-        self.shared.ask_window(kind, payload)
+        self.shared.ask_window(kind, payload, Some(&self.over))
     }
 
     /// The tool answers where an asking of the sources is, and there may soon be more to say: it is
