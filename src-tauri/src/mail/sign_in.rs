@@ -19,11 +19,13 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 /// Armarius's public identifiers at Google and at Microsoft. They are no secrets (anyone can read
-/// them in the installed application). Empty until the maintainer has registered Armarius there
-/// (`docs/MAIL.md`, "The registrations"; at Google, until its review has passed): signing in at that
-/// provider is then not offered. Microsoft's is the registration of 2026-12-24, tried by the maintainer
-/// before it was put here.
-const GOOGLE_CLIENT_ID: &str = "";
+/// them in the installed application). An empty one would mean Armarius is not registered there
+/// (`docs/MAIL.md`, "The registrations"): signing in at that provider is then not offered. Both are
+/// the registrations of 2026-12-24, tried by the maintainer before they were put here. Google's is
+/// here on the maintainer's word of 2026-12-25, before Google's review has passed: until it has,
+/// only the addresses listed as testers can sign in, and a leave ends after 7 days (`docs/MAIL.md`,
+/// "To be said by the maintainer", 2).
+const GOOGLE_CLIENT_ID: &str = "864541121990-rvl6hvi1m53l8d8mie5gruuk132vhl06.apps.googleusercontent.com";
 const MICROSOFT_CLIENT_ID: &str = "f48f9337-f395-4c26-9c68-50cb9038f23d";
 
 /// What each is asked for: who signs in, and to send. At Google, `gmail.send` neither reads, lists
@@ -41,7 +43,7 @@ const CODES: Codes = Codes { refused: "mailSignInRefused", timeout: "mailSignInT
 /// application, as the identifier. It gives nothing by itself: a leave is given by the user alone,
 /// on Google's page, and comes back to their own computer. Written here on the maintainer's word of
 /// 2026-12-24 (`docs/MAIL.md`, "To be said by the maintainer", 3); it is the one of the client whose
-/// identifier is to be written above once Google's review has passed.
+/// identifier is written above.
 const GOOGLE_CLIENT_SECRET: &str = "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";
 
 /// The variable that gives another one, with another identifier, for a trial.
