@@ -269,7 +269,7 @@ export async function bench({ app, out, books = 100, by, only }) {
   for (const folder of Object.values(place)) mkdirSync(folder, { recursive: true });
   const set = organizeSet(Number(books));
   writeLibrary(set, place.library);
-  const areas = { library: true, firstLines: true, organize: true, themes: false, layout: false };
+  const areas = { library: true, firstLines: true, organize: true, themes: false, layout: false, discover: false };
   writeFileSync(join(place.data, "config.json"), JSON.stringify({ calibreLibrary: "", importedAt: 0, libraryFolder: place.library }));
   writeFileSync(join(place.data, "settings.json"), JSON.stringify({ watchFrequency: "off", connector: { on: true, areas } }));
   const before = filesOf(place.library);

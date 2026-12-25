@@ -3824,3 +3824,17 @@ An assistant saw ISFDB failed for every book it had asked about that day.
 **Seen, and left**: ISFDB is given 30 s a page when organizing and 120 s in the check of the series, which counted for the failures of the 18th to the 21st; it cannot be measured while ISFDB refuses. The check of the series ("New books in your series") goes on to Wikidata without a word when ISFDB fails. Apple Books failing is said to the assistant, not to the user.
 
 **Not tried**: the warning in the application's window; an assistant reading it; ISFDB answering again.
+
+### "You might like", in the Rust (2026-12-25)
+
+Books the library does not have, proposed by the assistant the user connected (session D1; the contract and what was settled are in CONNECTOR.md). The window is session D2's.
+
+- **An area of its own**, `discover`, off until it is turned on, and two tools: `discover_get` (what is shown, what is not for the user, what was refused) and `discover_propose` (twenty books a call). What was said "not for me" is remembered whatever is emptied; a book that comes into the library leaves the list, the index saying when it changed (`index::report_books`).
+- **An assistant invents books**, so none is shown on its word: each is looked up behind the call, one after the other, in the BnF (for French), Open Library, Apple Books, then Google Books, and shown only when one knows its title and one of its authors. Hardcover needs an account, ISFDB refuses Armarius: neither is asked.
+- **What the library has** is told by the title as elsewhere, and by the titles the book has in other languages, which Open Library and the BnF give: "The Dispossessed" is not proposed to somebody who has "Les Dépossédés".
+- **The real sources**, asked once about some ten books: Open Library in 1 to 2 s a book, the BnF in 7 to 49 s, Google Books nobody (no key). Two things came of it: a BnF that takes more than 12 s is asked after the two others; and a graphic novel is no longer taken for the novel (Open Library's only "Star Wars: Heir to the Empire" was the comic).
+- **Nothing is written in the library**: its files were compared before and after, in the tests and in the run.
+
+**Checked**: the tests of the Rust side, clippy, the formats, the examples, the licences; @@RUN@@
+
+**Not tried**: a real assistant; the commands and the event in the application's window, which session D3 joins; twenty books at once against the real sources; Google Books with a key; the Mac and Linux by hand.

@@ -48,7 +48,7 @@ impl Effect {
 
 /// Every tool, in the order an assistant is told of them.
 pub fn all() -> impl Iterator<Item = &'static Tool> {
-    super::library::TOOLS.iter().chain(&super::organize::TOOLS).chain(&super::series::TOOLS).chain(&super::themes::TOOLS).chain(&super::layout::TOOLS)
+    super::library::TOOLS.iter().chain(&super::organize::TOOLS).chain(&super::series::TOOLS).chain(&super::themes::TOOLS).chain(&super::layout::TOOLS).chain(&super::discover::TOOLS)
 }
 
 impl Tool {
@@ -87,6 +87,7 @@ fn in_lists(takes: &Value, given: Value) -> Value {
             let of = |name: &str| takes["properties"].get(name).unwrap_or(&takes["additionalProperties"]);
             fields.into_iter().map(|(name, value)| (name.clone(), in_lists(of(&name), value))).collect()
         }
+        Value::Array(list) if takes["items"]["type"] == "object" => list.into_iter().map(|one| in_lists(&takes["items"], one)).collect(),
         other => other,
     }
 }
@@ -282,6 +283,10 @@ pub fn detail_is_ours(code: &str) -> bool {
             | "alreadyRunning"
             | "notFound"
             | "bookNotInLibrary"
+            | "discoverUnknown"
+            | "discoverOwned"
+            | "discoverNotForMe"
+            | "discoverShown"
     )
 }
 
@@ -312,7 +317,7 @@ mod tests {
         for tool in all() {
             for (name, takes) in (tool.takes)().as_object().unwrap() {
                 let text = in_lists(takes, json!("one"));
-                assert_eq!(text != json!("one"), takes["type"] == "array", "{name} of {}", tool.name);
+                assert_eq!(text != json!("one"), takes["type"] == "array" && takes["items"]["type"] == "string", "{name} of {}", tool.name);
                 if text == json!(["one"]) {
                     lists.push(format!("{}.{name}", tool.name));
                 }
@@ -324,6 +329,9 @@ mod tests {
         assert_eq!(said, json!({ "books": ["a"], "guesses": { "a": { "title": "T", "authors": ["[Anonymous]"] } } }));
         let said = given("organize_propose", json!({ "batch": "b", "books": { "a": { "proposed": { "title": "T", "tags": "Space" }, "reasons": { "tags": "Why" }, "dropFlags": "noGenre" } } }));
         assert_eq!(said["books"]["a"], json!({ "proposed": { "title": "T", "tags": ["Space"] }, "reasons": { "tags": "Why" }, "dropFlags": ["noGenre"] }));
+        // and in a list of books
+        let said = given("discover_propose", json!({ "books": [{ "title": "T", "authors": "A", "because": "a" }] }));
+        assert_eq!(said, json!({ "books": [{ "title": "T", "authors": ["A"], "because": ["a"] }] }));
         // a list written as a text, nothing, a number: left to be refused
         for odd in [json!("[\"a\", \"b\"]"), json!(" "), json!(3)] {
             assert_eq!(given("organize_start", json!({ "books": odd }))["books"], odd);

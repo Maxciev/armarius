@@ -2,6 +2,7 @@
 //! the protocol's messages itself, in both its revisions, on a made-up library; then the relay
 //! started as a program, with an Armarius of the tests' at the other end.
 
+mod discovering;
 mod hostile;
 mod limits;
 mod opening;
@@ -24,7 +25,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
 use tokio_util::sync::CancellationToken;
 
 fn everything_on() -> ConnectorSettings {
-    ConnectorSettings { on: true, areas: ConnectorAreas { library: true, first_lines: true, organize: true, themes: true, layout: true } }
+    ConnectorSettings { on: true, areas: ConnectorAreas { library: true, first_lines: true, organize: true, themes: true, layout: true, discover: true } }
 }
 
 /// A library of the tests' own in a temporary folder, removed at the end.
@@ -371,6 +372,7 @@ fn a_tool_is_refused_while_its_area_or_the_connector_is_off() {
             "organize" => off.areas.organize = false,
             "themes" => off.areas.themes = false,
             "layout" => off.areas.layout = false,
+            "discover" => off.areas.discover = false,
             other => panic!("an area without its switch here: {other}"),
         }
         connector.follow(&off);

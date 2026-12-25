@@ -156,6 +156,16 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
     let placed = every.call("organize_book", json!({ "batch": put["batch"], "book": ids[0] }));
     assert!(placed["places"].is_array(), "{placed}");
 
+    // (the first is the library's; no source knows the second)
+    let suggested = |title: &str| json!({ "title": title, "authors": [HOSTILE], "reason": HOSTILE, "because": [ids[1]] });
+    let mut nowhere = suggested("Elsewhere");
+    nowhere["because"] = json!([format!("{HOSTILE} of nowhere")]);
+    let said = every.call("discover_propose", json!({ "books": [suggested(HOSTILE), suggested(&format!("{HOSTILE} by the sea")), nowhere] }));
+    assert!(said["taken"].as_u64().unwrap() > 0 && said["refused"].to_string().contains("of nowhere"), "{said}");
+    until_done(|| json!({ "finished": every.call("discover_get", json!({}))["checking"] == 0 }));
+    let listed = every.call("discover_get", json!({}));
+    assert!(!listed["refused"].as_array().unwrap().is_empty(), "{listed}");
+
     every.call("theme_format", json!({}));
     every.call("themes_list", json!({}));
     every.call("theme_try", json!({ "file": { "armariusTheme": 1, "name": words(7), "colors": {} } }));

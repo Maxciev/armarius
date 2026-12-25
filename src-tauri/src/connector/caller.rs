@@ -98,6 +98,10 @@ impl Caller {
         *lock(&self.awaits) = Some(asking.to_string());
     }
 
+    fn is_under_way(&self, asking: &str) -> bool {
+        if asking == super::discover::CHECKS { self.discover.checking() > 0 } else { self.searches.of(asking).is_some_and(|search| !search.finished) }
+    }
+
     /// Runs a tool in its turn, for so long at most.
     pub(super) async fn answered(&self, places: &Places, tool: &'static tools::Tool, arguments: Map<String, Value>, longest: Duration) -> AppResult<Answer> {
         // (whatever ends this function, the call is over with it)
@@ -111,7 +115,7 @@ impl Caller {
             let first = self.run(places, tool, arguments.clone(), (held.clone(), turn)).await;
             let Some(asking) = lock(&self.awaits).take() else { return first };
             let until = Instant::now() + NEWS;
-            while Instant::now() < until && self.searches.of(&asking).is_some_and(|search| !search.finished) {
+            while Instant::now() < until && self.is_under_way(&asking) {
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
             self.run(places, tool, arguments.clone(), (held.clone(), None::<Turn>)).await
