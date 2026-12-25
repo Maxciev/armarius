@@ -1015,6 +1015,7 @@ const STEPS = [
         show(`${which}, codesign display`, "codesign", ["-d", "--entitlements", "-", "--verbose=4", alone]);
         show(`${which}, spctl of the copy alone`, "spctl", ["--assess", "--type", "execute", "--verbose=4", alone]);
       }
+      show("the folder of the application", "sh", ["-c", "ls -ld /Applications/Armarius.app /Applications/Armarius.app/Contents/MacOS /Applications/Armarius.app/Contents/MacOS/Armarius; id nobody"]);
       show("the system's journal", "sh", ["-c", "log show --last 2m --style compact --predicate '(eventMessage CONTAINS[c] \"armarius-other\") OR (process == \"kernel\" AND eventMessage CONTAINS \"AMFI\") OR (process == \"kernel\" AND eventMessage CONTAINS \"Armarius\")' | tail -40 | cut -c1-400"]);
       show("the journal's crashes", "sh", ["-c", "sleep 5; for d in ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports; do sudo ls -t $d | head -5; for f in $(sudo ls -t $d | grep -i armarius | head -1); do sudo head -c 1200 $d/$f; sudo grep -A6 -i 'termination' $d/$f; done; done"]);
     },
@@ -1173,7 +1174,8 @@ async function run(options) {
   const lines = [];
   let failed = false;
   try {
-    for (const [name, what, step] of STEPS) {
+    const ONLY = ["started", "account", "doorless", "few"];
+    for (const [name, what, step] of STEPS.filter(([name]) => ONLY.includes(name))) {
       process.stdout.write(`${name}: ${what}… `);
       const found = await step(t);
       lines.push(`- ${name}: ${what}${found ? ` (${found})` : ""}`);
