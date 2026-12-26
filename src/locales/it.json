@@ -1040,6 +1040,7 @@
     "notListening": "Il connettore è attivo, ma nessun assistente può raggiungerlo. Disattivalo, poi riattivalo.",
     "taken": "Il connettore è attivo, ma nessun assistente può raggiungerlo: un altro programma di questo computer occupa il suo posto, forse un Armarius aperto da un altro utente. Chiudilo, poi disattiva e riattiva il connettore.",
     "may": "Che cosa può fare",
+    "needsLibrary": "Serve «{{switch}}»: senza, l’assistente non ha nessuno dei tuoi libri da cui partire e non propone nulla.",
     "areas": {
       "library": "Leggere la biblioteca",
       "firstLines": "Leggere le prime righe di un libro",

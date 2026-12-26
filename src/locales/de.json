@@ -987,6 +987,7 @@
     "notListening": "Die Verbindung ist eingeschaltet, aber kein Assistent kann sie erreichen. Schalten Sie sie aus und wieder ein.",
     "taken": "Die Verbindung ist eingeschaltet, aber kein Assistent kann sie erreichen: Ein anderes Programm auf diesem Computer belegt ihren Platz, vielleicht ein Armarius, das ein anderer Benutzer geöffnet hat. Schließen Sie es, und schalten Sie die Verbindung aus und wieder ein.",
     "may": "Was er darf",
+    "needsLibrary": "Dafür ist „{{switch}}“ nötig: Ohne das hat der Assistent keines Ihrer Bücher als Ausgangspunkt und schlägt nichts vor.",
     "areas": {
       "library": "Die Bibliothek lesen",
       "firstLines": "Die ersten Zeilen eines Buches lesen",

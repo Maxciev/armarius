@@ -106,6 +106,18 @@ describe("the connector", () => {
     }
   });
 
+  it("says that proposing books needs the library read, while that is off", async () => {
+    const backend = on();
+    backend.connector = { ...ON, areas: { ...ON.areas, discover: true } };
+    const { user } = await openPart(backend);
+    const said = () => screen.queryByText(/^This needs “Read the library”/);
+    expect(said()).toBeNull();
+    await user.click(area("Read the library"));
+    await waitFor(() => expect(said()).not.toBeNull());
+    await user.click(area("Propose books to read"));
+    await waitFor(() => expect(said()).toBeNull());
+  });
+
   it("two switches pressed at once are both kept", async () => {
     const backend = on();
     const { user } = await openPart(backend);

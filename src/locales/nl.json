@@ -987,6 +987,7 @@
     "notListening": "De verbinding staat aan, maar geen assistent kan haar bereiken. Zet haar uit en weer aan.",
     "taken": "De verbinding staat aan, maar geen assistent kan haar bereiken: een ander programma op deze computer bezet haar plaats, misschien een Armarius dat een andere gebruiker heeft geopend. Sluit het daar en zet de verbinding uit en weer aan.",
     "may": "Wat hij mag",
+    "needsLibrary": "Hiervoor is ‘{{switch}}’ nodig: zonder heeft de assistent geen van je boeken om van uit te gaan en stelt hij niets voor.",
     "areas": {
       "library": "De bibliotheek lezen",
       "firstLines": "De eerste regels van een boek lezen",

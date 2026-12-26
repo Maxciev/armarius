@@ -107,7 +107,12 @@ struct Waiting {
 /// The checks under way. Its lock is held while the list's file is changed, so that a book is
 /// always either being checked or on the list for who looks at both.
 #[derive(Default)]
-pub(super) struct Discover(Mutex<Checks>);
+pub(super) struct Discover(Mutex<Checks>, Asking);
+
+/// Held by the thread that checks for as long as it lives: one that starts while a stopped one
+/// still waits for a source's answer waits for it to end, so that one client asks at a time.
+#[derive(Default)]
+struct Asking(Mutex<()>);
 
 #[derive(Default)]
 struct Checks {
@@ -134,6 +139,15 @@ impl Checks {
         }
         self.waiting.clear();
         self.now = None;
+    }
+
+    /// Drops what is being checked for this library. The thread goes on with what waits for the
+    /// others; what it is asking about for this one is not kept (`check_all`).
+    fn forget(&mut self, library: &str) {
+        self.waiting.retain(|one| one.library != library);
+        if self.now.as_ref().is_some_and(|(of, _)| of == library) {
+            self.now = None;
+        }
     }
 
     /// Whether this one is being checked.
@@ -380,6 +394,7 @@ fn check_all(shared: &Shared, stop: &Arc<AtomicBool>) {
     #[cfg(test)]
     let _standing = crate::net::testing::searching_for(&shared.data);
     // (one client for them all: it keeps to each source's pause)
+    let _asking = lock(&shared.discover.1.0);
     let mut sources = Sources::new(Net::new(stop.clone(), None, keys(&shared.data).1));
     loop {
         let next = {
@@ -405,8 +420,10 @@ fn check_all(shared: &Shared, stop: &Arc<AtomicBool>) {
             if !is_running(stop) {
                 return;
             }
-            checks.now = None;
-            if let Err(error) = keep(shared, next, checked) {
+            // (forgotten meanwhile, it is not kept)
+            if checks.now.take().is_some()
+                && let Err(error) = keep(shared, next, checked)
+            {
                 faults::note_error("discover", &error);
             }
         }
@@ -605,7 +622,7 @@ impl Connector {
         let library = rules::library_id(&library_of(&self.shared)?)?;
         {
             let mut checks = lock(&self.shared.discover.0);
-            checks.stop();
+            checks.forget(&library);
             discover::change(&self.shared.data, |store| {
                 store.suggestions.retain(|kept| kept.library != library);
                 store.refused.clear();

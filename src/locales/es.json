@@ -1040,6 +1040,7 @@
     "notListening": "El conector está activado, pero ningún asistente puede llegar a él. Desactívelo y vuelva a activarlo.",
     "taken": "El conector está activado, pero ningún asistente puede llegar a él: otro programa de este ordenador ocupa su lugar, quizá un Armarius abierto por otro usuario. Ciérrelo; después, desactive el conector y vuelva a activarlo.",
     "may": "Lo que puede hacer",
+    "needsLibrary": "Hace falta «{{switch}}»: sin ello, el asistente no tiene ningún libro suyo del que partir y no propone nada.",
     "areas": {
       "library": "Leer la biblioteca",
       "firstLines": "Leer las primeras líneas de un libro",

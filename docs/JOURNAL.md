@@ -3880,3 +3880,15 @@ Session D3 of the audit: D1's Rust and D2's window together, in the application'
 **Checked** (Windows 11): the 1,090 tests of the interface and the 728 of the Rust side, the types, the linters, clippy, the formats, the examples; the window's first file, 527 kB of 600. On the application built for release: `connector-run.mjs` whole (but for its step `account`, not for this computer), the library's files the same after it; the new steps of `window-run.mjs` in light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German, the pictures looked at; and once with `add` and the other steps of the connector.
 
 **Not tried**: a real assistant; the real sources, never asked by this session; twenty books at once against them; a shop's link opened; Armarius closed during a check, in the window; the box in the window in the 15 other languages, whose new words no speaker has read; the Mac and Linux by hand.
+
+### The review's three small things, put right (2026-12-26)
+
+From the review of the two tools of "You might like" (AUDIT.md):
+
+- **"Forget these"** drops what is being checked for the library that is open, no longer for every library. The thread that checks is not stopped: the book it was asking about is not kept when the answer comes, and what is proposed at once waits behind it.
+- **One client at a time.** A thread that checks holds a lock for as long as it lives: one started after the area was turned off and on again waits for the stopped one to end, rather than ask the sources beside it.
+- **Settings says** under "Propose books to read", when "Read the library" is off, that one needs the other (`connector.needsLibrary`, 17 languages).
+
+**Checked**: the tests of the Rust side that touch "You might like", with a new one (forgotten while a source is asked); the tests of the Settings page, with a new one, and of the words.
+
+**Not tried**: in the application's window; the new sentence read by a speaker of the 15 languages other than English and French.
