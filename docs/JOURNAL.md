@@ -3866,3 +3866,17 @@ Books the library does not have, proposed by the assistant the user connected (s
 **Checked**: the tests of the Rust side, clippy, the formats, the examples, the licences; `connector-run.mjs` whole on Windows (but for its step `account`, which is not for this computer), on the application built for release with D2's window in it: its step `discover` checks two books in 4.5 s, and the library's 63 files are what they were. The first try of that step failed by its own order: it ran after the steps that call every tool; it now comes before.
 
 **Not tried**: a real assistant; the commands and the event in the application's window, which session D3 joins; twenty books at once against the real sources; Google Books with a key; the Mac and Linux by hand.
+
+### "You might like", joined (2026-12-26)
+
+Session D3 of the audit: D1's Rust and D2's window together, in the application's own window, with a scripted assistant and the sources stood in for.
+
+- **The two sides fit**, field by field. Four things did not, and are put right, each with its test or its step: books waiting to be checked for a library that is no longer open were still asked of the sources; a year before our era was cut to four characters; six codes had no words in the window; and `window-run.mjs` ticked "Make themes" by its place in the list, which D2's new switch had taken.
+- **The wait is said.** The BnF takes up to 49 s for a book: the box says that it can take some minutes, and the request tells the assistant to read `discover_get` again rather than propose again.
+- **`window-run.mjs` does the whole way**: proposed, checked, shown, the shops in their order, "Because you have", added to the library, "Not for me", "Forget these". `--only` runs the steps one names.
+- **Said** in the README, its privacy lines included, and in the guide in English and in French.
+- **Read for the review**, which is not this session's: what the two tools refuse, write and send (CONNECTOR.md, "Tried by D3").
+
+**Checked** (Windows 11): the 1,090 tests of the interface and the 728 of the Rust side, the types, the linters, clippy, the formats, the examples; the window's first file, 527 kB of 600. On the application built for release: `connector-run.mjs` whole (but for its step `account`, not for this computer), the library's files the same after it; the new steps of `window-run.mjs` in light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German, the pictures looked at; and once with `add` and the other steps of the connector.
+
+**Not tried**: a real assistant; the real sources, never asked by this session; twenty books at once against them; a shop's link opened; Armarius closed during a check, in the window; the box in the window in the 15 other languages, whose new words no speaker has read; the Mac and Linux by hand.

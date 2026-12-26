@@ -13,6 +13,7 @@ import { Backend, takeInstalled } from "./testing/backend";
 import { CONNECTOR_OFF } from "./connector";
 import { discoverPrompt } from "./discover";
 import { LANGUAGES } from "./languages";
+import { errorMessage } from "./library";
 import { saidNow } from "./messages";
 import type { ConnectorSettings, ReleaseStore, Suggestion } from "./types";
 
@@ -158,11 +159,39 @@ describe("the box “You might like”", () => {
   it("is drawn again when the Rust side says the list changed", async () => {
     const backend = backendWith({ suggestions: [], checking: 2 });
     const { box } = await open(backend);
-    expect(await within(box).findByText("Being checked: 2")).toBeTruthy();
+    const checked = await within(box).findByText("Being checked: 2");
+    expect(checked.parentElement?.textContent).toBe("Being checked: 2 · This can take some minutes.");
     backend.discovered = { checking: 0, suggestions: [ALONE] };
     await act(() => backend.emit("discover-changed", null));
     await row(box, ALONE.title);
     expect(within(box).queryByText(/Being checked/)).toBeNull();
+  });
+
+  it("keeps what is open, and the keyboard, while only the number being checked changes", async () => {
+    const backend = backendWith({ checking: 3 }).answer("apple_offer", () => null);
+    const { user, box } = await open(backend);
+    const war = await row(box, WAR.title);
+    await user.click(within(war).getByRole("button", { name: "Where to buy" }));
+    await waitFor(() => expect(war.querySelectorAll(".store-name").length).toBe(6));
+    const store = war.querySelector(".store-name");
+    // (each answer is read anew: other objects, the same book)
+    for (const checking of [2, 1]) {
+      backend.discovered = { checking, suggestions: [WAR, ALONE] };
+      await act(() => backend.emit("discover-changed", null));
+      await within(box).findByText(`Being checked: ${checking}`);
+    }
+    // a book found comes first, above the one that is open
+    backend.discovered = { checking: 0, suggestions: [{ ...ALONE, id: "s3", title: "Found Last" }, WAR, ALONE] };
+    await act(() => backend.emit("discover-changed", null));
+    await row(box, "Found Last");
+    expect(war.isConnected && war.querySelector(".store-name") === store).toBe(true);
+    expect(document.activeElement).toBe(within(war).getByRole("button", { name: "Close" }));
+    expect(backend.asked("apple_offer").length).toBe(1);
+  });
+
+  it("writes a year before our era whole", async () => {
+    const { box } = await open(backendWith({ suggestions: [{ ...ALONE, published: -1200 }] }));
+    expect((await row(box, ALONE.title)).textContent).toContain("Ines Corbeau · -1200");
   });
 
   it("a list that cannot be read is said once", async () => {
@@ -181,6 +210,15 @@ describe("the box “You might like”", () => {
     await user.type(document.querySelector<HTMLInputElement>(".search input")!, "corbeau");
     await waitFor(() => expect(titles(box)).toEqual([ALONE.title]));
   });
+});
+
+describe("the codes a suggestion is refused with", () => {
+  it.each(["discoverUnknown", "discoverOwned", "discoverNotForMe", "discoverShown", "connectorBadArgument", "connectorEnough", "connectorTooMany", "connectorAreaOff", "bookNotInLibrary"])(
+    "%s has its words",
+    (code) => {
+      expect(errorMessage({ code, detail: "…" })).not.toContain(code);
+    },
+  );
 });
 
 describe("“Where to buy” of a missing volume", () => {
@@ -221,6 +259,8 @@ describe("the request", () => {
     expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(at.every((n) => n >= 0)).toBe(true);
     expect([...new Set(text.match(/\b[a-z]+_[a-z_]+\b/g))].sort()).toEqual(["books_find", "discover_get", "discover_propose", "library_overview"]);
+    // (the check of a book can take most of a minute: an assistant that does not know it proposes again)
+    expect(text).toMatch(/can take minutes.* propose nothing again: call discover_get again/);
     expect(text).toContain("in French, 300 characters at most");
     expect(text).toMatch(/no address, no price and no shop/);
   });

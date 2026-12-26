@@ -3432,7 +3432,7 @@ The rules of "The sessions of the connector" hold, all of them. With these:
 |---|---|---|---|
 | D1 | "You might like", in the Rust and as tools (**done**, 2026-12-25) | `connector/` (a new `discover.rs`, `tools.rs`, `mod.rs`, `server.rs`, tests), a new `src-tauri/src/discover.rs`, `settings.rs`, `lib.rs`, `connector-run.mjs` | nothing |
 | D2 | "You might like", in the window (**done**, 2026-12-25) | `MissingPage.tsx`, a new `Discover.tsx` and `src/discover.ts`, `BuyPanel.tsx`, `stores.ts`, `Assistant.tsx`, `src/connector.ts`, `types.ts`, `devMock.ts`, `src/testing/backend.ts`, `src/locales/`, `src/styles/` | nothing |
-| D3 | Joined, tried, and the two tools read | what D1 and D2 left apart, `window-run.mjs`, `README.md`, `docs/guide-assistant.json`, the documents | D1 and D2 |
+| D3 | Joined, tried, and the two tools read (**done**, 2026-12-26) | what D1 and D2 left apart, `window-run.mjs`, `README.md`, `docs/guide-assistant.json`, the documents | D1 and D2 |
 
 ### D1. "You might like", in the Rust and as tools
 
@@ -3475,3 +3475,10 @@ The rules of "The sessions of the connector" hold, all of them. With these:
 ### D3. Joined, tried, and the two tools read
 
 What D1 and D2 left apart is joined; `window-run.mjs` gains the steps (an assistant of the run's proposes, the box shows, a book is said "not for me"); the two tools are read as CR4 read the others (what each refuses, what is written on the disk, what is sent to a source in the assistant's words), by the model that audits; the README and the guide say the box. What only a real assistant shows is listed for the maintainer.
+
+**Done on 2026-12-26** (the journal, "You might like", joined). The review itself is left to the model that audits: what was tried for it is in CONNECTOR.md, "Tried by D3".
+
+- **Joined**: every field fits. Put right: checks waiting for a library no longer open, years before our era, six codes without words, and the run's switches, ticked by their place in a list that D2 had made longer (CONNECTOR.md, "By D3").
+- **The wait** is said in the box, in the request and in `discover_get`.
+- **`window-run.mjs`** has seven steps more and `--only`; they pass in the three looks, at the two sizes, in English and German.
+- **The real sources were not asked**, nor any real assistant (CONNECTOR.md, "What only hands can do", step 13).

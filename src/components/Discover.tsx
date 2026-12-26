@@ -123,8 +123,9 @@ export function Discover({ settings, words, onOpenAssistant, onOpenBook }: Props
         </div>
       )}
       {found?.checking ? (
-        <p className="muted" role="status">
-          {t("discover.checking", { n: found.checking })}
+        <p className="muted">
+          {/* (the number alone is said again as it goes down) */}
+          <span role="status">{t("discover.checking", { n: found.checking })}</span> · {t("discover.slow")}
         </p>
       ) : null}
       {shown.length ? (
@@ -158,6 +159,9 @@ function Request() {
   );
 }
 
+/** The year alone, of a year or of a date; one before our era keeps all its figures ("-1200"). */
+const yearOf = (published: Suggestion["published"]) => /^-?\d{1,4}/.exec(String(published ?? ""))?.[0] ?? "";
+
 /** One book proposed, drawn as a missing volume (`VolumeRow`), with why it is. */
 function SuggestionRow({ book, onOpenBook, onNotForMe }: { book: Suggestion; onOpenBook: (id: number) => void; onNotForMe: () => void }) {
   const { t } = useTranslation();
@@ -165,7 +169,7 @@ function SuggestionRow({ book, onOpenBook, onNotForMe }: { book: Suggestion; onO
   const title = useId();
   const known: SeriesBuyInfo = useMemo(() => ({ authors: book.authors, language: normalizeLanguage(book.language) }), [book.authors, book.language]);
   const number = fmtIndex(book.seriesIndex);
-  const facts = [book.authors.join(", "), book.series ? `${book.series}${number ? ` ${number}` : ""}` : "", String(book.published ?? "").slice(0, 4), book.publisher ?? ""].filter(Boolean);
+  const facts = [book.authors.join(", "), book.series ? `${book.series}${number ? ` ${number}` : ""}` : "", yearOf(book.published), book.publisher ?? ""].filter(Boolean);
   return (
     <li className="volume">
       <div className="volume-line">
