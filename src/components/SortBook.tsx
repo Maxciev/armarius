@@ -6,6 +6,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorMessage, IMAGE_EXTENSIONS } from "../library";
+import { onTurned, sayDone, sayWhat } from "../undo";
 import type { BookDetails, OwnCovers, SpareCover } from "../types";
 import {
   canTypeOwn,
@@ -265,10 +266,13 @@ export function SortBook({
       .catch(() => setOwn(null));
   }, [bookId]);
   useEffect(loadOwn, [loadOwn]);
+  // a cover deleted, then brought back by Ctrl+Z: they are read again
+  useEffect(() => onTurned((ids) => void (bookId !== undefined && ids.includes(bookId) && loadOwn())), [bookId, loadOwn]);
   const [viewing, setViewing] = useState<string | null>(null);
   const [coverError, setCoverError] = useState<unknown>(null);
   const [coverStamp, setCoverStamp] = useState(0);
-  const currentSize = own?.cover ?? d.current.cover ?? null;
+  // (once they are read, a book whose cover was deleted has no size to say)
+  const currentSize = (own ? own.cover : d.current.cover) ?? null;
   const spares = own?.spares ?? [];
   const spareThumb = (s: SpareCover) => `${convertFileSrc(s.thumb)}?v=${s.version}`;
   // every cover of this book that can be looked at in large, in the order they are shown
@@ -308,6 +312,27 @@ export function SortBook({
       onCoverChanged?.();
     } catch (e) {
       setCoverError(e);
+    }
+  };
+  /**
+   * Deletes the book's cover (`spare` null) or one of its reserve, at once, as from the book's page:
+   * it goes to the bin, said with "Undo". What is chosen here stays chosen.
+   */
+  const [deleting, setDeleting] = useState(false);
+  const deleteCover = async (spare: string | null) => {
+    if (bookId === undefined) return;
+    setCoverError(null);
+    setDeleting(true);
+    try {
+      await invoke("book_delete_cover", { id: bookId, spare });
+      setCoverStamp((n) => n + 1);
+      loadOwn();
+      onCoverChanged?.();
+      await sayDone(sayWhat({ kind: "coverDeleted", count: 1, name: d.current.title }));
+    } catch (e) {
+      setCoverError(e);
+    } finally {
+      setDeleting(false);
     }
   };
   /** An image of this computer becomes the book's cover, as from the book's page; the one it replaces is kept in reserve. */
@@ -567,10 +592,22 @@ export function SortBook({
             after={
               // the book's own cover is kept when another one is chosen, unless the user unticks this
               currentThumb ? (
-                <label className="cover-reserve small">
-                  <input type="checkbox" checked={cover !== "current" && !draft.dropCurrent} disabled={cover === "current"} onChange={() => setDraft((c) => ({ ...c, dropCurrent: !c.dropCurrent }))} />
-                  {t("sort.coverReserve")}
-                </label>
+                <>
+                  <label className="cover-reserve small">
+                    <input
+                      type="checkbox"
+                      checked={cover !== "current" && !draft.dropCurrent}
+                      disabled={cover === "current"}
+                      onChange={() => setDraft((c) => ({ ...c, dropCurrent: !c.dropCurrent }))}
+                    />
+                    {t("sort.coverReserve")}
+                  </label>
+                  {sharpenId !== undefined ? (
+                    <button type="button" className="secondary danger small" onClick={() => deleteCover(null)} disabled={deleting} aria-label={t("book.coverDelete")}>
+                      {t("cover.delete")}
+                    </button>
+                  ) : null}
+                </>
               ) : null
             }
           >
@@ -592,9 +629,14 @@ export function SortBook({
               onView={() => setViewing(`spare:${s.name}`)}
               after={
                 sharpenId !== undefined ? (
-                  <button type="button" className="secondary small" onClick={() => takeSpare(s.name)}>
-                    {t("book.useSpare")}
-                  </button>
+                  <>
+                    <button type="button" className="secondary small" onClick={() => takeSpare(s.name)} disabled={deleting}>
+                      {t("book.useSpare")}
+                    </button>
+                    <button type="button" className="secondary danger small" onClick={() => deleteCover(s.name)} disabled={deleting} aria-label={`${t("cover.delete")} · ${dims(s.w, s.h)}`}>
+                      {t("cover.delete")}
+                    </button>
+                  </>
                 ) : null
               }
             >
