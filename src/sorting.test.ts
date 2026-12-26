@@ -90,7 +90,10 @@ describe("sorting helpers", () => {
   it("shows a summary and an identifier said to be another book's, each on its line", () => {
     const row = (d: Decision, key: string) => fieldRows(t, d).find((r) => r.key === key);
     const said = (code: string) => ({ code, params: { reason: "It tells of another book." } });
-    const gone = { ...decision({ summaryRemoved: true, identifiersRemoved: { isbn: "9780306406157", goodreads: "12" } }), sources: { comments: [said("assistant")], identifiers: [said("assistant")] } };
+    const gone = {
+      ...decision({ summaryRemoved: true, identifiersRemoved: { isbn: "9780306406157", goodreads: "12" } }),
+      sources: { comments: [said("assistant")], identifiers: [said("assistant")] },
+    };
     // taken away, with nothing in its place
     expect(row(gone, "comments")).toMatchObject({ current: "sort.summaryLen", proposed: "", changed: true, reasons: ["It tells of another book."] });
     expect(row(gone, "identifiers")).toMatchObject({ current: "ISBN 9780306406157, Goodreads 12", proposed: "", changed: true, reasons: ["It tells of another book."] });
