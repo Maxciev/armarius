@@ -3960,3 +3960,16 @@ Only tests changed.
 **Checked**: the tests of the journal five times beside that made-up writer, since removed; the Rust suite whole seven times, those tests never failing; clippy, the formats.
 
 **Seen, not touched**: two other tests failed in those seven runs, by their waits: `mail::tests::a_book_that_may_have_left_is_told_apart_from_those_that_did_not` twice (a server given 300 ms to answer) and `folder::watch::tests::books_put_back_from_the_recycle_bin_come_back` once (its message was not kept).
+
+### The mail tests wait long enough for a busy computer (2026-12-26)
+
+`a_book_that_may_have_left_is_told_apart_from_those_that_did_not` failed twice in seven whole runs: the sending ended before the made-up server had the message. The test gave the server 300 ms of silence, meant for the last answer alone, but that silence is given to every answer, the TLS handshake first. The server also notes the message on a thread of its own, which the test could count too early. Which of the two it was is not known: each, made on purpose, gives the very same failure.
+
+- **Four tests had that weakness**, found by making the server late on purpose: that one, the server slow to take a message, the server gone silent (its last step), and the sending stopped. Each now gives 2 seconds (`PATIENCE`) where it needs the answers before; the server that is late on purpose is later than that (`LATE_BY`).
+- **The limits on the whole time** go to 15 seconds: they only have to tell the silence set by the test from the 20 seconds a carrier waits for otherwise.
+
+Only tests changed; what the application waits for is as it was. The mail tests take some 18 s in place of 11, beside the others: the whole suite takes as long as before.
+
+**Checked**: the mail tests with every answer 400 ms late, and with the message noted a second late, where four and one failed before; those of a silent or slow server with every answer a second late; the Rust suite whole four times; clippy, the formats.
+
+**Seen, not touched**: `folder::watch::tests::books_put_back_from_the_recycle_bin_come_back` failed once before this change and not since.

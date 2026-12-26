@@ -45,8 +45,13 @@ enum Speaks {
 const SILENT: &str = "";
 /// The server hangs up in place of answering.
 const HANGS_UP: &str = "-";
-/// The server answers as usual, but only after a second and a half.
+/// The server answers as usual, but only after `LATE_BY`.
 const LATE: &str = "+";
+/// Longer than `PATIENCE`: a server this late is one gone silent, but for a whole message.
+const LATE_BY: Duration = Duration::from_millis(3500);
+/// The silence a test gives up at when it needs the answers before it: it is given to each of them,
+/// the handshake first, and 300 ms were too few on a computer kept busy by the tests beside.
+const PATIENCE: Duration = Duration::from_secs(2);
 
 struct Fake {
     port: u16,
@@ -112,7 +117,7 @@ fn answers<S: Read + Write>(stream: S, manner: &Manner, heard: &Mutex<Heard>, gr
         match answer {
             HANGS_UP => false,
             LATE => {
-                std::thread::sleep(Duration::from_millis(1500));
+                std::thread::sleep(LATE_BY);
                 stream.get_mut().write_all(format!("{usual}\r\n").as_bytes()).and_then(|()| stream.get_mut().flush()).is_ok()
             }
             SILENT => {
@@ -460,13 +465,14 @@ fn a_server_gone_silent_is_given_up() {
             for answer in [SILENT, HANGS_UP] {
                 let server = starts(Manner { speaks, answers: vec![(at, answer)], ..Manner::default() });
                 let mut carrier = server.carrier(way);
-                carrier.server.silence = Duration::from_millis(500);
-                carrier.server.taking = Duration::from_millis(700);
+                // (given up before its step, it is told the same, but for the last: that one has to be reached)
+                carrier.server.silence = if at == "." { PATIENCE } else { Duration::from_millis(500) };
+                carrier.server.taking = carrier.server.silence + Duration::from_millis(200);
                 let began = Instant::now();
                 let e = carrier.post(letter(bytes(100))).unwrap_err();
                 // (once it has the whole message, it may have taken it)
                 assert_eq!(e.code, if at == "." { "mailUnsure" } else { "mailSilent" }, "{at}: {e:?}");
-                assert!(began.elapsed() < Duration::from_secs(4), "{at}: {:?}", began.elapsed());
+                assert!(began.elapsed() < Duration::from_secs(15), "{at}: {:?}", began.elapsed());
             }
         }
     }
@@ -476,15 +482,19 @@ fn a_server_gone_silent_is_given_up() {
 /// sent a second time.
 #[test]
 fn a_server_slow_to_take_the_whole_message_is_waited_for() {
-    for (speaks, way) in [(Speaks::Tls, TLS), (Speaks::Starttls, STARTTLS)] {
-        let server = starts(Manner { speaks, answers: vec![(".", LATE)], ..Manner::default() });
-        let mut carrier = server.carrier(way);
-        carrier.server.silence = Duration::from_millis(300);
-        carrier.post(letter(bytes(300_000))).unwrap();
-        // the call is still good for the next book
-        carrier.post(letter(bytes(100))).unwrap();
-        assert_eq!(server.counts(), (1, 2));
-    }
+    std::thread::scope(|scope| {
+        for (speaks, way) in [(Speaks::Tls, TLS), (Speaks::Starttls, STARTTLS)] {
+            scope.spawn(move || {
+                let server = starts(Manner { speaks, answers: vec![(".", LATE)], ..Manner::default() });
+                let mut carrier = server.carrier(way);
+                carrier.server.silence = PATIENCE;
+                carrier.post(letter(bytes(300_000))).unwrap();
+                // the call is still good for the next book
+                carrier.post(letter(bytes(100))).unwrap();
+                assert_eq!(server.counts(), (1, 2));
+            });
+        }
+    });
     // a server late before it has the message is given up, as it was: nothing left
     let server = starts(Manner { answers: vec![("DATA", LATE)], ..Manner::default() });
     let mut carrier = server.carrier(TLS);
@@ -496,7 +506,7 @@ fn a_server_slow_to_take_the_whole_message_is_waited_for() {
     carrier.server.silence = Duration::from_millis(300);
     let began = Instant::now();
     assert_eq!(carrier.check().unwrap_err().code, "mailSilent");
-    assert!(began.elapsed() < Duration::from_secs(3), "{:?}", began.elapsed());
+    assert!(began.elapsed() < Duration::from_secs(15), "{:?}", began.elapsed());
 }
 
 #[test]
@@ -748,7 +758,7 @@ fn a_book_that_may_have_left_is_told_apart_from_those_that_did_not() {
     let books = [shelf.epub("Mort"), shelf.epub("Sourcery"), shelf.epub("Pyramids")];
     let server = starts(Manner { answers: vec![(".", SILENT)], ..Manner::default() });
     let mut carrier = server.carrier(TLS);
-    (carrier.server.silence, carrier.server.taking) = (Duration::from_millis(300), Duration::from_millis(500));
+    (carrier.server.silence, carrier.server.taking) = (PATIENCE, PATIENCE + Duration::from_millis(200));
     let report = shelf.send(&mut carrier, &books, None, CONVERTED);
     assert_eq!((report.sent.len(), report.cancelled, server.counts()), (0, false, (1, 1)));
     let mut told: Vec<(i64, &str)> = report.failed.iter().map(|p| (p.book, p.code)).collect();
@@ -766,7 +776,7 @@ fn a_sending_stopped_while_the_server_takes_the_message_ends_there() {
     let books = [shelf.epub("Mort"), shelf.epub("Sourcery")];
     let server = starts(Manner { answers: vec![(".", SILENT)], ..Manner::default() });
     let mut carrier = server.carrier(TLS);
-    (carrier.server.silence, carrier.server.taking) = (Duration::from_millis(300), Duration::from_secs(60));
+    (carrier.server.silence, carrier.server.taking) = (PATIENCE, Duration::from_secs(60));
     let cancel = AtomicBool::new(false);
     let began = Instant::now();
     let report = std::thread::scope(|scope| {
