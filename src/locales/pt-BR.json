@@ -638,6 +638,8 @@
     "scan": "digitalização",
     "sameIsbn": "mesmo ISBN do seu arquivo",
     "currentTags": "etiquetas atuais",
+    "tagsAdded": "adiciona: {{tags}}",
+    "tagsRemoved": "remove: {{tags}}",
     "safety": "Antes de gravar, o registro e a capa atuais são guardados: toda alteração pode ser desfeita.",
     "skip": "Pular",
     "validate": "Validar este livro",

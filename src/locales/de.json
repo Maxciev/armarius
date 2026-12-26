@@ -621,6 +621,8 @@
     "scan": "Scan",
     "sameIsbn": "gleiche ISBN wie Ihre Datei",
     "currentTags": "aktuelle Schlagwörter",
+    "tagsAdded": "neu: {{tags}}",
+    "tagsRemoved": "entfernt: {{tags}}",
     "safety": "Vor dem Schreiben werden der aktuelle Eintrag und das aktuelle Cover aufbewahrt: Jede Änderung lässt sich rückgängig machen.",
     "skip": "Überspringen",
     "validate": "Dieses Buch bestätigen",

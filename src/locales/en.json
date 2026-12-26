@@ -621,6 +621,8 @@
     "scan": "scan",
     "sameIsbn": "same ISBN as your file",
     "currentTags": "current tags",
+    "tagsAdded": "added: {{tags}}",
+    "tagsRemoved": "removed: {{tags}}",
     "safety": "Before writing, the current card and cover are kept: every change can be undone.",
     "skip": "Skip",
     "validate": "Validate this book",

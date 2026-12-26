@@ -385,6 +385,12 @@ pub struct Override {
 }
 
 impl Override {
+    /// An assistant gave the book's tags: its list is the whole of them, and takes the place of the
+    /// book's own. (The scripts' file says by `mode` whether its tags do.)
+    pub fn whole_tags(&self) -> bool {
+        self.assistant && self.proposed.contains_key("tags")
+    }
+
     /// What an assistant says of the book, in one text: its note, else its reasons, each once.
     pub fn said(&self) -> String {
         if !self.notes.is_empty() {

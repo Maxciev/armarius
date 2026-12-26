@@ -604,6 +604,8 @@
     "scan": "スキャン",
     "sameIsbn": "お持ちのファイルと同じ ISBN",
     "currentTags": "現在のタグ",
+    "tagsAdded": "追加：{{tags}}",
+    "tagsRemoved": "削除：{{tags}}",
     "safety": "書き込む前に、現在の情報カードと表紙を保管します。どの変更も元に戻せます。",
     "skip": "スキップ",
     "validate": "この本を確認済みにする",

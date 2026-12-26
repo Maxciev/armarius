@@ -621,6 +621,8 @@
     "scan": "scan",
     "sameIsbn": "zelfde ISBN als je bestand",
     "currentTags": "huidige labels",
+    "tagsAdded": "toegevoegd: {{tags}}",
+    "tagsRemoved": "verwijderd: {{tags}}",
     "safety": "Vóór het schrijven worden de huidige beschrijving en omslag bewaard: elke wijziging kan ongedaan worden gemaakt.",
     "skip": "Overslaan",
     "validate": "Dit boek bevestigen",

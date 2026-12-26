@@ -12,7 +12,8 @@ const LONG =
   "The title page of the file names this author, and the copyright page gives the first edition under the same name. The three editions the sources found under the other name are reprints of 1998, 2004 and 2011, whose covers carry a pen name that the publisher dropped later; the card follows the first edition, as the other books of this author in the library do.";
 
 /** What it says of the first books, each a case of its own: a value of its own, one a source found
- * too, a number alone, alerts set aside, and one it leaves in doubt. */
+ * too, a number alone, alerts set aside, one it leaves in doubt, and tags, which are the book's
+ * whole list. */
 const SPOKEN: ((d: Decision) => void)[] = [
   (d) => {
     Object.assign(d.proposed, { series: "The Salt Roads", seriesIndex: 4 });
@@ -31,6 +32,14 @@ const SPOKEN: ((d: Decision) => void)[] = [
     d.sources.cycle = [{ code: "isfdb" }];
     d.sources.cycleIndex = [word("It is set between the first book and the third.")];
     d.flags = [{ code: "hcDateDiffers", params: { year: "1990", hcYear: "1991" } }, { code: "omnibus" }, { code: "aiPlacement", params: { note: "It is set between the first book and the third." } }];
+  },
+  (d) => {
+    // two tags added, one taken away, and the one never replaced kept
+    d.current.tags = ["Fantasy", "To keep"];
+    d.proposed.tags = ["Science Fiction", "Space Opera", "To keep"];
+    d.tagsReplace = true;
+    d.sources.tags = [word("The publisher files the whole series under science fiction.")];
+    d.flags = [{ code: "aiPlacement", params: { note: "The publisher files the whole series under science fiction." } }];
   },
 ];
 

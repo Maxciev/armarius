@@ -604,6 +604,8 @@
     "scan": "스캔본",
     "sameIsbn": "내 파일과 같은 ISBN",
     "currentTags": "현재 태그",
+    "tagsAdded": "추가: {{tags}}",
+    "tagsRemoved": "삭제: {{tags}}",
     "safety": "기록하기 전에 현재 정보 카드와 표지를 보관합니다. 모든 변경은 되돌릴 수 있습니다.",
     "skip": "건너뛰기",
     "validate": "이 책 확인",

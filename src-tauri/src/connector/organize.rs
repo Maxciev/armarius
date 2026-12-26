@@ -199,7 +199,7 @@ fn guess_schema() -> Value {
             "cycleIndex": { "type": "number" },
             "kind": { "enum": ["novel", "short", "junior", "anthology", "fanfic", "script"] },
             "pubdate": { "type": "string", "description": "First publication: 1987, 1987-11 or 1987-11-12" },
-            "tags": { "type": "array", "items": { "type": "string" } },
+            "tags": { "type": "array", "items": { "type": "string" }, "description": "Added to the book's own, with those the sources find" },
             "note": { "type": "string", "description": "How you know, for the user" }
         },
         "required": ["title", "authors"],
@@ -224,7 +224,7 @@ fn proposal_schema() -> Value {
                     "cycle": { "type": ["string", "null"] },
                     "cycleIndex": { "type": "number" },
                     "pubdate": { "type": "string", "description": "First publication: 1987, 1987-11 or 1987-11-12" },
-                    "tags": { "type": "array", "items": { "type": "string" } },
+                    "tags": { "type": "array", "items": { "type": "string" }, "description": "The book's whole list: a tag it has that you leave out is taken away, but for those the user never wants replaced (`rules_get`)" },
                     "languages": { "type": "array", "items": { "type": "string" } }
                 },
                 "additionalProperties": false

@@ -470,6 +470,8 @@ export function SortBook({
                           {r.changed ? radio("proposed", t("sort.proposedCol")) : null}
                           <bdi>{r.changed ? r.proposed || t("sort.none") : t("sort.unchanged")}</bdi>
                         </label>
+                        {r.changed && r.added?.length ? <span className="tags-change small">{t("sort.tagsAdded", { tags: r.added.join(", ") })}</span> : null}
+                        {r.changed && r.removed?.length ? <span className="tags-change small">{t("sort.tagsRemoved", { tags: r.removed.join(", ") })}</span> : null}
                         {r.source ? (
                           <span className="change-source small">
                             <span className="sr-only">{t("sort.source")} </span>

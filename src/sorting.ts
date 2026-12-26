@@ -291,6 +291,17 @@ function typedLanguages(languages: string[]): OwnInput {
   return { text: languages[0] ?? "", others: languages.slice(1) };
 }
 
+/** What writing the proposal does to the book's tags: the list it leaves the book, the tags it adds
+ * and those it takes away. A list added to the book's own (`tagsReplace` false: the sources') takes
+ * none away; one that takes their place (an assistant's) takes away those it leaves out. */
+export function tagsChange(d: Decision): { left: string[]; added: string[]; removed: string[] } {
+  const own = d.current.tags;
+  const proposed = [...new Set(d.proposed.tags ?? [])];
+  const added = proposed.filter((tag) => !own.includes(tag));
+  const removed = d.tagsReplace ? own.filter((tag) => !proposed.includes(tag)) : [];
+  return { left: d.tagsReplace ? proposed : [...own, ...added], added, removed };
+}
+
 /** What a field starts from when the user chooses to type it: the value they had picked. The
  * book's summary is not in the batch: it starts from `currentSummary`, when it was fetched. */
 export function ownStart(d: Decision, key: OwnKey, fromProposal: boolean, currentSummary?: string | null): OwnInput {
@@ -307,11 +318,8 @@ export function ownStart(d: Decision, key: OwnKey, fromProposal: boolean, curren
       return fromProposal ? { text: p.cycle ?? "", index: p.cycle ? typedIndex(p.cycleIndex) : "" } : { text: c.cycle ?? "", index: c.cycle ? typedIndex(c.cycleIndex) : "" };
     case "pubdate":
       return { text: typedDate(fromProposal ? p.pubdate : c.pubdate) };
-    case "tags": {
-      // what the proposal would leave: its tags alone, or added to the book's
-      const proposed = d.tagsReplace ? (p.tags ?? []) : [...new Set([...c.tags, ...(p.tags ?? [])])];
-      return { text: (fromProposal ? proposed : c.tags).join(", ") };
-    }
+    case "tags":
+      return { text: (fromProposal ? tagsChange(d).left : c.tags).join(", ") };
     case "comments":
       return { text: fromProposal && p.commentsHtml ? summaryToText(p.commentsHtml) : currentSummary ? summaryToText(currentSummary) : "" };
     case "languages":
@@ -565,6 +573,9 @@ export interface FieldRow {
   source: string;
   /** Why, in an assistant's own words, when it proposed the value. */
   reasons: string[];
+  /** Tags: those the proposal adds to the book's own, and those it takes away. */
+  added?: string[];
+  removed?: string[];
 }
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -611,7 +622,10 @@ export function fieldRows(t: TFunction, d: Decision): FieldRow[] {
     ...src("comments"),
   });
   if (p.tags) {
-    rows.push({ key: "tags", current: c.tags.join(", "), proposed: p.tags.join(", "), changed: !same([...c.tags].sort(), [...p.tags].sort()), ...src("tags") });
+    // the list the book is left with, as it is written: a list that adds nothing and takes nothing
+    // away is no change, whatever it holds
+    const { left, added, removed } = tagsChange(d);
+    rows.push({ key: "tags", current: c.tags.join(", "), proposed: left.join(", "), changed: added.length + removed.length > 0, added, removed, ...src("tags") });
   }
   rows.push({
     key: "languages",

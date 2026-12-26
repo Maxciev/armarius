@@ -638,6 +638,8 @@
     "scan": "numérisation",
     "sameIsbn": "même ISBN que votre fichier",
     "currentTags": "étiquettes actuelles",
+    "tagsAdded": "ajout : {{tags}}",
+    "tagsRemoved": "retrait : {{tags}}",
     "safety": "Avant d’écrire, la fiche et la couverture actuelles sont conservées : chaque modification peut être annulée.",
     "skip": "Passer",
     "validate": "Valider ce livre",

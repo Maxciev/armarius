@@ -31,9 +31,10 @@ const seriesBox = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name:
 let backend: Backend;
 
 /** The window on a batch of five books: 1 certain, 2 and 3 settled by the assistant, 4 with another alert beside, 5 in doubt without it. */
-async function openBatch() {
+async function openBatch(prepare?: (books: Decision[]) => void) {
   backend = new Backend(madeUpBooks(5));
   const batch = madeUpBatch("Mine", backend.books);
+  prepare?.(batch.batch.books);
   const [, second, third, fourth, fifth] = batch.batch.books;
   second.sources = { title: [{ code: "isfdb" }, word("As its first page has it.")], series: [word("The back cover says so.")] };
   second.flags = [settledBy("The back cover says so.", ["hcRank", "noGenre"])];
@@ -114,6 +115,27 @@ describe("an assistant's words on the review screen", () => {
 
     await user.click(line(3));
     expect(screen.getByRole("region", { name: "To check" }).textContent).toContain("Settled by the assistant.");
+  });
+
+  it("shows the tags its list adds and those it takes away, and for the sources' the tags added alone", async () => {
+    const user = await openBatch(([, , third, , fifth]) => {
+      // an assistant's list takes the place of the book's own, but for the tag never replaced
+      third.current.tags = ["Fantasy", "To keep"];
+      third.proposed.tags = ["Science Fiction", "Warhammer 40K", "To keep"];
+      third.tagsReplace = true;
+      third.sources = { ...third.sources, tags: [word("Its publisher files it so.")] };
+      // the sources' tags are added to the book's own
+      fifth.current.tags = ["Fantasy"];
+      fifth.proposed.tags = ["Science Fiction"];
+    });
+    const row = (name: string) => screen.getByRole("rowheader", { name }).closest("tr")!;
+    const changes = () => [...row("Tags").querySelectorAll(".tags-change")].map((line) => line.textContent);
+    await user.click(line(3));
+    expect(row("Tags").querySelector(".col-proposed bdi")!.textContent).toBe("Science Fiction, Warhammer 40K, To keep");
+    expect(changes()).toEqual(["added: Science Fiction, Warhammer 40K", "removed: Fantasy"]);
+    await user.click(line(5));
+    expect(row("Tags").querySelector(".col-proposed bdi")!.textContent).toBe("Fantasy, Science Fiction");
+    expect(changes()).toEqual(["added: Science Fiction"]);
   });
 
   it("accepts the books it settled by a gesture apart from the certain ones", async () => {

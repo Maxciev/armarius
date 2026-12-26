@@ -916,6 +916,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     take_words(&mut prop, &mut sources, &engine, ov, c, config);
     prop.unnumbered = prop.series_index.is_none() && in_order(config, &prop.series);
     let set = |k: &str| ov.proposed.contains_key(k);
+    // an assistant's tags are the book's whole list, where the sources' are added to the book's own:
+    // a tag it leaves out is taken away (the tags never replaced are among them already)
+    tags_replace |= ov.whole_tags();
     if set("series") || set("series_index") {
         // series decided book by book: Hardcover's opinion no longer applies
         flags.retain(|f| !(hc_flags.contains(f) && matches!(f.code.as_str(), "hcRank" | "hcSeriesOnly")));
@@ -1556,7 +1559,20 @@ mod tests {
         assert_eq!(arbitrate(&world, &Override::default(), &kept).proposed.series.as_deref(), Some("Dragonlance: L'Enclume"));
         // the tags never replaced stay among those an assistant proposes
         let ov: Override = serde_json::from_value(json!({"assistant": true, "proposed": {"tags": ["Fantasy"]}, "sources": {"tags": "A"}})).unwrap();
-        assert_eq!(arbitrate(&c, &ov, &config).proposed.tags, Some(vec!["Fantasy".to_string(), "Signed".to_string()]));
+        let d = arbitrate(&c, &ov, &config);
+        assert_eq!(d.proposed.tags, Some(vec!["Fantasy".to_string(), "Signed".to_string()]));
+        // and its list is the book's whole list: "Lent", which it leaves out, goes with the writing
+        assert!(d.tags_replace);
+        // the sources' tags are added to the book's own, as are those of a guess made before the
+        // sources were asked: neither takes a tag away
+        assert!(!arbitrate(&c, &Override::default(), &config).tags_replace);
+        let mut guessed = c.clone();
+        guessed.current.guess = Some(serde_json::from_value(json!({ "title": "Red Star Rising", "authors": ["Anne McCaffrey"], "tags": ["Fantasy"] })).unwrap());
+        let d = arbitrate(&guessed, &Override::default(), &config);
+        assert!(!d.tags_replace && d.proposed.tags.is_some_and(|tags| tags.contains(&"Fantasy".to_string())));
+        // words of an assistant that say nothing of the tags leave them as the sources have them
+        let ov: Override = serde_json::from_value(json!({"assistant": true, "proposed": {"pubdate": "1996-08-01"}, "sources": {"pubdate": "A"}})).unwrap();
+        assert!(!arbitrate(&c, &ov, &config).tags_replace);
         // (the scripts' batches are compared to the letter, as they were)
         let scripts = SortConfig { series_aliases: config.series_aliases.clone(), ..Default::default() };
         assert_eq!(arbitrate(&c, &Override::default(), &scripts).proposed.series.as_deref(), Some("The Pern Books"));

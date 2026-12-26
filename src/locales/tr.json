@@ -621,6 +621,8 @@
     "scan": "tarama",
     "sameIsbn": "dosyanızla aynı ISBN",
     "currentTags": "mevcut etiketler",
+    "tagsAdded": "eklenen: {{tags}}",
+    "tagsRemoved": "kaldırılan: {{tags}}",
     "safety": "Yazmadan önce mevcut kayıt ve kapak saklanır: Her değişiklik geri alınabilir.",
     "skip": "Atla",
     "validate": "Bu kitabı onayla",

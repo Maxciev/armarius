@@ -747,7 +747,24 @@ pub fn answered_again(data: &Path, id: &str, book: i64, found: &Value, rules: &R
 pub fn load(data: &Path, id: &str) -> AppResult<ReviewBatch> {
     let mut b: ReviewBatch = read_json(&batch_file(data, id)?).ok_or_else(|| AppError::new("notFound", id))?;
     b.choices = read_json(&choices_file(data, id)?).unwrap_or_default();
+    whole_tags(data, id, &mut b);
     Ok(b)
+}
+
+/// A batch decided when an assistant's tags were still added to the book's own: its books still to
+/// write take them as the whole list, as those decided since do, and the page shows them so. A book
+/// already written keeps the proposal it was written from.
+fn whole_tags(data: &Path, id: &str, batch: &mut ReviewBatch) {
+    // (a saga's order says nothing of a book's tags, and the scripts' batches are the scripts')
+    if !batch.library_ids || batch.order.is_some() || batch.batch.books.iter().all(|d| d.tags_replace) {
+        return;
+    }
+    let Ok(overrides) = all_overrides(data, id) else { return };
+    for d in batch.batch.books.iter_mut().filter(|d| !d.tags_replace) {
+        let written = batch.choices.get(&d.id).is_some_and(|c| c.status == "applied");
+        let said = overrides.get(&d.id.to_string()).and_then(|said| serde_json::from_value::<Override>(said.clone()).ok());
+        d.tags_replace = !written && said.is_some_and(|said| said.whole_tags());
+    }
 }
 
 pub fn list(data: &Path) -> Vec<BatchSummary> {
@@ -1051,6 +1068,28 @@ mod tests {
         fs::write(folder.join("cand/1.json"), r#"{"id": 1, "current": {"id": 1, "title": "Mort"}}"#).unwrap();
         let scripts = open_scripts_batch(&data, &folder, 1).unwrap().id;
         assert_eq!(propose(&data, &scripts, &[(1, series(1.0))].into(), &none).unwrap_err().code, "proposalRefused");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_batch_decided_before_takes_an_assistants_tags_as_the_whole_list() {
+        let (tmp, data) = collected("older-tags");
+        let none = Rules::default();
+        let tags = proposal(json!({ "proposed": { "tags": ["Fantasy"] }, "reasons": { "tags": "Its publisher files it so." } }));
+        propose(&data, "mine", &[(2, tags.clone()), (3, tags)].into(), &none).unwrap();
+        let whole = |batch: &ReviewBatch| [1, 2, 3].map(|book| batch.batch.books.iter().find(|d| d.id == book).unwrap().tags_replace);
+        let mut older = load(&data, "mine").unwrap();
+        assert_eq!(whole(&older), [false, true, true]);
+        // as such a batch was kept until now: the assistant's list was added to the book's own
+        older.batch.books.iter_mut().for_each(|d| d.tags_replace = false);
+        write_json(&batch_file(&data, "mine").unwrap(), &ReviewBatch { choices: BTreeMap::new(), ..older }).unwrap();
+        set_choice(&data, "mine", 2, BookChoice { status: "applied".into(), applied_at: Some(5), ..Default::default() }).unwrap();
+        // the book still to write takes the list whole; the one written keeps the proposal it was
+        // written from, and the one no assistant spoke of is the sources'
+        assert_eq!(whole(&load(&data, "mine").unwrap()), [false, false, true]);
+        // (taken back, it is to write again, as today's are)
+        set_choice(&data, "mine", 2, BookChoice { status: "pending".into(), ..Default::default() }).unwrap();
+        assert_eq!(whole(&load(&data, "mine").unwrap()), [false, true, true]);
         let _ = fs::remove_dir_all(&tmp);
     }
 
