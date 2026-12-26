@@ -3902,3 +3902,17 @@ Session D3 of the audit: D1's Rust and D2's window together, in the application'
 The maintainer's word, after "You might like": the sentence above a book's shops (`buy.supportText`, in "Missing books" and in "You might like") now says that the affiliate links are listed first, after the preferred store, in the 17 languages. The order itself is D2's and does not change.
 
 **Not tried**: the new words read by a speaker of the 15 languages other than English and French.
+
+### An assistant takes away a summary or an ISBN of another book (2026-12-26)
+
+Asked after the tags: on the maintainer's library an assistant found that "Steel Blood" has a summary and identifiers that are another book's, and had no way to say so but in a note.
+
+- **What was found.** A summary of 200 characters or more is always kept (`KEEP_COMMENTS_FROM`), so the sources' never took the place of a wrong one, and `organize_propose` had no word for it. A batch read the card's identifiers and never wrote them, and no form of the window edits them: a wrong ISBN stayed for good, while duplicates, the search and the catalogue of the BnF go by it. Where the wrong summary of "Steel Blood" came from was not seen (its card was not opened): most likely, with the ISBN, from the file's own metadata or from calibre.
+- **Said by the maintainer**, asked whether an assistant may write a summary: "No, only pick or remove". So its text is always a source's, and no new identifier is taken either: there is nothing to check one against.
+- **Done, the words**: `summary` is `null` (the card's is another book's: the engine decides as if there were none), the key of a source's summary, or `"none"` (the sources' are wrong too); `wrongIdentifiers` names those of the card, by kind and value. Each is checked against the card and the sources' answers, and asks for a reason. A source's summary now has a key (`sorting/summaries.rs`), made of the source and the record, not of a place in a list: asked again, the sources answer in another order.
+- **Done, the writing**: a summary changed since the assistant read it stays (told by its length, all that a batch keeps of it), and an identifier too (by its value). "Undo" brings both back. A summary typed in "My choice" wins. A book already written is not decided again, as for any proposal.
+- **Done, the sources asked again**: not by an identifier said wrong.
+- **Done, the page**: the summary's row shows "—" when it is taken away; a row "Identifiers" is there only when some are, each refused by itself, with the assistant's reason. The kinds' names left `BookPage.tsx` for `src/identifiers.ts`, and the row's name is the book page's own word in the 17 languages.
+- **Left as it is**: the engine alone still keeps a long summary, and finds no wrong one by itself; the window has no form for identifiers.
+
+CHECKED_HERE

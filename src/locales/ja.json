@@ -609,7 +609,8 @@
       "pubdate": "初版刊行",
       "comments": "あらすじ",
       "tags": "タグ",
-      "languages": "言語"
+      "languages": "言語",
+      "identifiers": "識別子"
     },
     "none": "—",
     "unchanged": "変更なし",

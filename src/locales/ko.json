@@ -609,7 +609,8 @@
       "pubdate": "초판 발행",
       "comments": "줄거리",
       "tags": "태그",
-      "languages": "언어"
+      "languages": "언어",
+      "identifiers": "식별자"
     },
     "none": "—",
     "unchanged": "변경 없음",

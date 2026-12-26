@@ -1,6 +1,7 @@
 // The "To sort" page: types of the engine's proposals and helpers to show them.
 import type { TFunction } from "i18next";
 import i18n from "i18next";
+import { identifierName } from "./identifiers";
 import { isolated } from "./languages";
 import { normalizeLanguage } from "./metadata/languages";
 
@@ -27,6 +28,10 @@ export interface Proposed {
   cycleIndex?: number | null;
   tags?: string[] | null;
   languages: string[];
+  /** The book's summary is another book's, an assistant says, and none takes its place. */
+  summaryRemoved?: boolean;
+  /** Identifiers of the book that are another book's, an assistant says: by kind, the value taken away. */
+  identifiersRemoved?: Record<string, string>;
 }
 
 export interface CurrentView {
@@ -321,6 +326,7 @@ export function ownStart(d: Decision, key: OwnKey, fromProposal: boolean, curren
     case "tags":
       return { text: (fromProposal ? tagsChange(d).left : c.tags).join(", ") };
     case "comments":
+      if (fromProposal && p.summaryRemoved) return { text: "" };
       return { text: fromProposal && p.commentsHtml ? summaryToText(p.commentsHtml) : currentSummary ? summaryToText(currentSummary) : "" };
     case "languages":
       return typedLanguages(fromProposal ? p.languages : c.languages);
@@ -564,7 +570,7 @@ export function seriesText(t: TFunction, name: string | null | undefined, index:
   return `\u200f${t("sort.seriesNumber", { series: isolated(name), index: number })}`;
 }
 
-export type FieldKey = "title" | "authors" | "series" | "cycle" | "pubdate" | "comments" | "tags" | "languages";
+export type FieldKey = "title" | "authors" | "series" | "cycle" | "pubdate" | "comments" | "tags" | "languages" | "identifiers";
 
 export interface FieldRow {
   key: FieldKey;
@@ -618,8 +624,8 @@ export function fieldRows(t: TFunction, d: Decision): FieldRow[] {
   rows.push({
     key: "comments",
     current: c.commentsLen ? t("sort.summaryLen", { count: c.commentsLen }) : "",
-    proposed: p.commentsHtml ? t("sort.newSummary", { count: textLength(p.commentsHtml) }) : t("sort.kept"),
-    changed: !!p.commentsHtml,
+    proposed: p.commentsHtml ? t("sort.newSummary", { count: textLength(p.commentsHtml) }) : p.summaryRemoved ? "" : t("sort.kept"),
+    changed: !!p.commentsHtml || !!p.summaryRemoved,
     ...src("comments"),
   });
   if (p.tags) {
@@ -635,6 +641,11 @@ export function fieldRows(t: TFunction, d: Decision): FieldRow[] {
     changed: !same([...c.languages].sort(), [...p.languages].sort()),
     ...src("languages"),
   });
+  // only those said to be another book's: the others stay, and nothing is said of them
+  const wrong = Object.entries(p.identifiersRemoved ?? {});
+  if (wrong.length) {
+    rows.push({ key: "identifiers", current: wrong.map(([kind, value]) => `${identifierName(kind)} ${value}`).join(", "), proposed: "", changed: true, ...src("identifiers") });
+  }
   return rows;
 }
 

@@ -623,7 +623,8 @@
       "pubdate": "Erstausgabe",
       "comments": "Zusammenfassung",
       "tags": "Schlagwörter",
-      "languages": "Sprachen"
+      "languages": "Sprachen",
+      "identifiers": "Kennungen"
     },
     "none": "—",
     "unchanged": "unverändert",

@@ -623,7 +623,8 @@
       "pubdate": "İlk yayın",
       "comments": "Özet",
       "tags": "Etiketler",
-      "languages": "Diller"
+      "languages": "Diller",
+      "identifiers": "Tanımlayıcılar"
     },
     "none": "—",
     "unchanged": "değişmedi",

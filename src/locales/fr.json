@@ -637,7 +637,8 @@
       "pubdate": "1re publication",
       "comments": "Résumé",
       "tags": "Étiquettes",
-      "languages": "Langues"
+      "languages": "Langues",
+      "identifiers": "Identifiants"
     },
     "none": "—",
     "unchanged": "inchangé",

@@ -651,7 +651,8 @@
       "pubdate": "Pierwsze wydanie",
       "comments": "Opis",
       "tags": "Etykiety",
-      "languages": "Języki"
+      "languages": "Języki",
+      "identifiers": "Identyfikatory"
     },
     "none": "—",
     "unchanged": "bez zmian",

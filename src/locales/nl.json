@@ -623,7 +623,8 @@
       "pubdate": "Eerste publicatie",
       "comments": "Samenvatting",
       "tags": "Labels",
-      "languages": "Talen"
+      "languages": "Talen",
+      "identifiers": "Identificatiecodes"
     },
     "none": "—",
     "unchanged": "ongewijzigd",

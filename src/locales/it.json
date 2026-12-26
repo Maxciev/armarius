@@ -637,7 +637,8 @@
       "pubdate": "Prima pubblicazione",
       "comments": "Riassunto",
       "tags": "Etichette",
-      "languages": "Lingue"
+      "languages": "Lingue",
+      "identifiers": "Identificatori"
     },
     "none": "—",
     "unchanged": "invariato",

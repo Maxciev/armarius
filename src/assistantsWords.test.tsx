@@ -138,6 +138,29 @@ describe("an assistant's words on the review screen", () => {
     expect(changes()).toEqual(["added: Science Fiction"]);
   });
 
+  it("shows a summary and an ISBN it says are another book's, each refused by itself", async () => {
+    const user = await openBatch(([, , third]) => {
+      third.current.commentsLen = 640;
+      third.proposed.summaryRemoved = true;
+      third.proposed.identifiersRemoved = { isbn: "9780306406157" };
+      third.sources = { ...third.sources, comments: [word("It tells of a whaler.")], identifiers: [word("It is a treatise's.")] };
+    });
+    const row = (name: string) => screen.getByRole("rowheader", { name }).closest("tr")!;
+    await user.click(line(1));
+    expect(screen.queryByRole("rowheader", { name: "Identifiers" })).toBeNull();
+    await user.click(line(3));
+    expect(row("Summary").querySelector(".col-proposed bdi")!.textContent).toBe("—");
+    expect(row("Summary").nextElementSibling!.textContent).toBe("AssistantIt tells of a whaler.");
+    expect(row("Identifiers").querySelector(".col-current bdi")!.textContent).toBe("ISBN 9780306406157");
+    expect(row("Identifiers").querySelector(".col-proposed bdi")!.textContent).toBe("—");
+    expect(row("Identifiers").nextElementSibling!.textContent).toBe("AssistantIt is a treatise's.");
+    // (no identifier is typed here)
+    expect(within(row("Identifiers")).getAllByRole("radio")).toHaveLength(2);
+    await user.click(within(row("Identifiers")).getByRole("radio", { name: /Current|Now|current/ }));
+    await user.click(screen.getByRole("button", { name: /^Validate|^Accept$/ }));
+    await waitFor(() => expect(backend.batch!.choices["3"]).toMatchObject({ status: "validated", refused: ["identifiers"] }));
+  });
+
   it("accepts the books it settled by a gesture apart from the certain ones", async () => {
     const user = await openBatch();
     await user.click(screen.getByRole("button", { name: "Accept the 1 certain book" }));
