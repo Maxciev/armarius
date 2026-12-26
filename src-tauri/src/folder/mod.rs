@@ -31,6 +31,7 @@ pub mod found;
 pub mod gather;
 pub mod index;
 pub mod lock;
+pub mod margins;
 pub mod merge;
 pub mod names;
 pub mod ncnn;

@@ -1226,6 +1226,7 @@
     "coverNoneOnline": "Nessuna copertina trovata online per questo libro.",
     "enhanceOffer": "Questa copertina è piccola ({{size}} px). Armarius può ingrandirla quattro volte e renderla più nitida, su questo computer.",
     "enhanceOfferBlurry": "Questa copertina è di {{size}} px, ma è sfocata: è stata ingrandita prima di arrivare qui. Armarius può ricavarne una davvero nitida, su questo computer.",
+    "enhanceOfferMargins": "Questa copertina è circondata da margini bianchi ({{size}} px con i margini). Armarius può toglierli e rendere la copertina più nitida, su questo computer.",
     "enhanceNeedsEngine": "Serve un motore aggiuntivo, Real-ESRGAN, scaricato una sola volta ({{size}}) dalla pagina dei suoi autori. Lavora sulla scheda grafica di questo computer: nessuna immagine viene inviata online.",
     "enhance": "Rendi più nitida questa copertina",
     "enhanceDownload": "Scarica il motore e rendi più nitida",

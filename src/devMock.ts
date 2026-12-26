@@ -529,16 +529,19 @@ export function installDevMock() {
         case "book_undo":
           bookEdits.delete(Number(args?.id));
           return null;
-        // ?sharp=installed|unsupported|nocard|large|blurry in the address shows the other answers
+        // ?sharp=installed|unsupported|nocard|large|blurry|margins in the address shows the other answers
         case "book_enhance_status": {
           const sharp = new URLSearchParams(location.search).get("sharp");
           const large = sharp === "large" || sharpened.has(Number(args?.id));
           const blurry = sharp === "blurry" && !large;
-          const cover = large ? { w: 1467, h: 2200 } : blurry ? { w: 1744, h: 2632 } : { w: 600, h: 900 };
-          return { supported: sharp !== "unsupported", installed: engineHere || sharp === "installed", downloadBytes: 45474481, cover, small: !large, blurry };
+          const margins = sharp === "margins" && !large;
+          const cover = large ? { w: 1467, h: 2200 } : blurry ? { w: 1744, h: 2632 } : margins ? { w: 1240, h: 1752 } : { w: 600, h: 900 };
+          return { supported: sharp !== "unsupported", installed: engineHere || sharp === "installed", downloadBytes: 45474481, cover, small: !large, blurry, margins };
         }
-        case "enhance_candidate_blurry":
-          return new URLSearchParams(location.search).get("sharp") === "blurry";
+        case "enhance_candidate_blurry": {
+          const sharp = new URLSearchParams(location.search).get("sharp");
+          return { blurry: sharp === "blurry", margins: sharp === "margins" };
+        }
         // covers enhanced in the background: three at a time, each a few seconds
         case "enhance_queue":
           return lineView();

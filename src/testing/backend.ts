@@ -628,7 +628,7 @@ export class Backend {
       case "book_cover":
         return new ArrayBuffer(0);
       case "book_enhance_status":
-        return { supported: false, installed: false, downloadBytes: 0, cover: { w: 600, h: 900 }, small: false, blurry: false };
+        return { supported: false, installed: false, downloadBytes: 0, cover: { w: 600, h: 900 }, small: false, blurry: false, margins: false };
       case "book_set_read": {
         const book = this.book(args.id);
         const changed: Book = { ...book, read: args.read ? "read" : undefined };

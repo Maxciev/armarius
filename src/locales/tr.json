@@ -1161,6 +1161,7 @@
     "coverNoneOnline": "Bu kitap için çevrimiçi kapak bulunamadı.",
     "enhanceOffer": "Bu kapak küçük ({{size}} px). Armarius onu bu bilgisayarda dört kat büyütüp netleştirebilir.",
     "enhanceOfferBlurry": "Bu kapak {{size}} px, ancak bulanık: buraya gelmeden önce büyütülmüş. Armarius bu bilgisayarda ondan gerçekten net bir kapak yapabilir.",
+    "enhanceOfferMargins": "Bu kapağın çevresinde beyaz kenar boşlukları var (boşluklarla birlikte {{size}} px). Armarius bu bilgisayarda onları kaldırıp kapağı netleştirebilir.",
     "enhanceNeedsEngine": "Bunun için ek bir motor gerekir: Real-ESRGAN. Yazarlarının sayfasından bir kez indirilir ({{size}}). Bu bilgisayarın ekran kartında çalışır: Hiçbir görsel internete gönderilmez.",
     "enhance": "Bu kapağı netleştir",
     "enhanceDownload": "Motoru indir ve netleştir",
