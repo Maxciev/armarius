@@ -1042,6 +1042,7 @@
     "notListening": "Le connecteur est activé, mais aucun assistant ne peut l’atteindre. Désactivez-le, puis activez-le de nouveau.",
     "taken": "Le connecteur est activé, mais aucun assistant ne peut l’atteindre : un autre programme de cet ordinateur occupe sa place, peut-être un Armarius ouvert par un autre utilisateur. Fermez-le, puis désactivez et réactivez le connecteur.",
     "may": "Ce qu’il peut faire",
+    "needsLibrary": "Il faut aussi « {{switch}} » : sans cela, l’assistant n’a aucun de vos livres d’où partir et ne propose rien.",
     "areas": {
       "library": "Lire la bibliothèque",
       "firstLines": "Lire les premières lignes d’un livre",

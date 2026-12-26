@@ -3902,3 +3902,15 @@ Session D3 of the audit: D1's Rust and D2's window together, in the application'
 The maintainer's word, after "You might like": the sentence above a book's shops (`buy.supportText`, in "Missing books" and in "You might like") now says that the affiliate links are listed first, after the preferred store, in the 17 languages. The order itself is D2's and does not change.
 
 **Not tried**: the new words read by a speaker of the 15 languages other than English and French.
+
+### The review's three small things, put right (2026-12-26)
+
+From the review of the two tools of "You might like" (AUDIT.md):
+
+- **"Forget these"** drops what is being checked for the library that is open, no longer for every library. The thread that checks is not stopped: the book it was asking about is not kept when the answer comes, and what is proposed at once waits behind it.
+- **One client at a time.** A thread that checks holds a lock for as long as it lives: one started after the area was turned off and on again waits for the stopped one to end, rather than ask the sources beside it.
+- **Settings says** under "Propose books to read", when "Read the library" is off, that one needs the other (`connector.needsLibrary`, 17 languages).
+
+**Checked**: the tests of the Rust side that touch "You might like", with a new one (forgotten while a source is asked); the tests of the Settings page, with a new one, and of the words.
+
+**Not tried**: in the application's window; the new sentence read by a speaker of the 15 languages other than English and French.

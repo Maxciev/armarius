@@ -1095,6 +1095,7 @@
     "notListening": "Łącznik jest włączony, ale żaden asystent nie może się z nim połączyć. Wyłącz go i włącz ponownie.",
     "taken": "Łącznik jest włączony, ale żaden asystent nie może się z nim połączyć: jego miejsce zajmuje inny program na tym komputerze, być może Armarius otwarty przez innego użytkownika. Zamknij go, a potem wyłącz i włącz łącznik.",
     "may": "Co mu wolno",
+    "needsLibrary": "Do tego potrzebne jest „{{switch}}”: bez tego asystent nie ma żadnej z twoich książek jako punktu wyjścia i niczego nie zaproponuje.",
     "areas": {
       "library": "Czytać bibliotekę",
       "firstLines": "Czytać pierwsze wiersze książki",

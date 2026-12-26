@@ -3499,4 +3499,6 @@ Three small things, none for a session of its own:
 2. After "Forget these", a proposal made at once starts a second thread while the first may still be waiting for a source: for some seconds two clients ask, each with its own pauses.
 3. With the library's reading turned off, the area can be turned on and does nothing (no id to give as `because`): Settings does not say that one needs the other.
 
+**Put right on 2026-12-26**, the three in one change: "Forget these" drops what waits for the library that is open, and the thread goes on with the rest (`Checks::forget`); what it was asking about is not kept when the answer comes. A thread that checks holds a lock for as long as it lives, so one that starts after the area was turned off and on again waits for the stopped one to end. Settings says, under "Propose books to read", that it needs "Read the library", while that is off.
+
 **Still the maintainer's**: a real assistant given the request, and twenty books against the real sources (CONNECTOR.md, "What only hands can do", step 13).

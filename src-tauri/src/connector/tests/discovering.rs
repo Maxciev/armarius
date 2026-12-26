@@ -331,6 +331,25 @@ fn the_bounds_of_what_is_proposed() {
 /// A list of years, and long names: an answer is of a size an assistant can take, and says what it
 /// left out.
 #[test]
+fn forgotten_while_a_source_is_asked_it_is_not_kept_and_the_same_thread_goes_on() {
+    let made = made("discover-forgotten");
+    let gate: Arc<Mutex<()>> = Arc::default();
+    let closed = gate.lock().unwrap();
+    let (connector, _, _) = beside(&made, &gate);
+    let mut assistant = Assistant::at(&made.data, Revision::Of2025);
+    assert_eq!(propose(&mut assistant, &[book("Harbour Twins")])["taken"], 1);
+    // (the source is being asked, and does not answer yet)
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(connector.discover_forget().unwrap(), Default::default());
+    // proposed at once: no second thread, it waits behind the one that still asks
+    assert_eq!(propose(&mut assistant, &[book("Black Tide")])["taken"], 1);
+    assert_eq!(connector.discover_list().unwrap().checking, 1);
+    drop(closed);
+    let got = checked(&mut assistant);
+    assert_eq!(got["shown"].as_array().unwrap().iter().map(|one| one["title"].as_str().unwrap()).collect::<Vec<_>>(), ["Black Tide"]);
+}
+
+#[test]
 fn a_long_list_fits_in_an_answer() {
     let made = made("discover-long");
     let (connector, _, _) = beside(&made, &Arc::default());
