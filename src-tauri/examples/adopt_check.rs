@@ -122,7 +122,7 @@ fn main() {
             }
             // calibre keeps a number even for a book without a series; it means nothing
             if expected.series.is_none() {
-                expected.series_index = 1.0;
+                expected.series_index = None;
             }
             // files calibre lists but does not have
             let listed = details.get(&book.id).cloned().unwrap_or_default();

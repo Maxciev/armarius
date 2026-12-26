@@ -29,7 +29,8 @@ pub struct Meta {
     pub isbn: Option<String>,
     /// HTML or plain text.
     pub description: Option<String>,
-    pub series: Option<(String, f64)>,
+    /// A series, and the book's number in it when the file gives one.
+    pub series: Option<(String, Option<f64>)>,
     pub tags: Vec<String>,
     /// A unique identifier of this book (a UUID, or what the file had).
     pub uuid: Option<String>,
@@ -373,7 +374,7 @@ impl Book {
                 }
             }
             if let Some(series) = meta_named("calibre:series") {
-                let index = meta_named("calibre:series_index").and_then(|i| i.parse().ok()).unwrap_or(1.0);
+                let index = meta_named("calibre:series_index").and_then(|i| i.parse().ok());
                 book.meta.series = Some((series, index));
             }
             if book.cover.is_none() {
@@ -444,7 +445,10 @@ impl Book {
             opf.push_str(&format!("    <dc:subject>{}</dc:subject>\n", escape(tag)));
         }
         if let Some((series, index)) = &self.meta.series {
-            opf.push_str(&format!("    <meta name=\"calibre:series\" content=\"{}\"/>\n    <meta name=\"calibre:series_index\" content=\"{}\"/>\n", escape(series), index));
+            opf.push_str(&format!("    <meta name=\"calibre:series\" content=\"{}\"/>\n", escape(series)));
+            if let Some(index) = index {
+                opf.push_str(&format!("    <meta name=\"calibre:series_index\" content=\"{index}\"/>\n"));
+            }
         }
         if let Some(cover) = self.cover.as_deref().and_then(|c| ids.get(c)) {
             opf.push_str(&format!("    <meta name=\"cover\" content=\"{cover}\"/>\n"));
@@ -673,7 +677,7 @@ mod tests {
                 authors: vec!["Terry Pratchett".into()],
                 language: Some("en".into()),
                 isbn: Some("9780552131063".into()),
-                series: Some(("Discworld".into(), 4.0)),
+                series: Some(("Discworld".into(), Some(4.0))),
                 tags: vec!["Fantasy".into()],
                 ..Meta::default()
             },
@@ -692,7 +696,7 @@ mod tests {
         assert_eq!(back.meta.title, "Mort & co");
         assert_eq!(back.meta.authors, ["Terry Pratchett"]);
         assert_eq!(back.meta.isbn.as_deref(), Some("9780552131063"));
-        assert_eq!(back.meta.series, Some(("Discworld".into(), 4.0)));
+        assert_eq!(back.meta.series, Some(("Discworld".into(), Some(4.0))));
         assert_eq!(back.spine, ["text/one.xhtml"]);
         assert_eq!(back.cover.as_deref(), Some("images/a b.png"));
         assert_eq!(back.toc, book.toc);

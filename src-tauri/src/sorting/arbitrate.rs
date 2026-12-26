@@ -103,6 +103,14 @@ fn in_order(config: &SortConfig, name: &Option<String>) -> bool {
     filled(name).is_some_and(|name| config.sagas.iter().any(|saga| norm(saga) == norm(name)))
 }
 
+/// A source names another series than the one the book has: the number the book has is of the
+/// series it has, and does not follow it into another (a book calibre numbered 1 for want of a
+/// number would be the first of every series it is put in). A rule the reference scripts had not.
+fn another_series(config: &SortConfig, has: &Option<String>, named: &str) -> bool {
+    // (the book's own series under another of its names, by the user's rules, is the same series)
+    config.own_rules && filled(has).is_none_or(|has| norm(&own_name(config, has).unwrap_or_else(|| has.to_string())) != norm(named))
+}
+
 fn filled(s: &Option<String>) -> Option<&str> {
     s.as_deref().map(str::trim).filter(|s| !s.is_empty())
 }
@@ -209,7 +217,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     }
     let (isf, isf_all) = pick_isfdb(&isf_entries);
     let ol = c.ol.clone().unwrap_or_default();
-    let not_in_isfdb = m("notInIsfdb");
+    // (an ISFDB that did not answer says nothing of the book: that it is not there would be untrue)
+    let isfdb_failed = config.own_rules && c.isfdb_failed();
+    let not_in_isfdb = m(if isfdb_failed { "isfdbNotRead" } else { "notInIsfdb" });
     if let (Some(isf), Some(g)) = (&isf, guess) {
         // saga: the identification stays the base; ISFDB corrects spelling, authors and date
         if let Some(t) = isf.title.as_deref().filter(|t| !t.is_empty() && no_variant(isf)) {
@@ -301,6 +311,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         if let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty() && !alone && !foreign) {
             let name = own_name(config, series).unwrap_or_else(|| series.to_string());
             let num = isf.series_number.as_deref().filter(|n| !n.is_empty());
+            let another = another_series(config, &prop.series, &name);
             let differs = num.is_some_and(|n| parse_num(n) != Some(prop.series_index.unwrap_or(0.0)));
             if Some(name.as_str()) != prop.series.as_deref() || differs || said.contains("series") {
                 sources.insert("series".into(), src("isfdb"));
@@ -309,6 +320,8 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             prop.series = Some(name);
             if let Some(n) = num.and_then(parse_num) {
                 prop.series_index = Some(n);
+            } else if another {
+                prop.series_index = None;
             }
         }
         let mut date_src = isf.clone();
@@ -410,8 +423,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
                 sources.insert("series".into(), src("bnf"));
                 sources.insert("seriesIndex".into(), src("bnf"));
             }
+            let another = another_series(config, &prop.series, &name);
             prop.series = Some(name);
-            if num.is_some() {
+            if num.is_some() || another {
                 prop.series_index = num;
             }
         }
@@ -472,6 +486,9 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             }
         } else if !foreign {
             let feat = hc_series.iter().find(|s| s.featured).or(hc_series.first());
+            // a series Hardcover has the book in without a number (an omnibus, a companion): the
+            // series, and no number, which is not the number 1
+            let unplaced = || hc.series.iter().filter(|s| !s.name.trim().is_empty()).find(|s| s.featured).or(hc.series.iter().find(|s| !s.name.trim().is_empty()));
             if let Some(feat) = feat {
                 let pos = feat.position.unwrap();
                 prop.series = Some(feat.name.clone());
@@ -481,6 +498,15 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
                 sources.insert("series".into(), src("hardcover"));
                 sources.insert("seriesIndex".into(), src("hardcover"));
                 flags.push(m("hcSeriesOnly").with("series", feat.name.as_str()).with("position", fmt_g(pos)));
+            } else if config.own_rules
+                && let Some(feat) = unplaced()
+            {
+                prop.series = Some(feat.name.clone());
+                prop.series_index = None;
+                notes.retain(|n| n.code != "singleBookSeries");
+                sources.insert("series".into(), src("hardcover"));
+                sources.remove("seriesIndex");
+                flags.push(m("hcSeriesNoNumber").with("series", feat.name.as_str()));
             }
         }
         let hy = hc.release_year.filter(|y| *y != 0).map(|y| y.to_string()).unwrap_or_default();
@@ -519,7 +545,10 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         {
             flags.remove(i);
             let ol_y = ol.first_publish_year.filter(|y| *y != 0).map(|y| y.to_string()).unwrap_or_default();
-            notes.push(m(if ol_y == hy { "yearConfirmedHcOl" } else { "yearConfirmedHc" }).with("year", hy.as_str()));
+            // (these notes say that ISFDB does not have the book)
+            if !isfdb_failed {
+                notes.push(m(if ol_y == hy { "yearConfirmedHcOl" } else { "yearConfirmedHc" }).with("year", hy.as_str()));
+            }
         }
     }
     // (as in the reference script, this slice is taken after the removal above)
@@ -909,7 +938,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     // --- A saga whose order the user keeps: no source numbers its books (what an assistant said of
     // the book before they were asked is no source's)
     if !config.sagas.is_empty() && keep_order(&mut prop, &mut sources, &mut notes, &said, cur, config) {
-        flags.retain(|f| !(hc_flags.contains(f) && matches!(f.code.as_str(), "hcRank" | "hcSeriesOnly")));
+        flags.retain(|f| !(hc_flags.contains(f) && matches!(f.code.as_str(), "hcRank" | "hcSeriesOnly" | "hcSeriesNoNumber")));
     }
 
     let engine = prop.clone();
@@ -921,7 +950,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     tags_replace |= ov.whole_tags();
     if set("series") || set("series_index") {
         // series decided book by book: Hardcover's opinion no longer applies
-        flags.retain(|f| !(hc_flags.contains(f) && matches!(f.code.as_str(), "hcRank" | "hcSeriesOnly")));
+        flags.retain(|f| !(hc_flags.contains(f) && matches!(f.code.as_str(), "hcRank" | "hcSeriesOnly" | "hcSeriesNoNumber")));
     }
     // --- The number in the series, beside the one the book's own first pages give: a source may count
     // a prequel the book does not. The source's stays; the user is told both. So too when an assistant
@@ -1257,12 +1286,13 @@ fn apply_field(prop: &mut Proposed, key: &str, v: &Value) {
     }
 }
 
-/// Arbitrates a whole batch and sorts it by series, number and title.
+/// Arbitrates a whole batch and sorts it by series, number and title (a book without a number
+/// after those of its series that have one).
 pub fn arbitrate_batch(evidence: &[Evidence], overrides: &HashMap<i64, Override>, config: &SortConfig) -> Batch {
     let none = Override::default();
     let mut books: Vec<Decision> = evidence.iter().map(|c| arbitrate(c, overrides.get(&c.id).unwrap_or(&none), config)).collect();
     books.sort_by(|a, b| {
-        let key = |d: &Decision| (d.proposed.series.clone().filter(|s| !s.is_empty()).unwrap_or_else(|| "~".into()), d.proposed.series_index.unwrap_or(0.0));
+        let key = |d: &Decision| (d.proposed.series.clone().filter(|s| !s.is_empty()).unwrap_or_else(|| "~".into()), d.proposed.series_index.unwrap_or(f64::INFINITY));
         let (ka, kb) = (key(a), key(b));
         ka.0.cmp(&kb.0).then(ka.1.partial_cmp(&kb.1).unwrap_or(std::cmp::Ordering::Equal)).then(a.proposed.title.cmp(&b.proposed.title))
     });
@@ -1678,13 +1708,21 @@ mod tests {
         };
         let raised = |c: &Evidence, config: &SortConfig| -> Vec<String> {
             let codes = arbitrate(c, &Override::default(), config).flags.into_iter().map(|f| f.code);
-            codes.filter(|code| code == "noSourceKnows" || code == "notInIsfdb").collect()
+            codes.filter(|code| ["noSourceKnows", "notInIsfdb", "isfdbNotRead"].contains(&code.as_str())).collect()
         };
         let own = mine(&[], &[]);
         assert_eq!(raised(&of("fra", json!({})), &own), ["noSourceKnows"]);
         assert_eq!(raised(&of("deu", json!({})), &own), ["noSourceKnows"]);
         // one in English has its own alert, and one is enough
-        assert_eq!(raised(&of("eng", json!({})), &own), ["notInIsfdb"]);
+        assert_eq!(raised(&of("eng", json!({ "isfdb": [] })), &own), ["notInIsfdb"]);
+        // an ISFDB that did not answer is not said to be without the book
+        assert_eq!(raised(&of("eng", json!({})), &own), ["isfdbNotRead"]);
+        // nor when another source confirms the year, which is enough as it is for a book ISFDB lacks
+        let confirmed = |isfdb: Value| {
+            let d = arbitrate(&of("eng", json!({ "isfdb": isfdb, "hardcover": { "series": [], "release_year": 2021 } })), &Override::default(), &own);
+            (d.flags.iter().any(|f| f.code.contains("sfdb")), d.notes.iter().any(|n| n.code == "yearConfirmedHc"))
+        };
+        assert_eq!((confirmed(json!([])), confirmed(json!([{ "error": "HTTP 403" }]))), ((false, true), (false, false)));
         // a work of another title is not the book
         assert_eq!(raised(&of("fra", json!({ "ol": { "first_publish_year": 1987 } })), &own), ["noSourceKnows"]);
         for found in [
@@ -1702,5 +1740,68 @@ mod tests {
         let settled: Override = serde_json::from_value(json!({ "assistant": true, "proposed": { "series": "Les Gens du gué" }, "drop_flags": ["noSourceKnows"] })).unwrap();
         let d = arbitrate(&of("fra", json!({})), &settled, &own);
         assert!(!d.flags.iter().any(|f| f.code == "noSourceKnows") && d.flags.iter().any(|f| f.code == "aiPlacement"));
+    }
+
+    #[test]
+    fn a_series_without_a_number_has_none_and_is_never_made_the_first() {
+        let own = SortConfig { own_rules: true, ..Default::default() };
+        let said = |v: Value| -> Override { serde_json::from_value(v).unwrap() };
+        // a source names a series the book was not in, and gives no number: the 1 calibre wrote for
+        // want of a number does not follow the book into it
+        let c = book(json!({ "isfdb": on_isfdb("Dragonriders of Pern", "") }));
+        let d = arbitrate(&c, &Override::default(), &own);
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Dragonriders of Pern"), None));
+        // (the reference scripts kept it: a batch they prepared stays theirs)
+        assert_eq!(run(&c).proposed.series_index, Some(1.0));
+        // nor does the number of another series
+        let mut elsewhere = c.clone();
+        (elsewhere.current.series, elsewhere.current.series_index) = (Some("Mine".into()), Some(7.0));
+        assert_eq!(arbitrate(&elsewhere, &Override::default(), &own).proposed.series_index, None);
+
+        // the series the book has already: its number stays, nought and one like any other...
+        for number in [0.0, 1.0, 4.0] {
+            let mut has = c.clone();
+            (has.current.series, has.current.series_index) = (Some("Dragonriders of Pern".into()), Some(number));
+            let d = arbitrate(&has, &Override::default(), &own);
+            assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Dragonriders of Pern"), Some(number)));
+            // ... under another of its names too
+            let renamed = SortConfig { series_aliases: [("Dragonriders of Pern".to_string(), "Pern".to_string())].into(), ..own.clone() };
+            let d = arbitrate(&has, &Override::default(), &renamed);
+            assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Pern"), Some(number)));
+            // ... until an assistant says the book has none there, by its own reason
+            let d = arbitrate(&has, &said(json!({"assistant": true, "proposed": {"series_index": null}, "sources": {"series_index": "An omnibus."}})), &own);
+            assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Dragonriders of Pern"), None));
+            assert_eq!(d.sources["seriesIndex"], [Message::assistant("An omnibus.")]);
+            // and nought said is nought
+            let d = arbitrate(&has, &said(json!({"assistant": true, "proposed": {"series_index": 0}, "sources": {"series_index": "A prequel."}})), &own);
+            assert_eq!(d.proposed.series_index, Some(0.0));
+        }
+
+        // Hardcover alone has the book in a series, without a position: the series, and no number
+        let listed = |series: Value| book(json!({ "hardcover": { "series": series } }));
+        let d = arbitrate(&listed(json!([{"name": "Warhammer Chronicles", "position": null, "featured": true}])), &Override::default(), &own);
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Warhammer Chronicles"), None));
+        assert_eq!((d.sources["series"].clone(), d.sources.contains_key("seriesIndex")), (src("hardcover"), false));
+        assert!(d.flags.iter().any(|f| f.code == "hcSeriesNoNumber" && f.str("series") == "Warhammer Chronicles"), "{:?}", d.flags);
+        // (one it gives a position in is taken first, as before)
+        let d = arbitrate(&listed(json!([{"name": "Warhammer Chronicles", "position": null, "featured": true}, {"name": "Vampire Wars", "position": 3.0}])), &Override::default(), &own);
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Vampire Wars"), Some(3.0)));
+        // (and the scripts took none without a position)
+        assert_eq!(run(&listed(json!([{"name": "Warhammer Chronicles", "position": null}]))).proposed.series, None);
+        // an assistant that speaks of the series answers that alert
+        let ov = said(json!({"assistant": true, "proposed": {"series": "Warhammer Chronicles", "series_index": null}, "sources": {"series": "Listed so by the publisher."}}));
+        let d = arbitrate(&listed(json!([{"name": "Warhammer Chronicles", "position": null}])), &ov, &own);
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Warhammer Chronicles"), None));
+        assert!(!d.flags.iter().any(|f| f.code == "hcSeriesNoNumber"));
+
+        // a batch is in order: a book without a number after those of its series that have one
+        let numbered = |id: i64, title: &str, index: Option<f64>| -> Evidence {
+            serde_json::from_value(
+                json!({ "id": id, "current": {"id": id, "title": title, "authors": ["Anne McCaffrey"], "series": "Pern", "series_index": index, "comments_len": 0, "languages": ["eng"]} }),
+            )
+            .unwrap()
+        };
+        let batch = arbitrate_batch(&[numbered(1, "An Atlas", None), numbered(2, "Dragonflight", Some(1.0)), numbered(3, "Before", Some(0.0))], &HashMap::new(), &own);
+        assert_eq!(batch.books.iter().map(|d| d.id).collect::<Vec<_>>(), [3, 2, 1]);
     }
 }

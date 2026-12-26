@@ -122,11 +122,13 @@ pub fn render(msg: &Message) -> String {
         "omnibus" => "Ce fichier est un omnibus (recueil de plusieurs romans).".into(),
         "notFoundSaga" => "Titre non trouvé sur ISFDB ni daté sur Wookieepedia : date à vérifier.".into(),
         "notInIsfdb" => "Titre absent de la bibliographie ISFDB de l’auteur ou de l’autrice : série et date à vérifier.".into(),
+        "isfdbNotRead" => "ISFDB n’a pas répondu : série et date à vérifier.".into(),
         "wikiDateDiffers" => {
             let source: Source = msg.params.get("source").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
             format!("Date de 1re publication : {} donne {}, Wikipedia donne {} (« {} ») — à vérifier.", render_source(&source), p("year"), p("wikiYear"), p("raw"))
         }
         "hcRank" => format!("Rang dans la série : Hardcover donne {} (série « {} »), je propose {}.", p("position"), p("series"), p("mine")),
+        "hcSeriesNoNumber" => format!("Série « {} », sans numéro, donnée par Hardcover seulement : à vérifier.", p("series")),
         "hcSeriesOnly" => format!("Série « {} » n° {} donnée par Hardcover seulement : à vérifier.", p("series"), p("position")),
         "hcDateDiffers" => format!("Date de 1re publication : la date actuelle donne {}, Hardcover donne {} — à vérifier.", p("year"), p("hcYear")),
         "isfdbHcDate" => format!("Date de 1re publication : ISFDB donne {}, Hardcover donne {} — à vérifier.", p("isfdbYear"), p("hcYear")),

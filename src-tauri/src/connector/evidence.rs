@@ -87,11 +87,9 @@ fn lines<'a>(from: impl Iterator<Item = &'a str>, given: &[String]) -> Vec<Strin
 pub fn cut(raw: &Value, evidence: &Evidence, file: bool) -> Value {
     let mut out = json!({ "note": NOTE });
     let mut failed: Vec<String> = source_warnings(raw).iter().map(|warning| warning.str("source").to_string()).collect();
-    // (asked several times each, these two did not answer when nothing but errors came of it)
-    for (key, name) in [("isfdb", "ISFDB"), ("apple", "Apple Books")] {
-        if raw[key].as_array().is_some_and(|all| !all.is_empty() && all.iter().all(|one| !one["error"].is_null())) {
-            failed.push(name.into());
-        }
+    // (asked in several stores, it did not answer when nothing but errors came of it)
+    if raw["apple"].as_array().is_some_and(|all| !all.is_empty() && all.iter().all(|one| !one["error"].is_null())) {
+        failed.push("Apple Books".into());
     }
     if !failed.is_empty() {
         out["failed"] = json!(failed);

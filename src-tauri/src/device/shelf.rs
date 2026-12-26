@@ -268,7 +268,7 @@ fn differences(book: &Book, title: &str, authors: &[String], series: &Option<(St
         out.push("authors");
     }
     if let (Some((name, number)), Some(mine)) = (series, &book.series) {
-        let same_number = number.is_none_or(|n| (n - book.series_index).abs() < 0.001);
+        let same_number = number.is_none_or(|n| book.series_index.is_some_and(|mine| (n - mine).abs() < 0.001));
         if titles::norm(name) != titles::norm(mine) || !same_number {
             out.push("series");
         }
@@ -530,7 +530,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
         let stat = store.stat(&entry.path);
         entry.size = stat.as_ref().map(|s| s.size);
         let Some(book) = entry.book.and_then(|id| known.books.get(&id)) else { return };
-        entry.take_series(book.series.clone().map(|name| (name, Some(book.series_index))));
+        entry.take_series(book.series.clone().map(|name| (name, book.series_index)));
         let Ok(card) = Card::read(&library.join(&book.path)) else { return };
         if let (Some(changed), Some(copied)) = (card.changed.get("cover"), stat.and_then(|s| s.modified).map(card::iso))
             && *changed > copied
@@ -890,7 +890,7 @@ mod tests {
             authors: vec!["Isaac Asimov".into()],
             author_sort: "Asimov, Isaac".into(),
             series: Some("Robots".into()),
-            series_index: 4.0,
+            series_index: Some(4.0),
             custom_series: Vec::new(),
             tags: Vec::new(),
             languages: Vec::new(),

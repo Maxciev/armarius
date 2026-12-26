@@ -88,7 +88,7 @@ impl Caller {
     /// What `Shared::ask_window` does, for a call that is still waited for.
     pub fn ask_window(&self, kind: &str, payload: Value) -> AppResult<Value> {
         self.awaited()?;
-        self.shared.ask_window(kind, payload)
+        self.shared.ask_window(kind, payload, Some(&self.over))
     }
 
     /// The tool answers where an asking of the sources is, and there may soon be more to say: it is
@@ -96,6 +96,10 @@ impl Caller {
     /// (Said rather than waited for on the tool's thread, which the other calls need.)
     pub fn come_back(&self, asking: &str) {
         *lock(&self.awaits) = Some(asking.to_string());
+    }
+
+    fn is_under_way(&self, asking: &str) -> bool {
+        if asking == super::discover::CHECKS { self.discover.checking() > 0 } else { self.searches.of(asking).is_some_and(|search| !search.finished) }
     }
 
     /// Runs a tool in its turn, for so long at most.
@@ -111,7 +115,7 @@ impl Caller {
             let first = self.run(places, tool, arguments.clone(), (held.clone(), turn)).await;
             let Some(asking) = lock(&self.awaits).take() else { return first };
             let until = Instant::now() + NEWS;
-            while Instant::now() < until && self.searches.of(&asking).is_some_and(|search| !search.finished) {
+            while Instant::now() < until && self.is_under_way(&asking) {
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
             self.run(places, tool, arguments.clone(), (held.clone(), None::<Turn>)).await

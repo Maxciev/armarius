@@ -3794,6 +3794,79 @@ After pull request 211 was merged (the relay that opens Armarius at the first ca
 
 **Not tried**: the run whole on the signed application on Apple silicon (GitHub had no such Mac to lend); a real second account of a Mac with its own session, the step's being `nobody`; the release run itself with the step corrected, which waits for the maintainer's approval; a Mac by hand.
 
+### A question put before the window listens is kept for it (2026-12-25)
+
+- **The fault**, found by the runs of pull request 214. On Apple silicon, the step `without-organize` failed once by `connectorNoWindow (themeFormat)` (run [51815445459](https://github.com/Maxciev/armarius/actions/runs/51815445459)); on Windows, one first call in six did the same. The Rust side asks the window by an event of Tauri's, and an event nobody listens to is lost. Since pull request 211 a tool's call opens Armarius, so it may come before the page listens: it then waited its ten seconds for nothing.
+- **What makes it happen each time**: an empty library, a data folder and a window's profile never used. The door opens at once, and the page comes later. This is the new step `first-window` of `connector-run.mjs`: each of the nine tools of the themes and the layout, as the first call, in an Armarius of its own.
+- **The remedy**: a question is kept until the page says that it listens (`connector_listening`), then given to it once. Its bounds, a page loaded again and a call given up are in CONNECTOR.md, "What is asked before the window listens". A page that listens already is asked by the event, as before.
+- **A race met while reading it again**: a call given up at the very moment the page was handed its question would have left a trial on the window that belonged to nobody. Both are now decided under one lock.
+
+**Checked**: `first-window` on the connector of `ae8e754`: `connectorNoWindow` at the first tool, four times of four; and six starts of six with `themes_list` first, after 10.6 to 10.9 s. On this branch: the nine tools answered, every time, after 0.8 to 3.7 s. The run whole on Windows here. At GitHub, built from source: whole on Windows and on an Intel Mac ([51838905487](https://github.com/Maxciev/armarius/actions/runs/51838905487)); and, for the first time, whole on Apple silicon, twice ([51838908710](https://github.com/Maxciev/armarius/actions/runs/51838908710)), from the branch `claude/window-question-diagnosis`, not to be merged. The tests of the Rust side and of the interface, the linters, the formats.
+
+**Seen at GitHub's Windows**: the first try of the step was refused by `connectorNoDoor`, "another Armarius is open", 9 s after it began ([51837841162](https://github.com/Maxciev/armarius/actions/runs/51837841162)). The step opened the next Armarius, on another data folder, as soon as the one before was said to have ended; its name may outlast it a little there **[thought]**. The step now waits two seconds between two, and has passed since. The slowest of its first calls there took 16.9 s, the start of Armarius included.
+
+**Not tried**: a page loaded again, or a window closed and opened, while a question waits, in the application itself (the tests play both with stand-ins); a window that never comes, in the application (its fifteen seconds are the tests' too, with a shorter time); the signed application on a Mac; a real assistant.
+
+### ISFDB refuses Armarius, and Armarius says so (2026-12-25)
+
+An assistant saw ISFDB failed for every book it had asked about that day.
+
+- **The cause is at ISFDB, not here.** `www.isfdb.org` is behind Cloudflare, which answers each request with `403 Forbidden`, the header `Cf-Mitigated: challenge` and a page "Just a moment...": a check that a person is there, which a program cannot pass. It is the same for an author's page (`ea.cgi`), a title's (`title.cgi`) and a series' (`pe.cgi`), in 0.3 to 0.5 s, with the very addresses and headers of the organizing, by the application's own client as by `curl`. `robots.txt` answers, and allows `/` to a program it does not name: the check does not come from there.
+- **Since when**, by the answers kept from the batches (ISFDB's part only): on 2026-12-24, 17 books of 18 found; on 2026-12-25, from the first batch (08:06 UTC), none of 148. Before that, another fault gave the same word: from the 18th to the 21st ISFDB was overloaded, and 42 books of 77 had nothing from it, after waits of minutes.
+- **Nothing is changed in what is asked**, to get round the check or otherwise. While it lasts, ISFDB gives nothing: series, numbers, sagas and dates come from the other sources. Asking ISFDB's people to let Armarius through is the maintainer's to do.
+- **What was wrong here is what was said of it.** The reason was thrown away ("site down", whatever it was); the user was told nothing, `source_warnings` leaving ISFDB out; and each book in English carried "Title not in the author's ISFDB bibliography", untrue of a bibliography nobody had read.
+- **Now**: the reason is kept as it came ("HTTP 403"). The batch says "ISFDB refuses requests from Armarius: its results are missing" (`sourceRefused`), or that it could not be reached, or is too busy; an assistant reads the same in `warnings` of `organize_status`, whose description says what they are, and ISFDB stays in `failed` of `organize_book`. The book's alert is "ISFDB did not answer: check the series and date" (`isfdbNotRead`). It stands where `notInIsfdb` stood, so the same books are to check; as before, a year that Hardcover confirms lifts it, but the note "Not in ISFDB" is no longer added then. Batches made before keep their words until a book is decided again.
+- **An author ISFDB has no page for** (a 404) is an answer, no longer a failure: the next author is asked. The connector's test of fifty books showed it, its stand-in answering so.
+- **To know whether ISFDB answers again**: `cargo run --example isfdb_answers`, three requests.
+
+**Checked**: the tests of the Rust side and of the interface, the linters, the formats. The new ones: a 403 goes from the author's page to the batch as it came, asked once; what is said for each kind of failure, and nothing for a page missing among others or a stop of the user's; the alert, in English, with and without a year confirmed.
+
+**Seen, and left**: ISFDB is given 30 s a page when organizing and 120 s in the check of the series, which counted for the failures of the 18th to the 21st; it cannot be measured while ISFDB refuses. The check of the series ("New books in your series") goes on to Wikidata without a word when ISFDB fails. Apple Books failing is said to the assistant, not to the user.
+
+**Not tried**: the warning in the application's window; an assistant reading it; ISFDB answering again.
+
+### A book in a series without a number (2026-12-25)
+
+Said by an assistant that organized the maintainer's library through the connector: `organize_propose` took a number only, and a series proposed without one came out as number 1. Its example: "Undeath Ascendant: A Vampire Omnibus", which Hardcover lists in "Warhammer Chronicles" with `number: null`, and whose card held 1.
+
+- **Where the 1 came from.** That card's 1 is the file's own: its `calibre:series_index` says 1.0, as calibre writes for a book it has no number for, and adding a book takes what its file says. In the maintainer's library sixteen of the thirty-one books of that series hold a 1. Beside the files, six places of the code put a 1 where no number was known: a file that names a series alone, calibre's database for a book in no series, a proposal accepted without a number, the form of the book's page (an empty number was sent as 1), a batch's comparison, and what the window is shown (a card without a number was shown as 1). The card's format always allowed a series without a number (`series: { name }`), and so do the files: EPUB 3's `group-position` and calibre's `series_index` are both optional.
+- **Done.** A series without a number is kept as one from end to end: read from a file, proposed (`seriesIndex: null` and `cycleIndex: null` in `organize_propose`, answered back as `null`), written in the card, shown (no number on the cover, in the table, in the book's page), sent to an e-reader (no number in the EPUB's fields, none in the Kobo's database) and compared. The book's page and "To organize" write no number when the number is left empty. CONNECTOR.md has the rules, "A series without a number".
+- **The engine**, in its own rules only (a batch of the reference scripts is decided as they did): a source that names a series the card did not have and gives no number proposes none, where the card's number followed the book into the new series; a series Hardcover alone gives, without a position, is proposed without a number with the alert `hcSeriesNoNumber`, where it was ignored.
+- **The order.** In a series' page, in an author's reading order and in every order that goes by the series, a book without a number comes after those that have one, the oldest first, the undated last. The index keeps a place for it (`series_place`: the number, or a value past every number made of the date), so each order still walks its index; the window's stand-ins compute the same (`seriesPlace`), and `questions.json` has three such books. The index is made again once at the first start (`INDEX_VERSION` 7, `SEARCH_VERSION` 5).
+- **No card is changed by itself.** A 0 or a 1 a card holds stays, since nothing tells a 1 written for want of a number from the number of the first book. The engine keeps the card's number in the series the card already has. Such a card loses its 1 when an assistant proposes `null` and the user accepts it, or when the user empties the number.
+- **What changes for a batch already accepted and not yet written**: a book accepted with a series and no number is now written without one, where it was written as 1.
+
+**Checked**: 718 tests of the Rust and 1,064 of the window, clippy, the examples, the linters, the types, the formats, with `main` of `1f274a2` merged in; `connector-run` whole on the application built for release, on Windows, before the day's two other changes were merged in (the question kept for the window, ISFDB's refusal: neither touches what this entry changes). New tests: the number said absent and checked, the engine (ISFDB, Hardcover, an assistant, the script's parity), the writing (none written, 0 and 1 kept), the book's page emptied, the EPUB written and read back, the index's order, and through the connector's door: proposed `null`, accepted, written, read back by `book_get` and `books_find`, 0 staying 0. By hand, on the application built for release under an identifier of its own, with a data folder of its own and **a copy** of six books of the maintainer's "Warhammer Chronicles" (`D:\Armarius\work\unnumbered`): the book asked about at the real sources, the engine keeping its 1, `seriesIndex: null` proposed through the relay, "Warhammer Chronicles n° 1" against "Warhammer Chronicles" shown in "To organize", accepted and written in the window, the card read back without a number by the connector and on disk; then the number of a second book emptied in its page. The series' page showed the four numbered books, then the two without a number by their dates. The maintainer's own library was only read: the card there still says 1, its file's date and size unchanged.
+
+**Not tried**: Hardcover itself answering a series without a position (the trial's data folder had no key for it: the rule is tried on stood-in answers); a real e-reader, and the Kobo's database beyond the tests; the number emptied in "To organize" by hand (its writing is tested); the maintainer's library opened by this version, whose index is made again at that first start.
+
+### "You might like", in the window (2026-12-25)
+
+Session D2 of the audit, against stand-ins of D1's commands: at the foot of "Missing books", the books an assistant proposes.
+
+- **The box asks the assistant nothing**, as the maintainer said: with one connected, "Copy the request" gives what to paste in it. Off, or with nobody connected, it says so and leads to Settings, Assistant. The books already proposed are shown in the three cases, checked series or not.
+- **The request** is in English, as a theme's is, and asks for the reasons in the window's language. A test holds it to the four tools it names, in the order they are called.
+- **A book proposed** has its facts, the assistant's reason (as text: an address in it is not a link), who proposed it and which source knew it, the library's books it comes from, "Where to buy" and "Not for me".
+- **The shops' order** changed for the missing books too: the store chosen in Settings, then the links that pay Armarius, then those that give a file. Today Cultura comes first for a book in French and Bookshop.org (UK) for one in English, although the latter keeps most books in its app. The sentence above the list says that some links are affiliate links; it does not say that they come first.
+
+**Checked**: the tests of the interface, the types, the linters, the formats; the window's first file, 527 kB of 600. Looked at in Edge on the stand-ins and made-up books: light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German, with one picture each in French and Arabic; nothing runs out sideways.
+
+**Not tried**: the Rust side of D1, and so the application's own window; a real assistant given the request; the shops' links opened; the box in the 13 other languages, whose words no speaker has read; fifty books at once.
+
+### "You might like", in the Rust (2026-12-25)
+
+Books the library does not have, proposed by the assistant the user connected (session D1; the contract and what was settled are in CONNECTOR.md). The window is session D2's.
+
+- **An area of its own**, `discover`, off until it is turned on, and two tools: `discover_get` (what is shown, what is not for the user, what was refused) and `discover_propose` (twenty books a call). What was said "not for me" is remembered whatever is emptied; a book that comes into the library leaves the list, the index saying when it changed (`index::report_books`).
+- **An assistant invents books**, so none is shown on its word: each is looked up behind the call, one after the other, in the BnF (for French), Open Library, Apple Books, then Google Books, and shown only when one knows its title and one of its authors. Hardcover needs an account, ISFDB refuses Armarius: neither is asked.
+- **What the library has** is told by the title as elsewhere, and by the titles the book has in other languages, which Open Library and the BnF give: "The Dispossessed" is not proposed to somebody who has "Les Dépossédés".
+- **The real sources**, asked once about some ten books: Open Library in 1 to 2 s a book, the BnF in 7 to 49 s, Google Books nobody (no key). Two things came of it: a BnF that takes more than 12 s is asked after the two others; and a graphic novel is no longer taken for the novel (Open Library's only "Star Wars: Heir to the Empire" was the comic).
+- **Nothing is written in the library**: its files were compared before and after, in the tests and in the run.
+
+**Checked**: the tests of the Rust side, clippy, the formats, the examples, the licences; `connector-run.mjs` whole on Windows (but for its step `account`, which is not for this computer), on the application built for release with D2's window in it: its step `discover` checks two books in 4.5 s, and the library's 63 files are what they were. The first try of that step failed by its own order: it ran after the steps that call every tool; it now comes before.
+
+**Not tried**: a real assistant; the commands and the event in the application's window, which session D3 joins; twenty books at once against the real sources; Google Books with a key; the Mac and Linux by hand.
+
 ### An assistant's tags take the place of the book's own (2026-12-25)
 
 Said by the assistant through the connector, on the maintainer's library: it proposed `[Science Fiction, Warhammer 40K]` for a book that had `[Fantasy]`, the user accepted and wrote it, and the book had all three. For another that had `[Graphic Novel, Science Fiction, Warhammer 40K]`, the same list changed nothing. `organize_book` showed the right list both times.
@@ -3809,3 +3882,17 @@ Said by the assistant through the connector, on the maintainer's library: it pro
 **Checked**: the engine's tests, the writing's (a list in the place of the book's, a tag taken away alone, a tag never replaced, a book without a tag, the sources' added as before, a batch of before), the page's; the page seen in a browser with the made-up assistant (`?assistant`, fourth book).
 
 **Not tried**: the maintainer's library itself, and a real assistant through the connector on a build with this change.
+
+### "You might like", joined (2026-12-26)
+
+Session D3 of the audit: D1's Rust and D2's window together, in the application's own window, with a scripted assistant and the sources stood in for.
+
+- **The two sides fit**, field by field. Four things did not, and are put right, each with its test or its step: books waiting to be checked for a library that is no longer open were still asked of the sources; a year before our era was cut to four characters; six codes had no words in the window; and `window-run.mjs` ticked "Make themes" by its place in the list, which D2's new switch had taken.
+- **The wait is said.** The BnF takes up to 49 s for a book: the box says that it can take some minutes, and the request tells the assistant to read `discover_get` again rather than propose again.
+- **`window-run.mjs` does the whole way**: proposed, checked, shown, the shops in their order, "Because you have", added to the library, "Not for me", "Forget these". `--only` runs the steps one names.
+- **Said** in the README, its privacy lines included, and in the guide in English and in French.
+- **Read for the review**, which is not this session's: what the two tools refuse, write and send (CONNECTOR.md, "Tried by D3").
+
+**Checked** (Windows 11): the 1,090 tests of the interface and the 728 of the Rust side, the types, the linters, clippy, the formats, the examples; the window's first file, 527 kB of 600. On the application built for release: `connector-run.mjs` whole (but for its step `account`, not for this computer), the library's files the same after it; the new steps of `window-run.mjs` in light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German, the pictures looked at; and once with `add` and the other steps of the connector.
+
+**Not tried**: a real assistant; the real sources, never asked by this session; twenty books at once against them; a shop's link opened; Armarius closed during a check, in the window; the box in the window in the 15 other languages, whose new words no speaker has read; the Mac and Linux by hand.

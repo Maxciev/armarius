@@ -54,7 +54,9 @@ pub struct Book {
     pub authors: Vec<String>,
     pub author_sort: String,
     pub series: Option<String>,
-    pub series_index: f64,
+    /// Its number in the series; absent for a book in no series, and for one in a series without a
+    /// number (an omnibus, a companion): such a book is not the first.
+    pub series_index: Option<f64>,
     pub custom_series: Vec<CustomSeries>,
     pub tags: Vec<String>,
     pub languages: Vec<String>,
@@ -230,7 +232,8 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             authors: split_authors(&authors.get(&id).map(|v| v.iter().map(|a| a.replace('|', ",")).collect::<Vec<_>>()).unwrap_or_default()),
             author_sort,
             series: series.get(&id).and_then(|v| v.first().cloned()),
-            series_index: series_index.unwrap_or(1.0),
+            // (calibre numbers every book, 1 when it was told nothing: its number is kept as it says it)
+            series_index: series_index.filter(|_| series.get(&id).is_some_and(|v| !v.is_empty())),
             custom_series: custom.remove(&id).unwrap_or_default(),
             tags: tags.get(&id).cloned().unwrap_or_default(),
             languages: languages.get(&id).cloned().unwrap_or_default(),

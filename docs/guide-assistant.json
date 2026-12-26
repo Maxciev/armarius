@@ -3,7 +3,7 @@
     "slug": "assistant",
     "title": "Work with an assistant",
     "short": "Claude, ChatGPT, Gemini and others, on your computer: how to connect one, what it reads, what it can and cannot do.",
-    "lead": "An assistant you already have on this computer can find books in your library, help you put them in order and try themes. It proposes; you decide in Armarius. All of this is off until you turn it on, and Armarius works the same without it.",
+    "lead": "An assistant you already have on this computer can find books in your library, help you put them in order, propose others to read and try themes. It proposes; you decide in Armarius. All of this is off until you turn it on, and Armarius works the same without it.",
     "body": [
       [
         "h2",
@@ -112,11 +112,35 @@
         "“List the books of this series in order, and tell me which are missing.”",
         "“Read the first lines of this book: is it the one its card says?”",
         "“Organize the books I added this week.” Turn on <strong>Organize books</strong> first. What it proposes waits in <strong>To organize</strong>: nothing is written until you accept it there.",
+        "“Propose books I might like.” Turn on <strong>Propose books to read</strong> first. Better still, copy the request Armarius has ready for it: see just below.",
         "“Make me a theme like an old map room.” Turn on <strong>Make themes</strong> first. You see it in the window, and keep it or not."
       ],
       [
         "p",
         "Armarius does not have to be open: the assistant opens it when it first needs it for a question, not before. If you close it, it stays closed until the next such question. Settings › Assistant shows who is connected and what was asked today, and <strong>Turn everything off</strong> stops it at once."
+      ],
+      [
+        "h2",
+        "Books you might like"
+      ],
+      [
+        "p",
+        "At the foot of <strong>Missing books</strong>, <strong>You might like</strong> shows books your library does not have, proposed by your assistant from those it holds. Armarius asks the assistant nothing by itself: you do."
+      ],
+      [
+        "steps",
+        "In <strong>Settings › Assistant</strong>, turn on <strong>Propose books to read</strong>.",
+        "Open <strong>Missing books</strong>, go down to <strong>You might like</strong> and press <strong>Copy the request</strong>.",
+        "Paste it in your assistant. The books appear in Armarius one after the other, each with the assistant’s reason and the books of yours it comes from.",
+        "<strong>Where to buy</strong> shows the stores. <strong>Not for me</strong> takes a book away, and it is not proposed again. <strong>Forget these</strong> empties the list."
+      ],
+      [
+        "p",
+        "Assistants sometimes invent books. Armarius looks each one up in online catalogues first, and a book that none of them knows is not shown: fewer may appear than the assistant says. This check can take minutes, above all for books in French. If you close Armarius meanwhile, the books not checked yet are dropped: ask for them again."
+      ],
+      [
+        "p",
+        "The assistant gives no link, no price and no store: Armarius makes the stores’ links itself. Your preferred store comes first, then the stores that pay Armarius a small part of the sale, at no extra cost to you (their links are marked), then those that give you a file."
       ],
       [
         "h2",
@@ -136,6 +160,7 @@
         "What you have read, by searching for it as the search box does.",
         "A book’s first lines, forty at most. They have a switch of their own.",
         "With “Organize books” on: what the online sources answered about the books it chose, and your own rules.",
+        "With “Propose books to read” on: the books already proposed to you, and those you said were not for you.",
         "With “Make themes” or “Arrange the window” on: how your window is set, and pictures of made-up books, never of yours."
       ],
       [
@@ -162,7 +187,7 @@
       ],
       [
         "p",
-        "With <strong>Organize books</strong> on, the online sources are asked under the titles, authors and series’ names the assistant gives. One that was steered could then carry words to those sources, and to nobody else."
+        "With <strong>Organize books</strong> or <strong>Propose books to read</strong> on, the online sources are asked under the titles, authors and series’ names the assistant gives. One that was steered could then carry words to those sources, and to nobody else."
       ],
       [
         "p",
@@ -225,7 +250,7 @@
     "slug": "assistant",
     "title": "Travailler avec un assistant",
     "short": "Claude, ChatGPT, Gemini et d'autres, sur votre ordinateur : comment en connecter un, ce qu'il lit, ce qu'il peut faire et ce qu'il ne peut pas.",
-    "lead": "Un assistant que vous avez déjà sur cet ordinateur peut chercher dans votre bibliothèque, vous aider à la ranger et essayer des thèmes. Il propose ; vous décidez dans Armarius. Tout cela est éteint tant que vous ne l'allumez pas, et Armarius marche aussi bien sans.",
+    "lead": "Un assistant que vous avez déjà sur cet ordinateur peut chercher dans votre bibliothèque, vous aider à la ranger, vous proposer d'autres livres à lire et essayer des thèmes. Il propose ; vous décidez dans Armarius. Tout cela est éteint tant que vous ne l'allumez pas, et Armarius marche aussi bien sans.",
     "body": [
       [
         "h2",
@@ -334,11 +359,35 @@
         "« Donne-moi les livres de cette série dans l'ordre, et dis-moi ceux qui manquent. »",
         "« Lis les premières lignes de ce livre : est-ce bien celui que dit sa fiche ? »",
         "« Range les livres que j'ai ajoutés cette semaine. » Allumez d'abord <strong>Organiser des livres</strong>. Ce qu'il propose attend dans <strong>À organiser</strong> : rien n'est écrit tant que vous ne l'avez pas accepté là.",
+        "« Propose-moi des livres qui pourraient me plaire. » Allumez d'abord <strong>Proposer des livres à lire</strong>. Mieux encore, copiez la demande qu'Armarius tient prête : voir juste en dessous.",
         "« Fais-moi un thème de vieille salle des cartes. » Allumez d'abord <strong>Faire des thèmes</strong>. Vous le voyez dans la fenêtre, et vous le gardez ou non."
       ],
       [
         "p",
         "Armarius n'a pas besoin d'être ouvert : l'assistant l'ouvre la première fois qu'une question le demande, pas avant. Si vous le fermez, il reste fermé jusqu'à la prochaine question de ce genre. Paramètres › Assistant montre qui est connecté et ce qui a été demandé aujourd'hui, et <strong>Tout désactiver</strong> arrête tout d'un coup."
+      ],
+      [
+        "h2",
+        "Des livres que vous pourriez aimer"
+      ],
+      [
+        "p",
+        "En bas de <strong>Livres manquants</strong>, <strong>Vous pourriez aimer</strong> montre des livres que votre bibliothèque n'a pas, proposés par votre assistant d'après ceux qu'elle contient. Armarius ne demande rien de lui-même à l'assistant : c'est vous qui le faites."
+      ],
+      [
+        "steps",
+        "Dans <strong>Paramètres › Assistant</strong>, allumez <strong>Proposer des livres à lire</strong>.",
+        "Ouvrez <strong>Livres manquants</strong>, descendez jusqu'à <strong>Vous pourriez aimer</strong> et appuyez sur <strong>Copier la demande</strong>.",
+        "Collez-la dans votre assistant. Les livres apparaissent dans Armarius l'un après l'autre, chacun avec la raison de l'assistant et ceux de vos livres dont il vient.",
+        "<strong>Où l’acheter</strong> montre les librairies. <strong>Pas pour moi</strong> retire un livre, qui ne sera plus proposé. <strong>Oublier ces livres</strong> vide la liste."
+      ],
+      [
+        "p",
+        "Il arrive aux assistants d'inventer des livres. Armarius cherche d'abord chacun dans des catalogues en ligne, et un livre qu'aucun ne connaît n'est pas montré : il peut donc en apparaître moins que l'assistant n'en annonce. Cette vérification peut prendre des minutes, surtout pour les livres en français. Si vous fermez Armarius pendant ce temps, les livres pas encore vérifiés sont abandonnés : redemandez-les."
+      ],
+      [
+        "p",
+        "L'assistant ne donne ni lien, ni prix, ni librairie : Armarius fait lui-même les liens. Votre librairie préférée vient d'abord, puis celles qui versent à Armarius une petite part de la vente, sans que vous payiez plus cher (leurs liens sont marqués), puis celles qui vous donnent un fichier."
       ],
       [
         "h2",
@@ -358,6 +407,7 @@
         "Ce que vous avez lu, en le cherchant comme le fait la case de recherche.",
         "Les premières lignes d'un livre, quarante au plus. Elles ont leur propre interrupteur.",
         "Avec « Organiser des livres » allumé : ce que les sources en ligne ont répondu sur les livres qu'il a choisis, et vos propres règles.",
+        "Avec « Proposer des livres à lire » allumé : les livres déjà proposés, et ceux que vous avez dits « Pas pour moi ».",
         "Avec « Faire des thèmes » ou « Disposer la fenêtre » allumé : comment votre fenêtre est réglée, et des images de livres inventés, jamais des vôtres."
       ],
       [
@@ -384,7 +434,7 @@
       ],
       [
         "p",
-        "Avec <strong>Organiser des livres</strong> allumé, les sources en ligne sont interrogées avec les titres, les auteurs et les noms de séries que donne l'assistant. S'il a été dirigé, il pourrait donc porter des mots à ces sources, et à personne d'autre."
+        "Avec <strong>Organiser des livres</strong> ou <strong>Proposer des livres à lire</strong> allumé, les sources en ligne sont interrogées avec les titres, les auteurs et les noms de séries que donne l'assistant. S'il a été dirigé, il pourrait donc porter des mots à ces sources, et à personne d'autre."
       ],
       [
         "p",

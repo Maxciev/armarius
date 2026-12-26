@@ -48,7 +48,7 @@ pub struct Applied {
 fn same_series(a: &Option<SeriesRef>, b: &Option<SeriesRef>) -> bool {
     match (a, b) {
         (None, None) => true,
-        (Some(a), Some(b)) => a.name == b.name && (a.index.unwrap_or(1.0) - b.index.unwrap_or(1.0)).abs() < 1e-9,
+        (Some(a), Some(b)) => a.name == b.name && card::same_number(a.index, b.index),
         _ => false,
     }
 }
@@ -147,10 +147,9 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, protected:
         fields.push("authors".into());
     }
     if accepted("series") {
-        let series = p.series.clone().filter(|s| !s.trim().is_empty()).map(|name| SeriesRef { name, index: p.series_index.or((!p.unnumbered).then_some(1.0)) });
-        // (a book left without a place in a saga is not its first)
-        let no_place = p.unnumbered && series.as_ref().map(|s| s.index) != card.series.as_ref().map(|s| s.index);
-        if no_place || !same_series(&series, &card.series) {
+        // (a series proposed without a number is written without one: such a book is not its first)
+        let series = p.series.clone().filter(|s| !s.trim().is_empty()).map(|name| SeriesRef { name, index: p.series_index });
+        if !same_series(&series, &card.series) {
             card.series = series;
             mark(card, d, now, "series", &["series", "seriesIndex"]);
             fields.push("series".into());
@@ -158,13 +157,10 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, protected:
     }
     // a proposal without a cycle leaves the card's alone; "no cycle" typed by hand takes it away
     let cycle = p.cycle.clone().filter(|c| !c.trim().is_empty()).map(|name| SeriesRef { name, index: p.cycle_index });
-    if accepted("cycle") && (cycle.is_some() || typed.contains(&"cycle")) {
-        let same_index = cycle.as_ref().and_then(|c| c.index) == card.cycle.as_ref().and_then(|c| c.index);
-        if !same_series(&cycle, &card.cycle) || !same_index {
-            card.cycle = cycle;
-            mark(card, d, now, "cycle", &["cycle", "cycleIndex"]);
-            fields.push("cycle".into());
-        }
+    if accepted("cycle") && (cycle.is_some() || typed.contains(&"cycle")) && !same_series(&cycle, &card.cycle) {
+        card.cycle = cycle;
+        mark(card, d, now, "cycle", &["cycle", "cycleIndex"]);
+        fields.push("cycle".into());
     }
     // the sources give a month at best: a change of day alone is not a change, unless it was typed
     let same_date = |date: &str| match typed.contains(&"pubdate") {
@@ -1619,5 +1615,49 @@ mod tests {
         assert_eq!(checked_jpeg(&huge, &Cover { w: 30_000, h: 30_000, ..Default::default() }).unwrap(), huge);
         // and still refused when it is not the size the source announced
         assert!(checked_jpeg(&huge, &Cover { w: 40_000, h: 40_000, ..Default::default() }).is_err());
+    }
+
+    #[test]
+    fn a_series_without_a_number_is_written_without_one_and_nought_stays_nought() {
+        let choice = BookChoice { status: "validated".into(), ..Default::default() };
+        let proposing = |index: Option<f64>| Decision { proposed: Proposed { series_index: index, ..decision().proposed }, ..decision() };
+        let card = |index: Option<f64>| Card { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], series: Some(SeriesRef { name: "Discworld".into(), index }), ..Default::default() };
+        let in_series = |card: &Card| card.series.as_ref().map(|s| (s.name.clone(), s.index));
+        let changed = |fields: Vec<String>| fields.contains(&"series".to_string());
+        // proposed without a number: the number the card had goes, a 1 as any other
+        for had in [Some(1.0), Some(0.0), Some(4.0)] {
+            let mut c = card(had);
+            assert!(changed(set_fields(&mut c, &proposing(None), &choice, &[], 0)));
+            assert_eq!(in_series(&c), Some(("Discworld".to_string(), None)));
+            // written so, and read back so: no number in the card, not a 1
+            let kept = serde_json::to_value(&c).unwrap();
+            assert_eq!(kept["series"], serde_json::json!({ "name": "Discworld" }));
+            assert_eq!(in_series(&serde_json::from_value::<Card>(kept).unwrap()), Some(("Discworld".to_string(), None)));
+            // (said twice, written once)
+            assert!(!changed(set_fields(&mut c, &proposing(None), &choice, &[], 0)));
+        }
+        // nought and one are numbers: proposed, they are written; the card's own stay where the
+        // proposal says them again
+        for number in [0.0, 1.0] {
+            let mut c = card(None);
+            assert!(changed(set_fields(&mut c, &proposing(Some(number)), &choice, &[], 0)));
+            assert_eq!(in_series(&c), Some(("Discworld".to_string(), Some(number))));
+            assert!(!changed(set_fields(&mut c, &proposing(Some(number)), &choice, &[], 0)));
+            assert_eq!(serde_json::to_value(&c).unwrap()["series"]["index"], serde_json::json!(number));
+        }
+        // the series refused by the user: the card keeps what it had
+        let mut c = card(Some(1.0));
+        set_fields(&mut c, &proposing(None), &BookChoice { status: "validated".into(), refused: vec!["series".into()], ..Default::default() }, &[], 0);
+        assert_eq!(in_series(&c), Some(("Discworld".to_string(), Some(1.0))));
+        // typed in "To organize" with its number left empty, over a proposal that gave one
+        let own = review::OwnValues { series: Some(review::OwnSeries { name: " Discworld ".into(), index: None }), ..Default::default() };
+        let mut c = card(Some(1.0));
+        assert!(changed(set_fields(&mut c, &decision(), &BookChoice { status: "validated".into(), own: own.clone(), ..Default::default() }, &[], 0)));
+        assert_eq!((in_series(&c), c.sources["series"][0].code.as_str()), (Some(("Discworld".to_string(), None)), "manual"));
+        // and a cycle's number likewise
+        let own = review::OwnValues { cycle: Some(review::OwnSeries { name: "Death".into(), index: None }), ..Default::default() };
+        let mut c = Card { cycle: Some(SeriesRef { name: "Death".into(), index: Some(1.0) }), ..card(Some(4.0)) };
+        set_fields(&mut c, &decision(), &BookChoice { status: "validated".into(), own, ..Default::default() }, &[], 0);
+        assert_eq!(c.cycle, Some(SeriesRef { name: "Death".into(), index: None }));
     }
 }

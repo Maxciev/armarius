@@ -22,7 +22,8 @@ use std::time::Instant;
 
 /// 6: what the lists are ordered and grouped on, with keys of order, the rows of series and
 /// authors (`find`), which an index of 5 does not have: its cards are read again.
-const INDEX_VERSION: &str = "6";
+/// 7: a book in a series without a number is shown without one (an index of 6 said 1 of it).
+const INDEX_VERSION: &str = "7";
 
 pub fn index_path(data: &Path) -> PathBuf {
     data.join("index.db")
@@ -364,7 +365,7 @@ pub fn view(id: i64, folder: &str, card: &Card, has_cover: bool) -> Book {
         authors: crate::calibre::split_authors(&card.authors),
         author_sort: card.author_sort.clone().unwrap_or_else(|| card::author_sort(&crate::calibre::split_authors(&card.authors))),
         series: card.series.as_ref().map(|s| s.name.clone()),
-        series_index: card.series.as_ref().and_then(|s| s.index).unwrap_or(1.0),
+        series_index: card.series.as_ref().and_then(|s| s.index),
         custom_series: card.cycle.as_ref().map(|c| vec![CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: c.name.clone(), index: c.index }]).unwrap_or_default(),
         tags: card.tags.clone(),
         languages: card.languages.clone(),
@@ -881,6 +882,9 @@ where
     let strays = Strays { conflicts: report.conflicts.clone(), unfinished: report.unfinished.clone(), unreadable: report.unreadable.clone(), copies };
     tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?])?;
     tx.commit()?;
+    if to_write > 0 || report.removed > 0 {
+        books_changed(data);
+    }
 
     if numbered_thumbs {
         drop_numbered_thumbs(data);
@@ -958,6 +962,22 @@ static TOLD: OnceLock<Box<Told>> = OnceLock::new();
 /// when the application starts.
 pub fn report_thumbs(told: impl Fn(&Path, ThumbsMade) + Send + Sync + 'static) {
     let _ = TOLD.set(Box::new(told));
+}
+
+type Books = dyn Fn(&Path) + Send + Sync;
+static BOOKS: OnceLock<Box<Books>> = OnceLock::new();
+
+/// Where it is told that books came into the index of this data folder, changed or left it: called
+/// on the thread that wrote them, after each write, so it has to be quick. Set once, when the
+/// application starts.
+pub fn report_books(told: impl Fn(&Path) + Send + Sync + 'static) {
+    let _ = BOOKS.set(Box::new(told));
+}
+
+fn books_changed(data: &Path) {
+    if let Some(told) = BOOKS.get() {
+        told(data);
+    }
 }
 
 /// A scan begins: a making of thumbnails under way stops after the thumbnails it is making.
@@ -1228,7 +1248,7 @@ pub fn watched(data: &Path) -> AppResult<Vec<crate::releases::WatchedBook>> {
                 title: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
                 authors: r.get::<_, Option<String>>(2)?.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default(),
                 series: r.get(3)?,
-                series_index: r.get::<_, Option<f64>>(4)?.unwrap_or_default(),
+                series_index: r.get(4)?,
                 cycle: r.get(5)?,
                 cycle_index: r.get(6)?,
                 language: r.get(7)?,
@@ -1455,6 +1475,7 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     write_files(&tx, id, &card)?;
     find::write(&tx, id, &card, &book, find::Counts::Now)?;
     tx.commit()?;
+    books_changed(data);
     let thumb = thumb_path(data, &card.id);
     match cover_mtime {
         Some(mtime) if !thumb_is_current(data, &card.id, mtime) => {
@@ -1680,6 +1701,9 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
     }
     tx.commit()?;
     drop(alone);
+    if !changed.books.is_empty() || !gone.is_empty() {
+        books_changed(data);
+    }
 
     for (_, card_id) in &gone {
         library::remove_thumb(&thumb_path(data, card_id));
@@ -1754,6 +1778,32 @@ mod tests {
         }
         .write(&dir)
         .unwrap();
+    }
+
+    #[test]
+    fn it_is_told_that_books_came() {
+        static TOLD: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+        report_books(|data| TOLD.lock().unwrap().push(data.to_path_buf()));
+        let tmp = std::env::temp_dir().join(format!("armarius-index-told-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        // (the other tests' readings are told here too)
+        let times = || TOLD.lock().unwrap().iter().filter(|told| **told == data).count();
+        book(&library, "A/One", "one", "One", None);
+        scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!(times(), 1);
+        scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!(times(), 1, "nothing changed");
+        book(&library, "A/Two", "two", "Two", None);
+        read_places(&library, &data, &["A/Two".into()], &[]).unwrap();
+        read_places(&library, &data, &["A/Two".into()], &[]).unwrap();
+        assert_eq!(times(), 2);
+        book(&library, "A/Two", "two", "Another title", None);
+        let id = by_card_id(&data, "two").unwrap().unwrap().id;
+        refresh(&library, &data, id, "A/Two").unwrap();
+        assert_eq!(times(), 3);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]
@@ -1841,7 +1891,7 @@ mod tests {
         assert_eq!(whole.len(), 3);
         assert_eq!(watched(&data).unwrap(), whole);
         let first = whole.iter().find(|b| b.title.starts_with("Tales")).unwrap();
-        assert_eq!((first.series_index, first.cycle.as_deref(), first.cycle_index, first.language.as_deref(), first.year), (126.0, Some("Star Wars Tales"), Some(2.5), Some("eng"), Some(1996)));
+        assert_eq!((first.series_index, first.cycle.as_deref(), first.cycle_index, first.language.as_deref(), first.year), (Some(126.0), Some("Star Wars Tales"), Some(2.5), Some("eng"), Some(1996)));
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
@@ -2402,5 +2452,15 @@ mod tests {
             let key = names::key(outside);
             assert!(!(key >= from && key < to), "{outside}");
         }
+    }
+
+    #[test]
+    fn a_book_in_a_series_without_a_number_is_shown_without_one() {
+        let card = |index: Option<f64>| Card { title: "Mort".into(), series: Some(crate::folder::card::SeriesRef { name: "Discworld".into(), index }), ..Default::default() };
+        // not the first: no number; nought and one are numbers
+        assert_eq!([None, Some(0.0), Some(1.0)].map(|index| view(1, "x", &card(index), false).series_index), [None, Some(0.0), Some(1.0)]);
+        assert_eq!(serde_json::to_value(view(1, "x", &card(None), false)).unwrap()["seriesIndex"], serde_json::Value::Null);
+        // a book in no series has none either
+        assert_eq!(view(1, "x", &Card { title: "Solaris".into(), ..Default::default() }, false).series_index, None);
     }
 }

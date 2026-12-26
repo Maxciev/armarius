@@ -120,7 +120,7 @@ pub(super) fn card_from_calibre(book: &Book, details: &Details, library_id: &Opt
         sort_title: Some(book.sort.clone()).filter(|s| !s.is_empty()),
         authors: book.authors.clone(),
         author_sort: Some(book.author_sort.clone()).filter(|s| !s.is_empty()),
-        series: book.series.as_ref().map(|name| SeriesRef { name: name.clone(), index: Some(book.series_index) }),
+        series: book.series.as_ref().map(|name| SeriesRef { name: name.clone(), index: book.series_index }),
         cycle: cycle.map(|c| SeriesRef { name: c.value.clone(), index: c.index }),
         tags: book.tags.clone(),
         languages: book.languages.clone(),

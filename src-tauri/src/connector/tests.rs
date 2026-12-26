@@ -2,6 +2,7 @@
 //! the protocol's messages itself, in both its revisions, on a made-up library; then the relay
 //! started as a program, with an Armarius of the tests' at the other end.
 
+mod discovering;
 mod hostile;
 mod limits;
 mod opening;
@@ -10,7 +11,7 @@ mod organizing;
 mod trying;
 
 use super::door::{Knocked, Name, knock};
-use super::{Call, Connector, Told, presence, relay, tools, written};
+use super::{Asked, Call, Connector, PAGE_COMES, Told, WINDOW_ANSWERS, presence, relay, server, tools, written};
 use crate::folder::card::{BookFile, CARD_FORMAT, Card, SeriesRef};
 use crate::settings::{ConnectorAreas, ConnectorSettings};
 use serde_json::{Map, Value, json};
@@ -21,9 +22,10 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+use tokio_util::sync::CancellationToken;
 
 fn everything_on() -> ConnectorSettings {
-    ConnectorSettings { on: true, areas: ConnectorAreas { library: true, first_lines: true, organize: true, themes: true, layout: true } }
+    ConnectorSettings { on: true, areas: ConnectorAreas { library: true, first_lines: true, organize: true, themes: true, layout: true, discover: true } }
 }
 
 /// A library of the tests' own in a temporary folder, removed at the end.
@@ -370,6 +372,7 @@ fn a_tool_is_refused_while_its_area_or_the_connector_is_off() {
             "organize" => off.areas.organize = false,
             "themes" => off.areas.themes = false,
             "layout" => off.areas.layout = false,
+            "discover" => off.areas.discover = false,
             other => panic!("an area without its switch here: {other}"),
         }
         connector.follow(&off);
@@ -558,7 +561,7 @@ fn the_window_is_asked_and_answers_or_is_not_there() {
                 std::thread::sleep(Duration::from_millis(5));
             }
         });
-        let result = connector.shared.ask_window_for("picture", json!({ "of": "the wall" }), Duration::from_secs(5));
+        let result = connector.shared.ask_window_for("picture", json!({ "of": "the wall" }), None, Duration::ZERO, Duration::from_secs(5));
         answering.join().unwrap();
         result.map_err(|error| (error.code, error.detail))
     };
@@ -567,12 +570,96 @@ fn the_window_is_asked_and_answers_or_is_not_there() {
     assert_eq!(ask(json!({ "error": { "code": "connectorNotYet", "detail": "picture" } })), Err(("connectorNotYet", "picture".into())));
     assert_eq!(ask(json!({ "error": { "code": "ofTomorrow", "detail": "x" } })), Err(("internal", "the window: ofTomorrow x".into())));
     // no window: said after the wait, and an answer that comes later is dropped
-    let result = connector.shared.ask_window_for("picture", json!({ "of": "the wall" }), Duration::from_millis(50));
+    let result = connector.shared.ask_window_for("picture", json!({ "of": "the wall" }), None, Duration::ZERO, Duration::from_millis(50));
     assert_eq!(result.unwrap_err().code, "connectorNoWindow");
     let (id, kind, payload) = told.lock().unwrap().pop().unwrap();
     assert_eq!((kind.as_str(), payload), ("picture", json!({ "of": "the wall" })));
     connector.answer(id, json!({ "ok": 1 }));
     assert!(connector.shared.asked.lock().unwrap().is_empty());
+}
+
+/// A question put before the page listens waits for it, and is answered once; a page that takes
+/// another's place is given what has no answer yet; a call given up is not put to it; and a page that
+/// never comes is said in its time. Nothing is kept of any of them.
+#[test]
+fn what_is_asked_before_the_page_listens_is_answered_once_it_does() {
+    let told: Arc<Mutex<Vec<u64>>> = Arc::default();
+    let heard = told.clone();
+    let connector = Arc::new(Connector::beside(&std::env::temp_dir(), Default::default(), move |what| {
+        if let Told::Ask { id, .. } = what {
+            heard.lock().unwrap().push(id);
+        }
+    }));
+    let long = Duration::from_secs(60);
+    let ask = |kind: &'static str, over: Option<CancellationToken>, comes: Duration, answers: Duration| {
+        let connector = connector.clone();
+        std::thread::spawn(move || connector.shared.ask_window_for(kind, json!({ "of": kind }), over.as_ref(), comes, answers).map_err(|error| error.code))
+    };
+    let kept = |count: usize| {
+        let until = Instant::now() + long;
+        while connector.shared.asked.lock().unwrap().len() != count {
+            assert!(Instant::now() < until, "not {count} kept");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    };
+    let kinds = |asked: &[Asked]| asked.iter().map(|one| one.kind.clone()).collect::<Vec<_>>();
+
+    // no page yet: kept, and no event is sent, which would be lost
+    let first = ask("themesList", None, long, long);
+    kept(1);
+    let second = ask("layoutGet", None, long, long);
+    kept(2);
+    // one whose call is given up is over by itself, long before its time
+    let over = CancellationToken::new();
+    let given_up = ask("themeTry", Some(over.clone()), long, long);
+    kept(3);
+    over.cancel();
+    assert_eq!(given_up.join().unwrap(), Err("cancelled"));
+    kept(2);
+    assert!(told.lock().unwrap().is_empty());
+    // the page listens: both are given to it, in their order, and only once
+    let asked = connector.page_listens("one");
+    assert_eq!(kinds(&asked), ["themesList", "layoutGet"]);
+    assert_eq!(asked[0].payload, json!({ "of": "themesList" }));
+    assert!(connector.page_listens("one").is_empty());
+    connector.answer(asked[0].id, json!({ "ok": 1 }));
+    assert_eq!(first.join().unwrap(), Ok(json!(1)));
+    // from now on it is told by the event, as ever
+    let third = ask("themeFormat", None, long, long);
+    kept(2);
+    let until = Instant::now() + long;
+    while told.lock().unwrap().is_empty() && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(told.lock().unwrap().len(), 1);
+    // the page is loaded again: the new one is given what the other did not answer, and not what it did
+    let again = connector.page_listens("two");
+    assert_eq!(kinds(&again), ["layoutGet", "themeFormat"]);
+    assert_eq!(again[0].id, asked[1].id);
+    // each has one answer: a second is nobody's
+    for (one, value) in again.iter().zip([2, 3]) {
+        connector.answer(one.id, json!({ "ok": value }));
+        connector.answer(one.id, json!({ "ok": "late" }));
+    }
+    assert_eq!((second.join().unwrap(), third.join().unwrap()), (Ok(json!(2)), Ok(json!(3))));
+    // a call given up before another page listens is not put to it
+    let over = CancellationToken::new();
+    let left = ask("themeTry", Some(over.clone()), Duration::ZERO, Duration::from_secs(1));
+    kept(1);
+    over.cancel();
+    assert!(connector.page_listens("three").is_empty());
+    assert_eq!(left.join().unwrap(), Err("connectorNoWindow"));
+    kept(0);
+
+    // a page that never comes: said in its time, whatever the time to answer is
+    let nobody = Connector::beside(&std::env::temp_dir(), Default::default(), |_| {});
+    let from = Instant::now();
+    let result = nobody.shared.ask_window_for("themesList", json!({}), None, Duration::from_millis(250), long);
+    assert_eq!(result.unwrap_err().code, "connectorNoWindow");
+    assert!(from.elapsed() >= Duration::from_millis(250) && from.elapsed() < long);
+    assert!(nobody.shared.asked.lock().unwrap().is_empty());
+    // the times said, together, are within what a call may last
+    assert!(PAGE_COMES + WINDOW_ANSWERS <= server::LONGEST_CALL);
 }
 
 // ---------------------------------------------------------------- The relay, as a program

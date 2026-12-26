@@ -171,7 +171,7 @@ describe("what counts as certain (session 51)", () => {
   });
 
   it("is doubtful when an alert asks to check or to choose, or is one not known here", () => {
-    for (const code of ["hcDateDiffers", "noGenre", "languageUnknown", "omnibus", "tagsUnsure", "hdScansOnly", "notInIsfdb", "noSourceKnows", "pagesRank", "aNewOne"]) {
+    for (const code of ["hcDateDiffers", "noGenre", "languageUnknown", "omnibus", "tagsUnsure", "hdScansOnly", "notInIsfdb", "isfdbNotRead", "noSourceKnows", "pagesRank", "aNewOne"]) {
       const d = flagged("noSummary", code);
       expect(isCertain(batchOf(d), d)).toBe(false);
     }

@@ -38,8 +38,9 @@ pub struct Details {
     pub authors: Vec<String>,
     /// The summary, as HTML; an absent one leaves the reader's as it is.
     pub description: Option<String>,
-    /// Series and number; an absent one leaves the reader's as it is.
-    pub series: Option<(String, f64)>,
+    /// Series and number; an absent one leaves the reader's as it is. A series without a number
+    /// takes away the number the reader had.
+    pub series: Option<(String, Option<f64>)>,
 }
 
 /// One book of the reader to bring in line with the library.
@@ -181,7 +182,7 @@ pub fn write(root: &Path, changes: &[Change]) -> AppResult<(Written, Vec<String>
             }
             if let Some((series, index)) = details.series.as_ref().filter(|_| has("Series") && has("SeriesNumber")) {
                 set.extend(["Series = ?", "SeriesNumber = ?"]);
-                values.extend([series.clone().into(), number(*index).into()]);
+                values.extend([series.clone().into(), index.map(number).into()]);
                 if has("SeriesID") && has("SeriesNumberFloat") {
                     set.extend(["SeriesID = ?", "SeriesNumberFloat = ?"]);
                     values.extend([series.clone().into(), (*index).into()]);
@@ -297,7 +298,7 @@ pub mod tests {
         assert_eq!(rows(&copy), rows(&database(&root)));
         assert!(copy.ends_with("reader-backups/1234ABCD-KOBOeReader/KoboReader-20261123T103000Z.sqlite"), "{}", copy.display());
 
-        let details = |title: &str, series: Option<(&str, f64)>| Details {
+        let details = |title: &str, series: Option<(&str, Option<f64>)>| Details {
             title: title.into(),
             authors: vec!["Terry Pratchett".into(), "Josh Kirby".into()],
             description: Some("<p>Death takes an apprentice.</p>".into()),
@@ -305,9 +306,14 @@ pub mod tests {
         };
         let changes = [
             // a new cover: the file was replaced, the details changed, and the library says it was read
-            Change { path: "A/Mort [4] - T. Pratchett.kepub.epub".into(), replaced: Some(1234), details: Some(details("Mort", Some(("Discworld", 4.0)))), read: Some("2026-11-11T21:28:11Z".into()) },
+            Change {
+                path: "A/Mort [4] - T. Pratchett.kepub.epub".into(),
+                replaced: Some(1234),
+                details: Some(details("Mort", Some(("Discworld", Some(4.0))))),
+                read: Some("2026-11-11T21:28:11Z".into()),
+            },
             // being read on the reader: never marked read over that
-            Change { path: "a/sourcery.EPUB".into(), replaced: None, details: Some(details("Sourcery", Some(("Discworld", 5.5)))), read: Some("2026-01-01T00:00:00Z".into()) },
+            Change { path: "a/sourcery.EPUB".into(), replaced: None, details: Some(details("Sourcery", Some(("Discworld", Some(5.5))))), read: Some("2026-01-01T00:00:00Z".into()) },
             // a file the reader has not taken in yet
             Change { path: "A/Unknown.epub".into(), replaced: Some(5), details: Some(details("Unknown", None)), read: None },
         ];
@@ -342,6 +348,15 @@ pub mod tests {
         assert_eq!(row("A/Eric.epub").2, (2, 100, None, "true".to_string(), 3000));
         assert_eq!(conn.query_row("SELECT COUNT(*) FROM content WHERE ContentType = 9 AND Title = 'Chapter 1' AND ReadStatus = 0", [], |r| r.get::<_, i64>(0)).unwrap(), 3);
         drop(conn);
+        // a book the library has in its series without a number: the number the reader had goes
+        let mort = "A/Mort [4] - T. Pratchett.kepub.epub";
+        write(&root, &[Change { path: mort.into(), replaced: None, details: Some(details("Mort", Some(("Discworld", None)))), read: None }]).unwrap();
+        let conn = Connection::open(database(&root)).unwrap();
+        let said: (Option<String>, Option<String>, Option<f64>) = conn
+            .query_row("SELECT Series, SeriesNumber, SeriesNumberFloat FROM content WHERE ContentType = 6 AND ContentID = ?1", [format!("{PREFIX}{mort}")], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap();
+        assert_eq!(said, (Some("Discworld".to_string()), None, None));
+        drop(conn);
 
         // the reader makes the replaced book's cover again; the others keep theirs
         assert_eq!(forget_covers(&root, &covers), 1);
@@ -354,7 +369,8 @@ pub mod tests {
         let conn = Connection::open(database(&old)).unwrap();
         conn.execute_batch(&format!("CREATE TABLE content (ContentID TEXT, ContentType INTEGER, Title TEXT, Attribution TEXT, ReadStatus INTEGER, ___FileSize INTEGER); INSERT INTO content VALUES ('{PREFIX}B.epub', 6, 'B [1]', 'X', 0, 10);")).unwrap();
         drop(conn);
-        let (written, covers) = write(&old, &[Change { path: "B.epub".into(), replaced: Some(11), details: Some(details("B", Some(("S", 1.0)))), read: Some("2026-01-01T00:00:00Z".into()) }]).unwrap();
+        let (written, covers) =
+            write(&old, &[Change { path: "B.epub".into(), replaced: Some(11), details: Some(details("B", Some(("S", Some(1.0))))), read: Some("2026-01-01T00:00:00Z".into()) }]).unwrap();
         assert_eq!((written, covers.len()), (Written { details: 1, kept: 1, read: 1, unknown: 0 }, 1));
         let _ = fs::remove_dir_all(&tmp);
     }

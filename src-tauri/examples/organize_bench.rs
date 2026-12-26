@@ -47,7 +47,7 @@ fn people(authors: &[String]) -> String {
 fn accepted(d: &Decision) -> Fields {
     let (p, now) = (&d.proposed, &d.current);
     let series = p.series.clone().filter(|name| !name.trim().is_empty());
-    let index = p.series_index.or((!p.unnumbered).then_some(1.0)).filter(|_| series.is_some());
+    let index = p.series_index.filter(|_| series.is_some());
     let (cycle, place) = if p.cycle.is_some() { (&p.cycle, p.cycle_index) } else { (&now.cycle, now.cycle_index) };
     let date = p.pubdate.as_deref().filter(|date| date.len() >= 7).or(now.pubdate.as_deref()).unwrap_or("");
     let all = [p.title.clone(), people(&p.authors), series.unwrap_or_default(), number(index), cycle.clone().unwrap_or_default(), number(place), year(date)];

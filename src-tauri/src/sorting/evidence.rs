@@ -49,6 +49,11 @@ pub struct Evidence {
 }
 
 impl Evidence {
+    /// Whether ISFDB was asked and gave nothing but errors: what it has of the book is not known.
+    pub fn isfdb_failed(&self) -> bool {
+        !self.isfdb.is_empty() && self.isfdb.iter().all(|e| e.error.is_some())
+    }
+
     /// Whether a source has the book. When none has, what is proposed is its card, unchecked. Its own
     /// file is no source, nor is a work Open Library gives under another title.
     pub fn known(&self) -> bool {

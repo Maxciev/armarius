@@ -150,7 +150,7 @@ fn read_opf(opf: &str) -> (Meta, Option<String>) {
         }
     }
     if let Some(series) = named("calibre:series") {
-        meta.series = Some((series, named("calibre:series_index").and_then(|i| i.parse().ok()).unwrap_or(1.0)));
+        meta.series = Some((series, named("calibre:series_index").and_then(|i| i.parse().ok())));
     }
     let cover = named("cover")
         .and_then(|id| doc.descendants().find(|n| n.tag_name().name() == "item" && n.attribute("id") == Some(id.as_str())).and_then(|n| n.attribute("href")).map(str::to_string))
@@ -411,7 +411,7 @@ mod tests {
         check_book(&book);
         assert_eq!(book.meta.title, "Real Title");
         assert_eq!(book.meta.authors, ["A. Writer"]);
-        assert_eq!(book.meta.series, Some(("S".into(), 2.0)));
+        assert_eq!(book.meta.series, Some(("S".into(), Some(2.0))));
         assert_eq!(book.cover.as_deref(), Some("cover.jpg"));
         assert_eq!(book.spine[0], "cover.xhtml");
         assert_eq!(book.item("images/1.jpg").unwrap().media_type, "image/png");

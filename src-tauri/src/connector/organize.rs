@@ -90,7 +90,7 @@ pub static TOOLS: [Tool; 8] = [
     Tool {
         name: "organize_status",
         title: "Where a batch is",
-        description: "How far the sources' asking is (`done` of `total`, `finished`; while they are asked the call waits, fifteen seconds at most), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, and those no source knew (`nothingFound`), 25 a page. \
+        description: "How far the sources' asking is (`done` of `total`, `finished`; while they are asked the call waits, fifteen seconds at most), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, and those no source knew (`nothingFound`), 25 a page. `warnings` names the sources that refused or did not answer. \
                       When `next` is in the answer, call again with `cursor` set to it.",
         area: Area::Organize,
         effect: Effect::READS,
@@ -220,9 +220,9 @@ fn proposal_schema() -> Value {
                     "title": { "type": "string" },
                     "authors": { "type": "array", "items": { "type": "string" } },
                     "series": { "type": ["string", "null"], "description": "null: the book is in no series" },
-                    "seriesIndex": { "type": "number" },
+                    "seriesIndex": { "type": ["number", "null"], "description": "null: the book is in the series and has no number there (an omnibus, a companion). Never 1 for want of a number: 1 is the first book" },
                     "cycle": { "type": ["string", "null"] },
-                    "cycleIndex": { "type": "number" },
+                    "cycleIndex": { "type": ["number", "null"], "description": "null: in the cycle, without a number" },
                     "pubdate": { "type": "string", "description": "First publication: 1987, 1987-11 or 1987-11-12" },
                     "tags": { "type": "array", "items": { "type": "string" }, "description": "The book's whole list: a tag it has that you leave out is taken away, but for those the user never wants replaced (`rules_get`)" },
                     "languages": { "type": "array", "items": { "type": "string" } }
@@ -372,6 +372,10 @@ fn proposed(d: &Decision) -> Value {
     if let Some(fields) = out.as_object_mut() {
         fields.remove("commentsHtml");
         fields.retain(|_, value| !value.is_null());
+        // (in a series without a number: said, where a number left out would read as one forgotten)
+        if d.proposed.series.as_deref().is_some_and(|s| !s.trim().is_empty()) && d.proposed.series_index.is_none() {
+            fields.insert("seriesIndex".into(), Value::Null);
+        }
         if d.proposed.comments_html.is_some() {
             fields.insert("newSummary".into(), true.into());
         }

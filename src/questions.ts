@@ -9,7 +9,7 @@
 import type { Book } from "./types";
 import { findLocally, pieces, type Correction, type Filters } from "./finding";
 import type { KnownReader } from "./readers";
-import { authorNames, normalize, personOf, personsOf } from "./library";
+import { authorNames, normalize, personOf, personsOf, seriesPlace } from "./library";
 
 /**
  * The orders a list of books can be in: the wall's and the table's columns; "reading", an
@@ -143,6 +143,8 @@ interface Columns {
   published: string | null;
   series: string | null;
   seriesIndex: number | null;
+  /** its place in the series: its number, and one without a number after those that have one */
+  seriesPlace: number | null;
   cycle: string | null;
   cycleIndex: number | null;
   rating: number | null;
@@ -173,6 +175,7 @@ function columns(book: Book): Columns {
     published: book.pubdate || null,
     series,
     seriesIndex: series ? book.seriesIndex : null,
+    seriesPlace: series ? seriesPlace(book.seriesIndex, book.pubdate) : null,
     cycle: cycle?.value ?? null,
     cycleIndex: cycle?.index ?? null,
     rating: book.rating ?? null,
@@ -213,7 +216,7 @@ function parts(order: Order, down: boolean): Part[] {
     case "title":
       return [{ holds: all, terms: [["title", down], ...up("author", "book")] }];
     case "author":
-      return [{ holds: all, terms: [["author", down], ...up("series", "seriesIndex", "title", "book")] }];
+      return [{ holds: all, terms: [["author", down], ...up("series", "seriesPlace", "title", "book")] }];
     case "published":
       return [
         { holds: some("published"), terms: [["published", down], ...up("title", "book")] },
@@ -221,21 +224,21 @@ function parts(order: Order, down: boolean): Part[] {
       ];
     case "series":
       return [
-        { holds: some("series"), terms: [["series", down], ...up("seriesIndex", "title", "book")] },
-        { holds: none("series"), terms: up("seriesIndex", "title", "book") },
+        { holds: some("series"), terms: [["series", down], ...up("seriesPlace", "title", "book")] },
+        { holds: none("series"), terms: up("seriesPlace", "title", "book") },
       ];
     case "cycle":
       return [
-        { holds: some("cycle"), terms: [["cycle", down], ...up("cycleIndex", "seriesIndex", "title", "book")] },
-        { holds: none("cycle"), terms: up("cycleIndex", "seriesIndex", "title", "book") },
+        { holds: some("cycle"), terms: [["cycle", down], ...up("cycleIndex", "seriesPlace", "title", "book")] },
+        { holds: none("cycle"), terms: up("cycleIndex", "seriesPlace", "title", "book") },
       ];
     case "rating":
     case "languages":
     case "tags":
     case "formats":
       return [
-        { holds: some(order), terms: [[order, down], ...up("author", "series", "seriesIndex", "title", "book")] },
-        { holds: none(order), terms: up("author", "series", "seriesIndex", "title", "book") },
+        { holds: some(order), terms: [[order, down], ...up("author", "series", "seriesPlace", "title", "book")] },
+        { holds: none(order), terms: up("author", "series", "seriesPlace", "title", "book") },
       ];
     case "seriesIndex":
       return [
@@ -244,11 +247,11 @@ function parts(order: Order, down: boolean): Part[] {
       ];
     case "cycleIndex":
       return [
-        { holds: some("cycleIndex"), terms: [["cycleIndex", down], ...up("cycle", "seriesIndex", "title", "book")] },
-        { holds: none("cycleIndex"), terms: up("cycle", "seriesIndex", "title", "book") },
+        { holds: some("cycleIndex"), terms: [["cycleIndex", down], ...up("cycle", "seriesPlace", "title", "book")] },
+        { holds: none("cycleIndex"), terms: up("cycle", "seriesPlace", "title", "book") },
       ];
     case "reading":
-      return [{ holds: all, terms: up("noSeries", "series", "seriesIndex", "publishedLast", "title", "book") }];
+      return [{ holds: all, terms: up("noSeries", "series", "seriesPlace", "publishedLast", "title", "book") }];
   }
 }
 
@@ -377,13 +380,13 @@ export function seriesLocally(books: Book[], question: GroupQuestion, now = Date
     else groups.set(book.series, [book]);
   }
   let rows: SeriesLine[] = [...groups].map(([name, own]) => {
-    const cols = own.map(columns).sort((a, b) => (a.seriesIndex ?? 0) - (b.seriesIndex ?? 0) || c.compare(a.title, b.title) || a.book - b.book);
+    const cols = own.map(columns).sort((a, b) => (a.seriesPlace ?? 0) - (b.seriesPlace ?? 0) || c.compare(a.title, b.title) || a.book - b.book);
     // (its authors by who they are, each under the name their own row has)
     const counts = new Map<string, { books: number; first: number }>();
     for (const book of own) {
       for (const [person] of personsOf(book.authors)) {
         const was = counts.get(person);
-        counts.set(person, { books: (was?.books ?? 0) + 1, first: Math.min(was?.first ?? Infinity, book.seriesIndex) });
+        counts.set(person, { books: (was?.books ?? 0) + 1, first: Math.min(was?.first ?? Infinity, seriesPlace(book.seriesIndex, book.pubdate)) });
       }
     }
     const authors = [...counts]
@@ -437,7 +440,7 @@ export function authorsLocally(books: Book[], question: GroupQuestion, now = Dat
   const reading = (a: Columns, b: Columns) =>
     Number(a.series === null) - Number(b.series === null) ||
     (a.series !== null && b.series !== null ? c.compare(a.series, b.series) : 0) ||
-    (a.seriesIndex ?? 0) - (b.seriesIndex ?? 0) ||
+    (a.seriesPlace ?? 0) - (b.seriesPlace ?? 0) ||
     plain(a.published ?? "9999", b.published ?? "9999") ||
     c.compare(a.title, b.title) ||
     a.book - b.book;

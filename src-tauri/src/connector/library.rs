@@ -157,7 +157,7 @@ fn books_find(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> 
     let mut room = LONGEST_ANSWER - 200;
     let mut last = None;
     for (at, book) in &books {
-        let mut short = short_card(&library, book);
+        let mut short = short_card(book);
         set(&mut short, "sameId", book.uuid.as_deref().and_then(|id| same.get(id)).cloned());
         let long = length(&short) + 1;
         if long > room && !page.is_empty() {
@@ -260,17 +260,15 @@ fn mark(question: &Question) -> String {
 }
 
 /// A book in short, as a list gives it (`ShortCard`).
-fn short_card(library: &Path, book: &Book) -> Value {
+fn short_card(book: &Book) -> Value {
     let mut out = json!({
         "id": book.uuid, "title": tidy(&book.title, TITLE), "authors": names(&book.authors),
         "languages": names(&book.languages), "tags": names(&book.tags), "organized": book.organized,
     });
     if let Some(series) = &book.series {
         out["series"] = tidy(series, TITLE).into();
-        // (the index says 1 of a book without a number, as calibre does: its card is asked, since
-        // a number that is not there is what the assistant is there to find)
-        let index = if book.series_index == 1.0 { Card::read(&library.join(&book.path)).ok().and_then(|card| card.series?.index) } else { Some(book.series_index) };
-        set(&mut out, "index", index);
+        // (a book without a number has none here: finding it is what the assistant is there for)
+        set(&mut out, "index", book.series_index);
     }
     if let Some(cycle) = book.custom_series.first() {
         out["cycle"] = tidy(&cycle.value, TITLE).into();

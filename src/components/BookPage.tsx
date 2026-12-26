@@ -143,7 +143,7 @@ function toForm(d: BookDetails): Form {
     title: b.title,
     authors: b.authors.join("\n"),
     series: b.series ?? "",
-    seriesIndex: b.series ? String(b.seriesIndex) : "",
+    seriesIndex: b.series && b.seriesIndex !== null ? String(b.seriesIndex) : "",
     cycle: cycle?.value ?? "",
     cycleIndex: cycle?.index != null ? String(cycle.index) : "",
     tags: b.tags.join(", "),
@@ -179,7 +179,8 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
   return {
     title: form.title,
     authors: lines(form.authors, /\n/),
-    series: form.series.trim() ? { name: form.series, index: number(form.seriesIndex) ?? 1 } : null,
+    // (a number left empty: in the series, without a number)
+    series: form.series.trim() ? { name: form.series, index: number(form.seriesIndex) } : null,
     cycle: form.cycle.trim() ? { name: form.cycle, index: number(form.cycleIndex) } : null,
     // commas of every script: Latin, Chinese and Japanese, Arabic
     tags: lines(form.tags, /[,\n、，،]/),

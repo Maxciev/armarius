@@ -33,6 +33,7 @@ pub mod calibre;
 pub mod connector;
 pub mod convert;
 pub mod device;
+pub mod discover;
 pub mod durable;
 pub mod error;
 pub mod faults;
@@ -2094,6 +2095,7 @@ fn connector_of<'a>(app: &AppHandle, held: &'a ConnectorHeld, data: &Path) -> &'
                 Told::Ask { id, kind, payload } => window.emit("connector-ask", serde_json::json!({ "id": id, "kind": kind, "payload": payload })),
                 Told::Asking { done, total, title } => window.emit("sort-collect", (done, total, title)),
                 Told::BatchChanged { batch, book } => window.emit("sort-batch-changed", (batch, book)),
+                Told::DiscoverChanged => window.emit("discover-changed", ()),
             };
         });
         #[cfg(windows)]
@@ -2148,11 +2150,44 @@ async fn connector_bundle(path: PathBuf) -> AppResult<PathBuf> {
     tauri::async_runtime::spawn_blocking(move || connector::bundle::save(&path, &connector_host("claudeDesktop".into()))).await.map_err(join_error)?
 }
 
+/// The window's page listens to "connector-ask" from now on: what was asked before it did. `page`
+/// is a name it gave itself, another each time it is loaded.
+#[tauri::command]
+async fn connector_listening(app: AppHandle, held: State<'_, ConnectorHeld>, page: String) -> AppResult<Vec<connector::Asked>> {
+    Ok(connector_of(&app, &held, &data_dir(&app)?).page_listens(&page))
+}
+
 /// The window's answer to "connector-ask": `{ ok }`, or `{ error: { code, detail } }`.
 #[tauri::command]
 fn connector_answer(app: AppHandle, held: State<ConnectorHeld>, id: u64, result: serde_json::Value) -> AppResult<()> {
     connector_of(&app, &held, &data_dir(&app)?).answer(id, result);
     Ok(())
+}
+
+/// Runs `work` on the connector, off the window's thread: what "You might like" keeps is read and
+/// written there (the connector takes the turn of the small files itself).
+async fn on_connector<T: Send + 'static>(app: AppHandle, work: impl FnOnce(&connector::Connector) -> AppResult<T> + Send + 'static) -> AppResult<T> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || work(connector_of(&app, &app.state::<ConnectorHeld>(), &data))).await.map_err(join_error)?
+}
+
+/// "You might like": the books an assistant suggested for this library, and how many are still being
+/// checked. "discover-changed" says when to ask again.
+#[tauri::command]
+async fn discover_list(app: AppHandle) -> AppResult<connector::Discovered> {
+    on_connector(app, |connector| connector.discover_list()).await
+}
+
+/// One of them is not for the user: taken out, and never suggested again.
+#[tauri::command]
+async fn discover_not_for_me(app: AppHandle, id: String) -> AppResult<connector::Discovered> {
+    on_connector(app, move |connector| connector.discover_not_for_me(&id)).await
+}
+
+/// Empties the list; what was said "not for me" is kept.
+#[tauri::command]
+async fn discover_forget(app: AppHandle) -> AppResult<connector::Discovered> {
+    on_connector(app, |connector| connector.discover_forget()).await
 }
 
 // ---------------------------------------------------------------- Release watch
@@ -2677,6 +2712,13 @@ pub fn run() {
             folder::index::report_thumbs(move |_, made| {
                 let _ = window.emit("thumbnails-made", made);
             });
+            // a book that comes into the library leaves the list of "You might like"
+            let books = app.handle().clone();
+            folder::index::report_books(move |_| {
+                if let Some(connector) = books.state::<ConnectorHeld>().0.get() {
+                    connector.books_came();
+                }
+            });
             // an assistant's relay that finds no door sees by this that Armarius is open
             if let Ok(data) = data_dir(app.handle()) {
                 connector::presence::say(app.config().identifier.clone(), data);
@@ -2871,7 +2913,11 @@ pub fn run() {
             connector_state,
             connector_host,
             connector_bundle,
-            connector_answer
+            connector_listening,
+            connector_answer,
+            discover_list,
+            discover_not_for_me,
+            discover_forget
         ]))
         .build(context)
         .expect("error while running tauri application")

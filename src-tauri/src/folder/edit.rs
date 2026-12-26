@@ -178,7 +178,8 @@ fn edited(card: &mut Card, edit: &Edit, title: &str, published: &Option<String>,
     if changed.contains(&"title") || changed.contains(&"languages") {
         card.sort_title = Some(card::title_sort(&card.title, card.language()));
     }
-    let series = tidy_series(&edit.series).map(|s| SeriesRef { index: Some(s.index.unwrap_or(1.0)), ..s });
+    // (a number left empty is no number: the book is in the series, and is not its first)
+    let series = tidy_series(&edit.series);
     if series != card.series {
         card.series = series;
         changed.push("series");
@@ -852,7 +853,7 @@ mod tests {
         Edit {
             title: d.book.title.clone(),
             authors: d.book.authors.clone(),
-            series: d.book.series.clone().map(|name| SeriesRef { name, index: Some(d.book.series_index) }),
+            series: d.book.series.clone().map(|name| SeriesRef { name, index: d.book.series_index }),
             cycle: None,
             tags: d.book.tags.clone(),
             languages: d.book.languages.clone(),
@@ -941,7 +942,7 @@ mod tests {
         assert_eq!(book.title, "The Reaper's Apprentice");
         assert_eq!(book.sort, "Reaper's Apprentice, The");
         assert_eq!(book.authors, vec!["Terry Pratchett", "Neil Gaiman"]);
-        assert_eq!((book.series_index, book.rating, book.pubdate.as_deref()), (4.5, Some(9), Some("1987-11-01")));
+        assert_eq!((book.series_index, book.rating, book.pubdate.as_deref()), (Some(4.5), Some(9), Some("1987-11-01")));
         assert_eq!(book.custom_series[0].value, "Death");
         // the folder and the file follow the title
         assert_eq!(book.path, "Terry Pratchett/The Reaper's Apprentice");
@@ -1254,5 +1255,28 @@ mod tests {
         for bad in ["87", "1987-13", "1987-11-32", "1987-1-1", "1987-11-12-01", "soon"] {
             assert_eq!(tidy_date(&Some(bad.into())).unwrap_err().code, "badDate", "{bad}");
         }
+    }
+
+    #[test]
+    fn a_number_emptied_by_hand_is_no_number() {
+        let (tmp, library, data, id) = library("unnumbered");
+        let mut edit = form(&details(&library, &data, id).unwrap());
+        // the number left empty: in the series, and not its first
+        edit.series = Some(SeriesRef { name: "Discworld".into(), index: None });
+        let book = update(&library, &data, id, &edit, 1_795_429_800).unwrap();
+        assert_eq!((book.series.as_deref(), book.series_index), (Some("Discworld"), None));
+        assert_eq!(Card::read(&library.join(&book.path)).unwrap().series, Some(SeriesRef { name: "Discworld".into(), index: None }));
+        // the form of such a book sent back as it is writes nothing
+        let shown = details(&library, &data, id).unwrap();
+        assert_eq!(form(&shown).series, Some(SeriesRef { name: "Discworld".into(), index: None }));
+        update(&library, &data, id, &form(&shown), 1_795_429_900).unwrap();
+        assert_eq!(details(&library, &data, id).unwrap().history, shown.history);
+        // nought typed is nought, and a number typed again comes back
+        for number in [0.0, 1.0] {
+            edit.series = Some(SeriesRef { name: "Discworld".into(), index: Some(number) });
+            assert_eq!(update(&library, &data, id, &edit, 1_795_430_000).unwrap().series_index, Some(number));
+        }
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(tmp);
     }
 }

@@ -181,7 +181,7 @@ pub fn is_work(work: &Work, book: &Book) -> Option<String> {
 
 /// Two titles that each say a number, and not the same one: "One Piece, Vol. 101" and "One Piece,
 /// Vol. 102" are a letter apart, and two works. (A title may say one the other leaves out.)
-fn numbered_apart(a: &str, b: &str) -> bool {
+pub(crate) fn numbered_apart(a: &str, b: &str) -> bool {
     let numbers =
         |title: &str| -> HashSet<String> { title_key(title).split(' ').filter(|word| word.chars().all(|c| c.is_ascii_digit())).map(|word| word.trim_start_matches('0').to_string()).collect() };
     let (a, b) = (numbers(a), numbers(b));

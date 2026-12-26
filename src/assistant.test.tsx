@@ -86,8 +86,15 @@ describe("the connector", () => {
 
   it("has a switch for each area: the first lines on with it, with why they are read and where they go", async () => {
     const { backend, user } = await openPart(on());
-    const names = { library: "Read the library", firstLines: "Read a book’s first lines", organize: "Organize books", themes: "Make themes", layout: "Arrange the window" };
-    expect(Object.values(names).map((name) => area(name).checked)).toEqual([true, true, false, false, false]);
+    const names = {
+      library: "Read the library",
+      firstLines: "Read a book’s first lines",
+      organize: "Organize books",
+      discover: "Propose books to read",
+      themes: "Make themes",
+      layout: "Arrange the window",
+    };
+    expect(Object.values(names).map((name) => area(name).checked)).toEqual([true, true, false, false, false, false]);
     const why = document.getElementById(area(names.firstLines).getAttribute("aria-describedby")!)!;
     expect(why.textContent).toMatch(/check that the file is the right book.*go to the assistant’s maker/);
     for (const [key, name] of Object.entries(names)) {
@@ -344,6 +351,34 @@ describe("the bridge", () => {
         { id: 8, result: { error: { code: "connectorNoTrial", detail: "nothing was tried" } } },
       ]),
     );
+  });
+});
+
+describe("what was asked before the page listened", () => {
+  const DANCE = { kind: "dance", payload: {} };
+  const answered = (backend: { asked: (cmd: string) => unknown[] }) => (backend.asked("connector_answer") as { id: number }[]).map((one) => one.id);
+
+  it("is answered once it does, each question once, and it says so once", async () => {
+    let give = (_: unknown) => {};
+    const { backend } = await open(on().answer("connector_listening", () => new Promise((done) => (give = done))));
+    await waitFor(() => expect(backend.asked("connector_listening")).toEqual([{ page: expect.stringMatching(/./) }]));
+    // (one that comes by the event too, the page being told of it both ways)
+    await say("connector-ask", { id: 4, ...DANCE });
+    await act(async () => give([3, 4].map((id) => ({ id, ...DANCE }))));
+    await waitFor(() => expect(answered(backend).sort()).toEqual([3, 4]));
+    for (const id of [3, 5]) await say("connector-ask", { id, ...DANCE });
+    await waitFor(() => expect(answered(backend).sort()).toEqual([3, 4, 5]));
+    expect(backend.asked("connector_listening")).toHaveLength(1);
+  });
+
+  it("is said to be listened to whether the connector is on or not, and a Rust side that does not know it changes nothing", async () => {
+    const fails = () => {
+      throw { code: "internal", detail: "" };
+    };
+    const { backend } = await open(new Backend().answer("connector_listening", fails));
+    await waitFor(() => expect(backend.asked("connector_listening")).toHaveLength(1));
+    await say("connector-ask", { id: 6, ...DANCE });
+    await waitFor(() => expect(answered(backend)).toEqual([6]));
   });
 });
 

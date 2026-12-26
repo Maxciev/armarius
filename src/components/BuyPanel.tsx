@@ -2,33 +2,39 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { Offer, UnitResult, Volume } from "../types";
+import type { Offer } from "../types";
 import { BuyContext, type SeriesBuyInfo } from "../buyContext";
 import { appleLink, buyPlan, sortLinks, type StoreLink } from "../stores";
 
 interface Props {
-  unit: UnitResult;
-  volume: Volume;
+  /** A missing volume, or a book an assistant proposed. */
+  volume: { title: string; publisher?: string | null; isbn?: string | null };
+  /** For a volume of the library's series: its authors and its language are asked of the index. */
+  series?: string;
+  /** For a book of no series here: its authors and its language, as they are known. */
+  known?: SeriesBuyInfo;
 }
 
 type AppleState = { state: "loading" } | { state: "none" } | { state: "ok"; offer: Offer };
 
 /** The stores where a missing book can be bought, with what is known about DRM. */
-export function BuyPanel({ unit, volume }: Props) {
+export function BuyPanel({ volume, series, known: given }: Props) {
   const { t, i18n } = useTranslation();
   const context = useContext(BuyContext);
   // the series' main authors and language, asked when the panel opens
-  const [info, setInfo] = useState<SeriesBuyInfo | null>(null);
+  const [asked, setAsked] = useState<SeriesBuyInfo | null>(null);
   useEffect(() => {
+    if (series === undefined) return;
     let live = true;
-    context.series(unit.series).then(
-      (found) => live && setInfo(found),
-      () => live && setInfo({ authors: [], language: null }),
+    context.series(series).then(
+      (found) => live && setAsked(found),
+      () => live && setAsked({ authors: [], language: null }),
     );
     return () => {
       live = false;
     };
-  }, [context, unit.series]);
+  }, [context, series]);
+  const info = given ?? asked;
   const language = info?.language ?? null;
   // A stable key, so that the effect below runs once per book and not on every render.
   const authorKey = (info?.authors ?? []).join("\u0000");

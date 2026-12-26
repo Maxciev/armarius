@@ -33,7 +33,8 @@ const KINDS: [&str; 6] = ["novel", "short", "junior", "anthology", "fanfic", "sc
 #[serde(rename_all = "camelCase", default)]
 pub struct Proposal {
     /// Field → value: title, authors, series, seriesIndex, cycle, cycleIndex, pubdate, tags,
-    /// languages. `null` for a series: the book is in none.
+    /// languages. `null` for a series: the book is in none. `null` for a number: the book is in
+    /// the series, or the cycle, and has no number there.
     pub proposed: Map<String, Value>,
     /// Field → why, in the assistant's own words. One is asked for every field proposed; a number
     /// may go by its series' reason, and a series by its number's.
@@ -198,6 +199,8 @@ fn checked_value(field: &str, value: &Value, current: &Current) -> AppResult<Val
         "cycle" if value.is_null() && none(&current.cycle) => Ok(Value::Null),
         "cycle" if value.is_null() => Err(refused(field, "the book has one, which only the user takes away")),
         "series" | "cycle" => Ok(json!(text(field, string()?, NAME)?)),
+        // (no number: in the series all the same, which is not being its first)
+        "seriesIndex" | "cycleIndex" if value.is_null() => Ok(Value::Null),
         "seriesIndex" | "cycleIndex" => Ok(json!(number(field, value.as_f64().ok_or_else(|| refused(field, "a number is asked for"))?)?)),
         "pubdate" => Ok(json!(date(field, string()?)?)),
         "tags" => Ok(json!(list(TAG)?)),
@@ -229,6 +232,7 @@ pub fn checked(proposal: &Proposal, current: &Current, engine: &Proposed) -> App
         proposed.insert(name.to_string(), kept);
     }
     // a number goes with a name: the one proposed, else the one the engine found, else the book's
+    // (and so does saying that there is none)
     let named = |field: &str, found: bool| proposed.get(field).map_or(found, |v| !v.is_null());
     if proposed.contains_key("series_index") && !named("series", !none(&engine.series)) {
         return Err(refused("seriesIndex", "a number without its series"));
@@ -309,6 +313,31 @@ mod tests {
         assert!(checked(&said(json!({ "cycle": null })), &current, &engine).is_ok());
         assert!(checked(&said(json!({ "cycleIndex": 4 })), &has, &engine).is_ok());
         assert!(checked(&said(json!({ "pubdate": "2000-02-29" })), &current, &engine).is_ok());
+    }
+
+    #[test]
+    fn a_number_may_be_said_absent_and_nought_is_a_number() {
+        let (current, engine) = (Current::default(), Proposed::default());
+        // in the series, without a number: kept as said, by the series' reason
+        let only = HashMap::from([("series".to_string(), "Hardcover lists it there without a number".to_string())]);
+        let unnumbered = Proposal { reasons: only, ..said(json!({ "series": "Warhammer Chronicles", "seriesIndex": null })) };
+        let kept = checked(&unnumbered, &current, &engine).unwrap();
+        assert_eq!(kept["proposed"], json!({ "series": "Warhammer Chronicles", "series_index": null }));
+        assert_eq!(kept["sources"]["series_index"], json!("Hardcover lists it there without a number"));
+        // read back as the engine reads the scripts' decisions: said, and said to be none
+        let read = super::super::evidence::read_overrides(json!({ "7": kept }));
+        assert!(read[&7].proposed.contains_key("series_index") && read[&7].proposed["series_index"].is_null());
+        // nought is a number like another, and stays one
+        let prequel = checked(&said(json!({ "series": "Discworld", "seriesIndex": 0 })), &current, &engine).unwrap();
+        assert_eq!(prequel["proposed"]["series_index"], json!(0.0));
+        // "no number" goes with a series too: the one proposed, the engine's, or (a cycle) the book's
+        assert!(detail(&said(json!({ "seriesIndex": null })), &current, &engine).starts_with("seriesIndex: "));
+        assert!(detail(&said(json!({ "series": null, "seriesIndex": null })), &current, &engine).starts_with("seriesIndex: "));
+        let found = Proposed { series: Some("Discworld".into()), series_index: Some(1.0), ..Default::default() };
+        assert!(checked(&said(json!({ "seriesIndex": null })), &current, &found).is_ok());
+        let has = Current { cycle: Some("Death".into()), ..Default::default() };
+        assert_eq!(checked(&said(json!({ "cycleIndex": null })), &has, &engine).unwrap()["proposed"], json!({ "cycle_index": null }));
+        assert!(detail(&said(json!({ "cycleIndex": null })), &current, &engine).starts_with("cycleIndex: "));
     }
 
     #[test]

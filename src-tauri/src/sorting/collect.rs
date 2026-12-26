@@ -207,7 +207,7 @@ pub(crate) fn encode(text: &str) -> String {
     out
 }
 
-fn query(params: &[(&str, &str)]) -> String {
+pub(crate) fn query(params: &[(&str, &str)]) -> String {
     params.iter().map(|(k, v)| format!("{k}={}", encode(v))).collect::<Vec<_>>().join("&")
 }
 
@@ -379,7 +379,7 @@ pub fn search_authors(authors: &[String]) -> Vec<String> {
 }
 
 /// The family name used in searches (last word of the first author).
-fn last_name(authors: &[String]) -> String {
+pub(crate) fn last_name(authors: &[String]) -> String {
     authors.first().and_then(|a| a.split_whitespace().last()).unwrap_or("").to_string()
 }
 
@@ -445,7 +445,7 @@ pub fn apple_stores(lang: &str) -> &'static [&'static str] {
 }
 
 /// The language as Open Library names it ("/languages/fre": MARC's codes).
-fn ol_language(lang: &str) -> String {
+pub(crate) fn ol_language(lang: &str) -> String {
     let marc = match lang {
         "fra" => "fre",
         "deu" => "ger",
@@ -465,13 +465,13 @@ fn ol_language(lang: &str) -> String {
 #[derive(Default, Debug)]
 pub struct IsfdbIndex {
     titles: Vec<(String, Vec<String>)>,
-    /// False when the author's page could not be fetched (the site is down).
-    reached: bool,
+    /// Why the author's page could not be read ("HTTP 403", "timeout: global"), when it was not.
+    failed: Option<String>,
 }
 
 impl IsfdbIndex {
     pub fn parse(html: &str) -> Self {
-        let mut index = IsfdbIndex { titles: Vec::new(), reached: true };
+        let mut index = IsfdbIndex::default();
         for m in re!(r#"title\.cgi\?(\d+)" dir="ltr">([^<]+)"#).captures_iter(html) {
             let key = norm(&strip_tags(&m[2]));
             let id = m[1].to_string();
@@ -509,7 +509,9 @@ fn latin1(bytes: &[u8]) -> String {
 pub fn isfdb_author(net: &Net, author: &str) -> IsfdbIndex {
     match net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/ea.cgi?{}", encode(author))) {
         Ok(bytes) => IsfdbIndex::parse(&latin1(&bytes)),
-        Err(_) => IsfdbIndex::default(),
+        // (no page for that name is an answer: ISFDB does not know them)
+        Err(e) if e == "HTTP 404" => IsfdbIndex::default(),
+        Err(e) => IsfdbIndex { failed: Some(e), ..Default::default() },
     }
 }
 
@@ -756,7 +758,8 @@ fn other_people(artist: &str, authors: &[String]) -> bool {
 /// How many editions are kept per store: a classic has dozens, all with the same text.
 const APPLE_PER_STORE: usize = 6;
 
-fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &IsfdbIndex, lang: &str) -> Vec<Value> {
+/// `measured`: whether each cover's size is asked too, a request a cover.
+pub(crate) fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &IsfdbIndex, lang: &str, measured: bool) -> Vec<Value> {
     let mut seen: Vec<String> = Vec::new();
     let mut out = Vec::new();
     let author_last = authors.first().and_then(|a| person(a).pop()).unwrap_or_default();
@@ -795,8 +798,10 @@ fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &Isfd
         }
         let alone = found.iter().any(|(others, _, _)| !others);
         for (_, mut entry, base) in found.into_iter().filter(|(others, _, _)| !(alone && *others)).take(APPLE_PER_STORE) {
-            let dims = net.image_dims(Service::AppleImages, &format!("{base}/3000x3000bb.jpg"));
-            entry["dims"] = json!(dims.map(|(w, h)| vec![w, h]));
+            if measured {
+                let dims = net.image_dims(Service::AppleImages, &format!("{base}/3000x3000bb.jpg"));
+                entry["dims"] = json!(dims.map(|(w, h)| vec![w, h]));
+            }
             out.push(entry);
         }
     }
@@ -882,7 +887,8 @@ fn ol_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) -> V
 
 // ---------------------------------------------------------------- Google Books
 
-fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) -> Value {
+/// `measured`: whether the covers of the first editions are looked at too.
+pub(crate) fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str, measured: bool) -> Value {
     let mut queries: Vec<(String, &String)> = Vec::new();
     for v in variants.iter().take(2) {
         let base = before(v, &[':', '(', ',']);
@@ -951,7 +957,7 @@ fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) 
         }
     }
     // cover: the enlarged version of Google's thumbnail, measured; only for the first illustrated editions
-    for entry in out.iter_mut().filter(|e| e["has_image"] == json!(true)).take(4) {
+    for entry in out.iter_mut().filter(|e| e["has_image"] == json!(true)).take(if measured { 4 } else { 0 }) {
         let url = format!("https://books.google.com/books/content?id={}&printsec=frontcover&img=1&zoom=0", entry["id"].as_str().unwrap_or(""));
         if let Some((w, h)) = net.image_dims(Service::GoogleImages, &url).filter(|(_, h)| *h >= 300) {
             entry["cover"] = json!({ "url": url, "w": w, "h": h });
@@ -1274,7 +1280,7 @@ pub fn collect_covers(net: &Net, current: &Value, asking: &dyn Fn(&str)) -> Valu
     let authors = search_authors(&listed);
     let variants = search_titles(title);
     let author_last = last_name(&authors);
-    let index = IsfdbIndex { titles: Vec::new(), reached: true };
+    let index = IsfdbIndex::default();
     // the covers of the editions in the book's language
     let lang = book_language(current, &Value::Null);
     let mut out = Map::new();
@@ -1285,9 +1291,9 @@ pub fn collect_covers(net: &Net, current: &Value, asking: &dyn Fn(&str)) -> Valu
     out.insert("web_variants".into(), json!(variants));
     type Lookup<'a> = Box<dyn Fn() -> Value + 'a>;
     let steps: Vec<(&str, &str, Lookup)> = vec![
-        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &variants, &authors, &index, &lang)))),
+        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &variants, &authors, &index, &lang, true)))),
         ("ol", "Open Library", Box::new(|| ol_lookup(net, &variants, &author_last, &lang))),
-        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &variants, &author_last, &lang))),
+        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &variants, &author_last, &lang, true))),
         ("hardcover", "Hardcover", Box::new(|| hardcover_lookup(net, &variants, &author_last, &lang))),
     ];
     for (key, name, lookup) in steps {
@@ -1369,10 +1375,10 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     }
 
     // the bibliography of the first author ISFDB knows (a cookbook's co-author may not be there)
-    let mut index = Arc::new(IsfdbIndex { titles: Vec::new(), reached: true });
+    let mut index = Arc::new(IsfdbIndex::default());
     for author in authors.iter().take(3) {
         index = authors_known.index(net, author);
-        if !index.is_empty() || !index.reached {
+        if !index.is_empty() || index.failed.is_some() {
             break;
         }
     }
@@ -1380,7 +1386,10 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     let mut pages: HashMap<String, String> = HashMap::new();
     // a translation is found on ISFDB under its original title
     let isfdb_variants: Vec<String> = if foreign { originals.iter().chain(own.iter()).cloned().collect() } else { variants.clone() };
-    let mut isfdb = if index.reached { isfdb_lookup(net, &index, &isfdb_variants, &mut pages) } else { vec![json!({ "error": "ISFDB bibliography unavailable (site down)" })] };
+    let mut isfdb = match &index.failed {
+        Some(why) => vec![json!({ "error": why })],
+        None => isfdb_lookup(net, &index, &isfdb_variants, &mut pages),
+    };
     // what to search the web for: the library's title, plus the canonical titles ISFDB gives
     let mut web_variants = variants.clone();
     for entry in &isfdb {
@@ -1451,9 +1460,9 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     out.insert("web_variants".into(), json!(editions));
     type Lookup<'a> = Box<dyn Fn() -> Value + 'a>;
     let steps: Vec<(&str, &str, Lookup)> = vec![
-        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &editions, &authors, &index, &lang)))),
+        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &editions, &authors, &index, &lang, true)))),
         ("ol", "Open Library", Box::new(|| ol_lookup(net, &editions, &author_last, &lang))),
-        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &editions, &author_last, &lang))),
+        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &editions, &author_last, &lang, true))),
         // (English Wikipedia knows a book in another language by its English title only)
         (
             "wiki",
@@ -1718,6 +1727,24 @@ mod tests {
         let server = crate::net::testing::serve(|_| (404, "{}"));
         assert_eq!(quick_net(Arc::default()).get(Service::Bnf, &server.url), Err("HTTP 404".to_string()));
         assert_eq!(server.count(), 1);
+    }
+
+    // On 2026-12-25 ISFDB answered 403 to every page (a check that a person is there), and the batch
+    // kept "site down" of it.
+    #[test]
+    fn a_refusal_of_isfdb_is_kept_as_it_was_given() {
+        let server = crate::net::testing::serve(|_| (403, "<title>Just a moment...</title>"));
+        let _standing = crate::net::testing::stand_in_for_the_internet(&server.url);
+        let cancel = Arc::new(AtomicBool::new(false));
+        // the author's page is asked before ISFDB is named: stopped there, no other source is
+        let stop = |source: &str| cancel.store(source == "ISFDB", std::sync::atomic::Ordering::Relaxed);
+        let current = json!({ "id": 1, "title": "Mort", "authors": ["Terry Pratchett"], "languages": ["eng"] });
+        let found = collect_book(&quick_net(cancel.clone()), &Authors::default(), &current, None, &stop);
+        assert_eq!((&found["isfdb"], server.count()), (&json!([{ "error": "HTTP 403" }]), 1));
+        // an author it has no page for is no failure
+        let unknown = crate::net::testing::serve(|_| (404, "no such author"));
+        let _standing = crate::net::testing::stand_in_for_the_internet(&unknown.url);
+        assert_eq!(isfdb_author(&quick_net(Arc::default()), "Ada Vale").failed, None);
     }
 
     #[test]
