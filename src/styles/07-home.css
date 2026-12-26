@@ -42,10 +42,6 @@
   scroll-snap-align: start;
 }
 
-.home-shelves.shelves .gap-cover {
-  margin-bottom: var(--space-20);
-}
-
 /* the arrows, at the height of the covers' middle, over the first and the last seen */
 .home-more {
   position: absolute;

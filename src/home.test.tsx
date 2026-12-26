@@ -15,6 +15,7 @@ import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { lastReadFirst, newInSeries, openingPage } from "./useHomePage";
 import type { ReleaseStore } from "./types";
+import { rulesOf, stylesheet } from "./testing/stylesheet";
 
 afterEach(() => {
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
@@ -132,5 +133,14 @@ describe("the home page", () => {
     expect(lastReadFirst([madeUpBooks(1)[0], three], BEING_READ.places).map((r) => r.book.id)).toEqual([3, 1]);
     expect(newInSeries(WATCHED, NOW).map((v) => v.volume.title)).toEqual(["The Ninth Lantern"]);
     expect(newInSeries(null)).toEqual([]);
+  });
+
+  // (the line under a row runs just under where a book's words end, `--shelf-under`: a room left
+  // under the frame of a volume not owned put its title and its series on that line, in every
+  // theme that draws one)
+  it("puts the words of a volume not owned where a book's are, clear of the line under the row", () => {
+    const frame = rulesOf(stylesheet()).filter((rule) => /\.gap-cover$/.test(rule.selector));
+    expect(frame.length).toBeGreaterThan(0);
+    for (const rule of frame) expect(Object.keys(rule.decls).filter((name) => name.startsWith("margin"))).toEqual([]);
   });
 });
