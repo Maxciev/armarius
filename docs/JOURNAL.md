@@ -3880,3 +3880,9 @@ Session D3 of the audit: D1's Rust and D2's window together, in the application'
 **Checked** (Windows 11): the 1,090 tests of the interface and the 728 of the Rust side, the types, the linters, clippy, the formats, the examples; the window's first file, 527 kB of 600. On the application built for release: `connector-run.mjs` whole (but for its step `account`, not for this computer), the library's files the same after it; the new steps of `window-run.mjs` in light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and German, the pictures looked at; and once with `add` and the other steps of the connector.
 
 **Not tried**: a real assistant; the real sources, never asked by this session; twenty books at once against them; a shop's link opened; Armarius closed during a check, in the window; the box in the window in the 15 other languages, whose new words no speaker has read; the Mac and Linux by hand.
+
+### The note above the shops says the order (2026-12-26)
+
+The maintainer's word, after "You might like": the sentence above a book's shops (`buy.supportText`, in "Missing books" and in "You might like") now says that the affiliate links are listed first, after the preferred store, in the 17 languages. The order itself is D2's and does not change.
+
+**Not tried**: the new words read by a speaker of the 15 languages other than English and French.
