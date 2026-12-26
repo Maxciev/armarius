@@ -3482,3 +3482,21 @@ What D1 and D2 left apart is joined; `window-run.mjs` gains the steps (an assist
 - **The wait** is said in the box, in the request and in `discover_get`.
 - **`window-run.mjs`** has seven steps more and `--only`; they pass in the three looks, at the two sizes, in English and German.
 - **The real sources were not asked**, nor any real assistant (CONNECTOR.md, "What only hands can do", step 13).
+
+### Review of 2026-12-26, on the two tools of "You might like"
+
+By the model that audits, as CR4 read the others: `connector/discover.rs` and `discover.rs` read whole at `c7c10c5`, beside CONNECTOR.md, "Tried by D3". Nothing was run again. **Nothing found that keeps the two tools out of a version.**
+
+- **What each refuses**: while the connector or the area is off; a field that is not a book's; more than twenty books; a `because` that names no book of the library; a book the library has, one said "not for me", one shown or being checked; past fifty shown, past a hundred checked in an hour. One suggestion refused does not refuse the call's others.
+- **What is written on the disk at an assistant's word**: `discover.json` in the data folder and nothing else, in its turn; forty refusals kept at most, fifty books a library. Nothing in the library.
+- **What is sent to a source in the assistant's words**: the title (200 characters) and the authors (five, 100 each), held as a guess is (`may_be_asked`), to four sources at most, a hundred books an hour. The reason, the `because`, the series and the year stay on the computer; a reason that holds an address is refused.
+- **What an assistant can keep without the user's press**: fifty lines the user reads, each marked as the assistant's. They are words of others shown to the user: a sentence can try to persuade, it cannot be followed as a link.
+- **The library is not read through this area**: `discoverOwned` gives a book's title, but only after a `because` that names a card's id, which an assistant has only by the area that reads the library.
+
+Three small things, none for a session of its own:
+
+1. "Forget these" stops what is being checked for every library, not for the one that is open (`Checks::stop`).
+2. After "Forget these", a proposal made at once starts a second thread while the first may still be waiting for a source: for some seconds two clients ask, each with its own pauses.
+3. With the library's reading turned off, the area can be turned on and does nothing (no id to give as `because`): Settings does not say that one needs the other.
+
+**Still the maintainer's**: a real assistant given the request, and twenty books against the real sources (CONNECTOR.md, "What only hands can do", step 13).
