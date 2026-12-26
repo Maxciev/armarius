@@ -679,7 +679,8 @@
       "pubdate": "أول نشر",
       "comments": "الملخص",
       "tags": "الوسوم",
-      "languages": "اللغات"
+      "languages": "اللغات",
+      "identifiers": "المعرّفات"
     },
     "none": "—",
     "unchanged": "بلا تغيير",

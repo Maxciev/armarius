@@ -7,6 +7,7 @@
 use serde::Deserialize;
 use serde::de::{DeserializeOwned, Deserializer};
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 /// Reads a field and falls back to its default when the value has another shape.
 fn lenient<'de, D, T>(d: D) -> Result<T, D::Error>
@@ -82,6 +83,9 @@ pub struct Current {
     pub cycle_index: Option<f64>,
     pub pubdate: Option<String>,
     pub comments_len: usize,
+    /// By kind ("isbn"), as the card has them.
+    #[serde(deserialize_with = "lenient")]
+    pub identifiers: BTreeMap<String, String>,
     #[serde(deserialize_with = "lenient")]
     pub cover: Option<CoverSize>,
     pub formats: Vec<FileFormat>,
@@ -370,7 +374,8 @@ pub struct WookCover {
 #[serde(default)]
 pub struct Override {
     /// Field → value, replacing the proposal (title, authors, series, series_index, pubdate,
-    /// cycle, cycle_index, tags, languages).
+    /// cycle, cycle_index, tags, languages). An assistant's may hold two more, which are no value of
+    /// its own: `summary` (see `summary`) and `wrong_identifiers`.
     pub proposed: serde_json::Map<String, Value>,
     /// Field → where the value comes from, in plain words.
     pub sources: serde_json::Map<String, Value>,
@@ -396,6 +401,22 @@ impl Override {
         self.assistant && self.proposed.contains_key("tags")
     }
 
+    /// What an assistant says of the card's summary; None when it says nothing of it.
+    pub fn summary(&self) -> Option<SummarySaid<'_>> {
+        match self.proposed.get("summary").filter(|_| self.assistant)? {
+            Value::Null => Some(SummarySaid::Wrong),
+            Value::String(key) if key == NO_SUMMARY => Some(SummarySaid::NoneRight),
+            Value::String(key) => Some(SummarySaid::Is(key)),
+            _ => None,
+        }
+    }
+
+    /// The identifiers an assistant says are another book's, by kind, with the value they had.
+    pub fn wrong_identifiers(&self) -> BTreeMap<String, String> {
+        let said = self.proposed.get("wrong_identifiers").filter(|_| self.assistant);
+        said.and_then(|said| serde_json::from_value(said.clone()).ok()).unwrap_or_default()
+    }
+
     /// What an assistant says of the book, in one text: its note, else its reasons, each once.
     pub fn said(&self) -> String {
         if !self.notes.is_empty() {
@@ -409,6 +430,20 @@ impl Override {
         }
         reasons.join(" · ")
     }
+}
+
+/// The word for "neither the card's summary nor any of the sources'", where a key is given.
+pub const NO_SUMMARY: &str = "none";
+
+/// What an assistant says of a book's summary: it never writes one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SummarySaid<'a> {
+    /// The card's is another book's: the engine decides as if there were none.
+    Wrong,
+    /// The card's is another book's, and so are the sources'.
+    NoneRight,
+    /// The book's is this one of the sources', by its key (`summaries::given`).
+    Is(&'a str),
 }
 
 /// Tells "absent" (None) from "null" (Some(None)).

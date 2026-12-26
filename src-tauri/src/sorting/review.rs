@@ -26,7 +26,7 @@ pub struct BookChoice {
     /// "pending", "validated", "skipped", or "applied" once written into the library.
     pub status: String,
     /// Proposed changes the user refused (field names: title, authors, series, cycle, pubdate,
-    /// comments, tags, languages).
+    /// comments, tags, languages, identifiers).
     pub refused: Vec<String>,
     /// Chosen cover key, "current" to keep the current one, None for the recommended one.
     pub cover: Option<String>,
@@ -574,7 +574,7 @@ pub fn propose(data: &Path, id: &str, proposals: &BTreeMap<i64, Proposal>, rules
             } else {
                 let kept = match &batch.order {
                     Some(order) => order::checked_words(order, proposal, &evidence)?,
-                    None => proposal::checked(proposal, &evidence.current, &decided(&Override::default()).proposed)?,
+                    None => proposal::checked(proposal, &evidence, &decided(&Override::default()).proposed)?,
                 };
                 let said: Override = serde_json::from_value(kept.clone()).map_err(|e| AppError::new("internal", e))?;
                 overrides.insert(book.to_string(), kept);
@@ -728,6 +728,12 @@ pub fn to_ask_again(data: &Path, id: &str, book: i64) -> AppResult<ReviewBatch> 
     }
     still_to_write(&batch, book)?;
     Ok(batch)
+}
+
+/// The identifiers of a book an assistant said are another book's: the sources are not asked by them.
+pub fn wrong_identifiers(data: &Path, id: &str, book: i64) -> AppResult<BTreeMap<String, String>> {
+    let said = read_overrides(Value::Object(all_overrides(data, id)?)).remove(&book);
+    Ok(said.map(|said| said.wrong_identifiers()).unwrap_or_default())
 }
 
 /// The sources were asked again about one book: `found` takes the place of what they had answered,

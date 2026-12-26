@@ -651,7 +651,8 @@
       "pubdate": "Первая публикация",
       "comments": "Аннотация",
       "tags": "Метки",
-      "languages": "Языки"
+      "languages": "Языки",
+      "identifiers": "Идентификаторы"
     },
     "none": "—",
     "unchanged": "без изменений",

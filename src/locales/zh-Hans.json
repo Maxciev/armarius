@@ -609,7 +609,8 @@
       "pubdate": "首次出版",
       "comments": "简介",
       "tags": "标签",
-      "languages": "语言"
+      "languages": "语言",
+      "identifiers": "标识符"
     },
     "none": "—",
     "unchanged": "未更改",

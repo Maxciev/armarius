@@ -609,7 +609,8 @@
       "pubdate": "首次出版",
       "comments": "簡介",
       "tags": "標籤",
-      "languages": "語言"
+      "languages": "語言",
+      "identifiers": "識別碼"
     },
     "none": "—",
     "unchanged": "未變更",

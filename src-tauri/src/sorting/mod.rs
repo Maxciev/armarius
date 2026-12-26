@@ -16,6 +16,7 @@ pub mod order;
 mod pages;
 pub mod proposal;
 pub mod review;
+pub mod summaries;
 pub mod tags;
 pub(crate) mod text;
 
@@ -110,6 +111,14 @@ pub struct Proposed {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
     pub languages: Vec<String>,
+    /// The card's summary is another book's, by an assistant's word, and nothing takes its place: the
+    /// book is left without one. (With a `comments_html`, that one takes its place.)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub summary_removed: bool,
+    /// Identifiers of the card that are another book's, by an assistant's word: their kind and the
+    /// very value the card has. Taken away; none is ever put in their place.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub identifiers_removed: BTreeMap<String, String>,
     /// The series is proposed without a number because the user keeps the order of its saga: the
     /// book has no place in it until they give it one. (Any series proposed without a number is
     /// written without one; this says why this one has none.)

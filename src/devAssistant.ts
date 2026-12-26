@@ -13,7 +13,7 @@ const LONG =
 
 /** What it says of the first books, each a case of its own: a value of its own, one a source found
  * too, a number alone, alerts set aside, one it leaves in doubt, and tags, which are the book's
- * whole list. */
+ * whole list, a summary and an ISBN that are another book's. */
 const SPOKEN: ((d: Decision) => void)[] = [
   (d) => {
     Object.assign(d.proposed, { series: "The Salt Roads", seriesIndex: 4 });
@@ -40,6 +40,13 @@ const SPOKEN: ((d: Decision) => void)[] = [
     d.tagsReplace = true;
     d.sources.tags = [word("The publisher files the whole series under science fiction.")];
     d.flags = [{ code: "aiPlacement", params: { note: "The publisher files the whole series under science fiction." } }];
+  },
+  (d) => {
+    d.current.commentsLen = 640;
+    Object.assign(d.proposed, { commentsHtml: null, summaryRemoved: true, identifiersRemoved: { isbn: "9780306406157" } });
+    d.sources.comments = [word("It tells of a whaler in the southern ice: this book has no ship. No source has a summary of it.")];
+    d.sources.identifiers = [word("The number is that of a treatise on whaling; the copyright page gives none.")];
+    d.flags = [{ code: "noSummary" }, { code: "aiPlacement", params: { note: "The summary and the ISBN are another book’s." } }];
   },
 ];
 

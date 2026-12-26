@@ -647,7 +647,8 @@
       "pubdate": "פרסום ראשון",
       "comments": "תקציר",
       "tags": "תגיות",
-      "languages": "שפות"
+      "languages": "שפות",
+      "identifiers": "מזהים"
     },
     "none": "—",
     "unchanged": "ללא שינוי",

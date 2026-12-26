@@ -109,7 +109,8 @@ pub static TOOLS: [Tool; 8] = [
         name: "organize_book",
         title: "Read a book of a batch",
         description: "One book of a batch: what its card says (`current`), what Armarius proposes from the sources (`proposed`, with where each value comes from), \
-                      its flags, and `evidence`: what each source answered and the first lines of its own file (title page, copyright page), for you to weigh.",
+                      its flags, and `evidence`: what each source answered and the first lines of its own file (title page, copyright page), for you to weigh. \
+                      `current` has its identifiers and whether it has a summary (`hasSummary`: book_get gives it whole); a source's summary has a `summaryKey`, by which organize_propose picks it.",
         area: Area::Organize,
         effect: Effect::READS,
         takes: || json!({ "batch": batch_schema(), "book": book_schema() }),
@@ -225,7 +226,9 @@ fn proposal_schema() -> Value {
                     "cycleIndex": { "type": ["number", "null"], "description": "null: in the cycle, without a number" },
                     "pubdate": { "type": "string", "description": "First publication: 1987, 1987-11 or 1987-11-12" },
                     "tags": { "type": "array", "items": { "type": "string" }, "description": "The book's whole list: a tag it has that you leave out is taken away, but for those the user never wants replaced (`rules_get`)" },
-                    "languages": { "type": "array", "items": { "type": "string" } }
+                    "languages": { "type": "array", "items": { "type": "string" } },
+                    "summary": { "type": ["string", "null"], "description": "Only when the card's summary is another book's, or a better one was found. A `summaryKey` of `evidence.read`: that source's. null: the card's is wrong, Armarius takes the sources' best, or leaves none (organize_book then says which). \"none\": the sources' are wrong too. Never a text of yours" },
+                    "wrongIdentifiers": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Identifiers that are another book's, to take away: their kind and the value the card has (`current.identifiers`), { \"isbn\": \"978...\" }. None is put in their place" }
                 },
                 "additionalProperties": false
             },
@@ -365,13 +368,22 @@ fn unknown(shared: &Shared, id: &str, batch: &ReviewBatch) -> BTreeSet<i64> {
     waiting.filter(|d| answers(shared, id, d.id).is_ok_and(|(_, read)| !read.known())).map(|d| d.id).collect()
 }
 
+/// A card's identifiers, or some of them, as `book_get` gives them.
+fn identifiers(of: &BTreeMap<String, String>) -> Value {
+    listed(of.iter().take(20).map(|(kind, id)| (kind, tidy(id, 120).into())), "kind", "id")
+}
+
 /// What the engine proposes, without the summary's text: it is a source's, and its first lines are
 /// in the evidence.
 fn proposed(d: &Decision) -> Value {
     let mut out = tidied(&json!(d.proposed));
     if let Some(fields) = out.as_object_mut() {
         fields.remove("commentsHtml");
+        fields.remove("identifiersRemoved");
         fields.retain(|_, value| !value.is_null());
+        if !d.proposed.identifiers_removed.is_empty() {
+            fields.insert("identifiersRemoved".into(), identifiers(&d.proposed.identifiers_removed));
+        }
         // (in a series without a number: said, where a number left out would read as one forgotten)
         if d.proposed.series.as_deref().is_some_and(|s| !s.trim().is_empty()) && d.proposed.series_index.is_none() {
             fields.insert("seriesIndex".into(), Value::Null);
@@ -694,6 +706,9 @@ fn book(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
         fields.retain(|_, value| !value.is_null());
         let summary = fields.remove("commentsLen").and_then(|long| long.as_u64()).unwrap_or(0) > 0;
         fields.insert("hasSummary".into(), summary.into());
+        if !read.current.identifiers.is_empty() {
+            fields.insert("identifiers".into(), identifiers(&read.current.identifiers));
+        }
     }
     let mut value = json!({
         "id": batch.cards[&number], "state": state_of(&batch, number), "current": current, "proposed": proposed(d),

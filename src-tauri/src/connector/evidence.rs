@@ -8,6 +8,7 @@
 use super::tools::{length, tidy};
 use crate::sorting::evidence::{BnfEdition, Evidence};
 use crate::sorting::review::source_warnings;
+use crate::sorting::summaries::{self, At};
 use serde_json::{Map, Value, json};
 
 /// The most of a book's evidence, once written.
@@ -28,11 +29,13 @@ struct Entry {
     source: &'static str,
     said: Map<String, Value>,
     summary: String,
+    /// What names it in a proposal, when an assistant may pick it.
+    key: Option<String>,
 }
 
 impl Entry {
     fn of(source: &'static str) -> Entry {
-        Entry { source, said: Map::from_iter([("source".to_string(), source.into())]), summary: String::new() }
+        Entry { source, said: Map::from_iter([("source".to_string(), source.into())]), summary: String::new(), key: None }
     }
 
     /// A field, unless there is nothing in it.
@@ -50,7 +53,8 @@ impl Entry {
         self
     }
 
-    fn summary(mut self, html: &Option<String>) -> Entry {
+    fn summary(mut self, html: &Option<String>, key: Option<String>) -> Entry {
+        self.key = key;
         self.summary = tidy(&crate::bookfile::plain(html.as_deref().unwrap_or("")), SUMMARY);
         self
     }
@@ -112,10 +116,14 @@ pub fn cut(raw: &Value, evidence: &Evidence, file: bool) -> Value {
     let mut given: Vec<String> = Vec::new();
     for entry in &mut entries {
         let summary = std::mem::take(&mut entry.summary);
-        let long = length(&json!({ "summary": summary }));
+        let said = match &entry.key {
+            Some(key) => json!({ "summary": summary, "summaryKey": key }),
+            None => json!({ "summary": summary }),
+        };
+        let long = length(&said);
         if !summary.is_empty() && !given.contains(&summary) && long <= room {
             room -= long;
-            entry.said.insert("summary".into(), summary.clone().into());
+            entry.said.extend(said.as_object().cloned().unwrap_or_default());
             given.push(summary);
         }
     }
@@ -129,6 +137,8 @@ pub fn cut(raw: &Value, evidence: &Evidence, file: bool) -> Value {
 /// `pages`: what is kept of the book's file, whose lines the engine itself does not weigh.
 fn said(e: &Evidence, pages: &Value, file: bool) -> Vec<Entry> {
     let mut out = Vec::new();
+    let pickable = summaries::given(e);
+    let key = |at: At| pickable.iter().find(|summary| summary.at == at).map(|summary| summary.key.clone());
     if let Some(read) = e.file.as_ref().filter(|_| file) {
         let entry = Entry::of("the book's file").with("isbns", some(&read.isbns, 5)).with("language", line(&read.text_language));
         let first = lines(pages["head"].as_str().unwrap_or("").lines(), &[]);
@@ -160,9 +170,9 @@ fn said(e: &Evidence, pages: &Value, file: bool) -> Vec<Entry> {
     }
     if let Some(found) = &e.bnf {
         // the user's own edition before the others
-        let mut editions: Vec<&BnfEdition> = found.editions.iter().collect();
-        editions.sort_by_key(|edition| !edition.mine);
-        for edition in editions.into_iter().take(4) {
+        let mut editions: Vec<(usize, &BnfEdition)> = found.editions.iter().enumerate().collect();
+        editions.sort_by_key(|(_, edition)| !edition.mine);
+        for (n, edition) in editions.into_iter().take(4) {
             let series: Vec<Value> = edition.series.iter().take(3).map(|series| json!({ "name": tidy(&series.name, NAME), "number": line(&series.number) })).collect();
             out.push(
                 Entry::of("BnF")
@@ -175,16 +185,16 @@ fn said(e: &Evidence, pages: &Value, file: bool) -> Vec<Entry> {
                     .with("publisher", line(&edition.publisher))
                     .with("language", line(&edition.language))
                     .with("sameEdition", edition.mine)
-                    .summary(&edition.summary),
+                    .summary(&edition.summary, key(At::Bnf(n))),
             );
         }
     }
     if let Some(found) = &e.hardcover {
         let series: Vec<Value> = found.series.iter().take(6).map(|series| json!({ "name": tidy(&series.name, NAME), "number": series.position, "main": series.featured })).collect();
-        out.push(Entry::of("Hardcover").with("series", series).with("year", found.release_year).with("genres", some(&found.genres, 8)).summary(&found.description));
+        out.push(Entry::of("Hardcover").with("series", series).with("year", found.release_year).with("genres", some(&found.genres, 8)).summary(&found.description, key(At::Hardcover)));
     }
     if let Some(found) = &e.wook {
-        out.push(Entry::of("Wookieepedia").with("page", line(&found.page)).with("date", line(&found.release_date)).summary(&found.publisher_summary));
+        out.push(Entry::of("Wookieepedia").with("page", line(&found.page)).with("date", line(&found.release_date)).summary(&found.publisher_summary, key(At::Wookieepedia)));
     }
     if let Some(found) = &e.wiki {
         out.push(Entry::of("Wikipedia").with("date", line(&found.date_raw)).with("year", line(&found.year)));
@@ -192,13 +202,23 @@ fn said(e: &Evidence, pages: &Value, file: bool) -> Vec<Entry> {
     if let Some(found) = &e.ol {
         out.push(Entry::of("Open Library").with("year", found.first_publish_year).with("sameTitle", found.exact_title_match).with("subjects", some(&found.subjects, 8)));
     }
-    for found in e.gbooks.iter().take(3) {
+    for (n, found) in e.gbooks.iter().enumerate().take(3) {
         out.push(
-            Entry::of("Google Books").with("publisher", line(&found.publisher)).with("language", line(&found.language)).with("categories", some(&found.categories, 5)).summary(&found.description),
+            Entry::of("Google Books")
+                .with("publisher", line(&found.publisher))
+                .with("language", line(&found.language))
+                .with("categories", some(&found.categories, 5))
+                .summary(&found.description, key(At::GoogleBooks(n))),
         );
     }
-    for found in e.apple.iter().filter(|found| found.description.is_some() || found.release_date.is_some()).take(3) {
-        out.push(Entry::of("Apple Books").with("store", tidy(&found.store, 20)).with("date", line(&found.release_date)).with("genres", some(&found.genres, 5)).summary(&found.description));
+    for (n, found) in e.apple.iter().enumerate().filter(|(_, found)| found.description.is_some() || found.release_date.is_some()).take(3) {
+        out.push(
+            Entry::of("Apple Books")
+                .with("store", tidy(&found.store, 20))
+                .with("date", line(&found.release_date))
+                .with("genres", some(&found.genres, 5))
+                .summary(&found.description, key(At::Apple(n))),
+        );
     }
     out
 }
