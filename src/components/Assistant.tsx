@@ -81,6 +81,11 @@ export function AssistantPart({ settings, onChange }: Props) {
               <p id={`t-may-${area}`} className="muted">
                 {t(`connector.areaHints.${area}`)}
               </p>
+              {area === "discover" && on && connector.areas.discover && !connector.areas.library ? (
+                <p className="banner" role="status">
+                  {t("connector.needsLibrary", { switch: t("connector.areas.library") })}
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>

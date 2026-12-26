@@ -990,6 +990,7 @@
     "notListening": "Bağlantı açık, ama hiçbir asistan ona ulaşamıyor. Kapatıp yeniden açın.",
     "taken": "Bağlantı açık, ama hiçbir asistan ona ulaşamıyor: bu bilgisayardaki başka bir program, belki başka bir kullanıcının açtığı bir Armarius, onun yerini tutuyor. Onu kapatın, sonra bağlantıyı kapatıp yeniden açın.",
     "may": "Neler yapabilir",
+    "needsLibrary": "Bunun için “{{switch}}” gerekir: o olmadan asistanın yola çıkacağı bir kitabınız olmaz ve hiçbir şey önermez.",
     "areas": {
       "library": "Kitaplığı okumak",
       "firstLines": "Bir kitabın ilk satırlarını okumak",

@@ -990,6 +990,7 @@
     "notListening": "The connector is on, but no assistant can reach it. Turn it off, then on again.",
     "taken": "The connector is on, but no assistant can reach it: another program on this computer holds its place, perhaps an Armarius opened by another user. Close it there, then turn the connector off and on again.",
     "may": "What it may do",
+    "needsLibrary": "This needs “{{switch}}”: without it, the assistant has none of your books to start from and proposes nothing.",
     "areas": {
       "library": "Read the library",
       "firstLines": "Read a book’s first lines",

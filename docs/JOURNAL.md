@@ -3903,6 +3903,18 @@ The maintainer's word, after "You might like": the sentence above a book's shops
 
 **Not tried**: the new words read by a speaker of the 15 languages other than English and French.
 
+### The review's three small things, put right (2026-12-26)
+
+From the review of the two tools of "You might like" (AUDIT.md):
+
+- **"Forget these"** drops what is being checked for the library that is open, no longer for every library. The thread that checks is not stopped: the book it was asking about is not kept when the answer comes, and what is proposed at once waits behind it.
+- **One client at a time.** A thread that checks holds a lock for as long as it lives: one started after the area was turned off and on again waits for the stopped one to end, rather than ask the sources beside it.
+- **Settings says** under "Propose books to read", when "Read the library" is off, that one needs the other (`connector.needsLibrary`, 17 languages).
+
+**Checked**: the tests of the Rust side that touch "You might like", with a new one (forgotten while a source is asked); the tests of the Settings page, with a new one, and of the words.
+
+**Not tried**: in the application's window; the new sentence read by a speaker of the 15 languages other than English and French.
+
 ### An assistant takes away a summary or an ISBN of another book (2026-12-26)
 
 Asked after the tags: on the maintainer's library an assistant found that "Steel Blood" has a summary and identifiers that are another book's, and had no way to say so but in a note.
@@ -3915,4 +3927,8 @@ Asked after the tags: on the maintainer's library an assistant found that "Steel
 - **Done, the page**: the summary's row shows "—" when it is taken away; a row "Identifiers" is there only when some are, each refused by itself, with the assistant's reason. The kinds' names left `BookPage.tsx` for `src/identifiers.ts`, and the row's name is the book page's own word in the 17 languages.
 - **Left as it is**: the engine alone still keeps a long summary, and finds no wrong one by itself; the window has no form for identifiers.
 
-CHECKED_HERE
+**Checked** (Windows 11): the 738 tests of the Rust side and the 1,095 of the interface, the types, the linters, clippy, the formats. New ones: what is refused (a text, a source's own included; the key of another book's; a new number), the engine with a summary said wrong, picked or none, a key the sources no longer give, the writing and "Undo", what changed since, the whole way through the connector on made-up books, the hostile words. The page seen in a browser with the made-up assistant (`?assistant`, fifth book).
+
+**Not tried**: "Steel Blood" and the maintainer's library; a real assistant on a build with this change; the real sources; the application's own window; the Mac and Linux by hand.
+
+**Seen, not touched**: `faults::tests::the_journal_stays_under_its_limit_and_keeps_the_newest` failed once in two whole runs. The journal of faults is one for the whole process, and the test allows for the panics other tests write in it, not for their other lines.
