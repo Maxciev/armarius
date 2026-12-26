@@ -3973,3 +3973,18 @@ Only tests changed; what the application waits for is as it was. The mail tests 
 **Checked**: the mail tests with every answer 400 ms late, and with the message noted a second late, where four and one failed before; those of a silent or slow server with every answer a second late; the Rust suite whole four times; clippy, the formats.
 
 **Seen, not touched**: `folder::watch::tests::books_put_back_from_the_recycle_bin_come_back` failed once before this change and not since.
+
+### The recycle bin's test removes books as the application does (2026-12-26)
+
+`books_put_back_from_the_recycle_bin_come_back` failed now and then, on a computer with a recycle bin only (the CI skips it). What its failures left behind, five times since 2026-12-24, said where: the three books were always still in the bin, so it stopped before putting them back.
+
+- **Why**: the test forgot each book in the index, then binned its folder. When the bin took longer than the 300 ms of quiet the test's watching waits for, the watching read the author's folder between the two, found on the disk a book the index no longer had, and told it as a new one, then as gone. Made on purpose, with 400 ms between the two, it fails at that place each time it was tried.
+- **The application does not do so**: `edit::remove` bins the folder first and forgets the book after, and "Remove" on several books holds the watching until the last. The test had kept the older order; it now calls `edit::remove` with the watching held.
+- **The books put back** are waited for until the three are told, not until the messages pause for a second.
+- **Nothing is left in the user's own bin**: whether the test passes or fails, what it left there is taken out and its folder removed. Before, each failure left three made-up books in it.
+
+Only the test changed.
+
+**Checked** (Windows 11): the test with 400 ms, then 1.5 s, added after each book removed; made to fail halfway, it leaves nothing in the bin nor on the disk; the Rust suite whole four times; clippy, the formats.
+
+**Not tried**: a bin made slow by the system itself, which could not be had on purpose.
