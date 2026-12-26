@@ -3988,3 +3988,13 @@ Only the test changed.
 **Checked** (Windows 11): the test with 400 ms, then 1.5 s, added after each book removed; made to fail halfway, it leaves nothing in the bin nor on the disk; the Rust suite whole four times; clippy, the formats.
 
 **Not tried**: a bin made slow by the system itself, which could not be had on purpose.
+
+### The trial build is of `bfd229f` (2026-12-26)
+
+The build the maintainer tries by hand (`D:\Armarius\work\night\armarius-with-connector\Armarius.exe`) is now of `main` at `bfd229f`: it keeps a question for a window that does not listen yet (pull request 215), so the first call about a theme or the layout is no longer lost while the window loads. CONNECTOR.md, "What only hands can do", names it in step 1.
+
+**Checked**: on disk, 60,370,944 bytes, `commit.txt` beside it; the same file as the one built (same SHA-256); no Armarius was running when it was put there, after the maintainer said it was closed.
+
+**Not tried**: this build itself, which was never started before the maintainer's own start (it has the real identifier). The same code passed `connector-run.mjs` built with an identifier of its own, in the Window workflow on `main` at `bfd229f`. Any real assistant with it.
+
+**Not in it**: what `main` took after `bfd229f`, pull requests 216 to 230, of which "You might like" and its tools, a series without a number, and an assistant's tags as the whole list.
