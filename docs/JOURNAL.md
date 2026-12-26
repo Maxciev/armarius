@@ -3946,3 +3946,17 @@ The maintainer's word: at each start the window stood out of the screen at the b
 **Checked** (Windows 11, one screen of 2,880 by 1,800 at 200 %, taskbar at the bottom): the module's tests (the first place on eight screens, a place left on one of two screens, out of the screen, the scale changed, the file), clippy, the formats. In the program built for development, on a new data folder, the window measured from outside (`GetWindowRect`, the frame as drawn, the screen's free area): the first time, 2,448 by 1,500 at (216, 102), 227 pixels free at the left as at the right, 102 above and 113 below; moved and sized, closed, opened again: the same place; left 79 pixels out at the bottom: opened again whole, 11 pixels free below; moved then maximized: opened maximized, and given back its place of before when no longer maximized; closed while minimized: opened at its last place; against the left side: unchanged.
 
 **Not tried**: two screens, and screens of different scales (reckoned in the tests, never seen); the taskbar at the left or at the top; a window left on the whole screen by a book being read; the Mac; Linux, where the workflow `window` runs `webkit-run.mjs` on this change; the program built for release and its installer.
+
+### The tests of the journal of faults no longer read other tests' lines (2026-12-26)
+
+`the_journal_stays_under_its_limit_and_keeps_the_newest` failed now and then. The journal is one for the whole process, so the tests that run beside it write in it too (the connector's door, a rename, a command refused), and it allowed for their panics only. With a test made to write such lines all the while, three tests failed: that one, the one of the paths and the one of a stop asked for.
+
+- **The two that read the whole file** have a journal of their own, written by the same `line` and `append`, without the program's.
+- **The others look for their own line**, in `faults.rs`, `lib.rs` and `durable.rs`, not for the first of its kind.
+- **What is noted before the start**: the lines other tests left waiting are dropped first, since only fifty wait and the test's own could be the one too many.
+
+Only tests changed.
+
+**Checked**: the tests of the journal five times beside that made-up writer, since removed; the Rust suite whole seven times, those tests never failing; clippy, the formats.
+
+**Seen, not touched**: two other tests failed in those seven runs, by their waits: `mail::tests::a_book_that_may_have_left_is_told_apart_from_those_that_did_not` twice (a server given 300 ms to answer) and `folder::watch::tests::books_put_back_from_the_recycle_bin_come_back` once (its message was not kept).
