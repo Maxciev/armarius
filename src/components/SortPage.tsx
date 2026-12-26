@@ -18,6 +18,7 @@ import { SMALL_BELOW } from "./CoverSharpen";
 import { enhanceMany } from "./EnhanceBar";
 import { BatchSaid } from "./BatchSaid";
 import { OrderView } from "./OrderView";
+import { onTurned } from "../undo";
 import { SortBook } from "./SortBook";
 import { SortCollect } from "./SortCollect";
 import { takeEnded, useCollecting } from "../collecting";
@@ -461,6 +462,9 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   // the batch's books as the library has them now (their covers), asked of the index
   const libraryIds = useMemo(() => batch.batch.books.flatMap((b) => (batch.inLibrary ? (batch.inLibrary[String(b.id)] ?? []) : [b.id])), [batch]);
   const [byId, setById] = useState<Map<number, Book>>(new Map());
+  // (a gesture taken back, a cover deleted here among them, changes these books and not `lib`: they are asked again)
+  const [turned, setTurned] = useState(0);
+  useEffect(() => onTurned((ids) => void (ids.some((id) => libraryIds.includes(id)) && setTurned((n) => n + 1))), [libraryIds]);
   useEffect(() => {
     if (!lib || !libraryIds.length) return;
     let live = true;
@@ -472,7 +476,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
     return () => {
       live = false;
     };
-  }, [lib, libraryIds]);
+  }, [lib, libraryIds, turned]);
   const thumbOf = (id: number) => {
     const number = inLibrary(id);
     const book = number === undefined ? undefined : byId.get(number);

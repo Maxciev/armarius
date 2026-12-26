@@ -135,6 +135,32 @@ describe("a book's covers", () => {
   });
 });
 
+describe("the covers of a book being organized", () => {
+  it("deletes one of the reserve and the book's own without leaving the page, and Ctrl+Z brings it back", async () => {
+    const backend = new Backend(madeUpBooks(24));
+    const id = idOf(backend, "Book 004");
+    backend.spares.set(id, ["extras/cover-reserve.jpg", "extras/cover-reserve-2.jpg"]);
+    const { user } = await openBook("Book 004", backend);
+    await organizeFromPage(user);
+    const covers = await screen.findByRole("radiogroup", { name: "Cover" });
+    await user.click(await within(covers).findByRole("button", { name: "Delete · 401 × 600" }));
+    expect(backend.asked("book_delete_cover")).toEqual([{ id, spare: "extras/cover-reserve-2.jpg" }]);
+    await waitFor(() => expect(within(covers).getAllByRole("button", { name: /^Delete · / })).toHaveLength(1));
+    expect(await screen.findByText("Cover deleted: “Book 004”", { exact: false })).toBeTruthy();
+
+    // the book's own: none taken from the reserve in its place, and its size is no longer said
+    await user.click(within(covers).getByRole("button", { name: "Delete the cover" }));
+    expect(backend.asked("book_delete_cover")[1]).toEqual({ id, spare: null });
+    await waitFor(() => expect(within(covers).queryByRole("button", { name: "Delete the cover" })).toBeNull());
+    await waitFor(() => expect(within(covers).queryByText(/600 × 900/)).toBeNull());
+    expect(backend.asked("book_use_spare")).toEqual([]);
+
+    await user.keyboard("{Control>}z{/Control}");
+    expect(await within(covers).findByRole("button", { name: "Delete the cover" })).toBeTruthy();
+    expect(await within(covers).findByText(/600 × 900/)).toBeTruthy();
+  });
+});
+
 describe("“My choice”", () => {
   it("shows a title of 120 letters and the number 12.5 whole", async () => {
     const { user } = await openBook("Book 004");
