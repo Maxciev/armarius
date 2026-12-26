@@ -838,6 +838,24 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// The folder of a test that uses the user's own recycle bin: at its end, whether the test passed
+    /// or not, what it left in the bin is taken out of it, and the folder is removed.
+    #[cfg(windows)]
+    struct OutOfTheBin(PathBuf);
+
+    #[cfg(windows)]
+    impl Drop for OutOfTheBin {
+        fn drop(&mut self) {
+            // (one by one: one that cannot come back does not keep the others there)
+            for item in trash::os_limited::list().into_iter().flatten().filter(|item| item.original_path().starts_with(&self.0)) {
+                let _ = std::fs::create_dir_all(&item.original_parent);
+                let _ = trash::os_limited::restore_all([item]);
+            }
+            index::close(&self.0.join("data"));
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
     /// What the maintainer met: books removed in Armarius (to the recycle bin), then put back
     /// from the recycle bin by the system's own "Restore".
     #[cfg(windows)]
@@ -850,6 +868,7 @@ mod tests {
         }
         let tmp = std::env::temp_dir().join(format!("armarius-watch-bin-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
+        let _leftovers = OutOfTheBin(tmp.clone());
         let (library, data) = (tmp.join("library"), tmp.join("data"));
         super::super::ensure_marker(&library, 0).unwrap();
         for n in 0..3 {
@@ -857,33 +876,39 @@ mod tests {
         }
         index::scan(&library, &data, |_, _| {}).unwrap();
         let (send, heard) = mpsc::channel();
-        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || false };
+        static REMOVING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || REMOVING.load(Ordering::SeqCst) };
         let watching = watch(&library, &data, timing, changes_to(send)).unwrap();
         std::thread::sleep(Duration::from_millis(500));
         while heard.try_recv().is_ok() {}
 
-        // removed as `book_remove` and "Remove" on several books do: forgotten, then binned
-        let dirs: Vec<PathBuf> = (0..3).map(|n| library.join(format!("Ursula K. Le Guin/Binned {n}"))).collect();
-        for (n, dir) in dirs.iter().enumerate() {
+        // removed as "Remove" on several books does: each binned, then forgotten, the reading held
+        // until the last is (the bin may take longer than the folder has to be quiet)
+        REMOVING.store(true, Ordering::SeqCst);
+        for n in 0..3 {
             let id = index::by_card_id(&data, &format!("bin-{n}")).unwrap().unwrap().id;
-            index::forget(&data, id).unwrap();
-            trash::delete(dir).unwrap();
+            let gone = super::super::edit::remove(&library, &data, id).unwrap();
+            assert!(!library.join(format!("Ursula K. Le Guin/Binned {n}")).exists(), "{gone:?}");
         }
+        REMOVING.store(false, Ordering::SeqCst);
         let removed = told(&heard, Duration::from_secs(3), Duration::from_millis(800));
         assert!(removed.is_empty(), "already out of the index: nothing to tell, {removed:?}");
         assert!(index::load(&data).unwrap().is_empty());
 
-        let binned: Vec<trash::TrashItem> = trash::os_limited::list().unwrap().into_iter().filter(|item| dirs.contains(&item.original_path())).collect();
+        // (the author's folder went with its last book: the system's "Restore" makes it again)
+        let author = library.join("Ursula K. Le Guin");
+        std::fs::create_dir_all(&author).unwrap();
+        let binned: Vec<trash::TrashItem> = trash::os_limited::list().unwrap().into_iter().filter(|item| item.original_parent == author).collect();
         assert_eq!(binned.len(), 3);
         trash::os_limited::restore_all(binned).unwrap();
-        let back = told(&heard, Duration::from_secs(10), Duration::from_millis(1000));
-        let mut titles: Vec<String> = back.iter().flat_map(|c| c.books.iter().map(|b| b.title.clone())).collect();
-        titles.sort();
-        assert_eq!(titles, ["Binned 0", "Binned 1", "Binned 2"], "{back:?}");
+        // (told in one time or in several, however far apart)
+        let (mut titles, until) = (BTreeSet::new(), Instant::now() + Duration::from_secs(20));
+        while titles.len() < 3 {
+            let Ok(changed) = heard.recv_timeout(until.saturating_duration_since(Instant::now())) else { break };
+            titles.extend(changed.books.into_iter().map(|b| b.title));
+        }
+        assert_eq!(titles.into_iter().collect::<Vec<_>>(), ["Binned 0", "Binned 1", "Binned 2"]);
         assert_eq!(index::load(&data).unwrap().len(), 3);
-
         drop(watching);
-        index::close(&data);
-        let _ = std::fs::remove_dir_all(&tmp);
     }
 }
