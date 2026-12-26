@@ -58,6 +58,7 @@ pub mod titles;
 pub mod vault;
 #[cfg(windows)]
 mod window_picture;
+pub mod window_place;
 
 use error::{AppError, AppResult};
 use serde::Serialize;
@@ -2695,6 +2696,11 @@ pub fn run() {
                 for window in &app.config().app.windows {
                     tauri::WebviewWindowBuilder::from_config(app.handle(), window)?.data_directory(folder.clone()).build()?;
                 }
+            }
+            // the window, made unseen, is put where it was left (the first time, in the middle of
+            // its screen, at a share of it), then shown
+            if let Some(window) = app.get_webview_window("main") {
+                window_place::open(&window, data_dir(app.handle()).ok());
             }
             // a reading of the library folder made to open it (the first opening after an update)
             // tells the window how far it has gone
