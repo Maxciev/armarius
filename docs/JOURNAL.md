@@ -3881,6 +3881,12 @@ Session D3 of the audit: D1's Rust and D2's window together, in the application'
 
 **Not tried**: a real assistant; the real sources, never asked by this session; twenty books at once against them; a shop's link opened; Armarius closed during a check, in the window; the box in the window in the 15 other languages, whose new words no speaker has read; the Mac and Linux by hand.
 
+### The note above the shops says the order (2026-12-26)
+
+The maintainer's word, after "You might like": the sentence above a book's shops (`buy.supportText`, in "Missing books" and in "You might like") now says that the affiliate links are listed first, after the preferred store, in the 17 languages. The order itself is D2's and does not change.
+
+**Not tried**: the new words read by a speaker of the 15 languages other than English and French.
+
 ### The review's three small things, put right (2026-12-26)
 
 From the review of the two tools of "You might like" (AUDIT.md):
