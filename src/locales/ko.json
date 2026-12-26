@@ -1096,6 +1096,7 @@
     "coverNoneOnline": "이 책의 표지를 온라인에서 찾지 못했습니다.",
     "enhanceOffer": "이 표지는 작습니다({{size}}px). Armarius가 이 컴퓨터에서 표지를 4배로 확대하고 선명하게 만들 수 있습니다.",
     "enhanceOfferBlurry": "이 표지는 {{size}} px이지만 흐릿합니다. 여기 오기 전에 확대된 것입니다. Armarius가 이 컴퓨터에서 정말 선명한 표지로 다시 만들 수 있습니다.",
+    "enhanceOfferMargins": "이 표지 둘레에 흰 여백이 있습니다(여백 포함 {{size}}px). Armarius가 이 컴퓨터에서 여백을 없애고 표지를 선명하게 만들 수 있습니다.",
     "enhanceNeedsEngine": "이를 위해 추가 엔진인 Real-ESRGAN이 필요하며, 제작자의 페이지에서 한 번만 다운로드합니다({{size}}). 이 컴퓨터의 그래픽 카드에서 작동하며, 어떤 이미지도 온라인으로 전송되지 않습니다.",
     "enhance": "이 표지 선명하게 만들기",
     "enhanceDownload": "엔진을 다운로드하고 선명하게 만들기",

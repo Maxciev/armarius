@@ -244,6 +244,18 @@ describe("a book's page", () => {
   });
 });
 
+describe("a cover on a white page", () => {
+  it("is offered without its page, though large in pixels", async () => {
+    const backend = new Backend(madeUpBooks(24));
+    backend.answer("book_enhance_status", () => ({ supported: true, installed: true, downloadBytes: 0, cover: { w: 1240, h: 1752 }, small: true, blurry: false, margins: true }));
+    const { user } = await openBook("Book 002", backend);
+    await user.click(within(page()).getByRole("button", { name: "Change the cover…" }));
+    expect(await screen.findByText("This cover has white margins around it (1,240 × 1,752 px with them). Armarius can remove them and sharpen the cover, on this computer.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Sharpen this cover" }));
+    await waitFor(() => expect(backend.asked("enhance_add")).toHaveLength(1));
+  });
+});
+
 describe("every action of the page, at two clicks at most", () => {
   /**
    * The actions the page had before session 49, each reached by the clicks given (never more than
@@ -256,7 +268,7 @@ describe("every action of the page, at two clicks at most", () => {
     backend.spares.set(id, ["extras/cover-reserve.jpg"]);
     backend.shelves.push({ id: "shelf-1", name: "Summer", search: null, pinned: true, books: [], created: "2026-12-01T00:00:00Z" });
     backend.answer("convert_offers", () => [["EPUB", "AZW3"]]);
-    backend.answer("book_enhance_status", () => ({ supported: true, installed: true, downloadBytes: 0, cover: { w: 600, h: 900 }, small: true, blurry: false }));
+    backend.answer("book_enhance_status", () => ({ supported: true, installed: true, downloadBytes: 0, cover: { w: 600, h: 900 }, small: true, blurry: false, margins: false }));
     const details = backend.answer.bind(backend);
     // (a book changed before: "Undo the last change" is offered)
     details("book_details", () => {

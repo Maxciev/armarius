@@ -578,11 +578,11 @@ async fn book_enhance_status(app: AppHandle, id: i64) -> AppResult<folder::enhan
     tauri::async_runtime::spawn_blocking(move || folder::enhance::status(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
 }
 
-/// Whether a cover found online, large in pixels, is blurry: enlarged before it got there, and
-/// worth sharpening all the same. It is downloaded to be measured.
+/// Whether a cover found online, large in pixels, is worth improving all the same: blurry
+/// (enlarged before it got there), or on a white page. It is downloaded to be read.
 #[tauri::command]
-async fn enhance_candidate_blurry(cover: sorting::Cover) -> AppResult<bool> {
-    tauri::async_runtime::spawn_blocking(move || folder::enhance::candidate_blurry(&cover, &folder::apply::download_cover)).await.map_err(join_error)?
+async fn enhance_candidate_blurry(cover: sorting::Cover) -> AppResult<folder::enhance::Candidate> {
+    tauri::async_runtime::spawn_blocking(move || folder::enhance::candidate_worth(&cover, &folder::apply::download_cover)).await.map_err(join_error)?
 }
 
 /// The covers being enhanced in the background (see `folder::enhance_queue`).

@@ -1161,6 +1161,7 @@
     "coverNoneOnline": "Für dieses Buch wurde online kein Cover gefunden.",
     "enhanceOffer": "Dieses Cover ist klein ({{size}} px). Armarius kann es auf diesem Computer vierfach vergrößern und schärfen.",
     "enhanceOfferBlurry": "Dieses Cover hat {{size}} px, ist aber unscharf: Es wurde vergrößert, bevor es hierher kam. Armarius kann daraus ein wirklich scharfes machen, auf diesem Computer.",
+    "enhanceOfferMargins": "Dieses Cover ist von weißen Rändern umgeben ({{size}} px mit ihnen). Armarius kann sie entfernen und das Cover schärfen, auf diesem Computer.",
     "enhanceNeedsEngine": "Dafür wird ein zusätzliches Modul benötigt, Real-ESRGAN, das einmalig von der Seite seiner Autoren heruntergeladen wird ({{size}}). Es arbeitet auf der Grafikkarte dieses Computers: Kein Bild wird ins Internet gesendet.",
     "enhance": "Dieses Cover schärfen",
     "enhanceDownload": "Modul herunterladen und schärfen",

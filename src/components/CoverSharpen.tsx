@@ -25,8 +25,8 @@ interface Props {
 }
 
 /**
- * "Sharper cover", where covers are chosen: offered when the cover is small. The cover is
- * enlarged four times on this computer, in the background: the user can go to another book
+ * "Sharper cover", where covers are chosen: offered when the cover is small, blurry, or on a white
+ * page (which is left out). The cover is enlarged four times on this computer, in the background: the user can go to another book
  * meanwhile, and ask for other covers, which wait for their turn. The earlier cover is kept.
  */
 export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: Props) {
@@ -34,8 +34,9 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   const [status, setStatus] = useState<EnhanceStatus | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [asking, setAsking] = useState(false);
-  // a cover found online, large in pixels: blurry or not, once downloaded and measured
-  const [candidateBlurry, setCandidateBlurry] = useState<{ full: string; blurry: boolean } | null>(null);
+  // a cover found online, large in pixels: blurry or not, on a white page or not, once downloaded
+  // and read
+  const [candidateWorth, setCandidateWorth] = useState<{ full: string; blurry: boolean; margins: boolean } | null>(null);
   const line = useEnhanceLine();
   const running = line.running.find((r) => r.book === id);
   const waiting = line.waiting.includes(id);
@@ -59,10 +60,10 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   useEffect(() => {
     if (!candidate || !candidateLarge) return;
     let current = true;
-    invoke<boolean>("enhance_candidate_blurry", { cover: candidate })
-      .then((blurry) => current && setCandidateBlurry({ full: candidate.full, blurry }))
+    invoke<{ blurry: boolean; margins: boolean }>("enhance_candidate_blurry", { cover: candidate })
+      .then((worth) => current && setCandidateWorth({ full: candidate.full, blurry: worth.blurry, margins: worth.margins }))
       // (only changes the words of the offer: a cover not looked at is offered as a large one)
-      .catch(() => current && setCandidateBlurry({ full: candidate.full, blurry: false }));
+      .catch(() => current && setCandidateWorth({ full: candidate.full, blurry: false, margins: false }));
     return () => {
       current = false;
     };
@@ -81,9 +82,11 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   }, [busy, done, load, told]);
 
   // what the tool would work on: the cover found online that is chosen, else the book's own
-  // (a large one only once it was found blurry)
-  const blurry = candidate ? candidateLarge && candidateBlurry?.full === candidate.full && candidateBlurry.blurry : !!status?.blurry;
-  const target = candidate ? (!candidateLarge || blurry ? { w: candidate.w, h: candidate.h } : null) : status?.small ? status.cover : null;
+  // (a large one only once it was found blurry, or on a white page that would be left out)
+  const read = candidate && candidateLarge && candidateWorth?.full === candidate.full ? candidateWorth : null;
+  const blurry = candidate ? !!read?.blurry : !!status?.blurry;
+  const margins = candidate ? !!read?.margins : !!status?.margins;
+  const target = candidate ? (!candidateLarge || blurry || margins ? { w: candidate.w, h: candidate.h } : null) : status?.small ? status.cover : null;
 
   const sharpen = async () => {
     if (!status?.supported || !target) return;
@@ -118,7 +121,7 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
       ) : null}
       {busy || !status || !target ? null : (
         <p className="muted small">
-          {status.supported ? t(blurry ? "book.enhanceOfferBlurry" : "book.enhanceOffer", { size: size(target) }) : errorMessage({ code: "enhanceUnsupported" })}
+          {status.supported ? t(margins ? "book.enhanceOfferMargins" : blurry ? "book.enhanceOfferBlurry" : "book.enhanceOffer", { size: size(target) }) : errorMessage({ code: "enhanceUnsupported" })}
           {status.supported && !status.installed ? ` ${t("book.enhanceNeedsEngine", { size: fmtBytes(status.downloadBytes) })}` : ""}
         </p>
       )}
