@@ -557,7 +557,7 @@
     "epubMaybeDrm": "EPUB file, DRM possible",
     "affiliate": "Affiliate link",
     "supportLead": "Armarius is and will remain free and open source.",
-    "supportText": "Buy this book from the bookshop of your choice. Some links are affiliate links: using them costs you nothing more, and a small share of the sale helps keep Armarius going."
+    "supportText": "Buy this book from the bookshop of your choice. Some links are affiliate links, and they are listed first, after your preferred store: using them costs you nothing more, and a small share of the sale helps keep Armarius going."
   },
   "sort": {
     "title": "To organize",
