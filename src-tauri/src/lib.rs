@@ -3178,7 +3178,7 @@ mod tests {
         let failure = ask(&window, "enhance_candidate_blurry", serde_json::json!({ "cover": cover })).unwrap_err();
         assert_eq!(failure, serde_json::json!({ "code": "coverUnavailable", "detail": "https://nowhere.invalid/cover.jpg" }));
         let journal = faults::read(&turn.data);
-        let line = journal.lines().find(|l| l.contains(" command: ")).expect("the failure is in the journal");
+        let line = journal.lines().find(|l| l.contains(" command: coverUnavailable: ")).expect("the failure is in the journal");
         assert!(line.ends_with(&format!(" {} command: coverUnavailable: https://nowhere.invalid/cover.jpg", env!("CARGO_PKG_VERSION"))), "{line}");
     }
 

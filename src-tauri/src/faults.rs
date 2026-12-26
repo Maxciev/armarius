@@ -255,7 +255,9 @@ pub(crate) mod tests {
     pub(crate) static TURN: Mutex<()> = Mutex::new(());
 
     /// A test's own journal: its data folder, the program's journal for as long as this lives;
-    /// then the journal knows no folder again, and the folder is removed.
+    /// then the journal knows no folder again, and the folder is removed. The tests that run beside
+    /// it note their own faults in it all the while, of any kind: look for your own line in it, never
+    /// for the first of a kind nor for all of them (`write` is for a test that reads the whole file).
     pub(crate) struct Turn {
         pub(crate) data: PathBuf,
         _turn: std::sync::MutexGuard<'static, ()>,
@@ -277,14 +279,26 @@ pub(crate) mod tests {
         Turn { data, _turn: turn }
     }
 
+    /// A folder whose journal nothing but `write` writes in: it is not the program's.
+    fn alone_in(name: &str) -> PathBuf {
+        let data = std::env::temp_dir().join(format!("armarius-faults-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&data);
+        fs::create_dir_all(&data).unwrap();
+        data
+    }
+
+    /// Writes a fault in the journal of `data`, as `note` does in the program's.
+    fn write(data: &Path, kind: &str, what: &str) {
+        append(data, &line(kind, what, data));
+    }
+
     #[test]
     fn a_line_says_when_which_version_and_what() {
         let turn = journal_in("line");
         let data = turn.data.clone();
         note("job", "covers: enhanceFailed: the engine stopped\nat its second step");
         let text = read(&data);
-        // (the tests that run beside this one may write their own panics in it)
-        let line = text.lines().find(|l| l.contains(" job: ")).unwrap();
+        let line = text.lines().find(|l| l.contains(" job: covers: enhanceFailed")).unwrap();
         // "2026-12-07 10:22:01Z 0.6.0 job: …", on one line
         assert_eq!(line.as_bytes()[10], b' ');
         assert!(line.contains(&format!(" {} job: covers: enhanceFailed: the engine stopped / at its second step", env!("CARGO_PKG_VERSION"))), "{line}");
@@ -292,43 +306,43 @@ pub(crate) mod tests {
 
     #[test]
     fn the_journal_stays_under_its_limit_and_keeps_the_newest() {
-        let turn = journal_in("limit");
-        let data = turn.data.clone();
+        let data = alone_in("limit");
         let lines = 2 * LIMIT as usize / 100;
         for n in 0..lines {
-            note("command", &format!("io: fault number {n:06} {}", "x".repeat(60)));
+            write(&data, "command", &format!("io: fault number {n:06} {}", "x".repeat(60)));
         }
         let size = fs::metadata(file(&data)).unwrap().len();
         assert!(size <= LIMIT, "{size} bytes");
         let text = read(&data);
-        let noted: Vec<&str> = text.lines().filter(|l| !l.contains(" panic: ")).collect();
+        let noted: Vec<&str> = text.lines().collect();
         assert!(noted.last().unwrap().contains(&format!("fault number {:06}", lines - 1)), "the newest is kept");
         assert!(!text.contains("fault number 000000"), "the oldest went");
         // whole lines only
         assert!(noted.iter().all(|l| l.contains(" command: io: fault number ")));
+        let _ = fs::remove_dir_all(&data);
     }
 
     #[test]
     fn a_detail_is_cut_and_the_paths_are_written_from_their_root() {
-        let turn = journal_in("paths");
-        let data = turn.data.clone();
+        let data = alone_in("paths");
         let library = data.join("Books");
         fs::create_dir_all(&library).unwrap();
         crate::library::write_config(&data, &crate::library::Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) }).unwrap();
         let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap();
         let in_library = library.join("Ann Author").join("A Book (12)").join("book.epub");
-        note("command", &format!("io: {} could not be read", in_library.display()));
-        note("command", &format!("io: {}", Path::new(&home).join("Downloads").join("book.epub").display()));
-        note("command", &format!("io: {}", data.join("thumbs").display()));
-        note("command", &format!("io: {}", "a".repeat(DETAIL * 3)));
+        write(&data, "command", &format!("io: {} could not be read", in_library.display()));
+        write(&data, "command", &format!("io: {}", Path::new(&home).join("Downloads").join("book.epub").display()));
+        write(&data, "command", &format!("io: {}", data.join("thumbs").display()));
+        write(&data, "command", &format!("io: {}", "a".repeat(DETAIL * 3)));
         let text = read(&data);
-        let lines: Vec<&str> = text.lines().filter(|l| l.contains(" command: ")).collect();
+        let lines: Vec<&str> = text.lines().collect();
         let sep = std::path::MAIN_SEPARATOR;
         assert!(lines[0].ends_with(&format!("io: <library>{sep}Ann Author{sep}A Book (12){sep}book.epub could not be read")), "{}", lines[0]);
         assert!(lines[1].ends_with(&format!("io: ~{sep}Downloads{sep}book.epub")), "{}", lines[1]);
         assert!(lines[2].ends_with(&format!("io: <data>{sep}thumbs")), "{}", lines[2]);
         assert!(lines[3].chars().count() < DETAIL + 60 && lines[3].ends_with('…'));
         assert!(!text.contains(&home), "the account's name is not in the journal");
+        let _ = fs::remove_dir_all(&data);
     }
 
     #[test]
@@ -342,7 +356,8 @@ pub(crate) mod tests {
         let turn = TURN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let data = std::env::temp_dir().join(format!("armarius-faults-early-{}", std::process::id()));
         let _ = fs::remove_dir_all(&data);
-        JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner).data = None;
+        // (what other tests noted while no journal was open waits too, and only so many lines do)
+        *JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Journal { data: None, waiting: Vec::new() };
         note("start", "the old data folder could not be moved");
         assert!(!file(&data).exists());
         start(&data);
@@ -356,6 +371,8 @@ pub(crate) mod tests {
         let data = turn.data.clone();
         note_error("command", &AppError::new("cancelled", ""));
         note_error("command", &AppError::new("readerGone", "E:\\"));
-        assert_eq!(read(&data).lines().filter_map(|l| l.split_once(" command: ")).map(|(_, what)| what.to_string()).collect::<Vec<_>>(), ["readerGone: E:\\"]);
+        let text = read(&data);
+        assert!(text.lines().any(|l| l.ends_with(" command: readerGone: E:\\")), "{text}");
+        assert!(!text.contains(" command: cancelled"), "{text}");
     }
 }

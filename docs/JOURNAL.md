@@ -3932,3 +3932,17 @@ Asked after the tags: on the maintainer's library an assistant found that "Steel
 **Not tried**: "Steel Blood" and the maintainer's library; a real assistant on a build with this change; the real sources; the application's own window; the Mac and Linux by hand.
 
 **Seen, not touched**: `faults::tests::the_journal_stays_under_its_limit_and_keeps_the_newest` failed once in two whole runs. The journal of faults is one for the whole process, and the test allows for the panics other tests write in it, not for their other lines.
+
+### The tests of the journal of faults no longer read other tests' lines (2026-12-26)
+
+`the_journal_stays_under_its_limit_and_keeps_the_newest` failed now and then. The journal is one for the whole process, so the tests that run beside it write in it too (the connector's door, a rename, a command refused), and it allowed for their panics only. With a test made to write such lines all the while, three tests failed: that one, the one of the paths and the one of a stop asked for.
+
+- **The two that read the whole file** have a journal of their own, written by the same `line` and `append`, without the program's.
+- **The others look for their own line**, in `faults.rs`, `lib.rs` and `durable.rs`, not for the first of its kind.
+- **What is noted before the start**: the lines other tests left waiting are dropped first, since only fifty wait and the test's own could be the one too many.
+
+Only tests changed.
+
+**Checked**: the tests of the journal five times beside that made-up writer, since removed; the Rust suite whole seven times, those tests never failing; clippy, the formats.
+
+**Seen, not touched**: two other tests failed in those seven runs, by their waits: `mail::tests::a_book_that_may_have_left_is_told_apart_from_those_that_did_not` twice (a server given 300 ms to answer) and `folder::watch::tests::books_put_back_from_the_recycle_bin_come_back` once (its message was not kept).

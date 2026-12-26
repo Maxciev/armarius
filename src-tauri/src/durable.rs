@@ -213,7 +213,7 @@ mod tests {
         rename(&from, &to).unwrap();
         assert_eq!(fs::read(&to).unwrap(), b"book");
         let journal = crate::faults::read(&turn.data);
-        let line = journal.lines().find(|l| l.contains(" rename: ")).expect("the fallback is in the journal");
-        assert!(line.contains(" rename: given its name without waiting for the disk, the system's way having refused (") && line.contains(": <data>"), "{line}");
+        let line = journal.lines().find(|l| l.contains(" rename: ") && l.contains(": <data>")).expect("the fallback is in the journal");
+        assert!(line.contains(" rename: given its name without waiting for the disk, the system's way having refused ("), "{line}");
     }
 }
