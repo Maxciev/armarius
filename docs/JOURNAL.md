@@ -3998,3 +3998,14 @@ The build the maintainer tries by hand (`D:\Armarius\work\night\armarius-with-co
 **Not tried**: this build itself, which was never started before the maintainer's own start (it has the real identifier). The same code passed `connector-run.mjs` built with an identifier of its own, in the Window workflow on `main` at `bfd229f`. Any real assistant with it.
 
 **Not in it**: what `main` took after `bfd229f`, pull requests 216 to 230, of which "You might like" and its tools, a series without a number, and an assistant's tags as the whole list.
+
+### The trial build is of `e46dab4` (2026-12-26)
+
+The build the maintainer tries by hand (`D:\Armarius\work\night\armarius-with-connector\Armarius.exe`) is now of `main` at `e46dab4`, pull request 230 the last in it: beside the connector as it was at `bfd229f`, it has "You might like" and its tools, a series without a number, an assistant's tags as the book's whole list, and the window that opens where it was left. The maintainer asked for it. CONNECTOR.md, "What only hands can do", names it in step 1.
+
+- **The build before it**, of `bfd229f`, is kept in `D:\Armarius\work\night\armarius-with-connector-bfd229f\`, to go back to if this one catches.
+- **The window is made unseen, then shown** (`window_place.rs`, new since `bfd229f`): an Armarius that seems to start with no window is to be looked for there first.
+
+**Checked**: on disk, 60,926,976 bytes, `commit.txt` beside it; the same file as the one built (same SHA-256); no Armarius was running on the computer when it was put there; the copy kept of the build before has the SHA-256 it had. The Window workflow on `main` at `e46dab4`: its four jobs passed, `connector-run.mjs` on Windows and on the Intel Mac among them.
+
+**Not tried**: this build itself, which was never started before the maintainer's own start (it has the real identifier). Any real assistant with it. What pull requests 216 to 230 brought was not looked at again here: their own sessions say what they tried.
