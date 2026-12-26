@@ -2,7 +2,7 @@
 //! each proposed value. Port of `arbitrate.py`; the order of the rules (and of the alerts they
 //! raise) is the reference script's.
 
-use super::evidence::{Evidence, Guess, IsfdbEntry, Override};
+use super::evidence::{Evidence, Guess, IsfdbEntry, Override, SummarySaid};
 use super::tags::propose_tags;
 use super::text::{char_len, clean_html, fmt_g, head, norm, paragraphs, parse_num, slice, text_len};
 use super::*;
@@ -115,6 +115,20 @@ fn filled(s: &Option<String>) -> Option<&str> {
     s.as_deref().map(str::trim).filter(|s| !s.is_empty())
 }
 
+/// The languages of a book: its text's, else its file's, else its card's.
+pub(super) fn book_languages(c: &Evidence) -> Vec<String> {
+    let file = c.file.as_ref();
+    match file.and_then(|f| f.text_language.clone()).filter(|l| !l.is_empty()) {
+        Some(l) => vec![l],
+        None => file.map(|f| &f.declared_languages).filter(|declared| !declared.is_empty()).unwrap_or(&c.current.languages).clone(),
+    }
+}
+
+/// Whether a book in these languages is in another than English.
+pub(super) fn is_foreign(languages: &[String]) -> bool {
+    !languages.is_empty() && !languages.iter().any(|l| l == "eng")
+}
+
 /// Arbitrates one book.
 pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     static TITLE_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*[\[{(|]\d[\d.,; -]*\]\s*$").unwrap());
@@ -135,12 +149,8 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     // language than English keeps its own title, series names and summary, never ISFDB's,
     // Hardcover's or an English edition's (the user's choice, 2026-11-29)
     let file = c.file.clone().unwrap_or_default();
-    let book_langs: Vec<String> = match file.text_language.clone().filter(|l| !l.is_empty()) {
-        Some(l) => vec![l],
-        None if !file.declared_languages.is_empty() => file.declared_languages.clone(),
-        None => cur.languages.clone(),
-    };
-    let foreign = !book_langs.is_empty() && !book_langs.iter().any(|l| l == "eng");
+    let book_langs = book_languages(c);
+    let foreign = is_foreign(&book_langs);
     let lang = book_langs.first().cloned().unwrap_or_else(|| "eng".into());
     let bnf: Vec<&evidence::BnfEdition> = if foreign { c.bnf.as_ref().map(|b| b.editions.iter().collect()).unwrap_or_default() } else { Vec::new() };
     let mut prop = Proposed {
@@ -644,12 +654,20 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         sources.entry("series".into()).or_insert_with(|| src("userChoice"));
     }
 
-    // --- Summary: keep the current one if substantial, otherwise the publisher's text
+    // --- Summary: keep the current one if substantial, otherwise the publisher's text. One an
+    // assistant says is another book's counts for none; one it names among the sources' is taken as
+    // it is (a key the sources no longer give, since they were asked again, says nothing)
+    let picked = match ov.summary() {
+        Some(SummarySaid::Is(key)) => super::summaries::given(c).into_iter().find(|s| s.key == key),
+        _ => None,
+    };
+    let decided = picked.is_some() || ov.summary() == Some(SummarySaid::NoneRight);
+    let look = !decided && (cur.comments_len < KEEP_COMMENTS_FROM || ov.summary() == Some(SummarySaid::Wrong));
     let file_isbns: HashSet<&str> = file.isbns.iter().map(String::as_str).collect();
     let apple: Vec<_> = c.apple.iter().filter(|a| a.art_base.as_deref().is_some_and(|b| !b.is_empty())).collect();
     let is_mine = |a: &&evidence::AppleEntry| a.isbn_in_art.as_deref().is_some_and(|i| !i.is_empty() && file_isbns.contains(i));
     let matched: Vec<_> = apple.iter().copied().filter(|a| is_mine(a)).collect();
-    if cur.comments_len < KEEP_COMMENTS_FROM && foreign {
+    if look && foreign {
         // a book in another language: a summary in that language, or none (never an English one)
         let stores = super::collect::apple_stores(&lang);
         let mut ranked: Vec<&evidence::AppleEntry> = matched.clone();
@@ -675,7 +693,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         } else if !unpublished {
             flags.push(m("noSummaryInLanguage"));
         }
-    } else if cur.comments_len < KEEP_COMMENTS_FROM {
+    } else if look {
         let mut ranked: Vec<&evidence::AppleEntry> = matched.clone();
         ranked.extend(apple.iter().copied().filter(|a| a.store == "us" && !is_mine(a)));
         ranked.extend(apple.iter().copied().filter(|a| a.store == "gb" && !is_mine(a)));
@@ -713,6 +731,22 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
                 flags.push(m("noSummary"));
             }
         }
+    }
+
+    if decided || ov.summary() == Some(SummarySaid::Wrong) {
+        if let Some(summary) = picked {
+            prop.comments_html = Some(summary.html);
+            sources.insert("comments".into(), summary.source);
+        }
+        prop.summary_removed = prop.comments_html.is_none() && cur.comments_len > 0;
+        sources.entry("comments".into()).or_default().push(word_of(ov, "summary"));
+    }
+
+    // --- Identifiers an assistant says are another book's: those the card still has, to the letter
+    prop.identifiers_removed = ov.wrong_identifiers();
+    prop.identifiers_removed.retain(|kind, value| cur.identifiers.get(kind) == Some(value));
+    if !prop.identifiers_removed.is_empty() {
+        sources.insert("identifiers".into(), vec![word_of(ov, "wrong_identifiers")]);
     }
 
     // --- Candidate covers
@@ -1184,6 +1218,11 @@ fn take_guess(g: &Guess, cur: &evidence::Current, prop: &mut Proposed, sources: 
     said
 }
 
+/// An assistant's reason for a field, as the source of its value.
+fn word_of(ov: &Override, field: &str) -> Message {
+    Message::assistant(ov.sources.get(field).and_then(Value::as_str).unwrap_or(""))
+}
+
 /// What an assistant's words, once in the proposal, still ask for: the numbers that go with a name
 /// it changed, the user's rules, which its words do not pass over, and where each value now comes
 /// from. A value it gives that the engine had found keeps the source that found it, before the
@@ -1191,7 +1230,7 @@ fn take_guess(g: &Guess, cur: &evidence::Current, prop: &mut Proposed, sources: 
 fn settle_words(prop: &mut Proposed, sources: &mut BTreeMap<String, Source>, engine: &Proposed, ov: &Override, c: &Evidence, config: &SortConfig) {
     let cur = &c.current;
     let set = |k: &str| ov.proposed.contains_key(k);
-    let word = |k: &str| Message::assistant(ov.sources.get(k).and_then(Value::as_str).unwrap_or(""));
+    let word = |k: &str| word_of(ov, k);
     let mark = |sources: &mut BTreeMap<String, Source>, field: &str, words: Vec<Message>, found: bool| {
         let mut said = if found { sources.remove(field).unwrap_or_default() } else { Vec::new() };
         for word in words {
@@ -1494,6 +1533,61 @@ mod tests {
         assert_eq!(d.proposed.series_index, Some(4.0));
         assert_eq!(d.sources["series"], vec![Message::text("decision: reading order")]);
         assert!(!d.flags.contains(&m("notInIsfdb")));
+    }
+
+    /// What an assistant says of a summary and of identifiers, on what the engine would do alone.
+    #[test]
+    fn an_assistant_takes_away_a_wrong_summary_or_picks_a_sources() {
+        let long = |start: &str| format!("{start}. {}", "The keeper went down to the estuary. ".repeat(12));
+        let apple = json!([{ "store": "us", "trackId": 3, "art_base": "https://a/x", "description": long("Apple's") }]);
+        let hardcover = json!({ "description": long("Hardcover's") });
+        let of = |length: usize, answers: Value| {
+            let mut c = book(answers);
+            c.current.comments_len = length;
+            c.current.identifiers = [("isbn", "9780306406157"), ("goodreads", "12")].map(|(kind, id)| (kind.to_string(), id.to_string())).into();
+            c
+        };
+        let saying = |c: &Evidence, words: Value| {
+            let reasons = json!({ "summary": "It tells of another book.", "wrong_identifiers": "It is the omnibus's." });
+            arbitrate(c, &serde_json::from_value(json!({ "assistant": true, "proposed": words, "sources": reasons })).unwrap(), &mine(&[], &[]))
+        };
+        let summary = |d: &Decision| (d.proposed.comments_html.as_ref().map(|html| html[3..8].to_string()), d.proposed.summary_removed);
+        let from = |d: &Decision| d.sources.get("comments").map(|said| said.iter().map(|m| m.code.clone()).collect::<Vec<_>>()).unwrap_or_default();
+        let both = of(500, json!({ "apple": apple, "hardcover": hardcover }));
+        let nothing = of(500, json!({}));
+
+        // alone, the engine keeps a summary that is long enough
+        let alone = saying(&both, json!({}));
+        assert_eq!((summary(&alone), from(&alone)), ((None, false), vec![]));
+        // said to be another book's: the sources' best takes its place, or it is taken away
+        let wrong = saying(&both, json!({ "summary": null }));
+        assert_eq!((summary(&wrong), from(&wrong)), ((Some("Apple".into()), false), vec!["apple".to_string(), "assistant".into()]));
+        assert_eq!(wrong.sources["comments"][1].str("reason"), "It tells of another book.");
+        let gone = saying(&nothing, json!({ "summary": null }));
+        assert_eq!((summary(&gone), from(&gone)), ((None, true), vec!["assistant".to_string()]));
+        assert!(gone.flags.contains(&m("noSummary")) && gone.flags.iter().any(|f| f.code == "aiPlacement"));
+        // one of the sources' by its key, whatever the engine prefers, and on a card without one too
+        for length in [500, 0] {
+            let picked = saying(&of(length, json!({ "apple": apple, "hardcover": hardcover })), json!({ "summary": "hardcover" }));
+            assert_eq!((summary(&picked), from(&picked)), ((Some("Hardc".into()), false), vec!["hardcover".to_string(), "assistant".into()]));
+        }
+        // none of them is the book's: a card without a summary stays without one
+        assert_eq!(summary(&saying(&both, json!({ "summary": "none" }))), (None, true));
+        assert_eq!(summary(&saying(&of(0, json!({ "apple": apple })), json!({ "summary": "none" }))), (None, false));
+        // a key the sources no longer give takes nothing away
+        let lost = saying(&nothing, json!({ "summary": "hardcover" }));
+        assert_eq!((summary(&lost), from(&lost)), ((None, false), vec![]));
+
+        // identifiers: those the card has, to the letter; the others stay
+        let isbn = saying(&nothing, json!({ "wrong_identifiers": { "isbn": "9780306406157" } }));
+        assert_eq!(isbn.proposed.identifiers_removed, [("isbn".to_string(), "9780306406157".to_string())].into());
+        assert_eq!(isbn.sources["identifiers"], vec![Message::assistant("It is the omnibus's.")]);
+        let changed = saying(&nothing, json!({ "wrong_identifiers": { "isbn": "9780552131063" } }));
+        assert!(changed.proposed.identifiers_removed.is_empty() && !changed.sources.contains_key("identifiers"));
+        // the reference scripts' file says none of this
+        let scripts: Override = serde_json::from_value(json!({ "proposed": { "summary": null, "wrong_identifiers": { "isbn": "9780306406157" } } })).unwrap();
+        let theirs = arbitrate(&nothing, &scripts, &SortConfig::default());
+        assert!(!theirs.proposed.summary_removed && theirs.proposed.identifiers_removed.is_empty());
     }
 
     /// A batch made in the application, with the user's rules.

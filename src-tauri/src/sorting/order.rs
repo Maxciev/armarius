@@ -133,7 +133,7 @@ pub fn checked_words(order: &Order, words: &Proposal, evidence: &Evidence) -> Ap
     {
         return Err(refused(&order.field, format!("the order is \"{}\"'s, and so is the name to give here", order.name)));
     }
-    proposal::checked(words, &evidence.current, &as_the_card(evidence))
+    proposal::checked(words, evidence, &as_the_card(evidence))
 }
 
 /// The book as its card has it: what an order proposes of every field it says nothing of.

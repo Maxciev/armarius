@@ -651,7 +651,8 @@
       "pubdate": "Перша публікація",
       "comments": "Анотація",
       "tags": "Мітки",
-      "languages": "Мови"
+      "languages": "Мови",
+      "identifiers": "Ідентифікатори"
     },
     "none": "—",
     "unchanged": "без змін",

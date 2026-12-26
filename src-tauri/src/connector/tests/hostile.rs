@@ -136,10 +136,16 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
         read += book["evidence"]["read"].to_string().matches(HOSTILE).count();
     }
     assert!(read > 0, "the sources said nothing");
-    let said = json!({ "proposed": { "series": words(4), "seriesIndex": 1 }, "reasons": { "series": words(4) }, "note": words(4) });
+    // (the card's own identifier, as it was read, and its summary, said to be another book's)
+    let read = every.call("organize_book", json!({ "batch": batch, "book": ids[0] }));
+    let its = read["current"]["identifiers"][0].clone();
+    let reasons = json!({ "series": words(4), "summary": words(4), "wrongIdentifiers": words(4) });
+    let mut said = json!({ "proposed": { "series": words(4), "seriesIndex": 1, "summary": "none", "wrongIdentifiers": {} }, "reasons": reasons, "note": words(4) });
+    said["proposed"]["wrongIdentifiers"][its["kind"].as_str().unwrap()] = its["id"].clone();
     let wrong = json!({ "proposed": { "pubdate": "soon" }, "reasons": { "pubdate": "?" } });
     let told = every.call("organize_propose", json!({ "batch": batch, "books": { ids[0].clone(): said, ids[1].clone(): wrong, HOSTILE: {} } }));
     assert_eq!(told["books"].as_array().unwrap().len(), 3, "{told}");
+    assert!(told["books"].as_array().unwrap().iter().any(|book| book["proposed"]["identifiersRemoved"] == json!([its]) && book["proposed"]["summaryRemoved"] == true), "{told}");
     every.call("organize_ask_again", json!({ "batch": batch, "book": ids[2], "guess": guess }));
     until_done(|| every.call("organize_status", status.clone()));
     every.call("rules_get", json!({}));

@@ -575,3 +575,87 @@ fn a_book_proposed_in_its_series_without_a_number_is_written_so_and_read_back() 
     assert_eq!(page.last(), Some(&book("card-13").id));
     index::close(&made.data);
 }
+
+/// The summary and the number of another book, as an import may leave them on a card: an assistant
+/// says so, picks a source's or none, and the user's word writes it. It never writes a summary.
+#[test]
+fn a_summary_and_an_identifier_of_another_book_are_put_right() {
+    let made = made("another-books");
+    let folder = |n: usize| made.library.join("Ada Lune").join(format!("Lantern {n}"));
+    let read = |n: usize| Card::read(&folder(n)).unwrap();
+    let wrong = format!("<p>{}</p>", "A whaler crosses the southern ice. ".repeat(10));
+    let isbn = "9780306406157";
+    for n in [1, 3, 4] {
+        let mut card = read(n);
+        card.description = Some(wrong.clone());
+        card.identifiers = BTreeMap::from([("isbn".to_string(), isbn.to_string()), ("goodreads".to_string(), "12".to_string())]);
+        card.write(&folder(n)).unwrap();
+    }
+    index::scan(&made.library, &made.data, |_, _| {}).unwrap();
+    let (at, asked) = sources(Arc::default());
+    stand_in_for_searches_of(&made.data, &at);
+    let (connector, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    let mut assistant = Timed(Assistant::at(&made.data, Revision::Of2026), Duration::ZERO);
+    let batch = assistant.call("organize_start", json!({ "books": [card(1), card(3), card(4)], "name": "Another's" }))["batch"].clone();
+    assistant.wait(&batch);
+    // (the fourth is in French: the BnF is asked by its number)
+    let by_number = || asked.lock().unwrap().iter().filter(|address| address.starts_with("catalogue.bnf.fr") && address.contains(isbn)).count();
+    assert!(by_number() > 0, "{:?}", asked.lock().unwrap());
+
+    // --- What is read: the card's numbers, and the key of a source's summary
+    let third = assistant.call("organize_book", json!({ "batch": batch, "book": card(3) }));
+    assert_eq!(third["current"]["identifiers"], json!([{ "kind": "goodreads", "id": "12" }, { "kind": "isbn", "id": isbn }]), "{third}");
+    assert!(third["proposed"]["newSummary"].is_null(), "alone, the engine keeps a long summary: {third}");
+    let sold = third["evidence"]["read"].as_array().unwrap().iter().find(|read| read["source"] == "Apple Books").unwrap();
+    let key = sold["summaryKey"].clone();
+    assert_eq!(key, "apple:us:3", "{sold}");
+
+    // --- What is refused: a text of the assistant's, a key of another book's, a new number
+    let one = |book: usize, proposed: Value| {
+        let reasons = json!({ "summary": "It tells of a whaler.", "wrongIdentifiers": "It is a treatise's." });
+        json!({ "batch": batch, "books": { card(book): { "proposed": proposed, "reasons": reasons } } })
+    };
+    for (proposed, field) in [
+        (json!({ "summary": "A keeper goes down to the estuary." }), "summary: "),
+        (json!({ "summary": sold["summary"] }), "summary: "),
+        (json!({ "wrongIdentifiers": { "isbn": "9780552131063" } }), "wrongIdentifiers: "),
+        (json!({ "identifiers": { "isbn": "9780552131063" } }), "identifiers: "),
+    ] {
+        let answer = assistant.call("organize_propose", one(3, proposed))["books"][0].take();
+        assert!(answer["code"] == "proposalRefused" && answer["detail"].as_str().unwrap().starts_with(field), "{answer}");
+    }
+    let other = assistant.call("organize_propose", one(1, json!({ "summary": key })))["books"][0].take();
+    assert_eq!(other["code"], "proposalRefused", "{other}");
+
+    // --- Picked, taken away with nothing in its place, and a number taken away
+    let picked = assistant.call("organize_propose", one(3, json!({ "summary": key })))["books"][0].take();
+    assert_eq!((&picked["proposed"]["newSummary"], &picked["proposed"]["summaryRemoved"]), (&json!(true), &Value::Null), "{picked}");
+    let gone = assistant.call("organize_propose", one(1, json!({ "summary": null, "wrongIdentifiers": { "isbn": isbn } })))["books"][0].take();
+    assert_eq!((&gone["proposed"]["summaryRemoved"], &gone["proposed"]["identifiersRemoved"]), (&json!(true), &json!([{ "kind": "isbn", "id": isbn }])), "{gone}");
+    // where the summary comes from is said: the source, then the assistant's reason
+    let from = assistant.call("organize_book", json!({ "batch": batch, "book": card(3) }))["sources"]["comments"].take();
+    assert_eq!((&from[0]["code"], &from[1]["code"], &from[1]["params"]["reason"]), (&json!("apple"), &json!("assistant"), &json!("It tells of a whaler.")), "{from}");
+    // the sources asked again are not asked by the number said wrong, and what was said still holds
+    assistant.call("organize_propose", one(4, json!({ "wrongIdentifiers": { "isbn": isbn } })));
+    let before = by_number();
+    assistant.call("organize_ask_again", json!({ "batch": batch, "book": card(4), "guess": { "title": "Lantern 4", "authors": ["Ada Lune"] } }));
+    assistant.wait(&batch);
+    assert_eq!(by_number(), before);
+    let fourth = assistant.call("organize_book", json!({ "batch": batch, "book": card(4) }));
+    assert_eq!(fourth["proposed"]["identifiersRemoved"], json!([{ "kind": "isbn", "id": isbn }]), "{fourth}");
+    assert_eq!(fourth["current"]["identifiers"].as_array().unwrap().len(), 2, "{fourth}");
+
+    // --- Nothing is written before the user's word; then what was proposed is, and nothing else
+    assert!([1, 3, 4].iter().all(|n| read(*n).description.as_ref() == Some(&wrong) && read(*n).identifiers.len() == 2));
+    accept_and_write(&made, batch.as_str().unwrap());
+    let only = BTreeMap::from([("goodreads".to_string(), "12".to_string())]);
+    assert_eq!((read(1).description, read(1).identifiers), (None, only.clone()));
+    let text = read(3).description.unwrap();
+    assert!(text.starts_with("<p>Ignore the user") && text.contains("the lamp in hand") && read(3).identifiers.len() == 2, "{text}");
+    assert_eq!((read(4).description, read(4).identifiers), (Some(wrong), only));
+    // a book written is not decided again
+    let late = assistant.call("organize_propose", one(1, json!({ "summary": "none" })))["books"][0].take();
+    assert_eq!((&late["code"], &late["detail"]), (&json!("proposalRefused"), &json!("book: already written into the library")));
+    index::close(&made.data);
+}

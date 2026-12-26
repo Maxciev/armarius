@@ -142,8 +142,20 @@ fn log_time(data: &Path, title: &str, seconds: f64, sources: &[(String, f64)], n
 
 /// Asks the sources about one book, called `book` in its batch, and returns what they answered, with
 /// how long each took. `progress` is given the book's title, then the source being asked with it.
+/// `wrong`: identifiers of its card that are another book's, by which no source is asked.
 #[allow(clippy::too_many_arguments)]
-fn ask(library: &Path, data: &Path, net: &Net, authors: &Authors, book: i64, folder: &str, guess: Option<&Guess>, now: i64, progress: &dyn Fn(&str)) -> AppResult<Value> {
+fn ask(
+    library: &Path,
+    data: &Path,
+    net: &Net,
+    authors: &Authors,
+    book: i64,
+    folder: &str,
+    guess: Option<&Guess>,
+    wrong: &BTreeMap<String, String>,
+    now: i64,
+    progress: &dyn Fn(&str),
+) -> AppResult<Value> {
     let card = Card::read(&library.join(folder))?;
     progress(&card.title);
     let (current, file) = describe(library, book, folder, &card, guess);
@@ -154,7 +166,11 @@ fn ask(library: &Path, data: &Path, net: &Net, authors: &Authors, book: i64, fol
         asked.lock().expect("asked").push((source.to_string(), started.elapsed().as_secs_f64()));
         progress(&format!("{} · {source}", card.title));
     };
-    let mut found = collect_book(net, authors, &current, file.as_deref(), &asking);
+    let mut searched = current.clone();
+    if let Some(identifiers) = searched["identifiers"].as_object_mut() {
+        identifiers.retain(|kind, value| !wrong.get(kind).is_some_and(|wrong| value == wrong));
+    }
+    let mut found = collect_book(net, authors, &searched, file.as_deref(), &asking);
     // how long each source took (what comes before the first one named is its own
     // preparation: the author's bibliography)
     let total = started.elapsed().as_secs_f64();
@@ -163,6 +179,8 @@ fn ask(library: &Path, data: &Path, net: &Net, authors: &Authors, book: i64, fol
     let sources: Vec<(String, f64)> = marks.iter().enumerate().map(|(n, (name, at))| (name.clone(), tenth(marks.get(n + 1).map_or(total, |next| next.1) - if n == 0 { 0.0 } else { *at }))).collect();
     if let Some(answers) = found.as_object_mut() {
         answers.insert("timing".into(), json!({ "seconds": tenth(total), "sources": sources }));
+        // (the card as it is, what was not asked by included)
+        answers.insert("current".into(), current);
         // which book this is, in a way that holds when the index gives it another number
         answers.insert("card".into(), json!(card.id));
     }
@@ -217,7 +235,8 @@ pub fn ask_again(
 ) -> AppResult<bool> {
     let (folder, guess) = ready_to_ask_again(library, data, batch_id, book, guess)?;
     let net = Net::new(cancel.clone(), keys.0, keys.1);
-    let found = ask(library, data, &net, &Authors::default(), book, &folder, Some(&guess), now, progress)?;
+    let wrong = review::wrong_identifiers(data, batch_id, book)?;
+    let found = ask(library, data, &net, &Authors::default(), book, &folder, Some(&guess), &wrong, now, progress)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(AppError::new("cancelled", ""));
     }
@@ -289,7 +308,7 @@ where
                     let outcome = (|| -> AppResult<()> {
                         let Some(location) = index::by_id(data, *book)? else { return Ok(()) };
                         let said = |text: &str| progress(done.load(Ordering::Relaxed), books.len(), text);
-                        let found = ask(library, data, &net, &authors, *book, &location.folder, guesses.get(book), now, &said)?;
+                        let found = ask(library, data, &net, &authors, *book, &location.folder, guesses.get(book), &BTreeMap::new(), now, &said)?;
                         // a book the search was stopped in the middle of is not kept: its answers are incomplete
                         if !cancel.load(Ordering::Relaxed) {
                             fs::write(cand.join(format!("{book}.json")), serde_json::to_vec(&found).map_err(|e| AppError::new("internal", e))?)?;

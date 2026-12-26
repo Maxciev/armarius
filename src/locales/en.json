@@ -623,7 +623,8 @@
       "pubdate": "First published",
       "comments": "Summary",
       "tags": "Tags",
-      "languages": "Languages"
+      "languages": "Languages",
+      "identifiers": "Identifiers"
     },
     "none": "—",
     "unchanged": "unchanged",

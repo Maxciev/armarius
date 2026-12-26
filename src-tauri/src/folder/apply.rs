@@ -33,7 +33,7 @@ const MAX_COVER_BYTES: u64 = 60 << 20;
 #[serde(rename_all = "camelCase")]
 pub struct Applied {
     /// Fields that changed, as the review page names them (title, authors, series, cycle,
-    /// pubdate, comments, tags, languages).
+    /// pubdate, comments, tags, languages, identifiers).
     pub fields: Vec<String>,
     pub cover: bool,
     /// The book's folder after the change.
@@ -183,6 +183,13 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, protected:
         mark(card, d, now, "description", &["comments"]);
         fields.push("comments".into());
     }
+    // a summary said to be another book's: the one that was seen, not one written since
+    let seen = |text: &String| !text.is_empty() && text.chars().count() == d.current.comments_len;
+    if accepted("comments") && p.summary_removed && p.comments_html.is_none() && card.description.as_ref().is_some_and(seen) {
+        card.description = None;
+        mark(card, d, now, "description", &["comments"]);
+        fields.push("comments".into());
+    }
     if accepted("tags")
         && let Some(proposed) = &p.tags
     {
@@ -201,6 +208,15 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, protected:
         card.languages = p.languages.clone();
         mark(card, d, now, "languages", &["languages"]);
         fields.push("languages".into());
+    }
+    if accepted("identifiers") {
+        // (only while the card has that very value: another put there since is not the one meant)
+        let had = card.identifiers.len();
+        card.identifiers.retain(|kind, value| p.identifiers_removed.get(kind) != Some(value));
+        if card.identifiers.len() != had {
+            mark(card, d, now, "identifiers", &["identifiers"]);
+            fields.push("identifiers".into());
+        }
     }
     fields
 }
@@ -1138,6 +1154,56 @@ mod tests {
         let mut card = book(&["Fantasy", "Signed"]);
         set_fields(&mut card, &list(&[sf], false), &typed, &texts(&["Signed"]), 1_795_429_800);
         assert_eq!(card.tags, texts(&["Humour"]));
+    }
+
+    #[test]
+    fn a_summary_and_an_identifier_of_another_book_are_taken_away_and_come_back() {
+        let (tmp, lib, data) = library("wrong-ones");
+        let wrong = "<p>The life of a whaler.</p>";
+        let id = index::load(&data).unwrap()[0].id;
+        let ids = |ids: &[(&str, &str)]| ids.iter().map(|(kind, id)| (kind.to_string(), id.to_string())).collect::<BTreeMap<String, String>>();
+        let both = ids(&[("isbn", "9780306406157"), ("goodreads", "12")]);
+        let (_, mut open) = Open::book(&lib, &data, id).unwrap();
+        open.write(|card| (card.description, card.identifiers) = (Some(wrong.into()), both.clone())).unwrap();
+        drop(open);
+        let mut d = Decision { covers: vec![], cover_recommended: None, sources: BTreeMap::new(), ..decision() };
+        d.proposed = Proposed { title: "Mort [4]".into(), summary_removed: true, identifiers_removed: ids(&[("isbn", "9780306406157")]), ..Default::default() };
+        d.current.comments_len = wrong.chars().count();
+        d.sources.insert("comments".into(), vec![Message::assistant("It tells of another book.")]);
+        d.sources.insert("identifiers".into(), vec![Message::assistant("It is the omnibus's.")]);
+        let card = Card::read(&lib.join("Terry Pratchett/Mort [4]")).unwrap();
+        let written = |card: &Card, d: &Decision, choice: &BookChoice| {
+            let mut card = card.clone();
+            let fields = set_fields(&mut card, d, choice, &[], 1_795_429_800);
+            (fields.join(" ").replace("series", "").trim().to_string(), card.description, card.identifiers.len())
+        };
+        let choice = BookChoice { status: "validated".into(), refused: vec!["series".into()], ..Default::default() };
+        let refusing = |field: &str| BookChoice { refused: vec!["series".into(), field.into()], ..choice.clone() };
+        assert_eq!(written(&card, &d, &choice), ("comments identifiers".into(), None, 1));
+        // each refused by itself
+        assert_eq!(written(&card, &d, &refusing("comments")), ("identifiers".into(), Some(wrong.into()), 1));
+        assert_eq!(written(&card, &d, &refusing("identifiers")), ("comments".into(), None, 2));
+        // a summary typed by hand takes the place of the one said wrong
+        let typed = BookChoice { own: review::OwnValues { comments: Some("<p>Mine.</p>".into()), ..Default::default() }, ..choice.clone() };
+        assert_eq!(written(&card, &d, &typed), ("comments identifiers".into(), Some("<p>Mine.</p>".into()), 1));
+        // changed since the assistant spoke, neither is the one it meant
+        let since = Card { description: Some("<p>Written since.</p>".into()), identifiers: ids(&[("isbn", "9780552131063")]), ..card.clone() };
+        assert_eq!(written(&since, &d, &choice), (String::new(), Some("<p>Written since.</p>".into()), 1));
+
+        // written in the library, with where it comes from, and taken back whole
+        let none: Fetch = &|_| Err(AppError::new("coverUnavailable", "no network in tests"));
+        apply_decision(&lib, &data, &d, &choice, 1_795_429_800, none).unwrap();
+        let read = || Card::read(&lib.join(index::by_id(&data, id).unwrap().unwrap().folder)).unwrap();
+        let now = read();
+        assert_eq!((now.description.clone(), now.identifiers.clone()), (None, ids(&[("goodreads", "12")])));
+        assert_eq!((now.sources["description"][0].str("reason"), now.sources["identifiers"][0].str("reason")), ("It tells of another book.", "It is the omnibus's."));
+        assert_eq!(written(&now, &d, &choice).0, "", "written again, nothing changes");
+        revert(&lib, &data, 7).unwrap();
+        let back = read();
+        assert_eq!((back.description.as_deref(), back.identifiers), (Some(wrong), both));
+        assert!(!back.sources.contains_key("description") && !back.sources.contains_key("identifiers"));
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]
