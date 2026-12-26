@@ -63,7 +63,7 @@ pnpm format         # lay the interface out (Prettier); in src-tauri: cargo fmt
 
 Stack: [Tauri 2](https://tauri.app), React and TypeScript, SQLite, [i18next](https://www.i18next.com).
 
-To run the app on another data folder (tests, portable use), set `ARMARIUS_DATA_DIR`. On Windows and Linux the window's look and layout are kept there too (in `window`), copied the first time from the usual Armarius.
+To run the app on another data folder (tests, portable use), set `ARMARIUS_DATA_DIR`. On Windows and Linux the window's look and layout are kept there too (in `window`), copied the first time from the usual Armarius. The place the window was left at is kept in the data folder as well (`window-place.json`): with a new data folder the window opens as the first time, at a share of its screen and in the middle of it.
 
 ### Publishing a release
 

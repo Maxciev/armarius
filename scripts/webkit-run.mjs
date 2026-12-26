@@ -216,6 +216,10 @@ async function startWindow(options, place, env) {
   console.log(`the window: ${JSON.stringify(driver.capabilities)}`);
   const id = command("xdotool", ["search", "--onlyvisible", "--name", "^Armarius$"]).split("\n").at(-1);
   let shown = [1280, 820];
+  // (the window opens at a share of its screen, in the middle of it: here it is to fill the screen)
+  command("xdotool", ["windowmove", id, "0", "0"]);
+  command("xdotool", ["windowsize", id, String(shown[0]), String(shown[1])]);
+  await sleep(700);
   const screen = (file) => command("import", ["-window", "root", "-crop", `${shown[0]}x${shown[1]}+0+0`, "+repage", "-strip", "-define", "png:exclude-chunks=date,time", file]);
   /** The colour on the screen in the window's corner. */
   const corner = () => {
