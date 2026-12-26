@@ -665,6 +665,8 @@
     "scan": "escaneo",
     "sameIsbn": "mismo ISBN que su archivo",
     "currentTags": "etiquetas actuales",
+    "tagsAdded": "añade: {{tags}}",
+    "tagsRemoved": "quita: {{tags}}",
     "safety": "Antes de escribir, se conservan el registro y la portada actuales: cada cambio se puede deshacer.",
     "skip": "Omitir",
     "validate": "Validar este libro",

@@ -3867,6 +3867,22 @@ Books the library does not have, proposed by the assistant the user connected (s
 
 **Not tried**: a real assistant; the commands and the event in the application's window, which session D3 joins; twenty books at once against the real sources; Google Books with a key; the Mac and Linux by hand.
 
+### An assistant's tags take the place of the book's own (2026-12-25)
+
+Said by the assistant through the connector, on the maintainer's library: it proposed `[Science Fiction, Warhammer 40K]` for a book that had `[Fantasy]`, the user accepted and wrote it, and the book had all three. For another that had `[Graphic Novel, Science Fiction, Warhammer 40K]`, the same list changed nothing. `organize_book` showed the right list both times.
+
+- **The adding was meant, for the sources.** A batch made in the application has `TagsConfig.replace` false: what the sources find is added to the book's own, never in its place. Session C4 let an assistant give a list and kept that rule for it. So the list was taken whole as the proposal, shown whole on the page as what was proposed, and then added to the book's own at the writing: the page promised a tag gone that stayed.
+- **Said by the maintainer**: an assistant's tags, once accepted, take the place of the book's; the tags never replaced always stay; the page shows the tags added and those taken away; nothing changes where no assistant proposed; the books already written are left as they are.
+- **Done, the engine**: `Decision.tagsReplace` is true when an assistant's words hold `tags` (`Override::whole_tags`). A guess's tags (`organize_start`) are still added, as the sources' are: they go into the vote, they are no list of the book's.
+- **Done, the writing**: `set_fields` leaves a book the tags never replaced that it has, as the library's rules name them at that moment (`never_replaced`): a tag put on the book, or a rule made, since the list was proposed is kept too. A list typed in "My choice" stays the user's word. Rules that cannot be read write no such book: it stays to be written.
+- **Done, the batches there were**: `review::load` gives `tagsReplace` to the books an assistant gave tags to, in a batch decided before today, unless the book is written: it keeps the proposal it was written from. Nothing is written again; the two books above stay as they are until the user changes them.
+- **Done, the page**: the row of the tags shows the list the book is left with, then "added: ..." and "removed: ..." (`tagsChange`). For the sources' tags the list shown is now the book's own with those added, as it is written, where it was the sources' alone; a list that adds nothing is "unchanged", where it showed a change that wrote nothing.
+- **Said to the assistant**: `organize_propose`'s `tags` says it is the whole list; a guess's says it is added.
+
+**Checked**: the engine's tests, the writing's (a list in the place of the book's, a tag taken away alone, a tag never replaced, a book without a tag, the sources' added as before, a batch of before), the page's; the page seen in a browser with the made-up assistant (`?assistant`, fourth book).
+
+**Not tried**: the maintainer's library itself, and a real assistant through the connector on a build with this change.
+
 ### "You might like", joined (2026-12-26)
 
 Session D3 of the audit: D1's Rust and D2's window together, in the application's own window, with a scripted assistant and the sources stood in for.

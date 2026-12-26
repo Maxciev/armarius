@@ -121,7 +121,10 @@ fn with_own(d: &Decision, own: &review::OwnValues) -> (Decision, Vec<&'static st
 /// Puts the proposal's accepted values into the card, or the ones the user typed in their place.
 /// Returns the fields that changed, as the review page names them. A value the card already has
 /// is left alone, so applying twice changes nothing.
-pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, now: i64) -> Vec<String> {
+///
+/// `protected`: the tags the user never wants replaced. A list that takes the place of the book's
+/// own leaves the book those it has, whatever the list says; one typed by hand is the user's word.
+pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, protected: &[String], now: i64) -> Vec<String> {
     let (d, typed) = with_own(d, &choice.own);
     let d = &d;
     let p = &d.proposed;
@@ -183,7 +186,11 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, now: i64) 
     if accepted("tags")
         && let Some(proposed) = &p.tags
     {
-        let tags: Vec<String> = if d.tags_replace { proposed.clone() } else { card.tags.iter().chain(proposed.iter()).collect::<BTreeSet<_>>().into_iter().cloned().collect() };
+        let kept = card.tags.iter().filter(|tag| !typed.contains(&"tags") && protected.contains(tag) && !proposed.contains(tag));
+        let tags: Vec<String> = match d.tags_replace {
+            true => proposed.iter().chain(kept).cloned().collect(),
+            false => card.tags.iter().chain(proposed.iter()).collect::<BTreeSet<_>>().into_iter().cloned().collect(),
+        };
         if set_of(&tags) != set_of(&card.tags) {
             card.tags = tags;
             mark(card, d, now, "tags", &["tags"]);
@@ -440,7 +447,17 @@ pub type Fetch<'a> = &'a dyn Fn(&Cover) -> AppResult<Vec<u8>>;
 /// `organized`: the book no longer counts among those to organize. Not for a saga's order, which
 /// looked at its place alone.
 #[allow(clippy::too_many_arguments)]
-pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Decision, choice: &BookChoice, organized: bool, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
+pub fn apply_at(
+    library: &Path,
+    data: &Path,
+    location: &index::Location,
+    d: &Decision,
+    choice: &BookChoice,
+    protected: &[String],
+    organized: bool,
+    now: i64,
+    fetch: Fetch,
+) -> AppResult<(Applied, Option<Book>)> {
     let seen = Card::read(&library.join(&location.folder))?;
     let key = choice.cover.clone().or_else(|| d.cover_recommended.clone()).filter(|k| k != "current");
     let cover = match &key {
@@ -454,7 +471,7 @@ pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Dec
     };
     // covers the user liked too, kept next to the book (one that cannot be fetched is left out)
     let spares: Vec<Vec<u8>> = choice.reserve.iter().filter(|k| Some(*k) != key.as_ref()).filter_map(|k| d.covers.iter().find(|c| &c.key == k)).filter_map(|c| fetch(c).ok()).collect();
-    let changes = !set_fields(&mut seen.clone(), d, choice, now).is_empty() || cover.is_some();
+    let changes = !set_fields(&mut seen.clone(), d, choice, protected, now).is_empty() || cover.is_some();
     // Everything that can fail is done before the first write.
     let jpeg = if changes { cover.map(fetch).transpose()? } else { None };
 
@@ -464,7 +481,7 @@ pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Dec
         save_spare(&dir, spare)?;
     }
     let change = |card: &mut Card| {
-        set_fields(card, d, choice, now);
+        set_fields(card, d, choice, protected, now);
         // validated by the user, whatever changes
         if organized {
             card.organized = Some(card::iso(now));
@@ -476,7 +493,7 @@ pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Dec
         }
     };
     // (the card as it is now, which another writer may have changed since it was first read)
-    let fields = set_fields(&mut open.card.clone(), d, choice, now);
+    let fields = set_fields(&mut open.card.clone(), d, choice, protected, now);
     if fields.is_empty() && jpeg.is_none() {
         if organized {
             open.write(change)?;
@@ -687,7 +704,8 @@ where
         }
         let written = locate(library, data, &batch, d)
             .and_then(|found| found.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title)))
-            .and_then(|location| apply_at(library, data, &location, d, &wanted, batch.order.is_none(), now, fetch));
+            .and_then(|location| Ok((location, never_replaced(library, &batch, d)?)))
+            .and_then(|(location, protected)| apply_at(library, data, &location, d, &wanted, &protected, batch.order.is_none(), now, fetch));
         match written {
             Ok((applied, _)) => {
                 let noted = review::change_choice(data, batch_id, d.id, |kept| {
@@ -720,6 +738,16 @@ where
         rules::keep_saga(library, &order.name, before.as_ref(), |_| true)?;
     }
     Ok(outcome)
+}
+
+/// The tags a book keeps when a list takes the place of its own: those the library's rules name
+/// now, which may be more than when the list was made. Rules that cannot be read write no such
+/// book: it stays to be written. (A batch of the scripts follows its own file.)
+fn never_replaced(library: &Path, batch: &ReviewBatch, d: &Decision) -> AppResult<Vec<String>> {
+    match batch.library_ids && d.tags_replace {
+        true => Ok(rules::read(library)?.tags_protected),
+        false => Ok(Vec::new()),
+    }
 }
 
 /// An order, as the library's rules keep it.
@@ -863,7 +891,7 @@ mod tests {
     /// scripts names its books.
     fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookChoice, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
         let location = index::by_calibre_id(data, d.id)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
-        apply_at(library, data, &location, d, choice, true, now, fetch)
+        apply_at(library, data, &location, d, choice, &[], true, now, fetch)
     }
 
     fn plain_book(lib: &Path, folder: &str, id: &str, title: &str) {
@@ -1073,6 +1101,127 @@ mod tests {
     }
 
     #[test]
+    fn a_list_of_tags_takes_the_place_of_the_books_own_or_is_added_to_them() {
+        let texts = |tags: &[&str]| tags.iter().map(|tag| tag.to_string()).collect::<Vec<String>>();
+        let book = |tags: &[&str]| Card { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], tags: texts(tags), ..Default::default() };
+        let list = |tags: &[&str], replace: bool| Decision { tags_replace: replace, proposed: Proposed { tags: Some(texts(tags)), ..decision().proposed }, ..decision() };
+        let choice = BookChoice { status: "validated".into(), ..Default::default() };
+        // the book's tags once written, and whether writing changed them
+        let written = |card: &mut Card, d: &Decision, protected: &[&str]| {
+            let changed = set_fields(card, d, &choice, &texts(protected), 1_795_429_800).contains(&"tags".to_string());
+            (card.tags.clone(), changed)
+        };
+        let (sf, wh) = ("Science Fiction", "Warhammer 40K");
+
+        // an assistant's list takes the place of the book's own: what it leaves out goes
+        assert_eq!(written(&mut book(&["Fantasy"]), &list(&[sf, wh], true), &[]), (texts(&[sf, wh]), true));
+        // a tag taken away and none added is a change too
+        let mut card = book(&["Graphic Novel", sf, wh]);
+        assert_eq!(written(&mut card, &list(&[sf, wh], true), &[]), (texts(&[sf, wh]), true));
+        // (written again, nothing changes)
+        assert_eq!(written(&mut card, &list(&[sf, wh], true), &[]), (texts(&[sf, wh]), false));
+        // a tag never replaced stays, whether the list has it or not, and is not written twice
+        assert_eq!(written(&mut book(&["Fantasy", "Signed"]), &list(&[sf], true), &["Signed"]), (texts(&[sf, "Signed"]), true));
+        assert_eq!(written(&mut book(&["Fantasy", "Signed"]), &list(&["Signed", sf], true), &["Signed"]), (texts(&["Signed", sf]), true));
+        // (one the book does not have is not given to it)
+        assert_eq!(written(&mut book(&["Fantasy"]), &list(&[sf], true), &["Signed"]), (texts(&[sf]), true));
+        // a book without a tag takes the list; an empty list leaves a book the tags never replaced
+        assert_eq!(written(&mut book(&[]), &list(&[sf, wh], true), &[]), (texts(&[sf, wh]), true));
+        assert_eq!(written(&mut book(&["Fantasy", "Signed"]), &list(&[], true), &["Signed"]), (texts(&["Signed"]), true));
+        assert_eq!(written(&mut book(&[]), &list(&[], true), &["Signed"]), (texts(&[]), false));
+
+        // the sources' tags are added to the book's own, as they were: none is taken away
+        assert_eq!(written(&mut book(&["Fantasy"]), &list(&[sf, wh], false), &["Signed"]), (texts(&["Fantasy", sf, wh]), true));
+        assert_eq!(written(&mut book(&["Graphic Novel", sf, wh]), &list(&[sf, wh], false), &[]), (texts(&["Graphic Novel", sf, wh]), false));
+        // a list typed by hand is the user's word, on a tag never replaced too
+        let typed = BookChoice { own: review::OwnValues { tags: Some(texts(&["Humour"])), ..Default::default() }, ..choice.clone() };
+        let mut card = book(&["Fantasy", "Signed"]);
+        set_fields(&mut card, &list(&[sf], false), &typed, &texts(&["Signed"]), 1_795_429_800);
+        assert_eq!(card.tags, texts(&["Humour"]));
+    }
+
+    #[test]
+    fn an_assistants_tags_are_written_as_the_books_whole_list() {
+        use crate::sorting::proposal::Proposal;
+        use review::Answer;
+        let tmp = std::env::temp_dir().join(format!("armarius-apply-whole-tags-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (lib, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&lib, 0).unwrap();
+        let texts = |tags: &[&str]| tags.iter().map(|tag| tag.to_string()).collect::<Vec<String>>();
+        let (sf, wh) = ("Science Fiction", "Warhammer 40K");
+        let books: [(&str, &[&str]); 5] = [("Rebel", &["Fantasy"]), ("Legion", &["Graphic Novel", sf, wh]), ("Signed", &["Fantasy", "Signed"]), ("Bare", &[]), ("Alone", &["Humour"])];
+        for (title, tags) in books {
+            let dir = lib.join(format!("Ann Author/{title}"));
+            fs::create_dir_all(&dir).unwrap();
+            Card { format: CARD_FORMAT, id: format!("card-{title}"), title: title.into(), authors: vec!["Ann Author".into()], tags: texts(tags), languages: vec!["eng".into()], ..Default::default() }
+                .write(&dir)
+                .unwrap();
+        }
+        index::scan(&lib, &data, |_, _| {}).unwrap();
+        let number = |title: &str| index::by_card_id(&data, &format!("card-{title}")).unwrap().unwrap().id;
+        let tags = |title: &str| {
+            let mut tags = Card::read(&lib.join(format!("Ann Author/{title}"))).unwrap().tags;
+            tags.sort();
+            tags
+        };
+        rules::set(&lib, &rules::Rules { tags_protected: texts(&["Signed"]), ..Default::default() }).unwrap();
+
+        // what the sources answered: nothing, but for "Alone", which two of them file under Fantasy
+        fs::create_dir_all(review::cand_dir(&data, "mine")).unwrap();
+        for (title, tags) in books {
+            let n = number(title);
+            let mut found = serde_json::json!({
+                "id": n, "card": format!("card-{title}"),
+                "current": { "id": n, "title": title, "authors": ["Ann Author"], "tags": tags, "languages": ["eng"], "comments_len": 500, "path": format!("Ann Author/{title}") },
+            });
+            if title == "Alone" {
+                found["hardcover"] = serde_json::json!({ "genres": ["Fantasy"] });
+                found["apple"] = serde_json::json!([{ "store": "us", "trackId": 1, "genres": ["Fantasy"] }]);
+            }
+            fs::write(review::cand_dir(&data, "mine").join(format!("{n}.json")), found.to_string()).unwrap();
+        }
+        let kept = rules::read(&lib).unwrap();
+        review::create_collected(&data, "mine", "Mine", 1_795_429_800, &kept, review::Whose::default()).unwrap();
+
+        // an assistant says the tags of four of them, and nothing of "Alone"
+        let said = |tags: &[&str]| -> Proposal { serde_json::from_value(serde_json::json!({ "proposed": { "tags": tags }, "reasons": { "tags": "Its publisher files it so." } })).unwrap() };
+        let words = [(number("Rebel"), said(&[sf, wh])), (number("Legion"), said(&[sf, wh])), (number("Signed"), said(&[sf])), (number("Bare"), said(&[sf, wh]))];
+        let answers = review::propose(&data, "mine", &words.into(), &kept).unwrap();
+        assert!(answers.values().all(|answer| matches!(answer, Answer::Kept { decision, .. } if decision.tags_replace)), "{answers:?}");
+        // (the tag never replaced is in the list it is shown)
+        assert!(matches!(&answers[&number("Signed")], Answer::Kept { decision, .. } if decision.proposed.tags == Some(texts(&[sf, "Signed"]))), "{answers:?}");
+        let batch = review::load(&data, "mine").unwrap();
+        assert!(!batch.batch.books.iter().find(|d| d.id == number("Alone")).unwrap().tags_replace);
+
+        // since then the user lent the book, and never wants that tag replaced either
+        let (_, mut open) = Open::book(&lib, &data, number("Signed")).unwrap();
+        open.write(|card| card.tags.push("Lent".into())).unwrap();
+        drop(open);
+        rules::set(&lib, &rules::Rules { tags_protected: texts(&["Signed", "Lent"]), ..Default::default() }).unwrap();
+
+        for (title, _) in books {
+            review::set_choice(&data, "mine", number(title), BookChoice { status: "validated".into(), cover: Some("current".into()), ..Default::default() }).unwrap();
+        }
+        let none: Fetch = &|_| Err(AppError::new("coverUnavailable", "no network in tests"));
+        let outcome = apply_batch(&lib, &data, "mine", 1_795_429_900, none, |_, _| {}).unwrap();
+        assert_eq!((outcome.applied.len(), outcome.failed.len()), (5, 0), "{:?}", outcome.failed.iter().map(|f| (f.code, &f.detail)).collect::<Vec<_>>());
+        // the list takes the place of the book's own; a tag taken away alone is written too
+        assert_eq!((tags("Rebel"), tags("Legion")), (texts(&[sf, wh]), texts(&[sf, wh])));
+        // the tags never replaced stay, the one the book got since among them
+        assert_eq!(tags("Signed"), texts(&["Lent", sf, "Signed"]));
+        // a book without a tag takes the list
+        assert_eq!(tags("Bare"), texts(&[sf, wh]));
+        // no assistant spoke of this one: the sources' tag is added to its own, as before
+        assert_eq!(tags("Alone"), texts(&["Fantasy", "Humour"]));
+        // what was written is taken back as any batch's is
+        revert_in_batch(&lib, &data, "mine", number("Rebel")).unwrap();
+        assert_eq!(tags("Rebel"), texts(&["Fantasy"]));
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn writes_the_values_typed_in_place_of_the_proposal() {
         use review::{OwnSeries, OwnValues};
         let fresh = || Card {
@@ -1095,7 +1244,7 @@ mod tests {
         // typed values win over a refusal and over the title picked among the book's titles
         let choice = BookChoice { status: "validated".into(), refused: vec!["series".into(), "pubdate".into()], title: Some("Mortality".into()), own, ..Default::default() };
         let mut card = fresh();
-        let fields = set_fields(&mut card, &decision(), &choice, 1_795_429_800);
+        let fields = set_fields(&mut card, &decision(), &choice, &[], 1_795_429_800);
         assert_eq!(fields, vec!["title", "series", "cycle", "pubdate", "tags", "languages"]);
         assert_eq!(card.title, "Mort, a Discworld novel");
         assert_eq!(card.series, Some(SeriesRef { name: "Discworld".into(), index: Some(6.0) }));
@@ -1106,13 +1255,13 @@ mod tests {
         assert_eq!(card.sources["series"][0].code, "manual");
         assert_eq!(card.sources["published"][0].code, "manual");
         // writing the same choice again changes nothing
-        assert!(set_fields(&mut card, &decision(), &choice, 1_795_429_900).is_empty());
+        assert!(set_fields(&mut card, &decision(), &choice, &[], 1_795_429_900).is_empty());
 
         // a value that cannot be read is left out: the proposal goes on as if nothing was typed
         let unreadable = OwnValues { title: Some("  ".into()), pubdate: Some("soon".into()), ..Default::default() };
         let mut card = fresh();
         let choice = BookChoice { status: "validated".into(), refused: vec!["pubdate".into()], own: unreadable, ..Default::default() };
-        let fields = set_fields(&mut card, &decision(), &choice, 1_795_429_800);
+        let fields = set_fields(&mut card, &decision(), &choice, &[], 1_795_429_800);
         assert_eq!(card.title, "Mort");
         assert!(!fields.contains(&"pubdate".to_string()));
     }
@@ -1127,7 +1276,7 @@ mod tests {
         let own = OwnValues { comments: Some(" <p>Death takes an apprentice.</p> ".into()), languages: Some(vec!["fra".into(), " ".into(), "eng".into()]), ..Default::default() };
         let choice = BookChoice { status: "validated".into(), refused: vec!["languages".into()], own, ..Default::default() };
         let mut card = Card { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], ..Default::default() };
-        let fields = set_fields(&mut card, &d, &choice, 1_795_429_800);
+        let fields = set_fields(&mut card, &d, &choice, &[], 1_795_429_800);
         assert!(fields.contains(&"comments".to_string()) && fields.contains(&"languages".to_string()));
         assert_eq!(card.description.as_deref(), Some("<p>Death takes an apprentice.</p>"));
         assert_eq!(card.languages, vec!["fra", "eng"]);
@@ -1135,7 +1284,7 @@ mod tests {
         // an empty summary typed is left out: the book keeps its own
         let blank = BookChoice { status: "validated".into(), own: OwnValues { comments: Some("  ".into()), ..Default::default() }, ..Default::default() };
         let mut card = Card { description: Some("<p>Kept.</p>".into()), ..Default::default() };
-        set_fields(&mut card, &d, &blank, 1_795_429_800);
+        set_fields(&mut card, &d, &blank, &[], 1_795_429_800);
         assert_eq!(card.description.as_deref(), Some("<p>Kept.</p>"));
     }
 
@@ -1478,37 +1627,37 @@ mod tests {
         // proposed without a number: the number the card had goes, a 1 as any other
         for had in [Some(1.0), Some(0.0), Some(4.0)] {
             let mut c = card(had);
-            assert!(changed(set_fields(&mut c, &proposing(None), &choice, 0)));
+            assert!(changed(set_fields(&mut c, &proposing(None), &choice, &[], 0)));
             assert_eq!(in_series(&c), Some(("Discworld".to_string(), None)));
             // written so, and read back so: no number in the card, not a 1
             let kept = serde_json::to_value(&c).unwrap();
             assert_eq!(kept["series"], serde_json::json!({ "name": "Discworld" }));
             assert_eq!(in_series(&serde_json::from_value::<Card>(kept).unwrap()), Some(("Discworld".to_string(), None)));
             // (said twice, written once)
-            assert!(!changed(set_fields(&mut c, &proposing(None), &choice, 0)));
+            assert!(!changed(set_fields(&mut c, &proposing(None), &choice, &[], 0)));
         }
         // nought and one are numbers: proposed, they are written; the card's own stay where the
         // proposal says them again
         for number in [0.0, 1.0] {
             let mut c = card(None);
-            assert!(changed(set_fields(&mut c, &proposing(Some(number)), &choice, 0)));
+            assert!(changed(set_fields(&mut c, &proposing(Some(number)), &choice, &[], 0)));
             assert_eq!(in_series(&c), Some(("Discworld".to_string(), Some(number))));
-            assert!(!changed(set_fields(&mut c, &proposing(Some(number)), &choice, 0)));
+            assert!(!changed(set_fields(&mut c, &proposing(Some(number)), &choice, &[], 0)));
             assert_eq!(serde_json::to_value(&c).unwrap()["series"]["index"], serde_json::json!(number));
         }
         // the series refused by the user: the card keeps what it had
         let mut c = card(Some(1.0));
-        set_fields(&mut c, &proposing(None), &BookChoice { status: "validated".into(), refused: vec!["series".into()], ..Default::default() }, 0);
+        set_fields(&mut c, &proposing(None), &BookChoice { status: "validated".into(), refused: vec!["series".into()], ..Default::default() }, &[], 0);
         assert_eq!(in_series(&c), Some(("Discworld".to_string(), Some(1.0))));
         // typed in "To organize" with its number left empty, over a proposal that gave one
         let own = review::OwnValues { series: Some(review::OwnSeries { name: " Discworld ".into(), index: None }), ..Default::default() };
         let mut c = card(Some(1.0));
-        assert!(changed(set_fields(&mut c, &decision(), &BookChoice { status: "validated".into(), own: own.clone(), ..Default::default() }, 0)));
+        assert!(changed(set_fields(&mut c, &decision(), &BookChoice { status: "validated".into(), own: own.clone(), ..Default::default() }, &[], 0)));
         assert_eq!((in_series(&c), c.sources["series"][0].code.as_str()), (Some(("Discworld".to_string(), None)), "manual"));
         // and a cycle's number likewise
         let own = review::OwnValues { cycle: Some(review::OwnSeries { name: "Death".into(), index: None }), ..Default::default() };
         let mut c = Card { cycle: Some(SeriesRef { name: "Death".into(), index: Some(1.0) }), ..card(Some(4.0)) };
-        set_fields(&mut c, &decision(), &BookChoice { status: "validated".into(), own, ..Default::default() }, 0);
+        set_fields(&mut c, &decision(), &BookChoice { status: "validated".into(), own, ..Default::default() }, &[], 0);
         assert_eq!(c.cycle, Some(SeriesRef { name: "Death".into(), index: None }));
     }
 }

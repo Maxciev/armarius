@@ -631,6 +631,8 @@
     "scan": "掃描檔",
     "sameIsbn": "與您的檔案 ISBN 相同",
     "currentTags": "目前標籤",
+    "tagsAdded": "新增：{{tags}}",
+    "tagsRemoved": "移除：{{tags}}",
     "safety": "寫入前會保留目前的記錄和封面：每項變更都可以復原。",
     "skip": "略過",
     "validate": "確認此書",

@@ -665,6 +665,8 @@
     "scan": "scansione",
     "sameIsbn": "stesso ISBN del tuo file",
     "currentTags": "etichette attuali",
+    "tagsAdded": "aggiunge: {{tags}}",
+    "tagsRemoved": "toglie: {{tags}}",
     "safety": "Prima di scrivere, la scheda e la copertina attuali vengono conservate: ogni modifica può essere annullata.",
     "skip": "Salta",
     "validate": "Convalida questo libro",

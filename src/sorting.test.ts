@@ -63,6 +63,30 @@ describe("sorting helpers", () => {
     expect(fieldRows(t, decision({ seriesIndex: 5 })).find((r) => r.key === "series")?.changed).toBe(true);
   });
 
+  it("shows the tags a proposal adds and those it takes away, as they are written", () => {
+    const tags = (d: Decision) => fieldRows(t, d).find((r) => r.key === "tags");
+    // an assistant's list takes the place of the book's own; the sources' is added to it
+    const whole = (own: string[], proposed: string[]): Decision => decision({ tags: proposed }, { tags: own });
+    const more = (own: string[], proposed: string[]): Decision => ({ ...whole(own, proposed), tagsReplace: false });
+    const [sf, wh] = ["Science Fiction", "Warhammer 40K"];
+    expect(tags(whole(["Fantasy"], [sf, wh]))).toMatchObject({ current: "Fantasy", proposed: `${sf}, ${wh}`, changed: true, added: [sf, wh], removed: ["Fantasy"] });
+    // a tag taken away and none added is a change too
+    expect(tags(whole(["Graphic Novel", sf, wh], [sf, wh]))).toMatchObject({ proposed: `${sf}, ${wh}`, changed: true, added: [], removed: ["Graphic Novel"] });
+    // a tag never replaced is in the list the engine gives: it is neither added nor taken away
+    expect(tags(whole(["Fantasy", "Signed"], [sf, "Signed"]))).toMatchObject({ changed: true, added: [sf], removed: ["Fantasy"] });
+    // a book without a tag; an empty list; the same tags in another order
+    expect(tags(whole([], [sf]))).toMatchObject({ current: "", proposed: sf, changed: true, added: [sf], removed: [] });
+    expect(tags(whole(["Fantasy"], []))).toMatchObject({ proposed: "", changed: true, added: [], removed: ["Fantasy"] });
+    expect(tags(whole([sf, wh], [wh, sf]))).toMatchObject({ changed: false, added: [], removed: [] });
+    // added to the book's own, a list takes none away, and one that adds none changes nothing
+    expect(tags(more(["Fantasy"], [sf]))).toMatchObject({ proposed: `Fantasy, ${sf}`, changed: true, added: [sf], removed: [] });
+    expect(tags(more(["Graphic Novel", sf, wh], [sf, wh]))).toMatchObject({ proposed: `Graphic Novel, ${sf}, ${wh}`, changed: false, added: [], removed: [] });
+    // "My choice" starts from the list the proposal would leave
+    expect(ownStart(more(["Fantasy"], [sf]), "tags", true)).toEqual({ text: `Fantasy, ${sf}` });
+    expect(ownStart(whole(["Fantasy"], [sf]), "tags", true)).toEqual({ text: sf });
+    expect(ownStart(whole(["Fantasy"], [sf]), "tags", false)).toEqual({ text: "Fantasy" });
+  });
+
   it("shows the cycle and its number like the series", () => {
     const cycle = (d: Decision) => fieldRows(t, d).find((r) => r.key === "cycle");
     // no cycle anywhere: the row is there all the same, to type one

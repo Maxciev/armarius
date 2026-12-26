@@ -682,6 +682,8 @@
     "scan": "skan",
     "sameIsbn": "ten sam ISBN co w Twoim pliku",
     "currentTags": "obecne etykiety",
+    "tagsAdded": "dodaje: {{tags}}",
+    "tagsRemoved": "usuwa: {{tags}}",
     "safety": "Przed zapisem obecna karta i okładka są zachowywane: każdą zmianę można cofnąć.",
     "skip": "Pomiń",
     "validate": "Zatwierdź tę książkę",

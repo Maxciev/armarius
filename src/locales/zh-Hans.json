@@ -631,6 +631,8 @@
     "scan": "扫描件",
     "sameIsbn": "与您的文件 ISBN 相同",
     "currentTags": "当前标签",
+    "tagsAdded": "添加：{{tags}}",
+    "tagsRemoved": "移除：{{tags}}",
     "safety": "写入前会保留当前的记录和封面：每项更改都可以撤销。",
     "skip": "跳过",
     "validate": "确认此书",

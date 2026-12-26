@@ -307,6 +307,13 @@
   overflow-wrap: break-word;
   hyphens: auto;
 }
+/* the tags the proposal adds and those it takes away, each on a line under the list it leaves */
+.tags-change {
+  display: block;
+  margin-block-start: var(--space-2);
+  margin-inline-start: calc(16px + var(--space-4));
+  font-weight: 400;
+}
 /* where the proposed value comes from, under it */
 .change-source {
   display: block;
