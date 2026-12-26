@@ -3932,3 +3932,17 @@ Asked after the tags: on the maintainer's library an assistant found that "Steel
 **Not tried**: "Steel Blood" and the maintainer's library; a real assistant on a build with this change; the real sources; the application's own window; the Mac and Linux by hand.
 
 **Seen, not touched**: `faults::tests::the_journal_stays_under_its_limit_and_keeps_the_newest` failed once in two whole runs. The journal of faults is one for the whole process, and the test allows for the panics other tests write in it, not for their other lines.
+
+### The window opens within its screen (2026-12-26)
+
+The maintainer's word: at each start the window stood out of the screen at the bottom, and had to be moved and sized by hand. It was made 1,280 by 820 points inside wherever the system put it: with its title bar, more than a laptop of 1,440 by 900 points leaves free above its taskbar.
+
+- **The first time** (`window_place::first`), the window takes 85 % of the width and 88 % of the height of what its screen leaves free, 1,680 by 1,050 points at most, never less than it can be, and stands in the middle of it.
+- **From then on** it opens where it was left and as large, maximized when it was so (`window-place.json`, in the data folder, written when the window closes). A place on a screen that is no longer there is forgotten: as the first time. A place that stands out of its screen is brought back into it; one that stands out only by the edge Windows does not draw (a window put against a side of the screen) is left as it is.
+- **Not seen to jump**: the window is made unseen (`visible: false`), put in its place by `setup`, then shown. Whatever fails there, it is shown.
+- **A window being maximized** is moved by Windows before it is said to be maximized: a place that takes more than all the screen leaves free is not kept as the one to come back to.
+- **For the runs**: with a new data folder the window is no longer 1,280 by 820 but a share of the screen it is on. `window-run.mjs` has `--size` for that; `webkit-run.mjs` now puts the window at the corner of its screen of 1,280 by 820 itself. The pictures of `linux-started.sh` and the like show the window in the middle of that screen, no longer filling it.
+
+**Checked** (Windows 11, one screen of 2,880 by 1,800 at 200 %, taskbar at the bottom): the module's tests (the first place on eight screens, a place left on one of two screens, out of the screen, the scale changed, the file), clippy, the formats. In the program built for development, on a new data folder, the window measured from outside (`GetWindowRect`, the frame as drawn, the screen's free area): the first time, 2,448 by 1,500 at (216, 102), 227 pixels free at the left as at the right, 102 above and 113 below; moved and sized, closed, opened again: the same place; left 79 pixels out at the bottom: opened again whole, 11 pixels free below; moved then maximized: opened maximized, and given back its place of before when no longer maximized; closed while minimized: opened at its last place; against the left side: unchanged.
+
+**Not tried**: two screens, and screens of different scales (reckoned in the tests, never seen); the taskbar at the left or at the top; a window left on the whole screen by a book being read; the Mac; Linux, where the workflow `window` runs `webkit-run.mjs` on this change; the program built for release and its installer.
