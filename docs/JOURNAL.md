@@ -4069,6 +4069,17 @@ The build the maintainer tries by hand (`D:\Armarius\work\night\armarius-with-co
 
 **Not tried**: this build itself, which was never started before the maintainer's own start (it has the real identifier). Any real assistant with it.
 
+### Google's review is asked (2026-12-27)
+
+The video Google asks for, for the permission to send from Gmail (`gmail.send`), is recorded, and the review is asked. `docs/MAIL.md` says what the video shows and where it differs from the steps written ahead ("The video as recorded"), and has the shorter reason written for Google's form, which takes 1,000 characters at most.
+
+- **Who did what**: the maintainer played the steps by hand on the build of `c5e540d`, in Armarius and in Chrome; a session recorded the screen, cut the take and wrote the words under the picture. The maintainer put the video on YouTube, showed `armarius.app` to be theirs (Google refused a first asking for want of it) and sent the form.
+- **Where it stands**: Google's console says "Your app's data access is under review." Its answer comes by mail.
+
+**Checked**: the video, picture by picture at each cut; `client_id=…` readable in the address bar; the website's home page and privacy page read online before the asking.
+
+**Not seen by a session**: Google's console, the page on YouTube, the book on the Kindle. What "Audience" says now is to be read in the console before a release (`docs/MAIL.md`, "To be said by the maintainer", 2).
+
 ### What was read, brought from Babelio (2026-12-27)
 
 The maintainer asked about a partnership with Babelio, and gave the file it exports of a member's books. No public API was found and its terms refuse harvesting: nothing here asks Babelio anything. The member exports the file; Armarius reads it (Settings › My library).
