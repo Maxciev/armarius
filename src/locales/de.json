@@ -244,7 +244,8 @@
     "connectorBadArgument": "Die Anfrage des Assistenten war nicht richtig: {{detail}}",
     "connectorEnough": "Der Assistent hat eine Grenze erreicht: {{detail}}",
     "proposalRefused": "Dies wurde nicht angenommen: {{detail}}",
-    "batchChanged": "Der Assistent hat inzwischen geändert, was für dieses Buch vorgeschlagen wird. Sehen Sie es sich an und versuchen Sie es erneut."
+    "batchChanged": "Der Assistent hat inzwischen geändert, was für dieses Buch vorgeschlagen wird. Sehen Sie es sich an und versuchen Sie es erneut.",
+    "notReadings": "Diese Datei ist kein Export von Babelio: {{detail}}"
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -1757,7 +1758,8 @@
     "undoing": "Wird rückgängig gemacht",
     "redoing": "Wird wiederhergestellt",
     "editing": "Bücher werden bearbeitet",
-    "renaming": "Ordner werden umbenannt"
+    "renaming": "Ordner werden umbenannt",
+    "readings": "Originaltitel werden bei der BnF erfragt"
   },
   "said": {
     "title": "Meldungen",
@@ -1841,7 +1843,8 @@
     "tagRenamed": "Schlagwort umbenannt in „{{name}}“: {{books}}",
     "merge": "Zu einem gemacht: „{{name}}“",
     "attach": "Datei angefügt: „{{name}}“",
-    "rename": "Umbenannt: {{folders}}"
+    "rename": "Umbenannt: {{folders}}",
+    "readings": "Lektüren von Babelio übernommen: {{books}}"
   },
   "editMany": {
     "open": "Bearbeiten…",
@@ -1891,6 +1894,22 @@
     "stopped": "Angehalten. Strg+Z stellt die schon umbenannten Ordner wieder her.",
     "left": "Gelassen, wie sie sind: {{folders}}",
     "notStopped": "Das Umbenennen konnte nicht angehalten werden"
+  },
+  "readings": {
+    "title": "Auf Babelio vermerkte Lektüren",
+    "hint": "Babelio gibt seinen Mitgliedern eine Datei mit ihren Büchern. Armarius markiert Ihre Bücher danach als gelesen oder angefangen, mit Ihren Bewertungen. An Babelio wird nichts gesendet.",
+    "open": "Exportierte Datei auswählen…",
+    "would": "In der Datei: {{books}}. Neu für Ihre Bibliothek: {{found}}.",
+    "nothing": "Die Datei enthält nichts Neues zu Ihrer Bibliothek.",
+    "same": "Nichts Neues: {{books}}",
+    "original": "über den Originaltitel gefunden",
+    "unsure": "zu prüfen: nur ein Teil des Titels stimmt überein",
+    "missing": "Nicht in Ihrer Bibliothek gefunden: {{books}}",
+    "ask": "Nach Originaltitel suchen",
+    "askHint": "Für Übersetzungen: Die ISBN werden an die Bibliothèque nationale de France (BnF) gesendet, die die Originaltitel kennt.",
+    "unanswered": "Die BnF hat für einige Bücher nicht geantwortet.",
+    "apply": "{{books}} übernehmen",
+    "notStopped": "Die Suche konnte nicht angehalten werden"
   },
   "rules": {
     "title": "Ihre Regeln für „Zu ordnen“",

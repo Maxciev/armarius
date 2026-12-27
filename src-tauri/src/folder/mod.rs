@@ -38,6 +38,7 @@ pub mod ncnn;
 pub mod order;
 pub mod overlap;
 pub mod proposed;
+pub mod readings;
 pub mod rules;
 pub mod shelves;
 pub mod undo;

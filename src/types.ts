@@ -653,6 +653,37 @@ export interface ImportProgress {
   total: number;
 }
 
+// ---------------------------------------------------------------- What was read, from elsewhere
+
+/** A book the file of another service says something new of (`readings::Found`). */
+export interface ReadingFound {
+  id: number;
+  uuid: string;
+  title: string;
+  authors: string[];
+  /** The mark it would be given; null when only its rating is new. */
+  status: "reading" | "read" | null;
+  /** Stars, by halves; null when it has some, or the file none. */
+  rating: number | null;
+  by: "isbn" | "title" | "original";
+  /** Only a part of the title is the same when false: not chosen unless the user does. */
+  sure: boolean;
+  /** Its titles in the file. */
+  from: string[];
+}
+
+/** What the file would change (`readings_look`). */
+export interface ReadingsLook {
+  lines: number;
+  found: ReadingFound[];
+  same: number;
+  missing: { title: string; author: string }[];
+  /** How many of those missing the BnF can be asked about. */
+  askable: number;
+  unanswered: boolean;
+  stopped: boolean;
+}
+
 // ---------------------------------------------------------------- What a reading found
 
 /** A file as "My library" shows it. */

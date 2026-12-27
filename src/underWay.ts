@@ -51,6 +51,8 @@ export type Work =
   | { kind: "editing"; done: number; total: number }
   /** Every folder of the library renamed Author/Title (see `components/RenameFolders.tsx`). */
   | { kind: "renaming"; done: number; total: number }
+  /** The BnF asked for the original titles of a file's books (see `components/Readings.tsx`). */
+  | { kind: "readings"; done: number; total: number }
   /** A gesture of several books taken back (`back`), or done again (see `undo.ts`). */
   | { kind: "undoing"; back: boolean; done: number; total: number };
 

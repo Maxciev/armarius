@@ -138,6 +138,29 @@ pub fn parse(xml: &str) -> Vec<Value> {
     out
 }
 
+/// The original titles of the translations that have these ISBNs, each with the ISBN it is of (as
+/// the catalogue writes it, ten characters or thirteen). One question for all: a few at once, the
+/// catalogue answering twenty records at most.
+pub fn by_isbns(net: &Net, isbns: &[String]) -> Result<Vec<(String, String)>, String> {
+    let query: Vec<String> = isbns.iter().map(|i| format!("bib.isbn all \"{}\"", cql(i))).collect();
+    let bytes = net.get(Service::Bnf, &sru_url(&query.join(" or ")))?;
+    let xml = String::from_utf8_lossy(&bytes);
+    // (a page of excuses is no answer: those ISBNs are not known to have no original title)
+    roxmltree::Document::parse(&xml).map_err(|e| e.to_string())?;
+    Ok(titles_by_isbn(&xml))
+}
+
+fn titles_by_isbn(xml: &str) -> Vec<(String, String)> {
+    let texts = |v: &Value| -> Vec<String> { v.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect() };
+    let mut out = Vec::new();
+    for record in parse(xml) {
+        for isbn in texts(&record["isbns"]) {
+            out.extend(texts(&record["original_titles"]).into_iter().map(|title| (isbn.clone(), title)));
+        }
+    }
+    out
+}
+
 /// The editions of the book in the catalogue: by its ISBNs, and by title and author (the other
 /// editions give the first publication and the series when the book's own edition does not).
 /// Only text, by one of the book's authors, under one of its titles: an ISBN that leads to
@@ -250,6 +273,7 @@ mod tests {
         assert_eq!(r["collections"], json!(["Pocket"]));
         assert_eq!(r["summary"], "La Mort prend un apprenti.");
         assert_eq!(r["text"], true);
+        assert_eq!(titles_by_isbn(ANSWER), [("2266080687".to_string(), "Mort".to_string())]);
         // a box with a recording is not the book
         assert_eq!(records[1]["text"], false);
     }

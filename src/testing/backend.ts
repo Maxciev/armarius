@@ -683,6 +683,19 @@ export class Backend {
         });
         return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
       }
+      // What was read, from Babelio's file (`edit::bring_each`)
+      case "readings_bring": {
+        const chosen = new Map((args.books as { id: number; status: "read" | "reading" | null; rating: number | null }[]).map((b) => [b.id, b]));
+        const changed: Book[] = [];
+        this.books = this.books.map((book) => {
+          const said = chosen.get(book.id);
+          if (!said) return book;
+          const now: Book = { ...book, read: said.status ?? book.read, rating: said.rating ? said.rating * 2 : book.rating };
+          changed.push(now);
+          return now;
+        });
+        return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
+      }
       // One book, its files, its folder (`folder/merge.rs`, `folder/names.rs`)
       case "books_compare": {
         const keep = this.book(args.keep);
@@ -778,6 +791,8 @@ export class Backend {
         return { kind: "merge", ids: [Number(args.keep), ...(args.others as { id: number }[]).map((o) => o.id)] };
       case "book_attach":
         return { kind: "attach", ids: [Number(args.id)] };
+      case "readings_bring":
+        return { kind: "readings", ids: (args.books as { id: number }[]).map((b) => b.id) };
       case "folders_rename":
         return { kind: "rename", ids: this.books.map((b) => b.id) };
     }

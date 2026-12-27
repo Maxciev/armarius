@@ -244,7 +244,8 @@
     "connectorBadArgument": "Asistanın isteği doğru değildi: {{detail}}",
     "connectorEnough": "Asistan bir sınıra ulaştı: {{detail}}",
     "proposalRefused": "Bu kabul edilmedi: {{detail}}",
-    "batchChanged": "Asistan bu arada bu kitap için önerileni değiştirdi. Bakın, sonra yeniden deneyin."
+    "batchChanged": "Asistan bu arada bu kitap için önerileni değiştirdi. Bakın, sonra yeniden deneyin.",
+    "notReadings": "Bu dosya bir Babelio dışa aktarımı değil: {{detail}}"
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -1757,7 +1758,8 @@
     "undoing": "Geri alınıyor",
     "redoing": "Yineleniyor",
     "editing": "Kitaplar düzenleniyor",
-    "renaming": "Klasörler yeniden adlandırılıyor"
+    "renaming": "Klasörler yeniden adlandırılıyor",
+    "readings": "Özgün adlar BnF’ye soruluyor"
   },
   "said": {
     "title": "İletiler",
@@ -1841,7 +1843,8 @@
     "tagRenamed": "Etiketin yeni adı “{{name}}”: {{books}}",
     "merge": "Tek kitap yapıldı: “{{name}}”",
     "attach": "Dosya eklendi: “{{name}}”",
-    "rename": "Yeniden adlandırıldı: {{folders}}"
+    "rename": "Yeniden adlandırıldı: {{folders}}",
+    "readings": "Babelio’dan aktarılan okumalar: {{books}}"
   },
   "editMany": {
     "open": "Düzenle…",
@@ -1891,6 +1894,22 @@
     "stopped": "Durduruldu. Ctrl+Z zaten adı değişen klasörleri geri getirir.",
     "left": "Olduğu gibi bırakılan: {{folders}}",
     "notStopped": "Yeniden adlandırma durdurulamadı"
+  },
+  "readings": {
+    "title": "Babelio’da tutulan okumalar",
+    "hint": "Babelio üyelerine kitaplarının bir dosyasını verir. Armarius bununla kitaplarınızı okundu ya da okunuyor olarak, puanlarınızla birlikte işaretler. Babelio’ya hiçbir şey gönderilmez.",
+    "open": "Dışa aktarılan dosyayı seç…",
+    "would": "Dosyada: {{books}}. Kitaplığınız için yeni: {{found}}.",
+    "nothing": "Dosya kitaplığınız hakkında yeni bir şey söylemiyor.",
+    "same": "Yeni bir şey yok: {{books}}",
+    "original": "özgün adıyla bulundu",
+    "unsure": "kontrol edin: adın yalnızca bir bölümü aynı",
+    "missing": "Kitaplığınızda bulunamadı: {{books}}",
+    "ask": "Özgün adla ara",
+    "askHint": "Çeviriler için: ISBN’ler, özgün adları bilen Bibliothèque nationale de France’a (BnF) gönderilir.",
+    "unanswered": "BnF bazı kitaplar için yanıt vermedi.",
+    "apply": "{{books}} aktar",
+    "notStopped": "Arama durdurulamadı"
   },
   "rules": {
     "title": "“Düzenlenecekler” için kurallarınız",

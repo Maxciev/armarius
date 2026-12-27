@@ -4027,3 +4027,17 @@ The maintainer's word, with a picture: the cover of a book of the real library i
 **On the real library**, only read (`examples/margins_check.rs`, new): of its 1,845 covers, one is taken for a cover on a page, the one this was written for; no cover drawn on white is.
 
 **Not tried**: the built application and its window on this change (the sentence is seen by the tests only); other real covers that came as pages; the Mac and Linux.
+
+### What was read, brought from Babelio (2026-12-27)
+
+The maintainer asked about a partnership with Babelio, and gave the file it exports of a member's books. No public API was found and its terms refuse harvesting: nothing here asks Babelio anything. The member exports the file; Armarius reads it (Settings › My library).
+
+- **The file**: Windows-1252, semicolons, eight columns; the statuses seen are "Lu", "En cours" and "A lire". It has no date of reading, so none is written on the card (`source`: "Babelio"). Any other status says nothing of a reading.
+- **`folder/readings.rs`** finds each line by its ISBN, by its title and author ("Sanderson Brandon" is "Brandon Sanderson"), or by its series and number. A title that is only partly the same is shown and not ticked. `titles::same_work` is not used: it accepts a small spelling difference, and "…, tome 1" and "…, tome 2" differ by one figure.
+- **Translations**: the file lists French paper editions, the maintainer's library holds those books in English, so no title of the file was found. On the user's word, the BnF is asked for the original titles, eight ISBNs a question (`bnf::by_isbns`).
+- **Books in two volumes** ("(1/2)", "(2/2)"): the whole book is read once every volume is, being read before. The BnF lacks some halves: a volume not found is of the book its other volumes are of. Its slips ("Rythm of war") are accepted for the same author, not ticked.
+- **What is written**: a mark only goes forward, a rating the book has is kept; one gesture (`Kind::Readings`), which Ctrl+Z takes back. "A lire" writes nothing: Armarius has no list of books to read yet.
+
+**Checked**: the tests of the module, of the writing and of its undoing; all the tests of the library and of the window, clippy, the formats, the lint. The maintainer's own export (ten lines, six books) against copies of the real index, only read (`examples/readings_check.rs`, new): no line found by its title, all ten once the BnF was asked, in under two seconds. Every book is marked already, so nothing would change; with the marks taken out of the copy, five are proposed ("Rhythm of War" not ticked) and the sixth, to be read, changes nothing. A second export of the maintainer (twelve lines, eight books, two ratings: "4.5" and "5.0") confirmed the scale, stars out of five by halves: on the real index one book is new, "Dune Messiah", found without the BnF by its series and number, read where it was being read; with the marks and the ratings taken out of the copy, both ratings are proposed. The panel was looked at in a browser on the test library.
+
+**Not tried**: the built application and its window; a status other than the three; a file of thousands of lines.

@@ -884,6 +884,59 @@ async fn tag_rename(app: AppHandle, state: State<'_, EachState>, from: String, t
         .await
 }
 
+/// A file of readings being looked at with the BnF's help, so that the reader can stop it.
+#[derive(Default)]
+struct ReadingsState {
+    cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
+}
+
+/// What the file Babelio gives its members would change in the library (`folder/readings.rs`);
+/// nothing is written. `online`: the BnF is asked for the original titles of the books not found;
+/// how far it is arrives as "readings-look" events (ISBNs done, in all), and it can be stopped.
+#[tauri::command]
+async fn readings_look(app: AppHandle, state: State<'_, ReadingsState>, path: String, online: bool) -> AppResult<folder::readings::Look> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut slot = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if slot.is_some() {
+            return Err(AppError::new("alreadyRunning", ""));
+        }
+        *slot = Some(cancel.clone());
+    }
+    let emitter = app.clone();
+    let result = match data_dir(&app) {
+        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
+            let net = online.then(|| sorting::collect::Net::new(cancel, None, None));
+            folder::readings::look(&data, Path::new(&path), net.as_ref(), &|done, total| {
+                let _ = emitter.emit("readings-look", (done, total));
+            })
+        })
+        .await
+        .map_err(join_error)
+        .and_then(|r| r),
+        Err(e) => Err(e),
+    };
+    *state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    result
+}
+
+/// Stops asking the BnF: what it said until then is used.
+#[tauri::command]
+fn cancel_readings_look(state: State<'_, ReadingsState>) {
+    if let Some(cancel) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
+        cancel.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Writes the marks and ratings chosen among those `readings_look` found: one gesture, which
+/// Ctrl+Z takes back. Stopped, noted and told as `several_books` says.
+#[tauri::command]
+async fn readings_bring(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::readings::Chosen>) -> AppResult<folder::edit::EachDone> {
+    let books: Vec<_> = books.iter().map(|b| (folder::edit::Chosen { id: b.id, uuid: b.uuid.clone() }, b.brought())).collect();
+    several_books(app, state, folder::undo::Kind::Readings, None, move |library, data, cancel, progress| Ok(folder::edit::bring_each(library, data, &books, "Babelio", now_secs(), cancel, progress)))
+        .await
+}
+
 /// Stops the books being marked, removed or edited, after the book being done.
 #[tauri::command]
 fn cancel_books_to_each(state: State<'_, EachState>) {
@@ -2758,6 +2811,7 @@ pub fn run() {
         .manage(EachState::default())
         .manage(GestureState::default())
         .manage(RenameState::default())
+        .manage(ReadingsState::default())
         .manage(ConnectorHeld::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         // (a command that panics on the window's thread answers it with a failure: see `faults::guarded`)
@@ -2785,6 +2839,9 @@ pub fn run() {
             tag_renaming,
             tag_rename,
             cancel_books_to_each,
+            readings_look,
+            cancel_readings_look,
+            readings_bring,
             gesture_last,
             gesture_turn,
             cancel_gesture_turn,

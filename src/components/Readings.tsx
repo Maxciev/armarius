@@ -1,0 +1,190 @@
+import { useId, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
+import { useTranslation } from "react-i18next";
+import type { Book, LibraryChanged, ReadingFound, ReadingsLook } from "../types";
+import { errorMessage } from "../library";
+import { sayFailed } from "../messages";
+import { sayDone, sayWhat } from "../undo";
+import { doing, over } from "../underWay";
+
+/** How many books not found are named one by one; the others are counted. */
+const NAMED = 200;
+
+interface Done {
+  changed: Book[];
+  failed: { id: number; error: { code: string; detail: string } }[];
+}
+
+/**
+ * Settings › My library: what was read, brought from the file Babelio gives its members
+ * (`folder/readings.rs`). First what it would change, each book to be left out by the user; those
+ * not found can be looked for by their original titles, asked of the BnF on the user's word. Then
+ * the writing, one gesture, which Ctrl+Z takes back.
+ */
+export function Readings({ onChanged }: { onChanged: (changed: LibraryChanged) => void }) {
+  const { t, i18n } = useTranslation();
+  const [path, setPath] = useState("");
+  const [look, setLook] = useState<ReadingsLook | null>(null);
+  const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const id = useId();
+  const nf = new Intl.NumberFormat(i18n.language);
+  const books = (count: number) => t("count.books", { count });
+
+  const during = async (run: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await run();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const choose = () =>
+    during(async () => {
+      const picked = await open({ filters: [{ name: "CSV", extensions: ["csv"] }] });
+      if (typeof picked !== "string") return;
+      const seen = await invoke<ReadingsLook>("readings_look", { path: picked, online: false });
+      setPath(picked);
+      setLook(seen);
+      setChosen(new Set(seen.found.filter((f) => f.sure).map((f) => f.id)));
+    });
+
+  const ask = () =>
+    during(async () => {
+      const kind = "readings" as const;
+      const stop = { run: () => invoke("cancel_readings_look"), failed: "readings.notStopped" };
+      doing({ kind, done: 0, total: look?.askable ?? 0 }, stop);
+      const unlisten = await listen<[number, number]>("readings-look", (e) => doing({ kind, done: e.payload[0], total: e.payload[1] }, stop));
+      try {
+        const seen = await invoke<ReadingsLook>("readings_look", { path, online: true });
+        // (what the user chose or left out is kept; a book found now is chosen when it is sure)
+        const known = new Set(look?.found.map((f) => f.id));
+        setChosen((was) => new Set(seen.found.filter((f) => (known.has(f.id) ? was.has(f.id) : f.sure)).map((f) => f.id)));
+        setLook(seen);
+      } finally {
+        unlisten();
+        over(kind);
+      }
+    });
+
+  const bring = () =>
+    during(async () => {
+      if (!look) return;
+      const taken = look.found.filter((f) => chosen.has(f.id));
+      const kind = "editing" as const;
+      const stop = { run: () => invoke("cancel_books_to_each"), failed: "editMany.notStopped" };
+      const unlisten = await listen<[number, number]>("books-each", (e) => doing({ kind, done: e.payload[0], total: e.payload[1] }, stop));
+      try {
+        const done = await invoke<Done>("readings_bring", { books: taken.map(({ id, uuid, status, rating }) => ({ id, uuid, status, rating })) });
+        setLook(null);
+        onChanged({ books: done.changed, gone: [], whole: false });
+        if (done.changed.length) await sayDone(sayWhat({ kind: "readings", count: done.changed.length, name: "" }));
+        if (done.failed.length) {
+          const titles = new Map(taken.map((f) => [f.id, f.title]));
+          sayFailed(t("readings.title"), { code: "booksFailed", detail: done.failed.map((f) => `“${titles.get(f.id) ?? f.id}” (${errorMessage(f.error)})`).join("; ") });
+        }
+      } finally {
+        unlisten();
+        over(kind);
+      }
+    });
+
+  const toggle = (book: number) =>
+    setChosen((was) => {
+      const now = new Set(was);
+      if (!now.delete(book)) now.add(book);
+      return now;
+    });
+
+  const says = (f: ReadingFound) =>
+    [
+      f.status ? t(f.status === "read" ? "book.read" : "book.reading") : "",
+      f.rating ? `${nf.format(f.rating)} ★` : "",
+      f.by === "original" ? t("readings.original") : "",
+      f.sure ? "" : t("readings.unsure"),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  return (
+    <section className="found" aria-labelledby={`${id}-t`}>
+      <h3 id={`${id}-t`}>{t("readings.title")}</h3>
+      {error ? (
+        <p className="banner banner-error" role="alert">
+          {errorMessage(error)}
+        </p>
+      ) : null}
+      {look ? (
+        <>
+          <p role="status">{look.found.length ? t("readings.would", { books: books(look.lines), found: books(look.found.length) }) : t("readings.nothing")}</p>
+          {look.found.length ? (
+            <ul className="rename-examples readings-list">
+              {look.found.map((f) => (
+                <li key={f.id}>
+                  <label className="check">
+                    <input type="checkbox" checked={chosen.has(f.id)} disabled={busy} onChange={() => toggle(f.id)} /> <bdi>{f.title}</bdi> — {says(f)}
+                  </label>
+                  {f.from.some((title) => title !== f.title) ? (
+                    <div className="muted small readings-from">
+                      <bdi>{f.from.join(" + ")}</bdi>
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {look.same ? <p className="muted">{t("readings.same", { books: books(look.same) })}</p> : null}
+          {look.missing.length ? (
+            <details>
+              <summary>{t("readings.missing", { books: books(look.missing.length) })}</summary>
+              <ul className="rename-examples readings-list small">
+                {look.missing.slice(0, NAMED).map((m, at) => (
+                  <li key={at}>
+                    <bdi>{m.title}</bdi>{" "}
+                    <span className="muted">
+                      <bdi>{m.author}</bdi>
+                    </span>
+                  </li>
+                ))}
+                {look.missing.length > NAMED ? <li className="muted">{t("rename.more", { n: look.missing.length - NAMED })}</li> : null}
+              </ul>
+            </details>
+          ) : null}
+          {look.unanswered ? <p className="banner">{t("readings.unanswered")}</p> : null}
+          {look.askable ? <p className="muted">{t("readings.askHint")}</p> : null}
+          <div className="folder-actions">
+            <button type="button" className="secondary" onClick={() => setLook(null)} disabled={busy}>
+              {t("book.cancel")}
+            </button>
+            {look.askable ? (
+              <button type="button" className="secondary" onClick={ask} disabled={busy}>
+                {t("readings.ask")}
+              </button>
+            ) : null}
+            {chosen.size ? (
+              <button type="button" className="primary" onClick={bring} disabled={busy}>
+                {t("readings.apply", { books: books(chosen.size) })}
+              </button>
+            ) : null}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="muted">{t("readings.hint")}</p>
+          <div className="folder-actions">
+            <button type="button" className="secondary" onClick={choose} disabled={busy}>
+              {t("readings.open")}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

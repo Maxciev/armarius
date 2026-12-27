@@ -748,6 +748,58 @@ pub fn edit_each(library: &Path, data: &Path, books: &[Chosen], change: &Change,
     })
 }
 
+/// What another service says of one book's reading (`readings.rs`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Brought {
+    /// "reading" or "read".
+    pub status: Option<&'static str>,
+    /// Stars, for a book that has none.
+    pub rating: Option<f64>,
+}
+
+/// Puts into the card what is new in `brought`: a book read stays read, one rated keeps its stars.
+/// The service does not say when the book was read, so no date is written.
+fn brought_into(card: &mut Card, brought: Brought, source: &str, now: i64) -> Vec<&'static str> {
+    let mut changed = Vec::new();
+    let known = card.reading.as_ref().map(|r| r.status.as_str());
+    if let Some(status) = brought.status.filter(|status| if *status == "read" { known != Some("read") } else { known.is_none() }) {
+        card.reading = Some(Reading { status: status.into(), percent: None, date: None, source: Some(source.into()) });
+        changed.push("reading");
+    }
+    if let Some(rating) = stars(brought.rating).filter(|_| card.rating.is_none()) {
+        card.rating = Some(rating);
+        changed.push("rating");
+    }
+    for field in &changed {
+        card.changed.insert((*field).into(), card::iso(now));
+    }
+    changed
+}
+
+/// Writes into each book chosen what `source` (a service's name) says of its reading, as
+/// `edit_each` does; the card is looked at again as it is written. A mark alone is written as
+/// `set_read_noted` writes one; with a rating, as an edit by hand.
+pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], source: &str, now: i64, cancel: &std::sync::atomic::AtomicBool, progress: &dyn Fn(usize, usize)) -> EachDone {
+    let chosen: Vec<Chosen> = books.iter().map(|(book, _)| book.clone()).collect();
+    each(library, data, &chosen, cancel, progress, |at, book, ways| {
+        let (before, brought) = (ways.len(), books[at].1);
+        let now = if brought.rating.is_some() {
+            write_noted(library, data, book.id, now, ways, |card| brought_into(card, brought, source, now))?
+        } else {
+            let (location, mut open) = Open::book(library, data, book.id)?;
+            let earlier = open.card.clone();
+            if !brought_into(&mut open.card.clone(), brought, source, now).is_empty() {
+                open.write(|card| {
+                    brought_into(card, brought, source, now);
+                })?;
+                ways.push(Way::reading(book.id, &earlier, &open.card));
+            }
+            index::refresh(library, data, book.id, &location.folder)?
+        };
+        Ok(if ways.len() > before { Did::Changed(Box::new(now)) } else { Did::Left })
+    })
+}
+
 /// What renaming a tag would do, said before it is written.
 #[derive(Serialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

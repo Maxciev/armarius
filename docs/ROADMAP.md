@@ -245,7 +245,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - "You finished this book: your rating?"; a list of books to read.
 - Statistics: books, pages and time, by month and by year.
 - Goals the reader sets, and kind words when they are met; off unless turned on, never a reproach.
-- Coming from elsewhere: Goodreads and StoryGraph exports, Hardcover both ways.
+- Coming from elsewhere: Goodreads and StoryGraph exports, Hardcover both ways. (Babelio's export: done on 2026-12-27, see the journal.)
 
 ## Version 2: everywhere
 
