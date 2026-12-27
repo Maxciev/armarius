@@ -4058,3 +4058,13 @@ Three remarks of the automatic review (Capy) on pull requests 234 to 236, each f
 **Checked**: the tests of the library and of the program, of which one new (a cover found online: stopped, needing nothing, only taken out of its page without an engine) and one longer (Stop on a cover only taken out of its page); clippy, the formats, the examples; the window's types, lint, formats and all its tests, of which one new (no engine asked for) and two longer (the offer is back after Undo, in the two pages: they fail without the change).
 
 **Not tried**: the built application and its window; a real cover found online on a white page.
+
+### The trial build is of `c5e540d` (2026-12-27)
+
+The build the maintainer tries by hand (`D:\Armarius\work\night\armarius-with-connector\Armarius.exe`) is now of `main` at `c5e540d`, pull request 237 the last in it. Since `e46dab4`: "Sharper cover" on a cover in a white page or between two bands, with the engine asked for only when it is needed, Stop, and the offer back after Undo; a cover deleted from "To organize" too; the words of the home page's volumes not owned, above the row's line. The connector's own code did not change. The maintainer asked for it. CONNECTOR.md, "What only hands can do", names it in step 1.
+
+- **The build before it**, of `e46dab4`, is kept in `D:\Armarius\work\night\armarius-with-connector-e46dab4\`, to go back to if this one catches.
+
+**Checked**: on disk, 60,962,816 bytes, `commit.txt` beside it; the same file as the one built (same SHA-256); no Armarius was running when it was put there, after the maintainer said it was closed; the copy kept of the build before is the same file as the one it replaced. The Window workflow on `main` at `c5e540d`: three of its four jobs passed, `connector-run.mjs` on Windows and on the Intel Mac among them. The fourth, the pages in Safari, failed before it opened any: Safari did not start on GitHub's Mac within the time given.
+
+**Not tried**: this build itself, which was never started before the maintainer's own start (it has the real identifier). Any real assistant with it. The pages in Safari at this commit.
