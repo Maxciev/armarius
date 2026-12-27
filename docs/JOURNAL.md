@@ -4045,3 +4045,16 @@ The maintainer's question, the day after the white page: should black margins no
 **On the real library**, only read (`examples/margins_check.rs`): of its 1,845 covers, nine are taken: the cover on a page of the day before, and eight between two white bands (seven of 1,593 by 2,200 with bands of 125 and 128 pixels, kept at 1,340 by 2,200; one of 1,600 by 2,000 with 100 on each side, kept at 1,400 by 2,000). The ninth seen the day before had been given another cover by the maintainer in between. Two of them drawn before and after, their cut sides enlarged: no white line is left. No cover with a black edge is taken.
 
 **Not tried**: "Sharper cover" itself on one of these eight (the engine's path is the one of the day before, with another rectangle); a real cover between two black bands (the library has none: the tests' own only); the built application and its window; the Mac and Linux.
+
+### "Sharper cover": the engine only when it is needed, Stop, and Undo (2026-12-27)
+
+Three remarks of the automatic review (Capy) on pull requests 234 to 236, each found true in the code.
+
+- **A cover found online that is only taken out of its white page asked for the engine.** `run_job` looked for it (and downloaded it, or failed) before anything else. The cover is now downloaded and read first, once, and the engine looked for only if that cover is to be enlarged. A cover that needs nothing is refused before the book is touched; before, it had already become the book's cover. `enhance_add` no longer refuses the whole line when the engine is not here: each job says so itself (`enhanceEngineMissing`) when it needs it.
+- **The window says so too**: `book_enhance_status` and `enhance_candidate_blurry` answer `engine` (it is needed for this cover). Without that need, nothing is said of a download, none is agreed to, and the button works on a computer the engine does not exist for.
+- **Stop did nothing for a cover that does not go through the engine**, the only place that looked at it. `enhance` now looks at it as the last thing before the cover is written, the book held, and `run_job` before the cover found online becomes the book's. As before, a Stop that comes after that moment leaves the cover chosen online in place, not improved.
+- **A cover deleted then brought back by Undo was no longer offered for sharpening** until the page was opened again: only the covers in reserve were read again. The page of the book and "To organize" now ask again what can be done for the cover as well.
+
+**Checked**: the tests of the library and of the program, of which one new (a cover found online: stopped, needing nothing, only taken out of its page without an engine) and one longer (Stop on a cover only taken out of its page); clippy, the formats, the examples; the window's types, lint, formats and all its tests, of which one new (no engine asked for) and two longer (the offer is back after Undo, in the two pages: they fail without the change).
+
+**Not tried**: the built application and its window; a real cover found online on a white page.

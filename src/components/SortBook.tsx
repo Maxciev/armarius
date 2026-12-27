@@ -266,11 +266,20 @@ export function SortBook({
       .catch(() => setOwn(null));
   }, [bookId]);
   useEffect(loadOwn, [loadOwn]);
+  // changes with the book's cover: what can be done for it is then asked again
+  const [coverStamp, setCoverStamp] = useState(0);
   // a cover deleted, then brought back by Ctrl+Z: they are read again
-  useEffect(() => onTurned((ids) => void (bookId !== undefined && ids.includes(bookId) && loadOwn())), [bookId, loadOwn]);
+  useEffect(
+    () =>
+      onTurned((ids) => {
+        if (bookId === undefined || !ids.includes(bookId)) return;
+        loadOwn();
+        setCoverStamp((n) => n + 1);
+      }),
+    [bookId, loadOwn],
+  );
   const [viewing, setViewing] = useState<string | null>(null);
   const [coverError, setCoverError] = useState<unknown>(null);
-  const [coverStamp, setCoverStamp] = useState(0);
   // (once they are read, a book whose cover was deleted has no size to say)
   const currentSize = (own ? own.cover : d.current.cover) ?? null;
   const spares = own?.spares ?? [];

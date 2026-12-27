@@ -110,6 +110,11 @@ describe("a book's covers", () => {
     const backend = new Backend(madeUpBooks(24));
     const id = idOf(backend, "Book 002");
     backend.spares.set(id, ["extras/cover-reserve.jpg", "extras/cover-reserve-2.jpg"]);
+    // (sharpening is offered for the cover the book has, as the Rust side answers)
+    backend.answer("book_enhance_status", () => {
+      const has = backend.books.find((b) => b.id === id)!.hasCover;
+      return { supported: true, installed: true, downloadBytes: 0, cover: has ? { w: 600, h: 900 } : null, small: has, blurry: false, margins: false, engine: has };
+    });
     const { user } = await openBook("Book 002", backend);
     // (the reserve, and deleting the cover, are with what changes it: session 49)
     await user.click(screen.getByRole("button", { name: "Change the cover…" }));
@@ -128,10 +133,13 @@ describe("a book's covers", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Delete the cover" })).toBeNull());
     expect(backend.books.find((b) => b.id === id)!.hasCover).toBe(false);
     expect(backend.asked("book_use_spare")).toEqual([]);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Sharpen this cover" })).toBeNull());
 
     await user.keyboard("{Control>}z{/Control}");
     await waitFor(() => expect(backend.books.find((b) => b.id === id)!.hasCover).toBe(true));
     expect(await screen.findByRole("button", { name: "Delete the cover" })).toBeTruthy();
+    // the cover that is back can be sharpened again
+    expect(await screen.findByRole("button", { name: "Sharpen this cover" })).toBeTruthy();
   });
 });
 
@@ -140,6 +148,11 @@ describe("the covers of a book being organized", () => {
     const backend = new Backend(madeUpBooks(24));
     const id = idOf(backend, "Book 004");
     backend.spares.set(id, ["extras/cover-reserve.jpg", "extras/cover-reserve-2.jpg"]);
+    // (sharpening is offered for the cover the book has, as the Rust side answers)
+    backend.answer("book_enhance_status", () => {
+      const has = backend.books.find((b) => b.id === id)!.hasCover;
+      return { supported: true, installed: true, downloadBytes: 0, cover: has ? { w: 600, h: 900 } : null, small: has, blurry: false, margins: false, engine: has };
+    });
     const { user } = await openBook("Book 004", backend);
     await organizeFromPage(user);
     const covers = await screen.findByRole("radiogroup", { name: "Cover" });
@@ -154,10 +167,12 @@ describe("the covers of a book being organized", () => {
     await waitFor(() => expect(within(covers).queryByRole("button", { name: "Delete the cover" })).toBeNull());
     await waitFor(() => expect(within(covers).queryByText(/600 × 900/)).toBeNull());
     expect(backend.asked("book_use_spare")).toEqual([]);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Sharpen this cover" })).toBeNull());
 
     await user.keyboard("{Control>}z{/Control}");
     expect(await within(covers).findByRole("button", { name: "Delete the cover" })).toBeTruthy();
     expect(await within(covers).findByText(/600 × 900/)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Sharpen this cover" })).toBeTruthy();
   });
 });
 
