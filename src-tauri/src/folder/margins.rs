@@ -18,11 +18,23 @@
 //! The cover's own white is seldom the page's exactly (254 where the page is 255, in the cover
 //! this was written for): on a page that is one flat white, a side is taken as far as that
 //! difference goes, which finds the edge of a cover that fades to white.
+//!
+//! A cover made wider or taller with two bands, to give it another shape, is the other case: the
+//! bands are narrow (less than what a page leaves out), and they may be black as well as white. A
+//! black edge is far more often the cover's own than a white one (a quarter of a library's covers
+//! are drawn on black), so black is read by this rule alone, and the rule is a strict one:
+//!
+//! - two bands, on two opposite sides, as wide as each other, each `BAND_LEAST` of the picture at
+//!   least (a narrower one is the line a frame leaves, or not worth a new picture);
+//! - the cover goes from edge to edge the other way, and its four sides are straight lines: a
+//!   cover with a frame drawn on black, or a band at its top alone, is left as it is.
 
 use image::RgbImage;
 
 /// The page is white when its edge is at least this light, in each colour.
 const WHITE: u8 = 235;
+/// Two bands are black when the edge is at most this dark, in each colour.
+const BLACK: u8 = 20;
 /// A pixel is clearly not of the page when a colour of it is further than this from the page's.
 const APART: u8 = 12;
 /// A line holds something of the cover from this share of its pixels (a speck of dust is not the
@@ -32,13 +44,16 @@ const SPECK: f64 = 0.002;
 const STRAIGHT: f64 = 0.7;
 /// The white is left out when what is kept is at most this share of the picture.
 const KEPT_MOST: f64 = 0.7;
+/// Each of two bands is this share of the picture's width (or height) at least.
+const BAND_LEAST: f64 = 0.04;
 /// The page is one flat white when this share of its edge, at least, is the same white exactly (a
 /// scanned page has grain: no two pixels alike).
 const FLAT: f64 = 0.9;
 /// No picture, and nothing kept, smaller than this on a side.
 const SMALLEST: u32 = 32;
 
-/// The part of a picture that is the cover, once the white page around it is left out.
+/// The part of a picture that is the cover, once the white page around it (or its two bands) is
+/// left out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Kept {
     pub x: u32,
@@ -50,16 +65,17 @@ pub struct Kept {
 /// The picture and the page it is read against.
 struct Page<'a> {
     image: &'a RgbImage,
-    white: [u8; 3],
-    /// A pixel further than this from the page's white is taken for the cover's.
+    /// The page's white, or the black of two bands.
+    colour: [u8; 3],
+    /// A pixel further than this from the page's colour is taken for the cover's.
     tint: u8,
 }
 
 impl Page<'_> {
-    /// How far a pixel is from the page's white, in the colour that is furthest.
+    /// How far a pixel is from the page's colour, in the channel that is furthest.
     fn far(&self, x: u32, y: u32) -> u8 {
         let pixel = self.image.get_pixel(x, y).0;
-        (0..3).map(|c| pixel[c].abs_diff(self.white[c])).max().unwrap_or(0)
+        (0..3).map(|c| pixel[c].abs_diff(self.colour[c])).max().unwrap_or(0)
     }
 
     /// Of a line of pixels: the share that is not the page's white, and how far they are from it
@@ -84,31 +100,44 @@ impl Page<'_> {
     }
 }
 
-/// The white of the page, read on the picture's edge, and whether it is one flat white: None when
-/// the edge is not white (a quarter of it at least: a cover may reach the edge on some sides).
-fn page_white(image: &RgbImage) -> Option<([u8; 3], bool)> {
+/// What the picture's edge says of the page.
+struct Edge {
+    colour: [u8; 3],
+    /// One flat colour (a scanned page has grain).
+    flat: bool,
+    /// Black: only two bands are looked for.
+    dark: bool,
+}
+
+/// The white of the page (or the black of two bands), read on the picture's edge: None when the
+/// edge is neither (a quarter of it at least: a cover may reach the edge on some sides).
+fn page_colour(image: &RgbImage) -> Option<Edge> {
     let (w, h) = image.dimensions();
     let edge = (0..w).flat_map(|x| [(x, 0), (x, h - 1)]).chain((1..h - 1).flat_map(|y| [(0, y), (w - 1, y)]));
     let mut n = 0usize;
-    let mut light: Vec<[u8; 3]> = Vec::new();
+    let (mut light, mut black): (Vec<[u8; 3]>, Vec<[u8; 3]>) = (Vec::new(), Vec::new());
     for (x, y) in edge {
         let pixel = image.get_pixel(x, y).0;
         n += 1;
         if pixel.iter().all(|c| *c >= WHITE) {
             light.push(pixel);
+        } else if pixel.iter().all(|c| *c <= BLACK) {
+            black.push(pixel);
         }
     }
-    if light.len() * 4 < n {
+    let dark = light.len() * 4 < n;
+    let of_it = if dark { black } else { light };
+    if of_it.len() * 4 < n {
         return None;
     }
     let middle = |c: usize| {
-        let mut of: Vec<u8> = light.iter().map(|pixel| pixel[c]).collect();
+        let mut of: Vec<u8> = of_it.iter().map(|pixel| pixel[c]).collect();
         of.sort_unstable();
         of[of.len() / 2]
     };
-    let white = [middle(0), middle(1), middle(2)];
-    let same = light.iter().filter(|pixel| **pixel == white).count();
-    Some((white, same as f64 >= FLAT * light.len() as f64))
+    let colour = [middle(0), middle(1), middle(2)];
+    let same = of_it.iter().filter(|pixel| **pixel == colour).count();
+    Some(Edge { colour, flat: same as f64 >= FLAT * of_it.len() as f64, dark })
 }
 
 /// The first and the last line that hold something of the cover (the last, one past it).
@@ -128,15 +157,15 @@ enum Side {
     Ragged,
 }
 
-/// The cover in a picture that holds it on a white page; None for a picture that is the cover
-/// (see the head of this file for what tells them apart).
+/// The cover in a picture that holds it on a white page, or between two bands; None for a picture
+/// that is the cover (see the head of this file for what tells them apart).
 pub fn found(image: &RgbImage) -> Option<Kept> {
     let (w, h) = image.dimensions();
     if w < 2 * SMALLEST || h < 2 * SMALLEST {
         return None;
     }
-    let (white, flat) = page_white(image)?;
-    let mut page = Page { image, white, tint: APART };
+    let Edge { colour, flat, dark } = page_colour(image)?;
+    let mut page = Page { image, colour, tint: APART };
 
     // what is clearly not of the page: all of it is kept
     let (mut rows, mut columns) = (vec![0u32; h as usize], vec![0u32; w as usize]);
@@ -151,9 +180,8 @@ pub fn found(image: &RgbImage) -> Option<Kept> {
     let (mut x0, mut x1) = span(&columns, h)?;
     let (mut y0, mut y1) = span(&rows, w)?;
     let too_much = |x0: u32, x1: u32, y0: u32, y1: u32| f64::from(x1 - x0) * f64::from(y1 - y0) > KEPT_MOST * f64::from(w) * f64::from(h);
-    if too_much(x0, x1, y0, y1) {
-        return None;
-    }
+    // a page leaves out much of the picture, and is white; anything else is two bands, or nothing
+    let on_a_page = !dark && !too_much(x0, x1, y0, y1);
 
     // each side: the best of its first lines says whether it ends in a straight line
     #[derive(Clone, Copy)]
@@ -179,7 +207,7 @@ pub fn found(image: &RgbImage) -> Option<Kept> {
     // on a page that is one flat white, the least difference is the cover's: a side is taken as
     // far as it goes, unless what is clearly not white ends in a straight line already (that line
     // is the cover's edge, and what is beyond it a halo left by the picture's compression)
-    if flat {
+    if on_a_page && flat {
         let clear = (x0, x1, y0, y1);
         let walk = [At::Top, At::Bottom, At::Left, At::Right].map(|at| !straight(&page, at, clear));
         page.tint = 0;
@@ -210,8 +238,24 @@ pub fn found(image: &RgbImage) -> Option<Kept> {
     let sides = [top, bottom, left, right];
     let straight_sides = sides.iter().filter(|s| **s == Side::Straight).count();
     let ragged = sides.iter().filter(|s| **s == Side::Ragged).count();
-    if ragged > 1 || straight_sides <= ragged {
-        return None;
+    if on_a_page {
+        if ragged > 1 || straight_sides <= ragged {
+            return None;
+        }
+    } else {
+        // two bands: on two opposite sides and no other, as wide as each other, and the cover a
+        // rectangle that is filled to its four sides
+        let (first, second, of) = match sides {
+            [Side::Edge, Side::Edge, Side::Straight, Side::Straight] => (x0, w - x1, w),
+            [Side::Straight, Side::Straight, Side::Edge, Side::Edge] => (y0, h - y1, h),
+            _ => return None,
+        };
+        let alike = first.abs_diff(second) <= (first.max(second) / 16).max(2);
+        let wide = f64::from(first.min(second)) >= BAND_LEAST * f64::from(of);
+        let filled = [At::Top, At::Bottom, At::Left, At::Right].into_iter().all(|at| straight(&page, at, (x0, x1, y0, y1)));
+        if !alike || !wide || !filled {
+            return None;
+        }
     }
 
     // a straight side's last lines are often half the page's white (the cover was drawn there
@@ -238,13 +282,14 @@ pub fn found(image: &RgbImage) -> Option<Kept> {
         }
     }
 
-    if too_much(x0, x1, y0, y1) || x1 - x0 < SMALLEST || y1 - y0 < SMALLEST {
+    if (on_a_page && too_much(x0, x1, y0, y1)) || x1 - x0 < SMALLEST || y1 - y0 < SMALLEST {
         return None;
     }
     Some(Kept { x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
 }
 
-/// The cover without the white page around it; None for a picture that is the cover.
+/// The cover without the white page around it, or its two bands; None for a picture that is the
+/// cover.
 pub fn without(image: &RgbImage) -> Option<RgbImage> {
     let kept = found(image)?;
     Some(image::imageops::crop_imm(image, kept.x, kept.y, kept.w, kept.h).to_image())
@@ -352,6 +397,74 @@ mod tests {
         fill(&mut image, (139, 12, 1, 547), [240, 236, 238]);
         fill(&mut image, (140, 559, 340, 1), [236, 240, 238]);
         assert_eq!(found(&image), kept(140, 12, 340, 547));
+    }
+
+    #[test]
+    fn finds_a_cover_between_two_bands() {
+        // made wider with two white bands: narrow ones, far less than a page leaves out
+        let mut image = page(800, 1000);
+        picture(&mut image, (50, 0, 700, 1000));
+        assert_eq!(found(&image), kept(50, 0, 700, 1000));
+
+        // made taller with two black bands
+        let mut image = RgbImage::from_pixel(600, 900, Rgb([0, 0, 0]));
+        picture(&mut image, (0, 60, 600, 780));
+        assert_eq!(found(&image), kept(0, 60, 600, 780));
+
+        // made a square with two black bands: wide ones are bands as well
+        let mut image = RgbImage::from_pixel(900, 900, Rgb([3, 2, 4]));
+        picture(&mut image, (150, 0, 600, 900));
+        assert_eq!(found(&image), kept(150, 0, 600, 900));
+
+        // a pixel of difference between the two is the same width
+        let mut image = page(800, 1000);
+        picture(&mut image, (50, 0, 699, 1000));
+        assert_eq!(found(&image), kept(50, 0, 699, 1000));
+    }
+
+    #[test]
+    fn keeps_a_cover_whose_bands_are_its_own() {
+        let black = |w: u32, h: u32| RgbImage::from_pixel(w, h, Rgb([0, 0, 0]));
+
+        // one band wider than the other: a cover is not made wider that way
+        let mut image = page(800, 1000);
+        picture(&mut image, (50, 0, 660, 1000));
+        assert_eq!(found(&image), None);
+
+        // narrow bands: the line a frame leaves
+        let mut image = black(700, 1080);
+        picture(&mut image, (0, 25, 700, 1030));
+        assert_eq!(found(&image), None);
+
+        // a band at the top alone, as a publisher's
+        let mut image = black(700, 1100);
+        picture(&mut image, (0, 90, 700, 1010));
+        assert_eq!(found(&image), None);
+
+        // black on the four sides: a cover drawn on black, however much of it is black
+        let mut image = black(700, 1100);
+        picture(&mut image, (60, 60, 580, 980));
+        assert_eq!(found(&image), None);
+        let mut image = black(700, 1100);
+        picture(&mut image, (150, 200, 400, 600));
+        assert_eq!(found(&image), None);
+
+        // white on the four sides, narrow: a frame
+        let mut image = page(800, 1000);
+        picture(&mut image, (50, 50, 700, 900));
+        assert_eq!(found(&image), None);
+
+        // words in a band: it is the cover's
+        let mut image = black(600, 900);
+        picture(&mut image, (0, 60, 600, 780));
+        fill(&mut image, (200, 20, 200, 12), [230, 230, 230]);
+        assert_eq!(found(&image), None);
+
+        // between two bands, a title and a drawing on white: no rectangle filled to its sides
+        let mut image = page(800, 1000);
+        words(&mut image, (60, 0, 680, 300));
+        picture(&mut image, (300, 400, 200, 600));
+        assert_eq!(found(&image), None);
     }
 
     #[test]

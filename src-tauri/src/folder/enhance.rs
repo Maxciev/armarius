@@ -20,7 +20,8 @@
 //! Either way the engine runs on this computer, on a copy of the cover: no image is sent online.
 //!
 //! A cover that came as a page (the cover and, around it, the white of the page) first loses that
-//! white (`margins.rs`): what is measured, enlarged and kept is the cover alone.
+//! white, and one made wider or taller with two bands, white or black, loses them (`margins.rs`):
+//! what is measured, enlarged and kept is the cover alone.
 //!
 //! Like every change to a cover, the earlier one first goes to the book's `history/` folder, so
 //! "Undo the last change" brings it back.
@@ -428,7 +429,7 @@ fn is_small(size: &CoverSize) -> bool {
 /// What there is to do for a cover.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Todo {
-    /// It is on a white page, which is left out.
+    /// It is on a white page, or between two bands, which are left out.
     margins: bool,
     /// Without that page, it is small.
     small: bool,
@@ -505,7 +506,7 @@ fn todo_for(dir: &Path) -> Option<Todo> {
 pub struct Candidate {
     /// It is blurry: it was enlarged before it got there.
     pub blurry: bool,
-    /// It is on a white page: the cover itself is smaller than the picture.
+    /// It is on a white page, or between two bands: the cover itself is smaller than the picture.
     pub margins: bool,
 }
 
@@ -550,7 +551,8 @@ pub struct Status {
     pub small: bool,
     /// It is large in pixels, but blurry: it was enlarged before it got here.
     pub blurry: bool,
-    /// It is on a white page (the cover is smaller than its picture), which would be left out.
+    /// It is on a white page, or between two bands (the cover is smaller than its picture), which
+    /// would be left out.
     pub margins: bool,
 }
 

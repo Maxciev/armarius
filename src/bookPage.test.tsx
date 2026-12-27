@@ -250,7 +250,7 @@ describe("a cover on a white page", () => {
     backend.answer("book_enhance_status", () => ({ supported: true, installed: true, downloadBytes: 0, cover: { w: 1240, h: 1752 }, small: true, blurry: false, margins: true }));
     const { user } = await openBook("Book 002", backend);
     await user.click(within(page()).getByRole("button", { name: "Change the cover…" }));
-    expect(await screen.findByText("This cover has white margins around it (1,240 × 1,752 px with them). Armarius can remove them and sharpen the cover, on this computer.")).toBeTruthy();
+    expect(await screen.findByText("This cover has blank margins around it (1,240 × 1,752 px with them). Armarius can remove them and sharpen the cover, on this computer.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Sharpen this cover" }));
     await waitFor(() => expect(backend.asked("enhance_add")).toHaveLength(1));
   });

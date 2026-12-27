@@ -1096,7 +1096,7 @@
     "coverNoneOnline": "沒有在網路上找到這本書的封面。",
     "enhanceOffer": "這張封面較小（{{size}} px）。Armarius 可以在這台電腦上把它放大四倍並變得更清晰。",
     "enhanceOfferBlurry": "這張封面有 {{size}} 像素，但很模糊：它在來到這裡之前就被放大過。Armarius 可以在這台電腦上把它變得真正清晰。",
-    "enhanceOfferMargins": "這張封面四周有白邊（連白邊共 {{size}} px）。Armarius 可以在這台電腦上去掉白邊，並讓封面更清晰。",
+    "enhanceOfferMargins": "這張封面四周有多餘的邊（連這些邊共 {{size}} px）。Armarius 可以在這台電腦上去掉這些邊，並讓封面更清晰。",
     "enhanceNeedsEngine": "這需要一個額外的引擎 Real-ESRGAN，從其作者的頁面下載一次即可（{{size}}）。它在這台電腦的顯示卡上執行：不會有任何圖片被傳送到網路上。",
     "enhance": "讓這張封面更清晰",
     "enhanceDownload": "下載引擎並讓封面更清晰",
