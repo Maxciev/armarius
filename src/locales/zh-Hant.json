@@ -234,7 +234,8 @@
     "connectorBadArgument": "助理的請求不正確：{{detail}}",
     "connectorEnough": "助理已達到上限：{{detail}}",
     "proposalRefused": "未被接受：{{detail}}",
-    "batchChanged": "助理在此期間變更了對此書的建議。請查看後再試一次。"
+    "batchChanged": "助理在此期間變更了對此書的建議。請查看後再試一次。",
+    "notReadings": "此檔案不是從 Babelio 匯出的：{{detail}}"
   },
   "missing": {
     "title": "缺少的書",
@@ -1668,7 +1669,8 @@
     "undoing": "正在復原",
     "redoing": "正在重做",
     "editing": "正在編輯書籍",
-    "renaming": "正在重新命名資料夾"
+    "renaming": "正在重新命名資料夾",
+    "readings": "正在向 BnF 查詢原書名"
   },
   "said": {
     "title": "訊息",
@@ -1752,7 +1754,8 @@
     "tagRenamed": "標籤已重新命名為「{{name}}」：{{books}}",
     "merge": "已合為一本：「{{name}}」",
     "attach": "已附加檔案：「{{name}}」",
-    "rename": "已重新命名：{{folders}}"
+    "rename": "已重新命名：{{folders}}",
+    "readings": "從 Babelio 匯入的閱讀記錄：{{books}}"
   },
   "editMany": {
     "open": "編輯…",
@@ -1802,6 +1805,22 @@
     "stopped": "已停止。按 Ctrl+Z 可還原已重新命名的資料夾。",
     "left": "保持原樣：{{folders}}",
     "notStopped": "無法停止重新命名"
+  },
+  "readings": {
+    "title": "Babelio 上記錄的閱讀",
+    "hint": "Babelio 為會員提供一份其藏書的檔案。Armarius 據此將您的書標示為已讀或在讀，並帶上您的評分。不會向 Babelio 傳送任何內容。",
+    "open": "選擇匯出的檔案…",
+    "would": "檔案中：{{books}}。對您書庫的新資訊：{{found}}。",
+    "nothing": "該檔案沒有關於您書庫的新資訊。",
+    "same": "沒有新資訊：{{books}}",
+    "original": "依原書名找到",
+    "unsure": "待核對：書名只有一部分相同",
+    "missing": "書庫中未找到：{{books}}",
+    "ask": "依原書名尋找",
+    "askHint": "針對譯本：ISBN 會傳送給知曉原書名的 Bibliothèque nationale de France（BnF）。",
+    "unanswered": "BnF 對部分書籍沒有答覆。",
+    "apply": "匯入 {{books}}",
+    "notStopped": "無法停止尋找"
   },
   "rules": {
     "title": "您的「待整理」規則",

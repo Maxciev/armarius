@@ -244,7 +244,8 @@
     "connectorBadArgument": "Het verzoek van de assistent klopte niet: {{detail}}",
     "connectorEnough": "De assistent heeft een grens bereikt: {{detail}}",
     "proposalRefused": "Dit is niet aangenomen: {{detail}}",
-    "batchChanged": "De assistent heeft intussen gewijzigd wat voor dit boek wordt voorgesteld. Bekijk het en probeer het opnieuw."
+    "batchChanged": "De assistent heeft intussen gewijzigd wat voor dit boek wordt voorgesteld. Bekijk het en probeer het opnieuw.",
+    "notReadings": "Dit bestand is geen export van Babelio: {{detail}}"
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -1757,7 +1758,8 @@
     "undoing": "Ongedaan maken",
     "redoing": "Opnieuw doen",
     "editing": "Boeken bewerken",
-    "renaming": "Mappen hernoemen"
+    "renaming": "Mappen hernoemen",
+    "readings": "Oorspronkelijke titels opvragen bij de BnF"
   },
   "said": {
     "title": "Meldingen",
@@ -1841,7 +1843,8 @@
     "tagRenamed": "Label hernoemd tot ‘{{name}}’: {{books}}",
     "merge": "Eén gemaakt: ‘{{name}}’",
     "attach": "Bestand toegevoegd: ‘{{name}}’",
-    "rename": "Hernoemd: {{folders}}"
+    "rename": "Hernoemd: {{folders}}",
+    "readings": "Leeswerk overgenomen van Babelio: {{books}}"
   },
   "editMany": {
     "open": "Bewerken…",
@@ -1891,6 +1894,22 @@
     "stopped": "Gestopt. Ctrl+Z zet de al hernoemde mappen terug.",
     "left": "Gelaten zoals ze zijn: {{folders}}",
     "notStopped": "Het hernoemen kon niet gestopt worden"
+  },
+  "readings": {
+    "title": "Op Babelio bijgehouden leeswerk",
+    "hint": "Babelio geeft zijn leden een bestand met hun boeken. Armarius markeert uw boeken daarmee als gelezen of begonnen, met uw waarderingen. Er wordt niets naar Babelio gestuurd.",
+    "open": "Geëxporteerd bestand kiezen…",
+    "would": "In het bestand: {{books}}. Nieuw voor uw bibliotheek: {{found}}.",
+    "nothing": "Het bestand zegt niets nieuws over uw bibliotheek.",
+    "same": "Niets nieuws: {{books}}",
+    "original": "gevonden via de oorspronkelijke titel",
+    "unsure": "te controleren: maar een deel van de titel is gelijk",
+    "missing": "Niet gevonden in uw bibliotheek: {{books}}",
+    "ask": "Zoeken op oorspronkelijke titel",
+    "askHint": "Voor vertalingen: de ISBN’s gaan naar de Bibliothèque nationale de France (BnF), die de oorspronkelijke titels kent.",
+    "unanswered": "De BnF antwoordde voor sommige boeken niet.",
+    "apply": "{{books}} overnemen",
+    "notStopped": "Het zoeken kon niet worden gestopt"
   },
   "rules": {
     "title": "Je regels voor ‘Te ordenen’",

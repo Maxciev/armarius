@@ -244,7 +244,8 @@
     "connectorBadArgument": "The assistant’s request was not right: {{detail}}",
     "connectorEnough": "The assistant has reached a limit: {{detail}}",
     "proposalRefused": "This was not accepted: {{detail}}",
-    "batchChanged": "The assistant changed what is proposed for this book in the meantime. Look at it, then try again."
+    "batchChanged": "The assistant changed what is proposed for this book in the meantime. Look at it, then try again.",
+    "notReadings": "This file is not an export from Babelio: {{detail}}"
   },
   "missing": {
     "title": "Missing books",
@@ -1757,7 +1758,8 @@
     "undoing": "Undoing",
     "redoing": "Redoing",
     "editing": "Editing books",
-    "renaming": "Renaming the folders"
+    "renaming": "Renaming the folders",
+    "readings": "Asking the BnF for the original titles"
   },
   "said": {
     "title": "Messages",
@@ -1841,7 +1843,8 @@
     "tagRenamed": "Tag renamed “{{name}}”: {{books}}",
     "merge": "Made one: “{{name}}”",
     "attach": "File attached: “{{name}}”",
-    "rename": "Renamed: {{folders}}"
+    "rename": "Renamed: {{folders}}",
+    "readings": "Readings brought from Babelio: {{books}}"
   },
   "editMany": {
     "open": "Edit…",
@@ -1891,6 +1894,22 @@
     "stopped": "Stopped. Ctrl+Z puts back the folders already renamed.",
     "left": "Left as they are: {{folders}}",
     "notStopped": "The renaming could not be stopped"
+  },
+  "readings": {
+    "title": "Readings kept on Babelio",
+    "hint": "Babelio gives its members a file of their books. Armarius marks yours as read or being read from it, with your ratings. Nothing is sent to Babelio.",
+    "open": "Choose the exported file…",
+    "would": "In the file: {{books}}. New for your library: {{found}}.",
+    "nothing": "The file says nothing new about your library.",
+    "same": "Nothing new: {{books}}",
+    "original": "found by its original title",
+    "unsure": "to check: only part of the title is the same",
+    "missing": "Not found in your library: {{books}}",
+    "ask": "Search by original title",
+    "askHint": "For translations: the ISBNs are sent to the Bibliothèque nationale de France (BnF), which knows the original titles.",
+    "unanswered": "The BnF did not answer for some books.",
+    "apply": "Bring in {{books}}",
+    "notStopped": "The search could not be stopped"
   },
   "rules": {
     "title": "Your rules for “To organize”",

@@ -264,7 +264,8 @@
     "connectorBadArgument": "Żądanie asystenta było nieprawidłowe: {{detail}}",
     "connectorEnough": "Asystent osiągnął limit: {{detail}}",
     "proposalRefused": "To nie zostało przyjęte: {{detail}}",
-    "batchChanged": "Asystent zmienił w międzyczasie propozycję dla tej książki. Obejrzyj ją i spróbuj ponownie."
+    "batchChanged": "Asystent zmienił w międzyczasie propozycję dla tej książki. Obejrzyj ją i spróbuj ponownie.",
+    "notReadings": "Ten plik nie jest eksportem z Babelio: {{detail}}"
   },
   "missing": {
     "title": "Brakujące książki",
@@ -1935,7 +1936,8 @@
     "undoing": "Cofanie",
     "redoing": "Ponawianie",
     "editing": "Edycja książek",
-    "renaming": "Zmiana nazw folderów"
+    "renaming": "Zmiana nazw folderów",
+    "readings": "Pytanie BnF o tytuły oryginalne"
   },
   "said": {
     "title": "Komunikaty",
@@ -2019,7 +2021,8 @@
     "tagRenamed": "Zmieniono nazwę etykiety na „{{name}}”: {{books}}",
     "merge": "Połączono w jedną: „{{name}}”",
     "attach": "Dołączono plik: „{{name}}”",
-    "rename": "Zmieniono nazwy: {{folders}}"
+    "rename": "Zmieniono nazwy: {{folders}}",
+    "readings": "Lektury przeniesione z Babelio: {{books}}"
   },
   "editMany": {
     "open": "Edytuj…",
@@ -2069,6 +2072,22 @@
     "stopped": "Zatrzymano. Ctrl+Z przywraca foldery, których nazwy już zmieniono.",
     "left": "Pozostawione bez zmian: {{folders}}",
     "notStopped": "Nie udało się zatrzymać zmiany nazw"
+  },
+  "readings": {
+    "title": "Lektury zapisane w Babelio",
+    "hint": "Babelio daje swoim członkom plik z ich książkami. Armarius oznacza na jego podstawie książki jako przeczytane lub czytane, wraz z ocenami. Nic nie jest wysyłane do Babelio.",
+    "open": "Wybierz wyeksportowany plik…",
+    "would": "W pliku: {{books}}. Nowe dla biblioteki: {{found}}.",
+    "nothing": "Plik nie mówi nic nowego o bibliotece.",
+    "same": "Nic nowego: {{books}}",
+    "original": "znaleziono po tytule oryginalnym",
+    "unsure": "do sprawdzenia: zgadza się tylko część tytułu",
+    "missing": "Nie znaleziono w bibliotece: {{books}}",
+    "ask": "Szukaj po tytule oryginalnym",
+    "askHint": "Dla przekładów: numery ISBN są wysyłane do Bibliothèque nationale de France (BnF), która zna tytuły oryginalne.",
+    "unanswered": "BnF nie odpowiedziała w sprawie niektórych książek.",
+    "apply": "Przenieś: {{books}}",
+    "notStopped": "Nie udało się zatrzymać wyszukiwania"
   },
   "rules": {
     "title": "Twoje reguły dla „Do uporządkowania”",

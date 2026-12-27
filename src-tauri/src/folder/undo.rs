@@ -167,6 +167,8 @@ pub enum Kind {
     Attach,
     /// Every folder of the library renamed `Author/Title` (`names::rename_all`).
     Rename,
+    /// What was read, brought from the file of another service (`readings.rs`).
+    Readings,
 }
 
 impl Kind {
@@ -1236,6 +1238,50 @@ mod tests {
         }
         assert_eq!(again(&place).count, 5);
         assert!(ids.iter().all(|id| edit::details(&place.library, &place.data, *id).unwrap().publisher.as_deref() == Some("Corgi")));
+    }
+
+    /// What another service says of the books read: written, then taken back whole (`readings.rs`).
+    #[test]
+    fn readings_brought_are_written_once_and_come_back_in_one_gesture() {
+        let (place, ids) = library("readings", 3);
+        let card = |id: i64| Card::read(&place.library.join(&edit::details(&place.library, &place.data, id).unwrap().book.path)).unwrap();
+        edit::set_read(&place.library, &place.data, ids[2], true, 1_795_429_700).unwrap();
+        let before: Vec<Card> = ids.iter().map(|id| card(*id)).collect();
+        // by the ISBN alone, which the three cards have: under a title no book has
+        let by_isbn = place.tmp.join("by-isbn.csv");
+        fs::write(&by_isbn, "ISBN;Titre;Auteur;Statut\n9780552131063;Mortimer;Quelqu'un;Lu\n").unwrap();
+        let found = crate::folder::readings::look(&place.data, &by_isbn, None, &|_, _| {}).unwrap().found;
+        assert_eq!(found.iter().map(|f| (f.id, f.by)).collect::<Vec<_>>(), [(ids[0], crate::folder::readings::By::Isbn), (ids[1], crate::folder::readings::By::Isbn)]);
+        // the file names the books by title
+        let mut text = "ISBN;Titre;Auteur;Statut;Note\n".to_string();
+        for (at, of) in before.iter().enumerate() {
+            text.push_str(&format!(";{};{};{};{}\n", of.title, of.authors[0], ["Lu", "En cours", "En cours"][at], ["0.0", "3.5", "0.0"][at]));
+        }
+        let file = place.tmp.join("Biblio_export.csv");
+        fs::write(&file, text).unwrap();
+        let look = crate::folder::readings::look(&place.data, &file, None, &|_, _| {}).unwrap();
+        // (the third is read already: being read says nothing new)
+        assert_eq!((look.lines, look.same, look.missing.len()), (3, 1, 0));
+        assert_eq!(look.found.iter().map(|f| (f.id, f.rating, f.sure)).collect::<Vec<_>>(), [(ids[0], None, true), (ids[1], Some(3.5), true)]);
+
+        let chosen = |id: i64, status: Option<&'static str>, rating: Option<f64>| (edit::Chosen { id, uuid: card(id).id }, edit::Brought { status, rating });
+        let books = [chosen(ids[0], Some("read"), None), chosen(ids[1], Some("reading"), Some(3.5)), chosen(ids[2], Some("reading"), None)];
+        let (cancel, progress) = quiet();
+        let done = edit::bring_each(&place.library, &place.data, &books, "Babelio", 1_795_429_800, &cancel, &progress);
+        assert_eq!((done.changed.len(), done.ways.len(), done.failed.len()), (2, 2, 0));
+        let said = |id: i64| card(id).reading.map(|r| (r.status, r.date, r.source));
+        assert_eq!(said(ids[0]), Some(("read".into(), None, Some("Babelio".into()))));
+        assert_eq!((said(ids[1]).map(|r| r.0), card(ids[1]).rating), (Some("reading".into()), Some(3.5)));
+        assert_eq!(card(ids[2]), before[2]);
+        // the same file again: nothing new
+        assert_eq!(crate::folder::readings::look(&place.data, &file, None, &|_, _| {}).unwrap().found, []);
+
+        record(&place.data, &place.library, What { kind: Kind::Readings, count: 2, name: String::new() }, done.ways, 1_795_429_800).unwrap();
+        let turned = back(&place);
+        assert_eq!((turned.count, turned.left.len()), (2, 0));
+        for (id, was) in ids.iter().zip(&before) {
+            assert_eq!((card(*id).reading, card(*id).rating), (was.reading.clone(), was.rating));
+        }
     }
 
     #[test]

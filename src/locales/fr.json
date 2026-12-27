@@ -254,7 +254,8 @@
     "connectorBadArgument": "La demande de l’assistant n’était pas correcte : {{detail}}",
     "connectorEnough": "L’assistant a atteint une limite : {{detail}}",
     "proposalRefused": "Ceci n’a pas été accepté : {{detail}}",
-    "batchChanged": "L’assistant a changé entre-temps ce qui est proposé pour ce livre. Regardez-le, puis recommencez."
+    "batchChanged": "L’assistant a changé entre-temps ce qui est proposé pour ce livre. Regardez-le, puis recommencez.",
+    "notReadings": "Ce fichier n’est pas un export de Babelio : {{detail}}"
   },
   "missing": {
     "title": "Livres manquants",
@@ -1846,7 +1847,8 @@
     "undoing": "Annulation",
     "redoing": "Rétablissement",
     "editing": "Modification de livres",
-    "renaming": "Renommage des dossiers"
+    "renaming": "Renommage des dossiers",
+    "readings": "Titres originaux demandés à la BnF"
   },
   "said": {
     "title": "Messages",
@@ -1930,7 +1932,8 @@
     "tagRenamed": "Étiquette renommée « {{name}} » : {{books}}",
     "merge": "Réunis en un : « {{name}} »",
     "attach": "Fichier joint : « {{name}} »",
-    "rename": "Renommés : {{folders}}"
+    "rename": "Renommés : {{folders}}",
+    "readings": "Lectures reprises de Babelio : {{books}}"
   },
   "editMany": {
     "open": "Modifier…",
@@ -1980,6 +1983,22 @@
     "stopped": "Arrêté. Ctrl+Z remet les dossiers déjà renommés.",
     "left": "Laissés tels quels : {{folders}}",
     "notStopped": "Le renommage n’a pas pu être arrêté"
+  },
+  "readings": {
+    "title": "Lectures notées sur Babelio",
+    "hint": "Babelio donne à ses membres un fichier de leurs livres. Armarius s’en sert pour marquer les vôtres comme lus ou en cours, avec vos notes. Rien n’est envoyé à Babelio.",
+    "open": "Choisir le fichier exporté…",
+    "would": "Dans le fichier : {{books}}. Nouveau pour votre bibliothèque : {{found}}.",
+    "nothing": "Le fichier n’apprend rien de nouveau sur votre bibliothèque.",
+    "same": "Rien de nouveau : {{books}}",
+    "original": "trouvé par son titre original",
+    "unsure": "à vérifier : une partie seulement du titre est la même",
+    "missing": "Introuvables dans votre bibliothèque : {{books}}",
+    "ask": "Chercher par le titre original",
+    "askHint": "Pour les traductions : les ISBN sont envoyés à la Bibliothèque nationale de France (BnF), qui connaît les titres originaux.",
+    "unanswered": "La BnF n’a pas répondu pour certains livres.",
+    "apply": "Reprendre {{books}}",
+    "notStopped": "La recherche n’a pas pu être arrêtée"
   },
   "rules": {
     "title": "Vos règles pour « À organiser »",

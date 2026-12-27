@@ -376,3 +376,13 @@ kbd.menu-keys {
 .rename-examples li {
   overflow-wrap: anywhere;
 }
+
+/* the file's own titles, under the book's and past its box */
+.readings-from {
+  padding-inline-start: var(--space-14);
+}
+/* what a file of readings would change: a long list scrolls in its place */
+.readings-list {
+  max-block-size: 24rem;
+  overflow-y: auto;
+}
