@@ -598,14 +598,12 @@ fn enhance_queue(state: State<'_, EnhanceLine>) -> folder::enhance_queue::View {
 /// Puts covers in the line: each is enlarged four times with Real-ESRGAN, the earlier cover
 /// being kept, while the user goes on. With `only_small`, books whose own cover is already large
 /// are left out. The engine is downloaded first when it is not here yet, and only when a job
-/// says the user agreed. The line is told as "enhance-queue" events each time it changes.
+/// says the user agreed; a job that needs it without that fails, and one that does not need it
+/// (a cover only taken out of its white page) is done without. The line is told as "enhance-queue" events each time it changes.
 #[tauri::command]
 async fn enhance_add(app: AppHandle, state: State<'_, EnhanceLine>, jobs: Vec<folder::enhance_queue::Job>, only_small: bool) -> AppResult<folder::enhance_queue::View> {
     let data = data_dir(&app)?;
     let library = library_folder(&data)?;
-    if !folder::enhance::engine_here(&data)? && jobs.iter().any(|job| !job.download) {
-        return Err(AppError::new("enhanceEngineMissing", ""));
-    }
     let jobs = if only_small {
         let (library, data) = (library.clone(), data.clone());
         tauri::async_runtime::spawn_blocking(move || {
