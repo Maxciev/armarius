@@ -356,22 +356,22 @@ The account tried has its address at another provider, and the message arrived a
 
 1. On the website first: the home page says what Armarius does and links to a privacy page on `armarius.app`, which says what is done with what comes from Google (the address, shown and written on the message; the leave to send, kept on the user's computer; nothing sent to us). Those lines are drafted below ("For the website"); the page is in `armarius-site`.
 2. A Google Cloud project, the Gmail API turned on in it.
-3. "Branding": the name, the logo, an address for support, the home page and the privacy page; `armarius.app` shown to be the maintainer's in Search Console.
+3. "Branding": the name, the logo, an address for support, the home page and the privacy page; `armarius.app` shown to be the maintainer's in Search Console. **Done on 2026-12-27**, told by the maintainer: Google refused a first asking of the review for want of it ("The website of your homepage URL 'https://armarius.app' is not registered to you"), and took the next one.
 4. "Data access": `gmail.send`, `openid`, `email`. "Clients": one "Desktop app" (it asks for no address to come back to). Google shows its "client secret" once, when the client is made: the file it offers then (JSON) is to be kept. **Done on 2026-12-24**: the client is made, and its "client secret" is in the source.
 5. "Audience": external, in "Testing", with the maintainer's and the testers' addresses listed. Tried with `ARMARIUS_GOOGLE_CLIENT_ID`; a leave ends after 7 days there.
    The "G" the button bears is chosen: the flat one ("To be said by the maintainer", 6).
-6. Once the trial is good: production, and the review asked, with the reason for `gmail.send` and the video ("For Google's review", below).
+6. Once the trial is good: production, and the review asked, with the reason for `gmail.send` and the video ("For Google's review", below). **Asked on 2026-12-27**: the console answers "Your app's data access is under review." This is told by the maintainer; no session has seen Google's console.
 7. The identifier put in the source. **Done on 2026-12-25**, before the review has passed, on the maintainer's word ("To be said by the maintainer", 2): every build made from `main` since offers the sign-in at Google.
 
 ### To be said by the maintainer
 
 1. **Whose accounts hold the two registrations**, and the name shown to the user (Armarius). Until then nothing is registered; all of it is built, and nothing shows.
-2. **Google, before its review has passed**: in the release with the warning screen and 100 users at most, or only once reviewed. **Said on 2026-12-25: the identifier is in the source now**, so that the button shows as Microsoft's does, in the builds the maintainer tries. While the project is in "Testing", only the addresses listed there can sign in, and a leave ends after 7 days: anyone else who presses the button is refused on Google's page. **Not said yet: whether a published version goes out so.** A release made before the review has passed would show that button to everyone: it is to be decided before 1.0 (the review passed, or the project in production with the warning screen, or the identifier taken out of the release).
+2. **Google, before its review has passed**: in the release with the warning screen and 100 users at most, or only once reviewed. **Said on 2026-12-25: the identifier is in the source now**, so that the button shows as Microsoft's does, in the builds the maintainer tries. While the project is in "Testing", only the addresses listed there can sign in, and a leave ends after 7 days: anyone else who presses the button is refused on Google's page. **Not said yet: whether a published version goes out so.** A release made before the review has passed would show that button to everyone: it is to be decided before 1.0 (the review passed, or the project in production with the warning screen, or the identifier taken out of the release). Since the review was asked on 2026-12-27, what "Audience" says now ("Testing" or "In production") was not read by a session: it is to be read in the console before a release.
 3. **Google's "client secret": where a release has it from.** Google's address asks for one (tried on 2026-12-24: "client_secret is missing."). Google does not hold it for a secret in an application installed, but it reads as one to whoever opens the source and to the tools that look for secrets there. A release that signs in at Google has to carry it: written in the source beside the identifier, or given when the release is built, which nothing is today. **Said on 2026-12-24: in the source**, there being no other way in the end. Google's own page has it embedded there ("In this context, the client secret is obviously not treated as a secret", [Using OAuth 2.0](https://developers.google.com/identity/protocols/oauth2)). A tool that looks for secrets, GitHub's own first, may stop the push that brings it or report it: it is to be answered that this one is public by its nature. Should it ever have to be changed, Google's page of the client makes another, and the releases that carry the old one sign in no more once it is removed there.
 4. **Work and school accounts at Microsoft**: left out (decision 3).
 5. **Version 1.0**: as for the mail account, whether it holds this is the maintainer's. Since 2026-12-25 both identifiers are in the source: a release made from `main` offers both sign-ins (for Google's before its review, see 2).
 6. **Which "G" Google's button bears.** Google's page contradicts itself: its text asks for the "G" in a gradient and refuses an outdated one, and the button it generates on the same page has the flat one. M5 took the flat one, and M6 changed nothing. **Said on 2026-12-24, the maintainer leaving the choice to the session: the flat one stays**, as Google's own generated button has it. The page was read again that day: the buttons it shows as "pre-approved" are flat too, so nothing Google hands out there has the gradient, and a "G" drawn here after a picture would be one's own icon, which the same page refuses. Should the review ask for the gradient, it is to be taken from Google's archive as it is, and `SignInButton.tsx` is the one place to change.
-7. **Whether Google's review is worth asking.** Its list of the uses allowed for Gmail's scopes (read by M6, "For Google's review") names mail programs and applications that make mailing handier, not one that sends a file to an e-reader. It may be refused. Microsoft asks for no review, and Gmail keeps its password. Until said: the maintainer asks once the trial is good, and nothing is lost by a refusal.
+7. **Whether Google's review is worth asking.** Its list of the uses allowed for Gmail's scopes (read by M6, "For Google's review") names mail programs and applications that make mailing handier, not one that sends a file to an e-reader. It may be refused. Microsoft asks for no review, and Gmail keeps its password. Until said: the maintainer asks once the trial is good, and nothing is lost by a refusal. **Asked on 2026-12-27**; Google's answer is awaited, by mail.
 
 ### For the website
 
@@ -407,7 +407,7 @@ Drafted by M6, to be put in `armarius-site` **before** the review is asked. Read
 
 (The sentence on Limited Use is the one [Google's policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy) gives as its example: it is to be left as it is.)
 
-**The home page** has to say what it says of the library, and besides the line below. **Written ahead on 2026-12-24** in `armarius-site` (`f5Text`, the card "Your e-reader in step", in English and in French), shorter and as something to come, so that it is true before the version that sends by mail: "**Coming next:** books sent by mail to a Kindle or a PocketBook from your own Gmail or Outlook.com account, with permission to send only, never to read your messages. Privacy", the last word leading to the privacy page. The review can then be asked before that version is out. **When it is out**: "Coming next:" taken away and the line said as done, as below, with the note of the privacy page. The site changes for its readers only when it is next sent to its host.
+**The home page** has to say what it says of the library, and besides the line below. **Written ahead on 2026-12-24** in `armarius-site` (`f5Text`, the card "Your e-reader in step", in English and in French), shorter and as something to come, so that it is true before the version that sends by mail: "**Coming next:** books sent by mail to a Kindle or a PocketBook from your own Gmail or Outlook.com account, with permission to send only, never to read your messages. Privacy", the last word leading to the privacy page. The review can then be asked before that version is out. **When it is out**: "Coming next:" taken away and the line said as done, as below, with the note of the privacy page. The site changes for its readers only when it is next sent to its host. **Read on the site on 2026-12-27**, before the review was asked: the English home page says "Send a book to your Kindle or your PocketBook from Armarius, with no cable, from your own Gmail or Outlook."; neither "Coming next:" nor the words on the permission to send are on it; its foot links to the privacy page, which is online with its part on Google and Microsoft.
 
 > **Send a book to your e-reader, with or without its cable.** Armarius can send books by mail to a Kindle or a PocketBook, from your own mail account. Sign in with Google or Microsoft, or use a password: Armarius asks only for the permission to send, never to read your messages. ([Privacy](https://armarius.app/privacy/))
 
@@ -431,7 +431,7 @@ Read by M6 on 2026-12-23: [what is to be sent](https://developers.google.com/ide
 
 **The video, step by step.** The application and Google's page in English; what each step shows written on the picture, or said. No real customer's address: an account made for this by the maintainer, and their own Kindle.
 
-**Before recording** (made ready on 2026-12-24; nothing is recorded yet):
+**Before recording** (made ready on 2026-12-24; recorded on 2026-12-27, "The video as recorded" below):
 
 - **An Armarius that has the button, on a library that has a book**: built from `main`, started with `ARMARIUS_GOOGLE_CLIENT_ID` (the identifier of the client sent for review, since it is the one the address bar has to show), and without `ARMARIUS_DATA_DIR`, so that it opens the usual library. Its language set to English (Settings › Language and opening).
 - **The account**: one listed among the testers in "Audience", signed out of Armarius before the recording starts, so that the sign-in is seen whole. Google's pages in English: the account's own language, or the choice at the foot of the consent page.
@@ -462,9 +462,33 @@ Read by M6 on 2026-12-23: [what is to be sent](https://developers.google.com/ide
 8. "The user sends a book to their Kindle. Armarius sends one message, with the book attached, to the Kindle's address. Here it is in 'Sent', and here is the book on the Kindle."
 9. "'Sign out' removes the address and the permission from the computer and tells Google. Armarius is no longer among the linked apps."
 
+**The video as recorded (2026-12-27).** The maintainer played the nine steps by hand, once, on the build of `main` at `c5e540d` opened on their own library, Armarius in English, the browser a guest window of Chrome. A session recorded the whole screen meanwhile (ffmpeg), then cut it: 2 minutes 23, 2,560 by 1,440, a title first, the words of each step written under the picture. No session can sign in at Google: its page refuses the browser of the Claude application, and a session may look at Chrome but not click in it.
+
+What differs from the steps above:
+
+- **The account and the Kindle**: the account is the maintainer's own, listed among the testers; the Kindle is not the maintainer's own but another person's, who had received a book from Armarius the same day; its address shows in step 3.
+- **Google's sign-in is cut** (the address, the password, the second step on a telephone; the page came in French). The words of step 5 say so: "After the user has signed in to Google (cut here), the consent page. Armarius asks for one Gmail permission: 'Send email on your behalf' (gmail.send). The user ticks it and continues." The two pages Google shows before the consent page, "Google hasn't verified this app" and "Sign in to Armarius", are left in.
+- **Step 7**: Gmail's list of messages is cut; the message is shown open.
+- **Step 8**: "Sent" is a still picture, taken by the maintainer after the recording, with the message and its attachment; the Kindle itself is not shown, Google asking for no picture of it. Its words: "The user sends a book to a Kindle. Armarius sends one message, with the book attached, to the Kindle's address. Here it is in 'Sent' in Gmail."
+- **Step 9**: the list of the account's linked apps is cut; what is shown is the search for "armarius" among them, and "No results found".
+
+The take, the video and the script that cuts it (`montage.ps1`: the cuts, the frame, the words) are in `D:\Armarius\work\google-video\` on the maintainer's computer, in no repository. The video's address on YouTube is in Google's form and is not written here: the video shows two mail addresses.
+
+**Checked**: the video looked at picture by picture at each cut; `client_id=…` read in the address bar at the size of the video; the consent page in English, its box seen unticked then ticked. **Not seen by a session**: the page on YouTube, Google's form, the book on the Kindle.
+
 **On YouTube**: visibility "Unlisted" (not "Private": Google could not open it). Title: "Armarius: Sign in with Google and the gmail.send scope (OAuth verification)". Description: "How Armarius (https://armarius.app), a free and open-source e-book library for the computer, uses the scope https://www.googleapis.com/auth/gmail.send: to send a book the user chose to their own e-reader, by e-mail, from their own Gmail account. Source code: https://github.com/Maxciev/armarius".
 
-**In Google's form** ("Data access", then the "Verification Center"): the reason for `gmail.send` above, as it is, and the video's address.
+**In Google's form** ("Data access", then the "Verification Center"): the reason for `gmail.send` above, as it is, and the video's address. **Seen by the maintainer on 2026-12-27**: the form takes 1,000 characters at most, the video's address among them. The reason above is longer; the one written for the form that day has 949 characters with the address:
+
+> Armarius is a free, open-source e-book library that runs on the user's own computer. Many e-readers, Amazon's Kindle first, receive books by e-mail. The user picks a book and chooses "Send by mail to Kindle": Armarius sends one message from their Gmail address, with that book attached, to the address they typed for their reader.
+>
+> gmail.send is used only for this: a message the user has just asked for, and one short message to themselves when they press "Try it". Nothing is sent by itself or in bulk.
+>
+> No narrower scope can send a message with an attachment. We do not use https://mail.google.com/ (needed for SMTP): it would let Armarius read the mailbox. openid and email give the sending address, shown in the settings.
+>
+> Armarius has no server: the token stays in the system's secure store on the user's computer, and messages go directly from it to Gmail. Source: https://github.com/Maxciev/armarius
+>
+> Demo video: (the video's address)
 
 What Google refuses a video for: a link that does not open, another application than the one sent for review, no consent page, the use of the scope not shown.
 
