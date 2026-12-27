@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { ATTRIBUTES } from "./dress";
 import i18n from "./i18n";
 import App from "./App";
+import { privacyAt } from "./components/Privacy";
 import "./testing/pages";
 import { Backend, takeInstalled } from "./testing/backend";
 
@@ -149,19 +150,23 @@ describe("Settings, one part at a time", () => {
   });
 
   // (session 74)
-  it("opens the guide on the website, in French when the window is, in English otherwise", async () => {
+  it("opens the guide on the website, in the window's language when the website has it, in English otherwise", async () => {
     const { backend, user } = await open();
     const opened = () => backend.asked("plugin:opener|open_url").map((asked) => asked.url);
     await user.click(nav("Settings"));
     await user.click(within(parts()).getByRole("button", { name: "About" }));
-    await user.click(screen.getByRole("button", { name: "The guide armarius.app/guide" }));
-    await waitFor(() => expect(opened()).toEqual(["https://armarius.app/guide/"]));
-    await act(() => i18n.changeLanguage("de"));
-    await user.click(screen.getByRole("button", { name: "Das Handbuch armarius.app/guide" }));
-    await waitFor(() => expect(opened()).toEqual(["https://armarius.app/guide/", "https://armarius.app/guide/"]));
-    await act(() => i18n.changeLanguage("fr"));
-    await user.click(screen.getByRole("button", { name: "Le guide armarius.app/fr/guide" }));
-    await waitFor(() => expect(opened()).toEqual(["https://armarius.app/guide/", "https://armarius.app/guide/", "https://armarius.app/fr/guide/"]));
+    for (const [language, address] of [
+      ["en", "armarius.app/guide"],
+      ["fr", "armarius.app/fr/guide"],
+      ["de", "armarius.app/de/guide"],
+      ["es", "armarius.app/es/guide"],
+      ["it", "armarius.app/guide"],
+    ]) {
+      await act(() => i18n.changeLanguage(language));
+      await user.click(screen.getByRole("button", { name: `${i18n.t("settings.guide")} ${address}` }));
+      await waitFor(() => expect(opened().slice(-1)).toEqual([`https://${address}/`]));
+    }
+    expect(opened()).toHaveLength(5);
   });
 
   // (docs/MAIL.md, "For the website": Google asks that the page be found in the application)
@@ -183,6 +188,16 @@ describe("Settings, one part at a time", () => {
     await act(() => i18n.changeLanguage("fr"));
     await user.click(within(screen.getByRole("region", { name: "Par e-mail" })).getByRole("button", { name: "Confidentialité" }));
     await waitFor(() => expect(opened()).toEqual([english, english, "https://armarius.app/fr/confidentialite/"]));
+  });
+
+  it("knows the privacy page's address in each language the website has", () => {
+    expect(["en", "fr", "de", "es", "it"].map(privacyAt)).toEqual([
+      "https://armarius.app/privacy/",
+      "https://armarius.app/fr/confidentialite/",
+      "https://armarius.app/de/datenschutz/",
+      "https://armarius.app/es/privacidad/",
+      "https://armarius.app/privacy/",
+    ]);
   });
 
   it("shows the licences, and says Armarius's own with the address of its source", async () => {

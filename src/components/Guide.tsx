@@ -1,10 +1,13 @@
-// Settings › About: the guide on Armarius's website, in French or in English (it has no other
-// language). Its address is written, as the source's is under the licences.
+// Settings › About: the guide on Armarius's website, in the window's language when the website has
+// it, in English otherwise. Its address is written, as the source's is under the licences.
 
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
 
-const guideAt = (language: string) => `https://armarius.app/${language === "fr" ? "fr/" : ""}guide/`;
+/** The languages the website has beside English, each under its own folder. */
+const TRANSLATED = ["fr", "de", "es"];
+
+const guideAt = (language: string) => `https://armarius.app/${TRANSLATED.includes(language) ? `${language}/` : ""}guide/`;
 
 export function Guide() {
   const { t, i18n } = useTranslation();
