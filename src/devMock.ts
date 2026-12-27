@@ -536,11 +536,11 @@ export function installDevMock() {
           const blurry = sharp === "blurry" && !large;
           const margins = sharp === "margins" && !large;
           const cover = large ? { w: 1467, h: 2200 } : blurry ? { w: 1744, h: 2632 } : margins ? { w: 1240, h: 1752 } : { w: 600, h: 900 };
-          return { supported: sharp !== "unsupported", installed: engineHere || sharp === "installed", downloadBytes: 45474481, cover, small: !large, blurry, margins };
+          return { supported: sharp !== "unsupported", installed: engineHere || sharp === "installed", downloadBytes: 45474481, cover, small: !large, blurry, margins, engine: !large && !margins };
         }
         case "enhance_candidate_blurry": {
           const sharp = new URLSearchParams(location.search).get("sharp");
-          return { blurry: sharp === "blurry", margins: sharp === "margins" };
+          return { blurry: sharp === "blurry", margins: sharp === "margins", engine: sharp !== "margins" };
         }
         // covers enhanced in the background: three at a time, each a few seconds
         case "enhance_queue":

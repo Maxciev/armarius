@@ -282,8 +282,17 @@ export function BookPage({
   }, [id]);
   // (the page is drawn anew for each book, see `Layers.tsx`: no cover of another one is left here)
   useEffect(loadSpares, [loadSpares]);
-  // a cover deleted, then brought back by Ctrl+Z: the reserve is read again
-  useEffect(() => onTurned((ids) => void (ids.includes(id) && loadSpares())), [id, loadSpares]);
+  // a cover deleted, then brought back by Ctrl+Z: the reserve is read again, and what can be done
+  // for the cover is asked again
+  useEffect(
+    () =>
+      onTurned((ids) => {
+        if (!ids.includes(id)) return;
+        loadSpares();
+        setCoverStamp((n) => n + 1);
+      }),
+    [id, loadSpares],
+  );
   const spares = own?.spares ?? [];
 
   // the covers found open in sight of "Change the cover…", the page brought there, the focus with them

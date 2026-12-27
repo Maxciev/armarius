@@ -1227,7 +1227,7 @@
     "coverNoneOnline": "Aucune couverture trouvée en ligne pour ce livre.",
     "enhanceOffer": "Cette couverture n’est pas en haute définition ({{size}} px). Armarius peut l’agrandir et en améliorer la qualité, sur cet ordinateur.",
     "enhanceOfferBlurry": "Cette couverture fait {{size}} px, mais elle est floue : elle a été agrandie avant d’arriver ici. Armarius peut en refaire une vraiment nette, sur cet ordinateur.",
-    "enhanceOfferMargins": "Cette couverture est entourée de marges blanches ({{size}} px avec elles). Armarius peut les retirer et améliorer la qualité de la couverture, sur cet ordinateur.",
+    "enhanceOfferMargins": "Cette couverture est entourée de marges vides ({{size}} px avec elles). Armarius peut les retirer et améliorer la qualité de la couverture, sur cet ordinateur.",
     "enhanceNeedsEngine": "Il faut pour cela un moteur supplémentaire, Real-ESRGAN, téléchargé une seule fois ({{size}}) depuis la page de ses auteurs. Il travaille sur la carte graphique de cet ordinateur : aucune image n’est envoyée en ligne.",
     "enhance": "Améliorer la qualité de la couverture",
     "enhanceDownload": "Télécharger le moteur et améliorer la couverture",

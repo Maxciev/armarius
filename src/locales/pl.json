@@ -1292,7 +1292,7 @@
     "coverNoneOnline": "Nie znaleziono w internecie okładki tej książki.",
     "enhanceOffer": "Ta okładka jest mała ({{size}} px). Armarius może ją na tym komputerze powiększyć czterokrotnie i wyostrzyć.",
     "enhanceOfferBlurry": "Ta okładka ma {{size}} px, ale jest rozmyta: została powiększona, zanim tu trafiła. Armarius może zrobić z niej naprawdę ostrą, na tym komputerze.",
-    "enhanceOfferMargins": "Ta okładka ma wokół białe marginesy ({{size}} px razem z nimi). Armarius może je usunąć i wyostrzyć okładkę, na tym komputerze.",
+    "enhanceOfferMargins": "Ta okładka ma wokół puste marginesy ({{size}} px razem z nimi). Armarius może je usunąć i wyostrzyć okładkę, na tym komputerze.",
     "enhanceNeedsEngine": "Potrzebny jest do tego dodatkowy silnik, Real-ESRGAN, pobierany jeden raz ({{size}}) ze strony jego autorów. Działa na karcie graficznej tego komputera: żaden obraz nie jest wysyłany do internetu.",
     "enhance": "Wyostrz tę okładkę",
     "enhanceDownload": "Pobierz silnik i wyostrz",

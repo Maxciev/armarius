@@ -1162,7 +1162,7 @@
     "coverNoneOnline": "Geen omslag online gevonden voor dit boek.",
     "enhanceOffer": "Deze omslag is klein ({{size}} px). Armarius kan hem op deze computer vier keer vergroten en scherper maken.",
     "enhanceOfferBlurry": "Deze omslag is {{size}} px, maar onscherp: hij is vergroot voordat hij hier kwam. Armarius kan er een echt scherpe van maken, op deze computer.",
-    "enhanceOfferMargins": "Deze omslag heeft witte randen eromheen ({{size}} px met die randen). Armarius kan ze weghalen en de omslag scherper maken, op deze computer.",
+    "enhanceOfferMargins": "Deze omslag heeft lege randen eromheen ({{size}} px met die randen). Armarius kan ze weghalen en de omslag scherper maken, op deze computer.",
     "enhanceNeedsEngine": "Daarvoor is een extra onderdeel nodig, Real-ESRGAN, dat één keer wordt gedownload ({{size}}) van de pagina van de makers. Het werkt op de grafische kaart van deze computer: er wordt geen afbeelding naar internet gestuurd.",
     "enhance": "Deze omslag scherper maken",
     "enhanceDownload": "Onderdeel downloaden en scherper maken",

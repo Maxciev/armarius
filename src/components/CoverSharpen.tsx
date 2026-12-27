@@ -36,7 +36,7 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   const [asking, setAsking] = useState(false);
   // a cover found online, large in pixels: blurry or not, on a white page or not, once downloaded
   // and read
-  const [candidateWorth, setCandidateWorth] = useState<{ full: string; blurry: boolean; margins: boolean } | null>(null);
+  const [candidateWorth, setCandidateWorth] = useState<{ full: string; blurry: boolean; margins: boolean; engine: boolean } | null>(null);
   const line = useEnhanceLine();
   const running = line.running.find((r) => r.book === id);
   const waiting = line.waiting.includes(id);
@@ -60,10 +60,10 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   useEffect(() => {
     if (!candidate || !candidateLarge) return;
     let current = true;
-    invoke<{ blurry: boolean; margins: boolean }>("enhance_candidate_blurry", { cover: candidate })
-      .then((worth) => current && setCandidateWorth({ full: candidate.full, blurry: worth.blurry, margins: worth.margins }))
+    invoke<{ blurry: boolean; margins: boolean; engine: boolean }>("enhance_candidate_blurry", { cover: candidate })
+      .then((worth) => current && setCandidateWorth({ full: candidate.full, blurry: worth.blurry, margins: worth.margins, engine: worth.engine }))
       // (only changes the words of the offer: a cover not looked at is offered as a large one)
-      .catch(() => current && setCandidateWorth({ full: candidate.full, blurry: false, margins: false }));
+      .catch(() => current && setCandidateWorth({ full: candidate.full, blurry: false, margins: false, engine: true }));
     return () => {
       current = false;
     };
@@ -88,13 +88,19 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   const margins = candidate ? !!read?.margins : !!status?.margins;
   const target = candidate ? (!candidateLarge || blurry || margins ? { w: candidate.w, h: candidate.h } : null) : status?.small ? status.cover : null;
 
+  // (a cover only taken out of its white page is done without the engine: nothing to download, and
+  // a computer the engine does not exist for does it as well)
+  const engine = candidate ? (read?.engine ?? true) : !!status?.engine;
+  const able = !!status && (status.supported || !engine);
+  const download = !!status && engine && !status.installed;
+
   const sharpen = async () => {
-    if (!status?.supported || !target) return;
+    if (!able || !target) return;
     setError(null);
     setAsking(true);
     try {
       // the engine is downloaded first when it is not here: the button said so, with its size
-      await enhanceCovers([{ book: id, cover: candidate ?? undefined, batch, download: !status.installed }]);
+      await enhanceCovers([{ book: id, cover: candidate ?? undefined, batch, download }]);
     } catch (e) {
       setError(e);
     } finally {
@@ -109,7 +115,7 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
       </p>
     ) : null;
   const problem = error ?? (!busy ? failed?.error : null);
-  const step = running ? (running.progress ?? (status?.installed === false ? { phase: "download" as const, done: 0, total: status.downloadBytes } : { phase: "enhance" as const, percent: 0 })) : null;
+  const step = running ? (running.progress ?? (status && download ? { phase: "download" as const, done: 0, total: status.downloadBytes } : { phase: "enhance" as const, percent: 0 })) : null;
   if (!busy && !problem && (!status || !target)) return said;
   return (
     <div className="book-enhance">
@@ -121,8 +127,8 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
       ) : null}
       {busy || !status || !target ? null : (
         <p className="muted small">
-          {status.supported ? t(margins ? "book.enhanceOfferMargins" : blurry ? "book.enhanceOfferBlurry" : "book.enhanceOffer", { size: size(target) }) : errorMessage({ code: "enhanceUnsupported" })}
-          {status.supported && !status.installed ? ` ${t("book.enhanceNeedsEngine", { size: fmtBytes(status.downloadBytes) })}` : ""}
+          {able ? t(margins ? "book.enhanceOfferMargins" : blurry ? "book.enhanceOfferBlurry" : "book.enhanceOffer", { size: size(target) }) : errorMessage({ code: "enhanceUnsupported" })}
+          {able && download ? ` ${t("book.enhanceNeedsEngine", { size: fmtBytes(status.downloadBytes) })}` : ""}
         </p>
       )}
       {busy ? (
@@ -141,8 +147,8 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
           <span className="muted small book-enhance-free">{t("enhance.goOn")}</span>
         </div>
       ) : status && target ? (
-        <button type="button" className="secondary" onClick={sharpen} disabled={disabled || asking || !status.supported}>
-          {status.installed || !status.supported ? t("book.enhance") : t("book.enhanceDownload")}
+        <button type="button" className="secondary" onClick={sharpen} disabled={disabled || asking || !able}>
+          {!download || !able ? t("book.enhance") : t("book.enhanceDownload")}
         </button>
       ) : null}
     </div>

@@ -1227,7 +1227,7 @@
     "coverNoneOnline": "No se encontró ninguna portada en línea para este libro.",
     "enhanceOffer": "Esta portada es pequeña ({{size}} px). Armarius puede ampliarla cuatro veces y hacerla más nítida, en este equipo.",
     "enhanceOfferBlurry": "Esta portada mide {{size}} px, pero está borrosa: se amplió antes de llegar aquí. Armarius puede hacer una realmente nítida, en este ordenador.",
-    "enhanceOfferMargins": "Esta portada está rodeada de márgenes blancos ({{size}} px con ellos). Armarius puede quitarlos y hacer la portada más nítida, en este equipo.",
+    "enhanceOfferMargins": "Esta portada está rodeada de márgenes vacíos ({{size}} px con ellos). Armarius puede quitarlos y hacer la portada más nítida, en este equipo.",
     "enhanceNeedsEngine": "Para ello hace falta un motor adicional, Real-ESRGAN, que se descarga una sola vez ({{size}}) desde la página de sus autores. Funciona con la tarjeta gráfica de este equipo: no se envía ninguna imagen a internet.",
     "enhance": "Hacer más nítida esta portada",
     "enhanceDownload": "Descargar el motor y hacerla más nítida",

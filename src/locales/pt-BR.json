@@ -1227,7 +1227,7 @@
     "coverNoneOnline": "Nenhuma capa encontrada online para este livro.",
     "enhanceOffer": "Esta capa é pequena ({{size}} px). O Armarius pode ampliá-la quatro vezes e deixá-la mais nítida, neste computador.",
     "enhanceOfferBlurry": "Esta capa tem {{size}} px, mas está borrada: foi ampliada antes de chegar aqui. O Armarius pode fazer uma realmente nítida, neste computador.",
-    "enhanceOfferMargins": "Esta capa está cercada por margens brancas ({{size}} px com elas). O Armarius pode removê-las e deixar a capa mais nítida, neste computador.",
+    "enhanceOfferMargins": "Esta capa está cercada por margens vazias ({{size}} px com elas). O Armarius pode removê-las e deixar a capa mais nítida, neste computador.",
     "enhanceNeedsEngine": "Para isso é preciso um motor adicional, o Real-ESRGAN, baixado uma única vez ({{size}}) da página de seus autores. Ele funciona na placa de vídeo deste computador: nenhuma imagem é enviada para a internet.",
     "enhance": "Deixar esta capa mais nítida",
     "enhanceDownload": "Baixar o motor e deixar mais nítida",

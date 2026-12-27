@@ -1,10 +1,11 @@
-//! Says which covers of a library "Sharper cover" would take out of a white page (folder/margins.rs),
-//! and where the cover is in each, without changing anything: each `cover.jpg` is only read.
+//! Says which covers of a library "Sharper cover" would take out of a white page, or from between
+//! two bands (folder/margins.rs), and where the cover is in each, without changing anything: each
+//! `cover.jpg` is only read.
 //!
 //!   cargo run --release --example margins_check -- "<library>"
 //!
-//! To look at before the rules of `margins.rs` are changed: a cover drawn on white by its
-//! publisher must not be in the list.
+//! To look at before the rules of `margins.rs` are changed: a cover drawn on white or on black by
+//! its publisher must not be in the list.
 
 use armarius_lib::convert::bounds;
 use armarius_lib::folder::margins;
@@ -45,5 +46,5 @@ fn main() {
     for line in &on_a_page {
         println!("{line}");
     }
-    println!("{} cover(s) on a white page, of {} read in {:.0} s", on_a_page.len(), all.len(), started.elapsed().as_secs_f64());
+    println!("{} cover(s) on a page or between two bands, of {} read in {:.0} s", on_a_page.len(), all.len(), started.elapsed().as_secs_f64());
 }

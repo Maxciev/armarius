@@ -4028,6 +4028,47 @@ The maintainer's word, with a picture: the cover of a book of the real library i
 
 **Not tried**: the built application and its window on this change (the sentence is seen by the tests only); other real covers that came as pages; the Mac and Linux.
 
+### "Sharper cover" takes a cover from between two bands, white or black (2026-12-27)
+
+The maintainer's question, the day after the white page: should black margins not be looked for as well? Tried on the real library, only read, before anything was written.
+
+- **Black read by the page's rules finds nothing, and black is the riskier colour.** With a black edge taken for a page as a white one is, the 1,845 covers give the same single cover on a page. 458 of them have a black edge (138 a white one): a quarter of the library is drawn on black, and every one of those with black around its drawing is a publisher's cover (a drawing in the middle of a black cover, a frame with black beyond it, a band at the top with a line of words). A dark drawing ends in no line against black, and pale words in a black band are not seen.
+- **What the reading did show** is covers made wider with two white bands, which the page's rules leave: the bands are 6 to 8 % of the width each, far less than the 30 % a page leaves out. Nine covers then: eight of one series (a white band on each side, the cover from top to bottom between them) and one other.
+- **The rule for two bands** (`folder/margins.rs`), for white and for black: what is clearly not of the bands is all kept, as before; the picture has a band on two opposite sides and on no other (what is kept begins at the picture's edge the other way); the two are as wide as each other (a sixteenth of difference at most, two pixels at least); each is 4 % of the picture's width (or height) at least; and what is kept is filled to its four sides (70 % of each side is not the bands' colour). The pale last lines of the two cut sides are left out as for a page.
+- **Black is read by this rule alone**: a black edge is black when each colour is at most 20, on a quarter of the edge at least, and a picture whose edge is white on a quarter is read as white. A cover on a black page, were there one, is left as it is.
+- **Left as they are**, each seen in the real library: a band at the top or at the bottom alone; black on the four sides, narrow (a frame) or wide (a drawing on black); a thin white frame around a cover; two black bands of 2 % above and below a cover with a frame (the 4 % is for those); two bands of which one is a fifth wider than the other.
+- **In the window**, the sentence no longer says white: "This cover has blank margins around it (… px with them)", in the 17 languages (the Japanese and the Turkish word for a margin say blank already; the Chinese say "edges that are not needed"). Nothing else changes there: `margins` is said and read as before.
+- **What may be read wrongly**: a publisher's cover that is a picture from top to bottom between two equal bands of plain white or black, with no word in them, loses the bands; the picture as it was is in the reserve, and "Undo the last change" brings it back.
+
+**Checked**: the module's tests, of which two new (a cover between two white bands, between two black ones above and below, made a square with two wide black ones, a pixel of difference between the two; and those kept: one band wider than the other, narrow bands, a band at the top alone, black on the four sides, a white frame, words in a band, a title and a drawing on white between two bands); all the tests of the library and of the program, clippy, the formats, the examples; the window's types, lint and formats, the tests of the languages and of the book's page.
+
+**On the real library**, only read (`examples/margins_check.rs`): of its 1,845 covers, nine are taken: the cover on a page of the day before, and eight between two white bands (seven of 1,593 by 2,200 with bands of 125 and 128 pixels, kept at 1,340 by 2,200; one of 1,600 by 2,000 with 100 on each side, kept at 1,400 by 2,000). The ninth seen the day before had been given another cover by the maintainer in between. Two of them drawn before and after, their cut sides enlarged: no white line is left. No cover with a black edge is taken.
+
+**Not tried**: "Sharper cover" itself on one of these eight (the engine's path is the one of the day before, with another rectangle); a real cover between two black bands (the library has none: the tests' own only); the built application and its window; the Mac and Linux.
+
+### "Sharper cover": the engine only when it is needed, Stop, and Undo (2026-12-27)
+
+Three remarks of the automatic review (Capy) on pull requests 234 to 236, each found true in the code.
+
+- **A cover found online that is only taken out of its white page asked for the engine.** `run_job` looked for it (and downloaded it, or failed) before anything else. The cover is now downloaded and read first, once, and the engine looked for only if that cover is to be enlarged. A cover that needs nothing is refused before the book is touched; before, it had already become the book's cover. `enhance_add` no longer refuses the whole line when the engine is not here: each job says so itself (`enhanceEngineMissing`) when it needs it.
+- **The window says so too**: `book_enhance_status` and `enhance_candidate_blurry` answer `engine` (it is needed for this cover). Without that need, nothing is said of a download, none is agreed to, and the button works on a computer the engine does not exist for.
+- **Stop did nothing for a cover that does not go through the engine**, the only place that looked at it. `enhance` now looks at it as the last thing before the cover is written, the book held, and `run_job` before the cover found online becomes the book's. As before, a Stop that comes after that moment leaves the cover chosen online in place, not improved.
+- **A cover deleted then brought back by Undo was no longer offered for sharpening** until the page was opened again: only the covers in reserve were read again. The page of the book and "To organize" now ask again what can be done for the cover as well.
+
+**Checked**: the tests of the library and of the program, of which one new (a cover found online: stopped, needing nothing, only taken out of its page without an engine) and one longer (Stop on a cover only taken out of its page); clippy, the formats, the examples; the window's types, lint, formats and all its tests, of which one new (no engine asked for) and two longer (the offer is back after Undo, in the two pages: they fail without the change).
+
+**Not tried**: the built application and its window; a real cover found online on a white page.
+
+### The trial build is of `c5e540d` (2026-12-27)
+
+The build the maintainer tries by hand (`D:\Armarius\work\night\armarius-with-connector\Armarius.exe`) is now of `main` at `c5e540d`, pull request 237 the last in it. Since `e46dab4`: "Sharper cover" on a cover in a white page or between two bands, with the engine asked for only when it is needed, Stop, and the offer back after Undo; a cover deleted from "To organize" too; the words of the home page's volumes not owned, above the row's line. The connector's own code did not change. The maintainer asked for it. CONNECTOR.md, "What only hands can do", names it in step 1.
+
+- **The build before it**, of `e46dab4`, is kept in `D:\Armarius\work\night\armarius-with-connector-e46dab4\`, to go back to if this one catches.
+
+**Checked**: on disk, 60,962,816 bytes, `commit.txt` beside it; the same file as the one built (same SHA-256); no Armarius was running when it was put there, after the maintainer said it was closed; the copy kept of the build before is the same file as the one it replaced. The Window workflow on `main` at `c5e540d`: its four jobs passed, `connector-run.mjs` on Windows and on the Intel Mac among them. The fourth, the pages in Safari, passed the second time only: the first time it failed before it opened any, Safari not having started on GitHub's Mac within the time given. Run again the same day on the same commit, it opened every page (293 pictures, not looked at one by one), and nothing of the books made to misbehave ran.
+
+**Not tried**: this build itself, which was never started before the maintainer's own start (it has the real identifier). Any real assistant with it.
+
 ### What was read, brought from Babelio (2026-12-27)
 
 The maintainer asked about a partnership with Babelio, and gave the file it exports of a member's books. No public API was found and its terms refuse harvesting: nothing here asks Babelio anything. The member exports the file; Armarius reads it (Settings › My library).

@@ -20,7 +20,8 @@
 //! Either way the engine runs on this computer, on a copy of the cover: no image is sent online.
 //!
 //! A cover that came as a page (the cover and, around it, the white of the page) first loses that
-//! white (`margins.rs`): what is measured, enlarged and kept is the cover alone.
+//! white, and one made wider or taller with two bands, white or black, loses them (`margins.rs`):
+//! what is measured, enlarged and kept is the cover alone.
 //!
 //! Like every change to a cover, the earlier one first goes to the book's `history/` folder, so
 //! "Undo the last change" brings it back.
@@ -428,7 +429,7 @@ fn is_small(size: &CoverSize) -> bool {
 /// What there is to do for a cover.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Todo {
-    /// It is on a white page, which is left out.
+    /// It is on a white page, or between two bands, which are left out.
     margins: bool,
     /// Without that page, it is small.
     small: bool,
@@ -505,20 +506,22 @@ fn todo_for(dir: &Path) -> Option<Todo> {
 pub struct Candidate {
     /// It is blurry: it was enlarged before it got there.
     pub blurry: bool,
-    /// It is on a white page: the cover itself is smaller than the picture.
+    /// It is on a white page, or between two bands: the cover itself is smaller than the picture.
     pub margins: bool,
+    /// The engine is needed for it: leaving the white page out is done without.
+    pub engine: bool,
 }
 
 /// Whether a cover found online is worth improving although large: it is downloaded (by `fetch`)
-/// and read. Nothing is said of a small one, which is offered for its size.
+/// and read. Nothing is read of a small one, which is offered for its size.
 pub fn candidate_worth(cover: &Cover, fetch: super::apply::Fetch) -> AppResult<Candidate> {
     if cover.w < SMALL_BELOW && cover.h < SMALL_BELOW {
-        return Ok(Candidate::default());
+        return Ok(Candidate { engine: true, ..Default::default() });
     }
     let bytes = fetch(cover)?;
     let picture = bounds::cover_bytes(&bytes).map_err(|_| AppError::new("badImage", &cover.full))?.to_rgb8();
     let (_, todo) = read(picture, false);
-    Ok(Candidate { blurry: todo.blurry, margins: todo.margins })
+    Ok(Candidate { blurry: todo.blurry, margins: todo.margins, engine: todo.enlarge() })
 }
 
 fn book_dir(library: &Path, data: &Path, id: i64) -> AppResult<(index::Location, PathBuf)> {
@@ -550,8 +553,11 @@ pub struct Status {
     pub small: bool,
     /// It is large in pixels, but blurry: it was enlarged before it got here.
     pub blurry: bool,
-    /// It is on a white page (the cover is smaller than its picture), which would be left out.
+    /// It is on a white page, or between two bands (the cover is smaller than its picture), which
+    /// would be left out.
     pub margins: bool,
+    /// The engine is needed for it: leaving the white page out is done without.
+    pub engine: bool,
 }
 
 /// Whether the engine is here, with nothing to download: shipped with Armarius, or downloaded
@@ -577,6 +583,7 @@ pub fn status(library: &Path, data: &Path, id: i64) -> AppResult<Status> {
         small: todo.is_some_and(Todo::any),
         blurry: todo.is_some_and(|todo| todo.blurry),
         margins: todo.is_some_and(|todo| todo.margins),
+        engine: todo.is_some_and(Todo::enlarge),
         cover,
     })
 }
@@ -625,7 +632,9 @@ impl Drop for Work {
 ///
 /// A cover on a white page is first taken out of it; one that is then neither small nor blurry is
 /// kept as it is, without that page, and `upscale` is not called.
-pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale) -> AppResult<Enhanced> {
+///
+/// Stopped (`cancel`) at any time before the cover is written, it changes nothing.
+pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, cancel: &AtomicBool, upscale: Upscale) -> AppResult<Enhanced> {
     let (_, dir) = book_dir(library, data, id)?;
     let path = dir.join(COVER_FILE);
     let earlier = fs::read(&path).map_err(|_| AppError::new("badImage", path.display()))?;
@@ -666,6 +675,11 @@ pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale)
     // another device) is not covered over with the enlarged old one
     if fs::read(dir.join(COVER_FILE)).ok().as_deref() != Some(earlier.as_slice()) {
         return Err(AppError::new("coverChanged", dir.join(COVER_FILE).display()));
+    }
+    // the last moment to stop: a cover only taken out of its page never went through the engine,
+    // which looks at this as it works, and one that did may have waited for its turn since
+    if cancel.load(Ordering::Relaxed) {
+        return Err(cancelled());
     }
     open.keep(now, true)?;
     write_cover(&dir, &jpeg)?;
@@ -708,7 +722,7 @@ pub fn run(library: &Path, data: &Path, id: i64, may_download: bool, now: i64, c
     };
     let engine = if todo.enlarge() { Some(engine(data, may_download, cancel, progress)?) } else { None };
     progress(Progress::Enhance { percent: 0.0 });
-    enhance(library, data, id, now, &|input, output| match &engine {
+    enhance(library, data, id, now, cancel, &|input, output| match &engine {
         Some(engine) => upscale_with(engine, input, output, cancel, &|percent| progress(Progress::Enhance { percent })),
         // (the cover was changed since it was read, and the one there now is to be enlarged)
         None => Err(AppError::new("coverChanged", dir.join(COVER_FILE).display())),
@@ -760,11 +774,25 @@ pub fn run_job(library: &Path, data: &Path, job: &super::enhance_queue::Job, now
         None => job.book,
     };
     let Some(cover) = &job.cover else { return run(library, data, book, job.download, now, cancel, progress) };
-    // the engine first: nothing is changed for a cover that could not be enlarged after all
-    engine(data, job.download, cancel, progress)?;
+    // the cover is read first, then the engine is looked for if that cover needs it: nothing is
+    // changed for a cover that could not be improved after all, and nothing is downloaded for one
+    // that is only taken out of its white page
+    let bytes = fetch(cover)?;
+    let picture = bounds::cover_bytes(&bytes).map_err(|_| AppError::new("badImage", &cover.full))?.to_rgb8();
+    let size = picture.dimensions();
+    let (_, todo) = read(picture, false);
+    if !todo.any() {
+        return Err(AppError::new("enhanceNotNeeded", format!("{} × {}", size.0, size.1)));
+    }
+    if todo.enlarge() {
+        engine(data, job.download, cancel, progress)?;
+    }
     {
         let _writing = WRITING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        super::edit::set_cover_from(library, data, book, cover, now, fetch)?;
+        if cancel.load(Ordering::Relaxed) {
+            return Err(cancelled());
+        }
+        super::edit::set_cover_from(library, data, book, cover, now, &|_| Ok(bytes.clone()))?;
     }
     let done = run(library, data, book, job.download, now + 1, cancel, progress)?;
     // the cover chosen is the book's own now: writing the batch must not put the small one back
@@ -818,6 +846,11 @@ mod tests {
         (tmp, library, data, added.added[0])
     }
 
+    /// `enhance`, which nobody stops.
+    fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale) -> AppResult<Enhanced> {
+        super::enhance(library, data, id, now, &AtomicBool::new(false), upscale)
+    }
+
     /// An engine for the tests: every pixel four times as wide and as high.
     fn fake_engine(input: &Path, output: &Path) -> AppResult<()> {
         let small = image::open(input).unwrap().to_rgb8();
@@ -852,7 +885,7 @@ mod tests {
         let bundled = ncnn::bundled().is_some();
         assert_eq!(known.supported, bundled || release().is_some());
         assert_eq!((known.installed, known.download_bytes == 0), (bundled, bundled || release().is_none()));
-        // what the line of covers asks before it takes a job the user did not agree to download for
+        assert!(known.engine);
         assert_eq!(engine_here(&data).unwrap_or(false), bundled);
 
         let done = enhance(&library, &data, id, 1_795_429_800, &fake_engine).unwrap();
@@ -990,7 +1023,13 @@ mod tests {
         large.save(&page).unwrap();
         edit::set_cover(&library, &data, id, &page, 30).unwrap();
         let known = status(&library, &data, id).unwrap();
-        assert_eq!((known.small, known.blurry, known.margins), (true, false, true));
+        assert_eq!((known.small, known.blurry, known.margins, known.engine), (true, false, true, false));
+        // stopped while it was read: nothing is written, though no engine was there to stop
+        let before = edit::cover(&library, &data, id).unwrap();
+        let history = edit::details(&library, &data, id).unwrap().history;
+        assert_eq!(run(&library, &data, id, false, 35, &AtomicBool::new(true), &|_| {}).unwrap_err().code, "cancelled");
+        assert_eq!(edit::cover(&library, &data, id).unwrap(), before);
+        assert_eq!(edit::details(&library, &data, id).unwrap().history, history);
         let done = enhance(&library, &data, id, 40, &never).unwrap();
         assert_eq!(((done.before.w, done.before.h), (done.after.w, done.after.h)), ((768, 1808), (512, 1504)));
         assert_eq!(size_of(&edit::cover(&library, &data, id).unwrap()), (512, 1504));
@@ -1011,9 +1050,48 @@ mod tests {
         };
         let on_page = bytes(&large);
         let enlarged = bytes(&imageops::resize(&grain(250, 375), 1000, 1500, FilterType::CatmullRom));
-        assert_eq!(candidate_worth(&found(768, 1808), &|_| Ok(on_page.clone())).unwrap(), Candidate { blurry: false, margins: true });
-        assert_eq!(candidate_worth(&found(1000, 1500), &|_| Ok(enlarged.clone())).unwrap(), Candidate { blurry: true, margins: false });
-        assert_eq!(candidate_worth(&found(600, 900), &|_| panic!("a small cover is not downloaded")).unwrap(), Candidate::default());
+        assert_eq!(candidate_worth(&found(768, 1808), &|_| Ok(on_page.clone())).unwrap(), Candidate { blurry: false, margins: true, engine: false });
+        assert_eq!(candidate_worth(&found(1000, 1500), &|_| Ok(enlarged.clone())).unwrap(), Candidate { blurry: true, margins: false, engine: true });
+        assert_eq!(candidate_worth(&found(600, 900), &|_| panic!("a small cover is not downloaded")).unwrap(), Candidate { engine: true, ..Default::default() });
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    #[test]
+    fn a_cover_found_online_asks_for_the_engine_only_when_it_needs_it() {
+        let (tmp, library, data, id) = library("online");
+        let jpeg = |picture: &RgbImage| {
+            let mut out = Vec::new();
+            JpegEncoder::new_with_quality(&mut out, 95).encode_image(picture).unwrap();
+            out
+        };
+        let on_page = jpeg(&on_a_page((768, 1808), (128, 64), &grain(512, 1504)));
+        let sharp = jpeg(&grain(1000, 1500));
+        let small = jpeg(&grain(400, 600));
+        let before = edit::cover(&library, &data, id).unwrap();
+        let job = |w: u32, h: u32| {
+            let mut job = crate::folder::enhance_queue::Job::own(id, false);
+            job.cover = Some(Cover { w, h, full: "https://example.org/cover.jpg".into(), ..Default::default() });
+            job
+        };
+        let ask = |job: &crate::folder::enhance_queue::Job, bytes: &[u8], stop: bool| run_job(&library, &data, job, 10, &AtomicBool::new(stop), &|_| {}, &|_| Ok(bytes.to_vec()));
+
+        // stopped, or with nothing to improve: the book keeps the cover it had
+        assert_eq!(ask(&job(768, 1808), &on_page, true).unwrap_err().code, "cancelled");
+        assert_eq!(ask(&job(1000, 1500), &sharp, false).unwrap_err().code, "enhanceNotNeeded");
+        // one to enlarge, without the engine and without the user's agreement to download it
+        // (where the engine ships with Armarius, or exists for no such computer, not to be seen)
+        if ncnn::bundled().is_none() && release().is_some() {
+            assert_eq!(ask(&job(400, 600), &small, false).unwrap_err().code, "enhanceEngineMissing");
+        }
+        assert_eq!(edit::cover(&library, &data, id).unwrap(), before);
+        assert_eq!(edit::details(&library, &data, id).unwrap().history, 0);
+
+        // one only to be taken out of its page: done without the engine, which is not asked for
+        let done = ask(&job(768, 1808), &on_page, false).unwrap();
+        assert_eq!(((done.before.w, done.before.h), (done.after.w, done.after.h)), ((768, 1808), (512, 1504)));
+        assert_eq!(size_of(&edit::cover(&library, &data, id).unwrap()), (512, 1504));
+        assert!(!data.join(ENGINES_DIR).join(ENGINE_DIR).exists());
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }

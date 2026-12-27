@@ -445,8 +445,10 @@ export interface EnhanceStatus {
   small: boolean;
   /** It is large in pixels but blurry: it was enlarged before it got here. */
   blurry: boolean;
-  /** It is on a white page (the cover is smaller than its picture), which would be left out. */
+  /** It is on a white page, or between two bands (the cover is smaller than its picture), which would be left out. */
   margins: boolean;
+  /** The engine is needed for it: leaving the white page out is done without. */
+  engine: boolean;
 }
 
 /** How far a run is: the engine being downloaded (bytes), then at work (0 to 100). */

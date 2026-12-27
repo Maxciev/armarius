@@ -1162,7 +1162,7 @@
     "coverNoneOnline": "No cover found online for this book.",
     "enhanceOffer": "This cover is small ({{size}} px). Armarius can enlarge it four times and sharpen it, on this computer.",
     "enhanceOfferBlurry": "This cover is {{size}} px, but blurry: it was enlarged before it got here. Armarius can make a truly sharp one from it, on this computer.",
-    "enhanceOfferMargins": "This cover has white margins around it ({{size}} px with them). Armarius can remove them and sharpen the cover, on this computer.",
+    "enhanceOfferMargins": "This cover has blank margins around it ({{size}} px with them). Armarius can remove them and sharpen the cover, on this computer.",
     "enhanceNeedsEngine": "This needs an extra engine, Real-ESRGAN, downloaded once ({{size}}) from its authors’ page. It runs on this computer’s graphics card: no image is sent online.",
     "enhance": "Sharpen this cover",
     "enhanceDownload": "Download the engine and sharpen",
