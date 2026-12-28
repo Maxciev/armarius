@@ -359,8 +359,9 @@ fn mounted() -> Vec<Mounted> {
 }
 
 /// On Linux, the disks of the system's own list of mounts, wherever they are mounted (a desktop
-/// uses `/media/<user>` or `/run/media/<user>`), but those the system keeps itself on. A disk that
-/// cannot be unplugged is there too, as on Windows: it is a reader only with a reader's folders.
+/// uses `/media/<user>` or `/run/media/<user>`; by hand, it may be in a home), but those the system
+/// keeps itself on (`mounts::may_be_readers`). A disk that cannot be unplugged is there too, as on
+/// Windows: it is a reader only with a reader's folders.
 #[cfg(target_os = "linux")]
 fn mounted() -> Vec<Mounted> {
     use crate::mounts;
@@ -368,11 +369,8 @@ fn mounted() -> Vec<Mounted> {
     // what tells two disks of one name apart: the file system's own number
     let numbers: Vec<(PathBuf, String)> =
         fs::read_dir("/dev/disk/by-uuid").into_iter().flatten().flatten().filter_map(|e| Some((fs::canonicalize(e.path()).ok()?, e.file_name().to_string_lossy().into_owned()))).collect();
-    mounts
-        .iter()
-        .filter(|m| m.source.starts_with("/dev/") && !m.is_the_systems())
-        // (a mount another covers is not seen)
-        .filter(|m| mounts::holding(&mounts, &m.at) == Some(m))
+    mounts::may_be_readers(&mounts)
+        .into_iter()
         .filter(|m| m.at.is_dir())
         .map(|m| {
             let label = m.at.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -1239,10 +1237,11 @@ mod tests {
     use crate::folder;
 
     /// The disks a Linux computer has mounted, as the workflow mounts them (`ci.yml`, "Rust, on a
-    /// real Linux"): the one with a Kobo's folder is told apart, wherever it is; a fixed disk and a
-    /// folder of another computer are not offered as one. The workflow's Kobo is a file mounted as
-    /// a disk (`loop`), which cannot be unplugged: since session 75c it is offered, and a reader
-    /// once the user says so, as any disk of the computer with a reader's folders.
+    /// real Linux"): those with a Kobo's folder are told apart, wherever they are, in a home too; a
+    /// fixed disk, a home on a disk of its own and a folder of another computer are not offered as
+    /// one, though that home has a Kobo's folder. The workflow's Kobos are files mounted as a disk
+    /// (`loop`), which cannot be unplugged: since session 75c they are offered, and readers once the
+    /// user says so, as any disk of the computer with a reader's folders.
     #[cfg(target_os = "linux")]
     #[test]
     #[ignore = "needs the disks the workflow mounts"]
@@ -1252,7 +1251,7 @@ mod tests {
         assert_eq!(detect(&data), Vec::new());
         let offered = others(&data);
         let seen: Vec<_> = offered.iter().map(|d| (d.root.as_str(), d.profile.as_str(), d.fixed, d.transport)).collect();
-        assert_eq!(seen, [("/media/armarius/KOBO eReader", "kobo", true, "disk")]);
+        assert_eq!(seen, [("/media/armarius/KOBO eReader", "kobo", true, "disk"), ("/home/armarius/by hand", "kobo", true, "disk")]);
         // (told from another of its name by its disk's own number)
         assert!(offered[0].key.starts_with("70A0-0070-"), "{}", offered[0].key);
         allow(&data, &offered[0].key, true).unwrap();
@@ -1260,6 +1259,9 @@ mod tests {
         let seen: Vec<_> = found.iter().map(|d| (d.root.as_str(), d.profile.as_str(), d.recognised, d.fixed)).collect();
         assert_eq!(seen, [("/media/armarius/KOBO eReader", "kobo", "auto", true)]);
         assert!(found[0].free_bytes.is_some_and(|free| free > 0));
+        // both keep the books added from them, the one mounted by hand in a home too
+        let kept: Vec<_> = keeping(&data).into_iter().map(|k| (k.root, k.unsure)).collect();
+        assert_eq!(kept, [(PathBuf::from("/media/armarius/KOBO eReader"), None), (PathBuf::from("/home/armarius/by hand"), Some("by hand".to_string()))]);
         let _ = fs::remove_dir_all(&data);
     }
 

@@ -238,7 +238,9 @@ jobs:
 
       # (each test is asked for by its name, and has to have run: a name that is no test passes too)
       # Disks made for it: one the user may write to at its top; one where a single folder is
-      # theirs; a folder shared by this computer with itself (SMB); a small one with a Kobo's folder.
+      # theirs; a folder shared by this computer with itself (SMB); two small ones with a Kobo's
+      # folder, one where a desktop mounts it and one mounted by hand in a home, which is on a disk
+      # of its own.
       - name: Rust, on a real Linux, the disks
         working-directory: src-tauri
         run: |
@@ -254,6 +256,14 @@ jobs:
           mkfs.vfat -n KOBOEREADER -i 70A00070 "$RUNNER_TEMP/reader.img" > /dev/null
           sudo mount -o "loop,uid=$(id -u)" "$RUNNER_TEMP/reader.img" "/media/armarius/KOBO eReader"
           mkdir "/media/armarius/KOBO eReader/.kobo"
+          truncate -s 64M "$RUNNER_TEMP/home.img" "$RUNNER_TEMP/by-hand.img"
+          mkfs.ext4 -q "$RUNNER_TEMP/home.img"
+          mkfs.vfat -n BYHAND "$RUNNER_TEMP/by-hand.img" > /dev/null
+          sudo mkdir /home/armarius
+          sudo mount -o loop "$RUNNER_TEMP/home.img" /home/armarius
+          sudo mkdir /home/armarius/.kobo "/home/armarius/by hand"
+          sudo mount -o "loop,uid=$(id -u)" "$RUNNER_TEMP/by-hand.img" "/home/armarius/by hand"
+          mkdir "/home/armarius/by hand/.kobo"
           mkdir -p "$HOME/armarius-books"
           ARMARIUS_DISKS="own=$HOME/armarius-books:open=/mnt/open:closed=/mnt/closed/books:network=/mnt/network" cargo test --lib the_desktops_bin_on_several_disks -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
           cargo test --lib a_reader_is_told_from_the_other_disks -- --ignored --nocapture | tee /dev/stderr | grep "^test result: ok. 1 passed" > /dev/null
