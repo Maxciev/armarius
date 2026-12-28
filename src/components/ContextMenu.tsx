@@ -39,12 +39,21 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return;
-    const { width, height } = element.getBoundingClientRect();
     const margin = 8;
-    setPlace({
-      x: Math.max(margin, Math.min(menu.at.x, window.innerWidth - width - margin)),
-      y: Math.max(margin, menu.at.y + height + margin > window.innerHeight ? menu.at.y - height : menu.at.y),
-    });
+    const put = () => {
+      const { width, height } = element.getBoundingClientRect();
+      const lowest = window.innerHeight - height - margin;
+      setPlace({
+        x: Math.max(margin, Math.min(menu.at.x, window.innerWidth - width - margin)),
+        // (never lower than the window's foot, were its button half out of a low window)
+        y: Math.max(margin, Math.min(lowest, menu.at.y > lowest ? menu.at.y - height : menu.at.y)),
+      });
+    };
+    put();
+    // (what it offers may come after it: an e-reader found, once it is open)
+    const grown = new ResizeObserver(put);
+    grown.observe(element);
+    return () => grown.disconnect();
   }, [menu]);
 
   const close = useLatest(onClose);

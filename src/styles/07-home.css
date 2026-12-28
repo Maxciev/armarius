@@ -78,11 +78,11 @@
 /* on a bookcase the rows stop at the right upright, as the page's title does */
 :root[data-furniture="wood"] .home-shelves.shelves :is(.home-row-head, .home-covers),
 :root[data-furniture="metal"] .home-shelves.shelves :is(.home-row-head, .home-covers) {
-  margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
+  margin-inline-end: var(--case-clear);
 }
 :root[data-furniture="wood"] .home-shelves.shelves .home-more-after,
 :root[data-furniture="metal"] .home-shelves.shelves .home-more-after {
-  inset-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px - var(--space-6));
+  inset-inline-end: calc(var(--case-clear) - var(--space-6));
 }
 
 .settings p {

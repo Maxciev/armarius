@@ -412,3 +412,22 @@
 .overlap-remove {
   color: var(--error-ink);
 }
+
+/* ---- A window lower than 600 points (a tile, `narrow.ts`): what is laid over the page stays whole
+   inside it, its head included ---- */
+@media (max-height: 599.98px) {
+  .said-list {
+    max-height: min(70vh, 36rem, calc(100vh - 116px));
+  }
+  .said-place {
+    inset-block-start: var(--space-4);
+    justify-content: flex-end;
+  }
+  .said-place > .toast {
+    flex: none;
+  }
+  .said-place > .whats-new {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+}

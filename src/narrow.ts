@@ -1,12 +1,27 @@
-// Narrow and short windows (session 55 of the audit): from 900 by 600, the smallest allowed, up
-// to 1,280. Under `RAIL_UNDER` pixels wide the menu's column is its icons alone, its names under
-// the pointer and for the screen reader, and it opens over the page when asked; whatever scrolls
-// in it says so, at the edge where more is.
+// Narrow and short windows (session 55 of the audit): from 900 by 600, the smallest a window can be
+// made, up to 1,280. Under `RAIL_UNDER` pixels wide the menu's column is its icons alone, its names
+// under the pointer and for the screen reader, and it opens over the page when asked; whatever
+// scrolls in it says so, at the edge where more is.
+//
+// A desktop that lays its windows out itself (Hyprland, Sway, niri) gives the window any size: half
+// a small screen is some 735 pixels, a third 480, and it can be 300 high (`src-tauri/src/desktop.rs`).
+// The pages hold there by the stylesheet alone, each rule beside the block it changes, in a query of
+// one of the three sizes below (`narrow.test.tsx`): nothing of them is read at 900 by 600 and over,
+// where the pages stay as they were drawn.
 
 import { createContext, useContext, useEffect, useState, type RefObject } from "react";
 
 /** Under this width of the window, the menu's column is its icons alone. */
 export const RAIL_UNDER = 1100;
+
+/** Under this width, a tile: narrower than any window that is not laid out by the desktop. */
+export const TILE_UNDER = 900;
+
+/** Under this width, what stood side by side stands one under the other, and the margins narrow. */
+export const STACKED_UNDER = 700;
+
+/** Under this height, a low tile: what is laid over the page stays inside it. */
+export const LOW_UNDER = 600;
 
 const RAIL_QUERY = `(max-width: ${RAIL_UNDER - 0.02}px)`;
 
@@ -40,6 +55,31 @@ export function moreAt(box: { scrollTop: number; scrollHeight: number; clientHei
   return [above ? "above" : "", below ? "below" : ""].filter(Boolean).join(" ");
 }
 
+/** Which sides of a box that scrolls sideways have more beyond them, as the page is read. */
+export function moreAcross(box: { scrollLeft: number; scrollWidth: number; clientWidth: number }): string {
+  // (read from the right, a box scrolls from 0 down to less than nothing)
+  const gone = Math.abs(box.scrollLeft);
+  const before = gone > 2;
+  const after = gone + box.clientWidth < box.scrollWidth - 2;
+  return [before ? "before" : "", after ? "after" : ""].filter(Boolean).join(" ");
+}
+
+/** Calls `mark` on the box now, then as it scrolls, changes size, or what it holds does. */
+function followBox(box: HTMLElement, mark: () => void): () => void {
+  mark();
+  box.addEventListener("scroll", mark, { passive: true });
+  const sizes = new ResizeObserver(mark);
+  sizes.observe(box);
+  for (const child of box.children) sizes.observe(child);
+  const held = new MutationObserver(mark);
+  held.observe(box, { childList: true, subtree: true });
+  return () => {
+    box.removeEventListener("scroll", mark);
+    sizes.disconnect();
+    held.disconnect();
+  };
+}
+
 /**
  * Marks a box that scrolls with `data-more` ("above", "below" or both) while some of what it
  * holds is out of sight there: its stylesheet fades that edge, so that what is scrolled to is
@@ -49,22 +89,29 @@ export function useMoreShown(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const box = ref.current;
     if (!box) return;
-    const mark = () => {
+    return followBox(box, () => {
       const more = moreAt(box);
       if (more) box.dataset.more = more;
       else delete box.dataset.more;
-    };
-    mark();
-    box.addEventListener("scroll", mark, { passive: true });
-    const sizes = new ResizeObserver(mark);
-    sizes.observe(box);
-    for (const child of box.children) sizes.observe(child);
-    const held = new MutationObserver(mark);
-    held.observe(box, { childList: true, subtree: true });
-    return () => {
-      box.removeEventListener("scroll", mark);
-      sizes.disconnect();
-      held.disconnect();
-    };
+    });
   }, [ref]);
+}
+
+/**
+ * The same for a box that scrolls sideways, a table wider than the page: `data-across` ("before",
+ * "after" or both). `stop`: while it scrolls, the keyboard can stop on it and scroll it with the
+ * arrows (WebKit gives no such stop by itself).
+ */
+export function useMoreAcross(ref: RefObject<HTMLElement | null>, stop = false) {
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    return followBox(box, () => {
+      const more = moreAcross(box);
+      if (more) box.dataset.across = more;
+      else delete box.dataset.across;
+      if (stop && more) box.tabIndex = 0;
+      else if (stop) box.removeAttribute("tabindex");
+    });
+  }, [ref, stop]);
 }

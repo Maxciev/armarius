@@ -251,6 +251,32 @@
     margin-block: var(--space-2);
   }
 }
+/* (a tile lower than any window before: the fade leaves the entries readable, and the works under
+   way scroll rather than push the pages out) */
+@media (max-height: 599.98px) {
+  /* (the names hidden beside the signs are placed in it: out of it, they made the whole window
+     scroll by a hundred pixels under the Tab key, with no way back) */
+  .sidebar-scroll {
+    position: relative;
+  }
+  .sidebar-scroll[data-more="below"] {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  }
+  .sidebar-scroll[data-more="above"] {
+    -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 14px), transparent);
+    mask-image: linear-gradient(to top, #000 calc(100% - 14px), transparent);
+  }
+  .sidebar-scroll[data-more="above below"] {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  }
+  .sidebar .under-way {
+    flex: none;
+    max-height: 30vh;
+    overflow-y: auto;
+  }
+}
 
 /* a narrow window: the column is its signs alone, the names under the pointer and for the screen
    reader; its head opens it over the page, without moving the page */
@@ -259,6 +285,10 @@
   flex-basis: var(--rail);
   position: relative;
   z-index: 40;
+}
+/* (a cover looked at in large takes the whole window: its first button was under the column) */
+.app:has(.viewer) .sidebar.rail {
+  z-index: auto;
 }
 .sidebar.rail .sidebar-scroll {
   padding-inline: var(--space-4);
