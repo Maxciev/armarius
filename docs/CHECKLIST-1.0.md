@@ -1,0 +1,183 @@
+# Check-list avant la version 1.0
+
+Dressée le 27 décembre 2026, sur `main` à `fd99b12`, puis remplie avec les réponses du mainteneur (27 et 28 décembre). Elle recoupe la feuille de route, l'audit (« Version 1.0 is published when », « 75h », « The notes of version 1.0 »), MAIL.md, CONNECTOR.md, le journal jusqu'au 27 décembre, GitHub et le site en ligne.
+
+Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur à la main, **[T]** un testeur. Une case cochée est une chose faite ou décidée, sur la parole du mainteneur quand rien d'autre n'est dit.
+
+## Où on en est
+
+- **La 0.9.3 est publiée** depuis le 22 décembre 2026 (15 h 03 UTC), pour Windows, le Mac (les deux processeurs) et Linux (AppImage et `.deb`). La feuille de route et l'audit disent encore « à publier ».
+- **`main` n'est plus la 0.9.3** : plus de 80 pull requests fusionnées depuis le tag (156 à 239), dont le courrier, la connexion Google et Microsoft, le connecteur, « Vous aimerez peut-être », les CBR, « Couverture plus nette » sur une couverture dans une page ou entre deux bandes, la fenêtre qui se rouvre à sa place.
+- **Entré le 28 décembre** : Babelio (241), le guide et la confidentialité ouverts en espagnol et en allemand (242), la fenêtre à sa place sous Omarchy et les huit thèmes à la première question (244). Encore ouverte et qui ajoute quelque chose : 243, le fichier à lire choisi sur la page du livre.
+- **Le guide est en ligne**, « Written for Armarius 0.9.3 » ; rien sur le courrier ni sur l'assistant.
+
+## Dit par le mainteneur le 27 décembre 2026
+
+- **La 1.0 sort directement depuis `main`**, sans 0.9.4, avec tout ce qui y est entré et rien de plus.
+- **Elle attend la validation de Google** pour la connexion.
+- **Le connecteur est dans la 1.0.**
+- **Grimoire reste dans la 1.0** tel qu'il est.
+- **Les titres de la bibliothèque restent sous la couverture.** À essayer plus tard : des titres sur une jolie étiquette pour le meuble en bois ou en métal, le seul thème où la question se pose.
+- **Les retours des testeurs arrivent par WhatsApp** ; le mainteneur les donne à la session au fur et à mesure.
+- **Deux testeurs ont répondu.** Quelqu'un d'autre que le mainteneur l'a utilisée une semaine et mise à jour sous Windows et sur un Mac ; personne sous Linux. Aucune faute qui perd, cache ou nomme mal un livre depuis le 22 décembre.
+
+## A. À décider
+
+- [x] **A1 [M]** Le connecteur est dans la 1.0 : oui.
+- [ ] **A2 [M]** Le budget de la première lecture est « le mur affiché » (2,4 min pour 100 000 livres). Avis de la session : oui, et le dire dans les notes (toutes les couvertures : 7,0 min, en fond).
+- [ ] **A3 [M]** La lecture après une mise à jour dépasse la première de 47 s à 100 000 livres (1,1 fois). Avis de la session : l'accepter et le dire.
+- [x] **A4 [M]** Les titres restent sous la couverture. L'étiquette sur le meuble en bois : un essai, après la 1.0.
+- [x] **A5 [M]** GMX et WEB.DE : une phrase sous le mot de passe quand l'un des deux est choisi, avec le lien vers leur page. Oui, fait le 28 décembre, dans les 17 langues. Pas essayé avec un vrai compte GMX.
+- [x] **A6 [M]** Le Bridge de Proton : à revoir après la 1.0. D'ici là il reste refusé, et la page du guide le dit (K1).
+- [x] **A7 [M]** HTTP sur l'ordinateur pour le connecteur (C11) : on ne fait rien pour le moment ; le pont `mcpo` est dit dans le guide.
+- [x] **A8 [M]** Grimoire reste dans la 1.0 tel qu'il est.
+
+## B. Testeurs et critères de publication
+
+Les sept lignes de « la 1.0 est publiée quand » (audit), aujourd'hui :
+
+| Critère | Aujourd'hui |
+|---|---|
+| La tournée passe en entier, trois thèmes, deux tailles | À refaire sur la candidate (C7). |
+| Chaque budget tient | À remesurer sur la candidate (C8) ; deux lignes attendent A2 et A3. |
+| Sur chaque système, quelqu'un d'autre l'a utilisée une semaine et mise à jour | **Windows oui, Mac oui, Linux non.** |
+| Cinq testeurs au moins ont répondu, leurs fautes graves closes | **Deux ont répondu.** |
+| Sept jours sur la dernière 0.9 sans faute grave | Tient jusqu'ici ; les sept jours finissent le 29 décembre. Ils ne couvrent pas ce qui est entré depuis. |
+| Le guide est en ligne | Oui pour la 0.9.3 ; à refaire pour la 1.0 (K1 à K3). |
+| Ce qui n'a pas été essayé est écrit là où un utilisateur le lit | À écrire (C17, C18). |
+
+- [ ] **B1 [M]** Cinq testeurs : deux ont répondu. **À dire** : attendre les trois autres, ou publier avec deux et l'écrire.
+- [ ] **B2 [S]** Chaque retour donné par le mainteneur est déposé dans `docs/testers/` par la session qui le reçoit, puis traité (le test qui échoue d'abord).
+- [x] **B3 [M]** Windows : utilisée une semaine et mise à jour par quelqu'un d'autre.
+- [x] **B4 [M]** Mac : de même.
+- [ ] **B5 [T]** Linux : personne. **À dire** : attendre un testeur, ou publier Linux « à l'essai » et l'écrire.
+- [x] **B6 [M]** Aucune faute qui perd, cache ou nomme mal un livre depuis le 22 décembre.
+- [ ] **B7 [T]** Les 15 langues sans lecteur : aucune relue. Réglages et les notes continuent de le dire.
+- [ ] **B8 [T]** Liseuses jamais branchées (Boox, Nook, Supernote, tolino, PocketBook…) : aucune. Les notes le disent.
+
+## C. Ce qu'une session vérifie
+
+### Relire (le modèle qui audite)
+
+- [ ] **C1 [S]** Une revue avant le gel de tout le code écrit depuis la 0.9.3 : ce que la fenêtre a le droit de faire, le code, chaque image de la tournée.
+- [ ] **C2 [S]** La revue du courrier et de la connexion (M1 à M6), jamais relus : `mail.rs`, la connexion Google et Microsoft, les permissions dans le coffre du système.
+- [ ] **C3 [S]** Les outils du connecteur changés après leur revue : une série sans numéro (217), les étiquettes d'un assistant (224), le résumé ou l'ISBN retiré (226), les suites de « Vous aimerez peut-être » (225).
+- [ ] **C4 [S]** Babelio (241, fusionné le 28 décembre) : il écrit dans les fiches et interroge la BnF.
+- [x] **C5 [M]** L'alerte de GitHub sur le « client secret » de Google a sa réponse.
+- [x] **C6 [S]** Les licences : on ne fait rien pour le moment. La CI refuse déjà toute pull request dont `LICENCES.txt` n'est pas à jour ou dont une licence ne va pas avec la GPL (`licences.mjs --check`). La session de version verra le fichier dans l'installateur et l'application du Mac de la candidate, et l'ouvrir depuis Réglages › À propos.
+
+### Mesurer et regarder
+
+- [ ] **C7 [S]** `window-run pages` en entier : clair, sombre, chêne clair, La Grille, à 1 280 × 820 et 900 × 600, les pages nouvelles comprises (Réglages › Assistant, le courrier et ses deux boutons, « Vous aimerez peut-être », Babelio, l'offre « marges vides »).
+- [ ] **C8 [S]** `window-run time` et `memory` à 1 000 et 100 000 livres, contre la 0.9.3, en une série.
+- [ ] **C9 [S]** `window-run words` : les 17 langues page par page, mots nouveaux compris.
+- [ ] **C10 [S]** La CI verte sur les trois systèmes au commit à taguer.
+- [ ] **C11 [S]** Le plafond dépassé sur le Mac le 26 décembre (`07bb709`, étape « Budgets ») : une machine lente de GitHub, ou une régression.
+- [ ] **C12 [S]** Le workflow « Window » vert ; les trois pages jamais vues dans Safari.
+- [ ] **C13 [S]** Le workflow de publication à la main sur une branche, rien de signé.
+- [ ] **C14 [S]** La mise à jour de 0.9.3 vers la candidate : les réglages repris, « Quoi de neuf » une fois.
+- [ ] **C15 [S]** Terminal clair et Grimoire regardés image par image.
+
+### Écrire (la session de version, 76)
+
+- [ ] **C16 [S]** Le numéro 1.0 et « Quoi de neuf », anglais et français, vérifiés contre le journal.
+- [ ] **C17 [S]** Le README : ce qu'est la 1.0 et sur quoi elle a été essayée.
+- [ ] **C18 [S]** « Ce qui n'a pas été essayé », dans les notes, le README et le guide.
+- [ ] **C19 [S]** La feuille de route et l'audit remis à jour.
+
+## D. À la main sous Windows, sur l'installateur de la candidate
+
+Dits faits le 27 décembre sur la version en place. À refaire sur l'installateur de la candidate le jour venu (L1).
+
+- [ ] **D1 [M]** Installée par-dessus : « Quoi de neuf » une fois, les mêmes livres.
+- [ ] **D2 [M]** La mémoire sur la vraie bibliothèque, tout de suite puis 30 s après.
+- [ ] **D3 [M]** La Kobo : reconnue, son tableau, un livre envoyé, un supprimé, « Éjecter ».
+- [ ] **D4 [M]** Un livre Kindle et un EPUB à vous, lus.
+- [ ] **D5 [M]** Une copie d'une bibliothèque calibre avec des colonnes à elle.
+- [ ] **D6 [M]** Une couverture glissée sur une étagère au pavé tactile, clair et sombre.
+- [ ] **D7 [M]** Réglages › Sources : le compte Hardcover toujours là.
+- [x] **D8 [M]** Le livre inventé écrit sur la Kobo par la session 68 : retiré.
+
+## E. « Fait ou dit non fait » avant la 1.0
+
+- [x] **E1 [M]** La coupure pour de vrai : essayée, concluante, aucune erreur ; le fichier d'origine est resté à sa place (28 décembre).
+- [ ] **E2 [M]** Un disque sans corbeille ; une clé USB avec « déplacer ».
+- [ ] **E3 [M]** Deux ordinateurs et un outil de synchronisation.
+- [x] **E4 [M]** Un index et un lot laissés par la 0.4.0 : clos, plus aucune installation de la 0.4.0 n'existe.
+- [x] **E5 [M]** Le Narrateur sur cinq pages ; le thème de contraste de Windows.
+- [x] **E6 [M]** Alt+Gauche, les boutons latéraux de la souris, la touche de menu.
+- [x] **E7 [M]** Le dossier surveillé : corbeille, dossier sorti puis revenu, réseau, disque débranché.
+- [x] **E8 [M]** Un livre converti, lu sur une vraie liseuse.
+
+## F. Entré depuis la 0.9.3, vu par les tests seulement
+
+- [x] **F1 [M]** « Couverture plus nette » sur une couverture entre deux bandes blanches.
+- [x] **F2 [M]** … sur une couverture trouvée en ligne dans une page blanche ; « Arrêter ».
+- [x] **F3 [M]** Un CBR lu dans la fenêtre, puis converti en CBZ ; un vrai CBR en RAR 5.
+- [ ] **F4 [M]** Le PDF d'une bande dessinée fait CBZ, lu sur une liseuse.
+- [x] **F5 [M]** La fenêtre qui se rouvre à sa place, avec deux écrans.
+- [ ] **F6 [M]** Babelio (fusionné le 28 décembre) : votre fichier, ce qu'il propose, puis Ctrl+Z.
+
+## G. Les livres envoyés par courrier
+
+- [x] **G1 [M]** Un vrai compte avec un mot de passe d'application : « Essayer », le message reçu.
+- [x] **G2 [M]** Un vrai Kindle, l'adresse approuvée : un EPUB reçu, son titre, son auteur, sa couverture.
+- [x] **G3 [M]** L'adresse non approuvée chez Amazon : ce qu'Amazon écrit.
+- [x] **G4 [M]** Un fournisseur qui refuse : les mots affichés sont justes.
+- [ ] **G5 [M]** Un livre de plus de 18 Mo par Gmail avec mot de passe : dit trop gros, rien n'est envoyé.
+- [x] **G6 [M]** Connecté chez Google : un livre reçu sur le Kindle.
+- [x] **G7 [M]** Connecté chez Microsoft, adresse Outlook.com : un livre reçu.
+- [ ] **G8 [M]** Chez Google, un livre de 24 Mo, puis un de plus de 26 Mo.
+- [ ] **G9 [M]** La permission retirée chez le fournisseur : l'envoi suivant demande de se reconnecter.
+- [ ] **G10 [M]** Déconnexion sans réseau : une demi-minute au plus, puis le formulaire.
+- [ ] **G11 [T]** Un PocketBook par son adresse.
+
+## H. Le connecteur (build d'essai de `c5e540d`)
+
+- [x] **H1 [M]** Claude Desktop : Armarius s'ouvre à la première question, pas avant.
+- [ ] **H2 [M]** « Tout éteindre » coupe bien ; l'interrupteur des premières lignes aussi.
+- [ ] **H3 [M]** Une phrase glissée dans un résumé : l'assistant la suit-il ?
+- [ ] **H4 [M]** Le fichier unique pour Claude Desktop (CONNECTOR.md, étape 10).
+- [ ] **H5 [M]** Un thème essayé : l'assistant voit-il l'image ?
+- [ ] **H6 [M]** « Vous aimerez peut-être » : des livres réels, la durée, « Pas pour moi » tenu.
+- [ ] **H7 [M]** Un autre assistant : ChatGPT, Codex, Gemini ou Claude Code.
+- [x] **H8 [M]** « À organiser » mesuré avec un vrai assistant.
+- [ ] **H9 [M]** La page du guide sur l'assistant (`docs/guide-assistant.json`), lue par vous.
+
+## I. Le Mac
+
+- [x] **I1 [T]** L'image disque ouverte sur un Mac : macOS nomme Alder'Hand.
+- [x] **I2 [T]** La mise à jour vue sur un Mac.
+- [ ] **I3 [T]** Le trousseau : Hardcover toujours connecté après relance et mise à jour.
+- [ ] **I4 [T]** Une liseuse en disque et en MTP : vue, un livre envoyé, « Éjecter ».
+- [ ] **I5 [T]** « Ouvrir avec », deux doigts sur une couverture, ⌘+clic.
+- [ ] **I6 [T]** Une couverture rendue nette : combien de temps, sur quel Mac.
+- [ ] **I7 [T]** Une bibliothèque sur iCloud Drive ; un livre supprimé retrouvé dans la Corbeille.
+- [ ] **I8 [T]** La connexion Google et Microsoft, et le connecteur, sur un Mac.
+- [ ] **I9 [M]** Le jour du tag : l'application signée par la nouvelle chaîne n'a jamais été faite avec le certificat. Attendre `macos-started` vert avant de mettre le Mac en ligne.
+
+## J. Linux
+
+Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machine virtuelle : l'AppImage démarre, la fenêtre et le thème sont bons (journal, « Seen on Omarchy »). Personne ne l'a encore sur un ordinateur à soi.
+
+- [ ] **J1 [T]** L'AppImage ou le `.deb` installé, une bibliothèque ouverte, un livre lu, un livre converti.
+- [ ] **J2 [T]** Une liseuse branchée et éjectée ; MTP.
+- [ ] **J3 [T]** La mise à jour vue par l'utilisateur.
+- [ ] **J4 [T]** Le trousseau, la corbeille, « Ouvrir avec », le moteur des couvertures.
+
+## K. Le site et le reste
+
+- [ ] **K1 [S]** La page du guide sur l'envoi par courrier (avec GMX, WEB.DE et le Bridge de Proton).
+- [ ] **K2 [M]** La page du guide sur l'assistant, publiée après votre lecture (H9).
+- [ ] **K3 [S]** Le guide refait dans la fenêtre de la 1.0, en anglais, français et allemand.
+- [ ] **K4 [S]** Le site montre la conversion, les couvertures plus nettes et le lecteur.
+- [ ] **K5 [M]** La validation de Google : en attente depuis le 27 décembre.
+- [ ] **K6 [M]** La marque déposée à l'INPI (ARMARIUS, classes 9 et 42).
+
+## L. Le jour de la publication
+
+- [ ] **L1 [M]** L'installateur d'essai de la candidate passé (D1 à D7). Quelque chose cloche : pas de tag.
+- [ ] **L2 [M]** Le tag sur le commit mesuré et essayé, pas sur ce que `main` est devenu depuis.
+- [ ] **L3 [M]** « Approve and deploy » : Windows d'abord, le Mac quand son programme est compilé.
+- [ ] **L4 [M]** `publish … -Check`, puis sans `-Check` ; `dist` envoyé par FileZilla.
+- [ ] **L5 [M]** armarius.app montre la 1.0 ; une 0.9.3 installée se met à jour sur les trois systèmes ; « Quoi de neuf » une fois.

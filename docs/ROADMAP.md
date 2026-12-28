@@ -148,7 +148,7 @@ On the maintainer's word, from a tester's note (a Kindle his Mac does not see by
 
 - Done: **M1**, the mail account and the sending, in the Rust; **M2**, the same in the window; **M3**, the two joined, tried in the application's own window on a mail server of the computer's, and said in the README.
 - Left to try, by hand: a real account, a real Kindle and Amazon's answer (the list is in MAIL.md, "What only hands can do").
-- Left to decide: GMX's and WEB.DE's own switch, Proton's Bridge (MAIL.md, "Left for the maintainer"); signing in without a password (Gmail, Outlook.com) has its own section, next.
+- After 1.0: Proton's Bridge, refused until then (MAIL.md, "Left for the maintainer"). GMX's and WEB.DE's own switch is said under the form since 2026-12-28. Signing in without a password (Gmail, Outlook.com) has its own section, next.
 - Left to write: the guide's page on sending by mail, in the website's repository (`armarius-site`).
 
 ## Signing in to the mailbox without a password (started 2026-12-23)

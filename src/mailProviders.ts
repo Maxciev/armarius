@@ -23,6 +23,9 @@ export interface MailProvider {
   server?: MailServer;
   /** It asks for a password made for one application: the page where one is made. */
   appPassword?: string;
+  /** It refuses every application, the password right, until POP3/IMAP is turned on in the mailbox:
+   *  its page that says how (read on 2026-12-28). */
+  switchedOn?: string;
   /** Where its accounts can be signed in to, in a build that can (`mailSignIns`). */
   signIn?: MailSignIn;
 }
@@ -46,8 +49,20 @@ export const PROVIDERS: MailProvider[] = [
     signIn: "google",
   },
   // (two houses under one name: each address has its own server)
-  { id: "gmx-com", name: "GMX (gmx.com, gmx.fr)", domains: ["gmx.com", "gmx.fr"], server: { host: "mail.gmx.com", port: 587, security: "starttls" } },
-  { id: "gmx-net", name: "GMX (gmx.net, gmx.de)", domains: ["gmx.net", "gmx.de"], server: { host: "mail.gmx.net", port: 587, security: "starttls" } },
+  {
+    id: "gmx-com",
+    name: "GMX (gmx.com, gmx.fr)",
+    domains: ["gmx.com", "gmx.fr"],
+    server: { host: "mail.gmx.com", port: 587, security: "starttls" },
+    switchedOn: "https://support.gmx.com/pop-imap/toggle.html",
+  },
+  {
+    id: "gmx-net",
+    name: "GMX (gmx.net, gmx.de)",
+    domains: ["gmx.net", "gmx.de"],
+    server: { host: "mail.gmx.net", port: 587, security: "starttls" },
+    switchedOn: "https://hilfe.gmx.net/pop-imap/einschalten.html",
+  },
   {
     id: "icloud",
     name: "iCloud Mail",
@@ -73,7 +88,7 @@ export const PROVIDERS: MailProvider[] = [
     server: { host: "securesmtp.t-online.de", port: 465, security: "tls" },
     appPassword: "https://www.telekom.de/hilfe/apps-dienste/e-mail/programm-passwort-verwalten",
   },
-  { id: "webde", name: "WEB.DE", domains: ["web.de"], server: { host: "smtp.web.de", port: 587, security: "starttls" } },
+  { id: "webde", name: "WEB.DE", domains: ["web.de"], server: { host: "smtp.web.de", port: 587, security: "starttls" }, switchedOn: "https://hilfe.web.de/pop-imap/einschalten.html" },
   {
     id: "yahoo",
     name: "Yahoo Mail",

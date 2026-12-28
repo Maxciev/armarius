@@ -898,6 +898,8 @@
     "keep": "已保存。留空则保持不变。",
     "appPasswordHint": "{{provider}} 需要为单个应用创建的密码，而不是您平常的密码。",
     "appPasswordMake": "创建一个",
+    "switchHint": "在邮箱设置中开启 POP3/IMAP 访问之前，即使密码正确，{{provider}} 也会拒绝任何应用。长期不使用时，它会自动关闭。",
+    "switchHow": "如何开启",
     "notPossible": "{{provider}} 不再接受来自应用的密码：目前还不能从这里发送。",
     "signInWith": "使用 {{provider}} 登录",
     "signInLeave": "浏览器将会打开：请在那里选择您的账户，然后返回。Armarius 只获准从该账户发送，不能读取您的邮件。",

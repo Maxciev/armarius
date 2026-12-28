@@ -4127,3 +4127,15 @@ The entry above ends on "not tried". It has been since, by the maintainer, the s
 - **The maintainer's word**: "Ok pour la fenêtre et le thème Omarchy, ça fonctionne". The window beside another is drawn at the size of its place, and Armarius wears Omarchy's theme where no theme was chosen.
 
 **Not said**: whether the first question was seen with its eight themes on Omarchy (it was in a browser). **Still not tried**: Sway, i3 and niri; a window narrower than 735 points on Omarchy, whose pages another session is going through.
+
+### GMX and WEB.DE: the mailbox's own switch, said (2026-12-28)
+
+The maintainer's answer to a question left by M2 (MAIL.md, "Left for the maintainer"): GMX and WEB.DE refuse every application, sending included, until POP3/IMAP is turned on in the mailbox, and turn it off again when it is not used for long. Someone who typed the right password was told that the address or the password was refused, and nothing more.
+
+- **Under the password**, when GMX or WEB.DE is the provider and for no other: one sentence that says so, in the 17 languages, and "How to turn it on", which opens the provider's own page (gmx.net's and WEB.DE's in German, gmx.com's in English: each has one language). `switchedOn` in `mailProviders.ts`.
+- **The three pages** read again that day: off by default, asked for sending as for receiving, off again by itself.
+- **Answered with it**: Proton's Bridge is looked at after 1.0 and stays refused; the connector over HTTP (C11) is not built for now. The whole list before 1.0, with the maintainer's answers, is in [CHECKLIST-1.0.md](CHECKLIST-1.0.md), in French.
+
+**Checked**: all the tests of the window, of which one new (the sentence for the three, each one's page, nothing for Gmail nor Free); types, lint, formats. Looked at in a browser: French in light at 1,280 by 820; German in dark and in light oak, Hebrew in light, at 900 by 600; Japanese measured there too, nothing out of the form.
+
+**Not tried**: a real account at GMX or WEB.DE, the switch off then on; the sentence by a speaker of the fifteen other languages.
