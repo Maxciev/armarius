@@ -1061,7 +1061,10 @@ export function installDevMock() {
             failed: [],
             ignored: 3,
             moved: 2,
-            left: [{ file: "H:/Pratchett, Terry/Eric - Terry Pratchett.epub", reason: "reader", detail: "" }],
+            left: [
+              { file: "H:/Pratchett, Terry/Eric - Terry Pratchett.epub", reason: "reader", detail: "" },
+              { file: "D:/Documents/Sourcery - Terry Pratchett.epub", reason: "reader", detail: "DATA" },
+            ],
             books: ((await libraryView())?.books as unknown[] | undefined)?.slice(0, 2) ?? [],
           };
         }

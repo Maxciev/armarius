@@ -99,7 +99,7 @@ function App() {
   // while the book is looked at, and is there again, at the same place, on the way back.
   const page: Page = view.kind === "book" ? (view.back as Page) : view;
   // Reading: the books open in tabs, the place reached in each, the look of the page (see `useReadingTabs.ts`).
-  const { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, readBook, closeTab, savePlace, saveLook, bookChanged } = useReadingTabs(
+  const { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, askedFormats, readBook, closeTab, savePlace, saveLook, bookChanged } = useReadingTabs(
     lib,
     libRef,
     lines,
@@ -548,6 +548,10 @@ function App() {
                         const shown = bookLine.get(view.id);
                         return shown ? reading?.places[readingKey(shown)]?.fraction : undefined;
                       })()}
+                      readIn={(() => {
+                        const shown = bookLine.get(view.id);
+                        return shown ? (askedFormats[readingKey(shown)] ?? reading?.places[readingKey(shown)]?.format) : undefined;
+                      })()}
                     />
                   ) : null}
                   {listed && chosenCount && view.kind !== "book" && !readingBook ? (
@@ -568,6 +572,7 @@ function App() {
                           readingWide={readingWide}
                           setReadingWide={setReadingWide}
                           shown={!!readingBook && readingKey(readingBook) === readingKey(book)}
+                          asked={askedFormats[readingKey(book)]}
                         />
                       ))
                     : null}
