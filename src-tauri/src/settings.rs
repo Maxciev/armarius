@@ -145,6 +145,17 @@ pub struct Settings {
     pub removed_keys: std::collections::BTreeSet<String>,
     #[serde(default)]
     pub connector: ConnectorSettings,
+    #[serde(default)]
+    pub text_index: TextIndexSettings,
+}
+
+/// The index of the library's text (docs/TEXT.md): off until the user turns it on; `paused`, its
+/// making is stopped until they take it up again.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TextIndexSettings {
+    pub on: bool,
+    pub paused: bool,
 }
 
 /// What the interface may see: never the key itself.

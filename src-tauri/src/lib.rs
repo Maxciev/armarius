@@ -30,6 +30,7 @@ pub(crate) fn give_back_here() {
 pub mod avif;
 pub mod bookfile;
 pub mod calibre;
+mod commands;
 pub mod connector;
 pub mod convert;
 pub mod desktop;
@@ -2788,7 +2789,10 @@ pub fn run() {
                 if let Some(connector) = books.state::<ConnectorHeld>().0.get() {
                     connector.books_came();
                 }
+                commands::text::library_changed();
             });
+            // the index of the library's text goes on being made, when the user turned it on
+            commands::text::start(app.handle());
             // an assistant's relay that finds no door sees by this that Armarius is open
             if let Ok(data) = data_dir(app.handle()) {
                 connector::presence::say(app.config().identifier.clone(), data);
@@ -2991,7 +2995,13 @@ pub fn run() {
             connector_answer,
             discover_list,
             discover_not_for_me,
-            discover_forget
+            discover_forget,
+            // the text of the whole library
+            commands::text::text_index,
+            commands::text::set_text_index,
+            commands::text::text_index_pause,
+            commands::text::text_find,
+            commands::text::text_places
         ]))
         .build(context)
         .expect("error while running tauri application")

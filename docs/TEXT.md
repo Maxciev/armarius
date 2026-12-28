@@ -89,7 +89,20 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 
 ### Changed while built
 
-Nothing yet.
+By TX1, on 2026-12-28. No name and no type of the contract changed; this is what it left open.
+
+- **All the words wanted are in one part** (a chapter), not only in one book; `-word` sets aside the parts that hold it, not the whole book. A question of excluded words alone finds nothing.
+- **Only the word being typed is looked for by its beginning**: the last one, with no space after it, outside quotes, from three letters. A word followed by a space is that word. So the window sends the box as it is, its last space included.
+- **`done + failed = books` once the index is ready**: `done` counts the books whose text is in it, `failed` those whose files gave none (a scan, a protected file). A book whose file cannot be opened at that moment is in neither, and is looked at again later.
+- **`stopped`** is said when the user paused it, and when the work ended before its time: the library is not there, the disk is full. `text_index_pause(false)` takes it up in both cases. An index that is off answers `textOff` to `text_index_pause`.
+- **Up to twenty books read again after a change leave the state "ready"**, with no event but the last one; more, and it is "making" again. An event also comes each time the state changes.
+- **`guessBytes` and `guessSeconds` are 0 when the index is on**; `done`, `bytes` and `failed` are 0 when it is off.
+- **The places of `text_find` come best first, those of `text_places` in the book's order.**
+- **`before`, `match` and `after` read as in the book** when put end to end, some 80 characters on each side, cut between two words. `match` is the first of the words there (or the whole phrase). **All three are empty** when the file is not there now or no longer holds the words: the place is still named, and opens.
+- **`part`** is the number of the part among those of the file that hold words, from 0. **`name`** is the table of contents' name, else the chapter's own heading, else the name of the part before it; null for a format that does not cut itself (PDF, TXT, RTF, DOCX, ODT). **`href`** is the path in the archive; a `%` of the file's own name is written `%25`.
+- **`corrected`** is about words found in no book: at most two of a question, each looked for as the three nearest words of the books that begin with the same two letters.
+- **A word in more than 20,000 parts is not put in order of relevance**: the books come by how many of their parts hold it.
+- **`cursor`** goes on with the answer of the first page, whatever was written meanwhile.
 
 ## Tried, and not tried
 

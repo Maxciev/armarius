@@ -1,7 +1,7 @@
 //! Times what Armarius does on a library of a given size, outside the window, and prints a table.
 //!
 //!   cargo run --release --example measure -- "<library>" "<work folder>" [--runs N] [--scan-runs N] [--only fast]
-//!                                            [--rename] [--tag-rename] [--ceiling <measure>=<limit>]...
+//!                                            [--rename] [--tag-rename] [--text new|kept] [--ceiling <measure>=<limit>]...
 //!
 //! The library is one made by the example `make_library` (or any library made for the test: one
 //! of its cards is changed and put back). The work folder holds the data folder the measures use
@@ -55,6 +55,13 @@
 //! - the reading after an update: the index marked as made by an earlier version (which marks
 //!   every card to be read again, as `open` in `folder/index.rs` does) and the thumbnails removed,
 //!   then `scan` again.
+//!
+//! With `--text`, the index of the library's text alone (`folder::text_index`, docs/TEXT.md), on a
+//! library made with `--words`: `new` makes it and times that, `kept` asks the one a run before left
+//! in the work folder. What it weighs for the text it holds; a word that is in most books, one in
+//! some and one in a single book, a word being typed, two words, a phrase, a word with a wrong
+//! letter, a filter crossed, the second page, every place of one book. Each answer is a page as the
+//! window gets it, the words around read again from the books' files.
 //!
 //! Not measured: anything in the window (drawing, scrolling, typing, the time the window takes to
 //! read what it is sent), and a disk whose files are not already in the system's cache.
@@ -293,7 +300,7 @@ fn read_in_steps(library: &Path, data: &Path) -> (index::ScanReport, String, Opt
 const MEASURED_AUTHOR: &str = "Measured Author";
 
 fn usage() -> ! {
-    eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast] [--rename] [--tag-rename] [--ceiling <measure>=<limit>]...");
+    eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast] [--rename] [--tag-rename] [--text new|kept] [--ceiling <measure>=<limit>]...");
     eprintln!("measures a ceiling can be put on:");
     for (key, what) in CEILINGS {
         eprintln!("  {key:<22} {what}");
@@ -312,6 +319,116 @@ fn ceiling(text: &str) -> (&'static str, f64) {
     (key, limit)
 }
 
+/// The index of the library's text (`--text`).
+fn measure_text(library_dir: &Path, data: &Path, new: bool, runs: usize) {
+    use armarius_lib::bookfile;
+    use armarius_lib::folder::text_index::{Pace, State, TextQuestion, Texts, text_index_path};
+    use rayon::prelude::*;
+    use std::collections::HashMap;
+    use std::time::Duration;
+
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    folder::open(data, library_dir, now).expect("open");
+    let books = index::load(data).expect("the books");
+
+    // the text of some books, spread over the library: how much there is, and which words
+    const SAMPLED: usize = 200;
+    let sampled: Vec<(String, Vec<bookfile::Part>)> = books
+        .par_iter()
+        .step_by(books.len().div_ceil(SAMPLED).max(1))
+        .filter_map(|book| {
+            let dir = library_dir.join(&index::by_id(data, book.id).ok()??.folder);
+            let card = Card::read(&dir).ok()?;
+            let file = card.files.iter().find(|file| file.format == "EPUB")?;
+            Some((card.language().to_string(), bookfile::parts(&dir.join(&file.name))?))
+        })
+        .collect();
+    assert!(!sampled.is_empty(), "no text in this library: make it with --words");
+    let bytes = |parts: &[bookfile::Part]| parts.iter().map(|part| part.text.len()).sum::<usize>();
+    let text = sampled.iter().map(|(_, parts)| bytes(parts)).sum::<usize>() as f64 / sampled.len() as f64 * books.len() as f64;
+
+    let pace = Pace { opening: Duration::ZERO, settles: Duration::ZERO, ..Pace::default() };
+    let texts = Texts::new(data.to_path_buf(), pace, |_| {});
+    if new {
+        texts.turn(false).expect("removed");
+        let guessed = texts.now();
+        let started = Instant::now();
+        texts.turn(true).expect("turned on");
+        texts.wait();
+        let seconds = started.elapsed().as_secs_f64();
+        println!("Made in {seconds:.1} s with {} readers: {:.1} MB of text a second.", pace.readers, text / 1e6 / seconds);
+        println!("Guessed before: {} in {} s.", megabytes(guessed.guess_bytes), guessed.guess_seconds);
+    } else {
+        texts.open(true, false);
+        texts.wait();
+    }
+    let made = texts.now();
+    assert_eq!((made.state, made.done), (State::Ready, books.len()));
+    let weight = size_of(&text_index_path(data)).0;
+    println!("{} books, {} of text; the index weighs {}: {:.1} MB for 100 MB of text.", books.len(), megabytes(text as u64), megabytes(weight), weight as f64 / text * 100.0);
+
+    // the words looked for, from the English books: how many of those hold each
+    let words_of = |text: &str| -> Vec<String> { find::fold(text).split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).map(str::to_string).collect() };
+    let english: Vec<&Vec<bookfile::Part>> = sampled.iter().filter(|(language, _)| language.starts_with("en")).map(|(_, parts)| parts).collect();
+    let mut held: HashMap<String, usize> = HashMap::new();
+    for parts in &english {
+        let own: std::collections::HashSet<String> = parts.iter().flat_map(|part| words_of(&part.text)).filter(|word| word.chars().count() >= 5).collect();
+        own.into_iter().for_each(|word| *held.entry(word).or_default() += 1);
+    }
+    let mut held: Vec<(usize, String)> = held.into_iter().map(|(word, books)| (books, word)).collect();
+    held.sort_by(|a, b| b.cmp(a));
+    let some = |share: f64| held.iter().find(|(books, _)| (*books as f64) <= english.len() as f64 * share).expect("a word").1.clone();
+    let (common, middle, other, rare) = (held[0].1.clone(), some(0.3), some(0.2), held.last().expect("a word").1.clone());
+    // (the two words of the language that come most often, as "the" and "of")
+    let mut often: HashMap<String, usize> = HashMap::new();
+    english.iter().flat_map(|parts| parts.iter()).flat_map(|part| words_of(&part.text)).for_each(|word| *often.entry(word).or_default() += 1);
+    let mut often: Vec<(usize, String)> = often.into_iter().map(|(word, times)| (times, word)).collect();
+    often.sort_by(|a, b| b.cmp(a));
+    let (the, of) = (often[0].1.clone(), often[1].1.clone());
+    let line = words_of(&english[english.len() / 2][3].text);
+    let phrase = line[100..103].join(" ");
+    let mut wrong: Vec<char> = middle.chars().collect();
+    wrong[3] = if wrong[3] == 'q' { 'x' } else { 'q' };
+    let wrong: String = wrong.into_iter().collect();
+    let begun: String = middle.chars().take(3).collect();
+
+    let plain = |query: String| TextQuestion { query, ..TextQuestion::default() };
+    let french = Filters { languages: vec!["fr".into()], ..Filters::default() };
+    let asked: Vec<(String, TextQuestion)> = vec![
+        (format!("One word, in most books (`{common}`)"), plain(format!("{common} "))),
+        (format!("One word, in some (`{middle}`)"), plain(format!("{middle} "))),
+        (format!("One word, in few (`{rare}`)"), plain(format!("{rare} "))),
+        (format!("The most common word there is (`{the}`)"), plain(format!("{the} "))),
+        (format!("The two most common, as a phrase (`\"{the} {of}\"`)"), plain(format!("\"{the} {of}\""))),
+        (format!("A word being typed (`{begun}`)"), plain(begun)),
+        (format!("Two words (`{middle} {other}`)"), plain(format!("{middle} {other} "))),
+        (format!("Two words, one in most books (`{common} {middle}`)"), plain(format!("{common} {middle} "))),
+        (format!("A phrase (`\"{phrase}\"`)"), plain(format!("\"{phrase}\""))),
+        (format!("A word with a wrong letter (`{wrong}`)"), plain(format!("{wrong} "))),
+        (format!("One word, the French books alone (`{middle}`)"), TextQuestion { filters: french, ..plain(format!("{middle} ")) }),
+        (format!("The second page (`{common}`)"), TextQuestion { cursor: Some("25".into()), ..plain(format!("{common} ")) }),
+    ];
+    println!();
+    println!("| Search | Median | Worst | |");
+    println!("|---|--:|--:|---|");
+    let row = |name: String, times: Vec<f64>, note: String| {
+        let timing = Timing { key: "", name, times, note };
+        println!("| {} | {} | {} | {} |", timing.name, shown(timing.median()), shown(timing.worst()), timing.note);
+    };
+    let mut first = None;
+    for (name, question) in asked {
+        let (times, answer) = timed(runs, || {}, || texts.find(&question, now).expect("an answer"));
+        first = first.or(answer.books.first().map(|book| book.id));
+        let corrected = answer.corrected.iter().map(|word| format!(", read as {}", word.used.join(", "))).collect::<String>();
+        row(name, times, format!("{}{corrected}", books_count(answer.total)));
+    }
+    let id = first.expect("a book found");
+    let (times, places) = timed(runs, || {}, || texts.places_of(id, &format!("{common} ")).expect("places"));
+    row("Every place of one book".into(), times, format!("{} places", places.len()));
+    let (times, _) = timed(runs, || {}, || texts.now());
+    row("The index as it is (`text_index`)".into(), times, String::new());
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.len() < 2 {
@@ -321,6 +438,7 @@ fn main() {
     let (mut runs, mut scan_runs, mut fast_only) = (11usize, 3usize, false);
     let mut ceilings: Vec<(&'static str, f64)> = Vec::new();
     let (mut rename, mut tag_rename) = (false, false);
+    let mut text = None;
     let mut rest = args[2..].iter();
     while let Some(flag) = rest.next() {
         if flag == "--rename" {
@@ -336,6 +454,7 @@ fn main() {
             "--runs" => runs = value.parse().unwrap_or_else(|_| usage()),
             "--scan-runs" => scan_runs = value.parse().unwrap_or_else(|_| usage()),
             "--only" if value == "fast" => fast_only = true,
+            "--text" if matches!(value.as_str(), "new" | "kept") => text = Some(value == "new"),
             "--ceiling" => ceilings.push(ceiling(value)),
             _ => usage(),
         }
@@ -343,6 +462,9 @@ fn main() {
     if folder::read_marker(&library_dir).is_none() {
         eprintln!("{} is not an Armarius library", library_dir.display());
         std::process::exit(2);
+    }
+    if let Some(new) = text {
+        return measure_text(&library_dir, &work.join("data"), new, runs);
     }
     let data = work.join("data");
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
