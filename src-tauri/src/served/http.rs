@@ -314,8 +314,8 @@ fn give(stream: &mut TcpStream, bytes: &[u8], until: Instant) -> std::io::Result
     Ok(())
 }
 
-/// Ends a connection whose question was not read to its end: closed at once, the system would throw
-/// away the answer with what was not read.
+/// Ends a connection: the caller is told there is no more, and may finish what it was saying. Closed
+/// at once with something of it not read, the system would throw the answer away.
 pub fn leave(stream: &mut TcpStream) {
     let until = Instant::now() + Duration::from_secs(1);
     let _ = stream.shutdown(Shutdown::Write);

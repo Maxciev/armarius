@@ -3,7 +3,8 @@
 //! the books' files and covers (`files`).
 //!
 //! Who is answered is `guard`'s to say, and is asked first, whatever is asked for. No call writes in
-//! the library, nor in the data folder; no answer and no refusal says a path of the disk.
+//! the library, nor in the data folder (but a fault, in the journal of faults); no answer and no
+//! refusal says a path of the disk.
 //!
 //! Each kind of caller has its file here, and its first part of an address in `Shared::route`: the
 //! library in a browser (NW3), KOReader's progress (NW4) and a Kobo (NW5) come beside `opds`.
@@ -317,10 +318,13 @@ fn listen(shared: &Arc<Shared>, at: SocketAddr) -> std::io::Result<Listening> {
             if let Some(place) = let_in(&held, &stream, from.ip(), number) {
                 let shared = shared.clone();
                 // (a thread that cannot be made gives the place back: the caller is hung up on)
-                let _ = std::thread::Builder::new().name("served-call".into()).spawn(move || {
+                let made = std::thread::Builder::new().name("served-call".into()).spawn(move || {
                     let _place = place;
                     serve(&shared, stream, from.ip());
                 });
+                if let Err(error) = made {
+                    faults::note("served", &format!("a caller was hung up on, for want of a thread: {error}"));
+                }
             }
         }
         drop(listener);
@@ -338,7 +342,8 @@ fn let_in(held: &Arc<Mutex<Connections>>, stream: &TcpStream, from: IpAddr, numb
     if connections.closing || connections.open.len() >= MOST || connections.open.values().filter(|(other, _)| *other == from).count() >= MOST_FROM_ONE {
         return None;
     }
-    connections.open.insert(number, (from, stream.try_clone().ok()?));
+    let held_too = stream.try_clone().inspect_err(|error| faults::note("served", &format!("a caller was hung up on: {error}"))).ok()?;
+    connections.open.insert(number, (from, held_too));
     Some(Place(held.clone(), number))
 }
 
@@ -361,14 +366,17 @@ fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr) {
                 shared.note(from, what, program(&request));
                 shared.tell_soon();
             }
-            let _ = answer.write(&mut stream, whole);
+            give(answer, &mut stream, whole);
         }
-        Err(Some(refused)) => {
-            if refused.write(&mut stream, whole).is_ok() {
-                http::leave(&mut stream);
-            }
-        }
+        Err(Some(refused)) => give(refused, &mut stream, whole),
         Err(None) => {}
+    }
+}
+
+/// Gives an answer whole: the connection ends once the caller has it, whatever else it was saying.
+fn give(answer: Response, stream: &mut TcpStream, whole: bool) {
+    if answer.write(stream, whole).is_ok() {
+        http::leave(stream);
     }
 }
 

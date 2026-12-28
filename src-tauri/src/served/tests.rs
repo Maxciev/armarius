@@ -528,6 +528,16 @@ fn turned_off_it_is_closed_at_once() {
     assert_eq!(house.get("/opds").status, 200);
 }
 
+#[test]
+fn what_comes_after_a_question_loses_no_answer() {
+    let house = house("after", 1);
+    // (some old programs end a question with a line too many; this one never stops)
+    for more in [2, 3_000, 150_000] {
+        let answered = house.say(&format!("GET /file/{}/epub HTTP/1.1\r\nHost: {}\r\n{}\r\n{}", id(0), house.at(), basic(PASSWORD), "\r\n".repeat(more / 2)));
+        assert_eq!((answered.status, answered.body.len()), (200, 5_000), "{more}");
+    }
+}
+
 /// Every file of a folder: its path, its size, its time and its bytes.
 fn all_of(folder: &Path) -> BTreeMap<PathBuf, (std::time::SystemTime, Vec<u8>)> {
     let mut out = BTreeMap::new();
