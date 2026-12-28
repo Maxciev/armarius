@@ -24,7 +24,7 @@ use crate::device::shelf::Remembered;
 use crate::device::{ByMail, Converting, Problem, Ready, SendReport, at_its_turn, by_mail, listed, make_ready};
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{COVER_FILE, Card, own_file};
-use crate::folder::{index, names};
+use crate::folder::names;
 use crate::net;
 use crate::settings::{self, MailSecurity, MailSignIn, Settings};
 use lettre::Address;
@@ -616,8 +616,8 @@ where
                 if FOR_ALL.contains(&e.code) {
                     // each book not sent is said, with why: of this one alone it is not known
                     let code = if e.code == "mailUnsure" { "mailSilent" } else { e.code };
-                    let rest = index::books(data, &books[n + 1..])?;
-                    report.failed.extend(rest.into_iter().map(|b| Problem { book: b.id, title: b.title, code, detail: e.detail.clone() }));
+                    let rest = books[n + 1..].iter().filter_map(|id| listed.get(id));
+                    report.failed.extend(rest.map(|b| Problem { book: b.id, title: b.title.clone(), code, detail: e.detail.clone() }));
                     break;
                 }
             }

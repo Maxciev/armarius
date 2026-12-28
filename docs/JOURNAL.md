@@ -4391,13 +4391,31 @@ The two pages of *First Woman* (2 and 44) have a mask whose samples go down to 2
 
 **Not tried**: the window; an edit made by hand during a real conversion; a real archive with references, a real solid one, a real part of several (those of the tests are made by hand, their files stored and not packed); the CBZs on an e-reader; the Mac and Linux before the merge.
 
+### A fixed disk with an e-reader's name keeps its books (2026-12-28)
+
+The first of the three gaps left by "A book added from an e-reader not yet allowed stays on it", put right on the maintainer's word. **Never seen happen on a real e-reader.**
+
+- **The fault.** A PocketBook, a Vivlio, a Bookeen, a Boox or a Supernote has no folder of its own in the table of families: only its disk's name gives it away. When the system takes it for a disk of the computer, it was neither used nor offered, so a book added from it went to the recycle bin. Written first, the test failed on a disk named "PocketBook": the book was gone from it.
+- **The fix**, in `device::keeping` alone: a disk of the computer whose name is a family's keeps its files too, a Kindle or a Kobo without its folders included. The disks are still listed once, and not at all while `ARMARIUS_DEVICE_DIR` is set.
+- **Protected, not offered.** The E-reader page does not propose such a disk: a name is a weak sign, and "Use it as an e-reader" leads to writing on it. So a PocketBook that Windows takes for a fixed disk still cannot be used as an e-reader; whether to offer it is another decision.
+- **The other side.** "pocket", "onyx" and "nook" are common words: a disk the user named "Pocket SSD" now keeps the files added from it, and the report says so for each. The disk the library is on is not concerned, whatever its name. Someone whose system disk had such a name, with the library on another disk, would see every file added stay where it was; the way out is the disk's name.
+- **The report's sentence** said the disk "holds an e-reader's folders", which is not so here. For both cases it is now "a disk of this computer that may be an e-reader, so it was left there" (`add.leftDisk`, in the 17 languages).
+
+**Still open**, as said there: a reader mounted by hand under `/home` or `/srv` on Linux is not listed; the question asked before a whole folder is added says the books will be removed from where they are, even where they will stay.
+
+**Read by someone else** before the merge: `PASS`, and two findings. In Russian, Ukrainian and Hebrew the sentence could be read as saying that the computer may be an e-reader: put right, in Polish too. On Linux, a disk mounted in a folder of a disk so named (`/mnt/pocket/data` in `/mnt/pocket`) keeps its files as well, and the report gives the outer disk's name: read in the code, true before for a disk offered, and left, since nothing is moved by it.
+
+**Checked**: `cargo test --lib --bins` (816), clippy, `cargo fmt`; the window's tests (1,144), types, lint, formats.
+
+**Not tried**: a real e-reader, of any kind; the application's window; the new sentence drawn on screen (shorter than the one it replaces in most languages, which was looked at), nor read by a speaker of the languages other than English and French; a Mac.
+
 ### Sent under the name it has by then (2026-12-28)
 
 What session R3 had left, found by its reader. A book sent to a reader may be converted first, which can take minutes, the book free meanwhile. The sending went on with the folder and the details it had read before.
 
 - **Before**: a book renamed meanwhile was looked for in its old folder and said to have no format the reader opens, though its file had just been made. The same by mail, and for a Kobo's book whose KEPUB could not be made, which goes as it is.
 - **Now** (`make_ready` in `device.rs`, which the mail calls too): once the conversion has ended, whether or not it made a file, the book is found again and its card read again, under its lock. It goes from its new folder, its file named after its new title. One taken out of the library meanwhile is not sent, and is named in the report with the sentence there was already.
-- **Read by someone else** before the merge: `PASS`, and four findings, all right. Three are put right: a book taken out while another of the same sending was converted was passed over without a word; its number, given again to a book added since, sent that one in its place (`main` did so too); a book given the wanted format meanwhile was refused. The books to send are now noted with their card's id before the first goes (`at_its_turn`). The fourth is under "Not tried": the title inside an AZW3.
-- **Tests**: seven, all failing before what they test was put right: renamed to a Kindle, renamed with its KEPUB not made to a Kobo, renamed by mail, taken out during its own conversion, taken out during another's by the cable and by mail, the format come meanwhile.
+- **Read by someone else** before the merge: `PASS`, and four findings, all right. Three are put right: a book taken out while another of the same sending was converted was passed over without a word; its number, given again to a book added since, sent that one in its place (`main` did so too); a book given the wanted format meanwhile was refused. The books to send are now noted with their card's id before the first goes (`at_its_turn`). The fourth is under "Not tried": the title inside an AZW3. Read once more with these put right: `PASS`, four findings. One is put right, with its test: when the mail server refuses everything, a book taken out meanwhile was missing from those said not sent. The three others are in the audit, under "Left" of R3.
+- **Tests**: eight, all failing before what they test was put right: renamed to a Kindle, renamed with its KEPUB not made to a Kobo, renamed by mail, taken out during its own conversion, taken out during another's by the cable and by mail, the same with a server that refuses, the format come meanwhile.
 
 **Not tried**: the window, a real reader, a real mail. What is written inside an AZW3 is still the title from the start of the conversion: only the name of the file and what Armarius notes are the new ones. A book renamed during the copy itself, after its conversion, is not looked for again.

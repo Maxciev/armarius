@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::device::shelf;
-use crate::folder::add;
+use crate::folder::{add, index};
 use crate::settings::MailAccount;
 use crate::{convert, folder};
 use lettre::transport::smtp::client::Certificate;
@@ -732,6 +732,26 @@ fn a_book_removed_while_another_was_converted_is_said() {
     .unwrap();
     let failed: Vec<_> = report.failed.iter().map(|p| (p.book, p.code, p.detail.as_str())).collect();
     assert_eq!((report.sent, failed, server.counts().1), (vec![first], vec![(second, "bookNotInLibrary", "Eric")], 1));
+}
+
+/// The same when the server takes nothing: its turn never comes, and it is still said not sent.
+#[test]
+fn a_book_removed_meanwhile_is_said_with_those_a_fault_of_the_account_left() {
+    let maker = Shelf::new("maker-refused");
+    let made = maker.azw3(maker.epub("Mort"));
+    let shelf = Shelf::new("refused");
+    let (first, second) = (shelf.add(&made), shelf.epub("Eric"));
+    let server = starts(Manner { answers: vec![("AUTH", "535 5.7.8 Not accepted")], ..Manner::default() });
+    let done = std::cell::Cell::new(false);
+    let report = send(&shelf.library, &shelf.data, &shelf.kindle(), &mut server.carrier(TLS), &[first, second], None, CONVERTED, NOW, &AtomicBool::new(false), |_, _, _| {}, &|_, _, percent| {
+        if percent == 50.0 && !done.replace(true) {
+            // (into the made-up library's own bin, never the system's)
+            folder::edit::remove_with(&shelf.library, &shelf.data, second, &|_| Err("no bin".into())).unwrap();
+        }
+    })
+    .unwrap();
+    let failed: Vec<_> = report.failed.iter().map(|p| (p.book, p.code, p.title.as_str())).collect();
+    assert_eq!(failed, [(first, "mailRefused", "Mort"), (second, "mailRefused", "Eric")]);
 }
 
 #[test]

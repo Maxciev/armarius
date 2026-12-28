@@ -827,7 +827,7 @@
     "left_one": "{{n}} Originaldatei liegt noch an ihrem bisherigen Ort:",
     "left_other": "{{n}} Originaldateien liegen noch an ihrem bisherigen Ort:",
     "leftReader": "{{file}}: Die Datei liegt auf einem E-Reader, und der behält seine Bücher",
-    "leftDisk": "{{file}}: Die Datei liegt auf „{{name}}“, einem Laufwerk dieses Computers mit den Ordnern eines E-Readers, und bleibt dort",
+    "leftDisk": "{{file}}: Die Datei liegt auf „{{name}}“, einem Laufwerk dieses Computers, das ein E-Reader sein könnte, und bleibt dort",
     "leftFailed": "{{file}}: Die Datei konnte nicht entfernt werden ({{detail}})",
     "confirm_one": "{{n}} Buch gefunden. Das Buch wird in Ihre Bibliothek verschoben, dort an seinem Platz abgelegt und an seinem jetzigen Ort entfernt. Fortfahren?",
     "confirm_other": "{{n}} Bücher gefunden. Die Bücher werden in Ihre Bibliothek verschoben, dort jeweils an ihrem Platz abgelegt und an ihrem jetzigen Ort entfernt. Fortfahren?",
