@@ -4167,3 +4167,26 @@ From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 gr
 **Not tried**: `mac.yml` with a Mac lent, no Mac having come during the trial. Its steps are those of the former job, moved line for line.
 
 **Seen, not touched**: the eight ceilings passed on the Mac, from 2026-12-23 to 26, are each time `tags-page-word` (a page of tags, for a word): 3.6 to 10.2 ms, for 1.2 at most, four of them with `tags-page-tag` above its own (9.5 to 13.2, for 6.4). Some runs between pass, and the seven after 2026-12-26 at 10:21 all do. **[thought]** GitHub's Macs, uneven, rather than the program: to be looked at in the figures of ten runs before anything is changed.
+
+### Read by someone else, three attempts at most, one page for what waits (2026-12-28)
+
+Asked by the maintainer after an article on "loop engineering" was set beside how the sessions work here. What was missing: whoever wrote a change was its only reader before the merge, and "put right until it is green" had no end.
+
+- **A reviewer that did not write the change** (`.claude/agents/risk-reviewer.md`), for what can cost a user their books and for nothing else: `node scripts/risk.mjs` says whether a branch touches what writes the books, an e-reader or what is published. Of the last 60 merges, 12 do.
+- **Three attempts at most on one fault**; then the pull request becomes a draft that says what was tried.
+- **One page for what waits for the maintainer**: `CHECKLIST-1.0.md`, of pull request 249. Not a second one.
+- **Outside the repository**, on the maintainer's computer: a report each morning and a summary each Monday, which read and change nothing.
+
+**The reviewer tried on two merged changes**, on Opus, told what each was meant to do and not that anything was looked for, nothing built or run:
+
+| Change | What was known | What it said | Time |
+|---|---|---|---|
+| Session 75c (`de1cf12`, e-readers) | one fault, found the next night by a trial in the window (75h) | `STOP`: that fault, and one nobody had seen | 1 min 37 s |
+| Pull request 241 (what was read, from Babelio) | none | `STOP`: four things; none loses a book | 2 min 26 s |
+
+- **The fault nobody had seen is still in `main`** **[seen]**: a book added from an e-reader the system takes for a fixed disk goes to the recycle bin instead of staying on the reader (`library_add` asks `device::detect` alone, which has no longer had such a reader since 75c).
+- **Babelio** **[seen]** for three of the four: a book can be ticked in advance as read on a doubtful line, or by its series' number under another title; a way back is noted when nothing was written. The fourth, files renamed when a rating is brought in, was not checked.
+- Neither is put right here: each is proposed as a session of its own.
+- **The second `STOP` was too much** for marks shown before they are written and taken back by Ctrl+Z. The reviewer's page now keeps `STOP` for a book lost, hidden, damaged or misnamed, an e-reader, or what is published. It was not tried again since.
+
+**Not tried**: the agent started by its name from a session (its page was given to an agent of the usual kind); a change with no fault at all, so how often it finds one that is not there is not known. Nothing forces a session to call it: the Monday summary counts the merges that went without.
