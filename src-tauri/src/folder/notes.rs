@@ -262,9 +262,9 @@ fn read_note(note: &Value) -> Option<Note> {
 pub fn merged(mine: &Notes, theirs: &Notes) -> Notes {
     let mut rest = mine.rest.clone();
     for (key, value) in &theirs.rest {
-        match rest.get(key) {
-            Some(own) if own.to_string() >= value.to_string() => {}
-            _ => drop(rest.insert(key.clone(), value.clone())),
+        let (own, other) = (rest.get(key).map(Value::to_string), value.to_string());
+        if own.is_none_or(|own| own < other) {
+            rest.insert(key.clone(), value.clone());
         }
     }
     let mut by_id: BTreeMap<&str, &Value> = BTreeMap::new();

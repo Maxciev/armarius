@@ -4673,11 +4673,20 @@ Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a c
 
 **A fault found on the way, by reading**: two books made one, taken back, then made one again by hand. The taking back marks the notes brought as removed in the book kept, and that mark, the later, won over the notes of the book that was leaving. A note the leaving book has now wins over a removal in the other.
 
-**Read by someone else** (`risk-reviewer`): `STOP`, and four findings, all right, each put right with its test.
+**Not merged**: read twice by someone else, two `STOP`. By the rule of CLAUDE.md the session stopped there; the pull request is a draft.
+
+**The first reading** (`risk-reviewer`): `STOP`, and four findings, all right, each put right with its test.
 - The same fault the other way round: the merge taken back, then made with the other book kept, removed the notes from both. A merge now never removes a note either book shows.
 - A merge taken back after its bin was emptied removed the notes from the book kept, their only place left. Ctrl+Z now takes away only the notes the other book, back, shows again.
 - A merge done again (Ctrl+Shift+Z) sent the other book to the bin with the notes written in between, when the first merge had brought none, or when they could not be read. The step is noted for every merge now, and one that fails stops the rest: the other book stays.
 - A computer whose clock had once been ahead gave no place any more to the library until that date. A place dated after now is replaced.
+
+**The second reading**: `STOP`. The first, second and fourth are put right, the third only in part. **Open, none of the three put right:**
+- **Ctrl+Shift+Z of a merge can still send the other book to the bin with notes not brought**, and says nothing. The step of the notes stops the rest only when it is itself done again and fails. It is skipped when the Ctrl+Z before could not take the notes back (the file held or unreadable: the step is left for good), when that Ctrl+Z was stopped by its button between two steps, and for a merge noted by an earlier version. A note written in the other book in between is then in the bin alone; Ctrl+Z brings it back until the bin is emptied. `[seen]` in the code, no test yet.
+- The same note changed in both books after a Ctrl+Z: the later words replace the earlier in the book kept, and Ctrl+Z does not bring those back.
+- A note removed in the other book after a Ctrl+Z comes back with Ctrl+Shift+Z.
+
+**What would put the first right** `[thought]`: the removal of the other book asks, itself, whether every note that book shows is in the book kept, and refuses otherwise, whatever the state of the steps before it.
 
 **A crate named**: `windows` 0.62 for DirectWrite, which was in the program already through Tauri; the lock file gains no package.
 
