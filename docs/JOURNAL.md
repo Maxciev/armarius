@@ -4390,3 +4390,17 @@ The two pages of *First Woman* (2 and 44) have a mask whose samples go down to 2
 **Read by someone else** before the merge: `PASS`, and five findings. Two were faults of this change and are put right, each with its test: the conversion's entry in `history/` had the time it began at, so "Undo" pressed twice brought back a title just undone; and a file another computer had just put on the card could be removed. The others are in the audit, under "Left", or above.
 
 **Not tried**: the window; an edit made by hand during a real conversion; a real archive with references, a real solid one, a real part of several (those of the tests are made by hand, their files stored and not packed); the CBZs on an e-reader; the Mac and Linux before the merge.
+
+### The watcher's test that failed now and then (2026-12-28)
+
+`the_folder_watched_tells_what_came_and_went_and_not_what_armarius_wrote` failed once in the checks (run 52279449211, on a change with no Rust): "4 readings for one burst", where two were allowed for 40 books moved in.
+
+- **The cause: the test expected a speed of the disk.** Its watcher takes 300 ms without a change for the end of a burst, and reads all the same after 3 s. Each reading beyond the first comes from one or the other. [measured] Slowed on purpose, a stop of 400 ms every ten renames gives 4 readings, and so do 250 ms between each. With no stop added, on two cores with six other runs of the folder's tests, the 40 renames took 2.6 to 6.8 s where they take 54 ms alone, one of them up to 1.8 s, and 5 runs of 12 failed, one with those very words. What the CI's computer did that day was not recorded: that it was this is the conclusion.
+- **The watcher is right, and keeps its times** (1.5 s of quiet, 10 s at most). A tool that stops for longer than the quiet gets a reading each time it stops, of what came since: each book is still told once. Ten books took 16 to 30 ms to read, in a debug build. A longer quiet would make everyone wait for the slowest disk.
+- **The same test had two more faults of that kind.** It stopped listening after 1.5 s of silence, which a slow reading passes: three of the five failures said that books were missing, and none was. And Armarius's own write was told as a change when the disk took more than the quiet between the card and the index. Seen with 600 ms put there.
+- **What the test says now**: the 40 books are told, each once, in however many readings; the reading is held while Armarius writes its card and its index, as the application's long jobs do. It no longer counts.
+- **The grouping has a test of its own**, `events_of_one_burst_make_one_reading_and_later_ones_their_own`: the watching's own loop, on a real folder, is given events that are all there before it looks. One reading for the 40, without what Armarius wrote; then one for each book that comes later. For this the loop is a function apart from the system's watcher (`follow`), and looks at the clock once an event, no longer twice: a computer that stopped between the two looks made a quiet out of nothing.
+
+**Checked**: the two tests together, 12 runs of 12 under the load that broke 5 of 12; the watcher's 13 tests, 50 runs of 50, ten at a time; the new test fails when the loop does not wait for the quiet; clippy, `cargo fmt`.
+
+**Not tried**: the application's window; a real sync tool; a Mac and Linux before the merge. A single edit made in the application holds no reading: on a disk that takes more than 1.5 s between the card and the index, the window would be told of a change it already has [thought].
