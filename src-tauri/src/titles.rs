@@ -163,6 +163,68 @@ pub fn same_work(a: &str, b: &str) -> bool {
     long_enough && strsim::normalized_levenshtein(&na, &nb) >= 0.92
 }
 
+/// A title as one key: lower case, without its number in brackets, its numbers as digits.
+pub fn whole(title: &str) -> String {
+    numbers_as_digits(&norm(&strip_bracket_number(title)))
+}
+
+/// What stands before a subtitle: before the first colon, or the first parenthesis.
+fn head(title: &str) -> Option<String> {
+    let title = strip_bracket_number(title);
+    let cut = [title.find(':'), title.find(" (")].into_iter().flatten().min()?;
+    Some(whole(&title[..cut])).filter(|head| !head.is_empty())
+}
+
+/// Words before the number of a volume, which one edition writes and another does not.
+const VOLUME_WORDS: &[&str] = &["volume", "vol", "tome", "book", "part", "livre", "band", "libro", "boek"];
+
+/// A title that ends with a number, with that number as digits and without the word before it:
+/// "Le Secret de Ji, volume 2" and "Le Secret de Ji : II" are both "secret de ji 2".
+fn numbered(title: &str) -> Option<String> {
+    let whole = whole(title);
+    let mut words: Vec<&str> = whole.split(' ').collect();
+    let last = words.pop()?;
+    let number = if !last.is_empty() && last.chars().all(|c| c.is_ascii_digit()) { last } else { number_word(last)? };
+    if words.last().is_some_and(|word| VOLUME_WORDS.contains(word)) {
+        words.pop();
+    }
+    (!words.is_empty()).then(|| format!("{} {number}", words.join(" ")))
+}
+
+/// What a title is compared by to say whether two titles name the same book (`same_book`):
+/// made once for a title compared with many.
+pub struct BookTitle {
+    whole: String,
+    head: Option<String>,
+    numbered: Option<String>,
+}
+
+impl BookTitle {
+    pub fn of(title: &str) -> BookTitle {
+        BookTitle { whole: whole(title), head: head(title), numbered: numbered(title) }
+    }
+
+    pub fn same(&self, other: &BookTitle) -> bool {
+        if self.whole.is_empty() || other.whole.is_empty() {
+            return false;
+        }
+        self.whole == other.whole
+            || self.head.as_ref().is_some_and(|head| *head == other.whole)
+            || other.head.as_ref().is_some_and(|head| *head == self.whole)
+            || self.numbered.as_ref().zip(other.numbered.as_ref()).is_some_and(|(a, b)| a == b)
+    }
+}
+
+/// True when two titles name the same book, one of them by its whole title: "The Books of the
+/// South" is "The Books of the South: Tales of the Black Company", and "…, volume 2" is "… : II".
+/// Stricter than `same_work`, which calls "…Darkblade: Volume Two" the work of "…Darkblade:
+/// Volume One" (the same words before the colon) and "The Black Company" that of "Chronicles of
+/// the Black Company" (one ends with the other): right for a volume under two titles, wrong for
+/// a book holding several.
+pub fn same_book(a: &str, b: &str) -> bool {
+    BookTitle::of(a).same(&BookTitle::of(b))
+}
+
 /// For a split edition ("The Way of Kings, Part 1", "Oathbringer (Part Two)"), the
 /// normalized title of the whole work; None for an ordinary title.
 pub fn split_edition_base(title: &str) -> Option<String> {
@@ -266,6 +328,25 @@ mod tests {
         assert_eq!(omnibus("2001 2010"), None);
         assert_eq!(omnibus("Royal Assassin [2]"), None);
         assert_eq!(omnibus("The Magician's Apprentice [0,5]"), None);
+    }
+
+    #[test]
+    fn a_book_holding_several_volumes_is_named_by_its_whole_title() {
+        assert!(same_book("Knights of Bretonnia: The Omnibus", "Knights Of Bretonnia: The Omnibus"));
+        assert!(same_book("The Chronicles of Malus Darkblade: Volume One", "The Chronicles of Malus Darkblade Volume One"));
+        assert!(same_book("The Books of the South", "The Books of the South: Tales of the Black Company"));
+        assert!(same_book("Shadow and Betrayal [1]", "Shadow and Betrayal"));
+        // what `same_work` takes for one work
+        assert!(same_work("The Black Company", "Chronicles of the Black Company"));
+        assert!(!same_book("The Black Company", "Chronicles of the Black Company"));
+        assert!(same_work("The Chronicles of Malus Darkblade: Volume Two", "The Chronicles of Malus Darkblade: Volume One"));
+        assert!(!same_book("The Chronicles of Malus Darkblade: Volume Two", "The Chronicles of Malus Darkblade: Volume One"));
+        assert!(!same_book("", "Omnibus"));
+        // the number of a volume, written in two ways
+        assert!(same_book("Le Secret de Ji, volume 2", "Le Secret de Ji : II"));
+        assert!(same_book("Le Secret de Ji, volume 1", "Le Secret de Ji : Volume 1"));
+        assert!(!same_book("Le Secret de Ji, volume 2", "Le Secret de Ji : I"));
+        assert!(!same_book("Le Secret de Ji, volume 2", "Le Secret de Ji"));
     }
 
     #[test]

@@ -4629,3 +4629,54 @@ What was put right, each in the narrow rules of its own block (`@media (max-widt
 - The tour lists 256 lines "a control lies over another", 153 of them at 900 by 600 too: the menu's column opened over the page, and the works under way. At 400 the opened column, 248 px, covers three quarters of the page.
 - A long path in a message is broken in the middle of a word, by the rule above: the three lines more among the words broken in two.
 
+### The right list of a series, and the books that hold several volumes (2026-12-28)
+
+What the maintainer saw in "Missing books": the twelfth volume of The Chronicles of the Black Company, "They Cry", was told missing, then no longer ("Nothing is missing"), though Hardcover lists it; and three series owned as omnibus volumes had all their volumes told missing (Darkblade, Knights of Bretonnia, The Long Price Quartet).
+
+**The list chosen was another one** `[seen]`, in `releases.json`: the series was compared with Hardcover's "Les Annales de la Compagnie Noire", the French edition cut into thirteen volumes, not with "The Chronicles of the Black Company". Of its thirteen volumes the last six have French titles and one to three readers: left out as little-known editions. Seven were left, all owned. The series had been organized that day and had a new name: it was looked for again as a series never seen.
+
+**Why that list won** `[measured]`, with what the search answered that evening (`hardcover_lists`, a check tool added here): the search names five titles a list, whatever its length, and the list was chosen by how many of the books owned those five name. The French list's five named five books, those of the list of the name asked four: the omnibus "Chronicles of the Black Company" is among the five of both, and counts as "The Black Company" (one title ends with the other).
+
+- **Now** the three likeliest lists are read whole, and the one that names the most of the books owned is kept (`hardcover::find`, `best`). A list that names nearly as many (all but one in ten) under the name asked wins over one of another name: the world around a series names its books and one more. Reading stops at a list of the name asked that names every book owned: one list read, as before, for most series.
+
+**Why an omnibus owned nothing** `[seen]`: a book was known to hold several volumes by its title alone ("Omnibus", "Books 1-3", "[1, 2]"), and only when filed in the series itself. "Knights of Bretonnia: The Omnibus" and "The Chronicles of Malus Darkblade: Volume One" are filed under their publisher's series of omnibus volumes, "Warhammer Chronicles"; "Shadow and Betrayal" says nothing, and numbered 1 it was taken for the first volume alone.
+
+**Hardcover says what such a book holds** `[measured]`: each row of a list has `details`, "1-3", "1,2,3", "3.5-5", "Omnibus". The request left those rows out (`compilation: false`), and with them a volume wrongly flagged: "An Autumn War", third of The Long Price Quartet, was in no result.
+
+- **Now** every row is read (`hardcover::read`). A row whose `details` names several numbers, or whose title or `details` says "omnibus", is a book holding those volumes, or the series (`Bundle`, kept with the results so that matching them again needs no source). A row flagged `compilation` is a volume when `details` is its own number and no more; an anthology holding one story of the series ("1.2 - Tides Elba") is left out as before.
+- Such a book is looked for by its whole title in the series, among its authors' other books, and anywhere in the library under an author the source names (`holdings`). Among the authors' other books, a title that says "omnibus" after the list's name counts too, when the source does not list it.
+- **A stricter comparison of titles for these books** (`titles::same_book`): `same_work` calls "…Darkblade: Volume Two" the work of "…Volume One", and "The Black Company" that of "Chronicles of the Black Company". Right for a volume under two titles; for an omnibus it would give volumes to a book that does not hold them. A book whose title is that of a volume of the list is that volume, never more.
+
+**Tried on a copy of the maintainer's index** `[measured]` (38 of the 306 series the library follows through Hardcover, one in nine and the four above; a data folder of its own; a build of 25 December against this one, the same hour). Ten series change, 28 do not:
+
+| Series | Before | After |
+|---|---|---|
+| The Chronicles of the Black Company | the French list, 7 owned, nothing missing | its own list, 12 owned, "They Cry" missing |
+| The Demon Cycle | the list "[Dramatized Adaptation]", 3 owned | its own list, 9 owned |
+| Darkblade | 1 owned, 3 missing | 4 owned (volumes 1 to 3 in "Volume One") |
+| Knights of Bretonnia | 0 owned, 2 missing | 2 owned |
+| Le Secret de Ji | 0 owned, 4 missing | 4 owned (two books of two volumes each) |
+| The Long Price Quartet | 1 owned, volume 2 missing, volume 3 not listed | 2 owned, volumes 3 and 4 missing |
+| Forgotten Realms: Anthologies | 10 owned | 12 owned (two flagged `compilation`) |
+| Ciaphas Cain | 8 owned | 9 owned (one flagged `compilation`) |
+
+Two more were found by this trial and put right. "Le Secret de Ji, volume 2" is Hardcover's "Le Secret de Ji : II": a title ending with a number is compared without the word before it, the number as digits. The Hunger Games showed a missing volume more, a translation listed by itself at 0.5 ("Sunrise on the Reaping - Fajar di Hari Pemungutan", one reader, 2025, so not left out as little read): which edition comes first among those read as little depends on the order Hardcover answers in, and the new request changed it. A volume whose title is another's followed by a dash, the same year, is that one listed twice (`listed_twice`).
+
+**What it costs** `[measured]`:
+
+- A check of the 38 series, forced, three times each way, alternated: 85, 108 and 92 s with one list read; 96, 112 and 96 s with three at most. Between 4 and 11 s more, less than what the network changes from one run to the next. `[thought]` For the 306 series, half a minute to a minute and a half more on a forced check of some thirteen minutes.
+- The results matched again against the library when the page opens (`refresh`), the 386 results of the real library, 124 books holding several volumes in 38 of them, ten runs each way, alternated, debug builds: 2,945 to 3,848 ms before (median 3,320), 3,213 to 4,608 ms after (median 3,560). The titles of a list are made ready once for a list (`BookTitle`). Not timed in a release build.
+
+**Tests**: eleven (837 in Rust where there were 827). The search's answer and the two lists as Hardcover gave them: the five titles put the French list first, the whole lists keep the right one (`hardcover.rs`); the choice between lists; the numbers a row names; the rows of The Long Price Quartet and of Knights of Bretonnia; an omnibus the source lists, filed in the series or in another, with numbers or without; one the source does not list; a volume that is not the omnibus its title ends; results matched again; the translation listed twice (`mod.rs`); the stricter comparison (`titles.rs`). They are tests of what did not exist: on `main` they do not compile. What fails on `main` is the trial above.
+
+**Checked**: the Rust tests, clippy, the formats.
+
+**Not tried**: Armarius's own window (line F10 of the check-list); ISFDB and Wikidata, whose lists are read as before (ISFDB's omnibus volumes, "[O/1-3]", are not read yet); a library in another language than English and French; the other 268 series.
+
+**Seen and left**:
+
+- A series checked before this version keeps its results until its next check (a week at most with the weekly watch) or "Check this series": The Chronicles of the Black Company shows "Nothing is missing" until then.
+- "Seasons of War" (The Long Price Quartet, volumes 3 and 4): Hardcover knows that book as "The Price of War" only. Volumes 3 and 4 are told missing. A second source would know it: on the roadmap.
+- Darkblade: Hardcover's list stops at volume 3. Nothing says that volumes 4 and 5 exist, nor that "Volume Two" holds them.
+- Hardcover's list of "Le Secret de Ji" mixes languages: a French book's volumes are shown under English, Dutch and German titles.
+- Which edition is shown at a number, among editions read as little, is the first Hardcover answers.
