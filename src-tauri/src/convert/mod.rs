@@ -144,6 +144,41 @@ fn has(card: &Card, dir: &Path, format: &str) -> bool {
     card.files.iter().any(|f| f.format.eq_ignore_ascii_case(format) && own_file(dir, &f.name).is_some())
 }
 
+/// When the card is kept in `history/` for a file made since `now`: not before its last entry. The
+/// user may have changed the book while the file was made, or while those of the books before it
+/// were, and "Undo" takes the entries in their order.
+fn after_the_last(dir: &Path, now: i64) -> i64 {
+    /// (Past a day, it is another computer's clock that is wrong.)
+    const DAY: i64 = 86_400;
+    let last = card::history(dir).pop().map(|entry| entry.stamp).unwrap_or_default();
+    let last = last.split('-').next().unwrap_or_default();
+    (now..=now + DAY).find(|&at| card::stamp(at).as_str() >= last).unwrap_or(now)
+}
+
+/// Adds `file`, just copied into the book's folder, to its card. When it cannot be, the file goes.
+///
+/// Another program may write the card at this very moment, the format in it: `write` then makes the
+/// change again on that card, and nothing is added. A file that card names is left where it is.
+fn put_on_card(open: &mut Open, file: &BookFile, now: i64) -> AppResult<()> {
+    let there = |card: &Card| card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&file.format));
+    // (on the card already, its file gone: made again)
+    let had = there(&open.card);
+    let written = open.keep(after_the_last(&open.dir, now), false).and_then(|_| {
+        open.write(|card| {
+            if had || !there(card) {
+                card.files.push(file.clone());
+            }
+        })
+    });
+    if matches!(written, Ok(true)) {
+        return Ok(());
+    }
+    if !open.card.files.iter().any(|f| f.name.eq_ignore_ascii_case(&file.name)) {
+        let _ = fs::remove_file(open.dir.join(&file.name));
+    }
+    Err(written.err().unwrap_or_else(|| AppError::new("convertAlready", &file.format)))
+}
+
 /// What converting did.
 #[derive(serde::Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -225,21 +260,7 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
             sha256: Some(sha256),
             converted: Some(Converted { from: from.clone(), from_sha256: source.sha256.clone(), engine: engine_name(), date: card::iso(now) }),
         };
-        // (another program may write the card at this very moment, the format in it: `write` then
-        // makes the change again on that card, and nothing is added)
-        let there = |card: &Card| card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&to));
-        let had = there(&open.card);
-        let written = open.keep(now, false).and_then(|_| {
-            open.write(|card| {
-                if had || !there(card) {
-                    card.files.push(file.clone());
-                }
-            })
-        });
-        if !matches!(written, Ok(true)) {
-            let _ = fs::remove_file(&target);
-            return Err(written.err().unwrap_or_else(|| AppError::new("convertAlready", &to)));
-        }
+        put_on_card(&mut open, &file, now)?;
         drop(open);
         index::refresh(library, data, id, &location.folder)?;
         progress(100.0);
@@ -554,6 +575,52 @@ pub(crate) mod tests {
         assert!(place() != before && !before.exists(), "the book moved, and nothing was made where it was");
         assert_eq!((card.title.as_str(), card.files.len()), ("Mortimer", 2));
         assert!(place().join(&done.file.name).is_file());
+        index::close(&data);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// The conversion's time is the one it began at (or its batch): its entry in `history/` still
+    /// comes after that of a change made meanwhile, so that each is undone in its turn.
+    #[test]
+    fn a_change_made_while_a_file_was_converted_is_undone_once() {
+        let (base, library, data, id) = one_book("undone");
+        let card = || Card::read(&library.join(index::by_id(&data, id).unwrap().unwrap().folder)).unwrap();
+        convert_while(&library, &data, id, &|| {
+            let book = folder::edit::details(&library, &data, id).unwrap().book;
+            let edit = folder::edit::Edit { title: "Mortimer".into(), authors: book.authors, ..Default::default() };
+            folder::edit::update_noted(&library, &data, id, &edit, 1_700_000_500, &mut Vec::new()).unwrap();
+        })
+        .unwrap();
+        assert_eq!(card().title, "Mortimer");
+        folder::edit::undo(&library, &data, id).unwrap();
+        folder::edit::undo(&library, &data, id).unwrap();
+        assert_eq!((card().title.as_str(), card().files.len()), ("Mort", 2));
+        index::close(&data);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// The format brought by another computer while the file made here was being copied in.
+    #[test]
+    fn leaves_the_file_another_program_put_on_the_card() {
+        let (base, library, data, id) = one_book("synced");
+        for (name, stays) in [("Theirs.azw3", false), ("Mort.azw3", true)] {
+            let (_, mut open) = Open::book(&library, &data, id).unwrap();
+            let file = |name: &str| BookFile { name: name.into(), format: "AZW3".into(), size: 4, sha256: None, converted: None };
+            let path = open.dir.join(card::CARD_FILE);
+            let before = fs::read(&path).unwrap();
+            // (written as a sync tool does: past the lock)
+            let mut theirs = open.card.clone();
+            theirs.files.push(file(name));
+            fs::write(&path, serde_json::to_vec_pretty(&theirs).unwrap()).unwrap();
+            for name in [name, "Mort.azw3"] {
+                fs::write(open.dir.join(name), b"file").unwrap();
+            }
+            let e = put_on_card(&mut open, &file("Mort.azw3"), 1_700_000_100).unwrap_err();
+            assert_eq!(e.code, "convertAlready");
+            assert_eq!((open.dir.join(name).is_file(), open.dir.join("Mort.azw3").is_file()), (true, stays), "{name}");
+            assert_eq!(Card::read(&open.dir).unwrap().files.iter().filter(|f| f.format == "AZW3").count(), 1);
+            fs::write(&path, before).unwrap();
+        }
         index::close(&data);
         let _ = fs::remove_dir_all(&base);
     }

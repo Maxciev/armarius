@@ -45,7 +45,7 @@ const PICTURES: [&str; 7] = ["jpg", "png", "gif", "webp", "bmp", "avif", "jxl"];
 const JPEG_NAMES: [&str; 7] = ["jpeg", "jpe", "jfif", "jfi", "jif", "pjpeg", "pjp"];
 /// Pictures that e-readers do not show. A page among them would be missing from the CBZ, the
 /// others numbered as if it had never been: the file is refused, and says which.
-const NOT_SHOWN: [&str; 20] = ["tif", "tiff", "jp2", "j2k", "j2c", "jpf", "jpx", "jpm", "heic", "heif", "jxr", "wdp", "hdp", "tga", "pcx", "psd", "ppm", "pgm", "pbm", "pnm"];
+const NOT_SHOWN: [&str; 19] = ["tif", "tiff", "jp2", "j2k", "j2c", "jpf", "jpx", "jpm", "heic", "heif", "jxr", "wdp", "hdp", "tga", "pcx", "ppm", "pgm", "pbm", "pnm"];
 /// The comic's details, as ComicRack first wrote them: kept as they are.
 const DETAILS: &str = "ComicInfo.xml";
 /// The most a comic's details may take.

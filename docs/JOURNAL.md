@@ -4270,8 +4270,8 @@ No new sentence on screen: a book found by its number alone says "to check: only
 Session R3 of the review before the freeze of 1.0 ([audit](AUDIT.md)). Each fault got first its test: nine fail on `main`, and pass now.
 
 - **A PDF's page with a see-through picture is drawn.** The walk of a page now follows what `gs` sets (`/ca`, `/BM`, `/SMask`), saved and restored with the rest, into forms and their groups. A picture under any of these, or with a mask of its own, is never taken for the page alone, and what is in the mask is not looked at.
-- **The book is free while a file is converted**, and what is changed in it meanwhile stays: mark, tags, title and the folder's name with it. It is held only to copy the file in, on the card as it is by then. The entry in `history/` is that card, and is no longer left by a copy that failed.
-- **A `.cbr` gives all its pages or says which it cannot.** A page kept as a reference to an identical one, or a hard link, is that page. The kinds that refuse a file are told by their extension; a file with no extension, or one nobody listed, is still left out without a word.
+- **The book is free while a file is converted**, and what is changed in it meanwhile stays: mark, tags, title and the folder's name with it. It is held only to copy the file in, on the card as it is by then. The entry in `history/` is that card, and is no longer left by a copy that failed; it comes after those of the changes made meanwhile, so that "Undo" takes them in turn.
+- **A `.cbr` gives all its pages or says which it cannot.** A page kept as a reference to an identical one, or a hard link, is that page. The kinds that refuse a file are told by their extension; a file with no extension, or one nobody listed, is still left out without a word. Armarius's reader opens a CBR the same way: one it opened with a page missing now says why it cannot be read, as the audit asked. A comic with a TIFF of credits in it can no longer be read there; the file is untouched.
 - **A solid RAR** unpacks everything before the page asked for. Its pages were asked for by name, so one packed in another order was unpacked again from its start each time. They are now taken in the archive's order, and named in the order they are read; the zip then holds them out of order, which Armarius's reader puts right by their names. How long that took before was not measured.
 - **A Kindle file of phrases made of phrases**: a dictionary of 24 levels, which the review timed at 11 seconds, is given up after 100,000 steps.
 
@@ -4287,5 +4287,7 @@ Session R3 of the review before the freeze of 1.0 ([audit](AUDIT.md)). Each faul
 The two pages of *First Woman* (2 and 44) have a mask whose samples go down to 240 and 239 of 255 on 0.1 to 0.2 % of the picture. Drawn, they were looked at beside another program's drawing: the same pages. They lose some fineness: 2,480 pixels high where the picture had 3,081.
 
 **Real CBRs**: five of the library (39 to 114 MB), copied aside, each made into a CBZ; for two of them, as many pages as another program lists.
+
+**Read by someone else** before the merge: `PASS`, and five findings. Two were faults of this change and are put right, each with its test: the conversion's entry in `history/` had the time it began at, so "Undo" pressed twice brought back a title just undone; and a file another computer had just put on the card could be removed. The others are in the audit, under "Left", or above.
 
 **Not tried**: the window; an edit made by hand during a real conversion; a real archive with references, a real solid one, a real part of several (those of the tests are made by hand, their files stored and not packed); the CBZs on an e-reader; the Mac and Linux before the merge.

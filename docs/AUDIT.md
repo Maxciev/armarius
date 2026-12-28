@@ -3624,7 +3624,7 @@ Done when: points 1 to 4 have their tests, failing on `main`.
 - **3.** A reference gives its page; a damaged header, a link to nothing, a TIFF or another kind not shown refuses the file by the page's name; a `.jfif` is a JPEG and is kept.
 - **4.** Four phrases looked up for each byte they give, and 100,000 more: past that, the text is given up. `convert/mobi` had a bound already.
 - **5.** Both were true. The first part of an old-format RAR (RAR 4) is refused; the RAR library already refuses a RAR 5 one **[read]**. A solid archive is gone through once, 8 GB at most, and Stop is heard at each read.
-- **Left** **[read]**: a picture that a path cuts smaller still counts as hiding all it would cover; in a PDF made into an EPUB, a JPEG's mask is still not read.
+- **Left** **[read]**: a picture that a path cuts smaller still counts as hiding all it would cover; in a PDF made into an EPUB, a JPEG's mask is still not read; a RAR with no end mark, cut just between two files, is taken for whole; a book renamed while it is converted to be sent is not found by the sending (`device.rs`, `mail.rs`).
 
 #### R4. Two books, two files on the reader
 
