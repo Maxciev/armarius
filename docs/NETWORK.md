@@ -115,10 +115,26 @@ By NW1, on 2026-12-28. The types and the names of the contract are as written ab
 - **A second file of the same format** is at `/file/<card>/<format>-2`. A book without a file that can be given has no line.
 - **Authors** come by letter when they are more than a hundred, with `other` for what begins with none.
 - **`pages` and `koreader`** are kept and do nothing until NW3 and NW4: `/` is answered 404. Files, covers and thumbnails are given while the catalogue or the pages are on. `what` is "catalogue" or "pages" today; NW4 and NW5 add theirs.
+- **`today`** is the last 24 hours, not the day since midnight, a hundred callers at most.
+
+### Left unsaid, and what the window supposes (NW2, 2026-12-28)
+
+The Rust is right where it answers otherwise; NW6 brings the window to it.
+
+1. Before anything is turned on: `{ on: false, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true }` (`SERVED_OFF`).
+2. **Any user name** is taken, by the catalogue and the pages as by KOReader's sync: the window says "any user name and your password".
+3. `last` is a date and time a browser reads (RFC 3339). One that cannot be read is not shown.
+4. `addresses` are bare, without a slash at the end: the window adds `/opds`, `/` and `/kosync`, for what is given only.
+5. `set_served` with a password and `on: false` saves the password: the window saves it first, then turns on with `password: null`.
+6. `set_served` answers once the server listens or has failed to. A port taken is in the state (`failed`), the setting staying on.
+7. The window lets through a port from 1024 to 65535, and any password that is not made of spaces only. **No least length is written anywhere**, and nothing says what becomes of a password with letters outside ASCII, which programs do not all send the same way in HTTP Basic: NW6 or NWR settles both.
+8. `today` is the Rust's to empty at midnight: the window shows what it is given.
+9. The window's words are `served.*` in the locale files, and all of English is read at the start. The browser pages' words (NW3) are better under `served.web`, for `build.rs` to take that part alone.
 
 ## Tried, and not tried
 
-**NW1, 2026-12-28**: a client inside the tests, on `127.0.0.1` and on made-up libraries of 1 to 120 books: every feed read to its end, a search, files whole and by parts, each refusal, the server turned off under a download, the library and the data folder compared before and after. No reading application was pointed at it, and nothing listened on the house's network: that a feed pleases KOReader, Librera and Readest is concluded from their sources, not seen.
+- **NW1, 2026-12-28**: a client inside the tests, on `127.0.0.1` and on made-up libraries of 1 to 120 books: every feed read to its end, a search, files whole and by parts, each refusal, the server turned off under a download, the library and the data folder compared before and after. No reading application was pointed at it, and nothing listened on the house's network: that a feed pleases KOReader, Librera and Readest is concluded from their sources, not seen.
+- **The window (NW2)**, on stand-ins only: no server answered it, nothing was typed on another device, and the system's question about its firewall was not seen. It says what decisions 3 and 5 ask it to say.
 
 ### What only hands can do
 

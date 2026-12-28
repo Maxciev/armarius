@@ -44,6 +44,7 @@ import { CONTACT, reportProblem } from "../report";
 import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design } from "../design";
 import { READER_COLORS, addedByHand, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
 import { AssistantPart } from "./Assistant";
+import { SharingPart } from "./Sharing";
 import { MySetup } from "./MySetup";
 import { AddReader, AddressField, KindleNote, MailAccountPart } from "./ByMail";
 import { Shortcuts } from "./Shortcuts";
@@ -126,6 +127,9 @@ export function SettingsPage({
       break;
     case "assistant":
       shown = <AssistantPart settings={settings} onChange={onChange} />;
+      break;
+    case "sharing":
+      shown = <SharingPart settings={settings} onChange={onChange} />;
       break;
     case "about":
       shown = <AboutPart updates={updates} openMs={lib ? openMs : null} />;

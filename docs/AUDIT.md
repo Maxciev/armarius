@@ -3720,7 +3720,7 @@ The rules, beside those of `CLAUDE.md`:
 | TX3 | The text, joined, measured, and said | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
 | TX4 | Books found in others, named; the same text as a duplicate | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
 | NW1 | The server and the catalogue, in the Rust (**done**, 2026-12-28) | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
-| NW2 | Sharing, in the window | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
+| NW2 | Sharing, in the window (**done on 2026-12-28**) | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | NW3 | The library in a browser | `served/pages.rs`, `served/read/`, `build.rs` (the words), `src/locales/` (a block `served`) | NW1 |
 | NW4 | KOReader's progress | `served/kosync.rs`, `device/shelf.rs` (the road a reading takes), `Cargo.toml` | NW1 |
 | NW5 | A Kobo's own sync | `served/kobo.rs`, `device/kobo.rs` (its settings file), `device/shelf.rs`, `commands/served.rs`, `ReaderPage.tsx` or Settings › E-readers, `src/locales/` | NW1, NW2 |
@@ -3879,6 +3879,8 @@ NETWORK.md, decisions 1 to 9, and its contract but the Kobo's. Nothing under `sr
 NETWORK.md's contract, on stand-ins. A part of Settings, "Sharing" (`SETTINGS_PARTS`), as "Assistant" is made: the switch; the reach, with what the system may ask; the password (never shown back); what is given, each with its switch (the catalogue, the pages, KOReader); the addresses to type in a reading application, with "Copy"; who called today; the banner when it does not listen. What it says plainly: plain HTTP, the house only, Armarius open.
 
 **Done when**: tests show the server turned on only with a password, each switch saved, the addresses shown, a caller listed, each fault said; the pictures.
+
+**Done on 2026-12-28** (the journal, "Sharing, in the window"), on stand-ins. Settings › Sharing (`Sharing.tsx`, `src/served.ts`), after "Assistant": the switch, off and not to be pressed before a password is saved; the password; the reach, the port, the three things given; an address for each, with "Copy"; who called today; a banner when nothing listens, with why. Sixteen tests (`sharing.test.tsx`). The first file: 530.49 kB before, 531.22 after. What the contract leaves unsaid is in NETWORK.md, for NW6. A Rust side without a server: everything is shown and nothing can be pressed.
 
 ### NW3 to NW6, NWR
 
