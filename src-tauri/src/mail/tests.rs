@@ -716,6 +716,25 @@ fn a_book_renamed_while_it_was_converted_goes_under_its_new_name() {
 }
 
 #[test]
+fn a_book_removed_while_another_was_converted_is_said() {
+    let maker = Shelf::new("maker-removed");
+    let made = maker.azw3(maker.epub("Mort"));
+    let shelf = Shelf::new("removed");
+    let (first, second) = (shelf.add(&made), shelf.epub("Eric"));
+    let server = starts(Manner::default());
+    let done = std::cell::Cell::new(false);
+    let report = send(&shelf.library, &shelf.data, &shelf.kindle(), &mut server.carrier(TLS), &[first, second], None, CONVERTED, NOW, &AtomicBool::new(false), |_, _, _| {}, &|_, _, percent| {
+        if percent == 50.0 && !done.replace(true) {
+            // (into the made-up library's own bin, never the system's)
+            folder::edit::remove_with(&shelf.library, &shelf.data, second, &|_| Err("no bin".into())).unwrap();
+        }
+    })
+    .unwrap();
+    let failed: Vec<_> = report.failed.iter().map(|p| (p.book, p.code, p.detail.as_str())).collect();
+    assert_eq!((report.sent, failed, server.counts().1), (vec![first], vec![(second, "bookNotInLibrary", "Eric")], 1));
+}
+
+#[test]
 fn the_file_picked_by_hand_is_planned_as_it_is_or_not_at_all() {
     let formats = ["EPUB".to_string(), "AZW3".to_string()];
     assert_eq!(plan("kindle", &formats, None), Plan::Send { format: "EPUB".into() });

@@ -33,7 +33,7 @@ use crate::folder::card::{COVER_FILE, Card, Open, own_file};
 use crate::folder::{add, index, names};
 use crate::settings;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -1032,6 +1032,29 @@ pub struct Converting {
     pub pages: bool,
 }
 
+/// The books to send, by number, as the index has them before the first goes.
+pub(crate) fn listed(data: &Path, books: &[i64]) -> AppResult<HashMap<i64, crate::calibre::Book>> {
+    Ok(index::books(data, books)?.into_iter().map(|book| (book.id, book)).collect())
+}
+
+/// Where a book to send is, and its card, when its turn comes. Those before it may have taken
+/// minutes: one taken out of the library meanwhile is put in the report, even when a book added
+/// since was given its number.
+pub(crate) fn at_its_turn(library: &Path, data: &Path, id: i64, listed: &HashMap<i64, crate::calibre::Book>, report: &mut SendReport) -> AppResult<Option<(index::Location, Card)>> {
+    let Some(book) = listed.get(&id) else { return Ok(None) };
+    let gone = Problem { book: id, title: book.title.clone(), code: "bookNotInLibrary", detail: book.title.clone() };
+    let Some(location) = index::by_id(data, id)? else {
+        report.failed.push(gone);
+        return Ok(None);
+    };
+    match Card::read(&library.join(&location.folder)) {
+        Ok(card) if book.uuid.as_ref().is_some_and(|uuid| *uuid != card.id) => report.failed.push(gone),
+        Ok(card) => return Ok(Some((location, card))),
+        Err(e) => report.failed.push(Problem { book: id, title: location.folder, code: e.code, detail: e.detail }),
+    }
+    Ok(None)
+}
+
 /// What came of making a book ready to be sent (`make_ready`).
 pub(crate) enum Ready {
     /// It can go: the format to send, when the plan names one or one was just made.
@@ -1105,6 +1128,8 @@ pub(crate) fn make_ready(
     }
     match made {
         Ok(done) => Ready::Go(Some(done.file.format)),
+        // the format came from elsewhere while it was being made: it is on the card just read
+        Err(e) if e.code == "convertAlready" => Ready::Go(Some(e.detail)),
         // a book its reader opens well enough is sent as it is, without a word
         Err(_) if why == convert::plan::Why::Better => Ready::Go(None),
         Err(e) => {
@@ -1142,6 +1167,7 @@ where
     let mut manifest = manifest_on(&store, device);
     let elsewhere = shelf::calibre_paths(&store);
     let mut report = SendReport::default();
+    let listed = listed(data, books)?;
     // books whose copy took the place of one the reader already knew
     let mut replaced: Vec<kobo::Change> = Vec::new();
     for (n, id) in books.iter().enumerate() {
@@ -1149,14 +1175,7 @@ where
             report.cancelled = true;
             break;
         }
-        let Some(mut location) = index::by_id(data, *id)? else { continue };
-        let mut card = match Card::read(&library.join(&location.folder)) {
-            Ok(card) => card,
-            Err(e) => {
-                report.failed.push(Problem { book: *id, title: location.folder.clone(), code: e.code, detail: e.detail });
-                continue;
-            }
-        };
+        let Some((mut location, mut card)) = at_its_turn(library, data, *id, &listed, &mut report)? else { continue };
         progress(n, books.len(), &card.title);
         let dir = library.join(&location.folder);
         let formats: Vec<String> = card.files.iter().filter(|f| own_file(&dir, &f.name).is_some()).map(|f| f.format.clone()).collect();
@@ -1845,6 +1864,23 @@ mod tests {
     /// `at` hundredths through. Gives what the sending says, the index's number of the book, and the
     /// files the reader then holds.
     fn sent_while(name: &str, folders: &[&str], at: f32, meanwhile: &dyn Fn(&Path, &Path, i64)) -> (SendReport, i64, Vec<String>) {
+        let (report, ids, held) = all_sent_while(name, folders, &["Mort"], at, &|library, data, ids| meanwhile(library, data, ids[0]));
+        (report, ids[0], held)
+    }
+
+    fn added(library: &Path, data: &Path, title: &str) -> i64 {
+        let file = library.with_file_name(format!("{title}.epub"));
+        convert::tests::titled_epub(&file, title);
+        add::add(library, data, &[file], 0, |_, _| {}).unwrap().books.iter().find(|b| b.title == title).unwrap().id
+    }
+
+    fn removed(library: &Path, data: &Path, id: i64) {
+        // (into the made-up library's own bin, never the system's)
+        folder::edit::remove_with(library, data, id, &|_| Err("no bin".into())).unwrap();
+    }
+
+    /// `sent_while` with several books, `meanwhile` done during the conversion of the first.
+    fn all_sent_while(name: &str, folders: &[&str], titles: &[&str], at: f32, meanwhile: &dyn Fn(&Path, &Path, &[i64])) -> (SendReport, Vec<i64>, Vec<String>) {
         let tmp = std::env::temp_dir().join(format!("armarius-device-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("reader"));
@@ -1853,13 +1889,12 @@ mod tests {
         }
         let device = inspect(&disk(&reader, "Reader", true), None).unwrap();
         folder::open(&data, &library, 0).unwrap();
-        convert::tests::readable_epub(&tmp.join("Mort.epub"));
-        let id = add::add(&library, &data, &[tmp.join("Mort.epub")], 0, |_, _| {}).unwrap().books[0].id;
+        let ids: Vec<i64> = titles.iter().map(|title| added(&library, &data, title)).collect();
         let done = std::cell::Cell::new(false);
         let all = Converting { better: true, needed: true, pages: false };
-        let report = send_converting(&library, &data, &device, &[id], all, 1_795_429_900, &AtomicBool::new(false), |_, _, _| {}, &|_, _, percent| {
+        let report = send_converting(&library, &data, &device, &ids, all, 1_795_429_900, &AtomicBool::new(false), |_, _, _| {}, &|_, _, percent| {
             if percent == at && !done.replace(true) {
-                meanwhile(&library, &data, id);
+                meanwhile(&library, &data, &ids);
             }
         })
         .unwrap();
@@ -1867,7 +1902,7 @@ mod tests {
         let held = on_device(&device).books.into_values().map(|sent| sent.path).collect();
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
-        (report, id, held)
+        (report, ids, held)
     }
 
     fn renamed(library: &Path, data: &Path, id: i64) {
@@ -1898,13 +1933,37 @@ mod tests {
     #[test]
     fn says_a_book_removed_while_it_was_converted() {
         for (name, folders, at) in [("removed-kindle", ["documents", "system"].as_slice(), 50.0), ("removed-kobo", [".kobo"].as_slice(), 0.0)] {
-            let (report, id, held) = sent_while(name, folders, at, &|library, data, id| {
-                // (into the made-up library's own bin, never the system's)
-                folder::edit::remove_with(library, data, id, &|_| Err("no bin".into())).unwrap();
-            });
+            let (report, id, held) = sent_while(name, folders, at, &removed);
             let failed: Vec<_> = report.failed.iter().map(|p| (p.book, p.code, p.detail.as_str())).collect();
             assert_eq!((report.sent.len(), report.no_format.len(), failed, held.len()), (0, 0, vec![(id, "bookNotInLibrary", "Mort")], 0), "{name}");
         }
+    }
+
+    /// The same of a book whose turn had not come; and the number it had, given to a book added
+    /// since, does not send that one.
+    #[test]
+    fn says_a_book_removed_while_another_was_converted() {
+        for (name, comes) in [("gone", None), ("replaced", Some("Sourcery"))] {
+            let (report, ids, held) = all_sent_while(name, &["documents", "system"], &["Mort", "Eric"], 50.0, &|library, data, ids| {
+                removed(library, data, ids[1]);
+                if let Some(title) = comes {
+                    assert_eq!(added(library, data, title), ids[1], "the number is given again");
+                }
+            });
+            let failed: Vec<_> = report.failed.iter().map(|p| (p.book, p.code, p.detail.as_str())).collect();
+            assert_eq!((report.sent.as_slice(), failed), ([ids[0]].as_slice(), vec![(ids[1], "bookNotInLibrary", "Eric")]), "{name}: {held:?}");
+            assert_eq!(held.len(), 1, "{name}: {held:?}");
+        }
+    }
+
+    /// The format wanted, come meanwhile from elsewhere (the book's page, another computer), is sent.
+    #[test]
+    fn sends_the_format_that_came_while_it_was_being_made() {
+        let (report, id, held) = sent_while("came", &["documents", "system"], 50.0, &|library, data, id| {
+            convert::convert(library, data, id, None, "AZW3", 1_795_429_950, &AtomicBool::new(false), &|_| {}).unwrap();
+        });
+        assert_eq!((report.sent.as_slice(), report.converted.len(), report.no_format.len(), report.failed.len()), ([id].as_slice(), 0, 0, 0));
+        assert_eq!(held.len(), 1);
     }
 
     /// A PDF of pictures of pages, sent to a Kobo: as it is, unless the user chose a copy; then it

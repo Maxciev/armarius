@@ -21,7 +21,7 @@
 use crate::bookfile::{self, embed};
 use crate::convert::plan::{self, Blocked, Plan};
 use crate::device::shelf::Remembered;
-use crate::device::{ByMail, Converting, Problem, Ready, SendReport, by_mail, make_ready};
+use crate::device::{ByMail, Converting, Problem, Ready, SendReport, at_its_turn, by_mail, listed, make_ready};
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{COVER_FILE, Card, own_file};
 use crate::folder::{index, names};
@@ -571,20 +571,14 @@ where
     let taken = by_mail(&reader.profile);
     let taking = carrier.server.taking;
     let mut report = SendReport::default();
+    let listed = listed(data, books)?;
     for (n, id) in books.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
             report.cancelled = true;
             break;
         }
-        let Some(mut location) = index::by_id(data, *id)? else { continue };
+        let Some((mut location, mut card)) = at_its_turn(library, data, *id, &listed, &mut report)? else { continue };
         let dir = library.join(&location.folder);
-        let mut card = match Card::read(&dir) {
-            Ok(card) => card,
-            Err(e) => {
-                report.failed.push(Problem { book: *id, title: location.folder.clone(), code: e.code, detail: e.detail });
-                continue;
-            }
-        };
         progress(n, books.len(), &card.title);
         let formats: Vec<String> = card.files.iter().filter(|f| own_file(&dir, &f.name).is_some()).map(|f| f.format.clone()).collect();
         let plan = plan(&reader.profile, &formats, chosen);
