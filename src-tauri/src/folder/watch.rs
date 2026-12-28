@@ -395,13 +395,19 @@ pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Told) + 
     let mut watcher = RecommendedWatcher::new(send, config())?;
     watcher.watch(library, RecursiveMode::Recursive)?;
     let state = Arc::new(Mutex::new(WatchState { watched: true, ..Default::default() }));
+    follow(library, data, events, timing, state.clone(), tell).map_err(notify::Error::io)?;
+    Ok(Watching { folder: library.to_path_buf(), state, _watcher: watcher })
+}
+
+/// Gathers what the system tells (`events`), reads it once the folder is quiet, and tells what
+/// changed, on a thread of its own that ends with `events`.
+fn follow(library: &Path, data: &Path, events: mpsc::Receiver<notify::Result<Event>>, timing: Timing, shared: Arc<Mutex<WatchState>>, tell: impl Fn(Told) + Send + 'static) -> std::io::Result<()> {
     let (folder, data_dir) = (library.to_path_buf(), data.to_path_buf());
     // the paths the system gives may be the folder's real name (macOS gives /private/var for /var)
     let mut roots = vec![(folder.clone(), data_dir.clone())];
     if let Some(real) = std::fs::canonicalize(library).ok().filter(|real| real != library) {
         roots.push((real, std::fs::canonicalize(data).unwrap_or_else(|_| data.to_path_buf())));
     }
-    let shared = state.clone();
     // the state changed as `change` says, and the window told when it did
     let set = move |change: &dyn Fn(&mut WatchState)| {
         let mut state = shared.lock().unwrap_or_else(PoisonError::into_inner);
@@ -420,8 +426,11 @@ pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Told) + 
                     None => events.recv().map_err(|_| RecvTimeoutError::Disconnected),
                     Some(wait) => events.recv_timeout(wait),
                 };
+                // (one look at the clock for the event and for the quiet after it: a computer that
+                // stops between two looks would make a quiet of its own, with events waiting)
+                let now = Instant::now();
                 match got {
-                    Ok(Ok(event)) => settle.note_under(&roots, &event, Instant::now()),
+                    Ok(Ok(event)) => settle.note_under(&roots, &event, now),
                     Ok(Err(error)) => {
                         // (the folder went, or the system lost track: one reading of it all, tried
                         // again after a pause while it fails)
@@ -434,12 +443,12 @@ pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Told) + 
                                 tell(Told::State(state));
                             }
                         }
-                        settle.note_whole(Instant::now());
+                        settle.note_whole(now);
                     }
                     Err(RecvTimeoutError::Timeout) => {}
                     Err(RecvTimeoutError::Disconnected) => return,
                 }
-                let Some(places) = settle.take(Instant::now(), (timing.held)()) else {
+                let Some(places) = settle.take(now, (timing.held)()) else {
                     continue;
                 };
                 let read = read(&folder, &data_dir, &places);
@@ -469,8 +478,7 @@ pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Told) + 
                 }
             }
         })
-        .map_err(notify::Error::io)?;
-    Ok(Watching { folder: library.to_path_buf(), state, _watcher: watcher })
+        .map(|_| ())
 }
 
 #[cfg(test)]
@@ -663,6 +671,53 @@ mod tests {
         all
     }
 
+    /// The grouping, on the watching's own loop and a real folder, with the system's events given
+    /// by the test: all there before the loop looks, they are one burst on any computer.
+    #[test]
+    fn events_of_one_burst_make_one_reading_and_later_ones_their_own() {
+        let tmp = std::env::temp_dir().join(format!("armarius-watch-burst-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        super::super::ensure_marker(&library, 0).unwrap();
+        write_book(&library, "Ursula K. Le Guin/Rocannon", "r", "Rocannon's World");
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let (system, events) = mpsc::channel();
+        let changed = |folder: &str| {
+            let dir = library.join(folder);
+            for path in [dir.parent().unwrap(), &dir, &dir.join(CARD_FILE)] {
+                system.send(Ok(Event::new(notify::EventKind::Any).add_path(path.to_path_buf()))).unwrap();
+            }
+        };
+        // Armarius's own write, in the index already, then 40 books brought
+        let id = index::by_card_id(&data, "r").unwrap().unwrap().id;
+        write_book(&library, "Ursula K. Le Guin/Rocannon", "r", "Rocannon's World (Hainish 1)");
+        index::refresh(&library, &data, id, "Ursula K. Le Guin/Rocannon").unwrap();
+        changed("Ursula K. Le Guin/Rocannon");
+        for n in 0..40 {
+            let folder = format!("Author {}/Book {n}", n % 7);
+            write_book(&library, &folder, &format!("b{n}"), &format!("Book {n}"));
+            changed(&folder);
+        }
+
+        let (send, heard) = mpsc::channel();
+        let timing = Timing { quiet: Duration::from_millis(200), longest: Duration::from_secs(600), pause: Pause::default(), held: || false };
+        follow(&library, &data, events, timing, Arc::default(), changes_to(send)).unwrap();
+        let titles = || heard.recv_timeout(Duration::from_secs(60)).expect("told").books.into_iter().map(|b| b.title).collect::<BTreeSet<_>>();
+        assert_eq!(titles(), (0..40).map(|n| format!("Book {n}")).collect(), "the 40 in one reading, and not what Armarius wrote");
+
+        // a tool slower than the quiet: a reading for each time it stops, of what came since
+        for n in 40..42 {
+            let folder = format!("Author {}/Book {n}", n % 7);
+            write_book(&library, &folder, &format!("b{n}"), &format!("Book {n}"));
+            changed(&folder);
+            assert_eq!(titles(), BTreeSet::from([format!("Book {n}")]));
+        }
+        drop(system);
+        assert!(heard.recv().is_err(), "the loop ends with the events, and had nothing more to tell");
+        index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
     #[test]
     fn the_folder_watched_tells_what_came_and_went_and_not_what_armarius_wrote() {
         let tmp = std::env::temp_dir().join(format!("armarius-watch-{}", std::process::id()));
@@ -673,19 +728,23 @@ mod tests {
         write_book(&library, "Ursula K. Le Guin/Rocannon", "r", "Rocannon's World");
         index::scan(&library, &data, |_, _| {}).unwrap();
         let (send, heard) = mpsc::channel();
-        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || false };
+        static WRITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || WRITING.load(Ordering::SeqCst) };
         let watching = watch(&library, &data, timing, changes_to(send)).unwrap();
         // (the system may tell of the watching's own start a moment later)
         std::thread::sleep(Duration::from_millis(500));
         while heard.try_recv().is_ok() {}
 
-        // Armarius's own write: the card through its `.part`, the index brought up to date
+        // Armarius's own write: the card through its `.part`, the index brought up to date (the
+        // reading held between the two, which a slow disk may put further apart than the quiet)
         let rocannon = library.join("Ursula K. Le Guin/Rocannon");
         let id = index::by_card_id(&data, "r").unwrap().unwrap().id;
         let mut card = super::super::card::Card::read(&rocannon).unwrap();
         card.title = "Rocannon's World (Hainish 1)".into();
+        WRITING.store(true, Ordering::SeqCst);
         card.write(&rocannon).unwrap();
         index::refresh(&library, &data, id, "Ursula K. Le Guin/Rocannon").unwrap();
+        WRITING.store(false, Ordering::SeqCst);
         let heard_own = told(&heard, Duration::from_secs(2), Duration::from_millis(500));
         assert!(heard_own.is_empty(), "{heard_own:?}");
 
@@ -697,10 +756,10 @@ mod tests {
         let back = told(&heard, Duration::from_secs(10), Duration::from_millis(800));
         assert_eq!(back.iter().flat_map(|c| c.books.iter().map(|b| b.title.clone())).collect::<Vec<_>>(), ["Rocannon's World (Hainish 1)"], "{back:?}");
 
-        // a burst: 40 books brought at once, told in one go (or two, should the system be slow).
-        // They are made outside, then moved in one after another as a sync tool does: written in
-        // place, each card's write to the disk takes long enough on a slow machine for the folder
-        // to look quiet between two
+        // 40 books made outside, then moved in one after another as a sync tool does. In how many
+        // readings is not asked here: a slow disk may leave the folder quiet between two renames
+        // (one was seen to take 1.8 s), and that is then a reading. The grouping has its own test,
+        // `events_of_one_burst_make_one_reading_and_later_ones_their_own`
         for n in 0..40 {
             write_book(&outside, &format!("Book {n}"), &format!("b{n}"), &format!("Book {n}"));
         }
@@ -710,9 +769,17 @@ mod tests {
         for n in 0..40 {
             std::fs::rename(outside.join(format!("Book {n}")), library.join(format!("Author {}/Book {n}", n % 7))).unwrap();
         }
-        let burst = told(&heard, Duration::from_secs(15), Duration::from_millis(1500));
-        assert_eq!(burst.iter().map(|c| c.books.len()).sum::<usize>(), 40, "{burst:?}");
-        assert!(burst.len() <= 2, "{} readings for one burst", burst.len());
+        let (mut titles, until) = (Vec::new(), Instant::now() + Duration::from_secs(60));
+        while titles.len() < 40 {
+            let Ok(changed) = heard.recv_timeout(until.saturating_duration_since(Instant::now())) else { break };
+            titles.extend(changed.books.into_iter().map(|b| b.title));
+        }
+        titles.sort();
+        let mut brought: Vec<String> = (0..40).map(|n| format!("Book {n}")).collect();
+        brought.sort();
+        assert_eq!(titles, brought, "each told, and once");
+        let more = told(&heard, Duration::from_millis(1500), Duration::from_millis(500));
+        assert!(more.is_empty(), "{more:?}");
         assert_eq!(index::load(&data).unwrap().len(), 41);
 
         drop(watching);
