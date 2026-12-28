@@ -1666,8 +1666,10 @@
     "title": "Keyboard shortcuts",
     "groups": {
       "around": "Getting around",
-      "books": "On the wall of covers and in the table"
+      "books": "On the wall of covers and in the table",
+      "reader": "In a book being read"
     },
+    "pageSide": "The page on that side",
     "palette": "Every page and every action, by name",
     "search": "Search",
     "back": "Back",

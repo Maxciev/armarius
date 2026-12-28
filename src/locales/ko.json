@@ -1575,8 +1575,10 @@
     "title": "키보드 단축키",
     "groups": {
       "around": "이동",
-      "books": "표지 벽과 표에서"
+      "books": "표지 벽과 표에서",
+      "reader": "읽고 있는 책에서"
     },
+    "pageSide": "그쪽 페이지",
     "palette": "모든 페이지와 작업을 이름으로 찾기",
     "search": "검색",
     "back": "뒤로",
