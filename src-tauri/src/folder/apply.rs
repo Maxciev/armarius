@@ -624,8 +624,11 @@ pub fn apply_at(
     }
     let stamp = open.keep(now, jpeg.is_some())?;
     if let Some(jpeg) = &jpeg {
-        // the cover it replaces is kept in reserve, unless the user agreed to let it go
-        let earlier = (!choice.drop_current).then(|| fs::read(dir.join(COVER_FILE)).ok()).flatten();
+        // the cover it replaces is kept in reserve, unless the user agreed to let it go: the one the
+        // review showed, not one given to the book since (told by its size, all the batch notes of it)
+        let size = image::image_dimensions(dir.join(COVER_FILE)).ok();
+        let another = d.current.cover.as_ref().is_some_and(|then| size.is_some_and(|now| now != (then.w, then.h)));
+        let earlier = (!choice.drop_current || another).then(|| fs::read(dir.join(COVER_FILE)).ok()).flatten();
         write_cover(&dir, jpeg)?;
         if let Some(earlier) = earlier {
             save_spare(&dir, &earlier)?;
@@ -653,7 +656,8 @@ pub fn revert_at(library: &Path, data: &Path, location: &index::Location) -> App
 const NOT_TAKEN_BACK: [&str; 4] = ["id", "format", "files", "renaming"];
 
 /// What is said of a book beside its card's edits: the mark of reading (the place reached with it)
-/// and the stars. Set by a button, a reader or a list of readings, they keep no entry in `history/`.
+/// and the stars. Set by a button or an e-reader, they keep no entry in `history/`; the stars a list
+/// of readings brings keep one, of the same second as they are.
 const SAID_APART: [&str; 2] = ["reading", "rating"];
 
 /// Takes out of `before` and `after` the marks set after the change that the entry `stamp` of
@@ -989,6 +993,7 @@ mod tests {
     use crate::folder::card::{BookFile, CARD_FILE, CARD_FORMAT, CalibreOrigin, HISTORY_DIR, Origin};
     use crate::folder::ensure_marker;
     use crate::sorting::Proposed;
+    use crate::sorting::evidence::CoverSize;
     use std::path::PathBuf;
 
     fn jpeg(w: u32, h: u32, shade: u8) -> Vec<u8> {
@@ -1627,6 +1632,33 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp);
     }
 
+    /// "Let it go" was said of the cover the review showed: one the user gave the book since is
+    /// kept in reserve all the same when the batch's takes its place.
+    #[test]
+    fn a_cover_given_since_the_batch_was_made_is_kept_in_reserve_whatever_was_said_of_the_earlier() {
+        let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
+        let choice = BookChoice { status: "validated".into(), drop_current: true, ..Default::default() };
+        let mut d = decision();
+        d.current.cover = Some(CoverSize { w: 20, h: 30, bytes: None });
+        for since in [true, false] {
+            let (tmp, lib, data) = library(&format!("cover-since-{since}"));
+            let own = jpeg(50, 70, 120);
+            if since {
+                let picture = tmp.join("own.jpg");
+                fs::write(&picture, &own).unwrap();
+                edit::set_cover(&lib, &data, index::load(&data).unwrap()[0].id, &picture, 1_795_429_700).unwrap();
+            }
+            let dir = lib.join(&index::load(&data).unwrap()[0].path);
+            let given = fs::read(dir.join(COVER_FILE)).unwrap();
+            let book = apply_decision(&lib, &data, &d, &choice, 1_795_429_800, &fetch).unwrap().1.unwrap();
+            let dir = lib.join(&book.path);
+            assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(40, 60, 200));
+            assert_eq!(spare_covers(&dir).iter().any(|spare| fs::read(spare).unwrap() == given), since);
+            index::close(&data);
+            let _ = fs::remove_dir_all(&tmp);
+        }
+    }
+
     /// Session 75d of the audit, point 4 (seen by session 67): taken back, a batch left the book's
     /// own cover twice (in use, and the copy it had kept in reserve) and lost the shop's.
     #[test]
@@ -2035,6 +2067,23 @@ mod tests {
             set_fields_of(&mut card, &d, &choice, &[], true, 9);
             assert_eq!(card.series.unwrap().index, Some(number));
         }
+    }
+
+    /// The stars a list of readings brings have their own entry: taken back, they go with it.
+    #[test]
+    fn stars_brought_by_a_list_of_readings_go_when_that_is_taken_back() {
+        let (tmp, lib, data) = library("stars-brought");
+        let id = index::by_card_id(&data, "book-7").unwrap().unwrap().id;
+        let before = mort(&lib, &data);
+        let (_, mut open) = Open::book(&lib, &data, id).unwrap();
+        edit::bring(&mut open, id, edit::Brought { status: Some("read"), rating: Some(4.0) }, "Babelio", 1_795_500_000).unwrap().unwrap();
+        drop(open);
+        assert_eq!(mort(&lib, &data).rating, Some(4.0));
+        edit::undo(&lib, &data, id).unwrap();
+        let now = mort(&lib, &data);
+        assert_eq!((now.rating, now.reading), (before.rating, before.reading));
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     /// Taken back, by the batch or by "Undo the last change", a change takes with it neither the
