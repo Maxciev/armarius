@@ -89,6 +89,9 @@ pub(super) struct Drawn {
     height: u32,
     /// `/ImageMask`: a stencil painted in the colour in force, no picture of its own.
     pub(super) stencil: bool,
+    /// What is under it may show through: it has a mask, or is drawn under a transparency, a
+    /// blending or a mask of the page's. Whether anything does is not looked at.
+    pub(super) see_through: bool,
     /// The same bytes have the same key, whichever object holds them.
     key: u64,
     /// The transformation it is drawn with: which way up it stands on the page.
@@ -234,7 +237,7 @@ pub(super) fn walk_page(doc: &Document, page: &pdfboss_core::Page) -> Walked {
         return Walked { partial: true, ..Walked::default() };
     }
     let mut walk = Walk { doc, oc: doc.oc_state(), page: page.index, crop, forms: 0, content: 0, order: 0, found: Walked::default() };
-    walk.run(&content, Arc::new(page.resources.clone()), Matrix::identity(), 0);
+    walk.run(&content, Arc::new(page.resources.clone()), Matrix::identity(), Paint::default(), 0);
     walk.found
 }
 
@@ -248,7 +251,7 @@ fn endless(doc: &Document, page: &pdfboss_core::Page, stream: &Stream) -> bool {
     let Ok(content) = doc.stream_data(stream) else { return false };
     let own = stream.dict.get("Resources").and_then(|r| doc.resolve(r).ok()).and_then(|r| r.as_dict().cloned()).unwrap_or_else(|| page.resources.clone());
     let mut walk = Walk { doc, oc: doc.oc_state(), page: page.index, crop: page.crop_box.normalize(), forms: 0, content: 0, order: 0, found: Walked::default() };
-    walk.run(&content, Arc::new(own), Matrix::identity(), 0);
+    walk.run(&content, Arc::new(own), Matrix::identity(), Paint::default(), 0);
     // a pattern's cell wider than the step it is repeated at lies over its neighbours
     let number = |v: &Object| doc.resolve(v).ok().and_then(|v| v.as_f64());
     let step = |k: &str| stream.dict.get(k).and_then(number).unwrap_or(0.0).abs();
@@ -345,6 +348,47 @@ fn coded_size(data: &[u8]) -> Option<(u64, u64)> {
     Some((number(at)?, number(at + 4)?))
 }
 
+/// What the page's graphics state (`gs`) does to what is painted, beside where it goes.
+#[derive(Clone, Copy, Default)]
+struct Paint {
+    /// Painted with less than its whole colour (`/ca`).
+    faint: bool,
+    /// Mixed with what is under it (`/BM`).
+    blended: bool,
+    /// Under a mask (`/SMask`).
+    masked: bool,
+    /// Drawn within a group that is itself any of these: nothing in the group undoes it.
+    within: bool,
+}
+
+impl Paint {
+    fn see_through(self) -> bool {
+        self.faint || self.blended || self.masked || self.within
+    }
+
+    /// The state once the parameters `set` (an entry of `/ExtGState`) are taken: what they do not
+    /// name stays as it was.
+    fn with(mut self, doc: &Document, set: &Dict) -> Paint {
+        let value = |key: &str| set.get(key).and_then(|v| doc.resolve(v).ok());
+        let named = |v: &Object, names: &[&str]| v.as_name().is_some_and(|n| names.contains(&n.0.as_str()));
+        if let Some(alpha) = value("ca") {
+            self.faint = alpha.as_f64().is_none_or(|a| a < 1.0);
+        }
+        if let Some(mode) = value("BM") {
+            // (a list of modes: the first one the reader knows, so any other than "Normal" may be it)
+            let plain = |v: &Object| named(v, &["Normal", "Compatible"]);
+            self.blended = match &mode {
+                Object::Array(modes) => !modes.iter().all(|m| doc.resolve(m).is_ok_and(|m| plain(&m))),
+                mode => !plain(mode),
+            };
+        }
+        if let Some(mask) = value("SMask") {
+            self.masked = !named(&mask, &["None"]);
+        }
+        self
+    }
+}
+
 struct Walk<'a> {
     doc: &'a Document,
     /// The optional layers the document turns off.
@@ -360,17 +404,18 @@ struct Walk<'a> {
 }
 
 impl Walk<'_> {
-    /// Walks a content stream (the page's or a form's) drawn with `ctm`.
-    fn run(&mut self, content: &[u8], resources: Arc<Dict>, mut ctm: Matrix, depth: usize) {
+    /// Walks a content stream (the page's or a form's) drawn with `ctm`, painted as `paint` says.
+    fn run(&mut self, content: &[u8], resources: Arc<Dict>, mut ctm: Matrix, mut paint: Paint, depth: usize) {
         let doc = self.doc;
         self.content = self.content.saturating_add(content.len());
         if self.content > CONTENT {
             (self.found.partial, self.found.beyond) = (true, true);
             return;
         }
-        let xobjects = resources.get("XObject").and_then(|x| doc.resolve(x).ok()).and_then(|x| x.as_dict().cloned()).unwrap_or_default();
+        let named = |kind: &str| resources.get(kind).and_then(|x| doc.resolve(x).ok()).and_then(|x| x.as_dict().cloned()).unwrap_or_default();
+        let (xobjects, states) = (named("XObject"), named("ExtGState"));
         let chain = [resources.clone()];
-        let mut saved: Vec<Matrix> = Vec::new();
+        let mut saved: Vec<(Matrix, Paint)> = Vec::new();
         // for each marked-content sequence open, whether it hides what it holds
         let mut hidden: Vec<bool> = Vec::new();
         let mut ops = ContentOps::new(content);
@@ -386,8 +431,13 @@ impl Walk<'_> {
             };
             let hiding = hidden.last().copied().unwrap_or(false);
             match op {
-                Op::Save => saved.push(ctm),
-                Op::Restore => ctm = saved.pop().unwrap_or(ctm),
+                Op::Save => saved.push((ctm, paint)),
+                Op::Restore => (ctm, paint) = saved.pop().unwrap_or((ctm, paint)),
+                Op::SetExtGState(name) => {
+                    if let Some(set) = states.get(&name.0).and_then(|s| doc.resolve(s).ok()).and_then(|s| s.as_dict().cloned()) {
+                        paint = paint.with(doc, &set);
+                    }
+                }
                 Op::Concat(m) => ctm = m.concat(ctm),
                 Op::BeginMarkedContent(_) => hidden.push(hiding),
                 Op::BeginMarkedContentProps(tag, props) => {
@@ -412,7 +462,7 @@ impl Walk<'_> {
                                 Some(r) => Source::Object(r),
                                 None => Source::Own(stream.clone()),
                             };
-                            self.image(&stream, source, ctm);
+                            self.image(&stream, source, ctm, paint);
                         }
                         Some("Form") if depth < FORM_DEPTH && self.forms < FORMS => {
                             self.forms += 1;
@@ -426,14 +476,16 @@ impl Walk<'_> {
                                 self.found.partial = true;
                                 continue;
                             };
-                            self.run(&content, own.unwrap_or_else(|| resources.clone()), matrix.concat(ctm), depth + 1);
+                            // (a group is painted as one thing under the state in force, and starts anew inside)
+                            let inside = if stream.dict.get("Group").is_some() { Paint { within: paint.see_through(), ..Paint::default() } } else { paint };
+                            self.run(&content, own.unwrap_or_else(|| resources.clone()), matrix.concat(ctm), inside, depth + 1);
                         }
                         // (too many forms, or too deep)
                         Some("Form") => (self.found.partial, self.found.beyond) = (true, true),
                         _ => {}
                     }
                 }
-                Op::InlineImage(image) if !hiding => self.inline(image, &resources, ctm),
+                Op::InlineImage(image) if !hiding => self.inline(image, &resources, ctm, paint),
                 Op::Stroke | Op::CloseStroke | Op::Fill | Op::FillEvenOdd | Op::FillStroke | Op::FillStrokeEvenOdd | Op::CloseFillStroke | Op::CloseFillStrokeEvenOdd | Op::Shading(_) if !hiding => {
                     self.order += 1;
                     self.found.last_paint = Some(self.order);
@@ -454,7 +506,7 @@ impl Walk<'_> {
         }
     }
 
-    fn inline(&mut self, image: ImageParams, resources: &Dict, ctm: Matrix) {
+    fn inline(&mut self, image: ImageParams, resources: &Dict, ctm: Matrix, paint: Paint) {
         let mut dict = image.dict;
         // a colour space named in the resources rather than written out
         if let Some(Object::Name(name)) = dict.get("ColorSpace")
@@ -465,19 +517,21 @@ impl Walk<'_> {
         }
         let key = hash(&image.data);
         let stream = Stream { dict: dict.clone(), data: image.data };
-        self.place(&dict, key, Source::Own(stream), ctm);
+        self.place(&dict, key, Source::Own(stream), ctm, paint);
     }
 
-    fn image(&mut self, stream: &Stream, source: Source, ctm: Matrix) {
-        self.place(&stream.dict, hash(&stream.data), source, ctm);
+    fn image(&mut self, stream: &Stream, source: Source, ctm: Matrix, paint: Paint) {
+        self.place(&stream.dict, hash(&stream.data), source, ctm, paint);
     }
 
-    fn place(&mut self, dict: &Dict, key: u64, source: Source, ctm: Matrix) {
+    fn place(&mut self, dict: &Dict, key: u64, source: Source, ctm: Matrix, paint: Paint) {
         // a picture fills the unit square of the space it is drawn in
         let Some(r) = Rect::new(0.0, 0.0, 1.0, 1.0).transform(ctm).intersect(self.crop) else { return };
         let crop = self.crop;
         let size = |k: &str| int(self.doc, dict, k).and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
         let stencil = dict.get("ImageMask").and_then(|m| self.doc.resolve(m).ok()).and_then(|m| m.as_bool()).unwrap_or(false);
+        // (a mask that cannot be read is one still; `null` is none)
+        let masked = ["SMask", "Mask"].iter().any(|k| dict.get(k).is_some_and(|m| !matches!(self.doc.resolve(m), Ok(Object::Null))));
         self.order += 1;
         self.found.drawn.push(Drawn {
             page: self.page,
@@ -490,6 +544,7 @@ impl Walk<'_> {
             width: size("Width"),
             height: size("Height"),
             stencil,
+            see_through: masked || paint.see_through(),
             key,
             ctm,
             order: self.order,

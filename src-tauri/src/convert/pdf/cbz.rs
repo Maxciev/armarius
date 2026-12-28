@@ -13,7 +13,8 @@
 //! Any other page is drawn into a picture (`draw.rs`): one with no picture covering most of it (words
 //! or a drawing alone, a page cut into strips), one with visible text or paths over its picture (the
 //! bubbles and the words of a comic), one whose picture goes well past the page's edges, stands
-//! askew, or is one no e-reader shows (JPEG 2000). It looks as the PDF shows it, but its text is
+//! askew, can be seen through (it has a mask, or the page draws it under a transparency or a
+//! blending), or is one no e-reader shows (JPEG 2000). It looks as the PDF shows it, but its text is
 //! then part of the picture: it can no longer be selected or searched. How many pages were drawn is
 //! said, so that the window can tell. What the picture hides (a white page or a scan's recognised
 //! text behind it) and what nobody sees (invisible text over it) do not make a page one to draw.
@@ -118,7 +119,8 @@ impl Pages<'_> {
 
         let alone = |picture: &Drawn| {
             let under = |last: Option<usize>| last.is_none_or(|last| last < picture.order);
-            picture.share >= PAGE_SHARE
+            !picture.see_through
+                && picture.share >= PAGE_SHARE
                 && picture.shown() >= PAGE_SHOWN
                 && picture.straight()
                 && under(walked.last_paint)
@@ -481,5 +483,94 @@ endstream",
         // drawn turned a quarter counterclockwise on a page turned a quarter clockwise: upright
         assert_eq!(Turn::from_matrix(matrix(0.0, 792.0, -612.0, 0.0), 90), Turn::UPRIGHT);
         assert_eq!(Turn::from_matrix(matrix(612.0, 0.0, 0.0, 792.0), -270), Turn::from_matrix(matrix(612.0, 0.0, 0.0, 792.0), 90));
+    }
+
+    /// A JPEG of one colour.
+    fn plain_jpeg(colour: [u8; 3]) -> Vec<u8> {
+        let mut out = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 90).encode_image(&image::RgbImage::from_pixel(64, 80, image::Rgb(colour))).unwrap();
+        out
+    }
+
+    const RED: [u8; 3] = [230, 20, 20];
+    const BLUE: [u8; 3] = [20, 20, 230];
+
+    /// A page with a red picture `/Im1`, a blue one `/Im2` that has `more` in its dictionary, a mask
+    /// of `mask` (object 7), and the states and the form (object 8) given.
+    fn layered(name: &str, content: &str, more: &str, mask: &str, states: &str, form: &str) -> (Files, usize) {
+        let red = jpeg_object(&plain_jpeg(RED), 64, 80);
+        let blue = jpeg_object(&plain_jpeg(BLUE), 64, 80).replacen("/Subtype /Image", &format!("/Subtype /Image {more}"), 1);
+        let resources = format!("/XObject << /Im1 5 0 R /Im2 6 0 R /Fm1 8 0 R >> /ExtGState << {states} >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >> >>");
+        let form = format!("<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /XObject << /Im2 6 0 R >> /ExtGState << {states} >> >> {form}");
+        made_of(name, &page_with(&resources, content, &[&red, &blue, mask, &form])).expect(name)
+    }
+
+    /// A grey picture of the size of the others, every sample `value`; `kind` says which mask it is.
+    fn mask_of(value: u8, kind: &str) -> String {
+        let samples = hex(&vec![value; 64 * 80]);
+        format!("<< /Type /XObject /Subtype /Image /Width 64 /Height 80 {kind} /Filter /ASCIIHexDecode /Length {} >>\nstream\n{samples}\nendstream", samples.len())
+    }
+
+    const GREY: &str = "/ColorSpace /DeviceGray /BitsPerComponent 8";
+    const FULL_2: &str = "q 612 0 0 792 0 0 cm /Im2 Do Q ";
+    const NO_FORM: &str = "/Length 0 >>\nstream\n\nendstream";
+
+    /// A picture one can see through is not the page alone: what is under it shows, and is drawn.
+    #[test]
+    fn draws_what_a_see_through_picture_lets_show() {
+        let both = FULL.to_string() + FULL_2;
+        let under = |state: &str| format!("{FULL}q /{state} gs 612 0 0 792 0 0 cm /Im2 Do Q");
+        let in_form = |group: &str, content: &str| format!("{group} /Length {} >>\nstream\n{content}\nendstream", content.len());
+        let states = "/Gone << /ca 0 >> /Dark << /BM /Multiply >> /Either << /BM [/Unheard /Darken] >> /Plain << /ca 1 /BM /Normal /SMask /None >>";
+        let one_bit = hex(&[0xFF; 8 * 80]);
+        let stencil =
+            format!("<< /Type /XObject /Subtype /Image /Width 64 /Height 80 /ImageMask true /BitsPerComponent 1 /Filter /ASCIIHexDecode /Length {} >>\nstream\n{one_bit}\nendstream", one_bit.len());
+        let grey = mask_of(0, GREY);
+        let group = "/Group << /S /Transparency >>";
+        for (name, content, more, mask, form) in [
+            ("soft mask", both.clone(), "/SMask 7 0 R", &grey, NO_FORM.to_string()),
+            ("stencil", both.clone(), "/Mask 7 0 R", &stencil, NO_FORM.to_string()),
+            ("transparency", under("Gone"), "", &grey, NO_FORM.to_string()),
+            // the state set around a form holds for what the form draws, a group or not
+            ("form", format!("{FULL}/Gone gs /Fm1 Do"), "", &grey, in_form("", FULL_2)),
+            ("group", format!("{FULL}/Gone gs /Fm1 Do"), "", &grey, in_form(group, &format!("/Plain gs {FULL_2}"))),
+        ] {
+            let (files, drawn) = layered(name, &content, more, mask, states, &form);
+            assert_eq!((files.len(), drawn), (1, 1), "{name}: drawn");
+            let page = image::load_from_memory(&files[0].1).unwrap().to_rgb8();
+            assert!(near(page.get_pixel(page.width() / 2, page.height() / 2), RED), "{name}: the picture under it shows");
+        }
+        // blue multiplied by red, or the darker of the two: neither picture alone
+        for state in ["Dark", "Either"] {
+            let (files, drawn) = layered(state, &under(state), "", &grey, states, NO_FORM);
+            let page = image::load_from_memory(&files[0].1).unwrap().to_rgb8();
+            assert_eq!(drawn, 1, "{state}");
+            assert!(page.get_pixel(page.width() / 2, page.height() / 2).0.iter().all(|&c| c < 60), "{state}");
+        }
+        // a colour that is not painted; a mask of the page's own
+        assert_eq!(layered("colour key", &both, "/Mask [0 255 0 255 0 255]", &grey, states, NO_FORM).1, 1);
+        let masked = "/Masked << /SMask << /S /Luminosity /G 8 0 R >> >>";
+        assert_eq!(layered("page mask", &format!("{FULL}/Masked gs {FULL_2}"), "", &grey, masked, &in_form(group, "0 g 0 0 612 792 re f")).1, 1);
+        // the words under it show too, and a page it is alone on is drawn as the page shows it
+        let (files, drawn) = layered("words", &(lines("Bubble", 700.0, 3, false) + FULL_2), "/SMask 7 0 R", &grey, states, NO_FORM);
+        assert!(drawn == 1 && dark(&image::load_from_memory(&files[0].1).unwrap().to_rgb8(), 0.1, 0.2) > 2000);
+        let (files, drawn) = layered("single", FULL_2, "/SMask 7 0 R", &grey, states, NO_FORM);
+        assert!(drawn == 1 && near(image::load_from_memory(&files[0].1).unwrap().to_rgb8().get_pixel(100, 100), [255; 3]));
+    }
+
+    /// An opaque picture is still copied byte for byte, whatever was see-through before it.
+    #[test]
+    fn copies_an_opaque_picture_over_a_see_through_one() {
+        let states = "/Gone << /ca 0 >> /Plain << /ca 1 /BM /Normal /SMask /None >> /Lines << /LW 2 /CA 0.5 >>";
+        for (name, content) in [
+            ("over", format!("q /Gone gs {FULL}Q {FULL_2}")),
+            ("set back", format!("/Gone gs {FULL}/Plain gs {FULL_2}")),
+            // (the transparency of lines alone, which a picture does not take)
+            ("lines", format!("/Lines gs {FULL_2}")),
+        ] {
+            let (files, drawn) = layered(name, &content, "", &mask_of(0, GREY), states, NO_FORM);
+            assert_eq!((files.len(), drawn), (1, 0), "{name}");
+            assert_eq!(files[0].1, plain_jpeg(BLUE), "{name}: byte for byte");
+        }
     }
 }

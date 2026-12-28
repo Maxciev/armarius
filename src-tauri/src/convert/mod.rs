@@ -25,7 +25,7 @@ pub mod xhtml;
 
 use crate::bookfile;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{self, BookFile, COVER_FILE, Card, Converted, own_file};
+use crate::folder::card::{self, BookFile, COVER_FILE, Card, Converted, Open, own_file};
 use crate::folder::create::copy_checked;
 use crate::folder::edit::{Chosen, EachFailed};
 use crate::folder::index;
@@ -139,6 +139,11 @@ fn make(source: &Path, from: &str, to: &str, made: &Path, work: &Path, card: &Ca
     Ok(0)
 }
 
+/// Whether the book has a file of `format`: on its card, and in its folder `dir`.
+fn has(card: &Card, dir: &Path, format: &str) -> bool {
+    card.files.iter().any(|f| f.format.eq_ignore_ascii_case(format) && own_file(dir, &f.name).is_some())
+}
+
 /// What converting did.
 #[derive(serde::Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -153,6 +158,9 @@ pub struct Done {
 /// adds it to the book's folder and card, and returns it. `progress` goes from 0 to 100. A CBZ is
 /// made from a CBR or a PDF only (`plan::COMIC_SOURCES`): from the CBR when `from` is None and the
 /// book has both, as its pictures are copied where a PDF's pages may be drawn again.
+///
+/// The book is free while the file is made: what is changed in it meanwhile stays. When it is gone
+/// by the end, or has the format, or no longer has the file read, nothing is added.
 #[allow(clippy::too_many_arguments)]
 pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &str, now: i64, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<Done> {
     let to = to.to_uppercase();
@@ -162,8 +170,8 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
     }
     let location = index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
     let dir = library.join(&location.folder);
-    let mut card = Card::read(&dir)?;
-    if card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&to) && own_file(&dir, &f.name).is_some()) {
+    let card = Card::read(&dir)?;
+    if has(&card, &dir, &to) {
         return Err(AppError::new("convertAlready", &to));
     }
     let present: Vec<&BookFile> = card.files.iter().filter(|f| own_file(&dir, &f.name).is_some()).collect();
@@ -194,9 +202,21 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
         if !looks_like(&to, &made) {
             return Err(AppError::new("convertFailed", format!("the {to} file made cannot be read")));
         }
+        // Making it may have taken minutes, the book free meanwhile: it is held only now, its card
+        // read again, and the file added to the card as it is by then
+        let (location, mut open) = Open::book(library, data, id)?;
+        let dir = open.dir.clone();
+        if open.card.id != card.id {
+            return Err(AppError::new("bookNotInLibrary", id));
+        }
+        if has(&open.card, &dir, &to) {
+            return Err(AppError::new("convertAlready", &to));
+        }
+        // (its name may have changed with the book's; another file in its place is not what was read)
+        let same = |f: &&BookFile| f.format.eq_ignore_ascii_case(&from) && if source.sha256.is_some() { f.sha256 == source.sha256 } else { f.name == source.name };
+        let source_path = open.card.files.iter().find(same).and_then(|f| own_file(&dir, &f.name)).ok_or_else(|| AppError::new("convertNoSource", &from))?;
         let name = free_name(&dir, &bookfile::stem_of(&source_path), extension(&to));
         let target = dir.join(&name);
-        card::backup(&dir, now, false)?;
         let (sha256, size) = copy_checked(&made, &target, cancel, &AtomicU64::new(0)).map_err(|e| AppError::new(if e == "cancelled" { "cancelled" } else { "convertFailed" }, e))?;
         let file = BookFile {
             name,
@@ -205,11 +225,22 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
             sha256: Some(sha256),
             converted: Some(Converted { from: from.clone(), from_sha256: source.sha256.clone(), engine: engine_name(), date: card::iso(now) }),
         };
-        card.files.push(file.clone());
-        if let Err(e) = card.write(&dir) {
+        // (another program may write the card at this very moment, the format in it: `write` then
+        // makes the change again on that card, and nothing is added)
+        let there = |card: &Card| card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&to));
+        let had = there(&open.card);
+        let written = open.keep(now, false).and_then(|_| {
+            open.write(|card| {
+                if had || !there(card) {
+                    card.files.push(file.clone());
+                }
+            })
+        });
+        if !matches!(written, Ok(true)) {
             let _ = fs::remove_file(&target);
-            return Err(e);
+            return Err(written.err().unwrap_or_else(|| AppError::new("convertAlready", &to)));
         }
+        drop(open);
         index::refresh(library, data, id, &location.folder)?;
         progress(100.0);
         Ok(Done { book: id, file, drawn_pages })
@@ -461,5 +492,111 @@ pub(crate) mod tests {
         assert!(!data.join(WORK_DIR).read_dir().is_ok_and(|mut d| d.next().is_some()));
         index::close(&data);
         fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// A library with one book of one EPUB, and its number.
+    fn one_book(name: &str) -> (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf, i64) {
+        let base = std::env::temp_dir().join(format!("armarius-convert-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (library, data, inbox) = (base.join("library"), base.join("data"), base.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        let epub = inbox.join("Mort.epub");
+        readable_epub(&epub);
+        let id = add::add(&library, &data, std::slice::from_ref(&epub), 1_700_000_000, |_, _| {}).unwrap().books[0].id;
+        (base, library, data, id)
+    }
+
+    /// Converts the book into AZW3, `meanwhile` done once its file is half made.
+    fn convert_while(library: &Path, data: &Path, id: i64, meanwhile: &dyn Fn()) -> AppResult<Done> {
+        let half = |percent: f32| {
+            if percent == 50.0 {
+                meanwhile();
+            }
+        };
+        convert(library, data, id, None, "AZW3", 1_700_000_100, &AtomicBool::new(false), &half)
+    }
+
+    #[test]
+    fn keeps_what_was_changed_while_a_file_was_converted() {
+        let (base, library, data, id) = one_book("edited");
+        let done = convert_while(&library, &data, id, &|| {
+            folder::edit::mark_reading(&library, &data, id, 40, 1_700_000_050).unwrap();
+            let (_, mut open) = card::Open::book(&library, &data, id).unwrap();
+            open.write(|c| c.tags = vec!["Kept".into()]).unwrap();
+        })
+        .unwrap();
+        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        let card = Card::read(&dir).unwrap();
+        assert_eq!(card.reading.as_ref().and_then(|r| r.percent), Some(40));
+        assert_eq!(card.tags, ["Kept"]);
+        assert_eq!(card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>(), ["EPUB", "AZW3"]);
+        assert!(dir.join(&done.file.name).is_file());
+        // what is kept in `history/` is the card just before the file came: the change is in it
+        let kept = card::history(&dir).pop().unwrap();
+        assert_eq!((Card::parse(&dir, &fs::read(&kept.card).unwrap()).unwrap().tags, kept.stamp.is_empty()), (vec!["Kept".to_string()], false));
+        index::close(&data);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn follows_a_book_renamed_while_its_file_was_converted() {
+        let (base, library, data, id) = one_book("renamed");
+        let place = || library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        let before = place();
+        let done = convert_while(&library, &data, id, &|| {
+            let book = folder::edit::details(&library, &data, id).unwrap().book;
+            let edit = folder::edit::Edit { title: "Mortimer".into(), authors: book.authors, ..Default::default() };
+            folder::edit::update_noted(&library, &data, id, &edit, 1_700_000_050, &mut Vec::new()).unwrap();
+        })
+        .unwrap();
+        let card = Card::read(&place()).unwrap();
+        assert!(place() != before && !before.exists(), "the book moved, and nothing was made where it was");
+        assert_eq!((card.title.as_str(), card.files.len()), ("Mortimer", 2));
+        assert!(place().join(&done.file.name).is_file());
+        index::close(&data);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn leaves_no_file_when_the_book_changed_too_much_meanwhile() {
+        // the format came by another way
+        let (base, library, data, id) = one_book("twice");
+        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        let files = || fs::read_dir(&dir).unwrap().filter(|f| f.as_ref().unwrap().path().is_file()).count();
+        let other = base.join("other.azw3");
+        convert_while(&library, &data, id, &|| ()).unwrap();
+        let made = Card::read(&dir).unwrap().files.pop().unwrap();
+        fs::rename(dir.join(&made.name), &other).unwrap();
+        let drop_it = || card::Open::book(&library, &data, id).unwrap().1.write(|c| c.files.retain(|f| f.format != "AZW3")).unwrap();
+        drop_it();
+        let before = files();
+        let e = convert_while(&library, &data, id, &|| {
+            folder::merge::attach_noted(&library, &data, id, &other, false, 1_700_000_050, &mut Vec::new()).unwrap();
+        })
+        .unwrap_err();
+        assert_eq!((e.code, files()), ("convertAlready", before + 1), "the file attached, and no other");
+
+        // the file it was made from is another now
+        fs::remove_file(dir.join(&Card::read(&dir).unwrap().files.pop().unwrap().name)).unwrap();
+        drop_it();
+        let e = convert_while(&library, &data, id, &|| {
+            let (_, mut open) = card::Open::book(&library, &data, id).unwrap();
+            open.write(|c| c.files[0].sha256 = Some("another".into())).unwrap();
+        })
+        .unwrap_err();
+        assert_eq!((e.code, files()), ("convertNoSource", before));
+
+        // the book went to the bin
+        let e = convert_while(&library, &data, id, &|| {
+            card::Open::book(&library, &data, id).unwrap().1.write(|c| c.tags = vec!["x".into()]).unwrap();
+            fs::rename(&dir, base.join("away")).unwrap();
+            index::scan(&library, &data, |_, _| {}).unwrap();
+        })
+        .unwrap_err();
+        assert_eq!((e.code, dir.exists()), ("bookNotInLibrary", false));
+        assert_eq!(fs::read_dir(data.join(WORK_DIR)).unwrap().count(), 0);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&base);
     }
 }
