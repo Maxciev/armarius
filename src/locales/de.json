@@ -831,6 +831,10 @@
     "leftFailed": "{{file}}: Die Datei konnte nicht entfernt werden ({{detail}})",
     "confirm_one": "{{n}} Buch gefunden. Das Buch wird in Ihre Bibliothek verschoben, dort an seinem Platz abgelegt und an seinem jetzigen Ort entfernt. Fortfahren?",
     "confirm_other": "{{n}} Bücher gefunden. Die Bücher werden in Ihre Bibliothek verschoben, dort jeweils an ihrem Platz abgelegt und an ihrem jetzigen Ort entfernt. Fortfahren?",
+    "confirmCopy_one": "{{n}} Buch gefunden. Das Buch wird in Ihre Bibliothek kopiert, dort an seinem Platz abgelegt und bleibt auch an seinem jetzigen Ort. Fortfahren?",
+    "confirmCopy_other": "{{n}} Bücher gefunden. Die Bücher werden in Ihre Bibliothek kopiert, dort jeweils an ihrem Platz abgelegt und bleiben auch an ihrem jetzigen Ort. Fortfahren?",
+    "confirmSome_one": "{{n}} Buch gefunden. Das Buch wird in Ihre Bibliothek kopiert und dort an seinem Platz abgelegt. Danach am jetzigen Ort entfernt: {{gone}}. Dort belassen: {{stay}}. Fortfahren?",
+    "confirmSome_other": "{{n}} Bücher gefunden. Die Bücher werden in Ihre Bibliothek kopiert und dort jeweils an ihrem Platz abgelegt. Danach am jetzigen Ort entfernt: {{gone}}. Dort belassen: {{stay}}. Fortfahren?",
     "organize": "Diese Bücher ordnen"
   },
   "reader": {

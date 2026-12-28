@@ -4408,3 +4408,19 @@ The first of the three gaps left by "A book added from an e-reader not yet allow
 **Checked**: `cargo test --lib --bins` (816), clippy, `cargo fmt`; the window's tests (1,144), types, lint, formats.
 
 **Not tried**: a real e-reader, of any kind; the application's window; the new sentence drawn on screen (shorter than the one it replaces in most languages, which was looked at), nor read by a speaker of the languages other than English and French; a Mac.
+
+### The question before a folder is added says what will be done (2026-12-28)
+
+The last of the three gaps listed by "A book added from an e-reader not yet allowed stays on it", put right on the maintainer's word.
+
+- **The fault.** Before a whole folder is added, and before files opened with Armarius from the system are, the question said the books would be "removed from where they are now". That is not so on an e-reader, on a disk that may be one, nor on a disk with no recycle bin (a network folder): the originals stay there, which only the report said, afterwards.
+- **The fix.** `library_add_look` also counts the books whose files will stay (`Look.staying`), with the places the adding itself is given (`device::keeping`) and the same test of a file's place (`keeper_of`). The question then has three forms: moved, as before; copied, "and will also stay where they are now"; or both, with the number of each. The two new ones are in the 17 languages, every plural form.
+- **It still touches nothing.** On Linux, asking whether a disk has a bin may make one (`has_system_bin`), so a network folder alone is told there before the question (`bin::none_seen`).
+- **`device::keeping` no longer asks for the MTP devices**, for the adding either: opening one may take seconds, and no file of the system's is on one (its root is `mtp:<serial>`, never a path).
+- **Not said by the question**: a file the library already has stays where it is too, but telling so would mean reading every file first; on Linux, a disk other than a network folder where no bin can be made, and on a Mac any disk without one, are still announced as places the books will leave. The report says afterwards what stayed.
+
+**Still open**: a reader mounted by hand under `/home` or `/srv` on Linux is not listed.
+
+**Checked**: `cargo test --lib --bins` (816), clippy, `cargo fmt`; the window's tests (1,145), types, lint, formats. The two tests (one of Rust, one of the window) fail without the change. The question was looked at in a browser, on the stand-in with a made-up library: English in light at 1,280 by 820, German in dark and in light oak and Arabic in light at 900 by 600, nothing cut.
+
+**Not tried**: a real e-reader or network folder; the application's window; how long the count takes on a very large folder, each folder of it being looked at once more; Linux and a Mac before the merge; the sentences by a speaker of the languages other than English and French.

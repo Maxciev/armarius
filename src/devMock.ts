@@ -1048,7 +1048,7 @@ export function installDevMock() {
         case "opened_files":
           return [];
         case "library_add_look":
-          return { books: 2, folders: 0 };
+          return { books: 2, folders: 0, staying: 0 };
         case "library_add": {
           // (how far it is, as the Rust side tells it)
           for (let done = 0; done <= 6; done += 1) {

@@ -630,12 +630,14 @@ pub fn others(data: &Path) -> Vec<Device> {
 /// are not offered (a name is a weak sign: "Pocket SSD"), but a PocketBook, a Bookeen, a Boox or a
 /// Supernote the system takes for a fixed disk has nothing else to be known by. Nothing says yet
 /// that such a disk is no e-reader, and a file left where it is costs less than a book taken off one.
+/// The MTP devices are not asked for: no file of the system's is on one (`mtp:<serial>` is no path),
+/// and opening one may take seconds, before a question that has to come at once.
 pub fn keeping(data: &Path) -> Vec<add::Keeper> {
-    keeping_on(data, pretended().as_deref(), mounted, mtp_devices)
+    keeping_on(data, pretended().as_deref(), mounted)
 }
 
-/// `keeping`, of the disks and devices given (see `plugged`).
-fn keeping_on(data: &Path, pretended: Option<&Path>, mounted: impl FnOnce() -> Vec<Mounted>, mtp: impl FnOnce(&Path) -> (Vec<Device>, Vec<Device>)) -> Vec<add::Keeper> {
+/// `keeping`, of the disks given (see `plugged`).
+fn keeping_on(data: &Path, pretended: Option<&Path>, mounted: impl FnOnce() -> Vec<Mounted>) -> Vec<add::Keeper> {
     let mut named = Vec::new();
     // (the disks are listed once, and not at all when a folder is given as the reader)
     let listed = || {
@@ -645,7 +647,7 @@ fn keeping_on(data: &Path, pretended: Option<&Path>, mounted: impl FnOnce() -> V
         named = disks.iter().filter(by_name).map(|d| add::Keeper { root: d.root.clone(), unsure: Some(d.label.clone()) }).collect();
         disks
     };
-    let (readers, offered) = plugged(data, pretended, listed, mtp);
+    let (readers, offered) = plugged(data, pretended, listed, |_| (Vec::new(), Vec::new()));
     // (the readers in use first: a file on one is said to be on an e-reader, whatever its disk's name)
     let used = readers.into_iter().map(|d| add::Keeper { root: PathBuf::from(d.root), unsure: None });
     used.chain(offered.into_iter().map(|d| add::Keeper { root: PathBuf::from(d.root), unsure: Some(d.name) })).chain(named).collect()
@@ -1418,7 +1420,7 @@ mod tests {
         let disks = [disk(&reader, "KOBOeReader", false), disk(&own, "DATA", false), disk(&plain, "STORE", false)];
         let add = |file: &Path, bytes: &[u8]| {
             fs::write(file, bytes).unwrap();
-            let places = keeping_on(&data, None, || disks.to_vec(), nothing_plugged);
+            let places = keeping_on(&data, None, || disks.to_vec());
             let discard = |file: &Path| fs::remove_file(file).map_err(|e| e.to_string());
             add::add_with(&library, &data, &[file.to_path_buf()], Some(&add::Originals { readers: &places, discard: &discard }), 0, |_, _| {}).unwrap()
         };
@@ -1473,7 +1475,7 @@ mod tests {
         let add = |at: &Mounted, title: &str| {
             let file = at.root.join(format!("{title} - Terry Pratchett.epub"));
             fs::write(&file, format!("the book {title}")).unwrap();
-            let places = keeping_on(&data, None, || disks.clone(), nothing_plugged);
+            let places = keeping_on(&data, None, || disks.clone());
             let discard = |file: &Path| fs::remove_file(file).map_err(|e| e.to_string());
             let report = add::add_with(&library, &data, std::slice::from_ref(&file), Some(&add::Originals { readers: &places, discard: &discard }), 0, |_, _| {}).unwrap();
             assert_eq!(report.added.len(), 1, "{title}: {report:?}");
@@ -1493,7 +1495,7 @@ mod tests {
         assert!(readers.is_empty() && offered.is_empty(), "{readers:?} {offered:?}");
         // a folder given as the reader is the only place looked at (`ARMARIUS_DEVICE_DIR`)
         let run = &disks[7].root;
-        let places = keeping_on(&data, Some(run), || panic!("the computer's disks were looked at"), |_| panic!("the MTP devices were looked at"));
+        let places = keeping_on(&data, Some(run), || panic!("the computer's disks were looked at"));
         assert_eq!(places, [add::Keeper { root: run.clone(), unsure: None }]);
 
         crate::folder::index::close(&data);

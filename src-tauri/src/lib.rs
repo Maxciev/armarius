@@ -436,7 +436,7 @@ async fn library_add_look(app: AppHandle, paths: Vec<String>) -> AppResult<folde
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
-        Ok(folder::add::look(&library_folder(&data)?, &paths))
+        Ok(folder::add::look(&library_folder(&data)?, &paths, &device::keeping(&data)))
     })
     .await
     .map_err(join_error)?

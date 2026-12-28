@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
-import { answer } from "./testing/question";
+import { answer, questionAsked } from "./testing/question";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import type { Book, ReadingProgress } from "./types";
 
@@ -725,6 +725,26 @@ describe("what happened, in one list", () => {
     expect(container.querySelector(".toast")).toBeNull();
     const list = await messages(user);
     expect(within(list).getByText("1 book added to your library.")).toBeTruthy();
+  });
+
+  it("the question before a whole folder is added says what will become of the books where they are", async () => {
+    // (it said "removed from where they are now" for the folder of an e-reader, which keeps its books)
+    const backend = new Backend();
+    backend.answer("plugin:dialog|open", () => ["H:/Pratchett"]);
+    const { user } = await open(backend);
+    const question = async (staying: number) => {
+      backend.answer("library_add_look", () => ({ books: 1200, folders: 1, staying }));
+      await user.click(screen.getByRole("button", { name: "Add books…" }));
+      const { says } = await questionAsked();
+      await answer(user, "No");
+      return says;
+    };
+    expect(await question(0)).toBe("1,200 books found. They will be moved into your library, each filed in its place, and removed from where they are now. Continue?");
+    expect(await question(1200)).toBe("1,200 books found. They will be copied into your library, each filed in its place, and will also stay where they are now. Continue?");
+    expect(await question(30)).toBe(
+      "1,200 books found. They will be copied into your library, each filed in its place. Then removed from where they are now: 1,170. Left where they are: 30. Continue?",
+    );
+    expect(backend.asked("library_add")).toEqual([]);
   });
 
   it("a message said on another page leaves the bottom of the page when a book is shown to be read", async () => {
