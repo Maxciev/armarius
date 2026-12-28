@@ -42,7 +42,7 @@ pub struct Left {
     /// "reader": the file is on an e-reader, which keeps its books; "failed": it could not be taken away.
     pub reason: &'static str,
     /// What the system said, for "failed". For "reader", empty on an e-reader in use, and the
-    /// disk's name on one only offered (`Keeper`): it may be no e-reader, and is not called one.
+    /// disk's name on one that only may be an e-reader (`Keeper`), and is not called one.
     pub detail: String,
 }
 
@@ -69,9 +69,9 @@ pub struct AddReport {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Keeper {
     pub root: PathBuf,
-    /// The name of a disk of the computer that holds an e-reader's folders and that the user has
-    /// not said is one; None for an e-reader in use.
-    pub offered: Option<String>,
+    /// The name of a disk of the computer that may be an e-reader, by its folders or its name, and
+    /// that the user has not said is one; None for an e-reader in use.
+    pub unsure: Option<String>,
 }
 
 /// What becomes of the original files once their books are in the library.
@@ -358,7 +358,7 @@ where
                 for (rule, file) in originals.iter().flat_map(|rule| brought.iter().map(move |file| (rule, file))) {
                     let left = |reason, detail| Left { file: file.display().to_string(), reason, detail };
                     if let Some(keeper) = rule.kept_by(file) {
-                        report.left.push(left("reader", keeper.offered.clone().unwrap_or_default()));
+                        report.left.push(left("reader", keeper.unsure.clone().unwrap_or_default()));
                     } else if let Err(problem) = (rule.discard)(file) {
                         report.left.push(left("failed", problem));
                     } else {
@@ -517,7 +517,7 @@ mod tests {
 
         // taken away for good here: a test leaves nothing in the system's recycle bin
         let take = |file: &Path| if file.ends_with("Stuck - Nobody.epub") { Err("in use".to_string()) } else { fs::remove_file(file).map_err(|e| e.to_string()) };
-        let readers = [Keeper { root: reader.clone(), offered: None }];
+        let readers = [Keeper { root: reader.clone(), unsure: None }];
         let rule = Originals { readers: &readers, discard: &take };
         let report = add_with(&library, &data, &[inbox.clone(), reader.clone()], Some(&rule), 1_795_429_800, |_, _| {}).unwrap();
         assert_eq!((report.added.len(), report.failed.len(), report.ignored, report.moved), (4, 0, 1, 3));
