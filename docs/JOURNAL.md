@@ -4168,6 +4168,22 @@ The maintainer's answer to a question left by M2 (MAIL.md, "Left for the maintai
 
 **Not tried**: a real account at GMX or WEB.DE, the switch off then on; the sentence by a speaker of the fifteen other languages.
 
+### A book added from an e-reader not yet allowed stays on it (2026-12-28)
+
+Found by an independent reading of session 75c's change (`de1cf12`), read again on `main`, then reproduced by a test on folders. **Never seen happen on a real e-reader.**
+
+- **The fault, in `main` since 75c, 0.9.3 included.** An e-reader that the system takes for a disk of the computer is only offered until "Use it as an e-reader" is pressed. `library_add` gave the adding the readers in use alone (`detect`), so a book added from such a reader went to the recycle bin, which Windows has on a fixed disk. The copy in the library was made and checked first, so no book was lost, but it was gone from the e-reader, and nothing said so. For files dropped or picked one by one, nothing was asked before either.
+- **The fix**: `device::keeping` gives the places whose files are copied and never taken away, the readers and the devices offered, from one look at the disks. The command calls it; the test goes through the same function (`keep_their_books`) with disks of its own. Written first, the test failed on `main`'s logic with "the book was taken off the e-reader".
+- **The other side, weighed.** A plain disk of the computer with a Kindle's two folders (`Documents` and `System`, whatever their capitals on Windows) is offered too, so books added from it are now copied and left where they are, no longer moved. Chosen: a file left behind is seen and can be deleted, a book taken off a reader is not looked for. The disk the library is on is not concerned, since it is never offered. But "it is on an e-reader, which keeps its books" would have been false there: on a disk only offered, the report now names it, "it is on “DATA”, a disk of this computer that holds an e-reader’s folders, so it was left there" (`add.leftDisk`, in the 17 languages).
+- **`ARMARIUS_DEVICE_DIR`, read and left.** While it is set, a real e-reader plugged in is not protected: a run that added a file from it would take it away where the disk has a bin. Only runs and trials set it, and they add files of their own; to protect the real one, its disk would have to be looked at, which 75c forbade on purpose.
+- **Linux and the Mac, read and found right for what can be unplugged**: every such disk listed is a reader, recognised or not, so its files stay though it may have a bin. On the Mac that is every volume of `/Volumes` but the system's. A reader reached through the Linux file manager (MTP) counts as another computer's folder, which has no bin.
+- **Three gaps read, not put right**, none shown by a test: a fixed disk that only its name gives away (a PocketBook, a Bookeen or a Boox has no folder of its own in the table) is not offered, so not protected; and on Linux a reader mounted by hand under `/home`, `/srv` or another of the system's places is not listed at all; and the question asked before a whole folder is added says the books will be "removed from where they are now", which is not so on an e-reader, nor now on a disk offered (the report afterwards says what stayed).
+- **Who else takes an original away**: nobody. `library_add` is the only caller of `add_moving`. Books added from the E-reader page and a file attached to a book are copied. A folder taken as the library has its books moved within itself, which the window says first.
+
+**Checked**: `cargo test --lib --bins` (769), clippy, `cargo fmt`; the window's tests, one of them new (the two sentences), types, lint, formats. The report was looked at in a browser, on the stand-in: English in light at 1,280 by 820, German in light oak and in dark at 900 by 600, nothing cut. Read before the merge by an agent that did not write it: `PASS`; its first two findings are the first and the last of the three gaps.
+
+**Not tried**: a real e-reader, of any kind; the adding in the application's window, from a `subst` drive or otherwise; the system's own bin (the test's stand-in deletes the file); a Mac; the new sentence by a speaker of the languages other than English and French.
+
 ### The Mac out of the CI's run, and a page for the sessions (2026-12-28)
 
 From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 green, 57 red, 19 cancelled. Of the 57, 40 had nothing wrong but the job `macos`, cancelled after 15 minutes because GitHub had no Mac to lend. In the 17 others a step had failed: a ceiling passed on the Mac (8), a test on the Mac (3) or on Linux (5), clippy (1). Nothing told them from the 40 at a glance. The tests and clippy pass since 2026-12-24.
@@ -4183,6 +4199,37 @@ From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 gr
 **Not tried**: `mac.yml` with a Mac lent, no Mac having come during the trial. Its steps are those of the former job, moved line for line.
 
 **Seen, not touched**: the eight ceilings passed on the Mac, from 2026-12-23 to 26, are each time `tags-page-word` (a page of tags, for a word): 3.6 to 10.2 ms, for 1.2 at most, four of them with `tags-page-tag` above its own (9.5 to 13.2, for 6.4). Some runs between pass, and the seven after 2026-12-26 at 10:21 all do. **[thought]** GitHub's Macs, uneven, rather than the program: to be looked at in the figures of ten runs before anything is changed.
+
+### Every page in a tile: from 480 to 900 points wide, and 300 high (2026-12-28)
+
+On a desktop that lays its windows out, the window is given any size since pull request 244. The pages were drawn for 900 by 600 and more. Each was looked at at 480, 600, 735 and 880 wide, in the light theme and in Omarchy's, some 120 states (the pages, the tabs of Settings, the first minute, the dialogs, the menus, the messages), then at 300 high. What broke, and what was done:
+
+**Narrow**
+
+- **A book's page** kept its two columns: the right one was cut and the whole page went sideways; in its form the fields were over one another. Under 700, one column, the cover beside its buttons.
+- **The reader's bar** had "Full screen" cut and no room for the title. Under 700 the buttons are closer and the title, which is on the tab, is kept for the screen reader alone. **The tabs** were down to a letter each: they keep some of their title, their row scrolls, and the one shown is brought in sight.
+- **The order of a saga** was a table some 100 points past the window. It scrolls in its own box. So do "What the last reading found", "What changes" and the e-reader's books, which scrolled already without saying it: their edge now fades on the side where more is (`AcrossBox.tsx`, `useMoreAcross` in `narrow.ts`), and the first three can be scrolled from the keyboard.
+- **The Library's menus** ("Recently added", "⋯", "Filters") opened from their button toward the left, out of the window once the head was on two lines. Under 900 they open under the head, as wide as it at most.
+- **The shelves of the books chosen** opened under the menu's column, and under a message being said. They open above their bar, over the message.
+- **A cover looked at in large** had its first button under the menu's column. The column is now under it.
+- **Missing books**: a volume's name was left a word wide, and its series ran under "Where to buy". The buttons go under the name.
+- **Smaller**: the files and folders found, their dates and names cut in the middle of a word (one under the other now); the shortcuts in Settings, and a cover's source, a few points out of their panel; the margins, narrower under 700.
+
+**Low**
+
+- **The whole window could be scrolled by some 100 points with the Tab key**, with no way back: the names hidden beside the column's signs were outside the box that scrolls.
+- The list of the messages had its title above the window; "What is new" could lose its cross; the fade of the menu's column covered its entries; the works under way pushed the pages out.
+
+**At any size**, found on the way
+
+- **Series, Authors, Tags**: after the window changed size, the rows of cards could be drawn over one another, or a few points too low. Their heights were forgotten, and not measured again while the page scrolled (`GroupGrid.tsx`).
+- **A menu of a right click** that grew once open (an e-reader found late) went past the foot of the window. It is put again when it grows, and never lower than the foot.
+
+The rules are in the stylesheet beside what they change, under 900, under 700 and under 600 high (`narrow.ts` names the three). At 900 by 600 and over nothing moves but three things put right there too: the two just above, and the column that covered the cover's viewer up to 1,100.
+
+**Checked**: every state again after the change, at the four widths in the two themes, in German and in French at two widths (but for a book's form and the reader's "Display" and "Contents", opened in English only), and by 300 high (Omarchy's theme at 480 and 735, the light one at 735): nothing cut at the window's edge, no page that scrolls sideways, no button that cannot be reached. At 900 and 1,280 by 600, the pictures of the states before and after were compared point by point, in the two themes: the same, but for what is said above, and pictures taken while a page was still loading. New tests: the marks of a box that scrolls sideways, the three sizes the stylesheet may use, the rows of cards after a resize (it fails without the change), the place of a menu. All the tests of the window, the types, the lint, the formats.
+
+**Not tried**: the built application, on Omarchy or elsewhere (the maintainer saw the window right in half a screen there, on the build of `67bf4a8`, which has none of this): all this was seen in Chromium, on the test library, and the window there is WebKitGTK. The other themes and the oak bookcase were looked at at 480 on nine pages only, and hold there. Under 480. A message still covers what is under it until it is closed or goes, more of the page in a small tile than in a large window; it was so before.
 
 ### Read by someone else, three attempts at most, one page for what waits (2026-12-28)
 
@@ -4220,33 +4267,19 @@ What "The features set beside other libraries" left to decide, looked at: calibr
 
 **Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
 
-### Every page in a tile: from 480 to 900 points wide, and 300 high (2026-12-28)
+### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
 
-On a desktop that lays its windows out, the window is given any size since pull request 244. The pages were drawn for 900 by 600 and more. Each was looked at at 480, 600, 735 and 880 wide, in the light theme and in Omarchy's, some 120 states (the pages, the tabs of Settings, the first minute, the dialogs, the menus, the messages), then at 300 high. What broke, and what was done:
+An independent reading of the import (pull request 241) found four things, read in the code and not reproduced. Each was tried first by a test on `main`'s behaviour: all four were true.
 
-**Narrow**
+- **A doubtful line no longer becomes sure through another.** "Dune : le messie", read, two stars, and "Dune", to read, made "Dune" read with two stars, ticked in advance. The mark and the rating proposed as sure now come from sure lines only. Where the sure lines say something new, that alone is proposed: what a doubtful line says more is left out, and comes back "to check" when the file is read again once the rest is written. Where they say nothing new, what all the lines say is proposed, to check.
+- **The same number in a series, under another title, is to check.** It is still proposed, being how a translated title is found, and is not ticked: French editions split novels and number the halves ("Le Trône de fer, tome 2 : Le Donjon rouge" is of the first novel). It stays sure when the line or the book has no title besides the series and the number, or when a part of the title is the same too. A half found so follows its other half when that one is sure.
+- **The BnF is asked about the doubtful lines too**, not only about those not found: without it, no original title could ever correct a number. A sure original title wins, and a book that was to check and is now sure is ticked; one the user unticked stays so. More ISBNs are sent than before, still on the user's click only.
+- **A rating brought in renames nothing.** It did rename: a folder `Mort 0 (901)` lost its number and a file named by its owner took Armarius's name, and Ctrl+Z, which puts a card back by the same road, would not have given the file its name back (this last read in the code). The rating is now written as a mark of reading is, and the journal of gestures keeps the earlier rating beside the earlier mark (`Way::Reading`, `rated`). It keeps its entry in the book's `history/`. The "undo" of the book's page still gives the folder and the files their usual names, as after any other change.
+- **The way back is noted only when something was written**, and from the card really written over: what another computer changed between the reading and the writing (a mark, a rating) is kept by Ctrl+Z, and so is what it writes while Ctrl+Z is under way.
+- **Read by someone else before the merge**, as `CLAUDE.md` now asks: `PASS`, four findings. Two came from this very change, which had first written the rating with no entry in `history/`: undoing an older change on the book's page would have taken the stars with it, and an import cut short would have left them with no way back. The entry is there again. The third is the last line above. The fourth is left as it is: "Le Trône de fer, tome 2", with no title of its own, stays sure, nothing in the line saying that it is another book.
 
-- **A book's page** kept its two columns: the right one was cut and the whole page went sideways; in its form the fields were over one another. Under 700, one column, the cover beside its buttons.
-- **The reader's bar** had "Full screen" cut and no room for the title. Under 700 the buttons are closer and the title, which is on the tab, is kept for the screen reader alone. **The tabs** were down to a letter each: they keep some of their title, their row scrolls, and the one shown is brought in sight.
-- **The order of a saga** was a table some 100 points past the window. It scrolls in its own box. So do "What the last reading found", "What changes" and the e-reader's books, which scrolled already without saying it: their edge now fades on the side where more is (`AcrossBox.tsx`, `useMoreAcross` in `narrow.ts`), and the first three can be scrolled from the keyboard.
-- **The Library's menus** ("Recently added", "⋯", "Filters") opened from their button toward the left, out of the window once the head was on two lines. Under 900 they open under the head, as wide as it at most.
-- **The shelves of the books chosen** opened under the menu's column, and under a message being said. They open above their bar, over the message.
-- **A cover looked at in large** had its first button under the menu's column. The column is now under it.
-- **Missing books**: a volume's name was left a word wide, and its series ran under "Where to buy". The buttons go under the name.
-- **Smaller**: the files and folders found, their dates and names cut in the middle of a word (one under the other now); the shortcuts in Settings, and a cover's source, a few points out of their panel; the margins, narrower under 700.
+No new sentence on screen: a book found by its number alone says "to check: only part of the title is the same", which is not quite its case.
 
-**Low**
+**Checked**: a test for each point, which failed before its change and passes after, one more for the ticks in the window; all the tests of the library and of the window, clippy, the formats, the types, the lint. Made-up books only.
 
-- **The whole window could be scrolled by some 100 points with the Tab key**, with no way back: the names hidden beside the column's signs were outside the box that scrolls.
-- The list of the messages had its title above the window; "What is new" could lose its cross; the fade of the menu's column covered its entries; the works under way pushed the pages out.
-
-**At any size**, found on the way
-
-- **Series, Authors, Tags**: after the window changed size, the rows of cards could be drawn over one another, or a few points too low. Their heights were forgotten, and not measured again while the page scrolled (`GroupGrid.tsx`).
-- **A menu of a right click** that grew once open (an e-reader found late) went past the foot of the window. It is put again when it grows, and never lower than the foot.
-
-The rules are in the stylesheet beside what they change, under 900, under 700 and under 600 high (`narrow.ts` names the three). At 900 by 600 and over nothing moves but three things put right there too: the two just above, and the column that covered the cover's viewer up to 1,100.
-
-**Checked**: every state again after the change, at the four widths in the two themes, in German and in French at two widths (but for a book's form and the reader's "Display" and "Contents", opened in English only), and by 300 high (Omarchy's theme at 480 and 735, the light one at 735): nothing cut at the window's edge, no page that scrolls sideways, no button that cannot be reached. At 900 and 1,280 by 600, the pictures of the states before and after were compared point by point, in the two themes: the same, but for what is said above, and pictures taken while a page was still loading. New tests: the marks of a box that scrolls sideways, the three sizes the stylesheet may use, the rows of cards after a resize (it fails without the change), the place of a menu. All the tests of the window, the types, the lint, the formats.
-
-**Not tried**: the built application, on Omarchy or elsewhere (the maintainer saw the window right in half a screen there, on the build of `67bf4a8`, which has none of this): all this was seen in Chromium, on the test library, and the window there is WebKitGTK. The other themes and the oak bookcase were looked at at 480 on nine pages only, and hold there. Under 480. A message still covers what is under it until it is closed or goes, more of the page in a small tile than in a large window; it was so before.
+**Not tried**: the built application; the maintainer's own file, where "Dune Messiah", found by its series and number, should now be to check until the BnF is asked; the BnF itself; two computers writing the same card for real (the test writes the card in between).
