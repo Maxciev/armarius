@@ -53,9 +53,12 @@ const THREADS_THAT_WAIT: usize = 8;
 /// How long the window has to answer what is asked of it.
 const WINDOW_ANSWERS: Duration = Duration::from_secs(10);
 /// How long a question waits for a page that listens, before that: the first call of a tool opens
-/// Armarius, and comes before its page does. (With the ten seconds above, what a call may last:
-/// `server::LONGEST_CALL`.)
-const PAGE_COMES: Duration = Duration::from_secs(15);
+/// Armarius, and comes before its page does. (Most come within a second or two. On a computer that
+/// Windows' own services keep busy, WebView2 was seen to take 13 to 21 seconds to begin its page.)
+const PAGE_COMES: Duration = Duration::from_secs(22);
+/// The most the two take together, under what a call may last (`server::LONGEST_CALL`): a page that
+/// comes at the last moment has two seconds left, and answers in some hundredths of one.
+const ASKED_IN_ALL: Duration = Duration::from_secs(24);
 /// How often a question no page was told yet looks whether its call is still waited for.
 const LOOKS_AGAIN: Duration = Duration::from_millis(100);
 /// How long the door may take to close: it does in a few milliseconds.
@@ -329,7 +332,7 @@ impl Shared {
     }
 
     /// Asks the window for what only it can do, and waits for its answer: `connectorNoWindow` when
-    /// it gives none in ten seconds, or when no page listens in fifteen. Called by a tool, on the
+    /// it gives none in ten seconds, or when no page listens in twenty-two. Called by a tool, on the
     /// thread it runs on. `over`: cancelled when the call is.
     pub fn ask_window(&self, kind: &str, payload: Value, over: Option<&CancellationToken>) -> AppResult<Value> {
         self.ask_window_for(kind, payload, over, PAGE_COMES, WINDOW_ANSWERS)
@@ -357,7 +360,7 @@ impl Shared {
                 let Some(question) = asked.get(&id) else { break answered.recv().ok() };
                 let told = question.told;
                 // (told again to another page, it has the time anew, and no more than so long in all)
-                let until = told.map_or(begun + comes, |told| (told + answers).min(begun + comes + answers));
+                let until = told.map_or(begun + comes, |told| (told + answers).min(begun + (comes + answers).min(ASKED_IN_ALL)));
                 let left = until.saturating_duration_since(Instant::now());
                 let over = told.is_none() && over.is_some_and(CancellationToken::is_cancelled);
                 if over || left.is_zero() {
@@ -365,6 +368,8 @@ impl Shared {
                     if over {
                         return Err(AppError::new("cancelled", "nobody waits for this call any more"));
                     }
+                    // (the assistant is told the same of both; the journal keeps which it was)
+                    faults::note("connector", &no_answer(kind, told, begun));
                     break None;
                 }
                 if told.is_some() { left } else { left.min(LOOKS_AGAIN) }
@@ -387,6 +392,15 @@ impl Shared {
             "connectorBadArgument" => AppError::new("connectorBadArgument", detail),
             _ => AppError::new("internal", format!("the window: {code} {detail}")),
         })
+    }
+}
+
+/// Why the window gave no answer: no page listened, or the one that did said nothing.
+fn no_answer(kind: &str, told: Option<Instant>, begun: Instant) -> String {
+    let after = begun.elapsed().as_millis();
+    match told {
+        None => format!("connectorNoWindow: {kind}: no page of the window listened, {after} ms after it was asked"),
+        Some(told) => format!("connectorNoWindow: {kind}: the page was told after {} ms and gave no answer, {after} ms after it was asked", (told - begun).as_millis()),
     }
 }
 
