@@ -103,7 +103,7 @@ fn book_argument() -> Value {
 /// Asks the index once it is ready, waiting for it a little: `searchNotReady` when it is still
 /// not. One that is not there, or that an earlier version left, is not opened: opening it would
 /// make it, and that is the application's to do.
-pub(super) fn of_the_index<T>(data: &Path, wait: Duration, ask: impl Fn() -> AppResult<T>) -> AppResult<T> {
+pub(crate) fn of_the_index<T>(data: &Path, wait: Duration, ask: impl Fn() -> AppResult<T>) -> AppResult<T> {
     let until = Instant::now() + wait;
     loop {
         let ready = index::index_path(data).is_file() && !index::of_an_earlier_version(data) && !index::stale(data);

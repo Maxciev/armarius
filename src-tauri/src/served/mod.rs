@@ -1,0 +1,477 @@
+//! The library given to the house (docs/NETWORK.md): a server of Armarius's own, that lives while
+//! Armarius is open, off until the user turns it on. A catalogue for reading applications (`opds`),
+//! the books' files and covers (`files`).
+//!
+//! Who is answered is `guard`'s to say, and is asked first, whatever is asked for. No call writes in
+//! the library, nor in the data folder; no answer and no refusal says a path of the disk.
+//!
+//! Each kind of caller has its file here, and its first part of an address in `Shared::route`: the
+//! library in a browser (NW3), KOReader's progress (NW4) and a Kobo (NW5) come beside `opds`.
+
+mod files;
+mod guard;
+mod house;
+mod http;
+mod opds;
+#[cfg(test)]
+mod tests;
+
+use crate::error::{AppError, AppResult};
+use crate::faults;
+use crate::folder::card::iso;
+use crate::settings::{Reach, Served};
+use http::{Request, Response};
+use serde::Serialize;
+use std::collections::HashMap;
+use std::io::ErrorKind;
+use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, mpsc};
+use std::time::{Duration, Instant};
+
+/// The connections open at once, in all and from one address: a thread each. (A reading application
+/// asks for a page's fifty covers together.)
+const MOST: usize = 128;
+const MOST_FROM_ONE: usize = 64;
+/// How long the port may take to close: it does in a few milliseconds.
+const CLOSES: Duration = Duration::from_secs(3);
+/// The window is told of the calls no more often than this.
+const TELLS: Duration = Duration::from_secs(5);
+/// The callers are kept for a day, in memory only, and no more than so many.
+const KEPT_FOR: i64 = 24 * 3600;
+const KEPT: usize = 100;
+/// How long a call waits for an index being made ready.
+const INDEX_READY: Duration = Duration::from_secs(10);
+
+/// What a caller came for.
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum What {
+    Catalogue,
+    Pages,
+}
+
+/// A caller of the day.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ServedCaller {
+    pub address: String,
+    pub what: What,
+    /// The program's name, when it gives one of its own.
+    pub name: Option<String>,
+    pub calls: u64,
+    /// When it last called (RFC 3339).
+    pub last: String,
+    #[serde(skip)]
+    at: i64,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ServedState {
+    pub listening: bool,
+    /// Why nothing listens though it is turned on: `servedPortTaken`, `servedNoPassword`,
+    /// `servedFailed`.
+    pub failed: Option<&'static str>,
+    /// Where it is reached, the one to give first; empty when nothing listens.
+    pub addresses: Vec<String>,
+    /// The last one first.
+    pub today: Vec<ServedCaller>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[derive(Default)]
+struct Told {
+    last: Option<Instant>,
+    /// Something is waiting to be told: a thread will.
+    due: bool,
+}
+
+/// What the connections share.
+struct Shared {
+    data: PathBuf,
+    settings: RwLock<Served>,
+    password: RwLock<Option<String>>,
+    /// This computer's name.
+    name: Option<String>,
+    waits: Mutex<guard::Waits>,
+    callers: Mutex<Vec<ServedCaller>>,
+    failed: Mutex<Option<&'static str>>,
+    /// Where it listens, when it does.
+    listens: Mutex<Option<SocketAddr>>,
+    told: Mutex<Told>,
+    /// Held from a state read until the window is told it: told in another order, the window would
+    /// keep the older one.
+    telling: Mutex<()>,
+    tell: Box<dyn Fn(ServedState) + Send + Sync>,
+}
+
+impl Shared {
+    fn library(&self) -> AppResult<PathBuf> {
+        let library = crate::library_folder(&self.data)?;
+        if !library.is_dir() {
+            return Err(AppError::new("libraryUnreachable", library.display()));
+        }
+        Ok(library)
+    }
+
+    fn of_the_index<T>(&self, ask: impl Fn() -> AppResult<T>) -> AppResult<T> {
+        crate::connector::of_the_index(&self.data, INDEX_READY, ask)
+    }
+
+    /// The answer to a question, from this address, that reached that one; and what it came for,
+    /// when it was one to answer.
+    fn answer(&self, stream: &mut TcpStream, request: &mut Request, from: IpAddr, reached: IpAddr) -> Result<(Response, Option<What>), Option<Response>> {
+        // 1. by a name of this computer
+        if !guard::named(request.header("host").unwrap_or_default(), reached, self.name.as_deref()) {
+            return Err(Some(Response::says(421, "This is not a name of this computer: use the address Armarius shows.")));
+        }
+        // 2. with the password (a Kobo cannot give one: its token will be looked at here)
+        let refused = {
+            let password = self.password.read().unwrap_or_else(PoisonError::into_inner).clone();
+            lock(&self.waits).refuse(from, request, password.as_deref(), Instant::now())
+        };
+        if let Some(refused) = refused {
+            return Err(Some(refused));
+        }
+        http::read_body(stream, request)?;
+        // 3. what is given, and turned on
+        let settings = self.settings.read().unwrap_or_else(PoisonError::into_inner).clone();
+        Ok(self.route(request, &settings))
+    }
+
+    fn route(&self, request: &Request, settings: &Served) -> (Response, Option<What>) {
+        // (the files and the covers are the catalogue's and the pages': given while either is)
+        let taken = if settings.catalogue { What::Catalogue } else { What::Pages };
+        let either = settings.catalogue || settings.pages;
+        let (what, on) = match request.parts().first() {
+            Some(&"opds") => (What::Catalogue, settings.catalogue),
+            Some(&("file" | "cover" | "thumb")) => (taken, either),
+            _ => return (not_there(), None),
+        };
+        if !on {
+            return (not_there(), None);
+        }
+        if !matches!(request.method.as_str(), "GET" | "HEAD") {
+            return (Response::says(405, "This is only read.").with("Allow", "GET, HEAD"), None);
+        }
+        let answer = match request.parts().as_slice() {
+            ["opds", ..] => opds::answer(self, request),
+            ["file", card, format] => files::file(self, request, card, format),
+            ["cover", card] => files::cover(self, request, card),
+            ["thumb", card] => files::thumb(self, request, card),
+            _ => Ok(not_there()),
+        };
+        (answer.unwrap_or_else(|error| failed(&error)), Some(what))
+    }
+
+    /// Keeps the call for the window.
+    fn note(&self, from: IpAddr, what: What, name: Option<String>) {
+        let now = crate::now_secs();
+        let address = from.to_string();
+        let mut callers = lock(&self.callers);
+        forget_old(&mut callers, now);
+        let calls = callers.iter().position(|caller| caller.address == address && caller.what == what && caller.name == name).map_or(0, |at| callers.remove(at).calls);
+        callers.insert(0, ServedCaller { address, what, name, calls: calls + 1, last: iso(now), at: now });
+        callers.truncate(KEPT);
+    }
+
+    fn state(&self) -> ServedState {
+        let listens = *lock(&self.listens);
+        let mut callers = lock(&self.callers);
+        forget_old(&mut callers, crate::now_secs());
+        ServedState { listening: listens.is_some(), failed: *lock(&self.failed), addresses: listens.map(house::addresses).unwrap_or_default(), today: callers.clone() }
+    }
+
+    fn tell_state(&self) {
+        let _in_order = lock(&self.telling);
+        lock(&self.told).last = Some(Instant::now());
+        (self.tell)(self.state());
+    }
+
+    /// Tells the window there was a call: at once, or once `TELLS` has gone by since the last time.
+    fn tell_soon(self: &Arc<Self>) {
+        let wait = {
+            let mut told = lock(&self.told);
+            if told.due {
+                return;
+            }
+            let wait = told.last.map_or(Duration::ZERO, |last| TELLS.saturating_sub(last.elapsed()));
+            told.due = !wait.is_zero();
+            wait
+        };
+        if wait.is_zero() {
+            return self.tell_state();
+        }
+        let shared = Arc::downgrade(self);
+        let waiting = std::thread::Builder::new().name("served-tells".into()).spawn(move || {
+            std::thread::sleep(wait);
+            if let Some(shared) = shared.upgrade() {
+                lock(&shared.told).due = false;
+                shared.tell_state();
+            }
+        });
+        if waiting.is_err() {
+            lock(&self.told).due = false;
+        }
+    }
+}
+
+fn forget_old(callers: &mut Vec<ServedCaller>, now: i64) {
+    callers.retain(|caller| caller.at >= now - KEPT_FOR);
+}
+
+fn not_there() -> Response {
+    Response::says(404, "There is nothing here. The catalogue is at /opds.")
+}
+
+/// What a caller is told of a fault: never the fault's own words, which may hold a path. Only what
+/// is no passing state of the library is written in the journal.
+fn failed(error: &AppError) -> Response {
+    match error.code {
+        "searchNotReady" => Response::says(503, "Armarius is reading the library: try again in a moment.").with("Retry-After", "10"),
+        "noLibrary" | "noLibraryFolder" | "libraryUnreachable" => Response::says(503, "Armarius has no library open."),
+        _ => {
+            faults::note_error("served", error);
+            Response::says(500, "Armarius could not read this.")
+        }
+    }
+}
+
+/// The program's own name in what it says of itself ("KOReader/2026.10 (…)"); None for a browser,
+/// which gives everybody's.
+fn program(request: &Request) -> Option<String> {
+    let first = request.header("user-agent")?.split([' ', '/', '(']).next()?;
+    let name: String = first.chars().filter(|c| !c.is_control()).take(40).collect();
+    (!name.is_empty() && name != "Mozilla").then_some(name)
+}
+
+// ---------------------------------------------------------------- Listening
+
+/// The connections open, each with the address it came from; none is let in once it closes.
+#[derive(Default)]
+struct Connections {
+    closing: bool,
+    open: HashMap<u64, (IpAddr, TcpStream)>,
+}
+
+/// The port while it is open.
+struct Listening {
+    at: SocketAddr,
+    connections: Arc<Mutex<Connections>>,
+    /// Answers once the port is closed.
+    closed: mpsc::Receiver<()>,
+}
+
+/// A connection's place among those open, given back however its thread ends.
+struct Place(Arc<Mutex<Connections>>, u64);
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        lock(&self.0).open.remove(&self.1);
+    }
+}
+
+impl Listening {
+    /// Closes the port, and every connection: an answer half given stops there.
+    fn close(self) {
+        {
+            let mut connections = lock(&self.connections);
+            connections.closing = true;
+            for (_, stream) in connections.open.values() {
+                let _ = stream.shutdown(Shutdown::Both);
+            }
+        }
+        // (what waits for a caller is woken by one)
+        let ip = if self.at.ip().is_unspecified() { IpAddr::V4(Ipv4Addr::LOCALHOST) } else { self.at.ip() };
+        let _ = TcpStream::connect_timeout(&SocketAddr::new(ip, self.at.port()), CLOSES);
+        if self.closed.recv_timeout(CLOSES).is_err() {
+            faults::note("served", "the port was slow to close");
+        }
+    }
+}
+
+fn listen(shared: &Arc<Shared>, at: SocketAddr) -> std::io::Result<Listening> {
+    static NUMBERS: AtomicU64 = AtomicU64::new(0);
+    let listener = TcpListener::bind(at)?;
+    let at = listener.local_addr()?;
+    let connections = Arc::new(Mutex::new(Connections::default()));
+    let (says_closed, closed) = mpsc::channel();
+    let (shared, held) = (shared.clone(), connections.clone());
+    std::thread::Builder::new().name("served".into()).spawn(move || {
+        loop {
+            let accepted = listener.accept();
+            if lock(&held).closing {
+                break;
+            }
+            let Ok((stream, from)) = accepted else {
+                // (a caller gone before it was let in, or no room for one more: the next may do)
+                std::thread::sleep(Duration::from_millis(100));
+                continue;
+            };
+            let number = NUMBERS.fetch_add(1, Ordering::Relaxed);
+            if let Some(place) = let_in(&held, &stream, from.ip(), number) {
+                let shared = shared.clone();
+                // (a thread that cannot be made gives the place back: the caller is hung up on)
+                let _ = std::thread::Builder::new().name("served-call".into()).spawn(move || {
+                    let _place = place;
+                    serve(&shared, stream, from.ip());
+                });
+            }
+        }
+        drop(listener);
+        let _ = says_closed.send(());
+    })?;
+    Ok(Listening { at, connections, closed })
+}
+
+/// A place for this connection; None for a caller that is not of the house, or when there is none.
+fn let_in(held: &Arc<Mutex<Connections>>, stream: &TcpStream, from: IpAddr, number: u64) -> Option<Place> {
+    if !guard::of_the_house(from) {
+        return None;
+    }
+    let mut connections = lock(held);
+    if connections.closing || connections.open.len() >= MOST || connections.open.values().filter(|(other, _)| *other == from).count() >= MOST_FROM_ONE {
+        return None;
+    }
+    connections.open.insert(number, (from, stream.try_clone().ok()?));
+    Some(Place(held.clone(), number))
+}
+
+/// One connection: a question, its answer.
+fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr) {
+    let _ = stream.set_nodelay(true);
+    let Ok(reached) = stream.local_addr() else { return };
+    let read = http::read_head(&mut stream);
+    let (request, answered) = match read {
+        Ok(mut request) => {
+            let answered = shared.answer(&mut stream, &mut request, from, reached.ip());
+            (request, answered)
+        }
+        Err(refused) => (Request::default(), Err(refused)),
+    };
+    let whole = request.method != "HEAD";
+    match answered {
+        Ok((answer, what)) => {
+            if let Some(what) = what {
+                shared.note(from, what, program(&request));
+                shared.tell_soon();
+            }
+            let _ = answer.write(&mut stream, whole);
+        }
+        Err(Some(refused)) => {
+            if refused.write(&mut stream, whole).is_ok() {
+                http::leave(&mut stream);
+            }
+        }
+        Err(None) => {}
+    }
+}
+
+// ---------------------------------------------------------------- The server
+
+/// The server of one data folder. `lib.rs` keeps one for the application.
+pub struct Server {
+    shared: Arc<Shared>,
+    /// Where it listens whatever the settings say (`ARMARIUS_SERVE_AT`).
+    only_at: Option<String>,
+    open: Mutex<Option<Listening>>,
+}
+
+impl Server {
+    /// A server turned off, that tells `tell` what the window has to know. `only_at`: an address of
+    /// this computer alone to listen at instead of the settings' ("127.0.0.1:0": a port the system
+    /// gives), for the tests and the runs.
+    pub fn new(data: &Path, only_at: Option<String>, tell: impl Fn(ServedState) + Send + Sync + 'static) -> Server {
+        let shared = Arc::new(Shared {
+            data: data.to_path_buf(),
+            settings: RwLock::default(),
+            password: RwLock::default(),
+            name: guard::computer_name(),
+            waits: Mutex::default(),
+            callers: Mutex::default(),
+            failed: Mutex::default(),
+            listens: Mutex::default(),
+            told: Mutex::default(),
+            telling: Mutex::default(),
+            tell: Box::new(tell),
+        });
+        Server { shared, only_at, open: Mutex::new(None) }
+    }
+
+    /// Takes the settings as they now are: opens the port, closes it, or opens another. What is
+    /// given and the password count from the next call. A port that cannot be opened is said by the
+    /// state.
+    pub fn follow(&self, settings: &Served, password: Option<&str>) {
+        let password = password.map(str::trim).filter(|password| !password.is_empty()).map(String::from);
+        let mut open = lock(&self.open);
+        let before = std::mem::replace(&mut *self.shared.settings.write().unwrap_or_else(PoisonError::into_inner), settings.clone());
+        {
+            let mut held = self.shared.password.write().unwrap_or_else(PoisonError::into_inner);
+            if *held != password {
+                lock(&self.shared.waits).forget();
+            }
+            held.clone_from(&password);
+        }
+        let stays = settings.on && password.is_some() && (before.port, before.reach) == (settings.port, settings.reach);
+        if !stays && let Some(listening) = open.take() {
+            *lock(&self.shared.listens) = None;
+            listening.close();
+        }
+        let failed = if !settings.on || open.is_some() {
+            None
+        } else if password.is_none() {
+            Some("servedNoPassword")
+        } else {
+            match self.place(settings).and_then(|at| listen(&self.shared, at)) {
+                Ok(listening) => {
+                    *lock(&self.shared.listens) = Some(listening.at);
+                    *open = Some(listening);
+                    None
+                }
+                Err(error) => {
+                    faults::note("served", &format!("the port could not be opened: {error}"));
+                    // (Windows refuses so a port it keeps for itself)
+                    Some(if matches!(error.kind(), ErrorKind::AddrInUse | ErrorKind::PermissionDenied) { "servedPortTaken" } else { "servedFailed" })
+                }
+            }
+        };
+        *lock(&self.shared.failed) = failed;
+        drop(open);
+        self.shared.tell_state();
+    }
+
+    /// Where to listen.
+    fn place(&self, settings: &Served) -> std::io::Result<SocketAddr> {
+        if let Some(only) = &self.only_at {
+            let at: Option<SocketAddr> = only.parse().ok();
+            return at.filter(|at| at.ip().is_loopback()).ok_or_else(|| std::io::Error::new(ErrorKind::InvalidInput, "ARMARIUS_SERVE_AT is an address of this computer alone and a port"));
+        }
+        let ip = match settings.reach {
+            Reach::Computer => Ipv4Addr::LOCALHOST,
+            Reach::Network => Ipv4Addr::UNSPECIFIED,
+        };
+        Ok(SocketAddr::from((ip, settings.port)))
+    }
+
+    /// Closes the port, for good or until the settings are followed again.
+    pub fn stop(&self) {
+        self.follow(&Served::default(), None);
+    }
+
+    pub fn state(&self) -> ServedState {
+        self.shared.state()
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        if let Some(listening) = lock(&self.open).take() {
+            listening.close();
+        }
+    }
+}

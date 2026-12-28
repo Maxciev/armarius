@@ -38,6 +38,7 @@ use crate::faults;
 use crate::settings::ConnectorSettings;
 use caller::Caller;
 pub use discover::Discovered;
+pub(crate) use library::of_the_index;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::{HashMap, VecDeque};
