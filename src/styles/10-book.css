@@ -91,6 +91,13 @@
   padding-inline: var(--space-5);
   font-weight: 600;
 }
+/* (the file "Read" opens, where the book has several: its arrow at the end of the line, as a list's) */
+.book-read-in {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
 .book-do .shelf-name {
   display: flex;
   flex-wrap: wrap;

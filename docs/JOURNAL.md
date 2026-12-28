@@ -4103,6 +4103,34 @@ The website has German since 2026-12-26 and Spanish since 2026-12-27. The guide 
 
 **Not done**: no Spanish speaker has read the texts.
 
+### The review before the freeze of 1.0 (2026-12-28)
+
+All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
+
+- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
+- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
+- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
+
+**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
+
+**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
+
+### The file to read, chosen on the book's page (2026-12-28)
+
+The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
+
+- **"Read" still opens in one click**, the same file as before. No question is asked at each opening: most books have one file the reader shows.
+- **Where a book has several, a line under "Read" names the one it opens** ("File to read: EPUB") and opens the choice ("Read the EPUB file", "Read the PDF file", the present one ticked). A book with one such file has no such line.
+- **The file chosen is kept for that book**, by what was there already: the place written at the first page shown carries its format (`ReadingPlace.format`). Until then the choice is held by the tabs (`askedFormats`), for as long as the book's tab is open.
+- **A book open in one file is opened again in the other, at the same part of the book**: the place in an EPUB is none in a PDF, so the fraction read is used, as it already was when the format left in was gone. A book that cannot be opened in the file chosen (said in its tab) is opened in another from its page, the tab kept.
+- The line is under the button, not beside it as first drawn: beside it, "Continue reading (41 %)" was left a third of the width and broke into three lines.
+
+Every file the reader shows is offered, a KEPUB beside the EPUB it was made from too: the same text, but two files, and the page says nothing of which was made from which.
+
+**Checked**: the window's types, lint, formats and all its tests, of which one new in the whole window on the stand-in engine (the EPUB left at 40 %, the PDF chosen on the page: read once, shown at 40 % with no place of the EPUB given to it, kept as the place's format, named on the page, and not read again by "Continue reading") and one more line (no choice offered for one file). In the browser on the made-up library, a book with an EPUB and a MOBI: the menu, the MOBI opened at the 41 % reached in the EPUB, the MOBI named and opened again after the page was loaded again, a file that is not there said in the tab and the other one opened from the page; under the plain dark theme and the oak bookcase.
+
+**Not tried**: the built application and its window; a real PDF beside a real EPUB (the made-up library of the browser has no PDF to open); the sixteen languages other than French read by someone who speaks them; the Mac and Linux.
+
 ### Armarius on Omarchy: the window in its place, Omarchy's theme, every theme at the first question (2026-12-28)
 
 The maintainer started the AppImage of 0.9.3 on Omarchy (Arch, Hyprland), in the virtual machine of "Try Omarchy" for Windows: the first time Armarius is seen on Arch, and on a desktop that lays its windows out itself. `chmod +x`, then the file: it starts, with no word about FUSE. Adding books (the desktop's own dialog), an address opened from Settings, a book removed to the desktop's bin and brought back by "Undo": all as on the other systems.
@@ -4152,6 +4180,22 @@ The maintainer's answer to a question left by M2 (MAIL.md, "Left for the maintai
 
 **Not tried**: a real account at GMX or WEB.DE, the switch off then on; the sentence by a speaker of the fifteen other languages.
 
+### A book added from an e-reader not yet allowed stays on it (2026-12-28)
+
+Found by an independent reading of session 75c's change (`de1cf12`), read again on `main`, then reproduced by a test on folders. **Never seen happen on a real e-reader.**
+
+- **The fault, in `main` since 75c, 0.9.3 included.** An e-reader that the system takes for a disk of the computer is only offered until "Use it as an e-reader" is pressed. `library_add` gave the adding the readers in use alone (`detect`), so a book added from such a reader went to the recycle bin, which Windows has on a fixed disk. The copy in the library was made and checked first, so no book was lost, but it was gone from the e-reader, and nothing said so. For files dropped or picked one by one, nothing was asked before either.
+- **The fix**: `device::keeping` gives the places whose files are copied and never taken away, the readers and the devices offered, from one look at the disks. The command calls it; the test goes through the same function (`keep_their_books`) with disks of its own. Written first, the test failed on `main`'s logic with "the book was taken off the e-reader".
+- **The other side, weighed.** A plain disk of the computer with a Kindle's two folders (`Documents` and `System`, whatever their capitals on Windows) is offered too, so books added from it are now copied and left where they are, no longer moved. Chosen: a file left behind is seen and can be deleted, a book taken off a reader is not looked for. The disk the library is on is not concerned, since it is never offered. But "it is on an e-reader, which keeps its books" would have been false there: on a disk only offered, the report now names it, "it is on “DATA”, a disk of this computer that holds an e-reader’s folders, so it was left there" (`add.leftDisk`, in the 17 languages).
+- **`ARMARIUS_DEVICE_DIR`, read and left.** While it is set, a real e-reader plugged in is not protected: a run that added a file from it would take it away where the disk has a bin. Only runs and trials set it, and they add files of their own; to protect the real one, its disk would have to be looked at, which 75c forbade on purpose.
+- **Linux and the Mac, read and found right for what can be unplugged**: every such disk listed is a reader, recognised or not, so its files stay though it may have a bin. On the Mac that is every volume of `/Volumes` but the system's. A reader reached through the Linux file manager (MTP) counts as another computer's folder, which has no bin.
+- **Three gaps read, not put right**, none shown by a test: a fixed disk that only its name gives away (a PocketBook, a Bookeen or a Boox has no folder of its own in the table) is not offered, so not protected; and on Linux a reader mounted by hand under `/home`, `/srv` or another of the system's places is not listed at all; and the question asked before a whole folder is added says the books will be "removed from where they are now", which is not so on an e-reader, nor now on a disk offered (the report afterwards says what stayed).
+- **Who else takes an original away**: nobody. `library_add` is the only caller of `add_moving`. Books added from the E-reader page and a file attached to a book are copied. A folder taken as the library has its books moved within itself, which the window says first.
+
+**Checked**: `cargo test --lib --bins` (769), clippy, `cargo fmt`; the window's tests, one of them new (the two sentences), types, lint, formats. The report was looked at in a browser, on the stand-in: English in light at 1,280 by 820, German in light oak and in dark at 900 by 600, nothing cut. Read before the merge by an agent that did not write it: `PASS`; its first two findings are the first and the last of the three gaps.
+
+**Not tried**: a real e-reader, of any kind; the adding in the application's window, from a `subst` drive or otherwise; the system's own bin (the test's stand-in deletes the file); a Mac; the new sentence by a speaker of the languages other than English and French.
+
 ### The Mac out of the CI's run, and a page for the sessions (2026-12-28)
 
 From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 green, 57 red, 19 cancelled. Of the 57, 40 had nothing wrong but the job `macos`, cancelled after 15 minutes because GitHub had no Mac to lend. In the 17 others a step had failed: a ceiling passed on the Mac (8), a test on the Mac (3) or on Linux (5), clippy (1). Nothing told them from the 40 at a glance. The tests and clippy pass since 2026-12-24.
@@ -4191,15 +4235,35 @@ Asked by the maintainer after an article on "loop engineering" was set beside ho
 
 **Not tried**: the agent started by its name from a session (its page was given to an agent of the usual kind); a change with no fault at all, so how often it finds one that is not there is not known. Nothing forces a session to call it: the Monday summary counts the merges that went without.
 
-### The review before the freeze of 1.0 (2026-12-28)
+### The bookcase beside calibre's (2026-12-28)
 
-All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
+What "The features set beside other libraries" left to decide, looked at: calibre 9.19 opened on this computer (its own settings and library in a new folder, the watch for e-readers off), and Armarius's window in a browser, on the same 142 books of the test library, at 1,280 by 820. Six pictures side by side were shown to the maintainer, who had the roadmap changed.
 
-- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
-- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
-- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
+- **Two ideas of a shelf.** calibre stands the books by their spines: a strip of the cover, paled to 30 %, the title written upward over it, as wide as the book has pages; the cover comes out under the pointer and its neighbours make room. Armarius shows the covers whole, the title and the series under them.
+- **The furniture.** calibre's is a back and boards, in a light wood or a dark one (or a ground of one's own), inside a window that keeps its usual look. Armarius's has uprights, depth and one light, and dresses the whole window.
+- **How many books.** Whole on the screen: 29 in calibre, its panel of details open, its shelves set to 260 points; 12 in Armarius at the usual size of the covers, 27 at the smallest. As it comes, calibre takes a third of the tallest screen for a shelf: 7 or 8 books on each here.
+- **Grouped by author.** calibre puts the groups one after the other on a shelf, the author's name between them. In Armarius each takes a shelf of its own: one whole book on the screen, the rest an empty back. calibre groups by eight things and by one's own columns, Armarius by four.
+- **Seen in Armarius on the way**: the books float above the board (known since session 53), and the last cover of a row ends at 1,240 where the back ends at 1,230, so 10 pixels over the right upright's inner face; on the left there are 6 to spare.
+- **The sentence.** "Nothing else looks like it" is no longer true of the idea, only of how it is made: the roadmap now says that calibre has shelves too, and that no other library is as handsome a piece of furniture. That is an opinion, held by those who make Armarius.
 
-**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
+**Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
+
+### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
+
+An independent reading of the import (pull request 241) found four things, read in the code and not reproduced. Each was tried first by a test on `main`'s behaviour: all four were true.
+
+- **A doubtful line no longer becomes sure through another.** "Dune : le messie", read, two stars, and "Dune", to read, made "Dune" read with two stars, ticked in advance. The mark and the rating proposed as sure now come from sure lines only. Where the sure lines say something new, that alone is proposed: what a doubtful line says more is left out, and comes back "to check" when the file is read again once the rest is written. Where they say nothing new, what all the lines say is proposed, to check.
+- **The same number in a series, under another title, is to check.** It is still proposed, being how a translated title is found, and is not ticked: French editions split novels and number the halves ("Le Trône de fer, tome 2 : Le Donjon rouge" is of the first novel). It stays sure when the line or the book has no title besides the series and the number, or when a part of the title is the same too. A half found so follows its other half when that one is sure.
+- **The BnF is asked about the doubtful lines too**, not only about those not found: without it, no original title could ever correct a number. A sure original title wins, and a book that was to check and is now sure is ticked; one the user unticked stays so. More ISBNs are sent than before, still on the user's click only.
+- **A rating brought in renames nothing.** It did rename: a folder `Mort 0 (901)` lost its number and a file named by its owner took Armarius's name, and Ctrl+Z, which puts a card back by the same road, would not have given the file its name back (this last read in the code). The rating is now written as a mark of reading is, and the journal of gestures keeps the earlier rating beside the earlier mark (`Way::Reading`, `rated`). It keeps its entry in the book's `history/`. The "undo" of the book's page still gives the folder and the files their usual names, as after any other change.
+- **The way back is noted only when something was written**, and from the card really written over: what another computer changed between the reading and the writing (a mark, a rating) is kept by Ctrl+Z, and so is what it writes while Ctrl+Z is under way.
+- **Read by someone else before the merge**, as `CLAUDE.md` now asks: `PASS`, four findings. Two came from this very change, which had first written the rating with no entry in `history/`: undoing an older change on the book's page would have taken the stars with it, and an import cut short would have left them with no way back. The entry is there again. The third is the last line above. The fourth is left as it is: "Le Trône de fer, tome 2", with no title of its own, stays sure, nothing in the line saying that it is another book.
+
+No new sentence on screen: a book found by its number alone says "to check: only part of the title is the same", which is not quite its case.
+
+**Checked**: a test for each point, which failed before its change and passes after, one more for the ticks in the window; all the tests of the library and of the window, clippy, the formats, the types, the lint. Made-up books only.
+
+**Not tried**: the built application; the maintainer's own file, where "Dune Messiah", found by its series and number, should now be to check until the BnF is asked; the BnF itself; two computers writing the same card for real (the test writes the card in between).
 
 **Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
 

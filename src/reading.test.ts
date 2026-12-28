@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { DEFAULT_LOOK, FONT_FACES, lookKept, lookUnder, readLook, readMemory, readableFormat, readingFileName, readingKey } from "./reading";
+import { DEFAULT_LOOK, FONT_FACES, lookKept, lookUnder, readLook, readMemory, readableFormat, readableFormats, readingFileName, readingKey } from "./reading";
 import { fontFaces, pageStyles } from "./readingPage";
 
 const book = (formats: string[], uuid: string | null = "u-1"): Book => ({
@@ -48,6 +48,12 @@ describe("what can be read here", () => {
     // (a PDF begun as such is read on as a PDF: its pages are not those of the EPUB)
     expect(readableFormat(book(["EPUB", "PDF"]), "PDF")).toBe("PDF");
     expect(readableFormat(book(["EPUB", "PDF"]))).toBe("EPUB");
+  });
+
+  it("lists the files of a book the reader shows, the most comfortable first, for the choice on its page", () => {
+    expect(readableFormats(book(["pdf", "DJVU", "EPUB"]))).toEqual(["EPUB", "PDF"]);
+    expect(readableFormats(book(["MOBI"]))).toEqual(["MOBI"]);
+    expect(readableFormats(book(["LIT"]))).toEqual([]);
   });
 
   it("names the file so that the engine recognises its format", () => {

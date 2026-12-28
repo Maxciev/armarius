@@ -9,7 +9,7 @@ import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { CoverSharpen } from "./CoverSharpen";
 import { ContextMenu, type Menu, type MenuItem } from "./ContextMenu";
 import { cycleOf, errorMessage, fmtBytes, fmtIndex, IMAGE_EXTENSIONS, thumbUrl, year, type ShelfBy } from "../library";
-import { readableFormat } from "../reading";
+import { readableFormat, readableFormats } from "../reading";
 import { confirmFirst } from "../dialogs";
 import { say, sayFailed } from "../messages";
 import { onTurned, sayDone, sayWhat } from "../undo";
@@ -68,10 +68,12 @@ interface Props {
   onRemoved: (title: string) => void;
   /** Asks the sources about this book ("To sort"). */
   onSort: (book: Book) => void;
-  /** Opens the book in Armarius's reader. */
-  onRead: (book: Book) => void;
+  /** Opens the book in Armarius's reader; in `format` when one of several was chosen here. */
+  onRead: (book: Book, format?: string) => void;
   /** The part already read here, 0 to 1, when the book was begun. */
   readAt?: number;
+  /** The format it was left in, or the one chosen since: the one "Read" opens, if the book still has it. */
+  readIn?: string;
   /** The library's shelves, where it keeps some: the book is put on them from here. */
   shelves?: Shelves;
   /** Opens a tag's page: the Library, filtered on it. */
@@ -173,6 +175,7 @@ export function BookPage({
   onSort,
   onRead,
   readAt,
+  readIn,
   shelves,
   onOpenTag,
   onOpenBook,
@@ -504,6 +507,10 @@ export function BookPage({
 
   const setRead = () => change(() => invoke("book_set_read", { id, read: b.read !== "read" }), sayWhat({ kind: b.read === "read" ? "unread" : "read", count: 1, name: b.title }));
 
+  // the files the reader shows, and the one "Read" opens: left in, chosen since, or the most comfortable
+  const readable = readableFormats(b);
+  const readNow = readableFormat(b, readIn);
+
   /** The book's menu "⋯": what is done less often than reading it. */
   const bookMenu = (): MenuItem[] => {
     const items: MenuItem[] = [{ key: "organize", label: t("collect.thisBook"), disabled: busy, onSelect: () => onSort(b) }];
@@ -660,6 +667,25 @@ export function BookPage({
               </button>
             </div>
             {readableFormat(b) ? null : <p className="muted small">{t("reading.cannot", { formats: b.formats.join(", ") || "—" })}</p>}
+            {readable.length > 1 ? (
+              // (several files the reader shows: "Read" opens the one named here, which is changed
+              // here; on its own line, so that "Continue reading (41 %)" keeps the width of its button)
+              <button
+                type="button"
+                className="secondary book-read-in"
+                aria-haspopup="menu"
+                onClick={(e) =>
+                  setMenu({
+                    at: under(e),
+                    title: t("reading.fileToRead"),
+                    items: readable.map((format) => ({ key: `read-${format}`, label: t("reading.readFile", { format }), checked: format === readNow, onSelect: () => onRead(b, format) })),
+                  })
+                }
+              >
+                {t("reading.fileToReadNow", { format: readNow })}
+                <span aria-hidden="true">▾</span>
+              </button>
+            ) : null}
             <button type="button" className="secondary" onClick={setRead} disabled={busy}>
               {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
             </button>
