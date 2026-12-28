@@ -277,7 +277,7 @@ describe("several books", () => {
     await user.keyboard("{/Control}{Shift>}");
     await user.click(cover("Book 004"));
     await user.keyboard("{/Shift}");
-    await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Edit…" }));
+    await user.click(within(screen.getByRole("toolbar", { name: "Selected books" })).getByRole("button", { name: "Edit…" }));
     const dialog = within(await screen.findByRole("dialog"));
     // what they hold now is said behind the box
     expect(dialog.getByRole<HTMLInputElement>("textbox", { name: "Bought at" }).placeholder).not.toBe("");
@@ -308,11 +308,11 @@ describe("calibre's columns", () => {
     const { backend, user } = await open(calibre(new Backend(madeUpBooks(4))));
     await myLibrary(user);
     const part = within(await screen.findByRole("region", { name: "Bring in calibre’s columns" }));
-    expect(part.getByText("calibre’s column “Worked out” is not taken in: it stays, untouched, in calibre’s own file.")).toBeTruthy();
+    expect(part.getByText("calibre’s column “Worked out” is not carried over: it stays, untouched, in calibre’s own file.")).toBeTruthy();
     const ticked = () => part.getAllByRole<HTMLInputElement>("checkbox").map((box) => box.checked);
     // one no book has anything in is not proposed
     expect(ticked()).toEqual([true, true, false]);
-    await user.click(part.getByRole("button", { name: "Bring in the columns ticked" }));
+    await user.click(part.getByRole("button", { name: "Bring in the ticked columns" }));
     await waitFor(() => expect(backend.asked("calibre_columns_bring")).toEqual([{ labels: ["bought", "stars"] }]));
     await within(await screen.findByRole("region", { name: "Fields of your own" })).findByText("Bought");
     expect(backend.own.fields().map((f) => [f.name, f.calibre, !!f.stars])).toEqual([

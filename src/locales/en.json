@@ -2016,7 +2016,7 @@
     "calibreTitle": "Bring in calibre’s columns",
     "calibreHint": "The columns you made in calibre can become fields here, with what each book holds in them. calibre’s own file is only read.",
     "calibreAdopt": "These columns of calibre’s become fields of your own. Those you untick stay in calibre’s own file, and can be brought in later from Settings.",
-    "bring": "Bring in the columns ticked",
+    "bring": "Bring in the ticked columns",
     "notBrought": "calibre’s columns could not be brought in for some books: {{books}}",
     "cut": "Values too long for a field were cut; calibre’s own file still has them whole: {{n}}",
     "filled": "Filled in",

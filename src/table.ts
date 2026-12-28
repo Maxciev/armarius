@@ -1,6 +1,6 @@
 // The table view of the library: its columns and how each one sorts.
 import { columnOfField, isFieldColumn, type Field, type FieldColumn, type FieldKind } from "./ownFields";
-import type { Order } from "./questions";
+import type { BuiltInOrder, Order } from "./questions";
 import { SETTINGS, TABLE_COLUMNS as COLUMNS, type BuiltInColumn, type TableColumn } from "./windowSettings";
 
 export type { BuiltInColumn, TableColumn } from "./windowSettings";
@@ -30,7 +30,7 @@ export interface ColumnSet<C extends string> {
 }
 
 /** The index's order for each column (sessions 25 and 26 of the audit: the table orders nothing). */
-export const TABLE_ORDERS: Record<BuiltInColumn, Order> = {
+export const TABLE_ORDERS: Record<BuiltInColumn, BuiltInOrder> = {
   title: "title",
   authors: "author",
   series: "series",
