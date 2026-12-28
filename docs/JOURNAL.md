@@ -4434,3 +4434,21 @@ What session R3 had left, found by its reader. A book sent to a reader may be co
 - **Tests**: eight, all failing before what they test was put right: renamed to a Kindle, renamed with its KEPUB not made to a Kobo, renamed by mail, taken out during its own conversion, taken out during another's by the cable and by mail, the same with a server that refuses, the format come meanwhile.
 
 **Not tried**: the window, a real reader, a real mail. What is written inside an AZW3 is still the title from the start of the conversion: only the name of the file and what Armarius notes are the new ones. A book renamed during the copy itself, after its conversion, is not looked for again.
+
+### The question before a folder is added says what will be done (2026-12-28)
+
+The last of the three gaps listed by "A book added from an e-reader not yet allowed stays on it", put right on the maintainer's word.
+
+- **The fault.** Before a whole folder is added, and before files opened with Armarius from the system are, the question said the books would be "removed from where they are now". That is not so on an e-reader, on a disk that may be one, nor on a disk with no recycle bin (a network folder): the originals stay there, which only the report said, afterwards.
+- **The fix.** `library_add_look` also counts the books whose files will stay (`Look.staying`), with the places the adding itself is given (`device::keeping`) and the same test of a file's place (`keeper_of`). The question then has three forms: moved, as before; copied, "and will also stay where they are now"; or both, with the number of each. The two new ones are in the 17 languages, every plural form.
+- **It still touches nothing.** On Linux, asking whether a disk has a bin may make one (`has_system_bin`), so a network folder alone is told there before the question (`bin::none_seen`).
+- **`device::keeping` no longer asks for the MTP devices**, for the adding either: opening one may take seconds, and no file of the system's is on one (its root is `mtp:<serial>`, never a path).
+- **Not said by the question**: a file the library already has stays where it is too, but telling so would mean reading every file first; on Linux, a disk other than a network folder where no bin can be made, and on a Mac any disk without one, are still announced as places the books will leave. The report says afterwards what stayed.
+
+**Read by someone else** before the merge: `PASS`, four findings. Two put right: in Russian and Ukrainian the form for "one" is also that of 21 and 31, and spoke of a single book (in the question of before too; a test now looks at it); on Linux, a folder that goes away meanwhile was told as one the books leave. Two left: the files the library already has (above); and a book file that is itself a link, judged by its folder in the question and by its target in the adding, so that a link to an e-reader's file is announced as leaving and stays.
+
+**Still open**: a reader mounted by hand under `/home` or `/srv` on Linux is not listed.
+
+**Checked**: `cargo test --lib --bins` (817), clippy, `cargo fmt`; the window's tests (1,147), types, lint, formats. The two tests (one of Rust, one of the window) fail without the change. The question was looked at in a browser, on the stand-in with a made-up library: English in light at 1,280 by 820, German in dark and in light oak and Arabic in light at 900 by 600, nothing cut.
+
+**Not tried**: a real e-reader or network folder; the application's window; how long the count takes on a very large folder, each folder of it being looked at once more; Linux and a Mac before the merge; the sentences by a speaker of the languages other than English and French.

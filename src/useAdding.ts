@@ -129,12 +129,18 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
         files = Array.isArray(picked) ? picked : [picked];
       }
       if (!files.length) return;
-      // a whole folder: say how many books will be moved out of it, and ask first
+      // a whole folder: say how many books it holds and what becomes of them there, and ask first
       try {
-        const found = await invoke<{ books: number; folders: number }>("library_add_look", { paths: files });
+        const found = await invoke<{ books: number; folders: number; staying: number }>("library_add_look", { paths: files });
         // (files opened with Armarius from the system are asked about too: adding moves them)
         if (ask && found.books === 0) return;
-        if ((ask || found.folders > 0) && found.books > 0 && !(await confirmFirst(t("add.confirm", { count: found.books, n: new Intl.NumberFormat(i18n.language).format(found.books) })))) return;
+        if ((ask || found.folders > 0) && found.books > 0) {
+          // (an e-reader keeps its books, and so does a disk with no recycle bin)
+          const question = !found.staying ? "add.confirm" : found.staying < found.books ? "add.confirmSome" : "add.confirmCopy";
+          const nf = new Intl.NumberFormat(i18n.language);
+          const counts = { count: found.books, n: nf.format(found.books), gone: nf.format(found.books - found.staying), stay: nf.format(found.staying) };
+          if (!(await confirmFirst(t(question, counts)))) return;
+        }
       } catch {
         // the adding itself says what is wrong
       }

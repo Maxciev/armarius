@@ -198,6 +198,23 @@ pub fn has_system_bin(_path: &Path) -> bool {
     true
 }
 
+/// Whether the disk holding `path` is seen to have no recycle bin, touching nothing.
+#[cfg(not(target_os = "linux"))]
+pub fn none_seen(path: &Path) -> bool {
+    !has_system_bin(path)
+}
+
+/// The same on Linux, where `has_system_bin` may make the disk's bin to answer: a network folder
+/// alone is told. Another disk that has none is said once the file could not be taken away.
+#[cfg(target_os = "linux")]
+pub fn none_seen(path: &Path) -> bool {
+    use crate::mounts;
+    let Ok(real) = fs::canonicalize(path) else {
+        return true;
+    };
+    mounts::holding(&mounts::all(), &real).is_some_and(|disk| disk.is_network())
+}
+
 /// Takes `path` (a book's folder, a shelf's file) out of the library: to the system's bin
 /// (`system`, the real one or a test's), else to the library's own. An error only when neither
 /// took it; it is then where it was.

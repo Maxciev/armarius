@@ -23,7 +23,7 @@ fn main() {
 
     let moving = args[2..].iter().any(|a| a == "--move");
     let paths: Vec<PathBuf> = args[2..].iter().filter(|a| *a != "--move").map(PathBuf::from).collect();
-    println!("before: {:?}", add::look(&target, &paths));
+    println!("before: {:?}", add::look(&target, &paths, &[]));
     let started = Instant::now();
     let report = if moving { add::add_moving(&target, &data, &paths, &[], now, |_, _| {}) } else { add::add(&target, &data, &paths, now, |_, _| {}) }.expect("add");
     println!("{} originals taken away, {} still where they were", report.moved, report.left.len());

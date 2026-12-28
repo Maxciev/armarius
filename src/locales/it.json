@@ -868,6 +868,12 @@
     "confirm_one": "{{n}} libro trovato. Verrà spostato nella tua biblioteca, sistemato al suo posto, e rimosso da dove si trova ora. Continuare?",
     "confirm_many": "{{n}} libri trovati. Verranno spostati nella tua biblioteca, ciascuno sistemato al suo posto, e rimossi da dove si trovano ora. Continuare?",
     "confirm_other": "{{n}} libri trovati. Verranno spostati nella tua biblioteca, ciascuno sistemato al suo posto, e rimossi da dove si trovano ora. Continuare?",
+    "confirmCopy_one": "{{n}} libro trovato. Verrà copiato nella tua biblioteca, sistemato al suo posto, e resterà anche dove si trova ora. Continuare?",
+    "confirmCopy_many": "{{n}} libri trovati. Verranno copiati nella tua biblioteca, ciascuno sistemato al suo posto, e resteranno anche dove si trovano ora. Continuare?",
+    "confirmCopy_other": "{{n}} libri trovati. Verranno copiati nella tua biblioteca, ciascuno sistemato al suo posto, e resteranno anche dove si trovano ora. Continuare?",
+    "confirmSome_one": "{{n}} libro trovato. Verrà copiato nella tua biblioteca, sistemato al suo posto. Poi rimosso da dove si trova ora: {{gone}}. Lasciato dov’è: {{stay}}. Continuare?",
+    "confirmSome_many": "{{n}} libri trovati. Verranno copiati nella tua biblioteca, ciascuno sistemato al suo posto. Poi rimossi da dove si trovano ora: {{gone}}. Lasciati dove sono: {{stay}}. Continuare?",
+    "confirmSome_other": "{{n}} libri trovati. Verranno copiati nella tua biblioteca, ciascuno sistemato al suo posto. Poi rimossi da dove si trovano ora: {{gone}}. Lasciati dove sono: {{stay}}. Continuare?",
     "organize": "Riordina questi libri"
   },
   "reader": {

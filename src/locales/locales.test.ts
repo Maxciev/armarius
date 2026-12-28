@@ -86,6 +86,17 @@ describe("locale files", () => {
   }
 });
 
+describe("a plural form that is not always one", () => {
+  // "one" is 1 in English, and 1, 21, 31, 101… in Russian and Ukrainian: "21 книга… Она" spoke of a single book
+  it.each([
+    ["ru", /(?:^|[^а-яё])(?:она|её)(?![а-яё])/i],
+    ["uk", /(?:^|[^а-яіїєґ])(?:вона|її)(?![а-яіїєґ])/i],
+  ])("the question before books are added does not speak of a single book, in %s", (code, single) => {
+    const messages = load(code);
+    for (const key of ["add.confirm_one", "add.confirmCopy_one", "add.confirmSome_one"]) expect(messages[key]).not.toMatch(single);
+  });
+});
+
 describe("system language matching", () => {
   it.each([
     ["fr-FR", "fr"],

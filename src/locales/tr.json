@@ -831,6 +831,10 @@
     "leftFailed": "{{file}}: kaldırılamadı ({{detail}})",
     "confirm_one": "{{n}} kitap bulundu. Kitaplığınıza taşınacak, kendi yerine yerleştirilecek ve şu an bulunduğu yerden kaldırılacak. Devam edilsin mi?",
     "confirm_other": "{{n}} kitap bulundu. Kitaplığınıza taşınacak, her biri kendi yerine yerleştirilecek ve şu an bulundukları yerden kaldırılacaklar. Devam edilsin mi?",
+    "confirmCopy_one": "{{n}} kitap bulundu. Kitaplığınıza kopyalanacak, kendi yerine yerleştirilecek ve şu an bulunduğu yerde de kalacak. Devam edilsin mi?",
+    "confirmCopy_other": "{{n}} kitap bulundu. Kitaplığınıza kopyalanacak, her biri kendi yerine yerleştirilecek ve şu an bulundukları yerde de kalacaklar. Devam edilsin mi?",
+    "confirmSome_one": "{{n}} kitap bulundu. Kitaplığınıza kopyalanacak ve kendi yerine yerleştirilecek. Ardından şu an bulunduğu yerden kaldırılacak: {{gone}}. Olduğu yerde kalacak: {{stay}}. Devam edilsin mi?",
+    "confirmSome_other": "{{n}} kitap bulundu. Kitaplığınıza kopyalanacak ve her biri kendi yerine yerleştirilecek. Ardından şu an bulundukları yerden kaldırılacak: {{gone}}. Oldukları yerde kalacak: {{stay}}. Devam edilsin mi?",
     "organize": "Bu kitapları düzenle"
   },
   "reader": {

@@ -831,6 +831,10 @@
     "leftFailed": "{{file}}: it could not be removed ({{detail}})",
     "confirm_one": "{{n}} book found. It will be moved into your library, filed in its place, and removed from where it is now. Continue?",
     "confirm_other": "{{n}} books found. They will be moved into your library, each filed in its place, and removed from where they are now. Continue?",
+    "confirmCopy_one": "{{n}} book found. It will be copied into your library, filed in its place, and will also stay where it is now. Continue?",
+    "confirmCopy_other": "{{n}} books found. They will be copied into your library, each filed in its place, and will also stay where they are now. Continue?",
+    "confirmSome_one": "{{n}} book found. It will be copied into your library, filed in its place. Then removed from where it is now: {{gone}}. Left where it is: {{stay}}. Continue?",
+    "confirmSome_other": "{{n}} books found. They will be copied into your library, each filed in its place. Then removed from where they are now: {{gone}}. Left where they are: {{stay}}. Continue?",
     "organize": "Organize these books"
   },
   "reader": {

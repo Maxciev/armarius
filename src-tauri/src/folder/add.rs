@@ -82,12 +82,10 @@ pub struct Originals<'a> {
     pub discard: &'a dyn Fn(&Path) -> Result<(), String>,
 }
 
-impl Originals<'_> {
-    /// The place that keeps this file, when it is on one.
-    fn kept_by(&self, file: &Path) -> Option<&Keeper> {
-        let real = fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
-        self.readers.iter().find(|reader| fs::canonicalize(&reader.root).is_ok_and(|root| real.starts_with(root)))
-    }
+/// The place that keeps this file (or this folder), when it is on one.
+fn keeper_of<'a>(readers: &'a [Keeper], file: &Path) -> Option<&'a Keeper> {
+    let real = fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+    readers.iter().find(|reader| fs::canonicalize(&reader.root).is_ok_and(|root| real.starts_with(root)))
 }
 
 /// Takes an original away, to the system's recycle bin and nowhere else. Only ever called once
@@ -117,12 +115,26 @@ pub struct Look {
     pub books: usize,
     /// How many of the paths are folders.
     pub folders: usize,
+    /// Of `books`, those whose files will still be where they are once added: on a place that
+    /// keeps its books (`Keeper`), or on a disk seen to have no recycle bin.
+    pub staying: usize,
 }
 
 /// Counts the books among `paths` without touching anything: asked before a whole folder is moved.
-pub fn look(library: &Path, paths: &[PathBuf]) -> Look {
+/// `readers` are the places given to `add_moving`, so that the question says what will be done.
+pub fn look(library: &Path, paths: &[PathBuf], readers: &[Keeper]) -> Look {
+    look_with(library, paths, readers, &super::bin::none_seen)
+}
+
+/// `look`, `binless` saying whether the disk of a folder has no recycle bin.
+fn look_with(library: &Path, paths: &[PathBuf], readers: &[Keeper], binless: &dyn Fn(&Path) -> bool) -> Look {
     let (files, _) = collect(paths, library);
-    Look { books: group(files).len(), folders: paths.iter().filter(|p| p.is_dir()).count() }
+    let books = group(files);
+    // (the files of one book are in one folder: each folder is looked at once, whatever it holds)
+    let mut kept: HashMap<&Path, bool> = HashMap::new();
+    let mut stays = |folder| *kept.entry(folder).or_insert_with(|| keeper_of(readers, folder).is_some() || binless(folder));
+    let staying = books.iter().filter(|files| files[0].parent().is_some_and(&mut stays)).count();
+    Look { books: books.len(), folders: paths.iter().filter(|p| p.is_dir()).count(), staying }
 }
 
 /// The book files among the paths given: the files themselves, and those found in the folders.
@@ -357,7 +369,7 @@ where
                 // the book is in the library, card and all: its originals can go
                 for (rule, file) in originals.iter().flat_map(|rule| brought.iter().map(move |file| (rule, file))) {
                     let left = |reason, detail| Left { file: file.display().to_string(), reason, detail };
-                    if let Some(keeper) = rule.kept_by(file) {
+                    if let Some(keeper) = keeper_of(rule.readers, file) {
                         report.left.push(left("reader", keeper.unsure.clone().unwrap_or_default()));
                     } else if let Err(problem) = (rule.discard)(file) {
                         report.left.push(left("failed", problem));
@@ -511,13 +523,22 @@ mod tests {
         fs::write(reader.join("Eric - Terry Pratchett.epub"), b"a book read on the reader").unwrap();
 
         // counting first changes nothing
-        assert_eq!(look(&library, std::slice::from_ref(&inbox)), Look { books: 3, folders: 1 });
-        assert_eq!(look(&library, &[inbox.join("download (3).epub")]), Look { books: 1, folders: 0 });
+        let readers = [Keeper { root: reader.clone(), unsure: None }];
+        let seen = |paths: &[&Path], binless: &dyn Fn(&Path) -> bool| {
+            let look = look_with(&library, &paths.iter().map(|p| p.to_path_buf()).collect::<Vec<_>>(), &readers, binless);
+            (look.books, look.folders, look.staying)
+        };
+        assert_eq!(seen(&[&inbox], &|_| false), (3, 1, 0));
+        assert_eq!(seen(&[&inbox.join("download (3).epub")], &|_| false), (1, 0, 0));
+        // … and says which books will still be where they are: all of them on an e-reader, some
+        // when folders of two places are given, those of a disk with no recycle bin
+        assert_eq!(seen(&[&reader], &|_| false), (1, 1, 1));
+        assert_eq!(seen(&[&inbox, &reader], &|_| false), (4, 2, 1));
+        assert_eq!(seen(&[&inbox], &|dir| dir.ends_with("more")), (3, 1, 2));
         assert!(inbox.join("download (3).epub").is_file());
 
         // taken away for good here: a test leaves nothing in the system's recycle bin
         let take = |file: &Path| if file.ends_with("Stuck - Nobody.epub") { Err("in use".to_string()) } else { fs::remove_file(file).map_err(|e| e.to_string()) };
-        let readers = [Keeper { root: reader.clone(), unsure: None }];
         let rule = Originals { readers: &readers, discard: &take };
         let report = add_with(&library, &data, &[inbox.clone(), reader.clone()], Some(&rule), 1_795_429_800, |_, _| {}).unwrap();
         assert_eq!((report.added.len(), report.failed.len(), report.ignored, report.moved), (4, 0, 1, 3));
