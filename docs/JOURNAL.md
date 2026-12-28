@@ -4118,6 +4118,16 @@ The maintainer started the AppImage of 0.9.3 on Omarchy (Arch, Hyprland), in the
 
 **Not tried**: the AppImage built from this change, on Omarchy: neither the window in half a screen, nor the theme at a first opening. That is the maintainer's to see, on the file the release workflow builds from the branch. Sway, i3 and niri: by their names only, no window seen there.
 
+### Seen on Omarchy: the window in half a screen, and Omarchy's theme (2026-12-28)
+
+The entry above ends on "not tried". It has been since, by the maintainer, the same day.
+
+- **The file**: the AppImage the release workflow built from the branch at `67bf4a8` (run 52265524450, `linux`; nothing signed), 114,346,488 bytes, SHA-256 `d21b519e7468851586cc0e8f3c118a032887776cd790d5d945f1b8d2cf462ae2`. Dropped from Windows onto the window of "Try Omarchy", put in place of the 0.9.3 one in `~/Applications`.
+- **What Omarchy says of itself there**: `OMARCHY_PATH` is `/usr/share/omarchy`, and `~/.local/share/omarchy` is a link to it. `desktop.rs` reads the first and would find either folder.
+- **The maintainer's word**: "Ok pour la fenêtre et le thème Omarchy, ça fonctionne". The window beside another is drawn at the size of its place, and Armarius wears Omarchy's theme where no theme was chosen.
+
+**Not said**: whether the first question was seen with its eight themes on Omarchy (it was in a browser). **Still not tried**: Sway, i3 and niri; a window narrower than 735 points on Omarchy, whose pages another session is going through.
+
 ### The file to read, chosen on the book's page (2026-12-28)
 
 The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
