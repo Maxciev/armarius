@@ -366,6 +366,15 @@ function AccountForm({
               </button>
             </p>
           ) : null}
+          {provider?.switchedOn ? (
+            <p className="muted mail-wide">
+              {/* (GMX without the addresses that tell its two houses apart in the list) */}
+              {t("mail.switchHint", { provider: provider.name.replace(/ \(.*/, "") })}{" "}
+              <button type="button" className="link" onClick={() => void openUrl(provider.switchedOn!)}>
+                {t("mail.switchHow")}
+              </button>
+            </p>
+          ) : null}
           <div className="key-form mail-wide">
             <button type="submit" className="primary" disabled={saving || !account || !(password || keeps)}>
               {t("mail.save")}

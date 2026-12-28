@@ -67,7 +67,7 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 - **The window's group on a dense screen** holds its budget, which is at rest (thirty seconds after a gesture: the maintainer's answer of 2026-12-22 to the audit's question 3; the peak is said in the notes of 1.0), on the made-up libraries; not at its highest: up to 796 MB for a moment as the wall scrolls, the GPU process's, in 0.9.0, 0.9.1, 0.9.2 and 0.9.3 alike (session 72: 383 MB at rest in light, 425 in light oak, 466 in The Grid; session 75h, on 0.9.3: 342, 392 and 430, its highest 591, 728 and 767). The maintainer read 1,123 and 934 MB on their library with a build that kept every theme's textures, since mended: they say what it is now.
 - A book marked read holds: 64 to 73 ms in light in 0.9.2, 68 to 77 in light oak; 35 to 39 and 52 to 66 in 0.9.3. In light oak 0.9.3 is a little slower to answer a letter (46 → 60 ms at 100,000 books, its echo in the box 15 → 23), within its budgets; light is not (session 75h). The wall grouped is over its own the first time after a change; it was not timed for 0.9.1 nor 0.9.2, `window-run time` not doing it.
 - **At 10,000 books, on the three systems**, the seventeen ceilings of the workflow hold for 0.9.2 and 0.9.3; the figures side by side are in the journal, "Version 0.9.2, built here" and "Version 0.9.3, built here".
-- **The first reading's budget, to decide.** The wall is shown, and can be used, in 2.4 minutes; the covers come after. Proposed: the budget is the wall shown, and no session is spent on the rest before 1.0. Until the maintainer says so, the line above stands as "does not".
+- **The first reading's budget, to decide.** The wall is shown, and can be used, in 2.4 minutes; the covers come after. Proposed: the budget is the wall shown, and no session is spent on the rest before 1.0. **Said by the maintainer on 2026-12-28**: the budget is the wall shown, which holds; the covers' 7.0 minutes are said in the notes, as are the 47 s over after an update, accepted.
 - The first frame has the theme's colours and not its textures, nor the size of the interface: they come with the script.
 
 ### With the announcement (carried over)
@@ -102,7 +102,7 @@ Built, measured and tried on 2026-12-22 (session 75h), with all that 0.9.1 and 0
 
 1. **A review before the freeze** (73): what the window is allowed, the code written since 0.8, every picture of the run.
 2. **What the testers found** (75), one session a list.
-3. **Published** (76) when: the run passes whole; every budget holds, on the Mac and on Linux too; on each system someone other than the maintainer has installed it, used it a week and updated it; five testers at least have written back and their faults that lose, hide or misname a book are closed; seven days have passed on the last 0.9 without one more.
+3. **Published** (76) when: the run passes whole; every budget holds, on the Mac and on Linux too; on each system someone other than the maintainer has installed it, used it a week and updated it; five testers at least have written back and their faults that lose, hide or misname a book are closed; seven days have passed on the last 0.9 without one more. **On 2026-12-28 the maintainer lifted two of these**: 1.0 goes out with the two testers who have written back, and Linux as a trial, nobody having used it for a week on a computer of their own; both are said in the notes. It waits for Google's review of the sign-in. What is left, line by line: [CHECKLIST-1.0.md](CHECKLIST-1.0.md), in French.
 
 ### What only the maintainer can do
 
@@ -112,7 +112,7 @@ None needs a session; most can begin today (the audit, "What only the maintainer
 - **In GitHub's settings, before the tag**: yourself as the reviewer of the environment `release`, and a rule that lets only you make a tag `v*` (the audit, "Questions left to the maintainer", 2, where each box is named).
 - **Send the call for testers**, once 0.9.3 is there: its text is in the journal, "Version 0.9.2, built here", with 0.9.3 for 0.9.2. Everything else waits on it.
 - A Mac: 0.9.0 updated to 0.9.3, and the disk image on a Mac that never had Armarius. A computer with Linux: either file.
-- To decide: the first reading's budget; the bookcase's titles under the cover or on a label. (Decided on 2026-12-21: the themes are The Grid, Night City (named Neon City since 2026-12-22), the light terminal and Grimoire, the reading room taken out; the bookcase's light stays at the upper left.)
+- Decided on 2026-12-27 and 28: the first reading's budget is the wall shown; the bookcase's titles stay under the cover, a label on the wood to be tried after 1.0. (Decided on 2026-12-21: the themes are The Grid, Night City (named Neon City since 2026-12-22), the light terminal and Grimoire, the reading room taken out; the bookcase's light stays at the upper left.)
 - Narrator on five pages, and Windows' contrast theme.
 - Done or said not done before 1.0: the power cut, a USB stick with "move", two computers and a sync tool, a real Kindle.
 - The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42); the website brought up to date with it.
@@ -150,7 +150,7 @@ On the maintainer's word, from a tester's note (a Kindle his Mac does not see by
 
 - Done: **M1**, the mail account and the sending, in the Rust; **M2**, the same in the window; **M3**, the two joined, tried in the application's own window on a mail server of the computer's, and said in the README.
 - Left to try, by hand: a real account, a real Kindle and Amazon's answer (the list is in MAIL.md, "What only hands can do").
-- Left to decide: GMX's and WEB.DE's own switch, Proton's Bridge (MAIL.md, "Left for the maintainer"); signing in without a password (Gmail, Outlook.com) has its own section, next.
+- After 1.0: Proton's Bridge, refused until then (MAIL.md, "Left for the maintainer"). GMX's and WEB.DE's own switch is said under the form since 2026-12-28. Signing in without a password (Gmail, Outlook.com) has its own section, next.
 - Left to write: the guide's page on sending by mail, in the website's repository (`armarius-site`).
 
 ## Signing in to the mailbox without a password (started 2026-12-23)

@@ -950,6 +950,8 @@
     "keep": "Saved. Leave empty to keep it.",
     "appPasswordHint": "{{provider}} wants a password made for one application, not your usual one.",
     "appPasswordMake": "Make one",
+    "switchHint": "{{provider}} refuses every application, even with the right password, until POP3/IMAP access is turned on in the mailbox’s settings. It turns itself off again when it is not used for a long time.",
+    "switchHow": "How to turn it on",
     "notPossible": "{{provider}} no longer takes a password from an application: sending from it is not possible yet.",
     "signInWith": "Sign in with {{provider}}",
     "signInLeave": "Your browser opens: you choose your account there, then come back. Armarius is given permission to send from it, not to read your messages.",
