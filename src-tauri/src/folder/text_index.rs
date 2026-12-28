@@ -306,15 +306,18 @@ fn elsewhere(about: &fs::Metadata) -> bool {
     }
 }
 
-/// These files' names, dates and sizes, a line each; one that is not there, or not on this computer,
-/// is left out.
+/// The date and size of a file that is not there, or not on this computer (`elsewhere`).
+const NOT_HERE: &str = "not here";
+
+/// These files' names, dates and sizes, a line each; `NOT_HERE` for one that is not, so that its
+/// return is seen.
 fn marks<'a>(dir: &Path, names: impl Iterator<Item = &'a str>) -> String {
-    let mark = |name: &str| {
+    let about = |name: &str| {
         let about = fs::metadata(own_file(dir, name)?).ok().filter(|about| !elsewhere(about))?;
         let time = about.modified().ok()?.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
-        Some(format!("{name}\t{time}\t{}\n", about.len()))
+        Some(format!("{time}\t{}", about.len()))
     };
-    names.filter_map(mark).collect()
+    names.map(|name| format!("{name}\t{}\n", about(name).as_deref().unwrap_or(NOT_HERE))).collect()
 }
 
 /// The dates and sizes alone.
@@ -346,8 +349,12 @@ struct Text {
 
 /// What `read` gives of a file. Nothing is believed only when the file can be read whole, and gives
 /// nothing again: another program may have held it a moment. An error: it cannot be read now.
-fn surely<T>(path: &Path, read: impl Fn() -> Option<T>) -> std::io::Result<Option<T>> {
-    let whole = || std::io::copy(&mut fs::File::open(path)?, &mut std::io::sink());
+/// `hold` is held while the file is open, and let go of between two readings.
+fn surely<T, H>(path: &Path, hold: impl Fn() -> H, read: impl Fn() -> Option<T>) -> std::io::Result<Option<T>> {
+    let whole = || {
+        let _held = hold();
+        std::io::copy(&mut fs::File::open(path)?, &mut std::io::sink())
+    };
     fs::File::open(path)?;
     if let Some(given) = read() {
         return Ok(Some(given));
@@ -365,7 +372,10 @@ fn read(library: &Path, book: &Shelved, known: Option<&Known>) -> Reading {
     let Ok(card) = Card::read(&dir) else { return Reading::NotNow };
     let files = readable(&card);
     let marks = marks(&dir, files.iter().map(|(_, name)| name.as_str()));
-    if marks.is_empty() {
+    let here: Vec<bool> = unnamed(&marks).map(|about| about != NOT_HERE).collect();
+    // (what the index has of a book stays there while the file it was read from is away)
+    let read_from_one_away = known.is_some_and(|known| known.parts > 0 && files.iter().zip(&here).any(|((format, _), here)| *format == known.format && !here));
+    if !here.contains(&true) || read_from_one_away {
         return Reading::NotNow;
     }
     // (a book given another title has its files renamed)
@@ -373,18 +383,25 @@ fn read(library: &Path, book: &Shelved, known: Option<&Known>) -> Reading {
         let file = files.into_iter().find(|(format, _)| *format == known.format).map(|(_, name)| name);
         return Reading::Same(marks, file.unwrap_or_default());
     }
-    for (format, name) in files {
-        let Some(path) = own_file(&dir, &name).filter(|path| fs::metadata(path).is_ok_and(|about| !elsewhere(&about))) else { continue };
+    for ((format, name), _) in files.into_iter().zip(here).filter(|(_, here)| *here) {
+        let Some(path) = own_file(&dir, &name) else { continue };
         // (Windows does not rename a folder a file of which is open: whoever changes this book waits
         // for its text to be read, some milliseconds; a PDF is let go of before it is made sense of,
         // which takes seconds)
-        let held = lock::hold([lock::book(&card.id)]);
+        let hold = || lock::hold([lock::book(&card.id)]);
         let parts = if format == "PDF" {
-            let Ok(data) = fs::read(&path) else { return Reading::NotNow };
-            drop(held);
+            let data = {
+                let _held = hold();
+                fs::read(&path)
+            };
+            let Ok(data) = data else { return Reading::NotNow };
             bookfile::pdf_parts(data)
         } else {
-            match surely(&path, || std::panic::catch_unwind(|| bookfile::parts(&path)).ok().flatten()) {
+            let parts = || {
+                let _held = hold();
+                std::panic::catch_unwind(|| bookfile::parts(&path)).ok().flatten()
+            };
+            match surely(&path, hold, parts) {
                 Ok(parts) => parts,
                 Err(_) => return Reading::NotNow,
             }
@@ -1822,13 +1839,13 @@ mod tests {
         fs::write(&file, "words").unwrap();
         let answers = |answers: &[Option<u8>]| {
             let left = std::cell::RefCell::new(answers.to_vec());
-            surely(&file, || left.borrow_mut().remove(0)).unwrap()
+            surely(&file, || (), || left.borrow_mut().remove(0)).unwrap()
         };
         assert_eq!(answers(&[Some(1)]), Some(1));
         // (held a moment by another program, then read)
         assert_eq!(answers(&[None, Some(2)]), Some(2));
         assert_eq!(answers(&[None, None]), None);
-        assert!(surely(&place.tmp.join("gone.txt"), || Some(1)).is_err());
+        assert!(surely(&place.tmp.join("gone.txt"), || (), || Some(1)).is_err());
     }
 
     #[cfg(windows)]
@@ -1857,6 +1874,30 @@ mod tests {
         texts.open(true, false);
         texts.wait();
         assert_eq!((texts.now().done, found(&texts, "mountain ").len()), (2, 1));
+        // the same with another file beside it, which holds no text: what is known is not lost…
+        let blank = |title: &str| {
+            let dir = place.folder(title);
+            fs::write(dir.join("blank.txt"), " ").unwrap();
+            let mut card = Card::read(&dir).unwrap();
+            let file = crate::folder::card::BookFile { format: "TXT".into(), name: "blank.txt".into(), ..card.files[0].clone() };
+            card.files.push(file);
+            card.write(&dir).unwrap();
+            index::scan(&place.library, &place.data, |_, _| {}).unwrap();
+        };
+        blank("Cloud");
+        texts.library_changed();
+        texts.wait();
+        assert_eq!((texts.now().done, texts.now().failed, found(&texts, "mountain ").len()), (2, 0, 1));
+        // …and a book first read while its file is away is read again once it is back
+        texts.turn(false).unwrap();
+        texts.turn(true).unwrap();
+        texts.wait();
+        assert_eq!((texts.now().done, texts.now().failed), (1, 1));
+        mark("-");
+        let texts = place.texts();
+        texts.open(true, false);
+        texts.wait();
+        assert_eq!((texts.now().done, texts.now().failed, found(&texts, "mountain ").len()), (2, 0, 1));
     }
 
     #[test]
