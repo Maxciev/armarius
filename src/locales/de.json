@@ -243,6 +243,9 @@
     "discoverShown": "Dieses Buch ist schon vorgeschlagen.",
     "connectorBadArgument": "Die Anfrage des Assistenten war nicht richtig: {{detail}}",
     "connectorEnough": "Der Assistent hat eine Grenze erreicht: {{detail}}",
+    "servedPortTaken": "Ein anderes Programm auf diesem Computer verwendet diesen Port bereits. Wählen Sie einen anderen unter Einstellungen › Freigabe.",
+    "servedNoPassword": "Die Freigabe braucht ein Passwort: Wählen Sie eines unter Einstellungen › Freigabe.",
+    "servedFailed": "Die Freigabe konnte nicht starten. {{detail}}",
     "proposalRefused": "Dies wurde nicht angenommen: {{detail}}",
     "batchChanged": "Der Assistent hat inzwischen geändert, was für dieses Buch vorgeschlagen wird. Sehen Sie es sich an und versuchen Sie es erneut.",
     "notReadings": "Diese Datei ist kein Export von Babelio: {{detail}}"
@@ -535,6 +538,7 @@
       "sources": "Quellen",
       "language": "Sprache und Start",
       "assistant": "Assistent",
+      "sharing": "Freigabe",
       "about": "Über Armarius"
     },
     "advanced": "Erweitert"
@@ -1094,6 +1098,55 @@
     "here": "Verbunden: {{names}}",
     "notRead": "Was der Assistent abgefragt hat, konnte nicht gelesen werden.",
     "launchNotRead": "Was dieser Assistent braucht, konnte nicht ermittelt werden."
+  },
+  "served": {
+    "what": "Armarius kann Ihre Bibliothek den anderen Geräten in Ihrem Zuhause geben: einem Telefon, einem Tablet, einem E-Reader, einem anderen Computer. Sie sehen Ihre Bücher und holen sich Kopien davon. Von dort aus kann kein Buch hinzugefügt, geändert oder entfernt werden.",
+    "open": "Die Freigabe ist aus, bis Sie sie einschalten, und es gibt sie nur, solange Armarius auf diesem Computer geöffnet ist.",
+    "plain": "Nur für Ihr Zuhause, nie für das Internet. Die Übertragung ist nicht verschlüsselt (einfaches HTTP): Jemand im selben Netzwerk könnte mitlesen, auch das Passwort.",
+    "on": "Meine Bibliothek freigeben",
+    "passwordFirst": "Wählen Sie zuerst unten ein Passwort.",
+    "notListening": "Die Freigabe ist eingeschaltet, aber kein Gerät kann sie erreichen. Schalten Sie sie aus und wieder ein.",
+    "notRead": "Der Stand der Freigabe konnte nicht gelesen werden.",
+    "passwordHint": "Jedes Gerät muss es angeben. Wählen Sie eines, das Sie sonst nirgends verwenden.",
+    "vault": "Es wird im sicheren Speicher Ihres Systems aufbewahrt, der es verschlüsselt.",
+    "file": "Dieses System hat keinen sicheren Speicher, oder er blieb gesperrt: Das Passwort wird unverschlüsselt in der Einstellungsdatei von Armarius aufbewahrt.",
+    "passwordSaved": "Das Passwort ist gespeichert.",
+    "reach": "Wer sie erreichen kann",
+    "reaches": {
+      "computer": "Nur dieser Computer",
+      "network": "Die Geräte in meinem Heimnetzwerk"
+    },
+    "reachHints": {
+      "computer": "Für eine Lese-App auf diesem Computer.",
+      "network": "Beim ersten Mal fragt Ihr System vielleicht, ob es Armarius durch die Firewall lassen soll. Stimmen Sie für private Netzwerke zu, nicht für öffentliche."
+    },
+    "badPort": "Ein Port ist eine Zahl von {{least}} bis {{most}}.",
+    "portHint": "Nur ändern, wenn ein anderes Programm diesen schon verwendet.",
+    "given": "Was gegeben wird",
+    "things": {
+      "catalogue": "Der Katalog, für Lese-Apps",
+      "pages": "Die Bibliothek im Browser",
+      "koreader": "Die erreichte Stelle, zwischen KOReader-Geräten"
+    },
+    "thingHints": {
+      "catalogue": "Viele Lese-Apps können einen solchen Katalog (OPDS) öffnen und Bücher daraus holen.",
+      "pages": "Die Cover, die Suche und die Seite jedes Buches mit seinen Dateien.",
+      "koreader": "Jedes Gerät findet die Stelle, die auf den anderen erreicht wurde, und was gelesen wurde, wird auf der Karte des Buches vermerkt."
+    },
+    "addresses": "Adressen zum Eingeben",
+    "signIn": "Geben Sie auf dem anderen Gerät die Adresse ein, dann einen beliebigen Benutzernamen und Ihr Passwort.",
+    "typeIn": {
+      "catalogue": "In einer Lese-App (OPDS)",
+      "pages": "Im Browser",
+      "koreader": "In KOReader, als Synchronisierungsserver"
+    },
+    "others": "Die anderen Adressen dieses Computers, falls diese nicht antwortet:",
+    "mayChange": "Die Adresse kann sich eines Tages ändern: Wenn ein Gerät Ihre Bibliothek nicht mehr findet, sehen Sie hier nach.",
+    "nothingGiven": "Es wird nichts gegeben: Schalten Sie oben mindestens eines ein.",
+    "today": "Heute verbunden",
+    "calls_one": "{{count, number}} Anfrage",
+    "calls_other": "{{count, number}} Anfragen",
+    "nobody": "Noch niemand."
   },
   "readerBooks": {
     "title": "Auf dem E-Reader",

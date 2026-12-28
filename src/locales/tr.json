@@ -243,6 +243,9 @@
     "discoverShown": "Bu kitap zaten önerildi.",
     "connectorBadArgument": "Asistanın isteği doğru değildi: {{detail}}",
     "connectorEnough": "Asistan bir sınıra ulaştı: {{detail}}",
+    "servedPortTaken": "Bu bilgisayardaki başka bir program bu bağlantı noktasını zaten kullanıyor. Ayarlar › Paylaşım bölümünde başka bir tane seçin.",
+    "servedNoPassword": "Paylaşım için bir parola gerekir: Ayarlar › Paylaşım bölümünde seçin.",
+    "servedFailed": "Paylaşım başlatılamadı. {{detail}}",
     "proposalRefused": "Bu kabul edilmedi: {{detail}}",
     "batchChanged": "Asistan bu arada bu kitap için önerileni değiştirdi. Bakın, sonra yeniden deneyin.",
     "notReadings": "Bu dosya bir Babelio dışa aktarımı değil: {{detail}}"
@@ -535,6 +538,7 @@
       "sources": "Kaynaklar",
       "language": "Dil ve açılış",
       "assistant": "Asistan",
+      "sharing": "Paylaşım",
       "about": "Hakkında"
     },
     "advanced": "Gelişmiş"
@@ -1094,6 +1098,55 @@
     "here": "Bağlı: {{names}}",
     "notRead": "Asistanın sordukları okunamadı.",
     "launchNotRead": "Bu asistana ne verileceği belirlenemedi."
+  },
+  "served": {
+    "what": "Armarius kitaplığınızı evdeki diğer cihazlara sunabilir: bir telefon, bir tablet, bir e-kitap okuyucu, başka bir bilgisayar. Kitaplarınızı görür ve kopyalarını alırlar. Oradan hiçbir şey kitap ekleyemez, değiştiremez veya kaldıramaz.",
+    "open": "Siz açana kadar kapalıdır ve yalnızca Armarius bu bilgisayarda açıkken çalışır.",
+    "plain": "Yalnızca eviniz için, asla internet için değil. İletilenler şifrelenmez (düz HTTP): aynı ağdaki biri bunları okuyabilir, parolayı da.",
+    "on": "Kitaplığımı paylaş",
+    "passwordFirst": "Önce aşağıda bir parola seçin.",
+    "notListening": "Paylaşım açık, ama hiçbir cihaz ona ulaşamıyor. Kapatıp yeniden açın.",
+    "notRead": "Paylaşımın durumu okunamadı.",
+    "passwordHint": "Her cihazın bunu vermesi gerekir. Başka hiçbir yerde kullanmadığınız bir parola seçin.",
+    "vault": "Sisteminizin güvenli deposunda saklanır; depo onu şifreler.",
+    "file": "Bu sistemde güvenli bir depo yok veya kilitli kaldı: parola Armarius’un ayarlar dosyasında şifrelenmeden saklanır.",
+    "passwordSaved": "Parola kaydedildi.",
+    "reach": "Kimler ulaşabilir",
+    "reaches": {
+      "computer": "Yalnızca bu bilgisayar",
+      "network": "Ev ağımdaki cihazlar"
+    },
+    "reachHints": {
+      "computer": "Bu bilgisayardaki bir okuma uygulaması için.",
+      "network": "İlk seferde sisteminiz Armarius’un güvenlik duvarından geçmesine izin verilip verilmeyeceğini sorabilir. Özel ağlar için izin verin, ortak ağlar için vermeyin."
+    },
+    "badPort": "Bağlantı noktası {{least}} ile {{most}} arasında bir sayıdır.",
+    "portHint": "Yalnızca başka bir program bunu zaten kullanıyorsa değiştirin.",
+    "given": "Neler sunulur",
+    "things": {
+      "catalogue": "Okuma uygulamaları için katalog",
+      "pages": "Tarayıcıda kitaplık",
+      "koreader": "KOReader cihazları arasında kalınan yer"
+    },
+    "thingHints": {
+      "catalogue": "Birçok okuma uygulaması böyle bir kataloğu (OPDS) açıp ondan kitap alabilir.",
+      "pages": "Kapaklar, arama ve dosyalarıyla birlikte her kitabın sayfası.",
+      "koreader": "Her cihaz diğerlerinde kalınan yeri bulur ve okunanlar kitabın kartına not edilir."
+    },
+    "addresses": "Yazılacak adresler",
+    "signIn": "Diğer cihazda adresi, ardından herhangi bir kullanıcı adını ve parolanızı yazın.",
+    "typeIn": {
+      "catalogue": "Bir okuma uygulamasında (OPDS)",
+      "pages": "Bir tarayıcıda",
+      "koreader": "KOReader’da, eşitleme sunucusu olarak"
+    },
+    "others": "O adres yanıt vermezse bu bilgisayarın diğer adresleri:",
+    "mayChange": "Adres bir gün değişebilir: bir cihaz kitaplığınızı artık bulamazsa yeniden buraya bakın.",
+    "nothingGiven": "Hiçbir şey sunulmuyor: yukarıdan en az birini açın.",
+    "today": "Bugün bağlananlar",
+    "calls_one": "{{count, number}} istek",
+    "calls_other": "{{count, number}} istek",
+    "nobody": "Henüz kimse yok."
   },
   "readerBooks": {
     "title": "E-kitap okuyucuda",

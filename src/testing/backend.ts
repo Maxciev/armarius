@@ -19,6 +19,7 @@ import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../fin
 import type { Book, ConnectorSettings, ConnectorState, Discovered, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
 import { CONNECTOR_OFF } from "../connector";
 import type { KnownReader } from "../readers";
+import { SERVED_OFF, type Served, type ServedState } from "../served";
 import { revisionOf, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
 import { applied, unchanged, type Change } from "../editBooks";
 import {
@@ -217,6 +218,12 @@ export class Backend {
   connector: ConnectorSettings = CONNECTOR_OFF;
   /** Who is connected to it and what was asked today: nobody and nothing unless a test gives some. */
   connected: Pick<ConnectorState, "hosts" | "calls"> = { hosts: [], calls: [] };
+  /** The library given to the house (docs/NETWORK.md): off and without a password, as it is until turned on. */
+  served: Served = SERVED_OFF;
+  hasServedPassword = false;
+  /** Why the server does not listen though it is on, and who called today: no reason and nobody unless a test says so. */
+  servedFailed: string | null = null;
+  servedToday: ServedState["today"] = [];
   /** "You might like": what an assistant proposed; nothing unless a test gives some. */
   discovered: Discovered = { checking: 0, suggestions: [] };
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
@@ -355,6 +362,8 @@ export class Backend {
           hasMailSession: this.hasMailSession,
           mailSignIns: [...this.mailSignIns],
           connector: this.connector,
+          served: this.served,
+          hasServedPassword: this.hasServedPassword,
         };
       // the connector for an assistant (docs/CONNECTOR.md, "Between the Rust and the window")
       case "set_connector":
@@ -385,6 +394,24 @@ export class Backend {
         return [];
       case "connector_answer":
         return null;
+      // the library given to the house (docs/NETWORK.md, "The contract"): the password is kept, never given back
+      case "set_served": {
+        const { served, password } = args as { served: Served; password: string | null };
+        if (served.on && !password && !this.hasServedPassword) throw { code: "servedNoPassword", detail: "" };
+        this.served = served;
+        this.hasServedPassword ||= !!password;
+        return this.ownAnswer("get_settings", {});
+      }
+      case "served_state": {
+        const listening = this.served.on && !this.servedFailed;
+        const hosts = this.served.reach === "network" ? ["192.168.1.20", "10.0.0.7"] : ["127.0.0.1"];
+        return {
+          listening,
+          failed: this.served.on ? this.servedFailed : null,
+          addresses: listening ? hosts.map((host) => `http://${host}:${this.served.port}`) : [],
+          today: structuredClone(this.servedToday),
+        } satisfies ServedState;
+      }
       // books sent by mail (docs/MAIL.md): the password is kept, never given back
       case "set_mail_account":
         // (an account saved this way is one with a password, whatever `signIn` it is given with)

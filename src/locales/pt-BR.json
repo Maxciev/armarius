@@ -253,6 +253,9 @@
     "discoverShown": "Este livro já está proposto.",
     "connectorBadArgument": "O pedido do assistente não estava correto: {{detail}}",
     "connectorEnough": "O assistente atingiu um limite: {{detail}}",
+    "servedPortTaken": "Outro programa neste computador já usa esta porta. Escolha outra em Configurações › Compartilhamento.",
+    "servedNoPassword": "O compartilhamento precisa de uma senha: escolha uma em Configurações › Compartilhamento.",
+    "servedFailed": "O compartilhamento não pôde começar. {{detail}}",
     "proposalRefused": "Isto não foi aceito: {{detail}}",
     "batchChanged": "Enquanto isso, o assistente mudou o que é proposto para este livro. Veja-o e tente de novo.",
     "notReadings": "Este arquivo não é uma exportação do Babelio: {{detail}}"
@@ -545,6 +548,7 @@
       "sources": "Fontes",
       "language": "Idioma e abertura",
       "assistant": "Assistente",
+      "sharing": "Compartilhamento",
       "about": "Sobre"
     },
     "advanced": "Avançado"
@@ -1149,6 +1153,56 @@
     "here": "Conectado: {{names}}",
     "notRead": "Não foi possível ler o que o assistente consultou.",
     "launchNotRead": "Não foi possível determinar o que dar a este assistente."
+  },
+  "served": {
+    "what": "O Armarius pode oferecer sua biblioteca aos outros aparelhos da casa: um celular, um tablet, um e-reader, outro computador. Eles veem seus livros e levam cópias deles. De lá, nada pode adicionar, alterar ou remover um livro.",
+    "open": "Fica desativado até você ativar, e só existe enquanto o Armarius está aberto neste computador.",
+    "plain": "Só para a sua casa, nunca para a internet. O que passa não é criptografado (HTTP simples): alguém na mesma rede poderia ler, inclusive a senha.",
+    "on": "Compartilhar minha biblioteca",
+    "passwordFirst": "Escolha primeiro uma senha, abaixo.",
+    "notListening": "O compartilhamento está ativado, mas nenhum aparelho consegue alcançá-lo. Desative e ative de novo.",
+    "notRead": "Não foi possível ler o estado do compartilhamento.",
+    "passwordHint": "Cada aparelho precisa informá-la. Escolha uma que você não use em nenhum outro lugar.",
+    "vault": "Ela fica guardada no cofre seguro do sistema, que a criptografa.",
+    "file": "Este sistema não tem um cofre seguro, ou ele continuou bloqueado: a senha fica no arquivo de ajustes do Armarius, sem criptografia.",
+    "passwordSaved": "A senha está salva.",
+    "reach": "Quem pode alcançá-la",
+    "reaches": {
+      "computer": "Só este computador",
+      "network": "Os aparelhos da rede da minha casa"
+    },
+    "reachHints": {
+      "computer": "Para um aplicativo de leitura neste mesmo computador.",
+      "network": "Na primeira vez, o sistema pode perguntar se deixa o Armarius passar pelo firewall. Aceite para redes privadas, não para as públicas."
+    },
+    "badPort": "Uma porta é um número de {{least}} a {{most}}.",
+    "portHint": "Altere só se outro programa já usar esta.",
+    "given": "O que é oferecido",
+    "things": {
+      "catalogue": "O catálogo, para aplicativos de leitura",
+      "pages": "A biblioteca em um navegador",
+      "koreader": "O ponto alcançado, entre aparelhos com KOReader"
+    },
+    "thingHints": {
+      "catalogue": "Muitos aplicativos de leitura conseguem abrir um catálogo assim (OPDS) e pegar livros dele.",
+      "pages": "As capas, a busca e a página de cada livro com seus arquivos.",
+      "koreader": "Cada aparelho encontra o ponto alcançado nos outros, e o que foi lido é anotado na ficha do livro."
+    },
+    "addresses": "Endereços para digitar",
+    "signIn": "No outro aparelho, digite o endereço e depois qualquer nome de usuário e a sua senha.",
+    "typeIn": {
+      "catalogue": "Em um aplicativo de leitura (OPDS)",
+      "pages": "Em um navegador",
+      "koreader": "No KOReader, como servidor de sincronização"
+    },
+    "others": "Os outros endereços deste computador, se aquele não responder:",
+    "mayChange": "O endereço pode mudar um dia: se um aparelho não encontrar mais sua biblioteca, volte aqui para ver.",
+    "nothingGiven": "Nada é oferecido: ative pelo menos uma coisa acima.",
+    "today": "Quem se conectou hoje",
+    "calls_one": "{{count, number}} pedido",
+    "calls_many": "{{count, number}} pedidos",
+    "calls_other": "{{count, number}} pedidos",
+    "nobody": "Ninguém por enquanto."
   },
   "readerBooks": {
     "title": "No e-reader",

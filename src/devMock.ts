@@ -7,6 +7,7 @@ import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
 import { CONNECTOR_OFF } from "./connector";
+import { SERVED_OFF, type Served, type ServedState } from "./served";
 import { splitAuthors } from "./library";
 import {
   askedBytes,
@@ -334,6 +335,29 @@ export function installDevMock() {
     hosts: settings.connector.on && connectorAsked === "" ? [{ name: "Claude Desktop", version: "1.9.2", since: connectorStarted }] : [],
     calls: connectorCalls,
   });
+  // the library given to the house (docs/NETWORK.md); ?served in the address: on, on the house's
+  // network, and who called today; ?served=nobody: on, for this computer only, and nobody yet;
+  // ?served=taken: on, its port held by another program
+  const servedAsked = new URLSearchParams(location.search).get("served");
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const servedNow = (): ServedState => {
+    const { on, port, reach } = settings.served;
+    const taken = servedAsked === "taken" && port === SERVED_OFF.port;
+    const hosts = reach === "network" ? ["192.168.1.20", "10.0.0.7"] : ["127.0.0.1"];
+    return {
+      listening: on && !taken,
+      failed: on && taken ? "servedPortTaken" : null,
+      addresses: on && !taken ? hosts.map((host) => `http://${host}:${port}`) : [],
+      today:
+        servedAsked === ""
+          ? [
+              { address: "192.168.1.34", what: "catalogue", name: "KOReader", calls: 41, last: minutesAgo(3) },
+              { address: "192.168.1.34", what: "koreader", name: "Kobo Libra Colour", calls: 6, last: minutesAgo(1) },
+              { address: "192.168.1.27", what: "pages", name: null, calls: 1, last: minutesAgo(12) },
+            ]
+          : [],
+    };
+  };
   const connectorLaunch = (kind: string) => {
     const command = "C:\\Users\\someone\\AppData\\Local\\Armarius\\Armarius.exe";
     const args = ["--mcp"];
@@ -379,6 +403,8 @@ export function installDevMock() {
     connector: (connectorAsked === null
       ? CONNECTOR_OFF
       : { on: true, areas: { ...CONNECTOR_OFF.areas, organize: true, discover: new URLSearchParams(location.search).has("discover") } }) as ConnectorSettings,
+    served: (servedAsked === null ? SERVED_OFF : { ...SERVED_OFF, on: true, reach: servedAsked === "nobody" ? "computer" : "network" }) as Served,
+    hasServedPassword: servedAsked !== null,
   };
   let signInGivenUp: (() => void) | null = null;
   // what the last reading of the folder found, and the library's bin ("My library")
@@ -745,6 +771,16 @@ export function installDevMock() {
           return [];
         case "connector_answer":
           return null;
+        case "set_served": {
+          const { served, password } = args as { served: Served; password: string | null };
+          if (served.on && !password && !settings.hasServedPassword) throw { code: "servedNoPassword", detail: "" };
+          settings.served = served;
+          settings.hasServedPassword ||= !!password;
+          emit("served-state", servedNow());
+          return { ...settings };
+        }
+        case "served_state":
+          return servedNow();
         case "set_mail_account": {
           const { account, password } = args as { account: MailAccount | null; password: string | null };
           if (settings.mail?.signIn && mailQuery.has("mailwaits")) await new Promise(() => {});

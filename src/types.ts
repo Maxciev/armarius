@@ -1,3 +1,5 @@
+import type { Served } from "./served";
+
 export interface CustomSeries {
   label: string;
   name: string;
@@ -198,6 +200,10 @@ export interface Settings {
   mailSignIns: MailSignIn[];
   /** The connector for an assistant (docs/CONNECTOR.md): off until the user turns it on. */
   connector: ConnectorSettings;
+  /** The library given to the house's other devices (docs/NETWORK.md): off until the user turns it on. */
+  served: Served;
+  /** True when the password it asks for is saved: it never comes back to the window. */
+  hasServedPassword: boolean;
 }
 
 /** What an assistant may do, each its own switch. */
