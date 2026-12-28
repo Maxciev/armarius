@@ -203,7 +203,9 @@ describe("coming from calibre, said (session 63 of the audit)", () => {
   /** Settings › My library, opened from the menu. */
   async function myLibrary(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole("button", { name: "Settings" }));
-    await user.click(await screen.findByRole("button", { name: "My library" }));
+    // (the page's file is read when Settings is first opened: on a busy computer that took more
+    // than the second a wait lasts, and the test failed on one run of two of the same commit)
+    await user.click(await screen.findByRole("button", { name: "My library" }, { timeout: 4000 }));
     await screen.findByRole("heading", { name: "My library" });
   }
 
