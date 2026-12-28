@@ -87,8 +87,8 @@ describe("the index of the text", () => {
   it("is off: the page says what it costs, and nothing is asked of the text", async () => {
     const at = await open();
     await toText(at);
-    expect(await screen.findByRole("heading", { name: "The text of your books has no index yet" })).toBeTruthy();
-    expect(screen.getByText(/^Books with a text in this library: 24\. The index would take about .+ on this computer, and about .+ to make/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "The text of your books is not indexed yet" })).toBeTruthy();
+    expect(screen.getByText(/^Books with text in this library: 24\. The index would take about .+ on this computer, and about .+ to create/)).toBeTruthy();
     expect(screen.queryByRole("searchbox", { name: /text of the books/ })).toBeNull();
     // words typed in the library's box ask nothing of the text either
     await at.user.click(menu().getByRole("button", { name: /^Library/ }));
@@ -102,7 +102,7 @@ describe("the index of the text", () => {
   it("is turned on from the page, says how far it is, stops and goes on", async () => {
     const at = await open();
     await toText(at);
-    await at.user.click(screen.getByRole("button", { name: "Make the index" }));
+    await at.user.click(screen.getByRole("button", { name: "Create the index" }));
     await screen.findByText(/^Reading the books: 0 of 24/);
     expect(at.backend.asked("set_text_index")).toEqual([{ on: true }]);
 
@@ -116,7 +116,7 @@ describe("the index of the text", () => {
     await at.user.click(within(screen.getByRole("main")).getByRole("button", { name: "Pause" }));
     await screen.findByText(/^Paused: 10 of 24 books read/);
     expect(at.backend.asked("text_index_pause")).toEqual([{ paused: true }]);
-    await at.user.click(screen.getByRole("button", { name: "Go on" }));
+    await at.user.click(screen.getByRole("button", { name: "Resume" }));
     await screen.findByText(/^Reading the books: 10 of 24/);
     await reads(at.backend, 14);
     expect(screen.queryByText(/^Reading the books/)).toBeNull();
@@ -130,9 +130,9 @@ describe("the index of the text", () => {
       throw { code: "io", detail: "the disk is full" };
     });
     await toText(at);
-    await at.user.click(screen.getByRole("button", { name: "Make the index" }));
-    expect(await screen.findByText(/The index could not be made\./)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Make the index" }).hasAttribute("disabled")).toBe(false);
+    await at.user.click(screen.getByRole("button", { name: "Create the index" }));
+    expect(await screen.findByText(/The index could not be created\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create the index" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("whose state cannot be read says so, and is asked again", async () => {
@@ -144,7 +144,7 @@ describe("the index of the text", () => {
     const { readTextIndex } = await import("./textSearch");
     await act(() => readTextIndex());
     await toText(at);
-    expect((await screen.findByRole("alert")).textContent).toContain("The state of the text’s index could not be read.");
+    expect((await screen.findByRole("alert")).textContent).toContain("The state of the text index could not be read.");
     const before = at.backend.asked("text_index").length;
     await at.user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(at.backend.asked("text_index").length).toBe(before + 1));
@@ -161,7 +161,7 @@ describe("the index of the text", () => {
     await at.user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove the index" }));
     await waitFor(() => expect(at.backend.asked("set_text_index")).toEqual([{ on: false }]));
     // offered again there
-    expect(await screen.findByRole("button", { name: "Make the index" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Create the index" })).toBeTruthy();
   });
 });
 
@@ -170,13 +170,13 @@ describe("a search in the text", () => {
     const at = await open({ count: 60, ready: true });
     await toText(at);
     await at.user.type(box(), "la");
-    expect(await screen.findByText("Type three letters at least.")).toBeTruthy();
+    expect(await screen.findByText("Type at least three letters.")).toBeTruthy();
     expect(asked(at.backend)).toEqual([]);
     await at.user.type(box(), "ntern");
-    await screen.findByText(/^\d+ books hold “lantern” in their text$/);
+    await screen.findByText(/^\d+ books contain “lantern” in their text$/);
     // (how often words being typed are asked is `SearchLine`'s: `finding.test.ts`)
     expect(asked(at.backend).slice(-1)).toEqual([{ query: "lantern", filters: {}, cursor: null }]);
-    const total = Number(/^\d+/.exec(screen.getByText(/books hold “lantern”/).textContent!)![0]);
+    const total = Number(/^\d+/.exec(screen.getByText(/books contain “lantern”/).textContent!)![0]);
     expect(total).toBeGreaterThan(25);
     expect(found()).toHaveLength(25);
     const first = placesOf(found()[0])[0];
@@ -196,7 +196,7 @@ describe("a search in the text", () => {
     const at = await open({ ready: true });
     await toText(at);
     await at.user.type(box(), "zeppelin");
-    expect(await screen.findByText("No book holds “zeppelin” in its text.")).toBeTruthy();
+    expect(await screen.findByText("No book contains “zeppelin” in its text.")).toBeTruthy();
     expect(found()).toEqual([]);
   });
 
@@ -248,7 +248,7 @@ describe("a search in the text", () => {
     await toText(at);
     at.backend.text.on = false;
     await at.user.type(box(), "lantern");
-    expect(await screen.findByRole("button", { name: "Make the index" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Create the index" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -266,7 +266,7 @@ describe("a search in the text", () => {
     await at.user.clear(box());
     await act(async () => late({ books: [{ id: 1, places: [], more: 0 }], total: 1, next: null, corrected: [] }));
     expect(found()).toEqual([]);
-    expect(screen.getByText(/^Every word is wanted\./)).toBeTruthy();
+    expect(screen.getByText(/^Every word must appear\./)).toBeTruthy();
     await at.user.type(box(), "ledger");
     expect((await screen.findByRole("alert")).textContent).toContain("The search in the text failed.");
   });
@@ -318,7 +318,7 @@ describe("the ways there", () => {
     await at.user.click(line);
     await screen.findByRole("heading", { level: 1, name: "In the text" });
     expect((box() as HTMLInputElement).value).toBe("lantern");
-    expect(await screen.findByText(new RegExp(`^${total} books? holds? “lantern”`))).toBeTruthy();
+    expect(await screen.findByText(new RegExp(`^${total} books? contains? “lantern”`))).toBeTruthy();
   });
 
   it("the Library's line is not there while the index is being made, nor for a field", async () => {

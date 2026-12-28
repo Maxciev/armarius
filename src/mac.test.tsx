@@ -54,16 +54,16 @@ describe("the shortcuts, as they are shown", () => {
         "Ctrl + Shift + F: Search in the text of the books",
         "Alt + ←: Back",
         "Alt + →: Forward",
-        "Esc: Close, or choose no book",
+        "Esc: Close, or select no book",
         "Ctrl + Z: Undo the last change",
         "Ctrl + Shift + Z: Redo what was undone",
         "← → ↑ ↓: From one book to the next",
         "Enter: Open the book",
-        "Space: Choose the book, or leave it out",
-        "Shift + ← → ↑ ↓: Choose a run of books",
-        "Ctrl + A: Choose every book shown",
+        "Space: Select the book, or deselect it",
+        "Shift + ← → ↑ ↓: Select a range of books",
+        "Ctrl + A: Select every book shown",
         "Shift + F10: The book’s menu",
-        "E: Edit the books chosen",
+        "E: Edit the selected books",
         "Delete: Remove from the library (asked first)",
         en.shortcuts.mouse,
       ]);
@@ -79,9 +79,9 @@ describe("the shortcuts, as they are shown", () => {
     expect(lines).toContain("⌘ + K: Every page and every action, by name");
     expect(lines).toContain("⌥ + ←: Back");
     expect(lines).toContain("⌘ + Shift + Z: Redo what was undone");
-    expect(lines).toContain("⌘ + A: Choose every book shown");
+    expect(lines).toContain("⌘ + A: Select every book shown");
     expect(lines).toContain("⌫: Remove from the library (asked first)");
-    expect(lines[lines.length - 1]).toContain("⌘ and a click chooses a book");
+    expect(lines[lines.length - 1]).toContain("⌘ and a click selects a book");
     expect(lines.join("\n")).not.toMatch(/Ctrl|Alt|F10/);
     expect([chord(i18n.t, "ctrl", "F"), chord(i18n.t, "Alt", "←")]).toEqual(["⌘F", "⌥←"]);
   });
