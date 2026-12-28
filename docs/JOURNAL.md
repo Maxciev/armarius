@@ -4151,3 +4151,16 @@ The maintainer's answer to a question left by M2 (MAIL.md, "Left for the maintai
 **Checked**: all the tests of the window, of which one new (the sentence for the three, each one's page, nothing for Gmail nor Free); types, lint, formats. Looked at in a browser: French in light at 1,280 by 820; German in dark and in light oak, Hebrew in light, at 900 by 600; Japanese measured there too, nothing out of the form.
 
 **Not tried**: a real account at GMX or WEB.DE, the switch off then on; the sentence by a speaker of the fifteen other languages.
+
+### The bookcase beside calibre's (2026-12-28)
+
+What "The features set beside other libraries" left to decide, looked at: calibre 9.19 opened on this computer (its own settings and library in a new folder, the watch for e-readers off), and Armarius's window in a browser, on the same 142 books of the test library, at 1,280 by 820. Six pictures side by side were shown to the maintainer, who had the roadmap changed.
+
+- **Two ideas of a shelf.** calibre stands the books by their spines: a strip of the cover, paled to 30 %, the title written upward over it, as wide as the book has pages; the cover comes out under the pointer and its neighbours make room. Armarius shows the covers whole, the title and the series under them.
+- **The furniture.** calibre's is a back and boards, in a light wood or a dark one (or a ground of one's own), inside a window that keeps its usual look. Armarius's has uprights, depth and one light, and dresses the whole window.
+- **How many books.** Whole on the screen: 29 in calibre, its panel of details open, its shelves set to 260 points; 12 in Armarius at the usual size of the covers, 27 at the smallest. As it comes, calibre takes a third of the tallest screen for a shelf: 7 or 8 books on each here.
+- **Grouped by author.** calibre puts the groups one after the other on a shelf, the author's name between them. In Armarius each takes a shelf of its own: one whole book on the screen, the rest an empty back. calibre groups by eight things and by one's own columns, Armarius by four.
+- **Seen in Armarius on the way**: the books float above the board (known since session 53), and the last cover of a row ends at 1,240 where the back ends at 1,230, so 10 pixels over the right upright's inner face; on the left there are 6 to spare.
+- **The sentence.** "Nothing else looks like it" is no longer true of the idea, only of how it is made: the roadmap now says that calibre has shelves too, and that no other library is as handsome a piece of furniture. That is an opinion, held by those who make Armarius.
+
+**Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
