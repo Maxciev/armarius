@@ -41,7 +41,8 @@ pub struct Left {
     pub file: String,
     /// "reader": the file is on an e-reader, which keeps its books; "failed": it could not be taken away.
     pub reason: &'static str,
-    /// What the system said, for "failed".
+    /// What the system said, for "failed". For "reader", empty on an e-reader in use, and the
+    /// disk's name on one only offered (`Keeper`): it may be no e-reader, and is not called one.
     pub detail: String,
 }
 
@@ -64,18 +65,28 @@ pub struct AddReport {
     pub books: Vec<Book>,
 }
 
+/// A place that keeps its books: a file under it is copied, never taken away.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Keeper {
+    pub root: PathBuf,
+    /// The name of a disk of the computer that holds an e-reader's folders and that the user has
+    /// not said is one; None for an e-reader in use.
+    pub offered: Option<String>,
+}
+
 /// What becomes of the original files once their books are in the library.
 pub struct Originals<'a> {
-    /// E-readers plugged in: a file under one of these folders is copied, never taken away.
-    pub readers: &'a [PathBuf],
+    /// The e-readers plugged in, and the disks that may be one (`device::keeping`).
+    pub readers: &'a [Keeper],
     /// Takes one original away.
     pub discard: &'a dyn Fn(&Path) -> Result<(), String>,
 }
 
 impl Originals<'_> {
-    fn on_reader(&self, file: &Path) -> bool {
+    /// The place that keeps this file, when it is on one.
+    fn kept_by(&self, file: &Path) -> Option<&Keeper> {
         let real = fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
-        self.readers.iter().any(|reader| fs::canonicalize(reader).is_ok_and(|reader| real.starts_with(reader)))
+        self.readers.iter().find(|reader| fs::canonicalize(&reader.root).is_ok_and(|root| real.starts_with(root)))
     }
 }
 
@@ -302,7 +313,7 @@ where
 
 /// Moves the book files among `paths` into the library: once a book is safely in, its original
 /// files are taken away, except those on one of the `readers`.
-pub fn add_moving<F>(library: &Path, data: &Path, paths: &[PathBuf], readers: &[PathBuf], now: i64, progress: F) -> AppResult<AddReport>
+pub fn add_moving<F>(library: &Path, data: &Path, paths: &[PathBuf], readers: &[Keeper], now: i64, progress: F) -> AppResult<AddReport>
 where
     F: Fn(usize, usize),
 {
@@ -346,8 +357,8 @@ where
                 // the book is in the library, card and all: its originals can go
                 for (rule, file) in originals.iter().flat_map(|rule| brought.iter().map(move |file| (rule, file))) {
                     let left = |reason, detail| Left { file: file.display().to_string(), reason, detail };
-                    if rule.on_reader(file) {
-                        report.left.push(left("reader", String::new()));
+                    if let Some(keeper) = rule.kept_by(file) {
+                        report.left.push(left("reader", keeper.offered.clone().unwrap_or_default()));
                     } else if let Err(problem) = (rule.discard)(file) {
                         report.left.push(left("failed", problem));
                     } else {
@@ -506,7 +517,7 @@ mod tests {
 
         // taken away for good here: a test leaves nothing in the system's recycle bin
         let take = |file: &Path| if file.ends_with("Stuck - Nobody.epub") { Err("in use".to_string()) } else { fs::remove_file(file).map_err(|e| e.to_string()) };
-        let readers = [reader.clone()];
+        let readers = [Keeper { root: reader.clone(), offered: None }];
         let rule = Originals { readers: &readers, discard: &take };
         let report = add_with(&library, &data, &[inbox.clone(), reader.clone()], Some(&rule), 1_795_429_800, |_, _| {}).unwrap();
         assert_eq!((report.added.len(), report.failed.len(), report.ignored, report.moved), (4, 0, 1, 3));

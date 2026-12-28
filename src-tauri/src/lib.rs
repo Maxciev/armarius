@@ -453,7 +453,7 @@ async fn library_add(app: AppHandle, paths: Vec<String>) -> AppResult<folder::ad
         let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
         // (what this writes in the folder is not read again by the watcher meanwhile)
         let _held = folder::watch::hold();
-        let readers: Vec<PathBuf> = device::detect(&data).into_iter().map(|d| PathBuf::from(d.root)).collect();
+        let readers = device::keeping(&data);
         folder::add::add_moving(&library_folder(&data)?, &data, &paths, &readers, now_secs(), |done, total| {
             let _ = emitter.emit("library-add", (done, total));
         })

@@ -791,6 +791,7 @@
     "moved": "原始文件已不在原来的位置：它们现在在您的书库中，各归其位。如果该磁盘有回收站，电脑的回收站里会保留一份副本。",
     "left_other": "{{n}} 个原始文件仍留在原处：",
     "leftReader": "{{file}}：它在电子书阅读器上，阅读器上的书保持不动",
+    "leftDisk": "{{file}}：它在这台电脑的磁盘“{{name}}”上，该磁盘里有电子书阅读器的文件夹，因此保持不动",
     "leftFailed": "{{file}}：未能移除（{{detail}}）",
     "confirm_other": "找到 {{n}} 本书。它们会被移入您的书库，各归其位，并从现在的位置移除。要继续吗？",
     "organize": "整理这些书"
@@ -1327,6 +1328,9 @@
     "read": "阅读",
     "resume": "继续阅读（{{percent}}）",
     "cannot": "Armarius 暂时还不能显示这种格式（{{formats}}）。",
+    "fileToRead": "要阅读的文件",
+    "fileToReadNow": "要阅读的文件：{{format}}",
+    "readFile": "阅读 {{format}} 文件",
     "tabs": "已打开的书",
     "closeTab": "关闭“{{title}}”",
     "close": "关闭这本书",

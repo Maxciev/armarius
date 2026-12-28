@@ -791,6 +791,7 @@
     "moved": "原始檔案已不在原來的位置：它們現在在您的書庫中，各歸其位。如果該磁碟有資源回收筒，電腦的資源回收筒裡會保留一份副本。",
     "left_other": "{{n}} 個原始檔案仍留在原處：",
     "leftReader": "{{file}}：它在電子書閱讀器上，閱讀器上的書保持不動",
+    "leftDisk": "{{file}}：它在這台電腦的磁碟「{{name}}」上，該磁碟裡有電子書閱讀器的資料夾，因此保持不動",
     "leftFailed": "{{file}}：無法移除（{{detail}}）",
     "confirm_other": "找到 {{n}} 本書。它們會被移入您的書庫，各歸其位，並從現在的位置移除。要繼續嗎？",
     "organize": "整理這些書"
@@ -1327,6 +1328,9 @@
     "read": "閱讀",
     "resume": "繼續閱讀（{{percent}}）",
     "cannot": "Armarius 目前還無法顯示這種格式（{{formats}}）。",
+    "fileToRead": "要閱讀的檔案",
+    "fileToReadNow": "要閱讀的檔案：{{format}}",
+    "readFile": "閱讀 {{format}} 檔案",
     "tabs": "已開啟的書",
     "closeTab": "關閉「{{title}}」",
     "close": "關閉這本書",

@@ -149,7 +149,19 @@ export function readingKey(book: Book): string {
  */
 export const READABLE_FORMATS = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "FBZ", "CBZ", "CBR", "PDF"];
 
-/** The format the book is read in here; nothing when it has none the reader shows. */
+/**
+ * The formats of the book the reader shows, the most comfortable first. With more than one, the
+ * book's page offers the choice: the pages of a PDF as they were printed, though it has an EPUB.
+ */
+export function readableFormats(book: Book): string[] {
+  const formats = book.formats.map((format) => format.toUpperCase());
+  return READABLE_FORMATS.filter((format) => formats.includes(format));
+}
+
+/**
+ * The format the book is read in here; nothing when it has none the reader shows. `preferred`:
+ * the one chosen on its page, or the one it was left in, when the book still has it.
+ */
 export function readableFormat(book: Book, preferred?: string | null): string | null {
   const formats = book.formats.map((format) => format.toUpperCase());
   if (preferred && READABLE_FORMATS.includes(preferred.toUpperCase()) && formats.includes(preferred.toUpperCase())) return preferred.toUpperCase();
