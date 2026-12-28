@@ -45,7 +45,7 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
 
   // Taking a folder as the library, where it is: at the first opening, or another folder later.
   const startAdopt = useCallback(
-    async (target: string) => {
+    async (target: string, columns: string[]) => {
       // (what was said before is in the list: the top of the page is left to what comes)
       putAway();
       setAdopted(null);
@@ -69,7 +69,7 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
         shown = toLibrary(e.payload) || shown;
       });
       try {
-        const report = await invoke<AdoptReport>("library_adopt", { target });
+        const report = await invoke<AdoptReport>("library_adopt", { target, columns });
         setAdoption({ ...NO_ADOPTION, report });
         // (what was done is shown at length by `AdoptResult`; the list keeps the sentence)
         if (report.cancelled) say(t("welcome.stopped"));

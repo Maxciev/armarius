@@ -43,6 +43,7 @@ export function AdoptResult({ report, onClose, onOrganize }: { report: AdoptRepo
         </button>
       </div>
       {report.moved ? <p>{count("welcome.moved", report.moved)}</p> : null}
+      {report.cut ? <p>{t("fields.cut", { n: nf.format(report.cut) })}</p> : null}
       {report.books ? (
         <>
           <p>{t("welcome.next")}</p>

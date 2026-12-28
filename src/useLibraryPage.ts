@@ -8,9 +8,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Book, LibraryView } from "./types";
 import { NO_LANGUAGE, authorNames, personOf, type LanguageCount, type SortKey } from "./library";
 import { staysWithShelf, tidy, type Facets, type Filters, type Shelves } from "./finding";
-import { GROUP_COLUMNS, ORDER_COLUMNS, WALL_ORDERS, useAsked, useBooksAsked } from "./asking";
+import { GROUP_COLUMNS, WALL_ORDERS, orderColumns, useAsked, useBooksAsked } from "./asking";
 import type { Grouping, Order } from "./questions";
-import { TABLE_COLUMNS, TABLE_ORDERS, type TableColumn, type TableSort } from "./table";
+import { isFieldColumn, useFields, useFieldsKnown, useOrderKnown } from "./ownFields";
+import { TABLE_COLUMNS, TABLE_ORDERS, orderOfColumn, type TableColumn, type TableSort } from "./table";
 import { useLinesOf, type Lines } from "./lines";
 import type { LibraryEvents } from "./libraryEvents";
 import type { Typed } from "./typed";
@@ -30,6 +31,7 @@ export interface LibraryOrder {
 
 /** The table's column of an order (the table shows every order the menu offers). */
 export function columnOf(order: Order): TableColumn {
+  if (isFieldColumn(order)) return order;
   return TABLE_COLUMNS.find((column) => TABLE_ORDERS[column] === order) ?? "added";
 }
 
@@ -78,7 +80,10 @@ interface Options {
 
 export function useLibraryPage({ lib, lines, events, typed, page, shelves, facets, serieGone, booksOf, language }: Options) {
   // the order, the same for the wall and the table (kept on this device); the window orders nothing, the question does
-  const [order, descending] = [useWindowSetting("order"), useWindowSetting("descending")];
+  const [keptOrder, keptWay] = [useWindowSetting("order"), useWindowSetting("descending")];
+  // (an order by a field this library does not have: the usual one, until another is chosen)
+  const has = useOrderKnown(keptOrder);
+  const [order, descending]: [Order, boolean] = has ? [keptOrder, keptWay] : ["added", true];
   const sort = useMemo<LibraryOrder>(() => ({ order, descending }), [order, descending]);
   const setOrder = useCallback((next: LibraryOrder) => keepSettings({ order: next.order, descending: next.descending }), []);
   /** One of the wall's four orders, as the palette and the adding of books ask for it. */
@@ -86,7 +91,7 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
   const setSort = useCallback((key: SortKey) => setOrder(WALL_ORDERS[key]), [setOrder]);
   // the table's column: the order's
   const tableSort = useMemo<TableSort>(() => ({ column: columnOf(sort.order), descending: sort.descending }), [sort]);
-  const setTableSort = useCallback((next: TableSort) => setOrder({ order: TABLE_ORDERS[next.column], descending: next.descending }), [setOrder]);
+  const setTableSort = useCallback((next: TableSort) => setOrder({ order: orderOfColumn(next.column), descending: next.descending }), [setOrder]);
   // the wall grouped by series, author, tag or year (kept on this device); the table is not grouped
   const group = useWindowSetting("group");
   const groupBy = group === "none" ? null : group;
@@ -127,7 +132,7 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
   const asked = sort;
   const by = asTable ? null : groupBy;
   const orderOf = useMemo(() => {
-    const ordered = ORDER_COLUMNS[asked.order];
+    const ordered = orderColumns(asked.order);
     if (!by) return ordered;
     const grouped = GROUP_COLUMNS[by];
     return (book: Book) => [ordered(book), grouped(book)];
@@ -157,6 +162,15 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
     if (known.length !== filters.languages.length) setFilters((current) => tidy({ ...current, languages: known }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- looked at when the books change, not at each language chosen
   }, [lib, facets, languageGroups]);
+  // a field the library has no more (removed, another library opened) no longer narrows it
+  const ownFields = useFields();
+  const fieldsKnown = useFieldsKnown();
+  useEffect(() => {
+    if (!fieldsKnown || !filters.fields) return;
+    const known = Object.fromEntries(Object.entries(filters.fields).filter(([id]) => ownFields.some((field) => field.id === id)));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- forgotten when the library's fields change
+    if (Object.keys(known).length !== Object.keys(filters.fields).length) setFilters((current) => tidy({ ...current, fields: known }));
+  }, [fieldsKnown, ownFields, filters.fields]);
   // the books of the library's page, in order: the question's numbers
   const shownIds = answer.ids;
   // the shelf whose page is shown, and its books: every book in the order asked, those on the shelf kept

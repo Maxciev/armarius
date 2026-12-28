@@ -134,14 +134,25 @@ By OF1, on 2026-12-28. OF2 and OF3 read this.
 - Bringing the columns renames no folder and no file, unlike an edit by hand: calibre may still open the library. One Ctrl+Z empties what was given, then removes each field made that no book has a value in any more (one typed since keeps its field, and is said in `left`).
 - A column whose name another field has is named with a number ("Bought 2").
 - `calibre_columns_bring` answers `notCalibreLibrary` when the library's folder has no `metadata.db`.
-
 - A field removed, then brought back by its column, finds again the values the cards had kept; Ctrl+Z takes back what was given and leaves that field, said in `left`.
+
+**By OF2 (the window), on 2026-12-28.** Written against OF1's list as it stood that evening. For OF3:
+
+- The window asks `fields` again after every action undone or redone, whatever `Turned.fields` says, at the event `fields-changed`, and when another library is opened.
+- A column of the table, or an order, naming a field the open library does not have stays kept and is not shown (the order is then "Recently added"): the field comes back with Ctrl+Z, and another library may have it. It is kept when the user changes the other columns too.
+- A library written before the fields, or a Rust that does not know the command `fields`, shows none of it: no part in Settings, no filter.
+- The form sends only the fields that changed. It refuses by itself a number or a date it cannot read, a text over the limit, a choice without values.
+- A choice removed from a field but still on a book stays offered on that book alone; the form of several books offers only what the field offers.
+- Calibre's columns are ticked at first when they hold something and can be brought in; one that is computed ("composite") is named, not offered.
+- **Left to OF3**: `connector/layout.rs` does not know `field:<id>` (the window's description, `layoutWords.ts`, says each by its name and shows how); `window-run.mjs` has no page with fields; the names `Field`, `FieldValue`, `FieldFilter` are written by hand in `src/ownFields.ts`, to be compared with the Rust's; the README.
 
 ## Tried, and not tried
 
 **OF1, 2026-12-28.** Tried by tests, on made-up libraries: each kind written, read, filtered, searched and put in order; a field removed and brought back; a card written by code that does not know the fields; two versions of a card and of `fields.json` put together; a made-up calibre database with a column of each kind, taken in and brought later, twice, taken back and done again. Measured at 10,000 books without a field (the journal).
 
 Not tried: a `metadata.db` calibre itself wrote with columns; the speed of a library whose 10,000 books have values; two computers with a sync tool; the commands called by the window.
+
+**The window (OF2)**: tests on the stand-in `src/ownFieldsLocally.ts`, which answers as the contract says, and looked at in a browser on a made-up library of 64 books. Not tried: the Rust, Armarius's own window, a date typed in WebKit, an assistant asking for a layout with fields.
 
 ### What only hands can do
 
