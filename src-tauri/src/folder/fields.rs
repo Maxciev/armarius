@@ -851,7 +851,7 @@ mod tests {
         let long = "é".repeat(TEXT_LENGTH + 1);
         let many: Vec<String> = (0..=LIST_LENGTH).map(|n| n.to_string()).collect();
         for (at, bad) in [(0, json!(1)), (0, json!(long)), (1, json!("3")), (2, json!("yesterday")), (3, json!("yes")), (4, json!("a")), (4, json!([1])), (4, json!(many)), (5, json!("Happy"))] {
-            assert_eq!(clean(at, bad).unwrap_err(), ("fieldBadValue".into(), all[at].name.clone()));
+            assert_eq!(clean(at, bad).unwrap_err(), ("fieldBadValue", all[at].name.clone()));
         }
 
         // a value the card has already is not refused, whatever the field accepts now
