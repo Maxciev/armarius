@@ -4094,6 +4094,15 @@ The maintainer asked about a partnership with Babelio, and gave the file it expo
 
 **Not tried**: the built application and its window; a status other than the three; a file of thousands of lines.
 
+### The website's pages in Spanish and German (2026-12-27)
+
+The website has German since 2026-12-26 and Spanish since 2026-12-27. The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in these languages when the window is in one of them, as they did in French; every other language keeps the English page. A language the website gains is to be added in both files.
+
+- **Spanish**: the words that said "tú" (the new books of the series on the home page and in "Missing books", the empty pages) say "usted", as the rest does.
+- **Before merging**: `armarius.app/es/guide/` and `armarius.app/es/privacidad/` answered 404 when this was written, the website not yet uploaded with its Spanish. The German ones answered 200.
+
+**Not done**: no Spanish speaker has read the texts.
+
 ### Armarius on Omarchy: the window in its place, Omarchy's theme, every theme at the first question (2026-12-28)
 
 The maintainer started the AppImage of 0.9.3 on Omarchy (Arch, Hyprland), in the virtual machine of "Try Omarchy" for Windows: the first time Armarius is seen on Arch, and on a desktop that lays its windows out itself. `chmod +x`, then the file: it starts, with no word about FUSE. Adding books (the desktop's own dialog), an address opened from Settings, a book removed to the desktop's bin and brought back by "Undo": all as on the other systems.
