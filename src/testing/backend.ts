@@ -16,11 +16,13 @@
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
-import type { Book, ConnectorSettings, ConnectorState, Discovered, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
+import type { Book, BookEdit, ConnectorSettings, ConnectorState, Discovered, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
 import { CONNECTOR_OFF } from "../connector";
 import type { KnownReader } from "../readers";
 import { revisionOf, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
 import { applied, unchanged, type Change } from "../editBooks";
+import type { Field } from "../ownFields";
+import { FieldsStandIn } from "../ownFieldsLocally";
 import {
   askedBytes,
   askLocally,
@@ -186,6 +188,7 @@ export function madeUpOrder(books: Book[]): ReviewBatch {
 interface Snapshot {
   books: Book[];
   shelves: Shelf[];
+  fields: Field[];
 }
 
 /** A gesture of the journal, as this stand-in keeps it. */
@@ -230,6 +233,8 @@ export class Backend {
   rulesWaiting: RuleWaiting[] = [];
   /** The covers of the library that are not in high definition (`enhance_small_covers`): none unless a test gives some. */
   smallCovers: number[] = [];
+  /** The library's own fields and calibre's columns: none unless a test gives some. */
+  readonly own = new FieldsStandIn();
   readonly calls: Call[] = [];
   /** The commands asked that would send every book (`WHOLE_LIBRARY`): none, in a window that works. */
   readonly wholeAsked: string[] = [];
@@ -297,7 +302,7 @@ export class Backend {
   }
 
   private shelfShown(shelf: Shelf): Shelf {
-    return shelf.search ? { ...shelf, books: findLocally(this.books, shelf.search.query, shelf.search.filters) } : { ...shelf, books: [...shelf.books] };
+    return shelf.search ? { ...shelf, books: findLocally(this.books, shelf.search.query, shelf.search.filters, [], Date.now(), this.own.answers()) } : { ...shelf, books: [...shelf.books] };
   }
 
   private book(id: unknown): Book {
@@ -328,6 +333,13 @@ export class Backend {
   }
 
   private ownAnswer(cmd: string, args: Record<string, unknown>): unknown {
+    // (the library's own fields, docs/OWN-FIELDS.md)
+    const ofFields = this.own.answer(cmd, args, this.books);
+    if (ofFields) {
+      const changed = new Map(ofFields.changed?.map((b) => [b.id, b]));
+      if (changed.size) this.books = this.books.map((b) => changed.get(b.id) ?? b);
+      return ofFields.said;
+    }
     switch (cmd) {
       case "get_library":
         return this.view();
@@ -478,11 +490,11 @@ export class Backend {
         return this.books.flatMap((b) => (b.uuid && wanted.has(b.uuid) ? [[b.uuid, b.id]] : []));
       }
       case "library_facets":
-        return facetsLocally(this.books);
+        return facetsLocally(this.books, this.own.answers());
       case "library_ask":
-        return askedBytes(askLocally(this.books, this.readers, args.question as Question));
+        return askedBytes(askLocally(this.books, this.readers, args.question as Question, Date.now(), this.own.answers()));
       case "library_groups":
-        return groupedBytes(groupsLocally(this.books, this.readers, args.question as Question, args.by as Grouping));
+        return groupedBytes(groupsLocally(this.books, this.readers, args.question as Question, args.by as Grouping, Date.now(), this.own.answers()));
       case "library_lines":
         return linesLocally(this.books, this.readers, (args.ids as number[]) ?? []);
       case "library_series":
@@ -635,6 +647,12 @@ export class Backend {
         this.books = this.books.map((b) => (b.id === book.id ? changed : b));
         return changed;
       }
+      // (of the form of one book, what it writes in the library's own fields is kept here)
+      case "book_update": {
+        const changed = this.own.written(this.book(args.id), (args.edit as BookEdit | undefined)?.fields);
+        this.books = this.books.map((b) => (b.id === changed.id ? changed : b));
+        return changed;
+      }
       case "books_to_each": {
         const chosen = new Set((args.books as { id: number }[]).map((b) => b.id));
         const changed: Book[] = [];
@@ -658,6 +676,7 @@ export class Backend {
         this.books = this.books.map((book) => {
           const at = order.get(book.id);
           if (at === undefined || unchanged(book, args.change as Change, at)) return book;
+          this.own.written(book, (args.change as Change).fields);
           const now = applied(book, args.change as Change, at);
           changed.push(now);
           return now;
@@ -762,7 +781,7 @@ export class Backend {
   readonly gestures: Gesture[] = [];
 
   private snapshot(): Snapshot {
-    return { books: this.books.map((b) => ({ ...b })), shelves: this.shelves.map((s) => ({ ...s, books: [...s.books] })) };
+    return { books: this.books.map((b) => ({ ...b })), shelves: this.shelves.map((s) => ({ ...s, books: [...s.books] })), fields: this.own.kept() };
   }
 
   private gestureOf(cmd: string, args: Record<string, unknown>): { kind: string; ids: number[]; shelf?: string; name?: string } | null {
@@ -793,6 +812,10 @@ export class Backend {
         return { kind: "attach", ids: [Number(args.id)] };
       case "readings_bring":
         return { kind: "readings", ids: (args.books as { id: number }[]).map((b) => b.id) };
+      case "calibre_columns_bring":
+        return { kind: "columnsBrought", ids: [] };
+      case "field_remove":
+        return { kind: "fieldRemoved", ids: [], name: this.own.fields().find((field) => field.id === args.id)?.name };
       case "folders_rename":
         return { kind: "rename", ids: this.books.map((b) => b.id) };
     }
@@ -808,7 +831,7 @@ export class Backend {
     this.gestures.splice(0, this.gestures.length, ...kept);
     this.gestures.push({
       number: (this.gestures[this.gestures.length - 1]?.number ?? 0) + 1,
-      what: { kind: gesture.kind, count: gesture.ids.length, name: gesture.name ?? shelf?.name ?? one?.title ?? "" },
+      what: { kind: gesture.kind, count: gesture.kind === "fieldRemoved" ? 1 : gesture.ids.length, name: gesture.name ?? shelf?.name ?? one?.title ?? "" },
       ids: gesture.ids,
       before,
       after: this.snapshot(),
@@ -827,10 +850,20 @@ export class Backend {
     const to = back ? found.before : found.after;
     this.books = to.books.map((b) => ({ ...b }));
     this.shelves = to.shelves.map((s) => ({ ...s, books: [...s.books] }));
+    this.own.all = to.fields.map((f) => ({ ...f }));
     found.done = !back;
     const changed = this.books.filter((b) => found.ids.includes(b.id));
     const gone = found.ids.filter((id) => !this.books.some((b) => b.id === id));
-    return { ...none, number: found.number, what: found.what, count: found.ids.length, changed, gone, shelves: found.what.kind.startsWith("shelf") };
+    return {
+      ...none,
+      number: found.number,
+      what: found.what,
+      count: found.ids.length,
+      changed,
+      gone,
+      shelves: found.what.kind.startsWith("shelf"),
+      fields: ["columnsBrought", "fieldRemoved"].includes(found.what.kind),
+    };
   }
 
   /** Puts this stand-in in place of Tauri, for the test that runs. */
@@ -849,11 +882,13 @@ export class Backend {
         const gesture = this.gestureOf(cmd, args);
         if (!gesture) return own ? own(args) : this.ownAnswer(cmd, args);
         const before = this.snapshot();
+        const were = new Map(this.books.map((b) => [b.id, b]));
         const answered = own ? own(args) : this.ownAnswer(cmd, args);
         const note = <T>(result: T) => {
           // (an edit of several books notes the books it changed, as the Rust side does)
           if (cmd === "books_edit" || cmd === "tag_rename") gesture.ids = (result as { changed: Book[] }).changed.map((b) => b.id);
-          if (gesture.ids.length) this.note(gesture, before);
+          if (cmd === "calibre_columns_bring") gesture.ids = this.books.filter((b) => were.get(b.id) !== b).map((b) => b.id);
+          if (gesture.ids.length || cmd === "field_remove") this.note(gesture, before);
           return result;
         };
         return answered instanceof Promise ? answered.then(note) : note(answered);

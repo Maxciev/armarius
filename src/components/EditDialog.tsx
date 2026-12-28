@@ -2,8 +2,10 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book } from "../types";
 import type { BookActions } from "../bookActions";
+import { manyChanges, useFields, type Drafts } from "../ownFields";
 import { LANGUAGE_CODES, languageName } from "../sorting";
 import { Dialog } from "./Dialog";
+import FieldInputs from "./FieldInputs";
 import { StarsChoice } from "./StarsChoice";
 import { NO_CHANGE, closeEditBooks, fieldsOf, shared, tagCounts, unchanged, type Change } from "../editBooks";
 
@@ -38,6 +40,8 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
   const [publisher, setPublisher] = useState("");
   const [noPublisher, setNoPublisher] = useState(false);
   const [rating, setRating] = useState<number | null>(null);
+  const own = useFields();
+  const [drafts, setDrafts] = useState<Drafts>({});
 
   const tags = useMemo(() => tagCounts(books), [books]);
   const same = useMemo(
@@ -62,7 +66,9 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
     publisher: noPublisher ? "" : publisher.trim() ? publisher : null,
     rating,
   };
-  const fields = fieldsOf(change);
+  const ownChanges = manyChanges(own, drafts);
+  if (Object.keys(ownChanges).length) change.fields = ownChanges;
+  const fields = [...fieldsOf(change).map((f) => t(f)), ...own.filter((f) => f.id in ownChanges).map((f) => f.name)];
   const changing = fields.length ? books.filter((b, at) => !unchanged(b, change, at)).length : 0;
 
   const addTag = () => {
@@ -201,11 +207,12 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
         <span id="edit-books-rating">{t("book.rating")}</span>
         <StarsChoice value={rating} onChange={setRating} labelledBy="edit-books-rating" unchanged now={same.rating === null ? null : Math.round(same.rating / 2)} />
       </div>
+      <FieldInputs fields={own} books={books} drafts={drafts} onDraft={(id, typed) => setDrafts(({ [id]: _, ...others }) => (typed === undefined ? others : { ...others, [id]: typed }))} many />
       <p className="edit-books-said book-field-wide" role="status">
         {!fields.length
           ? " "
           : changing
-            ? t("editMany.summary", { books: t("count.books", { count: changing }), fields: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(fields.map((f) => t(f))) })
+            ? t("editMany.summary", { books: t("count.books", { count: changing }), fields: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(fields) })
             : t("editMany.nothing")}
       </p>
       <div className="book-form-actions">

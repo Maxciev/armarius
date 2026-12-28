@@ -1,11 +1,16 @@
-import { useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { NO_LANGUAGE, normalize, type LanguageCount } from "../library";
 import { languageName } from "../sorting";
 import { readerLabel, type KnownReader } from "../readers";
 import { NO_READER, filterCount, tidy, toggled, type Correction, type Count, type Facets, type Filters } from "../finding";
+import { askedAs, filterSaid, useFields, withFieldFilter } from "../ownFields";
 import { OVER, useDismiss } from "../popover";
+
+// (the parts of the library's own fields: read ahead with the pages, see `readAhead`)
+export const loadFieldFilters = () => import("./FieldFilters");
+const FieldFilters = lazy(loadFieldFilters);
 
 /** A language as a label: a capital first letter even where language names take none. */
 function languageLabel(code: string, t: TFunction, locale: string): string {
@@ -32,13 +37,14 @@ const READING = ["unread", "reading", "read"] as const;
 const LANGUAGES_AS_CHIPS = 8;
 
 /** A list too long for chips (tags, publishers): what is chosen first, the rest found by typing. */
-function PickList({
+export function PickList({
   label,
   placeholder,
   counts,
   chosen,
   onToggle,
   shown = (value) => value,
+  children,
 }: {
   label: string;
   placeholder: string;
@@ -47,6 +53,8 @@ function PickList({
   onToggle: (value: string) => void;
   /** A value as it is read (a language's name for its code). */
   shown?: (value: string) => string;
+  /** Under the list: what else narrows by it. */
+  children?: ReactNode;
 }) {
   const { i18n } = useTranslation();
   const [typed, setTyped] = useState("");
@@ -61,7 +69,7 @@ function PickList({
   ];
   return (
     <section>
-      <h3>{label}</h3>
+      <h3 dir="auto">{label}</h3>
       {counts.length > 10 ? <input type="search" dir="auto" value={typed} placeholder={placeholder} aria-label={placeholder} onChange={(e) => setTyped(e.currentTarget.value)} /> : null}
       <div className="filter-list">
         {rows.map((row) => (
@@ -73,6 +81,7 @@ function PickList({
         ))}
       </div>
       {others.length > LIST_SHOWN ? <p className="muted small">…</p> : null}
+      {children}
     </section>
   );
 }
@@ -103,6 +112,7 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
   const number = new Intl.NumberFormat(i18n.language);
   const set = (change: Partial<Filters>) => onChange(tidy({ ...filters, ...change }));
   const count = filterCount(filters);
+  const own = useFields().length > 0;
   const year = (text: string) => {
     const value = Number.parseInt(text, 10);
     return Number.isFinite(value) ? value : undefined;
@@ -240,6 +250,11 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
               onToggle={(publisher) => set({ publishers: toggled(filters.publishers, publisher) })}
             />
           ) : null}
+          {own ? (
+            <Suspense fallback={null}>
+              <FieldFilters facets={facets} filters={filters} onChange={(fields) => set({ fields })} />
+            </Suspense>
+          ) : null}
           {readers.length ? (
             <section>
               <h3>{t("nav.reader")}</h3>
@@ -276,6 +291,7 @@ interface ActiveProps {
 /** The filters that are set, each as a small label that takes it away when clicked. */
 export function ActiveFilters({ filters, onChange, readers, skip = [] }: ActiveProps) {
   const { t, i18n } = useTranslation();
+  const fields = useFields();
   const set = tidy(filters);
   const items: { key: string; label: string; next: Filters }[] = [];
   const add = (key: keyof Filters, label: string, change: Partial<Filters>, id = "") => {
@@ -292,6 +308,13 @@ export function ActiveFilters({ filters, onChange, readers, skip = [] }: ActiveP
   if (set.addedDays !== undefined) add("addedDays", ADDED.includes(set.addedDays) ? t(`find.added${set.addedDays}`) : `${t("table.added")} ≤ ${set.addedDays}`, { addedDays: undefined });
   if (set.organized !== undefined) add("organized", t(set.organized ? "find.organized" : "nav.toSort"), { organized: undefined });
   for (const publisher of set.publishers ?? []) add("publishers", publisher, { publishers: set.publishers!.filter((p) => p !== publisher) }, publisher);
+  const words = { yes: t("readerBooks.yes"), no: t("readerBooks.no"), language: i18n.language, filled: t("fields.filled"), notFilled: t("fields.notFilled") };
+  for (const [id, filter] of Object.entries(set.fields ?? {})) {
+    const field = fields.find((f) => f.id === id);
+    // (a shelf's search may name a field removed since: said, so that it can be taken away)
+    const said = field ? filterSaid(field, filter, words) : [{ said: t("fields.gone"), without: undefined }];
+    for (const one of said) add("fields", one.said, { fields: withFieldFilter(set.fields, id, one.without) }, `${id}:${one.said}`);
+  }
   if (set.reader) {
     const reader = readers.find((r) => r.key === set.reader);
     add("reader", set.reader === NO_READER ? t("find.onNoReader") : t("find.onReader", { name: reader ? readerLabel(reader) : set.reader }), { reader: undefined });
@@ -352,6 +375,7 @@ const TIPS: { example: string; key: string }[] = [
 export function SearchTips({ onTry }: { onTry: (query: string) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const own = useFields();
   const box = useRef<HTMLDivElement>(null);
   useDismiss(open, () => setOpen(false), box);
   return (
@@ -385,6 +409,14 @@ export function SearchTips({ onTry }: { onTry: (query: string) => void }) {
           <p className="muted small" dir="ltr">
             title: author: series: tag: publisher: isbn: lang: format: rating: read: year: added: organized:
           </p>
+          {own.length ? (
+            <p className="muted small">
+              {t("fields.tip")}{" "}
+              {own.map((field) => (
+                <bdi key={field.id}>{askedAs(field)}: </bdi>
+              ))}
+            </p>
+          ) : null}
           <p className="muted small">{t("find.tipSlip")}</p>
         </div>
       ) : null}

@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import i18n from "i18next";
+import i18n, { type TFunction } from "i18next";
 import { takeFoundWanted } from "../folderFound";
 import { fmtBytes } from "../library";
 import { say, sayFailed } from "../messages";
+import { fieldOfCard, fieldText, isOwnLine, type FieldValue } from "../ownFields";
 import { languageName } from "../sorting";
 import { AcrossBox } from "./AcrossBox";
 import { LIBRARY_BIN, type AddedLeft, type CardField, type Conflict, type Found, type Gone, type Keep, type LibraryChanged, type Seen, type Settled, type Side, type Unfinished } from "../types";
@@ -55,6 +56,12 @@ export const FIELD_LABELS: Record<string, string> = {
   cover: "found.fieldCover",
 };
 
+/** The label of a card's line: a field of the user's own by its name. */
+export function cardLabel(t: TFunction, name: string): string {
+  if (FIELD_LABELS[name]) return t(FIELD_LABELS[name]);
+  return isOwnLine(name) ? (fieldOfCard(name)?.name ?? t("fields.gone")) : name;
+}
+
 /** A date as the card writes it (`2026-10-17` or `2026-10-17T07:29:58Z`), as the language writes a day; null for any other text. */
 function dateText(text: string): string | null {
   const day = /^(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(text.trim());
@@ -96,8 +103,13 @@ export function valueText(name: string, value: unknown): string | null {
 }
 
 export function Value({ name, value }: { name: string; value: unknown }) {
-  const { t } = useTranslation();
-  const text = valueText(name, value);
+  const { t, i18n } = useTranslation();
+  const field = fieldOfCard(name);
+  const text = field
+    ? fieldText(field, value as FieldValue | null, { yes: t("readerBooks.yes"), no: t("readerBooks.no"), language: i18n.language }) || null
+    : typeof value === "boolean"
+      ? t(value ? "readerBooks.yes" : "readerBooks.no")
+      : valueText(name, value);
   return text === null ? <span className="muted">{t("found.none")}</span> : <span className="found-value">{text}</span>;
 }
 
@@ -128,7 +140,7 @@ function CardConflict({ conflict, busy, settle, labelledBy }: { conflict: Confli
   const id = useId();
   const crossed = conflict.fields.filter((f) => f.changedBy === null);
   const unpicked = crossed.filter((f) => !picks[f.name]);
-  const label = (f: CardField) => (FIELD_LABELS[f.name] ? t(FIELD_LABELS[f.name]) : f.name);
+  const label = (f: CardField) => cardLabel(t, f.name);
   const when = (file: Seen | null) => (file ? new Date(file.modified).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" }) : "");
   if (conflict.copyUnreadable || conflict.originalUnreadable) {
     return (
