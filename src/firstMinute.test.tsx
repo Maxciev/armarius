@@ -112,7 +112,7 @@ describe("the first minute: from the first start to the wall in three clicks", (
     await onTheWall();
     await chooseTheme(click);
     expect(clicks()).toBe(3);
-    expect(backend.asked("library_adopt")).toEqual([{ target: "D:/Downloads/books" }]);
+    expect(backend.asked("library_adopt")).toEqual([{ target: "D:/Downloads/books", columns: [] }]);
   });
 
   it("an empty folder: the wall says what comes there, with its one button", async () => {
@@ -123,7 +123,7 @@ describe("the first minute: from the first start to the wall in three clicks", (
     await onTheWall();
     await chooseTheme(click);
     expect(clicks()).toBe(3);
-    expect(await screen.findByText("Your books will stand here: add them, or drop files or folders onto this window.")).toBeTruthy();
+    expect(await screen.findByText("Your books will appear here: add them, or drop files or folders onto this window.")).toBeTruthy();
     // one "Add books…" on the page, under the sentence
     const add = screen.getAllByRole("button", { name: "Add books…" });
     expect(add).toHaveLength(1);
@@ -150,9 +150,9 @@ describe("the empty pages say what comes there, with the one button that begins 
   it("in an empty library: series, authors and tags lead to adding books; shelves to the box that makes one", async () => {
     const { backend, user, go } = await opened([]);
     for (const [page, said] of [
-      ["Series", "Your series will come here: organizing your books finds the series each one belongs to."],
-      ["Authors", "The authors of your books will come here, each with their books."],
-      ["Tags", "Your tags will come here: organizing your books proposes some, and you can add your own."],
+      ["Series", "Your series will appear here: organizing your books finds the series each one belongs to."],
+      ["Authors", "The authors of your books will appear here, each with their books."],
+      ["Tags", "Your tags will appear here: organizing your books proposes some, and you can add your own."],
     ]) {
       await go(page);
       const sentence = await screen.findByText(said);
@@ -162,7 +162,7 @@ describe("the empty pages say what comes there, with the one button that begins 
     await waitFor(() => expect(backend.asked("plugin:dialog|open")).toHaveLength(1));
 
     await go("Shelves");
-    expect(await screen.findByText("Your shelves will come here: name one, then put on it the books you choose.")).toBeTruthy();
+    expect(await screen.findByText("Your shelves will appear here: name one, then put the books you choose on it.")).toBeTruthy();
     // (what a shelf and a smart shelf are is said once there are shelves)
     expect(screen.queryByText(/A smart shelf keeps a search/)).toBeNull();
     expect(screen.getByRole("textbox", { name: "Name of the shelf" })).toBeTruthy();
@@ -172,22 +172,22 @@ describe("the empty pages say what comes there, with the one button that begins 
     const books = madeUpBooks(6).map((b) => ({ ...b, series: null, tags: [] }));
     const { go } = await opened(books);
     await go("Series");
-    const sentence = await screen.findByText("Your series will come here: organizing your books finds the series each one belongs to.");
+    const sentence = await screen.findByText("Your series will appear here: organizing your books finds the series each one belongs to.");
     await userEvent.click(within(sentence.closest(".beginning") as HTMLElement).getByRole("button", { name: "Organize my library" }));
     expect(await screen.findByRole("heading", { level: 1, name: "To organize" })).toBeTruthy();
     await go("Tags");
-    expect(await screen.findByText("Your tags will come here: organizing your books proposes some, and you can add your own.")).toBeTruthy();
+    expect(await screen.findByText("Your tags will appear here: organizing your books proposes some, and you can add your own.")).toBeTruthy();
   });
 
   it("no e-reader: one sentence and “Search again”; which readers work is said once searched again", async () => {
     const { backend, user, go } = await opened(madeUpBooks(3));
     await go("E-reader");
     const sentence = await screen.findByText(/^Plug in your e-reader with its USB cable/);
-    expect(screen.queryByText(/^Recognised: Kobo/)).toBeNull();
+    expect(screen.queryByText(/^Recognized: Kobo/)).toBeNull();
     const asked = backend.asked("devices").length;
     await user.click(within(sentence.closest(".beginning") as HTMLElement).getByRole("button", { name: "Search again" }));
     await waitFor(() => expect(backend.asked("devices").length).toBeGreaterThan(asked));
-    expect(await screen.findByText(/^Recognised: Kobo/)).toBeTruthy();
+    expect(await screen.findByText(/^Recognized: Kobo/)).toBeTruthy();
     await act(async () => {});
   });
 });
@@ -198,7 +198,7 @@ describe("coming from calibre, said (session 63 of the audit)", () => {
     { label: "read_on", name: "Read on", kind: "datetime", books: 1 },
     { label: "owned", name: "Owned on paper", kind: "bool", books: 2 },
   ];
-  const SENTENCE = "calibre’s columns “Shelves”, “Read on”, and “Owned on paper” are not taken in: they stay, untouched, in calibre’s own file.";
+  const SENTENCE = "calibre’s columns “Shelves”, “Read on”, and “Owned on paper” are not carried over: they stay, untouched, in calibre’s own file.";
 
   /** Settings › My library, opened from the menu. */
   async function myLibrary(user: ReturnType<typeof userEvent.setup>) {
@@ -216,7 +216,7 @@ describe("coming from calibre, said (session 63 of the audit)", () => {
     expect(await screen.findByText("This is a library kept by another program: 6 books.")).toBeTruthy();
     // the sentence comes after what Armarius does, before the word on what comes after
     const said = screen.getByText(SENTENCE);
-    expect(said.previousElementSibling?.textContent).toMatch(/^Armarius adds a small file/);
+    expect(said.previousElementSibling?.textContent).toMatch(/^Armarius adds one small file/);
     expect(said.nextElementSibling?.textContent).toMatch(/^From then on, use only Armarius/);
 
     await user.click(screen.getByRole("button", { name: "Use this folder" }));
@@ -231,7 +231,7 @@ describe("coming from calibre, said (session 63 of the audit)", () => {
     const { backend, user } = firstStart({ target: "C:/Users/Reader/Calibre Library", kind: "calibre", books: 6, columns: one }, madeUpBooks(6));
     backend.answer("calibre_columns", () => one);
     await user.click(await screen.findByRole("button", { name: "Choose the folder…" }));
-    expect(await screen.findByText("calibre’s column “Read on” is not taken in: it stays, untouched, in calibre’s own file.")).toBeTruthy();
+    expect(await screen.findByText("calibre’s column “Read on” is not carried over: it stays, untouched, in calibre’s own file.")).toBeTruthy();
     await act(() => i18n.changeLanguage("de"));
     expect(await screen.findByText("Die calibre-Spalte „Read on“ wird nicht übernommen: Sie bleibt unverändert in calibres eigener Datei.")).toBeTruthy();
     await act(() => i18n.changeLanguage("en"));
@@ -242,11 +242,11 @@ describe("coming from calibre, said (session 63 of the audit)", () => {
     backend.answer("calibre_columns", () => []);
     await user.click(await screen.findByRole("button", { name: "Choose the folder…" }));
     expect(await screen.findByText("This is a library kept by another program: 6 books.")).toBeTruthy();
-    expect(screen.queryByText(/not taken in/)).toBeNull();
+    expect(screen.queryByText(/not carried over/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Use this folder" }));
     await onTheWall();
     await myLibrary(user);
     await waitFor(() => expect(backend.asked("calibre_columns").length).toBeGreaterThan(0));
-    expect(screen.queryByText(/not taken in/)).toBeNull();
+    expect(screen.queryByText(/not carried over/)).toBeNull();
   });
 });

@@ -3705,7 +3705,7 @@ The rules, beside those of `CLAUDE.md`:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| RD0 | The reader cut into parts | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
+| RD0 | The reader cut into parts (**done**, 2026-12-28) | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
 | RD1 | What the reader keeps, in the Rust | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | RD2 | Searching in a book | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
 | RD3 | Highlights, notes, bookmarks | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
@@ -3727,7 +3727,7 @@ The rules, beside those of `CLAUDE.md`:
 | NW6 | The network, joined, tried, and said | a new `scripts/served-run.mjs`, `window-run.mjs`, what the others left apart, `README.md` ("Privacy"), the documents | NW2 to NW5 |
 | NWR | The server reviewed (not Opus: the model that audits) | this page and NETWORK.md; nothing else | NW6 |
 | OF1 | Fields of one's own, in the Rust | a new `folder/fields.rs`, `commands/fields.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `calibre.rs`, `folder/adopt.rs`, `folder/create.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
-| OF2 | Fields of one's own, in the window | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
+| OF2 | Fields of one's own, in the window (**done**, 2026-12-28, on stand-ins) | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | OF3 | Fields, joined, tried, and said | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
 | RL1 | A reading life, in the Rust | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
 | RL2 | A reading life, in the window | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
@@ -3756,6 +3756,14 @@ Nothing a user sees changes. READER.md, decision 1.
 - **The reader's keys** are a group of their own in `SHORTCUTS` (`keys.ts`), shown in Settings.
 
 **Done when**: every test of the reader passes with no assertion changed; a test adds a tool made for it and sees its button, its panel, its key and its line in the selection's bar; `BookReader.tsx` is under 300 lines; the pictures of the reader (the page, "Contents", "Display"; light and night; 1,280 by 820 and 900 by 600) are the same before and after, point by point; the first file's size is the same within 1 kB.
+
+**Done on 2026-12-28** (the journal, "The reader cut into parts"). `BookReader.tsx` has 160 lines, from 652; how the parts stand and how a tool is added is in [READER.md](READER.md), "How the reader is put together".
+
+- No assertion of the reader's tests changed. `readerTools.test.tsx` adds a tool made for it: its button, its key, its panel, what it offers for a passage, what it draws over the page.
+- The 24 pictures (page, "Contents", "Display"; an EPUB and a CBZ; light and night; two sizes) are the same: 20 of the 24 have every point the same; the 4 others differ by 6 or 7 points of a million, by 1 level of 255 on the edge of a field and by 8 on the window's corner. Two series of the same code differ by as much.
+- The first file: 531.13 kB, from 530.49 on the same `main` (ceiling 600); the reader's own files, loaded when a book is opened, 23.66 kB from 17.23.
+- One thing shows, asked for above: Settings lists the reader's keys, in 17 languages.
+- A tool has two things more than the list above says, for RD3 and RD4: a part drawn over the page while the book is open, and what it keeps in the reader.
 
 ### RD1. What the reader keeps, in the Rust
 
@@ -3891,6 +3899,13 @@ OWN-FIELDS.md's contract. Nothing under `src/`.
 OWN-FIELDS.md, decision 8, on stand-ins. The table's columns opened to fields (`field:<id>`, their names as labels, the compiler still holding the built-in ones); the order; the filters' panel, a part for each field by its kind; the book's page; the form of one book and of several; Settings › My library, "Fields of your own" (add, name, order, remove with its question) and "Bring in calibre's columns"; the layout's one description.
 
 **Done when**: tests show a field made and shown as a column, a value typed in each kind, each filter, several books given a value, a field removed, calibre's columns ticked and brought; what 0.9.3 left in the window's storage read as before (`windowSettings.test.ts`); the pictures.
+
+**Done on 2026-12-28** (the journal, "Fields of one's own, in the window"), on stand-ins: nothing here has met the Rust.
+- The table's columns and the order take `field:<id>`; the built-in ones are still a closed list the compiler checks (`BuiltInColumn`), and what 0.9.3 left is read as before.
+- The filters by kind, the book's page, the form of one book and of several, Settings › My library ("Fields of your own", "Bring in calibre's columns"), the boxes to tick when a calibre library is taken in, the lines of two cards that differ, the layout's one description.
+- What OF1 had written under "Changed while built" by the evening is followed: `fieldRemoved`, `columnsBrought`, `cut`, the names, the empty values.
+- The window's first file: 530.49 kB before, 537.63 after; the parts of Settings, of the filters and of the forms load late.
+- What is left to OF3 is in OWN-FIELDS.md, "By OF2".
 
 ### OF3. Fields, joined, tried, and said
 

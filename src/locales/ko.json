@@ -118,6 +118,13 @@
     "join": "하나로 합치기"
   },
   "errors": {
+    "fieldNameTaken": "“{{detail}}” 항목이 이미 있습니다.",
+    "fieldTooMany": "서재에는 항목을 최대 50개까지 둘 수 있습니다.",
+    "fieldNotFound": "이 항목은 더 이상 서재에 없습니다.",
+    "fieldBadValue": "“{{detail}}” 항목에는 이 값을 넣을 수 없습니다.",
+    "fieldName": "항목에는 이름이 필요합니다.",
+    "fieldsUnreadable": "나만의 항목 파일을 읽지 못했습니다. 그 위에 아무것도 쓰지 않습니다. ({{detail}})",
+    "fieldsChanged": "Armarius가 나만의 항목 파일을 쓰는 동안 다른 프로그램이 계속 파일을 바꾸었습니다. 아무것도 덮어쓰지 않았습니다. 잠시 후 다시 시도하세요.",
     "notCalibreLibrary": "이 서재의 목록을 찾을 수 없습니다: {{detail}}에 “metadata.db”가 없습니다",
     "copyFailed": "서재 목록을 복사할 수 없습니다: {{detail}}",
     "databaseUnreadable": "서재 목록을 읽을 수 없습니다: {{detail}}",
@@ -717,6 +724,7 @@
       "bothOtherFirst": "둘 다, 다른 제목 먼저",
       "mainCover": "문서 표지",
       "manual": "직접 입력",
+      "calibreColumn": "calibre의 열 {{column}}",
       "coverFrom": "“정리 대기”에서 선택",
       "coverOnline": "온라인에서 찾은 표지 중에서 선택",
       "coverEnhanced": "Armarius에서 확대하고 선명하게 만듦(이전 크기 {{w}} × {{h}}px)",
@@ -1575,8 +1583,10 @@
     "title": "키보드 단축키",
     "groups": {
       "around": "이동",
-      "books": "표지 벽과 표에서"
+      "books": "표지 벽과 표에서",
+      "reader": "읽고 있는 책에서"
     },
+    "pageSide": "그쪽 페이지",
     "palette": "모든 페이지와 작업을 이름으로 찾기",
     "search": "검색",
     "back": "뒤로",
@@ -1731,6 +1741,8 @@
     "signInFailed": "Hardcover 로그인이 되지 않았습니다."
   },
   "gesture": {
+    "columns": "calibre의 열을 가져옴: {{books}}",
+    "fieldRemoved": "항목 삭제함: “{{name}}”",
     "edit": "편집함: “{{name}}”",
     "cover": "새 표지: “{{name}}”",
     "coverDeleted": "삭제한 표지: “{{name}}”",
@@ -1886,5 +1898,46 @@
     "unplaced": "번호 없이 실려 있음",
     "number": "번호",
     "back": "{{n}}(으)로 되돌리기"
+  },
+  "fields": {
+    "title": "나만의 항목",
+    "hint": "책에 대해 적어 두고 싶지만 Armarius에 자리가 없는 것들입니다. 어디서 샀는지, 누가 가지고 있는지, 몇 쪽인지 등을 적을 수 있습니다. 항목은 이 서재의 모든 책에 입력할 수 있고, 표의 열로 표시하거나 정렬, 필터, 검색에 쓸 수 있습니다.",
+    "add": "항목 추가",
+    "name": "이름",
+    "kind": "종류",
+    "kinds": {
+      "text": "텍스트",
+      "number": "숫자",
+      "date": "날짜",
+      "yesNo": "예 또는 아니요",
+      "list": "목록",
+      "choice": "선택",
+      "stars": "별"
+    },
+    "choices": "고를 수 있는 값(쉼표로 구분)",
+    "tooManyChoices": "값은 최대 {{n}}개입니다.",
+    "stars": "별로 표시(0~5)",
+    "up": "위로",
+    "down": "아래로",
+    "removeConfirm": "“{{name}}” 항목을 삭제할까요? 입력된 내용({{books}})은 더 이상 표시되지 않지만 책 옆에 기록된 채로 남습니다.",
+    "removeEmpty": "“{{name}}” 항목을 삭제할까요? 이 항목에 입력된 책이 없습니다.",
+    "calibreTitle": "calibre의 열 가져오기",
+    "calibreHint": "calibre에서 만든 열을 책마다 들어 있는 값과 함께 여기서 항목으로 만들 수 있습니다. calibre 자체 파일은 읽기만 합니다.",
+    "calibreAdopt": "calibre의 이 열들은 나만의 항목이 됩니다. 선택을 해제한 열은 calibre 자체 파일에 남으며, 나중에 설정에서 가져올 수 있습니다.",
+    "bring": "선택한 열 가져오기",
+    "notBrought": "일부 책은 calibre의 열을 가져오지 못했습니다: {{books}}",
+    "cut": "항목에 넣기에 너무 긴 값은 잘렸습니다. calibre 자체 파일에는 전체가 남아 있습니다: {{n}}",
+    "filled": "입력됨",
+    "notFilled": "비어 있음",
+    "gone": "이 서재에 더 이상 없는 항목",
+    "search": "“{{name}}”에서 찾기",
+    "yesFirst": "예 먼저",
+    "noFirst": "아니요 먼저",
+    "highest": "큰 순",
+    "lowest": "작은 순",
+    "badNumber": "숫자가 아닙니다.",
+    "badDate": "날짜가 아닙니다.",
+    "tooLong": "이 항목에 넣기에는 너무 깁니다.",
+    "tip": "나만의 항목에서:"
   }
 }

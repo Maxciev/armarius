@@ -88,7 +88,7 @@ describe("the window with the keyboard alone", () => {
     const wall = ids();
     expect(Number(first.dataset.book)).toBe(wall[0]);
     await user.keyboard(" {Shift>}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{/Shift}");
-    expect(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByText("5 books chosen")).toBeTruthy();
+    expect(within(screen.getByRole("toolbar", { name: "Selected books" })).getByText("5 books selected")).toBeTruthy();
     await user.keyboard("e");
     const edit = await screen.findByRole("dialog", { name: "Edit 5 books" });
     await waitFor(() => expect(focused()).toBe(within(edit).getByRole("textbox", { name: "Add a tag" })));
@@ -111,7 +111,7 @@ describe("the window with the keyboard alone", () => {
     await user.keyboard("{Control>}z{/Control}");
     await waitFor(() => expect(untagged()).toBe(true));
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("toolbar", { name: "Books chosen" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("toolbar", { name: "Selected books" })).toBeNull());
 
     // ---- a tag renamed from the page of tags (its card's menu), then Ctrl+Z
     await page(user, "Tags");
@@ -166,12 +166,12 @@ describe("the window with the keyboard alone", () => {
     const count = backend.books.length;
     await tabTo(user, aCover);
     await user.keyboard("{ArrowRight}{ArrowRight} {Shift>}{ArrowRight}{/Shift}");
-    expect(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByText("2 books chosen")).toBeTruthy();
+    expect(within(screen.getByRole("toolbar", { name: "Selected books" })).getByText("2 books selected")).toBeTruthy();
     await menuKey(user);
-    await pick(user, /^Make these two books one…/);
-    const merge = await screen.findByRole("dialog", { name: /^One book: / });
-    // the focus on "Make one" once the two are compared
-    await waitFor(() => expect(focused()).toBe(within(merge).getByRole("button", { name: "Make one" })));
+    await pick(user, /^Merge these two books…/);
+    const merge = await screen.findByRole("dialog", { name: /^Merge into one book: / });
+    // the focus on "Merge" once the two are compared
+    await waitFor(() => expect(focused()).toBe(within(merge).getByRole("button", { name: "Merge" })));
     await user.keyboard("{Enter}");
     await waitFor(() => expect(backend.books.length).toBe(count - 1));
     await user.keyboard("{Escape}");

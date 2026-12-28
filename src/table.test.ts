@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { DEFAULT_COLUMNS, LEAVING, MIN_COLUMN, ROOM, TABLE_COLUMNS, TABLE_ORDERS, columnTemplate, fitting, floorOf, moveEdge, sameWidths, type TableColumn } from "./table";
+import { DEFAULT_COLUMNS, LEAVING, MIN_COLUMN, ROOM, TABLE_COLUMNS, columnTemplate, fitting, floorOf, moveEdge, orderOfColumn, sameWidths, type TableColumn } from "./table";
 import { askLocally } from "./questions";
 
 let next = 1;
@@ -33,7 +33,7 @@ const titles = (books: Book[]) => books.map((b) => b.title);
 
 /** The books in a column's order, as the index answers the table (sessions 25 and 26: the table orders nothing itself). */
 function sortForTable(books: Book[], sort: { column: TableColumn; descending: boolean }, language: string): Book[] {
-  const asked = askLocally(books, [], { query: "", filters: {}, order: TABLE_ORDERS[sort.column], descending: sort.descending, relevance: false, language });
+  const asked = askLocally(books, [], { query: "", filters: {}, order: orderOfColumn(sort.column), descending: sort.descending, relevance: false, language });
   return asked.ids.map((id) => books.find((b) => b.id === id)!);
 }
 

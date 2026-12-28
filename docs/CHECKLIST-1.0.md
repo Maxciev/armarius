@@ -124,6 +124,7 @@ Dits faits le 27 décembre sur la version en place. À refaire sur l'installateu
 - [ ] **F7 [M]** Le mur groupé par auteur, série et étiquette dans la vraie fenêtre : les petits groupes à la suite sur une étagère, le défilement d'une grande bibliothèque, les flèches du clavier.
 - [ ] **F8 [M]** La colonne du menu dans la vraie fenêtre, thème Omarchy : sa largeur ne change plus quand une couverture est améliorée depuis « À organiser » ; vos étagères au nom long sur deux lignes.
 - [ ] **F9 [M]** La fenêtre réduite à la main jusqu'à son plus petit, 400 par 300 points (elle s'arrêtait à 900 par 600) : le mur sur une seule colonne de couvertures, le tableau, la page d'un livre, un livre lu, « À organiser », les Paramètres ; fermée petite, elle se rouvre petite ; ouverte pour la première fois (un dossier de données neuf), elle fait toujours 900 par 600 au moins. Vu dans Edge seulement (journal, « The window made as small as one column of covers »).
+- [ ] **F10 [M]** Les champs à soi, une fois OF3 fusionnée (avant, la fenêtre et le Rust ne se sont pas rencontrés) : Paramètres › Ma bibliothèque, un champ de chaque sorte ; un livre rempli, puis plusieurs à la fois ; la colonne dans le tableau, le tri, les filtres ; un champ retiré, puis Ctrl+Z ; les colonnes de calibre sur une copie (avec D5).
 
 ## G. Les livres envoyés par courrier
 
@@ -181,6 +182,8 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **K4 [S]** Le site montre la conversion, les couvertures plus nettes et le lecteur.
 - [ ] **K5 [M]** La validation de Google : en attente depuis le 27 décembre.
 - [ ] **K6 [M]** La marque déposée à l'INPI (ARMARIUS, classes 9 et 42).
+- [ ] **K7 [S]** L'anglais du site suit celui de la fenêtre, le jour où sort la version qui le porte (pas avant : la 0.9.3 garde les anciens mots). Dans `guide/en.json` : « Validate this book » devient « Accept this book », « Write 1 validated book » « Write 1 accepted book », « Take 1 book back » « Undo for 1 book », et la phrase qui dit que la fenêtre appelle le fichier une « card » s'en va. Images anglaises à refaire : `calibre-plan`, `first-welcome`, `first-written`, `reader-menu`, `reader-page` (guide) ; `cover`, `devices`, `missing`, `organize`, `settings` (pages).
+- [ ] **K8 [S]** Après la réponse de Google (K5) : « mail » devient « e-mail » dans l'anglais de la fenêtre (« By mail », « Send by mail to… », « mail address »), comme sur le site. Pas avant : le texte envoyé à Google cite « Send by mail to my Kindle », et la vidéo le montre.
 
 ## L. Le jour de la publication
 

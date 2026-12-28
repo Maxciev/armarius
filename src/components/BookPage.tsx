@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { Fragment, Suspense, lazy, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -9,7 +9,7 @@ import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { CoverSharpen } from "./CoverSharpen";
 import { ContextMenu, type Menu, type MenuItem } from "./ContextMenu";
 import { cycleOf, errorMessage, fmtBytes, fmtIndex, IMAGE_EXTENSIONS, thumbUrl, year, type ShelfBy } from "../library";
-import { readableFormat, readableFormats } from "../reading";
+import { readableFormat, readableFormats, type ReadingStart } from "../reading";
 import { confirmFirst } from "../dialogs";
 import { say, sayFailed } from "../messages";
 import { onTurned, sayDone, sayWhat } from "../undo";
@@ -24,9 +24,14 @@ import { PAGE_FORMATS, useConvert } from "../useConvert";
 import { useBooksAsked } from "../asking";
 import { useLinesOf, type LineSource } from "../lines";
 import { StarsChoice } from "./StarsChoice";
+import { draftedChanges, draftsOf, fieldOfCard, fieldText, useFields, type Drafts, type Field, type FieldWords } from "../ownFields";
 import type { LibraryEvents } from "../libraryEvents";
 import { identifierName } from "../identifiers";
 import { coverLabel, LANGUAGE_CODES, languageName, renderMessage, renderSource, safeSummary, seriesText, summaryToText, textToSummary, type CoverSearch } from "../sorting";
+
+// (the boxes of the library's own fields: read ahead with the pages, see `readAhead`)
+export const loadFieldInputs = () => import("./FieldInputs");
+const FieldInputs = lazy(loadFieldInputs);
 
 /** A summary longer than this, in letters, is folded: its first lines, and "Read on". */
 const SUMMARY_FOLDED_OVER = 700;
@@ -68,8 +73,8 @@ interface Props {
   onRemoved: (title: string) => void;
   /** Asks the sources about this book ("To sort"). */
   onSort: (book: Book) => void;
-  /** Opens the book in Armarius's reader; in `format` when one of several was chosen here. */
-  onRead: (book: Book, format?: string) => void;
+  /** Opens the book in Armarius's reader; in `at.format` when one of several was chosen here. */
+  onRead: (book: Book, at?: ReadingStart) => void;
   /** The part already read here, 0 to 1, when the book was begun. */
   readAt?: number;
   /** The format it was left in, or the one chosen since: the one "Read" opens, if the book still has it. */
@@ -102,9 +107,11 @@ interface Form {
   publisher: string;
   rating: number;
   summary: string;
+  /** What is typed in the library's own fields. */
+  own: Drafts;
 }
 
-function toForm(d: BookDetails): Form {
+function toForm(d: BookDetails, fields: readonly Field[]): Form {
   const b = d.book;
   const cycle = cycleOf(b);
   const date = b.pubdate?.slice(0, 10) ?? "";
@@ -122,6 +129,7 @@ function toForm(d: BookDetails): Form {
     publisher: d.publisher ?? "",
     rating: (b.rating ?? 0) / 2,
     summary: d.description ? summaryToText(d.description) : "",
+    own: draftsOf(fields, b.fields),
   };
 }
 
@@ -136,8 +144,8 @@ function number(text: string): number | null {
   return text.trim() && Number.isFinite(n) ? n : null;
 }
 
-function toEdit(form: Form, d: BookDetails): BookEdit {
-  const initial = toForm(d);
+function toEdit(form: Form, d: BookDetails, fields: readonly Field[]): BookEdit {
+  const initial = toForm(d, fields);
   const lines = (text: string, separator: RegExp) =>
     text
       .split(separator)
@@ -160,6 +168,8 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
     // the summary is sent only when it was edited: the card may hold richer formatting
     description: form.summary.trim() === initial.summary.trim() ? null : textToSummary(form.summary),
     rating: form.rating || null,
+    // (only those changed: a field left as it was is not written again)
+    fields: draftedChanges(fields, d.book.fields, form.own),
   };
 }
 
@@ -185,6 +195,7 @@ export function BookPage({
   events,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const fields = useFields();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
@@ -398,7 +409,7 @@ export function BookPage({
 
   const save = async () => {
     if (!form) return;
-    if (await change(() => invoke("book_update", { id, edit: toEdit(form, details) }), t("book.saved"))) {
+    if (await change(() => invoke("book_update", { id, edit: toEdit(form, details, fields) }), t("book.saved"))) {
       setForm(null);
       onSaved(form.title.trim());
     }
@@ -501,7 +512,7 @@ export function BookPage({
    */
   const rate = (n: number) => {
     const rating = n === Math.round(stars) ? 0 : n;
-    const edit: BookEdit = { ...toEdit(toForm(details), details), authors: b.authors, tags: b.tags, rating: rating || null };
+    const edit: BookEdit = { ...toEdit(toForm(details, fields), details, fields), authors: b.authors, tags: b.tags, rating: rating || null };
     void change(() => invoke("book_update", { id, edit }), t("book.saved"));
   };
 
@@ -574,7 +585,7 @@ export function BookPage({
     return items;
   };
 
-  const field = (key: keyof Form, label: string, hint?: string, wide?: boolean) => (
+  const field = (key: Exclude<keyof Form, "own">, label: string, hint?: string, wide?: boolean) => (
     <label className={wide ? "book-field book-field-wide" : "book-field"}>
       <span>{label}</span>
       <input
@@ -591,7 +602,11 @@ export function BookPage({
     </label>
   );
 
-  const sources = Object.entries(details.sources).filter(([name]) => FIELD_LABELS[name]);
+  const labelOf = (name: string) => (FIELD_LABELS[name] ? t(FIELD_LABELS[name]) : fieldOfCard(name, fields)?.name);
+  const sources = Object.entries(details.sources).filter(([name]) => labelOf(name));
+  // the library's own fields this book has something in
+  const words: FieldWords = { yes: t("readerBooks.yes"), no: t("readerBooks.no"), language: i18n.language };
+  const ownLines = fields.map((f) => ({ field: f, said: fieldText(f, b.fields?.[f.id], words) })).filter((line) => line.said);
   const added = b.added ? new Date(b.added.replace(" ", "T")) : null;
   const addedOn = added && !Number.isNaN(added.getTime()) ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(added) : "";
   const shownCover = cover ?? thumbUrl(lib, b);
@@ -678,7 +693,7 @@ export function BookPage({
                   setMenu({
                     at: under(e),
                     title: t("reading.fileToRead"),
-                    items: readable.map((format) => ({ key: `read-${format}`, label: t("reading.readFile", { format }), checked: format === readNow, onSelect: () => onRead(b, format) })),
+                    items: readable.map((format) => ({ key: `read-${format}`, label: t("reading.readFile", { format }), checked: format === readNow, onSelect: () => onRead(b, { format }) })),
                   })
                 }
               >
@@ -857,6 +872,11 @@ export function BookPage({
               <StarsChoice value={Math.round(form.rating)} onChange={(n) => setForm({ ...form, rating: n ?? 0 })} labelledBy="t-rating" />
             </div>
             {field("tags", t("book.formTags"), t("book.formTagsHint"), true)}
+            {fields.length ? (
+              <Suspense fallback={null}>
+                <FieldInputs fields={fields} books={[b]} drafts={form.own} onDraft={(own, typed) => setForm((f) => (f ? { ...f, own: { ...f.own, [own]: typed ?? "" } } : f))} />
+              </Suspense>
+            ) : null}
             <label className="book-field book-field-wide">
               <span>{t("book.formSummary")}</span>
               <textarea dir="auto" rows={10} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.currentTarget.value })} />
@@ -878,7 +898,7 @@ export function BookPage({
                 <h1>
                   <bdi>{b.title}</bdi>
                 </h1>
-                <button type="button" className="secondary book-edit" onClick={() => setForm(toForm(details))} disabled={busy}>
+                <button type="button" className="secondary book-edit" onClick={() => setForm(toForm(details, fields))} disabled={busy}>
                   {t("book.edit")}
                 </button>
               </div>
@@ -954,6 +974,26 @@ export function BookPage({
                   ))}
                 </ul>
               ) : null}
+              {ownLines.length ? (
+                <dl className="book-own">
+                  {ownLines.map(({ field: f, said }) => (
+                    <div key={f.id}>
+                      <dt>
+                        <bdi>{f.name}</bdi>
+                      </dt>
+                      <dd dir="auto">
+                        {f.stars && said.startsWith("★") ? (
+                          <span role="img" aria-label={t("book.stars", { count: said.length, n: nf.format(said.length) })}>
+                            {said}
+                          </span>
+                        ) : (
+                          said
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
             </header>
 
             <section className="book-files" aria-labelledby="t-files">
@@ -1013,7 +1053,7 @@ export function BookPage({
                   <ul className="book-sources">
                     {sources.map(([name, source]) => (
                       <li key={name}>
-                        <span>{t(FIELD_LABELS[name])}</span> <span className="muted">— {renderSource(t, source)}</span>
+                        <span>{labelOf(name)}</span> <span className="muted">— {renderSource(t, source)}</span>
                       </li>
                     ))}
                   </ul>

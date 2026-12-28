@@ -148,6 +148,13 @@
     "join": "Połącz"
   },
   "errors": {
+    "fieldNameTaken": "Jest już pole o nazwie „{{detail}}”.",
+    "fieldTooMany": "Biblioteka może mieć najwyżej 50 pól.",
+    "fieldNotFound": "Tego pola nie ma już w bibliotece.",
+    "fieldBadValue": "Pole „{{detail}}” nie może zawierać tej wartości.",
+    "fieldName": "Pole musi mieć nazwę.",
+    "fieldsUnreadable": "Nie udało się odczytać pliku Twoich pól. Nic nie jest w nim nadpisywane. ({{detail}})",
+    "fieldsChanged": "Inny program wciąż zmieniał plik Twoich pól, gdy Armarius go zapisywał; niczego nie nadpisano. Spróbuj ponownie za chwilę.",
     "notCalibreLibrary": "Nie znaleziono katalogu tej biblioteki: brak pliku „metadata.db” w {{detail}}",
     "copyFailed": "Nie udało się skopiować katalogu biblioteki: {{detail}}",
     "databaseUnreadable": "Nie udało się odczytać katalogu biblioteki: {{detail}}",
@@ -768,6 +775,7 @@
       "bothOtherFirst": "oba, najpierw inny tytuł",
       "mainCover": "okładka z artykułu",
       "manual": "wpisano ręcznie",
+      "calibreColumn": "kolumna calibre {{column}}",
       "coverFrom": "wybrana w „Do uporządkowania”",
       "coverOnline": "wybrana spośród okładek znalezionych w internecie",
       "coverEnhanced": "powiększona i wyostrzona przez Armarius (wcześniej {{w}} × {{h}} px)",
@@ -1848,8 +1856,10 @@
     "title": "Skróty klawiszowe",
     "groups": {
       "around": "Poruszanie się",
-      "books": "Na ścianie okładek i w tabeli"
+      "books": "Na ścianie okładek i w tabeli",
+      "reader": "W czytanej książce"
     },
+    "pageSide": "Strona po tej stronie książki",
     "palette": "Wszystkie strony i wszystkie działania, po nazwie",
     "search": "Szukaj",
     "back": "Wstecz",
@@ -2004,6 +2014,8 @@
     "signInFailed": "Logowanie do Hardcover nie powiodło się."
   },
   "gesture": {
+    "columns": "Przeniesiono kolumny calibre: {{books}}",
+    "fieldRemoved": "Usunięto pole: „{{name}}”",
     "edit": "Zmieniono: „{{name}}”",
     "cover": "Nowa okładka: „{{name}}”",
     "coverDeleted": "Okładka usunięta: „{{name}}”",
@@ -2168,5 +2180,46 @@
     "unplaced": "Wymienia ją bez numeru",
     "number": "Jej numer",
     "back": "Wróć do {{n}}"
+  },
+  "fields": {
+    "title": "Twoje własne pola",
+    "hint": "To, co chcesz zapisać o swoich książkach, a na co Armarius nie ma miejsca: gdzie książkę kupiono, kto ją ma, ile ma stron. Pole można wypełnić przy każdej książce tej biblioteki; można je pokazać jako kolumnę tabeli i według niego sortować, filtrować i szukać.",
+    "add": "Dodaj pole",
+    "name": "Nazwa",
+    "kind": "Rodzaj",
+    "kinds": {
+      "text": "Tekst",
+      "number": "Liczba",
+      "date": "Data",
+      "yesNo": "Tak lub nie",
+      "list": "Lista",
+      "choice": "Wybór",
+      "stars": "Gwiazdki"
+    },
+    "choices": "Wartości do wyboru, oddzielone przecinkami",
+    "tooManyChoices": "Najwyżej {{n}} wartości.",
+    "stars": "Pokazuj jako gwiazdki, od 0 do 5",
+    "up": "W górę",
+    "down": "W dół",
+    "removeConfirm": "Usunąć pole „{{name}}”? Jego zawartość ({{books}}) nie będzie już pokazywana, ale pozostanie zapisana obok książek.",
+    "removeEmpty": "Usunąć pole „{{name}}”? Żadna książka nic w nim nie ma.",
+    "calibreTitle": "Przenieś kolumny calibre",
+    "calibreHint": "Kolumny utworzone w calibre mogą stać się tutaj polami, razem z tym, co każda książka w nich ma. Własny plik calibre jest tylko odczytywany.",
+    "calibreAdopt": "Te kolumny calibre staną się Twoimi polami. Niezaznaczone pozostaną we własnym pliku calibre i można je przenieść później w Ustawieniach.",
+    "bring": "Przenieś zaznaczone kolumny",
+    "notBrought": "Dla niektórych książek nie udało się przenieść kolumn calibre: {{books}}",
+    "cut": "Wartości zbyt długie dla pola zostały skrócone; plik calibre wciąż ma je w całości: {{n}}",
+    "filled": "Wypełnione",
+    "notFilled": "Puste",
+    "gone": "Pole, którego ta biblioteka już nie ma",
+    "search": "Szukaj w „{{name}}”",
+    "yesFirst": "Najpierw tak",
+    "noFirst": "Najpierw nie",
+    "highest": "Największe najpierw",
+    "lowest": "Najmniejsze najpierw",
+    "badNumber": "To nie jest liczba.",
+    "badDate": "To nie jest data.",
+    "tooLong": "To za długie dla tego pola.",
+    "tip": "W jednym z Twoich pól:"
   }
 }

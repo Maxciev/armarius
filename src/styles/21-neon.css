@@ -521,7 +521,7 @@
   }
 
   /* ---- what opens over the page: menus, the palette, dialogs, messages ---- */
-  :root[data-panels-frame="broken"] :is(.context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .palette, .selection-bar, .whats-new, .reading-look) {
+  :root[data-panels-frame="broken"] :is(.context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .palette, .selection-bar, .whats-new, .reading-look, .reading-passage) {
     border: var(--weight) solid var(--ice);
     border-top: 4px solid var(--accent);
     border-radius: 0 0 var(--cut-m) 0;
