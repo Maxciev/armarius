@@ -4403,6 +4403,8 @@ The first of the three gaps left by "A book added from an e-reader not yet allow
 
 **Still open**, as said there: a reader mounted by hand under `/home` or `/srv` on Linux is not listed; the question asked before a whole folder is added says the books will be removed from where they are, even where they will stay.
 
+**Read by someone else** before the merge: `PASS`, and two findings. In Russian, Ukrainian and Hebrew the sentence could be read as saying that the computer may be an e-reader: put right, in Polish too. On Linux, a disk mounted in a folder of a disk so named (`/mnt/pocket/data` in `/mnt/pocket`) keeps its files as well, and the report gives the outer disk's name: read in the code, true before for a disk offered, and left, since nothing is moved by it.
+
 **Checked**: `cargo test --lib --bins` (816), clippy, `cargo fmt`; the window's tests (1,144), types, lint, formats.
 
 **Not tried**: a real e-reader, of any kind; the application's window; the new sentence drawn on screen (shorter than the one it replaces in most languages, which was looked at), nor read by a speaker of the languages other than English and French; a Mac.
