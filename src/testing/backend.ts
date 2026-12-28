@@ -19,6 +19,7 @@ import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../fin
 import type { Book, ConnectorSettings, ConnectorState, Discovered, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
 import { CONNECTOR_OFF } from "../connector";
 import type { KnownReader } from "../readers";
+import { TextStandIn } from "../madeUpText";
 import { revisionOf, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
 import { applied, unchanged, type Change } from "../editBooks";
 import {
@@ -219,6 +220,8 @@ export class Backend {
   connected: Pick<ConnectorState, "hosts" | "calls"> = { hosts: [], calls: [] };
   /** "You might like": what an assistant proposed; nothing unless a test gives some. */
   discovered: Discovered = { checking: 0, suggestions: [] };
+  /** The text's index (docs/TEXT.md): off, as it is until turned on; a test says how far it is (`read`). */
+  readonly text = new TextStandIn((index) => void this.emit("text-index", index));
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
   /** The covers each book keeps in reserve (their names), none unless a test gives some. */
@@ -328,6 +331,7 @@ export class Backend {
   }
 
   private ownAnswer(cmd: string, args: Record<string, unknown>): unknown {
+    if (this.text.answers(cmd)) return structuredClone(this.text.answer(cmd, args, this.books));
     switch (cmd) {
       case "get_library":
         return this.view();

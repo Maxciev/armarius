@@ -89,11 +89,26 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 
 ### Changed while built
 
-Nothing yet.
+**The window (TX2, 2026-12-28).** The contract is followed as written. What it left unsaid, and what the window does:
+
+- The library's filters are the page's too: one set, changed from either. The books of a shelf are not one of the `Filters`, so a search in the text does not keep to a shelf.
+- A word is asked from three letters on, or from one sign in Chinese, Japanese, Korean and Thai. A query that only leaves words out is not asked.
+- The Library's line shows only while `state` is `"ready"`, and not for a query with a field (`author:`), which the text does not know.
+- An answer given while the index is made is asked again once, when it is whole; not at each book read, which would move the answer under the eyes.
+- An event `text-index` that comes before the answer to `set_text_index(true)` is kept: it is newer than that answer.
+
+**For TX3 to settle**:
+
+- The words of a place. Today a place opens the book at `fraction`, by writing it as the place reached (`readAt`, `openings`, in `src/useReadingTabs.ts`). The place where the user had stopped reading is lost by it: the reader's `readBook(book, at)` should not write until a page is turned.
+- The Library's line asks a whole `text_find` for its `total` alone, 400 ms after the library's own answer. The Rust reads the words around the places of 25 books for it: a question that only counts would spare that, if the figures ask for it.
+- If a quiet reading again after `library-changed` passes through `"making"`, the Library's line goes and comes back, and "under way" shows for a moment.
 
 ## Tried, and not tried
 
-Nothing yet.
+**The window (TX2, 2026-12-28)**, on stand-ins only (`src/madeUpText.ts`: made-up texts, its own ranking).
+
+- Tried: 19 tests; every state looked at in light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and German; a place opened by the real reading engine on a made-up EPUB of four chapters: the four places opened the four right chapters, the book being open already for three of them.
+- Not tried: the real index, so no figure of time or size (the guesses shown in the pictures are the stand-in's); the window of the application; a book whose parts are of unequal length, where `fraction` could fall at the end of the part before; a place in a PDF or an AZW3; Arabic and Hebrew looked at on the page.
 
 ### What only hands can do
 

@@ -151,6 +151,27 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
     if (chosen) setAskedFormats((asked) => (asked[key] === chosen ? asked : { ...asked, [key]: chosen }));
     setReading((memory) => (memory ? { ...memory, tabs: memory.tabs.includes(key) ? memory.tabs : [...memory.tabs, key], active: key } : memory));
   }, []);
+  /**
+   * Opens a book at a part of it: a place found in its text (`textSearch.ts`). A book already open
+   * is opened anew there (`openings`: how many times, which its reader is drawn by). Until session
+   * TX3 joins it to the reader's own `readBook(book, at)` (session RD0): the part's start, not its words.
+   */
+  const [openings, setOpenings] = useState<Record<string, number>>({});
+  const savePlace = useCallback((key: string, place: ReadingPlace) => {
+    setReading((memory) => (memory ? { ...memory, places: { ...memory.places, [key]: place } } : memory));
+    note("reading.place", "said.placeNotSaved", () => invoke("reading_save_place", { book: key, place }));
+  }, []);
+  const readAt = useCallback(
+    (book: Book, at: Pick<ReadingPlace, "format" | "fraction">) => {
+      const format = readableFormat(book, at.format);
+      if (!format) return;
+      const key = readingKey(book);
+      savePlace(key, { format, cfi: null, fraction: at.fraction });
+      setOpenings((times) => ({ ...times, [key]: (times[key] ?? 0) + 1 }));
+      readBook(book, format);
+    },
+    [readBook, savePlace],
+  );
   const closeTab = useCallback((key: string) => {
     setAskedFormats((asked) => (key in asked ? Object.fromEntries(Object.entries(asked).filter(([book]) => book !== key)) : asked));
     setReading((memory) => {
@@ -162,10 +183,6 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
       return { ...memory, tabs, active };
     });
   }, []);
-  const savePlace = useCallback((key: string, place: ReadingPlace) => {
-    setReading((memory) => (memory ? { ...memory, places: { ...memory.places, [key]: place } } : memory));
-    note("reading.place", "said.placeNotSaved", () => invoke("reading_save_place", { book: key, place }));
-  }, []);
   const saveLook = useCallback((look: ReadingLook) => {
     setReading((memory) => (memory ? { ...memory, look } : memory));
     note("reading.look", "said.lookNotSaved", () => invoke("reading_save_look", { look }));
@@ -175,5 +192,5 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   // (no book read, no page taken wide)
   if (!readingBook && readingWide) setReadingWide(false);
 
-  return { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, askedFormats, readBook, closeTab, savePlace, saveLook, bookChanged };
+  return { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, askedFormats, openings, readBook, readAt, closeTab, savePlace, saveLook, bookChanged };
 }

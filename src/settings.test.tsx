@@ -68,6 +68,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
   ],
   "My library": [
     { name: "the folder read again", find: () => screen.queryByRole("button", { name: "Read the folder again" }) },
+    { name: "the text's index", find: () => screen.queryByRole("heading", { name: "The index of the books’ text" }) },
     { name: "every folder renamed", find: () => screen.queryByRole("button", { name: "Rename every folder…" }) },
     { name: "another library chosen", find: () => screen.queryByRole("heading", { name: "My library" }) },
   ],

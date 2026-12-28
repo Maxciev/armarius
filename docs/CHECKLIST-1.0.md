@@ -189,3 +189,7 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **L3 [M]** « Approve and deploy » : Windows d'abord, le Mac quand son programme est compilé.
 - [ ] **L4 [M]** `publish … -Check`, puis sans `-Check` ; `dist` envoyé par FileZilla.
 - [ ] **L5 [M]** armarius.app montre la 1.0 ; une 0.9.3 installée se met à jour sur les trois systèmes ; « Quoi de neuf » une fois.
+
+## M. Les six chantiers
+
+- [ ] **M-TX2 [M]** « Dans le texte », une fois TX1 et TX3 fusionnées : l'index fait sur votre bibliothèque, un mot retrouvé dans un livre lu il y a longtemps, la page sur le meuble en chêne. Rien n'en a été essayé dans la vraie fenêtre.

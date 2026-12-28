@@ -4642,3 +4642,17 @@ The maintainer's word, the evening the features were set beside other libraries:
 - **Measured**: the window's first file is 530.16 kB at `85aa080`, for a ceiling of 600; English is in it. A session, W0, is described for the day it passes 580.
 
 **Not done here**: nothing of the program was changed. Every line of NETWORK.md about a Kobo's sync, KOReader's sync and OPDS is `[thought]`: written from what is known of those programs, read on no page of theirs yet. No session can try a real Kobo, a real account, a real phone, two computers with a sync tool, nor the house's network: each field's page lists what only hands can do.
+
+### In the text, in the window (2026-12-28)
+
+Session TX2 of the audit: words looked for inside every book, as the user sees it. Written against the contract of TEXT.md while TX1 writes the Rust, on stand-ins (`src/madeUpText.ts`, for the browser and for the tests).
+
+- **The page "In the text"**, after Tags in the menu, by Ctrl+Shift+F and in the palette. While the index is off it says what it is, how many books have a text, what the index would weigh and how long it would take, and nothing else is asked of the text. Turned on, it says how many books are read, stops and goes on; a search answers meanwhile with the books read. Then the books found, 25 at a time, three places each with the part's name, how far in the book it is and the words around; "3 more places in this book" gives the others.
+- **The Library's line**, "Also in the text of 12 books", under the count, once the index is whole. Its line is kept from the words typed on, so that the wall does not move when the answer comes 400 ms later: drawn beside the count at first, it pushed the count down, seen in the first pictures.
+- **Settings › My library**: the index's size and "Remove the index", asked first.
+- **A place opens the reader at its part**, by what the reader has today. Its words are TX3's, with the reader's own search.
+- **Tests**: 19 new ones. `readable.test.ts` refused the first ground of a place under the pointer (1.01 to 1 in light birch) and of the word found (4.47 in one ebony theme): both changed.
+- **The window's first file**: 530.49 → 530.90 kB, for a ceiling of 600. All that is read at the start: 813.20 → 819.63 kB, of which 2.5 are the English words. The page (7.7 kB), the index's panels (2.8) and the Library's line (0.8) are read when asked for.
+- **Chosen alone**: the page follows the library's filters rather than having its own; three letters at least; the Library's line only when the index is whole.
+
+**Not tried**: anything with the real index (TX1's), in the application's window, or on a real library; what the page shows until TX1 is merged is that the index's state cannot be read. The words in 15 languages were read by no speaker. TEXT.md says the rest.

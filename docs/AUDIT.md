@@ -3716,7 +3716,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD8 | Comics: pages, direction, size | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
 | TX1 | The text's index, in the Rust | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
-| TX2 | The text, in the window | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
+| TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | TX3 | The text, joined, measured, and said | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
 | TX4 | Books found in others, named; the same text as a duplicate | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
 | NW1 | The server and the catalogue, in the Rust | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
@@ -3841,6 +3841,9 @@ TEXT.md's contract. Nothing under `src/`.
 TEXT.md, decisions 5 and 8 to 10, on stand-ins. The page "In the text" (loaded late; the menu, Ctrl+Shift+F, the palette): its box, what the index would cost and the button that turns it on, its progress, the books found with their places, "12 more" (`text_places`), a place opening the reader at its part (`readBook(book, { fraction, href, find })`). In the Library, under the head, "Also in the text of N books" when words are typed and the index is ready. The index's line in Settings › My library (on, its size, "Remove").
 
 **Done when**: tests show the index turned on from the page, its progress, a search answered and paged, a place opened in the reader with its words, the Library's line shown and leading there, nothing asked of the text while the index is off; the pictures.
+
+**Done on 2026-12-28** (the journal, "In the text, in the window"), on stand-ins: the Rust of TX1 was not there. The page, its entry in the menu, Ctrl+Shift+F, the palette, the Library's line, the line of Settings, the words in 17 languages. 19 tests in `src/textPage.test.tsx`. The window's first file: 530.49 → 530.90 kB.
+**Left for TX3**: a place found opens the book at its part, not at its words. `readAt` and `openings` (`src/useReadingTabs.ts`) give way to the reader's `readBook(book, { fraction, href, find })`; TEXT.md, "Changed while built", has the rest.
 
 ### TX3. The text, joined, measured, and said
 

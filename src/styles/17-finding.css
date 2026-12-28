@@ -330,3 +330,134 @@
   inset-inline: 0;
   width: auto;
 }
+
+/* ---------- In the text: words looked for inside every book ---------- */
+
+/* the Library's line, under its count: as tall empty as said, the wall does not move when it comes */
+.also-in-text {
+  min-height: 1.5em;
+  margin: var(--space-1) 0 0;
+  line-height: 1.5;
+}
+.text-box {
+  max-width: 44rem;
+}
+.text-box svg {
+  flex: none;
+}
+.text-box input {
+  font-size: var(--text-l);
+}
+.text-offer,
+.text-making,
+.text-tips {
+  max-width: 44rem;
+}
+.text-offer p,
+.text-tips p {
+  margin: 0;
+}
+.text-tips {
+  display: grid;
+  gap: var(--space-5);
+}
+.text-books {
+  display: grid;
+  gap: var(--space-12);
+  max-width: 60rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.text-book {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-start;
+}
+.text-cover {
+  flex: none;
+  width: 64px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-cover);
+}
+.text-book-body {
+  flex: 1;
+  min-width: 0;
+}
+.text-book-body h2,
+.text-book-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.text-book-body h2 {
+  font-size: var(--text-xl);
+}
+.text-book-body h2 .link {
+  color: inherit;
+  font: inherit;
+}
+.text-book-body h2 .link:hover {
+  color: var(--accent);
+}
+.text-places {
+  display: grid;
+  gap: var(--space-1);
+  /* (the words of a place stand under the title, its ground past them) */
+  margin: var(--space-3) calc(-1 * var(--space-5));
+  padding: 0;
+  list-style: none;
+}
+.text-place {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+button.text-place {
+  cursor: pointer;
+  transition: background-color var(--move);
+}
+button.text-place:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.text-place-where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  align-items: baseline;
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+.text-place-where .muted {
+  margin: 0;
+  font-weight: 400;
+}
+/* (never cut short: what was found could be on the line cut) */
+.text-place-words {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.text-place mark {
+  padding: 0 1px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: inherit;
+  font-weight: 600;
+}
+@media (max-width: 699.98px) {
+  .text-book {
+    gap: var(--space-6);
+  }
+  .text-cover {
+    width: 40px;
+    height: 60px;
+  }
+}
