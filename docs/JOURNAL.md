@@ -4659,6 +4659,34 @@ The website's English was read again the same day (its lot D): "action" for "ges
 
 **Not done**: the other languages, which are not translated from the new English but say the same things; what the connector says to an assistant (`src-tauri/src/connector/`: "Read a book's card", "Where a batch is"), written in the Rust; "What is new" of the versions already published. **Not tried** in Armarius's own window. No native speaker of English has read the new sentences.
 
+### Fields of one's own, in the window (2026-12-28)
+
+Session OF2 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md), decision 8), written beside OF1, which wrote the Rust. **Nothing here has met it**: the window talks to a stand-in.
+
+- **The table**: its columns were a closed list, with a `Record` of it for the labels, the widths, the orders and the cells. They are now `BuiltInColumn`, still closed and still checked by the compiler, or `field:<id>`, whose label, width and cell come from the field and its kind (`libraryTable(fields)`, `table.ts`). What 0.9.3 left in the window's storage is read as before: the tests of `windowSettings.test.ts` were not touched.
+- **The order**: each field, under the built-in ones, with a way by its kind ("Largest first", "Yes first").
+- **The filters**: a part for each field: values to tick for a text, a list or a choice, from and to for a number or a date, yes or no, and "Filled in" or "Empty" for all.
+- **A book**: its fields under its tags, where they come from, and a part of the form; the form of several books, "Several" where they differ and "None" to empty.
+- **Settings › My library**: "Fields of your own" (add, change, move, remove, with how many books lose sight of a value), and "Bring in calibre's columns". The same columns are ticked when a calibre library is taken in.
+- **Two cards that differ, and two books merged**: a field is a line by its name.
+- **Words**: a block `fields` in the 17 languages.
+
+**The window's first file**: 530.49 kB before, 537.63 after (+7.14), for a ceiling of 600. The parts of Settings, of the filters and of the forms are files of their own.
+
+**Decided alone**, the maintainer asleep:
+- A removed field's column and order stay kept unseen, so that Ctrl+Z gives back the table as it was.
+- A field is moved by two arrows, not by dragging: they work with the keyboard and at 400 wide.
+- Calibre's columns that hold something are ticked at first; the empty ones and the computed ones are not.
+- The fields come after the built-in details everywhere, in the user's order; none can be put between two built-in ones in a form.
+
+**Tests**: 21 new ones (`ownFields.test.ts`, `ownFields.test.tsx`, one in `FolderFound.test.tsx`): a field made and shown as a column, a value typed in each kind, each filter, several books given a value, a field removed and brought back, calibre's columns ticked and brought. **Checked**: the window's tests (1,191), types, lint, formats, licences.
+
+**Looked at** in a browser, on 64 made-up books: the table at 1,280 by 820 in light (English), dark (German) and light oak, and at 900 by 600 and 400 by 600; the order's menu; the filters and Settings at 1,280 by 820 and, in German, at 400 by 600; a book and its form in light at 1,280 by 820, in dark at 900 by 600, on the oak at 400 by 600; the form of several books at 1,280 by 820 and, in dark, at 400 by 600. Three faults seen there and put right: the names in Settings broken letter by letter at 400, a date over the field beside it in the form at 400, and the filters' panel wider than its frame at 400 (the publication years had it too).
+
+**Not tried**: OF1's Rust; Armarius's own window, on any system; WebKit, whose date field is drawn otherwise; a language written from right to left; a library with fifty fields; a real calibre library (line D5 of the check-list). The words of the 16 other languages were read by no native speaker. The roadmap keeps the line of the fields until OF3 has joined the two.
+
+**Seen once**: "measures each wood's boards" (`grain.test.ts`) ran past its five seconds during a whole run on the busy computer; alone it passed.
+
 ### The reader cut into parts (session RD0, 2026-12-28)
 
 `BookReader.tsx` held everything a book being read has, in 652 lines; seven sessions to come (search, notes, footnotes, dictionary, reading aloud, "Display", comics) would each have changed the same ones. It has 160 lines now: the bar, the foot, the panel, the keys, the wheel, the clicks, the full screen, the passage and the engine are each a file of `src/reader/`, the longest 274 lines (`useEngine.ts`). "Contents" and "Display" are the first two lines of `src/reader/tools.ts`. How to add a tool: [READER.md](READER.md), "How the reader is put together".
@@ -4721,7 +4749,7 @@ Two more were found by this trial and put right. "Le Secret de Ji, volume 2" is 
 
 **Checked**: the Rust tests, clippy, the formats.
 
-**Not tried**: Armarius's own window (line F10 of the check-list); ISFDB and Wikidata, whose lists are read as before (ISFDB's omnibus volumes, "[O/1-3]", are not read yet); a library in another language than English and French; the other 268 series.
+**Not tried**: Armarius's own window (line F11 of the check-list); ISFDB and Wikidata, whose lists are read as before (ISFDB's omnibus volumes, "[O/1-3]", are not read yet); a library in another language than English and French; the other 268 series.
 
 **Seen and left**:
 

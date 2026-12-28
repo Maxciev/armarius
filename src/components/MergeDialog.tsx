@@ -6,7 +6,7 @@ import type { LibraryView, MergeComparison, MergePicks, MergeSide } from "../typ
 import { closeMerge, type Merging } from "../merge";
 import { errorMessage, thumbUrl } from "../library";
 import { AcrossBox } from "./AcrossBox";
-import { FIELD_LABELS, Value } from "./FolderFound";
+import { Value, cardLabel } from "./FolderFound";
 import { Dialog } from "./Dialog";
 
 const SIDES: MergeSide[] = ["keep", "other"];
@@ -15,7 +15,6 @@ const SIDES: MergeSide[] = ["keep", "other"];
 function Compared({ lib, compared, picks, setPicks }: { lib: LibraryView | null; compared: MergeComparison; picks: MergePicks; setPicks: (picks: MergePicks) => void }) {
   const { t } = useTranslation();
   const id = useId();
-  const label = (name: string) => (FIELD_LABELS[name] ? t(FIELD_LABELS[name]) : name);
   const side = (name: string, proposed: MergeSide) => picks.fields[name] ?? proposed;
   const cover = picks.cover ?? compared.coverProposed;
   const book = (which: MergeSide) => (which === "keep" ? compared.keep : compared.other);
@@ -56,7 +55,7 @@ function Compared({ lib, compared, picks, setPicks }: { lib: LibraryView | null;
             ) : null}
             {compared.fields.map((f) => (
               <tr key={f.name}>
-                <th scope="row">{label(f.name)}</th>
+                <th scope="row">{cardLabel(t, f.name)}</th>
                 {SIDES.map((which) => (
                   <td key={which}>
                     <label className="merge-pick">

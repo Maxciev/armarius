@@ -7,7 +7,8 @@
 // their answers, made by the Rust side, is checked on both sides (`testing/questions.json`).
 
 import type { Book } from "./types";
-import { findLocally, pieces, type Correction, type Filters } from "./finding";
+import { findLocally, pieces, type Correction, type Filters, type OwnAnswers } from "./finding";
+import { fieldIdOf, isFieldColumn, type FieldColumn } from "./ownFields";
 import type { KnownReader } from "./readers";
 import { authorNames, normalize, personOf, personsOf, seriesPlace } from "./library";
 
@@ -17,7 +18,9 @@ import { authorNames, normalize, personOf, personsOf, seriesPlace } from "./libr
  * oldest first), which has one way only.
  */
 export const ORDERS = ["added", "title", "author", "published", "series", "cycle", "rating", "seriesIndex", "cycleIndex", "languages", "tags", "formats", "reading"] as const;
-export type Order = (typeof ORDERS)[number];
+export type BuiltInOrder = (typeof ORDERS)[number];
+/** One of Armarius's own orders, or a field of the library's (`ownFields.ts`). */
+export type Order = BuiltInOrder | FieldColumn;
 
 /** What the window asks for a list of books. */
 export interface Question {
@@ -196,7 +199,7 @@ interface Part {
 }
 
 /** The index's orders (`ordered` in `find.rs`): one part, or two when some books have nothing to be ordered by, which come last. */
-function parts(order: Order, down: boolean): Part[] {
+function parts(order: BuiltInOrder, down: boolean): Part[] {
   const all = () => true;
   const some = (column: Column) => (c: Columns) => c[column] !== null;
   const none = (column: Column) => (c: Columns) => c[column] === null;
@@ -264,6 +267,12 @@ function plain(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** What a book is put in order on by a field of the library's: a list as it reads, no before yes; null for a field not filled. */
+function ownValue(book: Book, id: string): string | number | null {
+  const value = book.fields?.[id];
+  return value === undefined ? null : typeof value === "boolean" ? Number(value) : Array.isArray(value) ? value.join(", ") : value;
+}
+
 /** The books in one of the index's orders. */
 function inOrder(books: Book[], order: Order, descending: boolean, language?: string): number[] {
   const c = collator(language);
@@ -275,6 +284,19 @@ function inOrder(books: Book[], order: Order, descending: boolean, language?: st
       x === null || y === null ? Number(y === null) - Number(x === null) : typeof x === "number" ? x - (y as number) : KEYED.includes(name) ? c.compare(x, y as string) : plain(x, y as string);
     return down ? -was : was;
   };
+  if (isFieldColumn(order)) {
+    // (a book whose field is not filled comes last, both ways)
+    const then: Term[] = (["author", "series", "seriesPlace", "title", "book"] as const).map((name) => [name, false]);
+    const rest = (a: Columns, b: Columns) => then.reduce((so, term) => so || compare(a, b, term), 0);
+    const rows = books.map((book) => ({ value: ownValue(book, fieldIdOf(order)), at: columns(book) }));
+    const filled = rows.filter((row): row is { value: string | number; at: Columns } => row.value !== null);
+    filled.sort((a, b) => {
+      const was = typeof a.value === "number" && typeof b.value === "number" ? a.value - b.value : c.compare(String(a.value), String(b.value));
+      return (descending ? -was : was) || rest(a.at, b.at);
+    });
+    const none = rows.filter((row) => row.value === null).sort((a, b) => rest(a.at, b.at));
+    return [...filled, ...none].map((row) => row.at.book);
+  }
   const all = books.map(columns);
   return parts(order, descending).flatMap((part) =>
     all
@@ -285,8 +307,8 @@ function inOrder(books: Book[], order: Order, descending: boolean, language?: st
 }
 
 /** A question answered from these books: the plain search, then the index's order. No word is corrected, and nothing is ranked. */
-export function askLocally(books: Book[], readers: KnownReader[], question: Question, now = Date.now()): Asked {
-  const found = new Set(findLocally(books, question.query, question.filters, readers, now));
+export function askLocally(books: Book[], readers: KnownReader[], question: Question, now = Date.now(), own?: OwnAnswers): Asked {
+  const found = new Set(findLocally(books, question.query, question.filters, readers, now, own));
   const ids = inOrder(
     books.filter((b) => found.has(b.id)),
     question.order,
@@ -600,8 +622,8 @@ export function groupedBytes(grouped: Grouped): ArrayBuffer {
  * each of its tags, its year); the series and the tags by name, the authors as the list of
  * authors orders them, the years the newest first; the books in no group last.
  */
-export function groupsLocally(books: Book[], readers: KnownReader[], question: Question, by: Grouping, now = Date.now()): Grouped {
-  const asked = askLocally(books, readers, question, now);
+export function groupsLocally(books: Book[], readers: KnownReader[], question: Question, by: Grouping, now = Date.now(), own?: OwnAnswers): Grouped {
+  const asked = askLocally(books, readers, question, now, own);
   const byId = new Map(books.map((b) => [b.id, b]));
   const names = authorNames(books);
   const of = (book: Book): string[] => {
