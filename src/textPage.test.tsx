@@ -256,7 +256,7 @@ describe("a place found", () => {
     await toText(at);
     await at.user.type(box(), "the");
     await waitFor(() => expect(found()[0]?.querySelector("[data-book]")).toBeTruthy());
-    const { places } = (at.backend.text.answer("text_find", { question: asked(at.backend).at(-1) }, at.backend.books) as TextAnswer).books[0];
+    const { places } = (at.backend.text.answer("text_find", { question: asked(at.backend).slice(-1)[0] }, at.backend.books) as TextAnswer).books[0];
     expect(placesOf(found()[0])).toHaveLength(places.length);
     return places;
   }
