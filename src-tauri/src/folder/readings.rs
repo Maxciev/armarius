@@ -799,6 +799,26 @@ mod tests {
         assert_eq!(looked(dune(), &file(&[messiah, ("", "Dune", "Herbert Frank", "Lu", "4.5")]), &[]).found[0].from, ["Dune"]);
     }
 
+    /// The cases of the review of 2026-12-28, as it tried them.
+    #[test]
+    fn the_reviews_two_wrong_marks_are_not_ticked() {
+        let dune = |first: (&str, &str)| {
+            let lines = [("", "Dune", "Herbert Frank", first.0, first.1), ("", "Dune : le messie", "Herbert Frank", "Lu", "2.0")];
+            looked(vec![owned(1, "Dune", "Frank Herbert", None)], &file(&lines), &[]).found
+        };
+        // read, not rated: the other's two stars are not lent to it
+        let found = dune(("Lu", "0.0"));
+        assert_eq!(found.iter().map(|f| (f.status, f.rating, f.sure)).collect::<Vec<_>>(), [(Some(Status::Read), None, true)]);
+        assert_eq!(found[0].from, ["Dune"]);
+        // to read: nothing of the other's is ticked
+        assert!(dune(("A lire", "0.0")).iter().all(|f| !f.sure));
+
+        let mut storm = owned(3, "A Storm of Swords", "George R.R. Martin", None);
+        storm.series = Some((norm("Le Trône de fer"), 3.0));
+        let look = looked(vec![storm], &file(&[("", "Le Trône de fer, tome 3 : La Bataille des rois", "Martin George R.R.", "Lu", "4.0")]), &[]);
+        assert_eq!(look.found.iter().map(|f| (f.id, f.sure)).collect::<Vec<_>>(), [(3, false)]);
+    }
+
     /// French editions split novels and number the halves: the second book of the file is the
     /// second half of the first novel.
     #[test]

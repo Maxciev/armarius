@@ -4115,6 +4115,23 @@ All the code written since `v0.9.3`, read on `main` at `58c0347` by the model th
 
 **Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
 
+### Two books, two files on the reader (2026-12-28)
+
+Session R4 of the review before the freeze. `device.rs`, a listing that can say it failed in `device/store.rs` and `device/mtp.rs`, and the title an EPUB says inside in `bookfile.rs`.
+
+- **A name taken is not used.** A file's title stops at fifty characters, so two volumes, or two editions, had one name: the second was written over the first, and over a file the user had put there. A new file is now `… (2)` when its name is taken in the author's folder, whatever has it. Nothing already on a reader is renamed.
+- **What was already sent under one name** is told apart when the reader's list is read; the list on the reader is put right at the next sending, not by looking. The book no longer counted there is sent again as any other, beside the file of the first.
+- **"Update" and a PDF put there by hand** (reported by the review, not seen by it): true once the Kobo's own database lists both files under one title. The EPUB went, with the place reached in it. A KEPUB and an EPUB are two kinds too: both now stay.
+- **A file written but not noted** (the reader's list refused) is taken back at once: sent again, the book would have found its own name taken. The earlier copy of a book that changes kind goes only once the new one is noted.
+
+**What it costs**: a file of Armarius's that its list no longer names (the list erased, the library made anew with other identities) is now somebody else's, so the book sent again is a second file, where it was replaced before. The first is shown on the reader's page only when a Kobo or KOReader names it. The same for one book when the reader is unplugged between its file and the list, and for a file an MTP reader would keep cut short. Nothing is lost; not put right here.
+
+**Read by someone else**: `PASS`, with four findings. Three gave a change: the list of an MTP reader unplugged while it is replaced is read under the name it was written under (else every book would have been sent twice); a PDF by hand no longer asks for a cover that "Update" writes in the EPUB each time; the cover picture of a Kindle goes with a book that could not be noted. The fourth is "What it costs".
+
+**Checked**: seven new tests, failing before and passing after, on a Kobo and a Kindle made of folders and on a virtual MTP reader; the Rust tests, clippy, the format.
+
+**Not tried**: a real e-reader, disk or MTP; the application's window; a reader unplugged between the file and the list; a list left by a real 0.9.3 (made up here in the same form); the Kindle's picture taken back (written, no test).
+
 ### The file to read, chosen on the book's page (2026-12-28)
 
 The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
@@ -4266,6 +4283,19 @@ Asked by the maintainer after an article on "loop engineering" was set beside ho
 
 **Not tried**: the agent started by its name from a session (its page was given to an agent of the usual kind); a change with no fault at all, so how often it finds one that is not there is not known. Nothing forces a session to call it: the Monday summary counts the merges that went without.
 
+### No address in the journal of faults (2026-12-28)
+
+Session R5 of the review before the freeze, points 3 and 4. Points 1 and 2 (Babelio's doubts) were closed by pull request 254 ("Babelio's readings", below): the review's own two cases, held against it, pass, and are kept as a test.
+
+- **Every line of the journal of faults** has its mail addresses written `<address>`, after its paths are hidden and before it is cut. The rule is what stands on both sides of an "@", up to a space, a bracket, a quote or a slash: it would rather hide a word too many ("name@2x") than leave half an address. The detail of `mailBadAddress` is hidden whole. The window is given the error as before.
+- **The lines already written** are cleaned when Armarius starts. No published version writes an address typed in Settings (0.9.3 has no mail account), but the versions tried since do.
+- **A title in "İ"** no longer stops the comparison of titles: small letters may be longer than capitals, and a place found in the ones was used in the others.
+
+**Checked**: four tests that fail on `main` (one of them by the panic), and one that holds what is no address and stays.
+
+**Not tried**: "Copy the journal of faults" in the window; a real server's refusal (its words are the tests' own). A name a server gives without an "@" is not hidden.
+
+
 ### The bookcase beside calibre's (2026-12-28)
 
 What "The features set beside other libraries" left to decide, looked at: calibre 9.19 opened on this computer (its own settings and library in a new folder, the watch for e-readers off), and Armarius's window in a browser, on the same 142 books of the test library, at 1,280 by 820. Six pictures side by side were shown to the maintainer, who had the roadmap changed.
@@ -4278,6 +4308,7 @@ What "The features set beside other libraries" left to decide, looked at: calibr
 - **The sentence.** "Nothing else looks like it" is no longer true of the idea, only of how it is made: the roadmap now says that calibre has shelves too, and that no other library is as handsome a piece of furniture. That is an opinion, held by those who make Armarius.
 
 **Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
+
 
 ### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
 
@@ -4306,20 +4337,3 @@ The fault seen beside calibre's shelves, put right. The right upright stands 10 
 - **Tests**: `src/upright.test.tsx`; three of its four fail on the `main` of before.
 
 **Not tried**: Armarius's own window; the pages were looked at in a browser, on a made-up library of 240 books. The themes with no uprights are as they were.
-
-### Two books, two files on the reader (2026-12-28)
-
-Session R4 of the review before the freeze. `device.rs`, a listing that can say it failed in `device/store.rs` and `device/mtp.rs`, and the title an EPUB says inside in `bookfile.rs`.
-
-- **A name taken is not used.** A file's title stops at fifty characters, so two volumes, or two editions, had one name: the second was written over the first, and over a file the user had put there. A new file is now `… (2)` when its name is taken in the author's folder, whatever has it. Nothing already on a reader is renamed.
-- **What was already sent under one name** is told apart when the reader's list is read; the list on the reader is put right at the next sending, not by looking. The book no longer counted there is sent again as any other, beside the file of the first.
-- **"Update" and a PDF put there by hand** (reported by the review, not seen by it): true once the Kobo's own database lists both files under one title. The EPUB went, with the place reached in it. A KEPUB and an EPUB are two kinds too: both now stay.
-- **A file written but not noted** (the reader's list refused) is taken back at once: sent again, the book would have found its own name taken. The earlier copy of a book that changes kind goes only once the new one is noted.
-
-**What it costs**: a file of Armarius's that its list no longer names (the list erased, the library made anew with other identities) is now somebody else's, so the book sent again is a second file, where it was replaced before. The first is shown on the reader's page only when a Kobo or KOReader names it. The same for one book when the reader is unplugged between its file and the list, and for a file an MTP reader would keep cut short. Nothing is lost; not put right here.
-
-**Read by someone else**: `PASS`, with four findings. Three gave a change: the list of an MTP reader unplugged while it is replaced is read under the name it was written under (else every book would have been sent twice); a PDF by hand no longer asks for a cover that "Update" writes in the EPUB each time; the cover picture of a Kindle goes with a book that could not be noted. The fourth is "What it costs".
-
-**Checked**: seven new tests, failing before and passing after, on a Kobo and a Kindle made of folders and on a virtual MTP reader; the Rust tests, clippy, the format.
-
-**Not tried**: a real e-reader, disk or MTP; the application's window; a reader unplugged between the file and the list; a list left by a real 0.9.3 (made up here in the same form); the Kindle's picture taken back (written, no test).
