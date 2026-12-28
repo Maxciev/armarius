@@ -250,6 +250,9 @@
     "discoverShown": "Dit boek is al voorgesteld.",
     "connectorBadArgument": "Het verzoek van de assistent klopte niet: {{detail}}",
     "connectorEnough": "De assistent heeft een grens bereikt: {{detail}}",
+    "servedPortTaken": "Een ander programma op deze computer gebruikt deze poort al. Kies een andere in Instellingen › Delen.",
+    "servedNoPassword": "Voor delen is een wachtwoord nodig: kies er een in Instellingen › Delen.",
+    "servedFailed": "Delen kon niet starten. {{detail}}",
     "proposalRefused": "Dit is niet aangenomen: {{detail}}",
     "batchChanged": "De assistent heeft intussen gewijzigd wat voor dit boek wordt voorgesteld. Bekijk het en probeer het opnieuw.",
     "notReadings": "Dit bestand is geen export van Babelio: {{detail}}",
@@ -543,6 +546,7 @@
       "sources": "Bronnen",
       "language": "Taal en opstarten",
       "assistant": "Assistent",
+      "sharing": "Delen",
       "about": "Over"
     },
     "advanced": "Geavanceerd"
@@ -1103,6 +1107,55 @@
     "here": "Verbonden: {{names}}",
     "notRead": "Wat de assistent heeft opgevraagd, kon niet worden gelezen.",
     "launchNotRead": "Wat deze assistent nodig heeft, kon niet worden bepaald."
+  },
+  "served": {
+    "what": "Armarius kan je bibliotheek aan de andere apparaten in huis geven: een telefoon, een tablet, een e-reader, een andere computer. Ze zien je boeken en halen er kopieën van op. Van daaruit kan niets een boek toevoegen, wijzigen of verwijderen.",
+    "open": "Delen staat uit tot je het aanzet, en werkt alleen zolang Armarius op deze computer open is.",
+    "plain": "Alleen voor thuis, nooit voor het internet. Wat wordt verstuurd is niet versleuteld (gewoon HTTP): iemand op hetzelfde netwerk kan het lezen, ook het wachtwoord.",
+    "on": "Mijn bibliotheek delen",
+    "passwordFirst": "Kies eerst een wachtwoord, hieronder.",
+    "notListening": "Delen staat aan, maar geen apparaat kan je bibliotheek bereiken. Zet het uit en weer aan.",
+    "notRead": "De stand van het delen kon niet worden gelezen.",
+    "passwordHint": "Elk apparaat moet het opgeven. Kies er een dat je nergens anders gebruikt.",
+    "vault": "Het wordt bewaard in de beveiligde opslag van je systeem, die het versleutelt.",
+    "file": "Dit systeem heeft geen beveiligde opslag, of die bleef vergrendeld: het wachtwoord wordt onversleuteld bewaard in het instellingenbestand van Armarius.",
+    "passwordSaved": "Het wachtwoord is bewaard.",
+    "reach": "Wie erbij kan",
+    "reaches": {
+      "computer": "Alleen deze computer",
+      "network": "De apparaten op mijn thuisnetwerk"
+    },
+    "reachHints": {
+      "computer": "Voor een leesapp op deze computer zelf.",
+      "network": "De eerste keer vraagt je systeem misschien of Armarius door de firewall mag. Zeg ja voor privénetwerken, niet voor openbare."
+    },
+    "badPort": "Een poort is een getal van {{least}} tot en met {{most}}.",
+    "portHint": "Alleen wijzigen als een ander programma deze al gebruikt.",
+    "given": "Wat wordt gegeven",
+    "things": {
+      "catalogue": "De catalogus, voor leesapps",
+      "pages": "De bibliotheek in een browser",
+      "koreader": "De bereikte plek, tussen KOReader-apparaten"
+    },
+    "thingHints": {
+      "catalogue": "Veel leesapps kunnen zo’n catalogus (OPDS) openen en er boeken uit halen.",
+      "pages": "De omslagen, het zoeken en de pagina van elk boek met zijn bestanden.",
+      "koreader": "Elk apparaat vindt de plek die op de andere is bereikt, en wat gelezen is, wordt op de kaart van het boek genoteerd."
+    },
+    "addresses": "Adressen om te typen",
+    "signIn": "Typ op het andere apparaat het adres, daarna een willekeurige gebruikersnaam en je wachtwoord.",
+    "typeIn": {
+      "catalogue": "In een leesapp (OPDS)",
+      "pages": "In een browser",
+      "koreader": "In KOReader, als synchronisatieserver"
+    },
+    "others": "De andere adressen van deze computer, als dat ene niet antwoordt:",
+    "mayChange": "Het adres kan ooit veranderen: vindt een apparaat je bibliotheek niet meer, kijk dan hier.",
+    "nothingGiven": "Er wordt niets gegeven: zet hierboven minstens één ding aan.",
+    "today": "Vandaag langs geweest",
+    "calls_one": "{{count, number}} verzoek",
+    "calls_other": "{{count, number}} verzoeken",
+    "nobody": "Nog niemand."
   },
   "readerBooks": {
     "title": "Op de e-reader",

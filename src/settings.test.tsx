@@ -94,6 +94,11 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "the connector", find: () => screen.queryByRole("checkbox", { name: "Let an assistant work with Armarius" }) },
     { name: "what it may do", find: () => screen.queryByRole("list", { name: "What it may do" }) },
   ],
+  Sharing: [
+    { name: "the library given to the house", find: () => screen.queryByRole("checkbox", { name: "Share my library" }) },
+    { name: "who can reach it", find: () => screen.queryByRole("radiogroup", { name: "Who can access it" }) },
+    { name: "what it gives", find: () => screen.queryByRole("list", { name: "What is shared" }) },
+  ],
   About: [
     { name: "the updates", find: () => screen.queryByRole("heading", { name: "Updates" }) },
     { name: "the guide", find: () => screen.queryByRole("button", { name: "The guide armarius.app/guide" }) },

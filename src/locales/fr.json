@@ -260,6 +260,9 @@
     "discoverShown": "Ce livre est déjà proposé.",
     "connectorBadArgument": "La demande de l’assistant n’était pas correcte : {{detail}}",
     "connectorEnough": "L’assistant a atteint une limite : {{detail}}",
+    "servedPortTaken": "Un autre programme de cet ordinateur utilise déjà ce port. Choisissez-en un autre dans Paramètres › Partage.",
+    "servedNoPassword": "Le partage a besoin d’un mot de passe : choisissez-en un dans Paramètres › Partage.",
+    "servedFailed": "Le partage n’a pas pu démarrer. {{detail}}",
     "proposalRefused": "Ceci n’a pas été accepté : {{detail}}",
     "batchChanged": "L’assistant a changé entre-temps ce qui est proposé pour ce livre. Regardez-le, puis recommencez.",
     "notReadings": "Ce fichier n’est pas un export de Babelio : {{detail}}",
@@ -553,6 +556,7 @@
       "sources": "Sources",
       "language": "Langue et ouverture",
       "assistant": "Assistant",
+      "sharing": "Partage",
       "about": "À propos"
     },
     "advanced": "Avancé"
@@ -1158,6 +1162,56 @@
     "here": "Connecté : {{names}}",
     "notRead": "Ce que l’assistant a demandé n’a pas pu être lu.",
     "launchNotRead": "Ce qu’il faut donner à cet assistant n’a pas pu être établi."
+  },
+  "served": {
+    "what": "Armarius peut donner votre bibliothèque aux autres appareils de la maison : un téléphone, une tablette, une liseuse, un autre ordinateur. Ils voient vos livres et en prennent des copies. Rien, de là-bas, ne peut ajouter, modifier ni retirer un livre.",
+    "open": "Le partage est désactivé tant que vous ne l’activez pas, et il n’existe que pendant qu’Armarius est ouvert sur cet ordinateur.",
+    "plain": "Pour la maison seulement, jamais pour Internet. Ce qui passe n’est pas chiffré (simple HTTP) : quelqu’un sur le même réseau pourrait le lire, mot de passe compris.",
+    "on": "Partager ma bibliothèque",
+    "passwordFirst": "Choisissez d’abord un mot de passe, ci-dessous.",
+    "notListening": "Le partage est activé, mais aucun appareil ne peut l’atteindre. Désactivez-le, puis activez-le de nouveau.",
+    "notRead": "L’état du partage n’a pas pu être lu.",
+    "passwordHint": "Chaque appareil doit le donner. Choisissez-en un que vous n’utilisez nulle part ailleurs.",
+    "vault": "Il est gardé dans le coffre de votre système, qui le chiffre.",
+    "file": "Ce système n’a pas de coffre, ou il est resté verrouillé : le mot de passe est gardé dans le fichier de paramètres d’Armarius, sans chiffrement.",
+    "passwordSaved": "Le mot de passe est enregistré.",
+    "reach": "Qui peut l’atteindre",
+    "reaches": {
+      "computer": "Cet ordinateur seulement",
+      "network": "Les appareils du réseau de la maison"
+    },
+    "reachHints": {
+      "computer": "Pour une application de lecture sur ce même ordinateur.",
+      "network": "La première fois, votre système peut demander s’il faut laisser Armarius passer son pare-feu. Acceptez pour les réseaux privés, pas pour les réseaux publics."
+    },
+    "badPort": "Un port est un nombre de {{least}} à {{most}}.",
+    "portHint": "À changer seulement si un autre programme utilise déjà celui-ci.",
+    "given": "Ce qui est donné",
+    "things": {
+      "catalogue": "Le catalogue, pour les applications de lecture",
+      "pages": "La bibliothèque dans un navigateur",
+      "koreader": "L’endroit atteint, entre appareils KOReader"
+    },
+    "thingHints": {
+      "catalogue": "Beaucoup d’applications de lecture savent ouvrir un tel catalogue (OPDS) et y prendre des livres.",
+      "pages": "Les couvertures, la recherche, et la page de chaque livre avec ses fichiers.",
+      "koreader": "Chaque appareil retrouve l’endroit atteint sur les autres, et ce qui a été lu est noté sur la fiche du livre."
+    },
+    "addresses": "Adresses à saisir",
+    "signIn": "Sur l’autre appareil, saisissez l’adresse, puis n’importe quel nom d’utilisateur et votre mot de passe.",
+    "typeIn": {
+      "catalogue": "Dans une application de lecture (OPDS)",
+      "pages": "Dans un navigateur",
+      "koreader": "Dans KOReader, comme serveur de synchronisation"
+    },
+    "others": "Les autres adresses de cet ordinateur, si celle-là ne répond pas :",
+    "mayChange": "L’adresse peut changer un jour : si un appareil ne trouve plus votre bibliothèque, revenez voir ici.",
+    "nothingGiven": "Rien n’est donné : activez au moins une chose ci-dessus.",
+    "today": "Venus aujourd’hui",
+    "calls_one": "{{count, number}} demande",
+    "calls_many": "{{count, number}} demandes",
+    "calls_other": "{{count, number}} demandes",
+    "nobody": "Personne pour l’instant."
   },
   "readerBooks": {
     "title": "Sur la liseuse",

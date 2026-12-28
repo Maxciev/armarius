@@ -250,6 +250,9 @@
     "discoverShown": "This book is already proposed.",
     "connectorBadArgument": "The assistant’s request was not valid: {{detail}}",
     "connectorEnough": "The assistant has reached a limit: {{detail}}",
+    "servedPortTaken": "Another program on this computer already uses this port. Choose another one in Settings › Sharing.",
+    "servedNoPassword": "Sharing needs a password: choose one in Settings › Sharing.",
+    "servedFailed": "Sharing could not start. {{detail}}",
     "proposalRefused": "This was not accepted: {{detail}}",
     "batchChanged": "The assistant changed what is proposed for this book in the meantime. Look at it, then try again.",
     "notReadings": "This file is not an export from Babelio: {{detail}}",
@@ -543,6 +546,7 @@
       "sources": "Sources",
       "language": "Language and opening",
       "assistant": "Assistant",
+      "sharing": "Sharing",
       "about": "About"
     },
     "advanced": "Advanced"
@@ -1103,6 +1107,55 @@
     "here": "Connected: {{names}}",
     "notRead": "What the assistant asked could not be read.",
     "launchNotRead": "What to give this assistant could not be worked out."
+  },
+  "served": {
+    "what": "Armarius can share your library with the other devices in your home: a phone, a tablet, an e-reader, another computer. They see your books and can download copies of them. No book can be added, changed or removed from there.",
+    "open": "Sharing is off until you turn it on, and works only while Armarius is open on this computer.",
+    "plain": "For your home only, never for the Internet. What is sent is not encrypted (plain HTTP): anyone on the same network could read it, including the password.",
+    "on": "Share my library",
+    "passwordFirst": "Choose a password first, below.",
+    "notListening": "Sharing is on, but no device can reach it. Turn it off, then on again.",
+    "notRead": "The state of sharing could not be read.",
+    "passwordHint": "Every device will ask for it. Choose one you use nowhere else.",
+    "vault": "It is kept in your system’s secure store, which encrypts it.",
+    "file": "This system has no secure store, or it stayed locked: the password is kept in Armarius’s settings file, not encrypted.",
+    "passwordSaved": "The password is saved.",
+    "reach": "Who can access it",
+    "reaches": {
+      "computer": "This computer only",
+      "network": "The devices on my home network"
+    },
+    "reachHints": {
+      "computer": "For a reading application on this same computer.",
+      "network": "The first time, your system may ask whether to let Armarius through its firewall. Say yes for private networks, not for public ones."
+    },
+    "badPort": "A port is a number from {{least}} to {{most}}.",
+    "portHint": "Change it only if another program already uses this one.",
+    "given": "What is shared",
+    "things": {
+      "catalogue": "The catalogue, for reading applications",
+      "pages": "The library in a browser",
+      "koreader": "Your reading position, between KOReader devices"
+    },
+    "thingHints": {
+      "catalogue": "Many reading applications can open this kind of catalogue (OPDS) and download books from it.",
+      "pages": "The covers, the search, and each book’s page with its files.",
+      "koreader": "Each device picks up where the others stopped, and your reading progress is recorded in the book’s details."
+    },
+    "addresses": "Addresses to enter",
+    "signIn": "On the other device, enter the address, then any user name and your password.",
+    "typeIn": {
+      "catalogue": "In a reading application (OPDS)",
+      "pages": "In a browser",
+      "koreader": "In KOReader, as its sync server"
+    },
+    "others": "This computer’s other addresses, if that one does not answer:",
+    "mayChange": "The address may change one day: if a device no longer finds your library, check it here.",
+    "nothingGiven": "Nothing is shared: turn on at least one item above.",
+    "today": "Who connected today",
+    "calls_one": "{{count, number}} request",
+    "calls_other": "{{count, number}} requests",
+    "nobody": "Nobody yet."
   },
   "readerBooks": {
     "title": "On the e-reader",

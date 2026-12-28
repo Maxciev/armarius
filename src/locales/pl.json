@@ -270,6 +270,9 @@
     "discoverShown": "Ta książka jest już zaproponowana.",
     "connectorBadArgument": "Żądanie asystenta było nieprawidłowe: {{detail}}",
     "connectorEnough": "Asystent osiągnął limit: {{detail}}",
+    "servedPortTaken": "Inny program na tym komputerze już używa tego portu. Wybierz inny w Ustawienia › Udostępnianie.",
+    "servedNoPassword": "Udostępnianie wymaga hasła: wybierz je w Ustawienia › Udostępnianie.",
+    "servedFailed": "Nie udało się uruchomić udostępniania. {{detail}}",
     "proposalRefused": "To nie zostało przyjęte: {{detail}}",
     "batchChanged": "Asystent zmienił w międzyczasie propozycję dla tej książki. Obejrzyj ją i spróbuj ponownie.",
     "notReadings": "Ten plik nie jest eksportem z Babelio: {{detail}}",
@@ -563,6 +566,7 @@
       "sources": "Źródła",
       "language": "Język i start",
       "assistant": "Asystent",
+      "sharing": "Udostępnianie",
       "about": "O programie"
     },
     "advanced": "Zaawansowane"
@@ -1213,6 +1217,57 @@
     "here": "Połączono: {{names}}",
     "notRead": "Nie udało się odczytać zapytań asystenta.",
     "launchNotRead": "Nie udało się ustalić, co podać temu asystentowi."
+  },
+  "served": {
+    "what": "Armarius może udostępnić Twoją bibliotekę innym urządzeniom w domu: telefonowi, tabletowi, czytnikowi, innemu komputerowi. Widzą one Twoje książki i pobierają ich kopie. Stamtąd nie można dodać, zmienić ani usunąć żadnej książki.",
+    "open": "Jest wyłączone, dopóki go nie włączysz, i działa tylko wtedy, gdy Armarius jest otwarty na tym komputerze.",
+    "plain": "Tylko dla domu, nigdy dla internetu. Przesyłane dane nie są szyfrowane (zwykły HTTP): ktoś w tej samej sieci mógłby je odczytać, razem z hasłem.",
+    "on": "Udostępniaj moją bibliotekę",
+    "passwordFirst": "Najpierw wybierz hasło, poniżej.",
+    "notListening": "Udostępnianie jest włączone, ale żadne urządzenie nie może się połączyć. Wyłącz je i włącz ponownie.",
+    "notRead": "Nie udało się odczytać stanu udostępniania.",
+    "passwordHint": "Każde urządzenie musi je podać. Wybierz takie, którego nie używasz nigdzie indziej.",
+    "vault": "Jest przechowywane w bezpiecznym magazynie systemu, który je szyfruje.",
+    "file": "Ten system nie ma bezpiecznego magazynu albo pozostał on zablokowany: hasło jest przechowywane w pliku ustawień Armarius, bez szyfrowania.",
+    "passwordSaved": "Hasło zostało zapisane.",
+    "reach": "Kto może się połączyć",
+    "reaches": {
+      "computer": "Tylko ten komputer",
+      "network": "Urządzenia w mojej sieci domowej"
+    },
+    "reachHints": {
+      "computer": "Dla aplikacji do czytania na tym samym komputerze.",
+      "network": "Za pierwszym razem system może zapytać, czy przepuścić Armarius przez zaporę. Zgódź się dla sieci prywatnych, nie dla publicznych."
+    },
+    "badPort": "Port to liczba od {{least}} do {{most}}.",
+    "portHint": "Zmień go tylko wtedy, gdy inny program już go używa.",
+    "given": "Co jest udostępniane",
+    "things": {
+      "catalogue": "Katalog dla aplikacji do czytania",
+      "pages": "Biblioteka w przeglądarce",
+      "koreader": "Miejsce w książce, między urządzeniami z KOReader"
+    },
+    "thingHints": {
+      "catalogue": "Wiele aplikacji do czytania potrafi otworzyć taki katalog (OPDS) i pobierać z niego książki.",
+      "pages": "Okładki, wyszukiwanie i strona każdej książki z jej plikami.",
+      "koreader": "Każde urządzenie znajduje miejsce, do którego doszły inne, a to, co przeczytano, jest zapisywane na karcie książki."
+    },
+    "addresses": "Adresy do wpisania",
+    "signIn": "Na drugim urządzeniu wpisz adres, a potem dowolną nazwę użytkownika i swoje hasło.",
+    "typeIn": {
+      "catalogue": "W aplikacji do czytania (OPDS)",
+      "pages": "W przeglądarce",
+      "koreader": "W KOReader, jako serwer synchronizacji"
+    },
+    "others": "Inne adresy tego komputera, jeśli tamten nie odpowiada:",
+    "mayChange": "Adres może się kiedyś zmienić: jeśli urządzenie nie znajduje już biblioteki, sprawdź go tutaj.",
+    "nothingGiven": "Nic nie jest udostępniane: włącz co najmniej jedną rzecz powyżej.",
+    "today": "Kto łączył się dzisiaj",
+    "calls_one": "{{count, number}} zapytanie",
+    "calls_few": "{{count, number}} zapytania",
+    "calls_many": "{{count, number}} zapytań",
+    "calls_other": "{{count, number}} zapytania",
+    "nobody": "Na razie nikt."
   },
   "readerBooks": {
     "title": "Na czytniku",

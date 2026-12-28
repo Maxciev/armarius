@@ -240,6 +240,9 @@
     "discoverShown": "这本书已经推荐过了。",
     "connectorBadArgument": "助手的请求不正确：{{detail}}",
     "connectorEnough": "助手已达到上限：{{detail}}",
+    "servedPortTaken": "这台电脑上的另一个程序已占用此端口。请在“设置 › 共享”中选择其他端口。",
+    "servedNoPassword": "共享需要密码：请在“设置 › 共享”中设置。",
+    "servedFailed": "无法启动共享。{{detail}}",
     "proposalRefused": "未被接受：{{detail}}",
     "batchChanged": "助手在此期间更改了对此书的建议。请查看后重试。",
     "notReadings": "此文件不是从 Babelio 导出的：{{detail}}",
@@ -533,6 +536,7 @@
       "sources": "来源",
       "language": "语言与启动",
       "assistant": "助手",
+      "sharing": "共享",
       "about": "关于"
     },
     "advanced": "高级"
@@ -1048,6 +1052,54 @@
     "here": "已连接：{{names}}",
     "notRead": "无法读取助手的请求。",
     "launchNotRead": "无法得出应当提供给此助手的内容。"
+  },
+  "served": {
+    "what": "Armarius 可以把您的书库提供给家中的其他设备：手机、平板、电子书阅读器、另一台电脑。这些设备能看到您的书并取走副本，但不能添加、更改或移除任何书。",
+    "open": "在您开启之前，共享一直是关闭的；只有 Armarius 在这台电脑上打开时才可用。",
+    "plain": "仅供家中使用，切勿用于互联网。传输内容没有加密（普通 HTTP）：同一网络中的人可能读到这些内容，包括密码。",
+    "on": "共享我的书库",
+    "passwordFirst": "请先在下方设置密码。",
+    "notListening": "共享已开启，但没有设备能够连上。请先关闭，再重新开启。",
+    "notRead": "无法读取共享的状态。",
+    "passwordHint": "每台设备都必须输入此密码。请选择一个您没有在别处用过的密码。",
+    "vault": "密码保存在系统的安全存储中，并由系统加密。",
+    "file": "此系统没有安全存储，或者它仍处于锁定状态：密码以未加密的方式保存在 Armarius 的设置文件中。",
+    "passwordSaved": "密码已保存。",
+    "reach": "谁可以连接",
+    "reaches": {
+      "computer": "仅这台电脑",
+      "network": "我家网络中的设备"
+    },
+    "reachHints": {
+      "computer": "供这台电脑上的阅读应用使用。",
+      "network": "首次使用时，系统可能会询问是否允许 Armarius 通过防火墙。请对专用网络选择允许，对公用网络不要允许。"
+    },
+    "badPort": "端口是 {{least}} 到 {{most}} 之间的数字。",
+    "portHint": "只有当其他程序已占用此端口时才需要更改。",
+    "given": "提供的内容",
+    "things": {
+      "catalogue": "供阅读应用使用的目录",
+      "pages": "在浏览器中查看书库",
+      "koreader": "KOReader 设备之间的阅读位置"
+    },
+    "thingHints": {
+      "catalogue": "许多阅读应用都能打开这种目录（OPDS）并从中取书。",
+      "pages": "封面、搜索，以及每本书的页面和文件。",
+      "koreader": "每台设备都能找到其他设备读到的位置，读过的内容会记录在书的卡片上。"
+    },
+    "addresses": "要输入的地址",
+    "signIn": "在另一台设备上输入地址，然后输入任意用户名和您的密码。",
+    "typeIn": {
+      "catalogue": "在阅读应用中（OPDS）",
+      "pages": "在浏览器中",
+      "koreader": "在 KOReader 中，作为同步服务器"
+    },
+    "others": "如果该地址没有响应，可以试试这台电脑的其他地址：",
+    "mayChange": "地址以后可能会变：如果某台设备找不到您的书库，请再回到这里查看。",
+    "nothingGiven": "没有提供任何内容：请在上方至少开启一项。",
+    "today": "今天的连接",
+    "calls_other": "{{count, number}} 次请求",
+    "nobody": "暂无。"
   },
   "readerBooks": {
     "title": "电子书阅读器上的书",
