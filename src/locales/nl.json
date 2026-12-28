@@ -827,6 +827,7 @@
     "left_one": "{{n}} oorspronkelijk bestand staat nog waar het stond:",
     "left_other": "{{n}} oorspronkelijke bestanden staan nog waar ze stonden:",
     "leftReader": "{{file}}: het staat op een e-reader, en die houdt zijn boeken",
+    "leftDisk": "{{file}}: het staat op „{{name}}”, een schijf van deze computer met de mappen van een e-reader, en is daar gebleven",
     "leftFailed": "{{file}}: het kon niet worden verwijderd ({{detail}})",
     "confirm_one": "{{n}} boek gevonden. Het wordt naar je bibliotheek verplaatst, op zijn plaats gezet en verwijderd van waar het nu staat. Doorgaan?",
     "confirm_other": "{{n}} boeken gevonden. Ze worden naar je bibliotheek verplaatst, elk op zijn plaats gezet, en verwijderd van waar ze nu staan. Doorgaan?",

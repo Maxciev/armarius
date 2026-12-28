@@ -899,6 +899,7 @@
     "left_many": "{{n}} oryginalnych plików zostało tam, gdzie były:",
     "left_other": "{{n}} oryginalnego pliku zostało tam, gdzie było:",
     "leftReader": "{{file}}: jest na czytniku, który zachowuje swoje książki",
+    "leftDisk": "{{file}}: jest na „{{name}}”, dysku tego komputera z folderami czytnika, więc tam pozostał",
     "leftFailed": "{{file}}: nie udało się go usunąć ({{detail}})",
     "confirm_one": "Znaleziono {{n}} książkę. Zostanie przeniesiona do Twojej biblioteki, odłożona na swoje miejsce i usunięta stamtąd, gdzie jest teraz. Kontynuować?",
     "confirm_few": "Znaleziono {{n}} książki. Zostaną przeniesione do Twojej biblioteki, każda odłożona na swoje miejsce, i usunięte stamtąd, gdzie są teraz. Kontynuować?",

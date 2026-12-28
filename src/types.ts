@@ -388,6 +388,10 @@ export interface AddLeft {
   file: string;
   /** On an e-reader (which keeps its books), or it could not be taken away. */
   reason: "reader" | "failed";
+  /**
+   * What the system said, for "failed". For "reader", nothing on an e-reader in use; on a disk of
+   * the computer that only holds an e-reader's folders, the disk's name.
+   */
   detail: string;
 }
 
