@@ -4151,3 +4151,15 @@ The maintainer's answer to a question left by M2 (MAIL.md, "Left for the maintai
 **Checked**: all the tests of the window, of which one new (the sentence for the three, each one's page, nothing for Gmail nor Free); types, lint, formats. Looked at in a browser: French in light at 1,280 by 820; German in dark and in light oak, Hebrew in light, at 900 by 600; Japanese measured there too, nothing out of the form.
 
 **Not tried**: a real account at GMX or WEB.DE, the switch off then on; the sentence by a speaker of the fifteen other languages.
+
+### The review before the freeze of 1.0 (2026-12-28)
+
+All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
+
+- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
+- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
+- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
+
+**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
+
+**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).

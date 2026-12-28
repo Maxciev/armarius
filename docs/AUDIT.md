@@ -2,7 +2,7 @@
 
 What is solid, what is weak and what is wrong in Armarius, and the work that follows from it. The order of the work is in the [roadmap](ROADMAP.md); what was done and why is in the [journal](JOURNAL.md).
 
-First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08"). A review of version 0.8.0 followed on 2026-12-17, with the sessions of versions 0.8.1 and 0.9. The latest review is of version 0.9.0, on 2026-12-20, with the sessions of version 1.0; both are at the end of this page, and **a session that starts reads that part alone**. The sessions of the mail account, written on 2026-12-22, come after them, with [MAIL.md](MAIL.md). Those of the mail sign-in, written on 2026-12-23, are at the very end of this page.
+First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08"). A review of version 0.8.0 followed on 2026-12-17, with the sessions of versions 0.8.1 and 0.9. The latest review is of version 0.9.0, on 2026-12-20, with the sessions of version 1.0; both are at the end of this page, and **a session that starts reads that part alone**. The sessions of the mail account, written on 2026-12-22, come after them, with [MAIL.md](MAIL.md). Those of the mail sign-in, written on 2026-12-23, come after. **The last review before 1.0, of 2026-12-28, on the code written since 0.9.3, is at the very end of this page, with its five sessions (R1 to R5).**
 
 ## How this was checked
 
@@ -3502,3 +3502,134 @@ Three small things, none for a session of its own:
 **Put right on 2026-12-26**, the three in one change: "Forget these" drops what waits for the library that is open, and the thread goes on with the rest (`Checks::forget`); what it was asking about is not kept when the answer comes. A thread that checks holds a lock for as long as it lives, so one that starts after the area was turned off and on again waits for the stopped one to end. Settings says, under "Propose books to read", that it needs "Read the library", while that is off.
 
 **Still the maintainer's**: a real assistant given the request, and twenty books against the real sources (CONNECTOR.md, "What only hands can do", step 13).
+
+## Review of 2026-12-28, before the freeze of 1.0
+
+By the model that audits, on `main` at `58c0347`: all the code written since `v0.9.3`. It stands in for the testers' week that 1.0 goes without, and does lines C1 to C4 of [CHECKLIST-1.0.md](CHECKLIST-1.0.md). It changes documents and nothing else. The marks are those of 2026-12-21: **[tried]** was done, here by a small test written for it, run, then taken out; **[read]** is a line this review read itself; **[reported]** was read by a reader of the code and not read again here; **[thought]** is a conclusion nothing has shown yet.
+
+- **Read by this review**: what the window is allowed (`tauri.conf.json`, the capabilities, every command new or changed in `lib.rs`), `window_place.rs`, `profile.rs`, `desktop.rs`, `setup.rs`, `net.rs`, `vault.rs`, `settings.rs`, `faults.rs`, `error.rs`; the mail whole (`mail.rs`, `mail/gmail.rs`, `mail/sign_in.rs`, `oauth.rs`, and what the mail library does with a server's answers); pull requests 217, 224, 225 and 226 of the connector; Babelio whole (`folder/readings.rs`, what it calls in `edit.rs`, `undo.rs` and `bnf.rs`, `Readings.tsx`).
+- **By three readers** that had written none of it: the conversions and the e-readers; the library's folder and "To organize"; the interface. Every line cited below as **[read]** or **[tried]** was then read again by this review.
+- **Tried**: fifteen small tests in the Rust and four in the window's own tests, on libraries, files and a reader's folder made up for them. They are kept in `D:/Armarius/work/freeze-review/`, for the sessions below to start from (`rust-tests.patch`, to `git apply` on `58c0347`; `interface.test.tsx`, to put in `src/`).
+- **Not done**: the window built for release was not started; no real mail, no real account, no real e-reader, no real library. The pictures of the run were not looked at: lines C7 and C15 of the check-list. Not read: the decoders of the RAR and PDF libraries; `mtp.rs`, `kindle.rs`, `kf8.rs` and `kepub.rs` beyond their changes; the styles; the seventeen languages; the two earlier reviews' own ground in the connector.
+
+### Where the code before 1.0 stands
+
+**The doors are sound**: what the window may do, the mail, the sign-in and the connector's changes hold, and nothing was found that sends a book, a key or a word of the library where the README does not say. **What does not hold is at two gestures that meet**: something is prepared, the book changes meanwhile, and what was prepared is written over it, or taken back with it. Four of the faults below were already in 0.9.3; nobody saw them because each needs two things in a certain order. **No original file of the library is lost by any of them**; what goes is a value typed by hand, a mark, a comic's picture in the copy made, a book on the e-reader. **1.0 should wait for the five sessions below** (R1 to R5): they touch different files and can run side by side.
+
+### 1. What the window is allowed (C1)
+
+Nothing to close. **[read]**: the window's own permissions are the seven lines of 0.9.3, and `tauri.conf.json` changed by one word (the window is made hidden, then shown at its place). Three new commands take a path, each from a file dialog: `setup_save` writes only a setup file and does not replace another file unasked; `connector_bundle` writes only the connector's own file; `readings_look` reads one file of 64 MB at most and shows none of it when it is no list of readings. The addresses asked are those of the README's "Privacy", the BnF for a list's ISBNs, Google's and Microsoft's sign-in and the user's own mail server among them. What listens does so on this computer alone. An imported theme or setup gives colours, names from a list and bounded numbers, no style text and no address **[reported]**.
+
+### 2. The code written since 0.9.3 (C1)
+
+**What can lose, hide or misname a book, or what was said of it.**
+
+| Finding | How serious | Where | Session |
+|---|---|---|---|
+| **A batch written puts back what the user changed since it was made** **[tried]**. A proposal starts as a copy of the card the day the sources were asked. A title and a series then changed by hand, the batch written: the title and the series are the old ones again. The review shows those lines as "unchanged", so they cannot be refused either. Orders are guarded against this (`sorting/order.rs`, `left_alone`), the other batches are not. "Take back" and `history/` bring it back. In 0.9.3 too | Serious: a book misnamed, unsaid | `folder/apply.rs:127` (`set_fields`), `sorting/arbitrate.rs:156`, `src/sorting.ts:591` | R1 |
+| **A PDF comic whose page has a see-through layer keeps that layer and loses the drawing** **[tried]**: a page of two full pictures, the upper one wholly transparent. The CBZ holds the upper picture alone, as if it were opaque, and says it is done. A layer of lettering, or a scan cut into ground and ink, does the same. The PDF stays | Serious: pages wrong in the copy, unsaid | `convert/pdf/cbz.rs:105`, `:119` (`alone` looks at the place, not at the mask); `convert/pdf/pictures.rs:656` (a JPEG's mask is not read) | R3 |
+| **What is changed in a book while one of its files is converted is undone when the conversion ends** **[tried]**: the card is read at the start and written at the end. A place reached in the reader, noted at half way, was gone after. The same for a tag, a rating, a title. In 0.9.3 too, but a comic of drawn pages now takes minutes. The card as it was edited is in `history/` | Serious: an edit lost, unsaid | `convert/mod.rs:165`, `:208` | R3 |
+| **Two books take one name on the e-reader, and the second replaces the first** **[tried]**: "… du capitaine au long cours, tome 1" and "tome 2", by one author: a file's title stops at 50 characters. "2 sent"; one file on the reader; both noted at that place. Removing or sending one again then touches the other's. Two editions of one title do the same **[read]**. In 0.9.3 too. The library is not touched | Serious: a book missing on the reader, said to be there | `device.rs:797`, `:815`; `folder/names.rs:26`, `:119` | R4 |
+| **Taking back a change takes back the "read" set after it** **[tried]**: a batch written, the book marked read, the batch taken back: the mark is gone, and nothing brings it back, as marks keep no entry in `history/`. The same for "Undo the last change" on the book's page, and for the place noted by the reader or an e-reader **[read]**. In 0.9.3 too | Serious: a mark lost for good | `folder/apply.rs:548`, `:614` (the change is taken to run up to the next entry); `folder/edit.rs:585`, `:604` | R1 |
+| **Pages of a `.cbr` left out without a word** **[tried]**, three ways: a page kept in the archive as a reference to an identical one (an option of WinRAR's); a page whose header is damaged in a zip named `.cbr`; a page of another kind (`.jfif`, `.tif`). The others are numbered again, so nothing shows, in the CBZ as in Armarius's own reader | Medium: a comic with holes, said to be whole | `convert/cbr.rs:94`, `:98`, `:37` | R3 |
+| **A file replaced while another program holds it leaves the job half done** **[tried]** on Windows: "Attach" with "Replace": the new file is on the card, the earlier one off it and still in the folder; the window says it failed, Ctrl+Z has nothing, and a second try answers that the book has this file already. Both files are there, one of them nowhere shown | Medium: a file hidden | `folder/merge.rs:390`; `lib.rs:1087`; the same order in `folder/undo.rs:559` **[read]** | R1 |
+| **Another batch opened over the one on screen keeps its state** **[tried]** (the palette's "Open a batch folder…", or a search of the sources that ends): "Take the 3 books back" of the first stays, and asks it of the second; a title typed and not saved in the first is validated in the second, for the book of the same number | Medium: rare, but writes one book's title on another | `SortPage.tsx:157`, `:168`, `:223` (the page is not made anew for another batch) | R2 |
+| **"Write" and "Keep this order" leave out what is typed on screen** **[tried]**: a title typed in a validated book, then "Write": the choice saved before is written. A number typed on a saga's line, then "Keep this order": the earlier number is kept. Nothing is said | Medium: not what the user sees | `SortBook.tsx:777`; `OrderView.tsx:81`, `:333` | R2 |
+| **Ctrl+Z of a title takes the cover away** **[tried]**: when the cover is a `cover.jpg` put in the folder by hand, which the card does not name. Ctrl+Shift+Z brings it back | Low | `folder/undo.rs:668` | R1 |
+| **A first cover given by a batch stays when the batch is taken back** **[tried]**, and is then in the case just above | Low | `folder/apply.rs:614`, `:794` | R1 |
+
+**What a file made to harm can do** (none loses anything). A Kindle file whose phrases are made of phrases takes twice the time at each level, up to 32 **[tried]**: 20 levels of two, 0.8 s; 24, 11 s, in a build for tests. It is read by "To organize" and by the connector (`bookfile/text.rs:594`; R3). A solid RAR may be unpacked again from its start for each page, "Stop" being heard between two pages only **[reported]** (`convert/cbr.rs`; R3, if small). The first part of a RAR in several, cut exactly between two files, is taken for a whole comic **[reported]** (R3).
+
+**Only untidy, and can wait**: a source that fails replaces the list it had given with nothing, so an order may lose ISFDB's for a day (`series_search.rs:719`) **[read]**; a cover the bin refuses leaves an entry in `history/` that undoes nothing (`folder/edit.rs:562`) **[read]**; the rules' page sends back all the rules as it read them, so a saga kept in between would be forgotten (`OrganizeRules.tsx:85`, `rules.rs:204`) **[read]**: one reader found a way to it, another none; a theme is said to be imported when the page's storage is full (`customThemes.ts:118`) **[read]**; a picture of the window that is late may leave it laid out at another size (`window_picture.rs:54`) **[read]**; a double Enter may list a reader by mail twice (`ByMail.tsx:465`) **[reported]**.
+
+**Read and found sound.** The window's place, whatever screen has gone; the profile's move; the desktop's theme read, never written. The covers deleted, the margins and "Sharper cover": the picture as it was is kept before each. **[reported]**: a conversion never replaces nor deletes an original and leaves nothing half-written; a RAR with a password, cut or damaged inside is refused; the Kobo's own base is copied before it is written; an order writes a series and a saga and nothing else; the themes of version 2.
+
+### 3. The mail and the sign-in (C2)
+
+**One thing to close.**
+
+| Finding | How serious | Where | Session |
+|---|---|---|---|
+| **Mail addresses are written in the journal of faults** **[tried]**: an address mistyped, refused as `mailBadAddress`, is there in full; the account's own is too when its password or its leave is gone (`mailNoPassword`, `mailSignInLost`), and a server's refusal is kept in its own words, which often name one **[read]**. That journal hides the account's folder on purpose, and is what a tester is asked to paste into a message | Medium: private, and leaves only by the user's own hand | `mail.rs:75`, `:80`, `:391`; `mail/sign_in.rs:245`; `error.rs:57`; `faults.rs` (`hide_paths`) | R5 |
+
+Two small ones, which can wait **[read]**: while the browser is awaited, a program of this computer that connects and says nothing holds the wait some seconds, "Cancel" unheard, and one that comes back with a wrong state ends the sign-in (`oauth.rs:280`); it gains nothing by it. The system's store, read at the very moment a renewed leave is written in several parts, might say "signed out" once **[thought]** (`vault.rs`).
+
+**Read and found sound.** What waits for the browser listens on `127.0.0.1`, at a port the system gives, for one path. The state is random and compared; PKCE is S256, its secret made anew each time; who answers is checked. The leave to send is in the system's store, never goes back to the window, is taken back at Google's when signed out or replaced, and a renewal does not sign in again someone who has just signed out. No password nor token is in an error or a log. A server must show a certificate the system trusts before the password is said, on 465 as on 587; what it adds before the encryption is refused; its answers are bounded. A title or an address cannot add a line to the message: both are held to one line, and an address to one address. A sending whose end is not known is said to be unsure, and is not made again by itself. Gmail's way sends only to Google's own hosts.
+
+### 4. The connector's changes (C3)
+
+**Nothing to close.** **[read]**: a series without a number (217) is written, shown, sent and converted without one, nought and one staying numbers; the number a book has does not follow it into another series. An assistant's tags (224) replace the book's own only in a proposal, line by line on the screen, and the protected ones stay whatever the list says, looked at again when it is written. A summary or an identifier said to be another book's (226) is taken off only if it is still the one that was seen, to the letter; the assistant writes no summary itself. "Forget these" (225) drops this library's checks alone. All of it waits for the user's "Validate", and is taken back. It meets part 2's first line, like every batch: R1.
+
+### 5. Babelio (C4)
+
+**Undo takes back everything**: a mark, a rating and a status go back to what they were, book by book, and a card changed since is left and said. **[read]**: a mark never goes back (a book read stays read), a rating the user gave is never replaced, nothing is written before the press, and only ISBNs go to the BnF, when asked. **What it can do is tick the wrong book**, in two ways:
+
+| Finding | How serious | Where | Session |
+|---|---|---|---|
+| **A doubtful line lends its rating and its status to a sure one** **[tried]**: the library has "Dune", the list "Dune" (read, no rating) and "Dune : le messie" (read, 2 stars), which looks like it by the half before the colon. "Dune" is proposed with 2 stars, ticked as sure. With "Dune" to read and the other read, "Dune" is proposed as read, ticked. The line does name the two titles | Medium: a wrong mark, ticked for the user | `folder/readings.rs:448` (`add`: sure once, sure for all) | R5 |
+| **The same series and number is taken for the same book, whatever the title** **[tried]**: French publishers cut some sagas otherwise. "Le Trône de fer, tome 3 : La Bataille des rois" ticks and marks as read "A Storm of Swords", which is the third in English and another book | Medium: the same | `folder/readings.rs:389` (`titled`) | R5 |
+
+And one that can wait **[tried]**: a panic on a title with several letters that grow when made small (the Turkish "İ") before ", or " and an accent just after (`titles.rs:96`; R5, three lines). It was there before Babelio; a list of readings now reaches it too.
+
+### The sessions that follow
+
+Five sessions, each on the last Opus in its own branch, by the rules of "The sessions of version 1.0", started with:
+
+> Read in `docs/AUDIT.md` the section "Review of 2026-12-28, before the freeze of 1.0", then do session Rx, following the rules of "The sessions of version 1.0" and its "Done when".
+
+**No two touch the same file**: the five can run side by side. They meet in this page and the journal alone. **None adds a sentence to the window**: a fix that needs words uses one that exists, and names in its "Done on" the one it would want. Each fault gets first the test that fails on `main`; those of `D:/Armarius/work/freeze-review/` print what they see and are to be made to assert. No real e-reader, account or library.
+
+| | Session | Touches | Before 1.0 |
+|---|---|---|---|
+| R1 | What a batch writes, and what taking back takes | `folder/apply.rs`, `folder/undo.rs`, `folder/merge.rs`, `folder/edit.rs`, `book_attach` in `lib.rs` | **yes** |
+| R2 | "To organize" writes what is on the screen | `SortPage.tsx`, `SortBook.tsx`, `useBatch.ts`, `OrderView.tsx` | **yes** |
+| R3 | A comic whole, and an edit kept while converting | `convert/pdf/cbz.rs`, `convert/pdf/pictures.rs`, `convert/cbr.rs`, `convert/mod.rs`, `bookfile/text.rs` | **yes** |
+| R4 | Two books, two files on the reader | `device.rs` | **yes** |
+| R5 | Babelio's doubts, and no address in the journal of faults | `folder/readings.rs`, `titles.rs`, `mail.rs`, `mail/sign_in.rs`, `faults.rs` | **yes** |
+
+What waits until after 1.0: "Only untidy" in part 2, the two small ones of part 3.
+
+#### R1. What a batch writes, and what taking back takes
+
+1. **A batch does not write over what changed since it was made** **[tried]**. Where: `apply.rs:127`. Done: a field whose proposal says what the card said that day (`d.current`) is not written, unless the user typed it; one the sources do propose to change, and that was changed by hand since, stays the user's too, and the session says how the batch tells it. A cover alone validated leaves the title, authors, series, date and languages of the card. The orders' own guard stays.
+2. **Taking back leaves the mark set since** **[tried]**. Where: `apply.rs:548`, `:614`. Done: a mark, a place reached and a rating written after the change (by hand, by the reader, by an e-reader, by a list of readings) stay, for "Take back" as for "Undo the last change"; those the change itself wrote (two books made one) are still taken back.
+3. **A file that cannot be moved leaves the book as it was** **[tried]**. Where: `merge.rs:390`, `undo.rs:559`, `lib.rs:1087`. Done: on Windows, the earlier file held open: the card names it still, the new one is not left beside it, and trying again once it is closed works; Ctrl+Z of a replacement whose file is open leaves a card that names a file.
+4. Ctrl+Z of a title leaves the cover; a first cover given by a batch goes with it. Where: `undo.rs:668`, `apply.rs:794`.
+5. If small: the entry left by a cover the bin refused (`edit.rs:562`).
+
+Done when: points 1 to 4 have their tests, failing on `main`.
+
+#### R2. "To organize" writes what is on the screen
+
+1. **Another batch is another page** **[tried]**. Where: `SortPage.tsx:223`. Done: a batch opened over another shows no banner, no typed text and no choice of the first, by the palette and by a search that ends.
+2. **"Write" takes what is typed in the open book, or cannot be pressed until it is saved** **[tried]**. Where: `SortBook.tsx:777`. Done: weighed and said; "Accept the certain" does not drop a typed text either.
+3. **"Keep this order" takes the number typed** **[tried]**. Where: `OrderView.tsx:81`, `:333`. Done: the number is kept, or a wrong one stops the gesture and says so with the sentence that exists.
+
+Done when: the three have their tests, failing on `main`.
+
+#### R3. A comic whole, and an edit kept while converting
+
+1. **A page with a see-through picture is drawn** **[tried]**. Where: `cbz.rs:119`. Done: a picture with a mask, or drawn under a transparency or a blending of the page's, is never taken for the page alone, and hides neither text nor pictures under it; the page is drawn. A page of one opaque picture is still copied byte for byte. The PDFs of `examples/` that were measured give as many pages copied as before, or the session says why not.
+2. **The card is read again when the conversion ends** **[tried]**. Where: `convert/mod.rs:165`, `:208`. Done: held and written as the other gestures do (`card::Open`), the file added to the card as it is then; a book removed or a format added meanwhile is refused, and no file is left behind.
+3. **A `.cbr` gives all its pages or says no** **[tried]**. Where: `cbr.rs:94`, `:98`, `:37`. Done: a reference gives the page it names; a header that cannot be read refuses the file; a picture of a kind not shown refuses it, or is said.
+4. A Kindle file of phrases made of phrases is given up in time **[tried]**. Where: `text.rs:594`. Done: the steps are counted.
+5. **[reported]**, to read first: the first part of a RAR in several; a solid RAR's work bounded.
+
+Done when: points 1 to 4 have their tests, failing on `main`.
+
+#### R4. Two books, two files on the reader
+
+1. **A name taken on the reader by another book is not used** **[tried]**. Where: `device.rs:797`. Done: two volumes whose titles share fifty characters, and two editions of one title, are two files and two places noted, on a disk and over MTP; a file the user put there under that name is not replaced; a book sent again keeps its place.
+2. **What was already sent under one name** is put right: two books noted at one place are not taken for sent both, and removing one leaves the other's file **[read]**. Where: `device.rs:815`.
+3. **[reported]**, to read first: "Update" would remove the EPUB Armarius sent when a PDF of the same book was put on the reader by hand, taken for its twin whatever its kind. Tried once here, on a folder without the Kobo's own base: the EPUB stayed. Where: `device.rs:831` (`drop_twins`). Dropped with a line if it is wrong.
+
+Done when: points 1 and 2 have their tests, failing on `main`, on a folder laid out like a reader.
+
+#### R5. Babelio's doubts, and no address in the journal of faults
+
+1. **A doubtful line lends nothing to a sure one** **[tried]**. Where: `readings.rs:448`. Done: "Dune" and "Dune : le messie" propose for "Dune" what the line "Dune" says; the other is a doubt of its own, or among the books not found.
+2. **A series and a number alone are not ticked** **[tried]**. Where: `readings.rs:389`. Done: proposed, not ticked, unless the title or the BnF's original title says the same; the translations the maintainer's list found this way are still proposed.
+3. **No mail address in the journal of faults** **[tried]**. Where: `mail.rs:75`, `:80`, `:391`, `sign_in.rs:245`, `faults.rs`. Done: whatever looks like an address is hidden where the paths are, for every fault; the window still shows it.
+4. A title in "İ" does not panic **[tried]**. Where: `titles.rs:96`.
+
+Done when: the four have their tests, failing on `main`.
