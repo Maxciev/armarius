@@ -30,7 +30,7 @@ use crate::bookfile::{self, embed};
 use crate::convert;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{COVER_FILE, Card, own_file};
-use crate::folder::{index, names};
+use crate::folder::{add, index, names};
 use crate::settings;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -625,6 +625,19 @@ pub fn others(data: &Path) -> Vec<Device> {
     plugged(data, pretended().as_deref(), mounted, mtp_devices).1
 }
 
+/// The places whose books are copied and never taken away when they are added to the library: the
+/// readers, and the devices offered too. Nothing says yet that a disk offered is no e-reader, and a
+/// file left where it is costs less than a book taken off one.
+pub fn keeping(data: &Path) -> Vec<add::Keeper> {
+    keep_their_books(plugged(data, pretended().as_deref(), mounted, mtp_devices))
+}
+
+/// `keeping`, of what `plugged` found.
+fn keep_their_books((readers, offered): (Vec<Device>, Vec<Device>)) -> Vec<add::Keeper> {
+    let used = readers.into_iter().map(|d| add::Keeper { root: PathBuf::from(d.root), offered: None });
+    used.chain(offered.into_iter().map(|d| add::Keeper { root: PathBuf::from(d.root), offered: Some(d.name) })).collect()
+}
+
 /// Uses an MTP device Armarius does not know, or a disk of the computer, as an e-reader, or stops
 /// using it as one (it then forgets the family the user gave it too).
 pub fn allow(data: &Path, key: &str, allowed: bool) -> AppResult<()> {
@@ -1102,7 +1115,7 @@ where
 mod tests {
     use super::*;
     use crate::bookfile::tests::{MORT_OPF, png, write_epub};
-    use crate::folder::{self, add};
+    use crate::folder;
 
     /// The disks a Linux computer has mounted, as the workflow mounts them (`ci.yml`, "Rust, on a
     /// real Linux"): the one with a Kobo's folder is told apart, wherever it is; a fixed disk and a
@@ -1300,6 +1313,59 @@ mod tests {
         let (readers, offered) = plugged(&data, None, || vec![usb.clone(), kindle.clone(), fixed.clone()], nothing_plugged);
         let roots: Vec<&str> = readers.iter().chain(&offered).map(|d| d.name.as_str()).collect();
         assert_eq!(roots, ["Kindle", "DATA"], "the library's own disk was offered as a reader");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A book added from an e-reader the system takes for a disk of the computer stays on it, before
+    /// the user says "Use it as an e-reader" as after: the places offered keep their books as the
+    /// readers do. They did not (from session 75c to this test): the original went to the recycle
+    /// bin, which Windows has on such a disk. The places are those `library_add` is given.
+    #[test]
+    fn a_book_added_from_a_reader_not_yet_allowed_stays_on_it() {
+        let tmp = std::env::temp_dir().join(format!("armarius-keeping-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("KOBOeReader"));
+        folder::open(&data, &library, 0).unwrap();
+        fs::create_dir_all(reader.join(".kobo")).unwrap();
+        // (a Kindle's two folders, which a plain disk of the computer may have as well)
+        let (own, plain) = (tmp.join("own"), tmp.join("plain"));
+        for folder in [own.join("documents"), own.join("system"), plain.join("documents")] {
+            fs::create_dir_all(folder).unwrap();
+        }
+        let disks = [disk(&reader, "KOBOeReader", false), disk(&own, "DATA", false), disk(&plain, "STORE", false)];
+        let add = |file: &Path, bytes: &[u8]| {
+            fs::write(file, bytes).unwrap();
+            let places = keep_their_books(plugged(&data, None, || disks.to_vec(), nothing_plugged));
+            let discard = |file: &Path| fs::remove_file(file).map_err(|e| e.to_string());
+            add::add_with(&library, &data, &[file.to_path_buf()], Some(&add::Originals { readers: &places, discard: &discard }), 0, |_, _| {}).unwrap()
+        };
+
+        let eric = reader.join("Eric - Terry Pratchett.epub");
+        let report = add(&eric, b"a book of the reader");
+        assert!(eric.is_file(), "the book was taken off the e-reader");
+        assert_eq!((report.added.len(), report.moved), (1, 0));
+        let left = |report: &add::AddReport| report.left.iter().map(|l| (l.reason, l.detail.clone())).collect::<Vec<_>>();
+        assert_eq!(left(&report), [("reader", "KOBOeReader".to_string())]);
+
+        // used as an e-reader: the same, and the report may call it one
+        let key = plugged(&data, None, || disks.to_vec(), nothing_plugged).1.into_iter().find(|d| d.name == "KOBOeReader").unwrap().key;
+        allow(&data, &key, true).unwrap();
+        let mort = reader.join("Mort - Terry Pratchett.epub");
+        let report = add(&mort, b"another book of the reader");
+        assert!(mort.is_file());
+        assert_eq!((report.moved, left(&report)), (0, vec![("reader", String::new())]));
+
+        // a plain disk with a Kindle's folders keeps its files too, and the report names the disk
+        let report = add(&own.join("documents/Sourcery - Terry Pratchett.epub"), b"a book of the computer");
+        assert!(own.join("documents/Sourcery - Terry Pratchett.epub").is_file());
+        assert_eq!((report.moved, left(&report)), (0, vec![("reader", "DATA".to_string())]));
+
+        // a disk that nothing makes a reader gives its files, as before
+        let report = add(&plain.join("documents/Pyramids - Terry Pratchett.epub"), b"a book to move");
+        assert!(!plain.join("documents/Pyramids - Terry Pratchett.epub").exists());
+        assert_eq!((report.moved, report.left.len()), (1, 0));
+
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

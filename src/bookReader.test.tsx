@@ -14,6 +14,9 @@
 //   the paper chosen in it is kept for such books alone, and the other way round.
 // - Margins and the space between lines, beside the size of the text: chosen, kept, and given to
 //   the engine.
+// - A book with several files the reader shows (an EPUB and a PDF): its page says which one "Read"
+//   opens, and gives the choice; a book open in one is opened again in the other, at the same part
+//   of the book, and that file is the one it is read in from then on.
 import "./testing/window";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -439,5 +442,69 @@ describe("the panels in a low window (session 57b)", () => {
     // the panel closed, the keys turn the page again
     await user.keyboard("{ArrowDown}");
     expect(engine.turned).toEqual(["next"]);
+  });
+});
+
+describe("a book with several files the reader shows", () => {
+  it("is read in the one chosen on its page: opened again there, at the same part of the book, and in that one from then on", async () => {
+    // Book 003 has an EPUB and a PDF; it was left in its EPUB, at 40 %
+    const books = madeUpBooks().map((book) => (book.uuid === "uuid-3" ? { ...book, formats: ["EPUB", "PDF"] } : book));
+    const backend = new Backend(books).answer("reading_memory", () => ({
+      tabs: ["uuid-3"],
+      active: "uuid-3",
+      places: { "uuid-3": { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 } },
+      look: {},
+    }));
+    backend.answer("book_file", () => new ArrayBuffer(8));
+    backend.answer("book_cover_search", () => ({ covers: [], recommended: null, current: { w: 600, h: 900 }, warnings: [] }));
+    backend.install();
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    const tablist = await screen.findByRole("tablist", { name: "Open books" });
+    await within(await shownLayer(container)).findByRole("button", { name: "Next page" });
+    // (the file it was left in, at the very place it was left)
+    expect(backend.asked("book_file")).toEqual([{ id: 3, format: "EPUB" }]);
+    expect(engine.work).toContain("init");
+    expect(engine.work).not.toContain("goToFraction");
+
+    // its page: "Read" opens the EPUB, which is said under it; a book with one file says nothing
+    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    await user.click(container.querySelector<HTMLElement>('nav [data-page="library"]')!);
+    await user.click(await screen.findByRole("button", { name: /^Sort by:/ }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Title" }));
+    await user.click(await screen.findByRole("button", { name: /^(Read)?Book 003(?!\d)/ }));
+    await screen.findByRole("heading", { level: 1, name: "Book 003" });
+    await user.click(screen.getByRole("button", { name: "File to read: EPUB" }));
+    expect((await screen.findByRole("menuitemcheckbox", { name: "Read the EPUB file" })).getAttribute("aria-checked")).toBe("true");
+    const pdf = screen.getByRole("menuitemcheckbox", { name: "Read the PDF file" });
+    expect(pdf.getAttribute("aria-checked")).toBe("false");
+
+    // the PDF chosen: the book is opened again, in that file, at the part of the book reached (a
+    // place in the EPUB is none in the PDF)
+    engine.work = [];
+    await user.click(pdf);
+    await waitFor(() =>
+      expect(backend.asked("book_file")).toEqual([
+        { id: 3, format: "EPUB" },
+        { id: 3, format: "PDF" },
+      ]),
+    );
+    const layer = await shownLayer(container);
+    await within(layer).findByRole("button", { name: "Next page" });
+    expect(layer.querySelector(".reading-stage")?.getAttribute("data-format")).toBe("pdf");
+    expect(container.querySelectorAll(".reading-layer")).toHaveLength(1);
+    expect(engine.work).toContain("goToFraction");
+    expect(engine.work).not.toContain("init");
+    expect(shownPercent(container)).toMatch(/^40\s?%$/);
+    // the place kept is in the PDF: the file it is read in the next time
+    await waitFor(() => expect(backend.asked("reading_save_place").slice(-1)).toMatchObject([{ book: "uuid-3", place: { format: "PDF", fraction: 0.4 } }]));
+
+    // back on its page: the PDF is the one named, and "Continue reading" shows the book as it is,
+    // nothing read again
+    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    expect(screen.getByRole("button", { name: "File to read: PDF" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Continue reading/ }));
+    expect(await shownLayer(container)).toBe(layer);
+    expect(backend.asked("book_file")).toHaveLength(2);
   });
 });
