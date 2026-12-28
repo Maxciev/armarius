@@ -4524,3 +4524,29 @@ What the maintainer saw in Omarchy's theme: sharpening a cover from "To organize
 **Not tried**: Armarius's own window (line F8 of the check-list); WebKit, on a Mac or on Linux; the system's scroll bars under forced colours, wider than 12 px; a size of the interface other than 100 %.
 
 **Seen and left**: in Omarchy's theme the French words of the search box, "Titre, auteur, série…", are cut by a letter at 248 px, on `main` too. They were whole in the maintainer's window only because the column was too wide. On the roadmap.
+
+### A Mac run that has begun goes to its end (2026-12-28)
+
+The workflow "Mac" had kept from the CI the rule that a newer push to `main` cancels the run before. On a day of many merges almost nothing was measured on a Mac.
+
+**Counted**, the 22 runs on `main` from 11:33 to 18:48 (UTC):
+
+| What became of the run | Runs |
+|---|---|
+| Went to its end, everything passed | 2 |
+| GitHub lent no Mac in its 15 minutes | 3 |
+| Cancelled by the next merge, no Mac lent yet | 11 |
+| Cancelled by the next merge, a Mac at work | 6 |
+
+A run that passes takes 23 minutes once it has its Mac; one was cancelled after 24.
+
+- **A run that has begun is no longer cancelled** (`cancel-in-progress: false`, `mac.yml`). One run waits behind it, the newest; the one that waited before is cancelled, and the newer tests what it would have.
+- **A run started by hand has a line of its own** (the event is in the group's name): a merge does not take the place of the one started before a release.
+
+**Tried** on the branch, three runs started by hand nine seconds apart: the first went on, the second was cancelled when the third came, the third waited. The first had no Mac yet at that moment.
+
+**What it costs**: a commit merged while a run is under way is measured later, up to some 40 minutes, or only with the ones after it. When a Mac run is red, the fault may come from any merge since the last run that passed.
+
+**Not tried**: two merges on `main` itself, which the branch cannot show.
+
+**Seen, not touched**: "Window" (`window.yml`) has the same rule, and 18 of its 21 runs on `main` that day were cancelled.
