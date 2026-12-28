@@ -2757,6 +2757,20 @@ pub fn run() {
         .on_page_load(|_, load| trace::say(&format!("page load {:?} {}", load.event(), load.url())))
         .setup(move |app| {
             trace::say("setup");
+            // (a beat of the window's own thread: each that comes late is said)
+            let beats = app.handle().clone();
+            std::thread::spawn(move || {
+                for n in 0..200u32 {
+                    let from = std::time::Instant::now();
+                    let _ = beats.run_on_main_thread(move || {
+                        let late = from.elapsed().as_millis();
+                        if late > 200 || n % 20 == 0 {
+                            trace::say(&format!("beat {n} late {late}"));
+                        }
+                    });
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                }
+            });
             // the journal of faults is kept in the data folder (what was noted before is written now)
             if let Ok(data) = data_dir(app.handle()) {
                 faults::start(&data);

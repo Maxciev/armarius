@@ -34,10 +34,6 @@ jobs:
           name: Armarius-diagnosis
           path: src-tauri/target/release/Armarius.exe
           retention-days: 3
-      # (in the very job that built, as the run on `main` is)
-      - name: The first call, after a build
-        shell: bash
-        run: node scripts/connector-run.mjs first --app src-tauri/target/release/Armarius.exe --out C:/connector --minutes 8
   first:
     needs: build
     strategy:
@@ -45,7 +41,7 @@ jobs:
       matrix:
         n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -55,6 +51,9 @@ jobs:
         with:
           name: Armarius-diagnosis
           path: app
+      # (the slow ones came between the sixth and the ninth minute of a computer's life)
+      - run: sleep 240
+        shell: bash
       - name: The first call
         shell: bash
-        run: node scripts/connector-run.mjs first --app app/Armarius.exe --out C:/connector --minutes 10
+        run: node scripts/connector-run.mjs first --app app/Armarius.exe --out C:/connector --minutes 6

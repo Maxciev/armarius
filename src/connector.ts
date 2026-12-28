@@ -142,7 +142,7 @@ const PAGE = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const parts = () => {
   const t = performance.timing;
   const files = performance.getEntriesByType("resource").map((r) => `${r.name.split("/").pop()}:${Math.round(performance.timeOrigin + r.startTime)}+${Math.round(r.duration)}`);
-  return ` nav=${t.navigationStart} html=${t.responseEnd} dcl=${t.domContentLoadedEventEnd} ran=${RAN} now=${Date.now()} vis=${document.visibilityState} ${files.join(" ")}`;
+  return ` nav=${t.navigationStart} fetch=${t.fetchStart} request=${t.requestStart} response=${t.responseStart} html=${t.responseEnd} dcl=${t.domContentLoadedEventEnd} ran=${RAN} now=${Date.now()} vis=${document.visibilityState} ${files.join(" ")}`;
 };
 
 /**

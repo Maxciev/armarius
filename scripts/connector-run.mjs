@@ -1321,7 +1321,7 @@ async function first(options) {
     // (slow: what the computer is doing meanwhile, by the processor's time taken in two seconds)
     let busy = "";
     const looks = setTimeout(() => {
-      const script = "$a=@{};Get-Process|%{$a[$_.Id]=$_.CPU};Start-Sleep 2;(Get-Process|?{$_.CPU-$a[$_.Id] -gt 0.05}|Sort-Object {-($_.CPU-$a[$_.Id])}|Select -First 12|%{'{0} {1:n2}' -f $_.Name,($_.CPU-$a[$_.Id])}) -join '; '; (Get-Counter '\\PhysicalDisk(_Total)\\% Disk Time','\\PhysicalDisk(_Total)\\Avg. Disk sec/Write','\\PhysicalDisk(_Total)\\Avg. Disk sec/Read').CounterSamples|%{$_.Path.Split('\\')[-1]+' '+$_.CookedValue}";
+      const script = "$a=@{};Get-Process|%{$a[$_.Id]=$_.CPU};Start-Sleep 2;$b=Get-Process|?{$_.CPU-$a[$_.Id] -gt 0.05}|Sort-Object {-($_.CPU-$a[$_.Id])}|Select -First 8;foreach($p in $b){$s='';if($p.Name -eq 'svchost'){$s=(tasklist /svc /fo csv /nh /fi \"PID eq $($p.Id)\") -join ' '};'{0} {1:n2} {2}' -f $p.Name,($p.CPU-$a[$p.Id]),$s};Get-Process msedgewebview2|Sort StartTime|%{'webview {0} started {1} cpu {2:n2}' -f $_.Id,([DateTimeOffset]$_.StartTime).ToUnixTimeMilliseconds(),$_.CPU};Get-Process TiWorker,TrustedInstaller,MsMpEng,MoUsoCoreWorker,wuaucltcore,MicrosoftEdgeUpdate,setup -ErrorAction SilentlyContinue|%{'there: {0} since {1:HH:mm:ss} cpu {2:n1}' -f $_.Name,$_.StartTime,$_.CPU}";
       const child = spawn("powershell", ["-NoProfile", "-Command", script]);
       child.stdout.on("data", (text) => (busy += text));
     }, 5000);
@@ -1335,8 +1335,8 @@ async function first(options) {
     const took = Date.now() - from;
     all.push(took);
     if (took > 5000 || how !== "ok" || n === 3) {
-      if (took > 5000) await sleep(6000);
-      console.log(`=== ${n} ${tool} ${took} ms ${how} at ${new Date(from).toISOString()}\n${busy}`);
+      if (took > 5000) await sleep(9000);
+      console.log(`=== ${n} ${tool} ${took} ms ${how} at ${new Date(from).toISOString()}\n${busy.replace(/\b(1[78]\d{11})\b/g, (_, ms) => `@${ms - from}`)}`);
       for (const line of existsSync(trace) ? readFileSync(trace, "utf8").trim().split("\n") : []) {
         const [at, ...rest] = line.split(" ");
         console.log(`  +${String(at - from).padStart(6)} ${rest.join(" ").replace(/\b(1[78]\d{11})\b/g, (_, ms) => `@${ms - from}`)}`);
