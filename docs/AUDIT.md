@@ -3760,8 +3760,8 @@ Nothing a user sees changes. READER.md, decision 1.
 **Done on 2026-12-28** (the journal, "The reader cut into parts"). `BookReader.tsx` has 160 lines, from 652; how the parts stand and how a tool is added is in [READER.md](READER.md), "How the reader is put together".
 
 - No assertion of the reader's tests changed. `readerTools.test.tsx` adds a tool made for it: its button, its key, its panel, what it offers for a passage, what it draws over the page.
-- The 24 pictures (page, "Contents", "Display"; an EPUB and a CBZ; light and night; two sizes) are the same: @@PIX@@
-- The first file: @@SIZE@@
+- The 24 pictures (page, "Contents", "Display"; an EPUB and a CBZ; light and night; two sizes) are the same: 20 of the 24 have every point the same; the 4 others differ by 6 or 7 points of a million, by 1 level of 255 on the edge of a field and by 8 on the window's corner. Two series of the same code differ by as much.
+- The first file: 531.13 kB, from 530.49 on the same `main` (ceiling 600); the reader's own files, loaded when a book is opened, 23.66 kB from 17.23.
 - One thing shows, asked for above: Settings lists the reader's keys, in 17 languages.
 - A tool has two things more than the list above says, for RD3 and RD4: a part drawn over the page while the book is open, and what it keeps in the reader.
 
