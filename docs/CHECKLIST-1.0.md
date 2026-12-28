@@ -181,6 +181,8 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **K4 [S]** Le site montre la conversion, les couvertures plus nettes et le lecteur.
 - [ ] **K5 [M]** La validation de Google : en attente depuis le 27 décembre.
 - [ ] **K6 [M]** La marque déposée à l'INPI (ARMARIUS, classes 9 et 42).
+- [ ] **K7 [S]** L'anglais du site suit celui de la fenêtre, le jour où sort la version qui le porte (pas avant : la 0.9.3 garde les anciens mots). Dans `guide/en.json` : « Validate this book » devient « Accept this book », « Write 1 validated book » « Write 1 accepted book », « Take 1 book back » « Undo for 1 book », et la phrase qui dit que la fenêtre appelle le fichier une « card » s'en va. Images anglaises à refaire : `calibre-plan`, `first-welcome`, `first-written`, `reader-menu`, `reader-page` (guide) ; `cover`, `devices`, `missing`, `organize`, `settings` (pages).
+- [ ] **K8 [S]** Après la réponse de Google (K5) : « mail » devient « e-mail » dans l'anglais de la fenêtre (« By mail », « Send by mail to… », « mail address »), comme sur le site. Pas avant : le texte envoyé à Google cite « Send by mail to my Kindle », et la vidéo le montre.
 
 ## L. Le jour de la publication
 

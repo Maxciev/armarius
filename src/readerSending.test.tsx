@@ -212,13 +212,13 @@ describe("books sent from the E-reader page", () => {
     await user.click(sendButton());
     const question = await questionAsked();
     expect(question.says).toContain("it becomes a CBZ instead");
-    expect(question.says).toContain("The pages become pictures: their text can no longer be selected or searched. The PDF is kept beside the CBZ.");
+    expect(question.says).toContain("The pages become images: their text can no longer be selected or searched. The PDF is kept beside the CBZ.");
     await answer(
       user,
       question.buttons.find((name) => name.includes("KEPUB"))!,
     );
     await waitFor(() => expect(backend.asked("device_send")).toEqual([{ root: "E:\\", books: [3], convert: false, convertPages: true }]));
-    const lost = "1 page was drawn as a picture: any text on it can no longer be selected or searched.";
+    const lost = "1 page was rendered as an image: any text on it can no longer be selected or searched.";
     await waitFor(() => expect(banner()?.textContent).toContain(lost));
     expect(said().join()).toContain(`1 book sent (1 MB). ${lost}`);
   });
@@ -252,7 +252,7 @@ describe("books sent from the E-reader page", () => {
     expect(within(banner()!).getByRole("listitem").textContent).toBe("Book 004 — A file could not be written on the e-reader: E:\\Book 004.epub");
     expect(banner()!.textContent).toContain("1 book sent (1 MB).");
     // a reader gone is not to be ejected before it is unplugged (session 73): what the copies carry is said alone
-    expect(banner()!.textContent).toContain("The copies sent carry the title, authors, series and cover of your library.");
+    expect(banner()!.textContent).toContain("The copies sent carry the title, authors, series and cover from your library.");
     expect(banner()!.textContent).not.toContain("eject");
     expect(said().join()).toContain("Books not sent to the e-reader: 1.");
     expect(line()).toBeNull();
@@ -293,7 +293,7 @@ describe("books sent from the E-reader page", () => {
       { ...KOBO, root: "", transport: "mtp", key: "phone", name: "Pixel 8", profile: "generic", recognised: "none" },
     ]);
     await openPage(backend);
-    expect(await screen.findByText(/“Data” is a disk of this computer, but it holds an e-reader’s folders\./)).toBeTruthy();
+    expect(await screen.findByText(/“Data” is a disk of this computer, but it contains an e-reader’s folders\./)).toBeTruthy();
     expect(screen.getByText(/“Pixel 8” is plugged in, but nothing says it is an e-reader: probably a phone or a tablet\./)).toBeTruthy();
   });
 
