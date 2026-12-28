@@ -863,6 +863,7 @@
     "left_many": "{{n}} file originali sono rimasti dov’erano:",
     "left_other": "{{n}} file originali sono rimasti dov’erano:",
     "leftReader": "{{file}}: si trova su un e-reader, che conserva i suoi libri",
+    "leftDisk": "{{file}}: si trova su «{{name}}», un disco di questo computer con le cartelle di un e-reader, ed è rimasto lì",
     "leftFailed": "{{file}}: non è stato possibile rimuoverlo ({{detail}})",
     "confirm_one": "{{n}} libro trovato. Verrà spostato nella tua biblioteca, sistemato al suo posto, e rimosso da dove si trova ora. Continuare?",
     "confirm_many": "{{n}} libri trovati. Verranno spostati nella tua biblioteca, ciascuno sistemato al suo posto, e rimossi da dove si trovano ora. Continuare?",

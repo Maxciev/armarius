@@ -77,6 +77,20 @@ describe("the readings kept on Babelio", () => {
     await waitFor(() => expect(backend.books.every((b) => b.read === undefined)).toBe(true));
   });
 
+  it("chooses a book that was to check once the BnF makes it sure, and keeps out the one left out", async () => {
+    const { user } = await open((online, backend) => ({
+      ...nothing,
+      found: [found(backend, 1), found(backend, 2, online ? { by: "original" } : { sure: false }), found(backend, 3, { sure: false })],
+      askable: online ? 0 : 1,
+    }));
+    await screen.findByText("In the file: 4 books. New for your library: 3 books.");
+    expect(ticked()).toEqual([true, false, false]);
+    await user.click(screen.getAllByRole("checkbox")[0]);
+    await user.click(screen.getByRole("button", { name: "Search by original title" }));
+    await screen.findByText(/found by its original title/);
+    expect(ticked()).toEqual([false, true, false]);
+  });
+
   it("says a file that is not one, and a file with nothing new", async () => {
     let wrong = true;
     const { user } = await open(() => {

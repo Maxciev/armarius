@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { isolated } from "../languages";
-import type { AddReport } from "../types";
+import type { AddLeft, AddReport } from "../types";
 
 /** The last part of a path: the file's own name. */
 function fileName(path: string): string {
@@ -13,6 +13,12 @@ export function AddResult({ report, onClose, onOrganize }: { report: AddReport; 
   const nf = new Intl.NumberFormat(i18n.language);
   const count = (key: string, n: number) => t(key, { count: n, n: nf.format(n) });
   const problem = report.failed.length > 0;
+  /** Why an original is still where it was; a disk that may be no e-reader is not called one. */
+  const leftWhere = ({ file, reason, detail }: AddLeft) => {
+    const name = isolated(fileName(file));
+    if (reason === "failed") return t("add.leftFailed", { file: name, detail: isolated(detail) });
+    return detail ? t("add.leftDisk", { file: name, name: isolated(detail) }) : t("add.leftReader", { file: name });
+  };
   return (
     <div className={`banner add-result ${problem ? "banner-error" : "banner-ok"}`} role={problem ? "alert" : "status"}>
       <div className="add-result-head">
@@ -35,9 +41,7 @@ export function AddResult({ report, onClose, onOrganize }: { report: AddReport; 
           <p>{count("add.left", report.left.length)}</p>
           <ul>
             {report.left.slice(0, 100).map((l, i) => (
-              <li key={i}>
-                {l.reason === "reader" ? t("add.leftReader", { file: isolated(fileName(l.file)) }) : t("add.leftFailed", { file: isolated(fileName(l.file)), detail: isolated(l.detail) })}
-              </li>
+              <li key={i}>{leftWhere(l)}</li>
             ))}
           </ul>
         </>
