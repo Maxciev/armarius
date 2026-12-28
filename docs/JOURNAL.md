@@ -4525,6 +4525,58 @@ What the maintainer saw in Omarchy's theme: sharpening a cover from "To organize
 
 **Seen and left**: in Omarchy's theme the French words of the search box, "Titre, auteur, série…", are cut by a letter at 248 px, on `main` too. They were whole in the maintainer's window only because the column was too wide. On the roadmap.
 
+### Seen on Omarchy: the small tiles (2026-12-28)
+
+What "Every page in a tile" left as not tried: the built application, on Omarchy. The maintainer has tried it (line J5 of the check-list).
+
+- **The file**: the AppImage the release workflow built from `main` at `d615be4` (run 52343220238, `linux`; nothing signed), 114,420,216 bytes, SHA-256 `3468e48cdfe09b567f88e88b4d3ee1b50a9b8e5757e0fd3a6fd8d5460507fc01`. In the same run it started on Ubuntu, Debian 12 and 13, Fedora and openSUSE.
+- **What was asked**: in "Try Omarchy", the window at about a third of the screen's width, then at about a third of its height; in each the Library and its menus, a book's page, the reader, Settings, and clicks that land where they are made.
+- **The maintainer's word**: "Tout fonctionne sur Omarchy".
+
+**Not said**: the sizes the window had, in points, and the pages one by one. **Still not tried**: Omarchy on a computer of its own rather than in a virtual machine; Sway, i3 and niri.
+
+### A Mac run that has begun goes to its end (2026-12-28)
+
+The workflow "Mac" had kept from the CI the rule that a newer push to `main` cancels the run before. On a day of many merges almost nothing was measured on a Mac.
+
+**Counted**, the 22 runs on `main` from 11:33 to 18:48 (UTC):
+
+| What became of the run | Runs |
+|---|---|
+| Went to its end, everything passed | 2 |
+| GitHub lent no Mac in its 15 minutes | 3 |
+| Cancelled by the next merge, no Mac lent yet | 11 |
+| Cancelled by the next merge, a Mac at work | 6 |
+
+A run that passes takes 23 minutes once it has its Mac; one was cancelled after 24.
+
+- **A run that has begun is no longer cancelled** (`cancel-in-progress: false`, `mac.yml`). One run waits behind it, the newest; the one that waited before is cancelled, and the newer tests what it would have.
+- **A run started by hand has a line of its own** (the event is in the group's name): a merge does not take the place of the one started before a release.
+
+**Tried** on the branch, three runs started by hand nine seconds apart: the first went on, the second was cancelled when the third came, the third waited. The first had no Mac yet at that moment.
+
+**What it costs**: a commit merged while a run is under way is measured later, up to some 40 minutes, or only with the ones after it. When a Mac run is red, the fault may come from any merge since the last run that passed.
+
+**Not tried**: two merges on `main` itself, which the branch cannot show.
+
+**Seen, not touched**: "Window" (`window.yml`) has the same rule, and 18 of its 21 runs on `main` that day were cancelled.
+
+### A Window run on main goes to its end too (2026-12-28)
+
+The same rule as the Mac's, the same day, in `window.yml`. Of its 21 runs on `main` from 09:20 to 18:32 (UTC), 18 were cancelled by the next merge, two failed and one passed, in 35 minutes.
+
+- **On `main`, and by hand, a run that has begun is no longer cancelled**; one waits behind it, the newest.
+- **On a pull request a newer commit still cancels the run before it**: only its last state is merged.
+
+**Tried**: three runs started by hand on the branch, eleven seconds apart: the first went on, the second was cancelled when the third came, the third waited. On the pull request, a second commit pushed while the first one's run was under way: that run was cancelled.
+
+**Not tried**: two merges on `main` itself.
+
+**Seen, not put right**: the step "An assistant connected" failed three times that day on `main`, by two faults that come now and then. Whether the changes merged have a part in them is not known.
+- **On Linux, twice** (`58c0347`, `fa81049`), the step `flood`: of the calls that cannot end, one is refused by `alreadyRunning` where the run expects thirty-two under way and the others refused by `connectorBusy`.
+- **On Windows, once** (`58c0347`), the step `first-window`: `layout_drop`, after eight other tools, had no answer from the window (`connectorNoWindow`), which the change of 2026-12-25 was to end.
+- A third failure, on the Mac (`8ccfec6`), is Safari that did not start in its time.
+
 ### The window made as small as one column of covers (2026-12-28)
 
 The maintainer's question: the window stops at a size where several books still show; should it go smaller, for someone who wants one column of books, and for Omarchy's windows, which get smaller and smaller?
