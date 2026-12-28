@@ -12,7 +12,7 @@ The best e-book library there is: **fast, simple, beautiful, and yours**.
 
 - **Fast**: a library of 100,000 books opens, scrolls and answers a search the way one of 1,000 does.
 - **Simple**: an everyday thing takes one gesture, and nothing has to be learnt before the first book is on its shelf.
-- **Beautiful**: a place one likes to open. The bookcase is Armarius's own; nothing else looks like it.
+- **Beautiful**: a place one likes to open. The bookcase is Armarius's own: calibre has shelves too since its version 9.0, but no other library is as handsome a piece of furniture.
 - **Yours**: your folder, your sources, your themes, your layout. No account, no server of ours.
 
 What does not change: nothing is written without the user's consent, the library is a plain folder, everything works without AI, and Armarius is free software.
@@ -280,6 +280,10 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 Themes, the bookcase, wallpapers, the accent, the size of covers and of the interface are there. Still to come:
 
 - **The bookcase**: its light, from the upper left since session W, or from behind the reader (drawn once, to decide); a painted back with the relief and the sheen of paint; the two uprights kept on every page and the shelves on the Library page only, every width checked so that nothing runs over the wood. Perhaps, on the wooden shelves, the place of the title left to the user (noted by the maintainer, 2026-12-19): under the cover, before the board, as since session 53 (the handsomer, but the book seems to float above the shelf), or on a label on the front of the board (the book stands on the shelf, the title on one line).
+- **The bookcase, after calibre's** (2026-12-28; the journal, "The bookcase beside calibre's"), in this order:
+  - Small groups one after the other on a shelf, each with its name, where each group takes a shelf of its own today: grouped by author, a window of 1,280 by 820 shows one whole book and an empty board.
+  - The last cover of a row, 10 pixels over the right upright's inner face at 1,280 by 820, when the first stands 6 clear of the left one.
+  - To study: the books by their spines, beside the covers and not in their place, for a large library; as thick as the book is long, the cover drawn out under the pointer. A book's card keeps no number of pages today, only the size of each file.
 - **The accent**: colours that go with each leather and each paint.
 - **Light and dark**: the two plain themes made more elegant and more inviting.
 - **Themes**: a better prompt for "Make your own with your AI" (the themes it gives are not handsome yet; with the connector, session C8), typefaces for the interface, seasonal themes offered and never forced, the application's icon matching the theme.
