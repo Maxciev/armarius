@@ -49,9 +49,12 @@ on:
 permissions:
   contents: read
 
+# A newer commit on a pull request cancels the run before it. On `main`, and by hand, a run that has
+# begun goes to its end (35 minutes), and one at most waits behind it, always the newest: see
+# `concurrency` in mac.yml for why.
 concurrency:
   group: window-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   linux:
