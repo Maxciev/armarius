@@ -317,7 +317,7 @@ fn conflict(library: &Path, path: &str) -> Option<Conflict> {
 fn card_fields(bytes: &[u8]) -> Option<Map<String, Value>> {
     let fields: Map<String, Value> = serde_json::from_slice(bytes).ok()?;
     serde_json::from_value::<Card>(Value::Object(fields.clone())).ok().filter(|card| !card.id.is_empty())?;
-    Some(fields)
+    Some(super::fields::apart(fields))
 }
 
 /// The fields of a card that say how the others came to be, and are not shown: when each was
@@ -485,11 +485,11 @@ pub fn settle(library: &Path, data: &Path, copy: &str, keep: Keep, picks: &BTree
             let theirs_bytes = fs::read(&copy_path)?;
             let theirs = card_fields(&theirs_bytes).ok_or_else(|| AppError::new("badCard", copy))?;
             let card: Card = match keep {
-                Keep::Copy => serde_json::from_value(Value::Object(theirs)).map_err(|e| AppError::new("badCard", e))?,
+                Keep::Copy => serde_json::from_value(Value::Object(super::fields::together(theirs))).map_err(|e| AppError::new("badCard", e))?,
                 _ => {
                     let mine = card_fields(&fs::read(dir.join(CARD_FILE))?).ok_or_else(|| AppError::new("badCard", dir.join(CARD_FILE).display()))?;
                     let base = base_of(&dir, &mine, &theirs);
-                    serde_json::from_value(Value::Object(merged(&mine, &theirs, base.as_ref(), picks)?)).map_err(|e| AppError::new("badCard", e))?
+                    serde_json::from_value(Value::Object(super::fields::together(merged(&mine, &theirs, base.as_ref(), picks)?))).map_err(|e| AppError::new("badCard", e))?
                 }
             };
             match Open::at(&dir) {
