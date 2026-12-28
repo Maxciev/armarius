@@ -673,3 +673,39 @@ button.compare-tile {
 .reader-books-gestures {
   flex-wrap: wrap;
 }
+
+/* ---- A tile (`narrow.ts`): the head's menus under their line rather than out of the window, and
+   what the reading found on one column ---- */
+@media (max-width: 899.98px) {
+  /* (the line on two rows, its buttons at the start of one: a menu set by its button's end went out) */
+  .head-actions.one-line[data-wrap] {
+    position: relative;
+  }
+  .head-actions.one-line[data-wrap] > :is(.head-menu-box, .filter-box) {
+    position: static;
+    display: block;
+  }
+  .head-actions.one-line[data-wrap] :is(.shelf-menu, .filter-panel) {
+    /* (just under its button's row, whichever it is) */
+    inset-block-start: auto;
+    inset-inline: 0 auto;
+    max-width: 100%;
+    margin-block-start: var(--space-3);
+  }
+  .found-list,
+  .found-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 699.98px) {
+  .found-files {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .found-files dd + dt {
+    margin-block-start: var(--space-3);
+  }
+  /* (a folder's kind under its name, which was cut in its words beside it) */
+  .proposed-folder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -28,6 +28,29 @@
 .book-side > .cover-zoom {
   width: 100%;
 }
+/* (a tile, `narrow.ts`: the cover and what is done with the book side by side, the book under them on
+   the whole width; the rows after the cover's are there for what comes under the buttons) */
+@media (max-width: 699.98px) {
+  .book-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .book-side {
+    grid-template-columns: 130px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-8);
+  }
+  .book-side > :is(.cover-zoom, .book-big-cover) {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  .book-side > .book-change-cover {
+    justify-self: start;
+  }
+  .book-side > .book-do {
+    align-content: start;
+    margin-top: 0;
+  }
+}
 .book-big-cover {
   display: block;
   width: 100%;

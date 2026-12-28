@@ -1,6 +1,8 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { thumbUrl } from "../library";
+import { useMoreAcross } from "../narrow";
 import { readingKey } from "../reading";
 
 interface Props {
@@ -22,8 +24,19 @@ interface Props {
 export function ReadingTabs({ lib, books, active, progress, onSelect, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
+  // (a narrow window: the tabs keep some of their title, scroll, and the one shown is brought in sight)
+  const row = useRef<HTMLDivElement>(null);
+  useMoreAcross(row);
+  useEffect(() => {
+    const tab = row.current?.querySelector("[data-active]")?.getBoundingClientRect();
+    const seen = row.current?.getBoundingClientRect();
+    if (!row.current || !tab || !seen) return;
+    // (sideways only: `scrollIntoView` also moved the row by the pixel the tab goes over its line)
+    if (tab.left < seen.left) row.current.scrollLeft -= seen.left - tab.left;
+    else if (tab.right > seen.right) row.current.scrollLeft += tab.right - seen.right;
+  }, [active, books.length]);
   return (
-    <div className="tabs" role="tablist" aria-label={t("reading.tabs")}>
+    <div ref={row} className="tabs" role="tablist" aria-label={t("reading.tabs")}>
       <div className="tab" data-active={active === null || undefined}>
         <button type="button" role="tab" aria-selected={active === null} className="tab-open" onClick={() => onSelect(null)}>
           {t("nav.library")}

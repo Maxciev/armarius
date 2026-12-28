@@ -830,3 +830,18 @@
   flex: none;
   width: calc(6ch + 2 * var(--space-6));
 }
+
+/* ---- A tile (`narrow.ts`) ---- */
+@media (max-width: 899.98px) {
+  .cover-choice .muted {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 699.98px) {
+  .order-list :is(th, td) {
+    padding: var(--space-4) var(--space-2);
+  }
+  .order-book {
+    min-width: 130px;
+  }
+}

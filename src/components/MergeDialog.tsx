@@ -5,6 +5,7 @@ import type { BookActions } from "../bookActions";
 import type { LibraryView, MergeComparison, MergePicks, MergeSide } from "../types";
 import { closeMerge, type Merging } from "../merge";
 import { errorMessage, thumbUrl } from "../library";
+import { AcrossBox } from "./AcrossBox";
 import { FIELD_LABELS, Value } from "./FolderFound";
 import { Dialog } from "./Dialog";
 
@@ -20,7 +21,7 @@ function Compared({ lib, compared, picks, setPicks }: { lib: LibraryView | null;
   const book = (which: MergeSide) => (which === "keep" ? compared.keep : compared.other);
   return (
     <>
-      <div className="found-table-wrap">
+      <AcrossBox className="found-table-wrap">
         <table className="found-table merge-table">
           <caption className="sr-only">{t("merge.caption", { title: compared.other.title })}</caption>
           <thead>
@@ -68,7 +69,7 @@ function Compared({ lib, compared, picks, setPicks }: { lib: LibraryView | null;
             ))}
           </tbody>
         </table>
-      </div>
+      </AcrossBox>
       <p className="muted small">{[compared.same ? t("found.same") : "", compared.formats.length ? t("merge.formats", { formats: compared.formats.join(", ") }) : ""].filter(Boolean).join(" ")}</p>
     </>
   );
