@@ -175,7 +175,7 @@ Nothing of it writes the library: the suggestions are a small file of the data f
 |---|---|
 | `discoverUnknown`, `discoverOwned`, `discoverNotForMe`, `discoverShown` | a suggestion not taken: no source asked knows the book (`detail` names those asked, and those that did not answer); the library has it; the user said it was not for them; it is shown already |
 | `connectorOff`, `connectorAreaOff` | the connector, or that area, is turned off; `detail` names the area |
-| `connectorNoWindow` | the window did not answer the bridge in 10 seconds, or no page of it listened in 15 |
+| `connectorNoWindow` | the window did not answer the bridge in 10 seconds, or no page of it listened in 22 |
 | `connectorTooMany` | more books than a call takes; `detail` is the most |
 | `connectorBusy` | this assistant has too many calls under way; `detail` is the most. Refused at once: it waits for the answers of the others, then calls again |
 | `connectorEnough` | a bound over time or in number is reached (batches with nothing written, askings for a batch, names in an hour); `detail` says which, and what makes room |
@@ -209,8 +209,8 @@ Nothing of it writes the library: the suggestions are a small file of the data f
 
 - **The fault.** An event of Tauri's that nobody listens to is lost. Since a tool's call is what opens Armarius, the first call may come before the window's page listens. A tool that asks the window (the themes', the layout's, their pictures) then waited ten seconds for nothing, and said `connectorNoWindow`.
 - **The page says when it listens**: `connector_listening(page)`, once its listeners are there. `page` is a name it gives itself, another each time it is loaded. Until the first page says so, a question is kept in memory and no event is sent. The answer of `connector_listening` is what was kept, the oldest first. From then on every question goes by the event at once, as before.
-- **Bounds.** A question is kept only while the thread of its call waits: eight at most for all the assistants, two for one. It waits 15 seconds at most for a page, then the window has its 10 seconds to answer: 25 in all, what a call may last. A window that never comes is `connectorNoWindow` after 15 seconds; one that listens and does not answer, after 10, as before.
-- **A page loaded again** has another name. What the page before had not answered is given to it, once, with 10 seconds anew and never more than the 25 in all. A question has one answer: a second is dropped.
+- **Bounds.** A question is kept only while the thread of its call waits: eight at most for all the assistants, two for one. It waits 22 seconds at most for a page, then the window has 10 seconds to answer, and never more than 24 in all, under the 25 a call may last (15, 10 and 25 until 2026-12-28: on a busy Windows the page was seen to come after 15 to 21). A window that never comes is `connectorNoWindow` after 22 seconds; one that listens and does not answer, after 10, as before. The assistant is told the same of both, and to call again if Armarius was only just opened; the journal of faults keeps which it was.
+- **A page loaded again** has another name. What the page before had not answered is given to it, once, with 10 seconds anew and never more than the 24 in all. A question has one answer: a second is dropped.
 - **A call cancelled, given up, or whose assistant is gone** while its question waits: the question is taken out within a tenth of a second and is never given to a page, so nothing is tried on for nobody. If the page has it already, its answer is waited for: a trial is then its assistant's, and is dropped when that assistant goes, as before.
 
 **CR3, the relay where it was never started** (2026-12-23):
