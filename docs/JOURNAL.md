@@ -4675,7 +4675,7 @@ Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a c
 
 **A crate named**: `windows` 0.62 for DirectWrite, which was in the program already through Tauri; the lock file gains no package.
 
-**Tests**: @@TESTS@@
+**Tests**: seventeen new ones (seven for the notes, four for the computers, two for the reading, two for the typefaces, one for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
 
 **Not tried**: a real sync tool; a library on a share; the commands asked from Armarius's own window; the list of typefaces beside the one the system shows. A cut of the power (the test kills the process).
 

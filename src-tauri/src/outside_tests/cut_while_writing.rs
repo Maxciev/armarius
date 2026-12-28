@@ -32,6 +32,9 @@
 //! build), and reads the library after each. After a cut in one of them, the index is looked at
 //! before anything reads the folder: a book's folder it names must hold that book, or the index
 //! must say it is to be read again (what a renaming cut halfway leaves).
+//!
+//! Since session RD1 a book's notes are written the same two ways, and cut at each step too: every
+//! book has a note before the first cut, and none may be lost, the merge's included.
 
 use crate::calibre::Book;
 use crate::error::AppError;
