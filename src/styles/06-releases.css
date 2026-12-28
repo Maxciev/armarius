@@ -328,3 +328,11 @@
 .gap-card .book-title {
   color: var(--muted);
 }
+
+/* ---- A narrow tile (`narrow.ts`): what can be done with a volume goes under its name, which
+   was left a word wide ---- */
+@media (max-width: 699.98px) {
+  .volume-main {
+    flex-basis: 200px;
+  }
+}

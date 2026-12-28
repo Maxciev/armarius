@@ -341,3 +341,41 @@ summary::before {
 details[open] > summary::before {
   content: "\25be";
 }
+
+/* ---------- The window in a tile (`narrow.ts`: under 900 points, then under 700) ---------- */
+/* what scrolls sideways in a box of its own (`AcrossBox.tsx`, the reading tabs), faded at the edge where more is */
+@media (max-width: 899.98px) {
+  .across-box {
+    overflow-x: auto;
+  }
+  [data-across] {
+    --across: to right;
+  }
+  [dir="rtl"] [data-across] {
+    --across: to left;
+  }
+  [data-across="after"] {
+    -webkit-mask-image: linear-gradient(var(--across), #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(var(--across), #000 calc(100% - 28px), transparent);
+  }
+  [data-across="before"] {
+    -webkit-mask-image: linear-gradient(var(--across), transparent, #000 28px);
+    mask-image: linear-gradient(var(--across), transparent, #000 28px);
+  }
+  [data-across="before after"] {
+    -webkit-mask-image: linear-gradient(var(--across), transparent, #000 28px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(var(--across), transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  }
+}
+/* the page's margins and its panels' half as wide: the room goes to what they hold (a bookcase keeps
+   the page's, where its uprights stand) */
+@media (max-width: 699.98px) {
+  :where(:root:not([data-furniture="wood"], [data-furniture="metal"])) .content {
+    padding: var(--space-12) var(--space-10) var(--space-20);
+  }
+  .empty,
+  .panel {
+    --panel-pad: var(--space-8);
+    padding: var(--panel-pad);
+  }
+}

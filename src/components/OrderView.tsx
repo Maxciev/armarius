@@ -9,6 +9,7 @@ import { sourceLabel } from "../releases";
 import { agreement, choiceAt, isToLookAt, orderLines, placeOf, type OrderLine, type Said } from "../order";
 import { choiceOf, fmtIndex, reasonsOf, renderMessage, typedNumber, type BookChoice, type ReviewBatch, type SagaOrder } from "../sorting";
 import { useBatch, type SetBatch } from "../useBatch";
+import { AcrossBox } from "./AcrossBox";
 import { BatchSaid } from "./BatchSaid";
 
 interface Props {
@@ -220,37 +221,39 @@ export function OrderView({ lib, batch, order, onChange, onBack, onLibraryChange
           </button>
         </div>
         {shown.length ? (
-          <table className="order-list" ref={list}>
-            <thead>
-              <tr>
-                <td />
-                <th scope="col">{t("order.place")}</th>
-                <th scope="col">{t("order.book")}</th>
-                {parts ? <th scope="col">{t("order.part")}</th> : null}
-                <th scope="col">{t("order.before")}</th>
-                <th scope="col">{t("order.lists")}</th>
-              </tr>
-            </thead>
-            {shown.map((line) => (
-              <Line
-                key={line.d.id}
-                line={line}
-                parts={parts}
-                thumb={thumbOf(line.d.id)}
-                open={open === line.d.id}
-                onOpen={() => {
-                  setOpen((now) => (now === line.d.id ? null : line.d.id));
-                  setTyped(null);
-                }}
-                typed={typed?.book === line.d.id ? typed.text : null}
-                onType={(text) => setTyped({ book: line.d.id, text })}
-                refused={refused === line.d.id}
-                busy={busy}
-                onOut={(left) => void choose(line, { ...line.choice, status: left ? "skipped" : "pending" })}
-                onPlace={(number) => void place(line, number)}
-              />
-            ))}
-          </table>
+          <AcrossBox>
+            <table className="order-list" ref={list}>
+              <thead>
+                <tr>
+                  <td />
+                  <th scope="col">{t("order.place")}</th>
+                  <th scope="col">{t("order.book")}</th>
+                  {parts ? <th scope="col">{t("order.part")}</th> : null}
+                  <th scope="col">{t("order.before")}</th>
+                  <th scope="col">{t("order.lists")}</th>
+                </tr>
+              </thead>
+              {shown.map((line) => (
+                <Line
+                  key={line.d.id}
+                  line={line}
+                  parts={parts}
+                  thumb={thumbOf(line.d.id)}
+                  open={open === line.d.id}
+                  onOpen={() => {
+                    setOpen((now) => (now === line.d.id ? null : line.d.id));
+                    setTyped(null);
+                  }}
+                  typed={typed?.book === line.d.id ? typed.text : null}
+                  onType={(text) => setTyped({ book: line.d.id, text })}
+                  refused={refused === line.d.id}
+                  busy={busy}
+                  onOut={(left) => void choose(line, { ...line.choice, status: left ? "skipped" : "pending" })}
+                  onPlace={(number) => void place(line, number)}
+                />
+              ))}
+            </table>
+          </AcrossBox>
         ) : (
           <p className="muted small">{t("sort.emptyFilter")}</p>
         )}

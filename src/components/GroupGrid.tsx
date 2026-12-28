@@ -68,9 +68,14 @@ export function GroupGrid<T>({ count, item, list, onDrawn, name, card, onOpen, o
   });
   useLayoutEffect(() => {
     virtualizer.measure();
+    // (the places worked out again from the estimates, now: a row found as tall as it was before
+    // they were forgotten would else be taken for known, and the next row drawn over its foot)
+    virtualizer.getTotalSize();
     // (the sizes are forgotten, and a row already drawn at its size is not measured again by
-    // itself: it would keep the estimate, 6 px too tall, until it changed size)
-    for (const row of boxRef.current?.querySelectorAll<HTMLElement>(".group-row") ?? []) virtualizer.measureElement(row);
+    // itself: it would keep the estimate until it changed size. Its height is given here, not asked
+    // of `measureElement`, which measures nothing while the page scrolls, and a window made
+    // narrower scrolls its page)
+    for (const row of boxRef.current?.querySelectorAll<HTMLElement>(".group-row") ?? []) virtualizer.resizeItem(Number(row.dataset.index), row.offsetHeight);
   }, [cols, stack, virtualizer]);
 
   // the card the keyboard is on (Tab stops there), and the one that takes it once drawn

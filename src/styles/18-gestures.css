@@ -386,3 +386,26 @@ kbd.menu-keys {
   max-block-size: 24rem;
   overflow-y: auto;
 }
+
+/* ---- A tile (`narrow.ts`) ---- */
+@media (max-width: 899.98px) {
+  .shortcuts {
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  }
+  .palette input {
+    text-overflow: ellipsis;
+  }
+  /* the shelves of the books chosen: as wide as their bar at most, not as far as the button is
+     from the edge (their first letters were under the column), and over a message being said */
+  .selection-bar .book-shelves {
+    position: static;
+  }
+  .selection-bar .shelf-menu {
+    inset-inline: 0;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .selection-bar:has(.shelf-menu) {
+    z-index: 9;
+  }
+}
