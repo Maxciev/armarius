@@ -6,6 +6,7 @@ import { takeFoundWanted } from "../folderFound";
 import { fmtBytes } from "../library";
 import { say, sayFailed } from "../messages";
 import { languageName } from "../sorting";
+import { AcrossBox } from "./AcrossBox";
 import { LIBRARY_BIN, type AddedLeft, type CardField, type Conflict, type Found, type Gone, type Keep, type LibraryChanged, type Seen, type Settled, type Side, type Unfinished } from "../types";
 
 interface Props {
@@ -148,7 +149,7 @@ function CardConflict({ conflict, busy, settle, labelledBy }: { conflict: Confli
   }
   return (
     <>
-      <div className="found-table-wrap">
+      <AcrossBox className="found-table-wrap">
         <table className="found-table">
           <caption className="sr-only">{t("found.tableCaption", { title: titleOf(conflict.book) })}</caption>
           <thead>
@@ -194,7 +195,7 @@ function CardConflict({ conflict, busy, settle, labelledBy }: { conflict: Confli
             ))}
           </tbody>
         </table>
-      </div>
+      </AcrossBox>
       {conflict.same ? <p className="muted">{t("found.same")}</p> : null}
       {unpicked.length ? (
         <p className="muted" id={`${id}-needs`}>

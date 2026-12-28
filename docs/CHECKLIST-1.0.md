@@ -167,6 +167,7 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **J2 [T]** Une liseuse branchée et éjectée ; MTP.
 - [ ] **J3 [T]** La mise à jour vue par l'utilisateur.
 - [ ] **J4 [T]** Le trousseau, la corbeille, « Ouvrir avec », le moteur des couvertures.
+- [ ] **J5 [M]** Sous Omarchy, avec une AppImage qui contient la 250 : la fenêtre dans un tiers d'écran (environ 480 points), puis dans une place basse (environ 300) ; la bibliothèque, la page d'un livre, le lecteur, les réglages. Vu seulement dans Chromium jusqu'ici (journal, « Every page in a tile »).
 
 ## K. Le site et le reste
 

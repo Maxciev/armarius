@@ -35,6 +35,12 @@ export function measure(width: number, minCard: number, shelves: boolean) {
   return { cols, cardWidth, rowHeight };
 }
 
+/** The width a wall has for its covers: its own, less what it keeps at its end (a bookcase's right upright, `--case-clear` in `styles/15-bookcase.css`). */
+export function wallWidth(box: HTMLElement) {
+  const style = getComputedStyle(box);
+  return box.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+}
+
 /** A row's own shelf (`shelfOf`), as `styles/15-bookcase.css` takes it. */
 export function shelfStyle(row: number) {
   const { strip, cut } = shelfOf(row);
@@ -90,7 +96,7 @@ export function EmptyWall() {
     const page = box?.parentElement;
     if (!box || !page) return;
     // (what the page shows under its head, above its own margin at the bottom)
-    const update = () => setRoom({ width: box.clientWidth, height: Math.max(0, page.clientHeight - box.offsetTop - (parseFloat(getComputedStyle(page).paddingBottom) || 0)) });
+    const update = () => setRoom({ width: wallWidth(box), height: Math.max(0, page.clientHeight - box.offsetTop - (parseFloat(getComputedStyle(page).paddingBottom) || 0)) });
     update();
     const observer = new ResizeObserver(update);
     observer.observe(box);
@@ -164,7 +170,7 @@ export function CoverGrid({ lib, ids, lines, scrollRef, onOpen, selection, onSel
     const box = boxRef.current;
     if (!box) return;
     const update = () => {
-      setWidth(box.clientWidth);
+      setWidth(wallWidth(box));
       setOffset(box.offsetTop);
     };
     update();
