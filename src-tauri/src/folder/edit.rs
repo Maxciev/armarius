@@ -778,25 +778,41 @@ fn brought_into(card: &mut Card, brought: Brought, source: &str, now: i64) -> Ve
 
 /// Writes into each book chosen what `source` (a service's name) says of its reading, as
 /// `edit_each` does; the card is looked at again as it is written. A mark alone is written as
-/// `set_read_noted` writes one; with a rating, as an edit by hand.
+/// `set_read_noted` writes one; a rating has its entry in `history/`, as an edit by hand, and
+/// changes no name.
 pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], source: &str, now: i64, cancel: &std::sync::atomic::AtomicBool, progress: &dyn Fn(usize, usize)) -> EachDone {
     let chosen: Vec<Chosen> = books.iter().map(|(book, _)| book.clone()).collect();
     each(library, data, &chosen, cancel, progress, |at, book, ways| {
-        let (before, brought) = (ways.len(), books[at].1);
-        let now = if brought.rating.is_some() {
-            write_noted(library, data, book.id, now, ways, |card| brought_into(card, brought, source, now))?
-        } else {
-            let (location, mut open) = Open::book(library, data, book.id)?;
-            let earlier = open.card.clone();
-            if !brought_into(&mut open.card.clone(), brought, source, now).is_empty() {
-                open.write(|card| {
-                    brought_into(card, brought, source, now);
-                })?;
-                ways.push(Way::reading(book.id, &earlier, &open.card));
+        let (location, mut open) = Open::book(library, data, book.id)?;
+        let way = bring(&mut open, book.id, books[at].1, source, now)?;
+        let wrote = way.is_some();
+        ways.extend(way);
+        let now = index::refresh(library, data, book.id, &location.folder)?;
+        Ok(if wrote { Did::Changed(Box::new(now)) } else { Did::Left })
+    })
+}
+
+/// Writes what is new in `brought` into the card held, and says how it is taken back; None when
+/// nothing was written. Taken back, the card is as it was just before this was written, what
+/// another computer wrote since it was read included.
+pub(crate) fn bring(open: &mut Open, id: i64, brought: Brought, source: &str, now: i64) -> AppResult<Option<Way>> {
+    // (`write` makes the change again on the card another program left: the last is the one written over)
+    let kept = brought_into(&mut open.card.clone(), brought, source, now).contains(&"rating").then(|| open.keep(now, false)).transpose()?;
+    let earlier = std::cell::RefCell::new(open.card.clone());
+    let wrote = open.write(|card| {
+        earlier.replace(card.clone());
+        brought_into(card, brought, source, now);
+    })?;
+    let earlier = earlier.into_inner();
+    Ok(match kept {
+        Some(kept) if wrote && earlier.rating != open.card.rating => Some(Way::rated(id, &earlier, &open.card, kept)),
+        kept => {
+            // (another computer rated it meanwhile: a mark alone has no entry)
+            if let Some(kept) = kept {
+                card::forget_entry(&open.dir, &kept);
             }
-            index::refresh(library, data, book.id, &location.folder)?
-        };
-        Ok(if ways.len() > before { Did::Changed(Box::new(now)) } else { Did::Left })
+            wrote.then(|| Way::reading(id, &earlier, &open.card))
+        }
     })
 }
 
