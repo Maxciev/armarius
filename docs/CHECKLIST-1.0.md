@@ -33,6 +33,7 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 - [x] **A6 [M]** Le Bridge de Proton : à revoir après la 1.0. D'ici là il reste refusé, et la page du guide le dit (K1).
 - [x] **A7 [M]** HTTP sur l'ordinateur pour le connecteur (C11) : on ne fait rien pour le moment ; le pont `mcpo` est dit dans le guide.
 - [x] **A8 [M]** Grimoire reste dans la 1.0 tel qu'il est.
+- [ ] **A9 [M]** Les six chantiers commencés le 28 décembre au soir (le lecteur, le texte de toute la bibliothèque, le réseau de la maison, les champs à soi, la vie de lecture, plusieurs ordinateurs et personnes) entrent dans `main` ([AFTER-1.0.md](AFTER-1.0.md)). La 1.0 sort-elle avec eux, depuis `main` et après leurs relectures, ou sans eux, depuis la branche `before-the-six-fields` (`cdd9a5f`, le dernier commit avant eux) ? Tant que ce n'est pas dit, les lignes C7 à C19 ne savent pas quel commit mesurer.
 
 ## B. Testeurs et critères de publication
 
@@ -181,6 +182,8 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 - [ ] **K4 [S]** Le site montre la conversion, les couvertures plus nettes et le lecteur.
 - [ ] **K5 [M]** La validation de Google : en attente depuis le 27 décembre.
 - [ ] **K6 [M]** La marque déposée à l'INPI (ARMARIUS, classes 9 et 42).
+- [ ] **K7 [S]** L'anglais du site suit celui de la fenêtre, le jour où sort la version qui le porte (pas avant : la 0.9.3 garde les anciens mots). Dans `guide/en.json` : « Validate this book » devient « Accept this book », « Write 1 validated book » « Write 1 accepted book », « Take 1 book back » « Undo for 1 book », et la phrase qui dit que la fenêtre appelle le fichier une « card » s'en va. Images anglaises à refaire : `calibre-plan`, `first-welcome`, `first-written`, `reader-menu`, `reader-page` (guide) ; `cover`, `devices`, `missing`, `organize`, `settings` (pages).
+- [ ] **K8 [S]** Après la réponse de Google (K5) : « mail » devient « e-mail » dans l'anglais de la fenêtre (« By mail », « Send by mail to… », « mail address »), comme sur le site. Pas avant : le texte envoyé à Google cite « Send by mail to my Kindle », et la vidéo le montre.
 
 ## L. Le jour de la publication
 

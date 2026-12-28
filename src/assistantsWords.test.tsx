@@ -22,7 +22,7 @@ afterEach(() => {
 const word = (reason: string) => ({ code: "assistant", params: { reason } });
 const settledBy = (note: string, dropped?: string[]) => ({ code: "aiPlacement", params: dropped ? { note, dropped } : { note } });
 const menuColumn = () => screen.getByRole("navigation", { name: "Main navigation" });
-const queue = () => screen.getByRole("complementary", { name: "Books of the batch" });
+const queue = () => screen.getByRole("complementary", { name: "Books in the batch" });
 const line = (n: number) => within(queue()).getByRole("button", { name: new RegExp(`Book 00${n}`) });
 const accepted = (backend: Backend) => backend.asked("sort_set_choice").map((a) => a.book);
 /** A series and its number typed in a book's "My choice". */
@@ -157,7 +157,7 @@ describe("an assistant's words on the review screen", () => {
     // (no identifier is typed here)
     expect(within(row("Identifiers")).getAllByRole("radio")).toHaveLength(2);
     await user.click(within(row("Identifiers")).getByRole("radio", { name: /Current|Now|current/ }));
-    await user.click(screen.getByRole("button", { name: /^Validate|^Accept$/ }));
+    await user.click(screen.getByRole("button", { name: /^Accept this book$/ }));
     await waitFor(() => expect(backend.batch!.choices["3"]).toMatchObject({ status: "validated", refused: ["identifiers"] }));
   });
 
@@ -167,7 +167,7 @@ describe("an assistant's words on the review screen", () => {
     await waitFor(() => expect(accepted(backend)).toEqual([1]));
     await user.click(await screen.findByRole("button", { name: "Accept the 2 books the assistant settled" }));
     await waitFor(() => expect(accepted(backend)).toEqual([1, 2, 3]));
-    expect(await screen.findByText("3 validated")).toBeTruthy();
+    expect(await screen.findByText("3 accepted")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Accept the/ })).toBeNull();
     expect(backend.asked("sort_apply")).toEqual([]);
   });
@@ -206,7 +206,7 @@ describe("a book changed under the user's eyes", () => {
     expect(screen.getByText(/^The assistant has just changed what is proposed for this book\./)).toBeTruthy();
 
     // seen: the choice is saved on the proposal it was made on
-    await user.click(screen.getByRole("button", { name: "Validate this book" }));
+    await user.click(screen.getByRole("button", { name: "Accept this book" }));
     await waitFor(() => expect(backend.batch!.choices["4"]?.status).toBe("validated"));
     expect(backend.asked("sort_set_choice").slice(-1)[0]).toMatchObject({ book: 4, revision: 1, choice: { own: { series: { name: "Typed by me" } } } });
   });
@@ -219,11 +219,11 @@ describe("a book changed under the user's eyes", () => {
     await user.type(seriesBox(), "Typed by me");
     // decided again on the disk; the window learns it by the refusal
     backend.batch!.revisions = { "5": 2 };
-    await user.click(screen.getByRole("button", { name: "Validate this book" }));
+    await user.click(screen.getByRole("button", { name: "Accept this book" }));
     expect(await screen.findByText(/^Not saved: the assistant has just changed/)).toBeTruthy();
     expect(backend.batch!.choices["5"]).toBeUndefined();
     expect(seriesBox().value).toBe("Typed by me");
-    await user.click(screen.getByRole("button", { name: "Validate this book" }));
+    await user.click(screen.getByRole("button", { name: "Accept this book" }));
     await waitFor(() => expect(backend.batch!.choices["5"]?.status).toBe("validated"));
     expect(backend.asked("sort_set_choice").map((a) => a.revision)).toEqual([0, 2]);
   });
@@ -231,10 +231,10 @@ describe("a book changed under the user's eyes", () => {
   it("is to check again when it was accepted, and asks for the batch once for many books", async () => {
     const user = await openBatch();
     await user.click(screen.getByRole("button", { name: "Accept the 2 books the assistant settled" }));
-    expect(await screen.findByText("2 validated")).toBeTruthy();
+    expect(await screen.findByText("2 accepted")).toBeTruthy();
     const before = backend.asked("sort_batch").length;
     await Promise.all([2, 3, 4, 5].map((n) => backend.assistantSays(n, (d) => void (d.proposed.seriesIndex = 9))));
-    expect(await screen.findByText("0 validated")).toBeTruthy();
+    expect(await screen.findByText("0 accepted")).toBeTruthy();
     // (the first, and one for all those said while it was read)
     expect(backend.asked("sort_batch").length - before).toBeLessThanOrEqual(2);
   });
@@ -276,7 +276,7 @@ describe("the user's rules, in Settings › My library", () => {
     await user.type(screen.getByRole("textbox", { name: "Name found" }), " Salt  Road Chronicles ");
     await user.type(screen.getByRole("textbox", { name: "Name to keep" }), "The Salt Roads");
     await user.click(add()[0]);
-    expect(await screen.findByText("“Salt Road Chronicles” is another name of “The Salt Roads”")).toBeTruthy();
+    expect(await screen.findByText("“Salt Road Chronicles” is another name for “The Salt Roads”")).toBeTruthy();
     expect(backend.rules).toEqual({ seriesAliases: { "Salt Road Chronicles": "The Salt Roads" }, tagsProtected: [], sagas });
 
     // a name that another rule keeps is not sent elsewhere
@@ -308,7 +308,7 @@ describe("the user's rules, in Settings › My library", () => {
     ];
     await backend.emit("connector-call", { at: 1, tool: "rules_propose", summary: "" });
     expect(await screen.findByText("Both names in one list.")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Keep · “Roads” is another name of “The Salt Roads”" }));
+    await user.click(screen.getByRole("button", { name: "Keep · “Roads” is another name for “The Salt Roads”" }));
     await waitFor(() => expect(backend.rules.seriesAliases).toEqual({ Roads: "The Salt Roads" }));
     await user.click(screen.getByRole("button", { name: "Drop · The tag “Signed” is never replaced" }));
     await waitFor(() => expect(screen.queryByText("Proposed by the assistant")).toBeNull());

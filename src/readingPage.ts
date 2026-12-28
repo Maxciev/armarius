@@ -1,5 +1,5 @@
 // How the pages of a book are drawn in the reader: the typefaces' rules and the styles given to
-// every page. A file of its own, read with the reader only (see `components/BookReader.tsx`): the
+// every page. A file of its own, read with the reader only (see `reader/useEngine.ts`): the
 // list of the typefaces' files it holds (readingFonts.ts) is long, and the window's first file
 // does without it.
 
