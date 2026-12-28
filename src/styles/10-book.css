@@ -240,6 +240,28 @@
 span.book-tag {
   cursor: default;
 }
+/* the library's own fields, those filled in for this book (docs/OWN-FIELDS.md) */
+.book-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  margin: var(--space-4) 0 0;
+}
+.book-own > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  min-width: 0;
+}
+.book-own dt {
+  color: var(--muted);
+}
+.book-own dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
 
 /* a part of the page: its files, its summary, the series */
 .book-part-head {
@@ -429,6 +451,12 @@ span.book-tag {
 }
 .book-field textarea {
   resize: vertical;
+}
+/* (a date and its calendar do not fit in half of a narrow window) */
+@media (max-width: 699.98px) {
+  .book-field:has(input[type="date"]) {
+    grid-column: 1 / -1;
+  }
 }
 .book-form-actions {
   display: flex;

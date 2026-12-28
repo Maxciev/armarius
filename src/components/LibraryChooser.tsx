@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { AdoptProgress, AdoptReport, LibraryFound, LibraryProposed } from "../types";
 import { errorMessage } from "../library";
-import { CalibreColumnsSaid } from "./CalibreColumns";
+import { CalibreColumnsChoice, CalibreColumnsSaid, offeredOf, proposedOf } from "./CalibreColumns";
 
 /** Taking a folder as the library runs in the background: its state lives in the app. */
 export interface Adoption {
@@ -32,7 +32,8 @@ export function adoptionLabel(t: TFunction, language: string, p: AdoptProgress |
 
 interface Props {
   adoption: Adoption;
-  onAdopt: (target: string) => void;
+  /** `columns`: calibre's own columns to bring in as fields, by their labels. */
+  onAdopt: (target: string, columns: string[]) => void;
   /** False when a library is already open: the button then says "another folder". */
   first: boolean;
 }
@@ -55,7 +56,9 @@ function folderName(path: string): string {
  */
 export function LibraryChooser({ adoption, onAdopt, first }: Props) {
   const { t, i18n } = useTranslation();
+  const id = useId();
   const [found, setFound] = useState<LibraryFound | null>(null);
+  const [columns, setColumns] = useState<ReadonlySet<string>>(new Set());
   const [looking, setLooking] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const nf = new Intl.NumberFormat(i18n.language);
@@ -80,7 +83,9 @@ export function LibraryChooser({ adoption, onAdopt, first }: Props) {
     setError(null);
     setLooking(true);
     try {
-      setFound(await invoke<LibraryFound>("library_inspect", { target }));
+      const now = await invoke<LibraryFound>("library_inspect", { target });
+      setFound(now);
+      setColumns(proposedOf(now.columns));
     } catch (e) {
       setFound(null);
       setError(e);
@@ -146,6 +151,12 @@ export function LibraryChooser({ adoption, onAdopt, first }: Props) {
                 <strong>{count("welcome.foundCalibre", found.books)}</strong>
               </p>
               <p>{t("welcome.calibrePlan")}</p>
+              {offeredOf(found.columns).length ? (
+                <>
+                  <p id={`${id}-c`}>{t("fields.calibreAdopt")}</p>
+                  <CalibreColumnsChoice columns={found.columns} chosen={columns} onChoose={setColumns} labelledBy={`${id}-c`} />
+                </>
+              ) : null}
               <CalibreColumnsSaid columns={found.columns} />
               <p className="muted">{t("welcome.calibreAfter")}</p>
             </>
@@ -171,7 +182,16 @@ export function LibraryChooser({ adoption, onAdopt, first }: Props) {
       ) : null}
       <div className="folder-actions">
         {usable && found ? (
-          <button type="button" className="primary" onClick={() => onAdopt(found.target)}>
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              onAdopt(
+                found.target,
+                offeredOf(found.columns).flatMap((c) => (columns.has(c.label) ? [c.label] : [])),
+              )
+            }
+          >
             {t("welcome.use")}
           </button>
         ) : null}

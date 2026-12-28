@@ -11,14 +11,14 @@ import { useTranslation } from "react-i18next";
 import { COVER_WIDTH, shownDesign } from "../design";
 import { shelveGroups } from "../groupedRows";
 import { MADE_UP, madeUpGroups, madeUpIn, type MadeUp } from "../madeUpBooks";
-import type { Order } from "../questions";
 import { columnTemplate, fitting } from "../table";
 import { storedTheme, themeFile } from "../theme";
 import { columnOf } from "../useLibraryPage";
 import { windowSettings, type SettingName, type WindowSettings } from "../windowSettings";
-import { LIBRARY_LOOK, type CellWords } from "./BookTable";
+import { useFields } from "../ownFields";
+import { cellWords, labelIn, libraryLook } from "./BookTable";
 import { besideStyle, measure, rowStyle, wallWidth } from "./CoverGrid";
-import { GROUP_LABELS, ORDER_LABELS, waysOf } from "./LibraryPage";
+import { GROUP_LABELS, orderName, waysOf } from "./LibraryPage";
 
 /** As the library's own (`GroupedWall.tsx`, `BookTable.tsx`), in pixels. */
 const HEAD_HEIGHT = 52;
@@ -138,10 +138,15 @@ function Table({ all, few }: { all: WindowSettings; few?: boolean }) {
   const { t, i18n } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   const { width, height } = useRoom(box);
-  const { labels, widths, shares, numeric, set, cell } = LIBRARY_LOOK;
-  const columns = fitting(all.columns, width, set);
+  const look = libraryLook(useFields());
+  const { widths, shares, numeric, set, cell } = look;
+  const columns = fitting(
+    set.all.filter((column) => all.columns.includes(column)),
+    width,
+    set,
+  );
   const template = { gridTemplateColumns: columnTemplate(columns, all.widths, widths, shares, set) };
-  const words = useMemo<CellWords>(() => ({ t, dateAdded: new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }), numbers: new Intl.NumberFormat(i18n.language) }), [t, i18n.language]);
+  const words = useMemo(() => cellWords(t, i18n.language), [t, i18n.language]);
   const { order, descending } = all;
   const books = useMemo(() => madeUpIn(order, descending), [order, descending]);
   const sorted = columnOf(order);
@@ -151,7 +156,7 @@ function Table({ all, few }: { all: WindowSettings; few?: boolean }) {
         {columns.map((column) => (
           <div key={column} className="table-head-cell" aria-sort={column === sorted ? (descending ? "descending" : "ascending") : "none"}>
             <button type="button" className={numeric.includes(column) ? "table-cell table-number" : "table-cell"}>
-              <span className="ellipsis">{t(labels[column])}</span>
+              <span className="ellipsis">{labelIn(look, column, t)}</span>
               <span className="table-arrow">{column === sorted ? (descending ? "▼" : "▲") : ""}</span>
             </button>
           </div>
@@ -200,7 +205,7 @@ export function SpecimenLibrary({ tried }: { tried: Partial<WindowSettings> }) {
             </button>
           </div>
           <button type="button" className="chip">
-            {t(ORDER_LABELS[all.order as Exclude<Order, "reading">])} <span aria-label={t(all.descending ? ways.down : ways.up)}>{all.descending ? "↓" : "↑"}</span>
+            {orderName(t, all.order)} <span aria-label={t(all.descending ? ways.down : ways.up)}>{all.descending ? "↓" : "↑"}</span>
           </button>
           {asTable ? null : (
             <button type="button" className="chip">
