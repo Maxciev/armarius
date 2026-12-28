@@ -14,7 +14,8 @@
   display: grid;
 }
 
-/* the wall grouped: each group's head (its name, how many books; a click folds it), and the head
+/* the wall grouped: the small groups' names over their shelf (each one's books are its row's own, in
+   its columns), a longer group's head (its name, how many books; a click folds it), and the head
    of the group in sight kept at the top of the page while its books scroll */
 .wall-group-row {
   position: absolute;
@@ -25,13 +26,16 @@
   align-items: flex-end;
   padding-bottom: var(--space-4);
 }
+.group-books {
+  display: contents;
+}
 .wall-group-head {
   margin: 0;
   font-size: var(--text-l);
   font-weight: 600;
   min-width: 0;
 }
-.group-fold {
+:is(.group-fold, .group-label) {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-4);
@@ -43,7 +47,13 @@
   color: inherit;
   font: inherit;
   text-align: start;
+}
+.group-fold {
   cursor: pointer;
+}
+/* (a name that is no button starts where its first cover does; on a bookcase it is a label, below) */
+:root:not([data-skin]) .group-label {
+  padding-inline: 0;
 }
 .group-fold:hover {
   background: var(--surface-2);
@@ -74,7 +84,7 @@
   background: var(--bg);
 }
 /* on a bookcase the heads are labels, as the page's other words on the wood */
-:where(:root[data-skin]) .group-fold {
+:where(:root[data-skin]) :is(.group-fold, .group-label) {
   border-color: var(--surface-line-strong);
   background: var(--surface);
   box-shadow: var(--shadow-small);
