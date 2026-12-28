@@ -687,7 +687,10 @@ pub fn on_device(device: &Device) -> Manifest {
 }
 
 fn manifest_on(store: &Store, device: &Device) -> Manifest {
-    let mut manifest: Manifest = store.read(&manifest_rel(device)).and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+    // (over MTP a file replaced is written beside the old one, which goes before the new one takes
+    // its name: unplugged between the two, the reader holds the list under that other name)
+    let beside = || store.read(&join(&[&device.books_folder, FOLDER, &mtp::beside(MANIFEST)]));
+    let mut manifest: Manifest = store.read(&manifest_rel(device)).or_else(beside).and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
     manifest.books.retain(|_, sent| store.is_file(&sent.path));
     one_book_a_place(store, &mut manifest.books);
     manifest
@@ -880,12 +883,15 @@ fn send_book(
         }
         store.remove_dir_if_empty(store::parent(path));
     };
-    let previous = manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now), thumbnail });
+    let previous = manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now), thumbnail: thumbnail.clone() });
     // (a book replaced where calibre had put it may be the first thing Armarius writes here)
     if let Err(e) = store.write_json(&manifest_rel(device), manifest) {
         // a new file nobody has noted would keep its name from the book when it is sent again
         if in_place.is_none() {
             remove(&relative);
+            if let (Some(picture), None) = (&thumbnail, &previous) {
+                kindle::remove(store, picture);
+            }
         }
         match previous {
             Some(previous) => manifest.books.insert(card.id.clone(), previous),
@@ -2469,6 +2475,40 @@ mod tests {
         assert!(reader.join(epub).is_file(), "the EPUB sent was taken off the reader");
         assert_eq!(fs::read(reader.join("Mort.pdf")).unwrap(), b"%PDF-1.4 mine");
         assert_eq!(on_device(&device).books[&card_id(&library, &data, added[0])].path, epub);
+
+        // a new cover goes into the EPUB, once: nothing puts it in the PDF, which is not said to
+        // want it, or each "Update" would write the EPUB again
+        let dir = library.join(index::by_id(&data, added[0]).unwrap().unwrap().folder);
+        let mut card = Card::read(&dir).unwrap();
+        card.changed.insert("cover".into(), "2027-01-10T00:00:00Z".into());
+        card.write(&dir).unwrap();
+        let wanting = || shelf::shelf(&library, &data, &device).unwrap().into_iter().filter(|b| b.outdated.contains(&"cover")).map(|b| b.path).collect::<Vec<_>>();
+        assert_eq!(wanting(), [epub]);
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A reader that speaks MTP unplugged while its list took its name: the new list is there whole,
+    /// under the name it was written under, and each book keeps its place.
+    #[test]
+    fn a_list_unplugged_before_it_had_its_name_is_still_read() {
+        let tmp = std::env::temp_dir().join(format!("armarius-list-part-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let backing = tmp.join("boox");
+        fs::create_dir_all(backing.join("Books")).unwrap();
+        let (library, data, ids) = books_of_like_names(&tmp);
+        let sending = |serial: &str| {
+            let plugged = mtp::tests::plug(&backing, "ONYX", "NoteAir3C", serial);
+            let device = at(&data, Path::new(&plugged.root)).unwrap();
+            let report = send(&library, &data, &device, &ids, 1_795_429_800, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+            assert_eq!(report.sent, ids, "{:?}", report.failed);
+            fs::read_dir(backing.join("Books/Armarius/Terry Pratchett")).unwrap().count()
+        };
+        assert_eq!(sending("virtual-list-one"), 4);
+        let list = backing.join("Books/Armarius");
+        fs::rename(list.join(MANIFEST), list.join(format!(".{MANIFEST}.part"))).unwrap();
+        assert_eq!(sending("virtual-list-two"), 4, "every book was sent a second time beside itself");
+        assert!(list.join(MANIFEST).is_file());
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

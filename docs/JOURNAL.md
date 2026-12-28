@@ -4257,8 +4257,10 @@ Session R4 of the review before the freeze. `device.rs`, a listing that can say 
 - **"Update" and a PDF put there by hand** (reported by the review, not seen by it): true once the Kobo's own database lists both files under one title. The EPUB went, with the place reached in it. A KEPUB and an EPUB are two kinds too: both now stay.
 - **A file written but not noted** (the reader's list refused) is taken back at once: sent again, the book would have found its own name taken. The earlier copy of a book that changes kind goes only once the new one is noted.
 
-**What it costs**: a file of Armarius's that its list no longer names (the list erased, the library made anew with other identities) is now somebody else's, so the book sent again is a second file, where it was replaced before. The first is still shown on the reader's page when the list or the Kobo names it, and can be removed there.
+**What it costs**: a file of Armarius's that its list no longer names (the list erased, the library made anew with other identities) is now somebody else's, so the book sent again is a second file, where it was replaced before. The first is shown on the reader's page only when a Kobo or KOReader names it. The same for one book when the reader is unplugged between its file and the list, and for a file an MTP reader would keep cut short. Nothing is lost; not put right here.
 
-**Checked**: six new tests, failing before and passing after, on a Kobo and a Kindle made of folders and on a virtual MTP reader; the Rust tests (780), clippy, the format.
+**Read by someone else**: `PASS`, with four findings. Three gave a change: the list of an MTP reader unplugged while it is replaced is read under the name it was written under (else every book would have been sent twice); a PDF by hand no longer asks for a cover that "Update" writes in the EPUB each time; the cover picture of a Kindle goes with a book that could not be noted. The fourth is "What it costs".
 
-**Not tried**: a real e-reader, disk or MTP; the application's window; a reader unplugged between the file and the list; a list left by a real 0.9.3 (made up here in the same form).
+**Checked**: seven new tests, failing before and passing after, on a Kobo and a Kindle made of folders and on a virtual MTP reader; the Rust tests, clippy, the format.
+
+**Not tried**: a real e-reader, disk or MTP; the application's window; a reader unplugged between the file and the list; a list left by a real 0.9.3 (made up here in the same form); the Kindle's picture taken back (written, no test).
