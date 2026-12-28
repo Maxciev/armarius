@@ -11,7 +11,7 @@ import { useBookList, type BookListProps } from "../bookList";
 import { thumbUrl } from "../library";
 import { useLines, type LineSource } from "../lines";
 import type { Grouped, Grouping } from "../questions";
-import { BookPlace, measure, rowStyle, useScrolling } from "./CoverGrid";
+import { BookPlace, measure, rowStyle, useScrolling, wallWidth } from "./CoverGrid";
 
 /** How tall a group's head is on the wall grouped, its space under the row above included. */
 const HEAD_HEIGHT = 52;
@@ -102,7 +102,7 @@ export function GroupedWall({ lib, grouped, by, lines, scrollRef, onOpen, select
     const box = boxRef.current;
     if (!box) return;
     const update = () => {
-      setWidth(box.clientWidth);
+      setWidth(wallWidth(box));
       setOffset(box.offsetTop);
     };
     update();

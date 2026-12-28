@@ -4295,3 +4295,14 @@ No new sentence on screen: a book found by its number alone says "to check: only
 **Checked**: a test for each point, which failed before its change and passes after, one more for the ticks in the window; all the tests of the library and of the window, clippy, the formats, the types, the lint. Made-up books only.
 
 **Not tried**: the built application; the maintainer's own file, where "Dune Messiah", found by its series and number, should now be to check until the BnF is asked; the BnF itself; two computers writing the same card for real (the test writes the card in between).
+
+### The last cover, clear of the right upright (2026-12-28)
+
+The fault seen beside calibre's shelves, put right. The right upright stands 10 pixels into the page (6 on steel). The page's head, the home page's rows and the page where a theme is tried kept 22 pixels for it (18 on steel); the wall of covers did not.
+
+- **Done**: that room has one name, `--case-clear` (`15-bookcase.css`), where its sum was written five times. The wall keeps it, flat, grouped or empty, with its rows and its groups' heads, and counts it out of its covers' width (`wallWidth`, `CoverGrid.tsx`).
+- **Measured** in a browser, from the last cover to the upright's inner face: 10 pixels over it before, 12 clear of it now, in oak at 1,280 by 820 and at 900 by 600 (in German), and in Arabic, where that upright is on the left; on steel 6 over, then 12 clear. The last cover ends under the head's last button. A group's name far too long stops at the same place.
+- **What it costs**: at the usual size of the covers, still 6 to a row at 1,280 by 820, each 138 pixels wide where it was 142; at 900 by 600, 4 to a row and no longer 5, each 170 wide where it was 136: the fifth only fitted by standing over the upright.
+- **Tests**: `src/upright.test.tsx`; three of its four fail on the `main` of before.
+
+**Not tried**: Armarius's own window; the pages were looked at in a browser, on a made-up library of 240 books. The themes with no uprights are as they were.
