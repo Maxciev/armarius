@@ -4094,6 +4094,15 @@ The maintainer asked about a partnership with Babelio, and gave the file it expo
 
 **Not tried**: the built application and its window; a status other than the three; a file of thousands of lines.
 
+### The website's pages in Spanish and German (2026-12-27)
+
+The website has German since 2026-12-26 and Spanish since 2026-12-27. The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in these languages when the window is in one of them, as they did in French; every other language keeps the English page. A language the website gains is to be added in both files.
+
+- **Spanish**: the words that said "tú" (the new books of the series on the home page and in "Missing books", the empty pages) say "usted", as the rest does.
+- **Before merging**: `armarius.app/es/guide/` and `armarius.app/es/privacidad/` answered 404 when this was written, the website not yet uploaded with its Spanish. The German ones answered 200.
+
+**Not done**: no Spanish speaker has read the texts.
+
 ### The file to read, chosen on the book's page (2026-12-28)
 
 The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
