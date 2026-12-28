@@ -476,7 +476,31 @@ fn free_name(kept: &Kept, name: &str, but: Option<&str>) -> String {
 
 // ---------------------------------------------------------------- Two versions of the file
 
-/// Two versions of the file put together (two computers changed it apart): field by field, each
+/// Adds to the library's fields those of another version of the file it does not have: whichever
+/// version the user keeps of two (`found.rs`), a field only the other had is still shown, and its
+/// values with it. A version that does not read has none to add.
+pub fn add_missing(library: &Path, other: &[u8]) -> AppResult<()> {
+    let Ok(other) = serde_json::from_slice::<Kept>(other) else { return Ok(()) };
+    rewrite(library, |kept| {
+        for field in &other.fields {
+            if kept.fields.iter().any(|f| f.id == field.id) {
+                continue;
+            }
+            let mut field = field.clone();
+            if !field.gone {
+                field.name = free_name(kept, &field.name, None);
+            }
+            kept.fields.push(field);
+        }
+        Ok(())
+    })?;
+    // (the window did not ask for these: the watching of the folder tells it)
+    TOLD.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default().remove(library);
+    Ok(())
+}
+
+/// Two versions of the file put together, for the session that does it without asking (EV1 of the
+/// audit; until then the user chooses one, see `add_missing`). Two versions (two computers changed it apart): field by field, each
 /// as it was changed last, one removed staying removed unless it was changed after. The order is
 /// that of the version whose fields changed last; a field it does not have comes after those it
 /// has. The same whichever is given first, unless the two dates of a field are the same (then the
@@ -566,8 +590,11 @@ pub fn clean_value(field: &Field, value: &Value) -> AppResult<Option<Value>> {
     })
 }
 
-/// A number as a card writes it: a whole one without its ".0", so that 3 and 3.0 are one value.
+/// A number as a card writes it: a whole one without its ".0", so that 3 and 3.0 are one value,
+/// and of fifteen digits at most. (A sixteenth or a seventeenth, left by a sum, is not always read
+/// back from the file as it was written: the card would seem changed since, and Ctrl+Z refused.)
 pub fn number_value(number: f64) -> Value {
+    let number = format!("{number:.14e}").parse().unwrap_or(number);
     #[allow(clippy::cast_possible_truncation)]
     if number.fract() == 0.0 && number.abs() < 9e15 { Value::from(number as i64) } else { Value::from(number) }
 }

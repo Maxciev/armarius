@@ -255,7 +255,18 @@ pub fn bring(library: &Path, data: &Path, labels: &[String], now: i64, cancel: &
         }
     }
     let ids: Vec<String> = made.into_iter().map(|(id, _)| id).collect();
-    let done = give(library, data, &reads, &ids, calibre_id.as_deref(), now, cancel, progress)?;
+    let done = match give(library, data, &reads, &ids, calibre_id.as_deref(), now, cancel, progress) {
+        Ok(done) => done,
+        Err(fault) => {
+            // nothing was given: no field is left that no gesture would take back
+            for way in &out.ways {
+                if let Way::Field { field, .. } = way {
+                    fields::turn(library, field, false, now)?;
+                }
+            }
+            return Err(fault);
+        }
+    };
     out.ways.extend(done.ways);
     (out.books, out.failed, out.stopped, out.changed) = (done.changed.len(), done.failed.len(), done.stopped, done.changed);
     Ok(out)

@@ -18,7 +18,7 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const NOW: i64 = 1_797_000_000;
 
@@ -388,6 +388,31 @@ fn two_versions_of_a_card_are_put_together_field_by_field() {
     assert!(card.extra.is_empty(), "{:?}", card.extra);
 }
 
+#[test]
+fn whichever_version_of_the_fields_is_kept_none_is_lost() {
+    for keep in [found::Keep::Original, found::Keep::Copy] {
+        let at = Place::new(if keep == found::Keep::Copy { "file-copy" } else { "file-own" });
+        let bought = at.field("Bought", Kind::Text, &[]);
+        let mut theirs: Value = serde_json::from_slice(&fs::read(fields::path(&at.library)).unwrap()).unwrap();
+        // another computer made a field of its own, of a name this one gives to another
+        let mut other = theirs["fields"][0].clone();
+        (other["id"], other["name"]) = (json!("f-0000000c"), json!("Lent"));
+        theirs["fields"].as_array_mut().unwrap().push(other);
+        let lent = at.field("Lent", Kind::YesNo, &[]);
+        let copy = ".armarius/fields (Maxime's conflicted copy 2026-12-20).json";
+        fs::write(at.library.join(copy), theirs.to_string()).unwrap();
+        let binned = |path: &Path| fs::remove_file(path).map_err(|e| e.to_string());
+        found::settle(&at.library, &at.data, copy, keep, &BTreeMap::new(), NOW, &binned).unwrap();
+        let mut ids: Vec<String> = fields::list(&at.library).unwrap().into_iter().map(|f| f.id).collect();
+        ids.sort();
+        let mut expected = vec![bought, "f-0000000c".to_string(), lent];
+        expected.sort();
+        assert_eq!(ids, expected);
+        assert!(!at.library.join(copy).exists());
+        assert!(fields::news(&at.library), "the window is told");
+    }
+}
+
 /// The made-up calibre library with a column of each kind.
 fn with_columns(root: &Path) {
     calibre_library(root);
@@ -598,6 +623,46 @@ fn calibres_columns_are_brought_later_and_ctrl_z_takes_them_back() {
     assert_eq!((done.fields.len(), done.books), (11, 2));
     assert_eq!(fields::read(&at.library).unwrap().fields.len(), 11);
     assert_eq!(cards(&at)[2].fields[&bought], json!("Nice"));
+}
+
+#[test]
+fn a_number_of_seventeen_digits_is_taken_back_as_any_other() {
+    let at = adopted("digits", &[]);
+    let conn = Connection::open(at.library.join("metadata.db")).unwrap();
+    conn.execute_batch("UPDATE custom_column_7 SET value = 1.4000000000000001; INSERT INTO custom_column_7 (book, value) VALUES (8, 0.1 + 0.2), (9, 1.0 / 3.0);").unwrap();
+    drop(conn);
+    let before = cards(&at);
+    let done = bring(&at);
+    at.note(undo::Kind::ColumnsBrought, done.ways);
+    let turned = at.turn(true);
+    assert_eq!((turned.count, turned.left.len()), (3, 0), "{turned:?}");
+    assert_eq!(cards(&at), before);
+}
+
+#[test]
+fn a_taking_in_taken_up_again_with_columns_says_when_it_was_stopped() {
+    let at = adopted("again", &[]);
+    index::close(&at.data);
+    // as after a taking in that was stopped: the books have their cards, the folder no mark
+    let again = |stop: bool| {
+        fs::remove_file(at.library.join(crate::folder::MARKER_FILE)).unwrap();
+        let (cancel, carded) = (AtomicBool::new(false), AtomicBool::new(false));
+        let progress = |p: crate::library::Progress| match p.step {
+            "cards" if p.total > 0 && p.done == p.total => carded.store(true, Ordering::Relaxed),
+            // (every card gone through: the reading of the folder, then the values)
+            "folders" | "books" if stop && carded.load(Ordering::Relaxed) => cancel.store(true, Ordering::Relaxed),
+            _ => {}
+        };
+        let report = adopt::adopt_with(&at.data, &at.library, &labels(), NOW, &cancel, progress, |_| {}).unwrap();
+        index::close(&at.data);
+        report
+    };
+    let report = again(true);
+    assert_eq!((report.kept, report.cancelled), (3, true));
+    assert!(cards(&at).iter().all(|card| card.fields.is_empty()));
+    let report = again(false);
+    assert_eq!((report.kept, report.cancelled, report.failed.len()), (3, false, 0));
+    assert_eq!(cards(&at).each_ref().map(|card| named(&at.library, card)), expected());
 }
 
 #[test]

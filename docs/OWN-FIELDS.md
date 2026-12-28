@@ -103,12 +103,14 @@ By OF1, on 2026-12-28. OF2 and OF3 read this.
 - A field's name is known by its letters and digits alone, without capitals nor accents: "Bought at", "bought-at" and "Bôughtat" are one name (`fieldNameTaken`), and `boughtat:` asks it in the search box.
 - One more error: `fieldName`, an empty name. And three that a file may cause: `fieldsUnreadable` (the file is damaged: it is never written over), `newerLibrary` (written by a later version), `fieldsChanged` (another program wrote it three times in a row meanwhile).
 - `choices` holds 200 values at most. One taken out of it stays on the books that have it: `book_update` accepts a value the book has already, `books_edit` does not.
+- A conflict copy of `fields.json`, settled on the page of what does not go together: whichever version is kept, the fields only the other has are added to it, and `fields-changed` is sent. Putting the two together field by field, without asking, is written (`fields::merged`) and called by nothing yet: it waits for EV1.
 - `field_remove` is a gesture, taken back by Ctrl+Z: of the kind `fieldRemoved`, named by the field. Making or changing a field is none, as for a shelf.
 - `library_undo` and `library_redo` (`Turned`) gain `fields: boolean`: the fields are to be asked again, as `shelves` says of the shelves.
 
 **The values**
 
 - An empty text, an empty list, an empty choice and `null` all empty the field.
+- A number is kept to fifteen digits.
 - A date is typed as the publication's: "2026" is kept as "2026-01-01", "2026-11" as "2026-11-01".
 - A number shown as stars is from 0 to 5.
 - `book_update` leaves alone a field its `fields` does not name, and an edit without `fields` changes none.
@@ -133,9 +135,13 @@ By OF1, on 2026-12-28. OF2 and OF3 read this.
 - A column whose name another field has is named with a number ("Bought 2").
 - `calibre_columns_bring` answers `notCalibreLibrary` when the library's folder has no `metadata.db`.
 
+- A field removed, then brought back by its column, finds again the values the cards had kept; Ctrl+Z takes back what was given and leaves that field, said in `left`.
+
 ## Tried, and not tried
 
-Nothing yet.
+**OF1, 2026-12-28.** Tried by tests, on made-up libraries: each kind written, read, filtered, searched and put in order; a field removed and brought back; a card written by code that does not know the fields; two versions of a card and of `fields.json` put together; a made-up calibre database with a column of each kind, taken in and brought later, twice, taken back and done again. Measured at 10,000 books without a field (the journal).
+
+Not tried: a `metadata.db` calibre itself wrote with columns; the speed of a library whose 10,000 books have values; two computers with a sync tool; the commands called by the window.
 
 ### What only hands can do
 

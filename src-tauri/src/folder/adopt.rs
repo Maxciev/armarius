@@ -538,7 +538,7 @@ fn adopt_calibre<F: Fn(Progress) + Sync>(data: &Path, target: &Path, labels: &[S
             });
         })
     });
-    let cancelled = cancel.load(Ordering::Relaxed);
+    let mut cancelled = cancel.load(Ordering::Relaxed);
     let (mut missing_files, mut failed) = problems.into_inner().expect("problems");
     missing_files.sort_by_key(|p| p.book);
     failed.sort_by_key(|p| p.book);
@@ -549,8 +549,14 @@ fn adopt_calibre<F: Fn(Progress) + Sync>(data: &Path, target: &Path, labels: &[S
     // (a book that had its card already, from a taking in stopped before: the columns asked now)
     let kept = kept.into_inner();
     if kept > 0 && !cancelled && !own.is_empty() {
-        let given = own.give(target, data, library_id.as_deref(), now, cancel)?;
-        failed.extend(given.failed.into_iter().map(|f| Problem { book: f.id, title: String::new(), detail: f.error.to_string() }));
+        // (the library is taken in by now: values that cannot be given do not say it is not)
+        match own.give(target, data, library_id.as_deref(), now, cancel) {
+            Ok(given) => {
+                cancelled = given.stopped;
+                failed.extend(given.failed.into_iter().map(|f| Problem { book: f.id, title: String::new(), detail: f.error.to_string() }));
+            }
+            Err(e) => failed.push(Problem { book: 0, title: String::new(), detail: e.to_string() }),
+        }
         view = library::load(data)?;
     }
     // (the books gone through, not every book calibre lists: stopped half way, it says what it

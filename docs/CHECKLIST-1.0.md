@@ -125,6 +125,9 @@ Dits faits le 27 décembre sur la version en place. À refaire sur l'installateu
 - [ ] **F8 [M]** La colonne du menu dans la vraie fenêtre, thème Omarchy : sa largeur ne change plus quand une couverture est améliorée depuis « À organiser » ; vos étagères au nom long sur deux lignes.
 - [ ] **F9 [M]** La fenêtre réduite à la main jusqu'à son plus petit, 400 par 300 points (elle s'arrêtait à 900 par 600) : le mur sur une seule colonne de couvertures, le tableau, la page d'un livre, un livre lu, « À organiser », les Paramètres ; fermée petite, elle se rouvre petite ; ouverte pour la première fois (un dossier de données neuf), elle fait toujours 900 par 600 au moins. Vu dans Edge seulement (journal, « The window made as small as one column of covers »).
 
+- [ ] **F10 [M]** Des champs à soi, une fois la fenêtre faite (OF2, OF3), sur une copie d'une bibliothèque calibre qui a des colonnes à elle (la même copie que D5) : chaque sorte de colonne reprise, une colonne à plusieurs valeurs, une note ; Ctrl+Z ; calibre qui rouvre la copie ensuite. Vu par les tests seulement, sur une base calibre inventée.
+- [ ] **F11 [M]** Une bibliothèque qui a des champs, ouverte par une 0.9.3 : les valeurs sont encore là après la modification d'un livre.
+
 ## G. Les livres envoyés par courrier
 
 - [x] **G1 [M]** Un vrai compte avec un mot de passe d'application : « Essayer », le message reçu.
