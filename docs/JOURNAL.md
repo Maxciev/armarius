@@ -4128,6 +4128,17 @@ The entry above ends on "not tried". It has been since, by the maintainer, the s
 
 **Not said**: whether the first question was seen with its eight themes on Omarchy (it was in a browser). **Still not tried**: Sway, i3 and niri; a window narrower than 735 points on Omarchy, whose pages another session is going through.
 
+### The features set beside other libraries (2026-12-28)
+
+Asked by the maintainer: everything Armarius does listed, then what is left for it to be the best e-book library. What it does was read in the README, the roadmap, the commands the window calls (`lib.rs`) and the window's English words; what the others do comes from what is known of calibre, Calibre-Web, Kavita, Readest and Apple Books, and from three searches of the web, not from each program tried.
+
+- **Where the others are ahead, and the roadmap already says so**: the reader (searching in a book, highlights, notes, a dictionary, reading aloud), the text of the whole library searched, books without the cable (OPDS, a Kobo's own sync, KOReader's progress), fields of one's own, a reading life, phones.
+- **What the roadmap did not have**, added to it the same day, each marked (2026-12-28): comics and manga (`ComicInfo.xml`, sources of their own), non-fiction (DOI, Crossref, BibTeX), the catalogue out as CSV or a list to print, a damaged EPUB mended, the systems' own installers and ARM computers, the connector or extensions of its own, articles and feeds made into an EPUB.
+- **The order proposed after 1.0**: highlights, notes and searching in the reader; then the whole library's text; then OPDS and a Kobo's sync; then fields of one's own. The maintainer has not said yes to it.
+- **To decide**: the roadmap's aim says of the bookcase that "nothing else looks like it". calibre 9.0 (January 2026) has a view of books on shelves, shown by their spines, read in a headline and not seen. The sentence is left as it is until the maintainer has looked.
+
+**Not done**: no other library was installed and tried; none of the seven things has a session.
+
 ### Every page in a tile: from 480 to 900 points wide, and 300 high (2026-12-28)
 
 On a desktop that lays its windows out, the window is given any size since pull request 244. The pages were drawn for 900 by 600 and more. Each was looked at at 480, 600, 735 and 880 wide, in the light theme and in Omarchy's, some 120 states (the pages, the tabs of Settings, the first minute, the dialogs, the menus, the messages), then at 300 high. What broke, and what was done:
@@ -4157,4 +4168,4 @@ The rules are in the stylesheet beside what they change, under 900, under 700 an
 
 **Checked**: every state again after the change, at the four widths in the two themes, in German and in French at two widths (but for a book's form and the reader's "Display" and "Contents", opened in English only), and by 300 high (Omarchy's theme at 480 and 735, the light one at 735): nothing cut at the window's edge, no page that scrolls sideways, no button that cannot be reached. At 900 and 1,280 by 600, the pictures of the states before and after were compared point by point, in the two themes: the same, but for what is said above, and pictures taken while a page was still loading. New tests: the marks of a box that scrolls sideways, the three sizes the stylesheet may use, the rows of cards after a resize (it fails without the change), the place of a menu. All the tests of the window, the types, the lint, the formats.
 
-**Not tried**: the built application, on Omarchy or elsewhere: all this was seen in Chromium, on the test library, and the window there is WebKitGTK. The other themes and the oak bookcase were looked at at 480 on nine pages only, and hold there. Under 480. A message still covers what is under it until it is closed or goes, more of the page in a small tile than in a large window; it was so before.
+**Not tried**: the built application, on Omarchy or elsewhere (the maintainer saw the window right in half a screen there, on the build of `67bf4a8`, which has none of this): all this was seen in Chromium, on the test library, and the window there is WebKitGTK. The other themes and the oak bookcase were looked at at 480 on nine pages only, and hold there. Under 480. A message still covers what is under it until it is closed or goes, more of the page in a small tile than in a large window; it was so before.
