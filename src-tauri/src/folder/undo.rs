@@ -33,7 +33,7 @@
 
 use super::apply::{tidy_back, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry, history};
-use super::{bin, edit, index, names, shelves};
+use super::{bin, edit, index, names, notes, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -102,6 +102,11 @@ pub enum Way {
     /// A book's folder renamed (`from` → `to`, paths in the library).
     #[serde(rename_all = "camelCase")]
     Folder { id: i64, book: String, title: String, from: String, to: String },
+    /// The notes a merge brought into a book from the book `other` (their cards' ids); see
+    /// `notes::bring` for `brought` and `another_file`. Taken back, those not changed since are
+    /// removed as a note is; done again, they come back.
+    #[serde(rename_all = "camelCase")]
+    Notes { id: i64, book: String, title: String, other: String, another_file: Vec<String>, brought: notes::Brought },
     /// A cover of the book's reserve deleted (`name`, relative to the book's folder): in the
     /// library's bin (`entry`), or the system's (None). Taken back, it comes out of the bin to
     /// where it was; done again, it goes to the bin again.
@@ -496,7 +501,9 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
 
 fn title_of(way: &Way) -> String {
     match way {
-        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } | Way::Spare { title, .. } => title.clone(),
+        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } | Way::Notes { title, .. } | Way::Spare { title, .. } => {
+            title.clone()
+        }
         Way::Shelf { name, .. } => name.clone(),
     }
 }
@@ -625,6 +632,22 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             names::move_book(library, data, *id, book, &location.folder, there).map_err(|why| AppError::new(if why == names::SAME_NAME { "folderTaken" } else { "renameFailed" }, title))?;
             let now_there = index::book_at(data, there)?.ok_or_else(|| AppError::new("bookNotInLibrary", title))?;
             Ok((way.clone(), vec![Effect::Changed(Box::new(now_there))], vec![]))
+        }
+        Way::Notes { id, book, title, other, another_file, brought } => {
+            let (location, open) = Open::book(library, data, *id)?;
+            if open.card.id != *book {
+                return Err(AppError::new("bookNotInLibrary", id));
+            }
+            let brought = if back {
+                notes::take_back(&open.dir, brought, now)?
+            } else {
+                // (the other book is back since the gesture was taken back, unless it was removed)
+                let from = index::by_card_id(data, other)?.map(|other| library.join(other.folder));
+                notes::bring(&open.dir, from.as_deref(), another_file, brought, now)?
+            };
+            drop(open);
+            let next = Way::Notes { id: *id, book: book.clone(), title: title.clone(), other: other.clone(), another_file: another_file.clone(), brought };
+            Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
         Way::Spare { id, book, title, name, entry } => {
             let location = still_named(library, data, *id, book)?;

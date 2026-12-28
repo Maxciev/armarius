@@ -239,12 +239,12 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### In the reader
 
-- Searching inside a book, highlights, notes and bookmarks. foliate's modules for searching and for drawing over the text are already in the repository, not yet used.
-- Highlights and notes kept with the library: one file per book in its folder (`notes.json`), by place and by text, so that they survive a new file of the same book.
+- Searching inside a book, highlights, notes and bookmarks. foliate's modules for searching and for drawing over the text are already in the repository, not yet used. (The Rust that keeps highlights, notes and bookmarks in the book's folder, `notes.json`, is there since 2026-12-28; nothing in the window shows them yet.)
+- A highlight or a note found again, by its text, in a new file of the same book.
 - Footnotes shown in place; a dictionary; a scrolled view; justification; a typeface of one's own.
 - (CBR: read since 2026-12-24, its pictures given to the engine as a zip made in memory; see [CONVERSION.md](CONVERSION.md).) Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width. (An EPUB of pages that does not say so, a comic passed through calibre, is read one page a screen since 2026-12-07; an AZW3 of the same kind is not yet.)
 - Reading aloud.
-- The place reached is kept with the library, not on one computer.
+- The place another computer reached, said when a book opens there, with "Back to where I was here". (The place is kept with the library since 2026-12-28.)
 - A picture a book keeps elsewhere on the internet, fetched on the reader's word, for that book. Never in 1.0: such a picture is not fetched, so a few books show one picture less (the review of 2026-12-21, question 6; the journal, "What a book asks").
 
 ### From readers, and out to notes

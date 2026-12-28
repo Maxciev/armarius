@@ -8,7 +8,8 @@
 //! else the one changed last), which the user can turn; then the other book's folder goes to the
 //! recycle bin, whole (or the library's, where the disk has none). Until that last rename both
 //! books are whole in their folders: Armarius stopped at any moment leaves the book kept with
-//! some formats more, and the other where it was.
+//! some formats more, and the other where it was. The highlights and notes of the two are put
+//! together in the book kept (`notes.rs`) before the other goes.
 //!
 //! **A file attached.** A book file the user gives (a button on the book's page, or the file
 //! dropped on it) is copied into the book's folder the same way and named on its card. A format
@@ -23,7 +24,7 @@ use super::card::{self, BookFile, COVER_FILE, Card, Open, extension_of, own_file
 use super::create::{copy_checked, hash_file};
 use super::found::{self, Side};
 use super::undo::{Way, changed_back, files_back};
-use super::{bin, edit, index, lock, names};
+use super::{bin, edit, index, lock, names, notes};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::durable;
@@ -263,7 +264,7 @@ fn note_files_in(open: &mut Open, id: i64, files: Vec<BookFile>, now: i64, noted
 /// Makes `other` one with `keep`: `keep` receives the formats it lacks, and on its card each field
 /// where the two differ is taken as `picks` says (else as proposed); the cover too. Then `other`'s
 /// folder goes to the system's recycle bin (`system`), else the library's. Each step is noted for
-/// Ctrl+Z in `noted`: the formats brought in, the card, the book removed.
+/// Ctrl+Z in `noted`: the formats brought in, the card, the notes brought, the book removed.
 #[allow(clippy::too_many_arguments)]
 pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &Picks, now: i64, system: &dyn Fn(&Path) -> Result<(), String>, noted: &mut Vec<Way>) -> AppResult<Merged> {
     if keep == other {
@@ -275,6 +276,8 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     let _held = lock::hold([lock::book(&Card::read(&dir)?.id), lock::book(&Card::read(&from)?.id)]);
     let mut open = Open::at(&dir)?;
     let theirs = Card::read(&from)?;
+    // (notes that could not go with the book stop all of it, before anything is written)
+    notes::can_bring(&dir, &from)?;
 
     // the formats it lacks, copied and checked before anything is written
     let stem = names::file_stem(&open.card.authors, &open.card.title);
@@ -283,6 +286,9 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     let sources: Vec<(PathBuf, &BookFile)> = brought(&open.card, &theirs).into_iter().map(|f| Ok((own_file(&from, &f.name).ok_or_else(|| missing(f))?, f))).collect::<AppResult<_>>()?;
     let added = copy_in(&dir, &stem, &sources)?;
     let formats: Vec<String> = added.iter().map(|f| f.format.clone()).collect();
+    // the formats of which the book kept has a file of its own, not the other's
+    let same = |a: &BookFile, b: &BookFile| a.format.eq_ignore_ascii_case(&b.format) && a.sha256.is_some() && a.sha256 == b.sha256;
+    let another_file: Vec<String> = open.card.files.iter().filter(|own| !theirs.files.iter().any(|f| same(own, f))).map(|own| own.format.clone()).collect();
     super::cut_point();
     note_files_in(&mut open, keep, added, now, noted)?;
     super::cut_point();
@@ -329,6 +335,11 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
         index::moving(data, &[keep])?;
         folder = tidy(library, &kept_at.folder, &mut open, |card| *card = whole(card))?;
         noted.push(Way::card_moved(keep, &open.card, kept, &kept_at.folder, &folder));
+        super::cut_point();
+    }
+    let brought = notes::bring(&library.join(&folder), Some(&from), &another_file, &notes::Brought::new(), now)?;
+    if !brought.is_empty() {
+        noted.push(Way::Notes { id: keep, book: open.card.id.clone(), title: open.card.title.clone(), other: theirs.id.clone(), another_file, brought });
         super::cut_point();
     }
     drop(open);
@@ -575,6 +586,65 @@ mod tests {
         let books = index::load(&place.data).unwrap();
         assert_eq!(books.len(), 1);
         assert_eq!((books[0].title.as_str(), books[0].formats.clone()), ("Mort (a novel)", vec!["AZW3".to_string(), "EPUB".to_string()]));
+    }
+
+    #[test]
+    fn the_notes_of_two_books_made_one_are_kept_together_and_taken_back() {
+        use crate::folder::notes::{self, NOTES_FILE, NoteDraft, tests::highlight};
+        let (place, first, second) = two_morts("notes");
+        let (library, data) = (&place.library, &place.data);
+        let now = 1_795_500_000;
+        let texts = |id: i64| notes::get(library, data, id).unwrap().iter().map(|n| n.text.clone()).collect::<Vec<_>>();
+        let dir_of = |id: i64| library.join(index::by_id(data, id).unwrap().unwrap().folder);
+        notes::put(library, data, first, &highlight("the first's", 0.1), now).unwrap();
+        notes::put(library, data, second, &highlight("the second's", 0.2), now).unwrap();
+        notes::put(library, data, second, &NoteDraft { format: "AZW3".into(), ..highlight("in the format brought", 0.3) }, now).unwrap();
+        let removed = notes::put(library, data, second, &highlight("removed", 0.4), now).unwrap();
+        notes::remove(library, data, second, &removed.id, now).unwrap();
+        let theirs = fs::read(dir_of(second).join(NOTES_FILE)).unwrap();
+
+        // notes that could not go with the book stop the whole gesture before it begins
+        fs::write(dir_of(second).join(NOTES_FILE), "{ cut").unwrap();
+        let refuses = |_: &Path| Err("this disk has no recycle bin".to_string());
+        let merge = |ways: &mut Vec<Way>| merge_noted(library, data, first, second, &Picks::default(), now, &refuses, ways);
+        let mut ways = Vec::new();
+        let before = (folder_bytes(&dir_of(first)), folder_bytes(&dir_of(second)));
+        assert_eq!(merge(&mut ways).unwrap_err().code, "badNotes");
+        assert!(ways.is_empty() && (folder_bytes(&dir_of(first)), folder_bytes(&dir_of(second))) == before);
+        fs::write(dir_of(second).join(NOTES_FILE), &theirs).unwrap();
+
+        let done = merge(&mut ways).unwrap();
+        assert_eq!(texts(first), ["the first's", "the second's", "in the format brought"]);
+        // a place is exact in its own file: the book kept has another EPUB, and took the AZW3
+        let cfis: Vec<bool> = notes::get(library, data, first).unwrap().iter().map(|n| n.cfi.is_some()).collect();
+        assert_eq!(cfis, [true, false, true]);
+        assert_eq!(ways.iter().filter(|way| matches!(way, Way::Notes { .. })).count(), 1);
+        undo::record(data, library, What { kind: Kind::Merge, count: 2, name: done.book.title }, ways, now).unwrap();
+
+        // Ctrl+Z: the notes brought go, but the one changed since; the other book has its own back
+        let kept = notes::get(library, data, first).unwrap().remove(1);
+        notes::put(library, data, first, &NoteDraft { id: Some(kept.id), words: "since".into(), ..highlight("the second's", 0.2) }, now + 100).unwrap();
+        let back = turn(&place, true);
+        assert!(back.left.is_empty(), "{:?}", back.left);
+        assert_eq!(texts(first), ["the first's", "the second's"]);
+        let second = index::load(data).unwrap().into_iter().find(|b| b.id != first).unwrap().id;
+        assert_eq!(fs::read(dir_of(second).join(NOTES_FILE)).unwrap(), theirs);
+
+        // done again, they are back, with what the other book was given in between
+        notes::put(library, data, second, &highlight("in between", 0.9), now + 200).unwrap();
+        let again = turn(&place, false);
+        assert!(again.left.is_empty(), "{:?}", again.left);
+        assert_eq!(texts(first), ["the first's", "the second's", "in the format brought", "in between"]);
+        assert_eq!(notes::get(library, data, first).unwrap()[1].words, "since");
+        // and taken back once more
+        assert!(turn(&place, true).left.is_empty());
+        assert_eq!(texts(first), ["the first's", "the second's"]);
+
+        // made one again by hand, not by Ctrl+Shift+Z: the removal the taking back left in the
+        // book kept does not win over the notes of the book that goes
+        let second = index::load(data).unwrap().into_iter().find(|b| b.id != first).unwrap().id;
+        merge_noted(library, data, first, second, &Picks::default(), now, &refuses, &mut Vec::new()).unwrap();
+        assert_eq!(texts(first), ["the first's", "the second's", "in the format brought", "in between"]);
     }
 
     #[test]

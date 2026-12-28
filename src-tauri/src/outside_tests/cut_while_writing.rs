@@ -41,7 +41,7 @@ use crate::folder::card::{CARD_FILE, COVER_FILE, Card, HISTORY_DIR};
 use crate::folder::create::hash_file;
 use crate::folder::edit::{self, Edit};
 use crate::folder::index;
-use crate::folder::{merge, names};
+use crate::folder::{merge, names, notes};
 use crate::sorting::review::{self, BookChoice, ReviewBatch};
 use crate::sorting::{Batch, Cover, CurrentView, Decision, Proposed};
 use std::collections::{BTreeMap, BTreeSet};
@@ -65,8 +65,10 @@ const FIRST_BOOKS: u64 = 8;
 /// that does that one thing and is cut at the `ARMARIUS_CUT_AT`-th step of it.
 const WORKER: &str = "ARMARIUS_CUT_WORKER";
 const CUT_AT: &str = "ARMARIUS_CUT_AT";
-/// What session 39 added, cut at each of its steps: (what, how many steps it has at most).
-const STEPPED: [(&str, usize); 3] = [("merge", 7), ("attach", 8), ("rename", 4)];
+/// What session 39 added, and the notes of session RD1, cut at each of their steps: (what, how many steps it has at most).
+const STEPPED: [(&str, usize); 4] = [("merge", 10), ("attach", 8), ("rename", 4), ("notes", 8)];
+/// How the words begin of a note each book is given before the cuts, which none of them may lose.
+const KEPT_WORDS: &str = "kept, ";
 /// Seeds to run in place of `SEEDS`: `1-300`, or `5,17,42`.
 const SEEDS_ASKED: &str = "ARMARIUS_CUT_SEEDS";
 const ROUNDS_ASKED: &str = "ARMARIUS_CUT_ROUNDS";
@@ -322,6 +324,24 @@ fn attach_file(places: &Places, draw: &mut Draw, book: &Book, now: i64) -> Resul
     merge::attach_noted(&places.library, &places.data, book.id, &file, replace, now, &mut Vec::new()).map(|_| ())
 }
 
+/// A book's notes: one made, changed, removed and restored.
+fn write_notes(places: &Places, draw: &mut Draw, book: &Book, now: i64) -> Result<(), AppError> {
+    let mut draft = notes::tests::highlight(&draw.title(), draw.below(100) as f64 / 100.0);
+    let made = notes::put(&places.library, &places.data, book.id, &draft, now)?;
+    draft.id = Some(made.id.clone());
+    draft.words = draw.title();
+    notes::put(&places.library, &places.data, book.id, &draft, now)?;
+    notes::remove(&places.library, &places.data, book.id, &made.id, now)?;
+    notes::restore(&places.library, &places.data, book.id, &made.id, now).map(|_| ())
+}
+
+/// The words `KEPT_WORDS` notes of the library's books that are not gone.
+fn kept_notes(places: &Places) -> BTreeSet<String> {
+    let books = index::load(&places.data).unwrap_or_default();
+    let all = books.iter().flat_map(|book| notes::get(&places.library, &places.data, book.id).unwrap_or_default());
+    all.map(|note| note.words).filter(|words| words.starts_with(KEPT_WORDS)).collect()
+}
+
 /// Every folder renamed `Author/Title`.
 fn rename_folders(places: &Places) -> Result<(), AppError> {
     names::rename_all(&places.library, &places.data, &std::sync::atomic::AtomicBool::new(false), &|_, _| {}, &mut Vec::new()).map(|_| ())
@@ -360,6 +380,10 @@ fn worker() {
                 let book = draw.pick(&books).clone();
                 attach_file(&places, &mut draw, &book, now)
             }
+            "notes" => {
+                let book = draw.pick(&books).clone();
+                write_notes(&places, &mut draw, &book, now)
+            }
             _ => rename_folders(&places),
         };
         journal.note(match done {
@@ -395,6 +419,7 @@ fn worker() {
             72..80 => "undo",
             80..88 => "merge",
             88..94 => "attach",
+            94..97 => "notes",
             _ => "rename",
         };
         journal.note(format!("{round} begin {step} {op}"));
@@ -411,6 +436,7 @@ fn worker() {
             ("undo", Some(book)) => edit::undo(&places.library, &places.data, book.id).map(|_| ()),
             ("merge", _) => merge_two(&places, &mut draw, &books, now),
             ("attach", Some(book)) => attach_file(&places, &mut draw, book, now),
+            ("notes", Some(book)) => write_notes(&places, &mut draw, book, now),
             ("rename", _) => rename_folders(&places),
             _ => Ok(()),
         };
@@ -510,6 +536,13 @@ fn a_merge_a_file_attached_and_a_renaming_cut_at_each_step() {
                 merge::attach_noted(&places.library, &places.data, book.id, &pdf, false, 1_795_400_100, &mut Vec::new()).unwrap();
             }
         }
+        // (every book a note: a merge brings them together, and no writing may lose one)
+        for book in index::load(&places.data).unwrap() {
+            let note = notes::NoteDraft { words: format!("{KEPT_WORDS}{}", book.id), ..notes::tests::highlight(&book.title, 0.5) };
+            notes::put(&places.library, &places.data, book.id, &note, 1_795_400_200).unwrap();
+        }
+        let kept = kept_notes(&places);
+        assert_eq!(kept.len(), index::load(&places.data).unwrap().len());
         index::close(&places.data);
         let mut seen: BTreeSet<String> = BTreeSet::new();
         let mut cut_steps = 0;
@@ -531,6 +564,10 @@ fn a_merge_a_file_attached_and_a_renaming_cut_at_each_step() {
             }
             let found = read_after_cut(&places, &lines, &mut seen, &mut tally, true);
             faults.extend(found.into_iter().map(|fault| format!("{op} cut at its step {at}: {fault}")));
+            let lost: Vec<String> = kept.difference(&kept_notes(&places)).cloned().collect();
+            if !lost.is_empty() {
+                faults.push(format!("{op} cut at its step {at}: notes lost: {lost:?}"));
+            }
             for line in lines.lines().filter(|l| l.starts_with(&format!("{round} failed"))) {
                 faults.push(format!("{op} cut at its step {at}: {line}"));
             }
@@ -662,6 +699,12 @@ fn whole_book(dir: &Path, name: &str, faults: &mut Vec<String>) -> Option<Card> 
             }
             Ok(_) => {}
         }
+    }
+    let notes_file = dir.join(notes::NOTES_FILE);
+    if notes_file.exists()
+        && let Err(e) = fs::read(&notes_file).map_err(AppError::from).and_then(|bytes| notes::Notes::parse(&bytes, &notes_file))
+    {
+        faults.push(format!("{name}: its notes do not read ({}: {})", e.code, e.detail));
     }
     if !card.renaming.is_empty() {
         faults.push(format!("{name}: its card is still renaming {:?}", card.renaming));

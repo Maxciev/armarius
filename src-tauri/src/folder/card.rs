@@ -378,7 +378,7 @@ pub fn plain_name(name: &str) -> bool {
     let path = name.contains(|c| std::path::is_separator(c) || c == '\0' || (cfg!(windows) && c == ':'));
     // (Windows leaves out the dots and spaces a name ends with: "book.json." is the card)
     let said = name.trim_end_matches(['.', ' ']);
-    !path && !said.is_empty() && ![CARD_FILE, COVER_FILE].iter().any(|own| own.eq_ignore_ascii_case(said))
+    !path && !said.is_empty() && ![CARD_FILE, COVER_FILE, super::notes::NOTES_FILE].iter().any(|own| own.eq_ignore_ascii_case(said))
 }
 
 /// The file a card calls `name`, when it is the book's own: a plain name (`plain_name`) of a file
@@ -576,6 +576,29 @@ pub fn iso(secs: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", t / 3600, t % 3600 / 60, t % 60)
 }
 
+/// `2026-11-23T10:15:00Z` → seconds since 1970; also with a fraction of a second, which is let go,
+/// and with an offset (`+01:00`), as another program may write it (RFC 3339).
+pub fn secs_of(date: &str) -> Option<i64> {
+    let number = |range: std::ops::Range<usize>| date.get(range).filter(|t| t.bytes().all(|b| b.is_ascii_digit())).and_then(|t| t.parse::<i64>().ok());
+    let (y, m, d) = (number(0..4)?, number(5..7)?, number(8..10)?);
+    let (hour, minute, second) = (number(11..13)?, number(14..16)?, number(17..19)?);
+    let marks = |at: usize, of: &[u8]| date.as_bytes().get(at).is_some_and(|b| of.contains(b));
+    if !(marks(4, b"-") && marks(7, b"-") && marks(10, b"Tt ") && marks(13, b":") && marks(16, b":")) || !(1..=12).contains(&m) || !(1..=31).contains(&d) || hour > 23 || minute > 59 || second > 60 {
+        return None;
+    }
+    let rest = date.get(19..)?;
+    let zone = rest.strip_prefix('.').map_or(rest, |fraction| fraction.trim_start_matches(|c: char| c.is_ascii_digit()));
+    let offset = match zone.as_bytes() {
+        b"Z" | b"z" => 0,
+        [sign @ (b'+' | b'-'), h1 @ b'0'..=b'9', h2 @ b'0'..=b'9', b':', m1 @ b'0'..=b'9', m2 @ b'0'..=b'9'] => {
+            let two = |a: &u8, b: &u8| i64::from(a - b'0') * 10 + i64::from(b - b'0');
+            (two(h1, h2) * 3600 + two(m1, m2) * 60) * if *sign == b'-' { -1 } else { 1 }
+        }
+        _ => return None,
+    };
+    Some(days(y, m, d) * 86_400 + hour * 3600 + minute * 60 + second - offset)
+}
+
 /// Seconds since 1970 → `20261123T101500Z`, for file names.
 pub fn stamp(secs: i64) -> String {
     iso(secs).replace(['-', ':'], "")
@@ -665,7 +688,7 @@ mod tests {
         for name in ["Mort.epub", "Mort - Terry Pratchett.kepub.epub", "..Mort", "été 1/2.epub".replace('/', "-").as_str(), "a...b.txt", ".hidden.epub", "book.json.epub"] {
             assert!(plain_name(name), "{name}");
         }
-        for name in ["", ".", "..", "...", ". .", "../Mort.epub", "a/b.epub", "/etc/passwd", "a\0.epub", "book.json", "Book.JSON", "cover.jpg", "book.json.", "cover.jpg .", "a/"] {
+        for name in ["", ".", "..", "...", ". .", "../Mort.epub", "a/b.epub", "/etc/passwd", "a\0.epub", "book.json", "Book.JSON", "cover.jpg", "book.json.", "cover.jpg .", "notes.json", "a/"] {
             assert!(!plain_name(name), "{name:?}");
         }
         #[cfg(windows)]
@@ -680,6 +703,13 @@ mod tests {
         assert_eq!(iso(1_795_429_800), "2026-11-23T10:30:00Z");
         assert_eq!(iso(951_782_400), "2000-02-29T00:00:00Z");
         assert_eq!(stamp(1_795_429_800), "20261123T103000Z");
+        for said in ["2026-11-23T10:30:00Z", "2026-11-23T10:30:00.123Z", "2026-11-23T11:30:00+01:00", "2026-11-23 05:00:00-05:30"] {
+            assert_eq!(secs_of(said), Some(1_795_429_800), "{said}");
+        }
+        assert_eq!((secs_of(&iso(0)), secs_of(&iso(951_782_400))), (Some(0), Some(951_782_400)));
+        for not in ["", "soon", "2026-11-23", "2026-11-23T10:30:00", "2026-13-23T10:30:00Z", "2026-11-23T25:30:00Z", "2026-11-23T10:30:00+1", "+026-11-23T10:30:00Z", "2026-11-23T10:30:00é"] {
+            assert_eq!(secs_of(not), None, "{not}");
+        }
         assert_eq!(calibre_date("1987-10-31 23:00:00+00:00").as_deref(), Some("1987-11-01"));
         assert_eq!(calibre_date("1986-12-31T22:00:00+00:00").as_deref(), Some("1987-01-01"));
         assert_eq!(calibre_date("1987-11-15T12:00:00+00:00").as_deref(), Some("1987-11-15"));

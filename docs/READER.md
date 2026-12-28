@@ -121,15 +121,32 @@ Everything crosses in camelCase. An error is an `AppError`: `{ code, detail }`.
 
 ### Changed while built
 
-Nothing yet.
+By RD1 (2026-12-28), in the Rust as merged:
+
+- **A book that is not there** answers `bookNotInLibrary`, the code every other command has for it, and not `notFound`.
+- **Three errors more** for the notes: `badNotes` (the file does not read; it is left as it is, never written over), `newerLibrary` (a file of a later version: read as far as it is understood, never written), `notesChanged` (another program wrote it three times in a row under the change). The words of `noteNotFound`, `noteTooLong`, `badNotes` and `notesChanged` are RD3's to write in the 17 languages; until then the window shows the code and its detail.
+- **`noteTooLong`** is also for `words` over 20,000 characters and a `cfi` over 4,000. `before` is cut to its last 40 characters and `after` to its first 40, without a word.
+- **A key with nothing in it**: in a `Place`, `cfi` and `by` are absent rather than `null`. In a `Note` they are `null`.
+- **`note_put` on a note `gone` meanwhile** (removed on another computer) brings it back with the change: words typed are not lost. `changed` is the Rust's clock, or a second after the note's own date when the clock is behind it, so that a change is always later than what it was made on.
+- **A note of a kind this version does not know** stays in the file, is not in `notes_get`, is not counted in `BookDetails.notes`, and `note_remove` answers `noteNotFound` for it.
+- **`BookDetails.notes`** is 0 when the file cannot be read; `notes_get` says why.
+- **`notes-changed`** is told once the folder has been quiet for a second and a half, when the file is not as this window last read it (`notes_get`) or wrote it. A window that writes a note without having asked for the book's notes first is told of its own note. When `library-changed` says `whole`, the system lost track of what changed: an open book asks for its notes again.
+- **A new event, `places-changed`**, with nothing in it: another computer wrote the places it reached. The window asks `reading_memory` again.
+- **`reading_memory`** also has `books`, what "Display" chose for each book. It waits two seconds at most for the library; without an answer the places are this computer's. A place dated more than a day after now is not looked at: that computer's clock is wrong.
+- **The library's file of places** is written thirty seconds after the first change not written yet, when the tabs are saved (one closed, another shown), and when Armarius closes, which waits two seconds at most for it. A place in a book the library does not have stays in `reading.json`.
+- **`computer.json` is written in the library with the first place reached, or a name given, not at its opening**: a computer that only looks at a library writes nothing in it. An empty name given to `set_computer_name` is the system's again; a name is cut at 60 characters.
+- **`reading_save_book`** with nothing chosen (`{}`) gives the book the display of the others. A `fit` that is a number is above 0; its meaning is the window's.
+- **Two books made one**: a note keeps its `cfi` when the book kept has the very file it was taken in, else it becomes `null` and the note is found by its text. Ctrl+Z removes the notes brought, but those changed since; Ctrl+Shift+Z brings them back.
+
+Until a session of the window shows `from` and `here`, a book opens at the place another computer reached without saying so.
 
 ## Tried, and not tried
 
-Nothing yet.
+By RD1: all of it on made-up libraries, by tests. Two computers are two data folders on one disk; the other program that writes `notes.json` is the test. **Not tried**: a real sync tool, a library on a share, the commands asked from Armarius's own window (none of the window's code calls the new ones yet), `system_fonts` compared with what the system's own list shows.
 
 ### What only hands can do
 
 - A long book read over days with highlights, on the real window, then its file replaced by a better one: are the notes found again.
-- Two computers and a sync tool: a note made on each while the other is off.
+- Two computers and a sync tool: a note made on each while the other is off; a book left on one and opened on the other.
 - Reading aloud, in each system's window: the voices offered, a language the system has no voice for.
 - A manga, right to left, on two pages; a PDF made larger on a small screen.

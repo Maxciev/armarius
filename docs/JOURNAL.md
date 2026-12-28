@@ -4642,3 +4642,25 @@ The maintainer's word, the evening the features were set beside other libraries:
 - **Measured**: the window's first file is 530.16 kB at `85aa080`, for a ceiling of 600; English is in it. A session, W0, is described for the day it passes 580.
 
 **Not done here**: nothing of the program was changed. Every line of NETWORK.md about a Kobo's sync, KOReader's sync and OPDS is `[thought]`: written from what is known of those programs, read on no page of theirs yet. No session can try a real Kobo, a real account, a real phone, two computers with a sync tool, nor the house's network: each field's page lists what only hands can do.
+
+### What the reader keeps, in the Rust (2026-12-28)
+
+Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a comic's details. Nothing under `src/`: the window calls none of the new commands yet.
+
+- **Notes** (`folder/notes.rs`): a book's highlights, notes and bookmarks in `notes.json`, in its folder. Read, changed and written under the book's lock, unless another program wrote the file meanwhile, three tries. The file is held as the JSON it is: a key, a kind of note or a shape this version does not know is written back. A file that does not read, or of a later version, is never written over. `merged` puts two versions together, the same bytes whichever side does it.
+- **Two books made one** have their notes together before the other book goes to the bin; notes that cannot be read stop the merge before it writes anything. Ctrl+Z takes the notes brought away, but those changed since.
+- **This computer** (`folder/computers.rs`): an identity and a name, and the places reached, in `.armarius/computers/<identity>/`. `reading_memory` answers the latest place of all the library's computers.
+- **A book's own display** (`reading_save_book`), **the system's typefaces** (`fonts.rs`: DirectWrite, Core Text, `fc-list`), and the watcher's two events, `notes-changed` and `places-changed`.
+- The commands are in `commands/reader.rs`, the four of `reading_*` moved there from `lib.rs`.
+
+**Decided here**, and written in READER.md, "Changed while built": the library learns of a computer with its first place reached or its name given, not at the opening; a place dated more than a day ahead is not looked at; a note removed on another computer comes back when it is changed here, so that words typed are not lost; the library is waited for two seconds at most, at the reader's opening and at Armarius's closing.
+
+**A fault found on the way, by reading**: two books made one, taken back, then made one again by hand. The taking back marks the notes brought as removed in the book kept, and that mark, the later, won over the notes of the book that was leaving. A note the leaving book has now wins over a removal in the other.
+
+**A crate named**: `windows` 0.62 for DirectWrite, which was in the program already through Tauri; the lock file gains no package.
+
+**Tests**: @@TESTS@@
+
+**Not tried**: a real sync tool; a library on a share; the commands asked from Armarius's own window; the list of typefaces beside the one the system shows. A cut of the power (the test kills the process).
+
+**Seen and left**: a copy of `notes.json` a sync tool leaves after a conflict is shown in "My library" like any other file's: one of the two is kept, the other goes to the bin with its notes. EV1 is to put them together, with `merged`. A data folder copied from one computer to another gives both the same identity, and they then write the same `places.json`.

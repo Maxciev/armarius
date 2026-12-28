@@ -2,16 +2,24 @@
 //! the page looks. All of it is kept in Armarius's data folder (`reading.json`), on this
 //! computer: closing Armarius and coming back days later finds every tab at its page.
 //!
-//! The library itself is only read here (the file of a book); what a book's card says about
+//! The places are written in the library too, for the user's other computers
+//! (`folder::computers`), but never by a reader who waits for it: thirty seconds after one changed
+//! at most, when a tab is closed or left, and when Armarius is closed (`ToLibrary`). A library
+//! that cannot be written takes nothing from the reader: the place is in `reading.json`.
+//!
+//! The rest of the library is only read here (the file of a book); what a book's card says about
 //! reading ("reading", "read") is written by `folder::edit::mark_reading`.
 
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{self, BookFile, own_file};
+use crate::folder::computers::Other;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
 
 /// Where the reader is in one book.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -26,6 +34,9 @@ pub struct Place {
     pub fraction: f64,
     /// When the book was last read (ISO).
     pub at: String,
+    /// The person reading; None is the library's first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
 }
 
 /// What Armarius remembers about reading, from one opening to the next.
@@ -41,6 +52,54 @@ pub struct Memory {
     pub places: BTreeMap<String, Place>,
     /// How the page looks (paper, size of the text…): the interface's own words.
     pub look: serde_json::Value,
+    /// Book (its card's id) → what "Display" chose for that book alone (`BookLook`). Kept as it
+    /// is written: a choice of a later version is no reason not to read the rest.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub books: BTreeMap<String, serde_json::Value>,
+}
+
+/// One page or two; `Auto` as the window's width allows.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Pages {
+    One,
+    Two,
+    Auto,
+}
+
+/// Which way the pages turn.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Direction {
+    Ltr,
+    Rtl,
+}
+
+/// How large a page that does not flow is drawn.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(untagged)]
+pub enum Fit {
+    To(FitTo),
+    Times(f64),
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum FitTo {
+    Page,
+    Width,
+}
+
+/// What the display is for one book, where it is not as for the others.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BookLook {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pages: Option<Pages>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direction: Option<Direction>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fit: Option<Fit>,
 }
 
 /// One change at a time: two tabs saving their place must not undo each other.
@@ -87,8 +146,118 @@ pub fn save_place(data: &Path, book: &str, mut place: Place, now: i64) -> AppRes
     })
 }
 
+/// What "Display" chose for this book; a choice of nothing gives the book the look of the others.
+pub fn save_book(data: &Path, book: &str, look: &BookLook) -> AppResult<()> {
+    if book.is_empty() || matches!(look.fit, Some(Fit::Times(times)) if !(times.is_finite() && times > 0.0)) {
+        return Err(AppError::new("internal", "a book's own display"));
+    }
+    let said = serde_json::to_value(look).map_err(|e| AppError::new("internal", e))?;
+    change(data, |memory| {
+        if *look == BookLook::default() {
+            memory.books.remove(book);
+        } else {
+            memory.books.insert(book.to_string(), said);
+        }
+    })
+}
+
 pub fn save_look(data: &Path, look: serde_json::Value) -> AppResult<()> {
     change(data, |memory| memory.look = look)
+}
+
+// ---------------------------------------------------------------- With the other computers
+
+/// A place as the window has it: the latest any computer reached.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Reached {
+    #[serde(flatten)]
+    pub place: Place,
+    /// The name of the computer that left it, when it is not this one.
+    pub from: Option<String>,
+    /// The place this computer had, when `from` is another.
+    pub here: Option<Place>,
+}
+
+/// `Memory`, its places being those of all the library's computers.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Everywhere {
+    pub tabs: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub active: Option<String>,
+    pub places: BTreeMap<String, Reached>,
+    pub look: serde_json::Value,
+    pub books: BTreeMap<String, serde_json::Value>,
+}
+
+/// A place another computer dates further than this after now was dated by a clock that is wrong:
+/// it would be the latest for good, and is not looked at.
+const AHEAD: i64 = 86_400;
+
+/// This computer's memory with the places the others left (`folder::computers::others`): for each
+/// book the latest, this computer's own where two are of the same second.
+pub fn everywhere(memory: Memory, others: &[Other], now: i64) -> Everywhere {
+    let mut places: BTreeMap<String, Reached> = memory.places.into_iter().map(|(book, place)| (book, Reached { place, from: None, here: None })).collect();
+    let when = |place: &Place| card::secs_of(&place.at);
+    for other in others {
+        for (book, place) in &other.places {
+            let Some(at) = when(place).filter(|at| *at <= now.saturating_add(AHEAD)) else { continue };
+            if !place.fraction.is_finite() || places.get(book).is_some_and(|kept| when(&kept.place).is_some_and(|kept| kept >= at)) {
+                continue;
+            }
+            let here = places.remove(book).and_then(|kept| if kept.from.is_none() { Some(kept.place) } else { kept.here });
+            let place = Place { fraction: place.fraction.clamp(0.0, 1.0), ..place.clone() };
+            places.insert(book.clone(), Reached { place, from: Some(other.name.clone()), here });
+        }
+    }
+    Everywhere { tabs: memory.tabs, active: memory.active, places, look: memory.look, books: memory.books }
+}
+
+/// How long a place changed waits at most before it is written in the library.
+pub const TO_LIBRARY: Duration = Duration::from_secs(30);
+
+/// Whether a place changed since the places were last written in the library.
+#[derive(Default)]
+pub struct ToLibrary {
+    changed: AtomicBool,
+    /// Someone waits `TO_LIBRARY` to write them.
+    awaited: AtomicBool,
+    /// The last writing failed: said once in the journal of faults, not every thirty seconds.
+    failed: AtomicBool,
+    writing: Mutex<()>,
+}
+
+impl ToLibrary {
+    /// A place changed. True when nobody waits to write it yet: the caller does, and calls `due`.
+    pub fn changed(&self) -> bool {
+        self.changed.store(true, Ordering::SeqCst);
+        !self.awaited.swap(true, Ordering::SeqCst)
+    }
+
+    /// The wait is over: the next change starts another.
+    pub fn due(&self) {
+        self.awaited.store(false, Ordering::SeqCst);
+    }
+
+    /// Writes with `write` if a place changed since the last time. What failed is to be written
+    /// again; the error is given the first time only, until a writing succeeds.
+    pub fn flush(&self, write: impl FnOnce() -> AppResult<()>) -> AppResult<()> {
+        let _one = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        if !self.changed.swap(false, Ordering::SeqCst) {
+            return Ok(());
+        }
+        match write() {
+            Ok(()) => {
+                self.failed.store(false, Ordering::SeqCst);
+                Ok(())
+            }
+            Err(error) => {
+                self.changed.store(true, Ordering::SeqCst);
+                if self.failed.swap(true, Ordering::SeqCst) { Ok(()) } else { Err(error) }
+            }
+        }
+    }
 }
 
 /// The bytes of the book's file in this format, for the reading engine. `files` are those the
@@ -124,7 +293,7 @@ mod tests {
         assert_eq!(load(&data), Memory::default());
 
         save_tabs(&data, vec!["a".into(), "b".into()], Some("b".into())).unwrap();
-        save_place(&data, "b", Place { format: "EPUB".into(), cfi: Some("epubcfi(/6/4!/4/2)".into()), fraction: 0.42, at: String::new() }, 1_795_000_000).unwrap();
+        save_place(&data, "b", Place { format: "EPUB".into(), cfi: Some("epubcfi(/6/4!/4/2)".into()), fraction: 0.42, ..Default::default() }, 1_795_000_000).unwrap();
         save_look(&data, serde_json::json!({ "paper": "eink", "size": 110 })).unwrap();
 
         let memory = load(&data);
@@ -151,6 +320,66 @@ mod tests {
         fs::write(path(&data), "{ not json").unwrap();
         assert_eq!(load(&data), Memory::default());
         let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn a_book_keeps_a_display_of_its_own() {
+        let data = scratch("book-look");
+        let said = |text: &str| serde_json::from_str::<BookLook>(text);
+        let look = said(r#"{ "pages": "two", "direction": "rtl", "fit": "width" }"#).unwrap();
+        assert_eq!(look, BookLook { pages: Some(Pages::Two), direction: Some(Direction::Rtl), fit: Some(Fit::To(FitTo::Width)) });
+        save_book(&data, "a", &look).unwrap();
+        save_book(&data, "b", &said(r#"{ "fit": 1.5 }"#).unwrap()).unwrap();
+        assert_eq!(load(&data).books["a"], serde_json::json!({ "pages": "two", "direction": "rtl", "fit": "width" }));
+        assert_eq!(load(&data).books["b"], serde_json::json!({ "fit": 1.5 }));
+        // nothing chosen: as the other books
+        save_book(&data, "a", &BookLook::default()).unwrap();
+        assert!(!load(&data).books.contains_key("a"));
+        assert!(said(r#"{ "pages": "three" }"#).is_err() && said(r#"{ "fit": "none" }"#).is_err());
+        assert!(save_book(&data, "a", &BookLook { fit: Some(Fit::Times(0.0)), ..Default::default() }).is_err());
+        assert!(save_book(&data, "", &look).is_err());
+
+        // a choice of a later version does not make the rest unreadable, and is kept
+        fs::write(path(&data), r#"{ "tabs": ["a"], "books": { "c": { "pages": "four" } } }"#).unwrap();
+        save_book(&data, "a", &look).unwrap();
+        let memory = load(&data);
+        assert_eq!((memory.tabs.len(), &memory.books["c"]["pages"]), (1, &serde_json::json!("four")));
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn places_go_to_the_library_when_one_changed_and_once() {
+        let to = ToLibrary::default();
+        let wrote = std::cell::Cell::new(0);
+        let write = || {
+            wrote.set(wrote.get() + 1);
+            Ok(())
+        };
+        to.flush(write).unwrap();
+        assert_eq!(wrote.get(), 0, "no place changed");
+        // many places in one wait are one writing
+        assert!(to.changed(), "the first starts the wait");
+        assert!(!to.changed() && !to.changed());
+        to.due();
+        to.flush(write).unwrap();
+        to.flush(write).unwrap();
+        assert_eq!(wrote.get(), 1);
+        // a writing before the end of the wait (a tab closed) leaves the wait nothing to write
+        assert!(to.changed());
+        to.flush(write).unwrap();
+        to.due();
+        to.flush(write).unwrap();
+        assert_eq!(wrote.get(), 2);
+        // one that fails is said once, and tried again until it succeeds
+        assert!(to.changed());
+        let refuse = || Err(AppError::io("read only"));
+        assert!(to.flush(refuse).is_err());
+        assert!(to.flush(refuse).is_ok());
+        to.flush(write).unwrap();
+        to.flush(write).unwrap();
+        assert_eq!(wrote.get(), 3);
+        to.changed();
+        assert!(to.flush(refuse).is_err(), "said again after a success");
     }
 
     #[test]

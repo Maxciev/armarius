@@ -3706,7 +3706,7 @@ The rules, beside those of `CLAUDE.md`:
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | RD0 | The reader cut into parts | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
-| RD1 | What the reader keeps, in the Rust | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
+| RD1 | What the reader keeps, in the Rust (**done**) | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | RD2 | Searching in a book | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
 | RD3 | Highlights, notes, bookmarks | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
 | RD4 | Footnotes in place | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
@@ -3770,6 +3770,8 @@ READER.md's contract, but the dictionary and a comic's details (RD5 and RD8). No
 - `scripts/risk.mjs` names the new files that write in the library.
 
 **Done when**: tests show a note made, changed, removed and restored; a note too long refused; two versions of a file put together (a note changed on each side, one removed on one side); a file with a key and a kind of note this version does not know written back whole; the notes of two books merged kept; the place of another computer answered when it is later, this one's when it is not; nothing written in the library when only tabs or the look change; a library folder that cannot be written leaving the reader working (the place stays in `reading.json`); a process killed while it writes `notes.json` leaving the earlier file whole (`outside_tests/cut_while_writing.rs`). The commands are in `generate_handler!`. READER.md says what changed.
+
+**Done on 2026-12-28** (the journal, "What the reader keeps, in the Rust"). Each line of "Done when" has its test, on made-up libraries: two computers are two data folders, the other program is the test. What changed in the contract is in READER.md, "Changed while built": `bookNotInLibrary` for a book that is not there, three errors more, an event `places-changed`. Not tried: a real sync tool, a share, the commands from the application's own window. Left to EV1: a sync tool's copy of `notes.json` is still settled by keeping one of the two.
 
 ### RD2. Searching in a book
 

@@ -17,8 +17,8 @@ const RUST = "src-tauri/src/";
 /** Each zone, and what belongs to it: a file by its path, a folder by its path and a last "/". */
 export const ZONES = {
   "the user's books": [
-    ...["durable", "migrate", "library", "calibre"].map((name) => `${RUST}${name}.rs`),
-    ...["add", "adopt", "apply", "bin", "card", "create", "duplicates", "edit", "enhance", "found", "gather", "lock", "merge", "mod", "names", "overlap", "rules", "shelves", "undo", "watch"].map(
+    ...["durable", "migrate", "library", "calibre", "reading", "commands/reader"].map((name) => `${RUST}${name}.rs`),
+    ...["add", "adopt", "apply", "bin", "card", "computers", "create", "duplicates", "edit", "enhance", "found", "gather", "lock", "merge", "mod", "names", "notes", "overlap", "rules", "shelves", "undo", "watch"].map(
       (name) => `${RUST}folder/${name}.rs`,
     ),
   ],

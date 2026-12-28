@@ -7,9 +7,12 @@
 //!   <Author>/<Title>/
 //!     book.json                  the book's card: metadata and where each value comes from
 //!     cover.jpg
+//!     notes.json                 highlights, notes and bookmarks (`notes.rs`)
 //!     <Title> - <Author>.epub    the book's file(s)
 //!     history/                   earlier versions of the card and cover, kept before each change
 //!     extras/                    other files that came with the book
+//!   .armarius/                   Armarius's own small files: shelves, readers, and what each
+//!                                computer says of itself and of the places reached (`computers.rs`)
 //! ```
 //!
 //! There is no database in the folder: a sync service can corrupt one, and cannot corrupt a set of
@@ -21,6 +24,7 @@ pub mod adopt;
 pub mod apply;
 pub mod bin;
 pub mod card;
+pub mod computers;
 pub mod create;
 pub mod duplicates;
 pub mod edit;
@@ -35,6 +39,7 @@ pub mod margins;
 pub mod merge;
 pub mod names;
 pub mod ncnn;
+pub mod notes;
 pub mod order;
 pub mod overlap;
 pub mod proposed;
