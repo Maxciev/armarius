@@ -4741,3 +4741,22 @@ On the maintainer's computer, other sessions building at the same time: four run
 **Seen, and left**: two versions of `fields.json` are put together by a function nothing calls yet (`fields::merged`, for EV1); the assistant's `books_find` does not know a field by its name; Ctrl+Z after a column whose field had been removed leaves that field, since the cards still had its values.
 
 **Not tried**: a `metadata.db` that calibre itself wrote with columns; two computers with a sync tool; the commands called by the window (OF3); the speed of a library whose 10,000 books have values; an Armarius 0.9.3 on a library with fields (a test reads the card as it would).
+
+### Sharing, in the window (session NW2, 2026-12-28)
+
+Settings has a part more, "Sharing", after "Assistant": the library given to the house's other devices, drawn against the contract of [NETWORK.md](NETWORK.md) while NW1 writes the server. Nothing answers it yet but the stand-ins.
+
+- **What it says first**: copies are taken and nothing there can add, change or remove a book; off until turned on, and there only while Armarius is open; for the house, never the Internet, not encrypted, the password too.
+- **The password first.** The switch cannot be pressed until one is saved. It is sent once, never shown back; under the field, "Saved. Leave empty to keep it." and not in it, where German was cut at 400 px wide.
+- **What the system may ask** (its firewall) stands under "The devices on my home network", read before that choice is made. "This computer only" is what is chosen at first.
+- **The addresses** are whole, one for each thing given (`/opds`, `/`, `/kosync`), each with "Copy"; the computer's other addresses under them.
+- **Who called today**: the hour, the name a device gives itself, its address, what it came for, how many requests. The list stays once the sharing is turned off.
+- **When nothing listens**, a banner says why; not before the server has answered, so that turning it on does not flash a fault.
+- The state is asked and listened to by the part itself, while it is open: nothing of it is in the first file but the English words and the names of the settings.
+- **Shared with "Assistant"**: a line to type and its "Copy" are now `CopyField.tsx`.
+
+**Decided alone**: the part's place, after "Assistant"; the reach at first; ports from 1024; no least length for the password, since the contract names none; a caller of the kind "kobo" said "Kobo", nothing else of a Kobo's sync being drawn (NW5's).
+
+**Measured**: the first file 530.49 kB before, 531.22 after (ceiling 600); what is read at the start, 813.20 kB before, 816.71 after, of which 2.78 are the English words; Settings, loaded late, 77.79 kB before, 84.26 after. 16 tests in `sharing.test.tsx`. The words' run (`window-run words`) looked at the part in four states, in the 17 languages, at 1,280 by 820, 900 by 600 and 400 by 600: nothing cut, nothing over another, nothing left in English. Looked at in light, dark and light oak at 1,280 by 820, in English and in German in light at 900 by 600 and 400 by 600.
+
+**Not tried**: a real server (NW1's), Armarius's own window, a device that calls, the system's question about its firewall; dark and light oak at 900 by 600 and 400 by 600. The words of the sixteen other languages were read by no speaker. The English follows "The window's English, read again" (no "card"); the others were written from the sentences before that, which say the same things.
