@@ -630,7 +630,7 @@ const STEPS = [
     "first-window",
     "the first call opens Armarius and asks its window something, on a data folder and a window's profile never used: each such tool is answered, by a window that was not there yet",
     async (t) => {
-      const took = [];
+      const [took, late] = [[], []];
       const nothingTried = "connectorNoTrial: nothing was tried";
       for (const { tool, args, holds } of TOOLS.filter(({ area }) => ["themes", "layout"].includes(area))) {
         const place = join(t.out, "first", tool);
@@ -641,8 +641,8 @@ const STEPS = [
         writeFileSync(join(data, "config.json"), JSON.stringify({ importedAt: 1, libraryFolder: library }));
         writeFileSync(join(data, "settings.json"), JSON.stringify({ watchFrequency: "off", connector: { on: true, areas: EVERY_AREA } }));
         const assistant = await Assistant.start(t.app, t.how({ data, env: { ...t.how().env, WEBVIEW2_USER_DATA_FOLDER: join(place, "webview") } }));
-        try {
-          const from = performance.now();
+        const journal = () => (existsSync(join(data, "faults.log")) ? readFileSync(join(data, "faults.log"), "utf8").trim() : "");
+        const asked = async () => {
           // (nothing is tried yet, and only the window can say so: it refuses to keep, and drops nothing)
           if (tool.endsWith("_keep")) {
             const refusal = await assistant.refusal(tool, args);
@@ -651,10 +651,23 @@ const STEPS = [
             const answer = await assistant.call(tool, args);
             must(tool.endsWith("_drop") ? answer.dropped === false : holds(answer), `${tool}, as the first call, answered something else`, answer);
           }
+        };
+        try {
+          const from = performance.now();
+          // On GitHub's Windows a service of the system's now and then holds WebView2's page back for
+          // some twenty seconds, whatever Armarius does (docs/JOURNAL.md, 2026-12-28). The call is then
+          // told that the window may be on its way, and asks again, as an assistant would: once. The
+          // journal says which it was: a page that listened and was silent is a question lost, a fault.
+          await asked().catch((error) => {
+            const slow = error.message.includes("connectorNoWindow") && /no page of the window listened/.test(journal());
+            if (!slow || late.length === 2) throw error;
+            late.push(tool);
+            return asked();
+          });
           took.push(Math.round(performance.now() - from));
           must((await assistant.ask("tools/list")) && [...assistant.answers.values()].every((times) => times === 1), "a call was answered twice");
         } catch (error) {
-          throw new Error(`${tool}, after ${took.length} others: ${error.message}`, { cause: error });
+          throw new Error(`${tool}, after ${took.length} others (${took.join(", ")} ms): ${error.message}\n${journal()}`, { cause: error });
         } finally {
           for (const pid of startedBy(assistant.child.pid)) await close(pid);
           await assistant.leave();
@@ -663,7 +676,7 @@ const STEPS = [
           await sleep(2000);
         }
       }
-      return `${took.length} tools, each answered after ${Math.min(...took)} to ${Math.max(...took)} ms`;
+      return `${took.length} tools, each answered after ${Math.min(...took)} to ${Math.max(...took)} ms${late.length ? `; the window still on its way, asked again: ${late.join(", ")}` : ""}`;
     },
   ],
   [
