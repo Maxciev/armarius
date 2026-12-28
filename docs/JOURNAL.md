@@ -4128,6 +4128,17 @@ The entry above ends on "not tried". It has been since, by the maintainer, the s
 
 **Not said**: whether the first question was seen with its eight themes on Omarchy (it was in a browser). **Still not tried**: Sway, i3 and niri; a window narrower than 735 points on Omarchy, whose pages another session is going through.
 
+### The features set beside other libraries (2026-12-28)
+
+Asked by the maintainer: everything Armarius does listed, then what is left for it to be the best e-book library. What it does was read in the README, the roadmap, the commands the window calls (`lib.rs`) and the window's English words; what the others do comes from what is known of calibre, Calibre-Web, Kavita, Readest and Apple Books, and from three searches of the web, not from each program tried.
+
+- **Where the others are ahead, and the roadmap already says so**: the reader (searching in a book, highlights, notes, a dictionary, reading aloud), the text of the whole library searched, books without the cable (OPDS, a Kobo's own sync, KOReader's progress), fields of one's own, a reading life, phones.
+- **What the roadmap did not have**, added to it the same day, each marked (2026-12-28): comics and manga (`ComicInfo.xml`, sources of their own), non-fiction (DOI, Crossref, BibTeX), the catalogue out as CSV or a list to print, a damaged EPUB mended, the systems' own installers and ARM computers, the connector or extensions of its own, articles and feeds made into an EPUB.
+- **The order proposed after 1.0**: highlights, notes and searching in the reader; then the whole library's text; then OPDS and a Kobo's sync; then fields of one's own. The maintainer has not said yes to it.
+- **To decide**: the roadmap's aim says of the bookcase that "nothing else looks like it". calibre 9.0 (January 2026) has a view of books on shelves, shown by their spines, read in a headline and not seen. The sentence is left as it is until the maintainer has looked.
+
+**Not done**: no other library was installed and tried; none of the seven things has a session.
+
 ### The Mac out of the CI's run, and a page for the sessions (2026-12-28)
 
 From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 green, 57 red, 19 cancelled. Of the 57, 40 had nothing wrong but the job `macos`, cancelled after 15 minutes because GitHub had no Mac to lend. In the 17 others a step had failed: a ceiling passed on the Mac (8), a test on the Mac (3) or on Linux (5), clippy (1). Nothing told them from the 40 at a glance. The tests and clippy pass since 2026-12-24.
