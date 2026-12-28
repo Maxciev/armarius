@@ -55,7 +55,7 @@ describe("the words worth looking for", () => {
   it("are of three letters, or of one sign where words are written without spaces", () => {
     for (const query of ["sea", "a sea", '"the sea"', "海", "ночь", "sea -dragon"]) expect(worthAsking(query), query).toBe(true);
     for (const query of ["", "  ", "a", "of it", "-dragon", '""', "…!?"]) expect(worthAsking(query), query).toBe(false);
-    expect(asksField("author:lark")).toBe(true);
+    for (const query of ["author:lark", "bought:paris", "#tags:lark"]) expect(asksField(query), query).toBe(true);
     expect(asksField("lantern")).toBe(false);
   });
 });

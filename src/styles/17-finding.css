@@ -161,11 +161,12 @@
 }
 .filter-years {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-5);
 }
 .filter-years label {
   display: flex;
-  flex: 1;
+  flex: 1 1 9rem;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;

@@ -4,11 +4,13 @@
 // author's or a cycle's books, a shelf the user made), and
 // the bar of the books chosen. What they show is held by `useLibraryPage.ts`; which page is drawn is `App.tsx`'s routing.
 
-import { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { Fragment, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { asking, asksIndexOnly, filterCount, type Facets, type Shelf, type Shelves } from "../finding";
-import { GROUPINGS, type Grouped, type Grouping, type Order } from "../questions";
+import type { TFunction } from "i18next";
+import { columnOfField, fieldOfColumn, useFields } from "../ownFields";
+import { GROUPINGS, type BuiltInOrder, type Grouped, type Grouping, type Order } from "../questions";
 import { OVER, useDismiss } from "../popover";
 import type { Lines } from "../lines";
 import type { BookListProps, Point } from "../bookList";
@@ -59,11 +61,10 @@ function ViewChips({ library: { asTable, showAs } }: { library: LibraryPageState
   );
 }
 
-/** The orders the menu offers, the same for the wall and the table: the wall's four, then a series' and a rating's. */
+/** The orders the menu offers, the same for the wall and the table: the wall's four, then a series' and a rating's; the library's own fields come after them. */
 const ORDER_CHOICES: Order[] = ["added", "title", "author", "published", "series", "rating"];
 
-/** An order's name, as the menu and the table say it. */
-export const ORDER_LABELS: Record<Exclude<Order, "reading">, string> = {
+const ORDER_LABELS: Record<Exclude<BuiltInOrder, "reading">, string> = {
   added: "library.sort.added",
   title: "library.sort.title",
   author: "library.sort.author",
@@ -77,13 +78,21 @@ export const ORDER_LABELS: Record<Exclude<Order, "reading">, string> = {
   tags: "sort.fields.tags",
   formats: "table.formats",
 };
+/** An order's name, as the menu and the table say it: a field's, as the user named it. */
+export function orderName(t: TFunction, order: Order): string {
+  return fieldOfColumn(order)?.name ?? t(ORDER_LABELS[order as Exclude<BuiltInOrder, "reading">] ?? ORDER_LABELS.added);
+}
 
 /**
  * How each order's two ways are said (the newest first for a date, the highest for a number, A to
  * Z for a name), and which is its usual one, offered first: the newest added, the oldest
- * published, the best rated, A to Z.
+ * published, the best rated, A to Z. A field of the library's goes by its kind.
  */
 export function waysOf(order: Order): { down: string; up: string; usualDown: boolean } {
+  const kind = fieldOfColumn(order)?.kind;
+  if (kind === "date") return { down: "library.way.newest", up: "library.way.oldest", usualDown: true };
+  if (kind === "yesNo") return { down: "fields.yesFirst", up: "fields.noFirst", usualDown: true };
+  if (kind === "number") return { down: "fields.highest", up: "fields.lowest", usualDown: true };
   if (order === "added" || order === "published") return { down: "library.way.newest", up: "library.way.oldest", usualDown: order === "added" };
   if (order === "rating") return { down: "library.way.highest", up: "library.way.lowest", usualDown: true };
   return { down: "library.way.za", up: "library.way.az", usualDown: false };
@@ -153,8 +162,9 @@ function OrderMenu({ library: { relevance, sort, setOrder, setByRelevance }, wit
   const current = sort.order === "reading" ? "added" : sort.order;
   const ways = waysOf(current);
   const way = sort.descending ? ways.down : ways.up;
-  const choices = ORDER_CHOICES.includes(current) ? ORDER_CHOICES : [...ORDER_CHOICES, current];
-  const shown = byRelevance ? t("library.sort.relevance") : t(ORDER_LABELS[current]);
+  const own: Order[] = useFields().map(columnOfField);
+  const choices = ORDER_CHOICES.includes(current) || own.includes(current) ? ORDER_CHOICES : [...ORDER_CHOICES, current];
+  const shown = byRelevance ? t("library.sort.relevance") : orderName(t, current);
   // an order chosen over words: asked in that order, not by relevance (whether or not the last
   // answer was ranked: a plain search's was not, the next may be)
   const ordered = (next: { order: Order; descending: boolean }) => {
@@ -186,18 +196,25 @@ function OrderMenu({ library: { relevance, sort, setOrder, setByRelevance }, wit
               }}
             />
           ) : null}
-          {choices.map((order) => (
-            <MenuChoice
-              key={order}
-              checked={!byRelevance && current === order}
-              label={t(ORDER_LABELS[order as Exclude<Order, "reading">])}
-              onChoose={() => {
-                // (another order, in its usual way: the newest first, A to Z)
-                ordered({ order, descending: current === order ? sort.descending : waysOf(order).usualDown });
-                close();
-              }}
-            />
-          ))}
+          {[choices, own].map((some, at) =>
+            some.length ? (
+              <Fragment key={at}>
+                {at ? <hr /> : null}
+                {some.map((order) => (
+                  <MenuChoice
+                    key={order}
+                    checked={!byRelevance && current === order}
+                    label={orderName(t, order)}
+                    onChoose={() => {
+                      // (another order, in its usual way: the newest first, A to Z)
+                      ordered({ order, descending: current === order ? sort.descending : waysOf(order).usualDown });
+                      close();
+                    }}
+                  />
+                ))}
+              </Fragment>
+            ) : null,
+          )}
           {byRelevance ? null : (
             <>
               <hr />

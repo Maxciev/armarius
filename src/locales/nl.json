@@ -128,6 +128,13 @@
     "join": "Samenvoegen"
   },
   "errors": {
+    "fieldNameTaken": "Er is al een veld met de naam ‘{{detail}}’.",
+    "fieldTooMany": "Een bibliotheek kan hoogstens 50 velden hebben.",
+    "fieldNotFound": "Dit veld staat niet meer in de bibliotheek.",
+    "fieldBadValue": "Het veld ‘{{detail}}’ kan deze waarde niet bevatten.",
+    "fieldName": "Een veld heeft een naam nodig.",
+    "fieldsUnreadable": "Het bestand van je eigen velden kon niet worden gelezen. Het wordt niet overschreven. ({{detail}})",
+    "fieldsChanged": "Een ander programma bleef het bestand van je eigen velden wijzigen terwijl Armarius het schreef; er is niets overschreven. Probeer het zo meteen opnieuw.",
     "notCalibreLibrary": "De catalogus van deze bibliotheek is niet gevonden: ‘metadata.db’ ontbreekt in {{detail}}",
     "copyFailed": "De catalogus van de bibliotheek kon niet worden gekopieerd: {{detail}}",
     "databaseUnreadable": "De catalogus van de bibliotheek kon niet worden gelezen: {{detail}}",
@@ -735,6 +742,7 @@
       "bothOtherFirst": "beide, andere titel eerst",
       "mainCover": "omslag van het artikel",
       "manual": "met de hand ingevuld",
+      "calibreColumn": "calibre-kolom {{column}}",
       "coverFrom": "gekozen in ‘Te ordenen’",
       "coverOnline": "gekozen uit de online gevonden omslagen",
       "coverEnhanced": "vergroot en scherper gemaakt door Armarius (was {{w}} × {{h}} px)",
@@ -1825,6 +1833,8 @@
     "signInFailed": "Aanmelden bij Hardcover is niet gelukt."
   },
   "gesture": {
+    "columns": "Kolommen van calibre overgenomen: {{books}}",
+    "fieldRemoved": "Veld verwijderd: ‘{{name}}’",
     "edit": "Bewerkt: ‘{{name}}’",
     "cover": "Nieuwe omslag: ‘{{name}}’",
     "coverDeleted": "Omslag verwijderd: ‘{{name}}’",
@@ -2027,5 +2037,46 @@
     "also_other": "Ook in de tekst van {{count, number}} boeken",
     "more_one": "Nog {{count, number}} plaats in dit boek",
     "more_other": "Nog {{count, number}} plaatsen in dit boek"
+  },
+  "fields": {
+    "title": "Je eigen velden",
+    "hint": "Wat je over je boeken wilt noteren en waar Armarius geen plek voor heeft: waar er een gekocht is, wie het heeft, hoeveel bladzijden het telt. Een veld kan voor elk boek van deze bibliotheek worden ingevuld; het kan als kolom van de tabel worden getoond, en dienen om te sorteren, te filteren en te zoeken.",
+    "add": "Veld toevoegen",
+    "name": "Naam",
+    "kind": "Soort",
+    "kinds": {
+      "text": "Tekst",
+      "number": "Getal",
+      "date": "Datum",
+      "yesNo": "Ja of nee",
+      "list": "Lijst",
+      "choice": "Keuze",
+      "stars": "Sterren"
+    },
+    "choices": "Waarden om uit te kiezen, gescheiden door komma’s",
+    "tooManyChoices": "Hoogstens {{n}} waarden.",
+    "stars": "Tonen als sterren, van 0 tot 5",
+    "up": "Omhoog",
+    "down": "Omlaag",
+    "removeConfirm": "Het veld ‘{{name}}’ verwijderen? Wat erin staat ({{books}}) wordt niet meer getoond, maar blijft naast de boeken bewaard.",
+    "removeEmpty": "Het veld ‘{{name}}’ verwijderen? Bij geen enkel boek staat er iets in.",
+    "calibreTitle": "Kolommen van calibre overnemen",
+    "calibreHint": "De kolommen die je in calibre hebt gemaakt, kunnen hier velden worden, met wat er bij elk boek in staat. Het eigen bestand van calibre wordt alleen gelezen.",
+    "calibreAdopt": "Deze kolommen van calibre worden je eigen velden. De kolommen die je uitvinkt, blijven in het eigen bestand van calibre en kunnen later vanuit de Instellingen worden overgenomen.",
+    "bring": "Aangevinkte kolommen overnemen",
+    "notBrought": "De kolommen van calibre konden voor sommige boeken niet worden overgenomen: {{books}}",
+    "cut": "Waarden die te lang zijn voor een veld zijn ingekort; het eigen bestand van calibre heeft ze nog volledig: {{n}}",
+    "filled": "Ingevuld",
+    "notFilled": "Leeg",
+    "gone": "Een veld dat deze bibliotheek niet meer heeft",
+    "search": "Zoeken in ‘{{name}}’",
+    "yesFirst": "Ja eerst",
+    "noFirst": "Nee eerst",
+    "highest": "Grootste eerst",
+    "lowest": "Kleinste eerst",
+    "badNumber": "Dit is geen getal.",
+    "badDate": "Dit is geen datum.",
+    "tooLong": "Dit is te lang voor dit veld.",
+    "tip": "In een van je eigen velden:"
   }
 }

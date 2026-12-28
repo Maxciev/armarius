@@ -23,6 +23,7 @@ import { forgetJobs } from "../underWay";
 import { forgetConnector } from "../connector";
 import { forgetPlugged } from "../plugged";
 import { forgetTextIndex } from "../textSearch";
+import { tellFields } from "../ownFields";
 import { dragEnded } from "../dragging";
 
 configure({ asyncUtilTimeout: 5_000 });
@@ -121,5 +122,6 @@ afterEach(async () => {
   forgetPlugged();
   forgetTextIndex();
   forgetConnector();
+  tellFields(undefined);
   dragEnded();
 });

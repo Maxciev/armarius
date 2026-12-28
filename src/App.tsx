@@ -4,6 +4,7 @@ import "./styles/index.css";
 import type { Book, LibraryChanged } from "./types";
 import { errorMessage, isKeyError } from "./library";
 import { tidy, useFacets, useShelves, type Shelf } from "./finding";
+import { useAskFields } from "./ownFields";
 import { useGroupCounts } from "./asking";
 import { useLinesOf } from "./lines";
 import { Typed, TypedContext } from "./typed";
@@ -128,6 +129,8 @@ function App() {
   const facets = useFacets(lib, events);
   const bookCount = facets?.books ?? lib?.books ?? 0;
   const shelves = useShelves(lib, events, fail);
+  // the library's own fields, for whatever draws with them (see `ownFields.ts`)
+  useAskFields(!!lib, events);
   /** The books of these numbers, for an action on them: their lines, those not kept asked of the index. */
   const booksOf = useCallback((ids: readonly number[]) => lines.all(ids), [lines]);
 
@@ -443,9 +446,9 @@ function App() {
                       ) : !lib ? (
                         <Welcome
                           adoption={adoption}
-                          onAdopt={(target) => {
+                          onAdopt={(target, columns) => {
                             setFirstLook(true);
-                            void startAdopt(target);
+                            void startAdopt(target, columns);
                           }}
                         />
                       ) : page.kind === "home" ? (
