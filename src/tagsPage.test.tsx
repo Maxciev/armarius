@@ -119,8 +119,8 @@ describe("the Tags page", () => {
     const name = within(dialog()).getByRole("textbox", { name: "New name" });
     await user.clear(name);
     await user.type(name, "fantasy");
-    await waitFor(() => expect(within(dialog()).getByRole("status").textContent).toBe("“fantasy” is the tag of 6 books already: the two become one. 6 books will change."));
-    await user.click(within(dialog()).getByRole("button", { name: "Make one" }));
+    await waitFor(() => expect(within(dialog()).getByRole("status").textContent).toBe("“fantasy” is already the tag of 6 books: the two tags will be merged. 6 books will change."));
+    await user.click(within(dialog()).getByRole("button", { name: "Merge" }));
     await waitFor(() => expect(tagsOf(backend).filter((t) => t === "fantasy")).toHaveLength(12));
     await screen.findByText("3 tags");
   });

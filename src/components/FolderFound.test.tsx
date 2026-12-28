@@ -25,22 +25,22 @@ describe("the folder's page", () => {
       { path: "to read/later/Eric.azw3", size: 1024, modified: Date.UTC(2026, 11, 21, 10) },
     ]);
     // (files, not books, with a heading of their own: it borrowed "could not be taken in" until 75g)
-    const head = await screen.findByRole("heading", { name: "2 files could not be taken in yet:" });
+    const head = await screen.findByRole("heading", { name: "2 files could not be added yet:" });
     const list = head.nextElementSibling as HTMLElement;
     expect(within(list).getByText("held.epub")).toBeTruthy();
     expect(within(list).getByText("to read/later/Eric.azw3")).toBeTruthy();
-    expect(list.nextElementSibling?.textContent).toBe("Armarius takes them in by itself as soon as it can.");
+    expect(list.nextElementSibling?.textContent).toBe("Armarius adds them automatically as soon as it can.");
   });
 
   it("names none when none was left, and an older answer without the list is read as none", async () => {
     open(undefined);
-    await screen.findByRole("heading", { name: "What the last reading found" });
-    expect(screen.queryByText(/could not be taken in/)).toBeNull();
+    await screen.findByRole("heading", { name: "Found when the folder was last read" });
+    expect(screen.queryByText(/could not be added/)).toBeNull();
   });
 
   it("names a folder whose card has another book's identifier, with the one that is shown", async () => {
     open([]);
-    const head = await screen.findByRole("heading", { name: "Folders that hold the card of another book: 1" });
+    const head = await screen.findByRole("heading", { name: "Folders that contain the details of another book: 1" });
     const list = head.nextElementSibling?.nextElementSibling as HTMLElement;
     expect(within(list).getByText("Terry Pratchett/Mort - Copy")).toBeTruthy();
     expect(list.textContent).toContain("The one shown is in Terry Pratchett/Mort.");
