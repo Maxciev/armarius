@@ -81,6 +81,8 @@ interface Options<R extends Numbered> extends BookListProps<R> {
   cols: number;
   /** How many rows fit in the window. */
   page: () => number;
+  /** Where a key leads, when the rows do not all hold as many items (else `nextIndex`). */
+  lead?: (key: string, at: number, more: { page?: number; rtl?: boolean; ctrl?: boolean }) => number | null;
   /** Brings the item into view, so that it is drawn and can take the keyboard. */
   reveal: (index: number) => void;
 }
@@ -150,7 +152,7 @@ export function gridArrows(e: KeyboardEvent<HTMLElement>) {
   items[to].focus();
 }
 
-export function useBookList<R extends Numbered = Book>({ ids, box, cols, page, reveal, onOpen, selection, onSelection, onMenu }: Options<R>) {
+export function useBookList<R extends Numbered = Book>({ ids, box, cols, page, lead, reveal, onOpen, selection, onSelection, onMenu }: Options<R>) {
   // the book the keyboard is on: the only one Tab stops at
   const [cursor, setCursor] = useState<number | null>(null);
   // the item that takes the keyboard once it is drawn
@@ -186,7 +188,8 @@ export function useBookList<R extends Numbered = Book>({ ids, box, cols, page, r
       return;
     }
     if (e.ctrlKey && e.key !== "Home" && e.key !== "End") return;
-    const to = nextIndex(e.key, at, ids.length, cols, { page: page(), rtl: getComputedStyle(element).direction === "rtl", ctrl: e.ctrlKey });
+    const more = { page: page(), rtl: getComputedStyle(element).direction === "rtl", ctrl: e.ctrlKey };
+    const to = lead ? lead(e.key, at, more) : nextIndex(e.key, at, ids.length, cols, more);
     if (to === null) {
       // an arrow at the end of the wall moves nothing, the page included
       if (e.key.startsWith("Arrow")) e.preventDefault();

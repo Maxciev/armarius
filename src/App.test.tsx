@@ -310,7 +310,7 @@ describe("the wall grouped", () => {
     await user.click(screen.getByRole("menuitemradio", { name: by }));
   }
 
-  it("by series: each series with how many books, then the books with none, last; a group folds", async () => {
+  it("by series: each series with how many books, then the books with none, last; a group longer than a shelf folds", async () => {
     const { user, backend } = await open();
     await groupBy(user, "Series");
     await waitFor(() => expect(heads()).toEqual(["Lanterns4", "The Salt Roads4", "No series16"]));
@@ -318,12 +318,15 @@ describe("the wall grouped", () => {
     expect(screen.getByRole("button", { name: "Group by: Series" })).toBeTruthy();
     expect(cover("Book 004")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: /^Lanterns/ }));
-    expect(screen.getByRole("button", { name: /^Lanterns/ }).getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("button", { name: /^Book 004/ })).toBeNull();
-    expect(cover("Book 001")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: /^Lanterns/ }));
+    // (a group that holds on a shelf has a name, and nothing to fold)
+    expect(screen.queryByRole("button", { name: /^Lanterns/ })).toBeNull();
+    const long = () => screen.getByRole("button", { name: /^No series/ });
+    await user.click(long());
+    expect(long().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: /^Book 001/ })).toBeNull();
     expect(cover("Book 004")).toBeTruthy();
+    await user.click(long());
+    expect(cover("Book 001")).toBeTruthy();
   });
 
   it("by tag: a book with two tags is drawn in both; the table is not grouped", async () => {
@@ -331,7 +334,7 @@ describe("the wall grouped", () => {
     books[0].tags = ["fantasy", "history"];
     const { user } = await open(new Backend(books));
     await groupBy(user, "Tag");
-    await waitFor(() => expect(heads()).toEqual(["fantasy2", "history3", "mystery1", "poetry1"]));
+    await waitFor(() => expect(heads()).toEqual(["fantasy2", "history3", "mystery", "poetry"]));
     expect(screen.getAllByRole("button", { name: /^(Read)?Book 001(?!\d)/ })).toHaveLength(2);
     expect(screen.getByText(/^6 books · /)).toBeTruthy();
 
