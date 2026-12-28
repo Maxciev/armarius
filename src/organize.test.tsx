@@ -148,6 +148,7 @@ describe("organizing fifty books", () => {
       failed: [
         { book: 1, title: "Book 001", code: "choiceNotNoted", detail: "choices.json: access denied" },
         { book: 2, title: "Book 002", code: "bookNotInLibrary", detail: "Book 002" },
+        { book: 3, title: "Book 003", code: "changedSince", detail: "title pubdate" },
       ],
     }));
     await user.click(screen.getAllByRole("button", { name: "Write 50 validated books" })[0]);
@@ -157,6 +158,10 @@ describe("organizing fifty books", () => {
     const notWritten = screen.getByText("1 book could not be written and stays validated:").closest(".banner") as HTMLElement;
     expect(notWritten.textContent).toContain("Book 002");
     expect(notWritten.textContent).not.toContain("Book 001");
+    // written too, but for what was changed in the library since the batch was made: its fields named
+    expect(notWritten.textContent).not.toContain("Book 003");
+    const kept = screen.getByText("Changed since: left as it is.").closest(".banner") as HTMLElement;
+    expect(within(kept).getByRole("listitem").textContent).toBe("Book 003 — Title, First published");
   });
 
   it("accepts only the certain; the doubtful are seen one by one, the keyboard going from one to the next", async () => {

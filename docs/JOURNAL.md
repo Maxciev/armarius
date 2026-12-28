@@ -4323,6 +4323,19 @@ What "The features set beside other libraries" left to decide, looked at: calibr
 **Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
 
 
+### What a batch writes, and what taking back takes (2026-12-28)
+
+Session R1 of the review before the freeze of 1.0. Its faults are of one kind: something is prepared, the book changes meanwhile, and what was prepared is written over it, or taken back with it. Each test was seen to fail on `main` first.
+
+- **A batch leaves what was changed since it was made.** A proposal starts as a copy of the card, so a title corrected by hand after the sources were asked went back to the old one, on a line the review shows as "unchanged". A batch notes what the card said that day: a field that says something else now is left, unless the user typed a value, or picked a title, in the batch. What the batch itself wrote does not count as changed since. When the sources did propose another value, the batch names the book and the field under a sentence that exists; when they proposed nothing, there is nothing to say.
+- **Tags are not left whole**: the list is written, less the tags taken off the book since, and with those given to it since. An assistant's list would otherwise have been dropped for one tag added by hand.
+- **Taking back leaves the marks set since.** A mark of reading and the stars of an e-reader keep no entry in `history/`, so they looked like a part of the change before them. They are told apart by their date: after the entry's, they are the user's. The mark a merge brought is older than the merge, and still goes with it.
+- **A file held open leaves the book as it was**, "Replace" as Ctrl+Z: the card is put back, the file brought in is taken away, those already in the bin come out of it. Closed, the same gesture works. A Ctrl+Z refused so is not offered again: the book keeps the file it has.
+- **Covers.** Ctrl+Z of a title leaves a `cover.jpg` the card does not name. A first cover given by a batch goes with it, to the reserve, as the cover a batch puts over another does. A cover no bin takes no longer leaves an "Undo the last change" that undoes nothing.
+- **Read by someone else before the merge**: `PASS`, four findings. A cover given by hand since the batch was made, replaced by the batch's, was not kept in reserve when the user had let the earlier one go: it is now, with its test. The three others lose nothing and are left: the tags kept or left out are not told; a summary rewritten to the very same number of characters is taken for unchanged (the user's is in `history/`); Ctrl+Z of a "Replace", the new file being open and the earlier one having had another name, brings the earlier one back beside it. Refusing the second step too would leave the earlier file in the bin with no Ctrl+Z to bring it out.
+
+**Not tried**: the built application and its window (the batch's sentence was seen in the window's tests alone); a real reader holding a file, stood in for by a file opened so that it can be read and not moved, on Windows only; two computers whose clocks differ: a mark written by one that is late may still look older than the change, and be taken back with it. A mark set in the very second of the change is too.
+
 ### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
 
 An independent reading of the import (pull request 241) found four things, read in the code and not reproduced. Each was tried first by a test on `main`'s behaviour: all four were true.

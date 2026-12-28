@@ -508,6 +508,11 @@ fn stamp_order(stamp: &str) -> (&str, u32) {
     }
 }
 
+/// Whether `when`, a date as `Card::changed` holds them, is after the entry `stamp` was kept.
+pub fn after_entry(when: &str, stamp: &str) -> bool {
+    when.replace(['-', ':'], "").as_str() > stamp_order(stamp).0
+}
+
 /// The versions kept for a book, oldest first.
 pub fn history(dir: &Path) -> Vec<HistoryEntry> {
     let folder = dir.join(HISTORY_DIR);
