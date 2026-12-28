@@ -5,7 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Book } from "../types";
 import { cycleOf, fmtIndex } from "../library";
 import { fmtPubdate, languageName } from "../sorting";
-import { LIBRARY_TABLE, columnTemplate, fitting, floorIn, moveEdge, type ColumnSet, type TableColumn, type TableSort, type TableWidths } from "../table";
+import { LIBRARY_TABLE, columnTemplate, fitting, floorIn, moveEdge, sameWidths, type ColumnSet, type TableColumn, type TableSort, type TableWidths } from "../table";
 import { keepSettings, useWindowSetting } from "../windowSettings";
 import { itemProps, useBookList, type BookListProps, type ListHandlers, type Numbered } from "../bookList";
 import { pressBook } from "../dragging";
@@ -324,7 +324,10 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
     const delta = (e.clientX - d.x) * (d.rtl ? -1 : 1);
     // the hand trembling during a click is not a drag
     if (!d.last && Math.abs(delta) < 3) return;
-    d.last = withWidths(moveEdge(d.start, d.at, delta, floors()));
+    const moved = moveEdge(d.start, d.at, delta, floors());
+    // an edge that cannot move (its columns at their floors, or under them in a narrow window) is not a drag either
+    if (!d.last && sameWidths(moved, d.start)) return;
+    d.last = withWidths(moved);
     setDragged(d.last);
   };
   const endDrag = () => {
@@ -341,8 +344,11 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
     const step = e.key === "ArrowRight" ? KEY_STEP : e.key === "ArrowLeft" ? -KEY_STEP : 0;
     if (!step) return;
     e.preventDefault();
-    const next = withWidths(moveEdge(measured(), at, rtl() ? -step : step, floors()));
-    keepSettings({ [set.kept.widths]: next });
+    const now = measured();
+    const moved = moveEdge(now, at, rtl() ? -step : step, floors());
+    // nothing moved, nothing kept: the widths measured would be kept as the user's, at the size of this window
+    if (sameWidths(moved, now)) return;
+    keepSettings({ [set.kept.widths]: withWidths(moved) });
   };
   /** A double click on an edge gives every column its usual width again. */
   const resetWidths = () => keepSettings({ [set.kept.widths]: {} });

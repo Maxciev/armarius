@@ -136,7 +136,19 @@ export function moveEdge(widths: number[], at: number, delta: number, floors?: n
   return next;
 }
 
-/** The grid's columns: the widths given by the user where there are some, else `fallback`. */
+/** Whether an edge moved nothing: the same widths, column by column. */
+export function sameWidths(a: number[], b: number[]): boolean {
+  return a.length === b.length && a.every((width, i) => width === b[i]);
+}
+
+/**
+ * The grid's columns: the widths given by the user where there are some, else `fallback`.
+ *
+ * When the only columns left are those that never leave (each has a floor: the title and the
+ * author), a table narrower than their floors together is shared between them as their floors
+ * are, 200 to 120: the floors are theirs in a table of 324 pixels and more, and under it the
+ * table is no wider than its page, which had to be scrolled sideways in a window under 444.
+ */
 export function columnTemplate<C extends string = TableColumn>(
   columns: C[],
   widths: TableWidths<C>,
@@ -145,9 +157,16 @@ export function columnTemplate<C extends string = TableColumn>(
   set: Pick<ColumnSet<C>, "floors"> = library<C>(),
 ): string {
   const resized = columns.some((c) => widths[c]);
-  if (!resized) return columns.map((c) => fallback[c]).join(" ");
   // a column shown since the others were resized takes its usual share, on the same scale
-  return columns.map((c) => `minmax(${floorIn(c, set)}px, ${Math.round(widths[c] ?? fallbackShare[c])}fr)`).join(" ");
+  const tracks = resized ? columns.map((c) => `minmax(${floorIn(c, set)}px, ${Math.round(widths[c] ?? fallbackShare[c])}fr)`) : columns.map((c) => fallback[c]);
+  if (!columns.length || columns.some((c) => set.floors[c] === undefined)) return tracks.join(" ");
+  const together = columns.reduce((sum, c) => sum + floorIn(c, set), 0);
+  return tracks
+    .map((track, i) => {
+      const floor = floorIn(columns[i], set);
+      return track.replace(`minmax(${floor}px,`, `minmax(min(${floor}px, ${Math.floor((floor / together) * 100)}%),`);
+    })
+    .join(" ");
 }
 
 /** The library's table: its columns, their room and floors, where its choices are kept. */

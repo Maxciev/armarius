@@ -432,3 +432,11 @@
     min-height: 0;
   }
 }
+
+/* ---- A tile (`narrow.ts`): a message's long name (a file's, a folder's) broken where the line
+   ends, rather than the message scrolled sideways ---- */
+@media (max-width: 899.98px) {
+  .said-body {
+    overflow-wrap: anywhere;
+  }
+}

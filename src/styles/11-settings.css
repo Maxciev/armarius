@@ -415,3 +415,24 @@
   justify-content: flex-end;
   gap: var(--space-5);
 }
+
+/* ---- A tile (`narrow.ts`): two copies of a book one under the other rather than a card wider
+   than the page; an e-reader's line as wide as the page, its address in it ---- */
+@media (max-width: 899.98px) {
+  .dup-books {
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  }
+}
+@media (max-width: 699.98px) {
+  .reader-colors li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reader-color-name,
+  .owner-field {
+    min-width: 0;
+  }
+  .address-field input {
+    flex: 0 1 16rem;
+    min-width: 0;
+  }
+}

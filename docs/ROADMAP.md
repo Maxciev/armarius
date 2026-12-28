@@ -203,6 +203,7 @@ Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a sessio
 ### Acting on several books, the rest
 
 - In Omarchy's theme, the search box's words whole in every language at the column's width: in French they are cut by a letter (2026-12-28; the journal, "The menu's column keeps its width").
+- In a window made as small as it can be, 400 by 300 (2026-12-28; the journal, "The window made as small as one column of covers"): the wall is one cover a screen, where a list (a small cover and its title on a line) would show ten; the bar of the books chosen takes three rows, 141 points of the 300; a message covers a third of the page.
 - In the table: columns to reorder, the publisher as a column.
 - The catalogue out as a file: the books shown, with the columns shown, as CSV, and as a list to print (2026-12-28).
 - **Fields of one's own**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.

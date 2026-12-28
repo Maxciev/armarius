@@ -277,3 +277,18 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---- A tile (`narrow.ts`): several books changed at once, a field a line (two to a line, the
+   publisher's was three letters wide beside its button at 400, and "Several" could not be read) ---- */
+@media (max-width: 699.98px) {
+  .edit-books {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* (the series: its number and "None" under its name where the three have no room on a line) */
+  .edit-books-row {
+    flex-wrap: wrap;
+  }
+  .edit-books-row > input {
+    flex-basis: 12rem;
+  }
+}

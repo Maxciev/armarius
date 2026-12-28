@@ -395,6 +395,18 @@ kbd.menu-keys {
   .palette input {
     text-overflow: ellipsis;
   }
+  /* (what a shortcut does goes under its keys where it has less than 8rem beside them, under 440
+     or so: at 360 it had 50 pixels, and "Vorwärts" was cut in two; a word longer than the line is
+     broken rather than out of it) */
+  .shortcuts > div {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .shortcuts dd {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   /* the shelves of the books chosen: as wide as their bar at most, not as far as the button is
      from the edge (their first letters were under the column), and over a message being said */
   .selection-bar .book-shelves {

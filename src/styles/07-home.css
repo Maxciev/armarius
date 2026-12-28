@@ -131,6 +131,13 @@
   display: grid;
   gap: var(--space-5);
 }
+/* (a tile, `narrow.ts`: what is said under a button no wider than the page, whatever the button's
+   own width, which is its owner's) */
+@media (max-width: 699.98px) {
+  .sign-in-ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* The two buttons are drawn as their owners ask, whatever the theme (docs/MAIL.md, "The buttons, as
    their owners ask"): the grounds, the edges, the inks, the sizes and the room around the marks are
    theirs. Each has a light and a dark drawing, by the page's own. */

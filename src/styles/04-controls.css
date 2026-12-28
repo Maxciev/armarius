@@ -345,7 +345,10 @@ details[open] > summary::before {
 /* ---------- The window in a tile (`narrow.ts`: under 900 points, then under 700) ---------- */
 /* what scrolls sideways in a box of its own (`AcrossBox.tsx`, the reading tabs), faded at the edge where more is */
 @media (max-width: 899.98px) {
+  /* (its own place for what it holds out of the flow, a name for the screen reader in a cell: left
+     to the page's, such a name stood where the table goes on, and the whole page scrolled sideways) */
   .across-box {
+    position: relative;
     overflow-x: auto;
   }
   [data-across] {

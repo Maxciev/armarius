@@ -1,20 +1,28 @@
-// Narrow and short windows (session 55 of the audit): from 900 by 600, the smallest a window can be
-// made, up to 1,280. Under `RAIL_UNDER` pixels wide the menu's column is its icons alone, its names
+// Narrow and short windows (session 55 of the audit): from 900 by 600, what the pages were drawn
+// for, up to 1,280. Under `RAIL_UNDER` pixels wide the menu's column is its icons alone, its names
 // under the pointer and for the screen reader, and it opens over the page when asked; whatever
 // scrolls in it says so, at the edge where more is.
 //
-// A desktop that lays its windows out itself (Hyprland, Sway, niri) gives the window any size: half
-// a small screen is some 735 pixels, a third 480, and it can be 300 high (`src-tauri/src/desktop.rs`).
-// The pages hold there by the stylesheet alone, each rule beside the block it changes, in a query of
-// one of the three sizes below (`narrow.test.tsx`): nothing of them is read at 900 by 600 and over,
-// where the pages stay as they were drawn.
+// Under 900 by 600, a tile. A desktop that lays its windows out itself (Hyprland, Sway, niri) gives
+// the window any size: half a small screen is some 735 pixels, a third 480, and it can be 300 high
+// (`src-tauri/src/desktop.rs`). Everywhere else the user makes the window as small as `SMALLEST`:
+// one column of covers. The pages hold there by the stylesheet alone, each rule beside the block
+// it changes, in a query of one of the three sizes below (`narrow.test.tsx`): nothing of them is
+// read at 900 by 600 and over, where the pages stay as they were drawn.
 
 import { createContext, useContext, useEffect, useState, type RefObject } from "react";
+
+/**
+ * The smallest the window can be made, its width and its height, where the user sizes it
+ * (`minWidth` and `minHeight` of `src-tauri/tauri.conf.json`): the wall is one column of covers,
+ * and every page was looked at there and 40 pixels under.
+ */
+export const SMALLEST = [400, 300] as const;
 
 /** Under this width of the window, the menu's column is its icons alone. */
 export const RAIL_UNDER = 1100;
 
-/** Under this width, a tile: narrower than any window that is not laid out by the desktop. */
+/** Under this width, a tile: narrower than the pages were drawn for. */
 export const TILE_UNDER = 900;
 
 /** Under this width, what stood side by side stands one under the other, and the margins narrow. */
