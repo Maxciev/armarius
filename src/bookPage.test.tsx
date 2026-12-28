@@ -87,7 +87,7 @@ describe("a book's page", () => {
     expect(book.read).toBeUndefined();
     await user.click(screen.getByRole("button", { name: "Mark as read" }));
     await waitFor(() => expect(backend.asked("book_set_read")).toEqual([{ id: book.id, read: true }]));
-    expect(await screen.findByRole("button", { name: "Mark as not read" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Mark as unread" })).toBeTruthy();
     // the message at the bottom of the page says what was done, with its Undo
     expect(await within(document.querySelector<HTMLElement>(".said-place")!).findByRole("button", { name: "Undo" })).toBeTruthy();
 
@@ -124,11 +124,11 @@ describe("a book's page", () => {
     };
     await user.click(await waitFor(() => within(page()).getByRole("button", { name: "More actions · PDF" })));
     expect((await screen.findByRole("menuitem", { name: /^Convert to CBZ/ })).textContent).toContain(
-      "The pages become pictures: their text can no longer be selected or searched. The PDF is kept beside the CBZ.",
+      "The pages become images: their text can no longer be selected or searched. The PDF is kept beside the CBZ.",
     );
     await user.keyboard("{Escape}");
     await convert();
-    await waitFor(() => expect(said()).toContain("The CBZ file was added to the book. 155 pages were drawn as pictures: any text on them can no longer be selected or searched."));
+    await waitFor(() => expect(said()).toContain("The CBZ file was added to the book. 155 pages were rendered as images: any text on them can no longer be selected or searched."));
     // every page a picture already: nothing was drawn, and nothing more is said
     drawnPages = 0;
     await convert();
@@ -155,7 +155,7 @@ describe("a book's page", () => {
     const { user } = await openBook("Book 002", backend);
     await user.click(await waitFor(() => within(page()).getByRole<HTMLButtonElement>("button", { name: "More actions · CBR" })));
     const entry = await screen.findByRole("menuitem", { name: /^Convert to CBZ/ });
-    expect(entry.textContent).toContain("The pictures are copied as they are, in the order of the pages. The CBR is kept beside the CBZ.");
+    expect(entry.textContent).toContain("The images are copied as they are, in page order. The CBR is kept beside the CBZ.");
     expect(entry.textContent).not.toContain("can no longer be selected");
     await user.click(entry);
     await waitFor(() => expect(backend.asked("convert_book")).toEqual([{ id, from: "CBR", to: "CBZ" }]));
@@ -229,9 +229,9 @@ describe("a book's page", () => {
     const { user } = await openBook("Book 002", backend);
     const summary = page().querySelector<HTMLElement>(".book-summary")!;
     expect(summary.hasAttribute("data-folded")).toBe(true);
-    await user.click(screen.getByRole("button", { name: "Read on" }));
+    await user.click(screen.getByRole("button", { name: "Read more" }));
     expect(summary.hasAttribute("data-folded")).toBe(false);
-    expect(screen.getByRole("button", { name: "Fold" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
     // the identifiers, by their names, in "Where this comes from"
     const about = page().querySelector<HTMLElement>(".book-about")!;
     expect([...about.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["ISBN", "Goodreads"]);

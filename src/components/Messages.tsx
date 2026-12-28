@@ -135,7 +135,7 @@ export function SaidNow({ first }: { first?: ReactNode }) {
 
 /**
  * The button "Messages", and the list it opens: every message since the window opened, newest
- * first. `actions` are offered under the list, beside "Empty the list".
+ * first. `actions` are offered under the list, beside "Clear the list".
  */
 export function SaidList({ actions = [] }: { actions?: Next[] }) {
   const { t } = useTranslation();

@@ -44,7 +44,7 @@ describe("two books made one", () => {
     await user.click(cover("Book 002"));
     await user.keyboard("{/Control}");
     await user.pointer({ keys: "[MouseRight]", target: cover("Book 002") });
-    await user.click(await screen.findByRole("menuitem", { name: "Make these two books one…" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Merge these two books…" }));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByRole("table");
     // the book added first is the one kept; each field that differs is chosen
@@ -55,11 +55,11 @@ describe("two books made one", () => {
     expect(table.textContent).toContain("Nov 12, 1987");
     expect(table.textContent).not.toMatch(/[{}]|T00:00|organized|origin/);
     await user.click(within(dialog).getByRole("radio", { name: "Book 002" }));
-    await user.click(within(dialog).getByRole("button", { name: "Make one" }));
+    await user.click(within(dialog).getByRole("button", { name: "Merge" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(backend.asked("books_merge")).toEqual([{ keep: 1, others: [{ id: 2, picks: { fields: { title: "other" }, cover: null } }] }]);
-    await waitFor(() => expect(said("One book now: “Book 002”.")).toBe(true));
+    await waitFor(() => expect(said("Merged into one book: “Book 002”.")).toBe(true));
     expect(backend.books.find((b) => b.id === 2)).toBeUndefined();
 
     // Ctrl+Z: both books again
@@ -72,7 +72,7 @@ describe("two books made one", () => {
     const { user } = await open();
     await user.pointer({ keys: "[MouseRight]", target: cover("Book 003") });
     await screen.findByRole("menuitem", { name: /^Edit…/ });
-    expect(screen.queryByRole("menuitem", { name: "Make these two books one…" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Merge these two books…" })).toBeNull();
   });
 });
 
@@ -94,7 +94,7 @@ describe("a file attached to a book", () => {
     // an EPUB: the book has one; refused, nothing is replaced
     picked = "D:/New/Book 003.epub";
     await user.click(within(page).getByRole("button", { name: "Attach a file…" }));
-    expect((await questionAsked()).says).toContain("“Book 003” has a file in EPUB already");
+    expect((await questionAsked()).says).toContain("“Book 003” already has a file in EPUB");
     await answer(user, "No");
     expect(backend.asked("book_attach").map((a) => a.replace)).toEqual([false, false]);
     // agreed: replaced
@@ -118,7 +118,7 @@ describe("a file attached to a book", () => {
     await user.click(await within(page).findByRole("button", { name: "Attach a file…" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The file could not be attached to this book.");
-    expect(alert.textContent).toContain("This is not a book file Armarius knows: D:/Covers/cover.avif");
+    expect(alert.textContent).toContain("This is not a book file Armarius recognizes: D:/Covers/cover.avif");
     expect(alert.closest(".book-layer")).toBeNull();
     // not in the page's banner, at its top
     expect(page.querySelector(".banner-error")).toBeNull();
