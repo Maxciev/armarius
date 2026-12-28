@@ -390,7 +390,7 @@ export interface AddLeft {
   reason: "reader" | "failed";
   /**
    * What the system said, for "failed". For "reader", nothing on an e-reader in use; on a disk of
-   * the computer that only holds an e-reader's folders, the disk's name.
+   * the computer that only may be one, the disk's name.
    */
   detail: string;
 }
