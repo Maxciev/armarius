@@ -207,6 +207,8 @@ pub struct Shared {
     /// The turn the sources are asked in, the window's too.
     collect: crate::CollectState,
     searches: organize::Searches,
+    /// Held from the look at whether a saga's lists are asked until they are (`series`).
+    lists_begin: Mutex<()>,
     /// What the sources were asked in the assistants' words.
     words_asked: asked::Asked,
     /// The suggestions being checked.
@@ -438,6 +440,7 @@ impl Connector {
             data: data.to_path_buf(),
             collect,
             searches: Default::default(),
+            lists_begin: Mutex::default(),
             words_asked: Default::default(),
             discover: Default::default(),
             settings: RwLock::default(),
