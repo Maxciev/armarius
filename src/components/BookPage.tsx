@@ -9,7 +9,7 @@ import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { CoverSharpen } from "./CoverSharpen";
 import { ContextMenu, type Menu, type MenuItem } from "./ContextMenu";
 import { cycleOf, errorMessage, fmtBytes, fmtIndex, IMAGE_EXTENSIONS, thumbUrl, year, type ShelfBy } from "../library";
-import { readableFormat, readableFormats } from "../reading";
+import { readableFormat, readableFormats, type ReadingStart } from "../reading";
 import { confirmFirst } from "../dialogs";
 import { say, sayFailed } from "../messages";
 import { onTurned, sayDone, sayWhat } from "../undo";
@@ -73,8 +73,8 @@ interface Props {
   onRemoved: (title: string) => void;
   /** Asks the sources about this book ("To sort"). */
   onSort: (book: Book) => void;
-  /** Opens the book in Armarius's reader; in `format` when one of several was chosen here. */
-  onRead: (book: Book, format?: string) => void;
+  /** Opens the book in Armarius's reader; in `at.format` when one of several was chosen here. */
+  onRead: (book: Book, at?: ReadingStart) => void;
   /** The part already read here, 0 to 1, when the book was begun. */
   readAt?: number;
   /** The format it was left in, or the one chosen since: the one "Read" opens, if the book still has it. */
@@ -693,7 +693,7 @@ export function BookPage({
                   setMenu({
                     at: under(e),
                     title: t("reading.fileToRead"),
-                    items: readable.map((format) => ({ key: `read-${format}`, label: t("reading.readFile", { format }), checked: format === readNow, onSelect: () => onRead(b, format) })),
+                    items: readable.map((format) => ({ key: `read-${format}`, label: t("reading.readFile", { format }), checked: format === readNow, onSelect: () => onRead(b, { format }) })),
                   })
                 }
               >

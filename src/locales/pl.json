@@ -1856,8 +1856,10 @@
     "title": "Skróty klawiszowe",
     "groups": {
       "around": "Poruszanie się",
-      "books": "Na ścianie okładek i w tabeli"
+      "books": "Na ścianie okładek i w tabeli",
+      "reader": "W czytanej książce"
     },
+    "pageSide": "Strona po tej stronie książki",
     "palette": "Wszystkie strony i wszystkie działania, po nazwie",
     "search": "Szukaj",
     "back": "Wstecz",

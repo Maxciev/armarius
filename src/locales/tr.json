@@ -1674,8 +1674,10 @@
     "title": "Klavye kısayolları",
     "groups": {
       "around": "Gezinme",
-      "books": "Kapak duvarında ve tabloda"
+      "books": "Kapak duvarında ve tabloda",
+      "reader": "Okunan bir kitapta"
     },
+    "pageSide": "O yandaki sayfa",
     "palette": "Tüm sayfalar ve tüm işlemler, adıyla",
     "search": "Ara",
     "back": "Geri",

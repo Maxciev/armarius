@@ -109,10 +109,23 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
       { keys: [["delete"]], does: "shortcuts.remove" },
     ],
   },
+  // the reader's own: a tool of `reader/tools.ts` that has a key has its line here
+  {
+    group: "shortcuts.groups.reader",
+    list: [
+      { keys: [["← →"]], does: "shortcuts.pageSide" },
+      { keys: [["↓"], ["space"]], does: "reading.nextPage" },
+      { keys: [["↑"], ["shift", "space"]], does: "reading.previousPage" },
+      { keys: [["F11"]], does: "reading.fullScreen" },
+    ],
+  },
 ];
 
-/** The shortcuts of this system: Shift+F10 opens no menu on a Mac. */
+/** The shortcuts a Mac has not: Shift+F10 opens no menu there, and F11 is the system's own. */
+const NOT_ON_MAC = ["shortcuts.menu", "reading.fullScreen"];
+
+/** The shortcuts of this system. */
 export function shortcutsHere(): typeof SHORTCUTS {
   if (!onMac()) return SHORTCUTS;
-  return SHORTCUTS.map(({ group, list }) => ({ group, list: list.filter((shortcut) => shortcut.does !== "shortcuts.menu") }));
+  return SHORTCUTS.map(({ group, list }) => ({ group, list: list.filter((shortcut) => !NOT_ON_MAC.includes(shortcut.does)) }));
 }

@@ -1765,8 +1765,10 @@
     "title": "Raccourcis clavier",
     "groups": {
       "around": "Se déplacer",
-      "books": "Sur le mur de couvertures et dans le tableau"
+      "books": "Sur le mur de couvertures et dans le tableau",
+      "reader": "Dans un livre en cours de lecture"
     },
+    "pageSide": "La page de ce côté",
     "palette": "Toutes les pages et toutes les actions, par leur nom",
     "search": "Rechercher",
     "back": "Page précédente",
