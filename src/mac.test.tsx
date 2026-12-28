@@ -65,6 +65,10 @@ describe("the shortcuts, as they are shown", () => {
         "Shift + F10: The book’s menu",
         "E: Edit the selected books",
         "Delete: Remove from the library (asked first)",
+        "← →: The page on that side",
+        "↓ / Space: Next page",
+        "↑ / Shift + Space: Previous page",
+        "F11: Full screen",
         en.shortcuts.mouse,
       ]);
       expect(en.shortcuts.mouse).toContain("Ctrl and a click");

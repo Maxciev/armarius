@@ -316,6 +316,29 @@
   align-content: start;
   gap: var(--space-7);
 }
+/* beside a passage selected, what the tools offer for it (`PassageBar.tsx` places it); under the
+   shade of a panel */
+.reading-passage {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: var(--space-3);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+}
+.reading-passage .secondary {
+  margin-top: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-m);
+}
 .reading-choice {
   display: grid;
   gap: var(--space-3);

@@ -12,7 +12,7 @@ import type { LibraryEvents } from "../libraryEvents";
 import { useLinesOf, type Lines } from "../lines";
 import { sayFailed } from "../messages";
 import type { KnownReader } from "../readers";
-import { readableFormat } from "../reading";
+import { readableFormat, type ReadingStart } from "../reading";
 import { textWords, useTextState, worthAsking, type TextFound, type TextPlace } from "../textSearch";
 import type { LibraryPageState } from "../useLibraryPage";
 import { useTextFind } from "../useTextFind";
@@ -29,7 +29,7 @@ interface Props {
   readers: KnownReader[];
   onOpenBook: (book: Book) => void;
   /** Opens the reader at a place found. */
-  onReadAt: (book: Book, place: TextPlace) => void;
+  onRead: (book: Book, at: ReadingStart) => void;
 }
 
 /** The page's own box: a key draws it again, and nothing else of the page. */
@@ -85,7 +85,7 @@ function Place({ place, onOpen }: { place: TextPlace; onOpen: (() => void) | nul
   );
 }
 
-interface FoundProps extends Pick<Props, "lib" | "onOpenBook" | "onReadAt"> {
+interface FoundProps extends Pick<Props, "lib" | "onOpenBook" | "onRead"> {
   found: TextFound;
   /** Its line, once there. */
   book: Book | undefined;
@@ -93,7 +93,7 @@ interface FoundProps extends Pick<Props, "lib" | "onOpenBook" | "onReadAt"> {
   query: string;
 }
 
-function FoundBook({ lib, found, book, query, onOpenBook, onReadAt }: FoundProps) {
+function FoundBook({ lib, found, book, query, onOpenBook, onRead }: FoundProps) {
   const { t, i18n } = useTranslation();
   /** Every place of the book, once asked for. */
   const [every, setEvery] = useState<TextPlace[] | null>(null);
@@ -136,7 +136,7 @@ function FoundBook({ lib, found, book, query, onOpenBook, onReadAt }: FoundProps
         <ul className="text-places" ref={list}>
           {places.map((place) => (
             <li key={`${place.format}:${place.part}`}>
-              <Place place={place} onOpen={opens ? () => onReadAt(book, place) : null} />
+              <Place place={place} onOpen={opens ? () => onRead(book, { format: place.format, href: place.href ?? undefined, fraction: place.fraction }) : null} />
             </li>
           ))}
         </ul>
@@ -152,7 +152,7 @@ function FoundBook({ lib, found, book, query, onOpenBook, onReadAt }: FoundProps
   );
 }
 
-export function TextPage({ lib, lines, events, library, facets, readers, onOpenBook, onReadAt }: Props) {
+export function TextPage({ lib, lines, events, library, facets, readers, onOpenBook, onRead }: Props) {
   const { t } = useTranslation();
   const { index, error: unread } = useTextState();
   const { filters, setFilters, languageGroups } = library;
@@ -223,7 +223,7 @@ export function TextPage({ lib, lines, events, library, facets, readers, onOpenB
         <>
           <ul className="text-books" data-awaited={pending || undefined}>
             {shown.books.map((found) => (
-              <FoundBook key={`${shown.key}:${found.id}`} {...{ lib, found, onOpenBook, onReadAt }} book={held.get(found.id)} query={shown.query} />
+              <FoundBook key={`${shown.key}:${found.id}`} {...{ lib, found, onOpenBook, onRead }} book={held.get(found.id)} query={shown.query} />
             ))}
           </ul>
           {shown.next ? (

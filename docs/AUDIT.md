@@ -3705,7 +3705,7 @@ The rules, beside those of `CLAUDE.md`:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| RD0 | The reader cut into parts | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
+| RD0 | The reader cut into parts (**done**, 2026-12-28) | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
 | RD1 | What the reader keeps, in the Rust | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | RD2 | Searching in a book | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
 | RD3 | Highlights, notes, bookmarks | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
@@ -3756,6 +3756,14 @@ Nothing a user sees changes. READER.md, decision 1.
 - **The reader's keys** are a group of their own in `SHORTCUTS` (`keys.ts`), shown in Settings.
 
 **Done when**: every test of the reader passes with no assertion changed; a test adds a tool made for it and sees its button, its panel, its key and its line in the selection's bar; `BookReader.tsx` is under 300 lines; the pictures of the reader (the page, "Contents", "Display"; light and night; 1,280 by 820 and 900 by 600) are the same before and after, point by point; the first file's size is the same within 1 kB.
+
+**Done on 2026-12-28** (the journal, "The reader cut into parts"). `BookReader.tsx` has 160 lines, from 652; how the parts stand and how a tool is added is in [READER.md](READER.md), "How the reader is put together".
+
+- No assertion of the reader's tests changed. `readerTools.test.tsx` adds a tool made for it: its button, its key, its panel, what it offers for a passage, what it draws over the page.
+- The 24 pictures (page, "Contents", "Display"; an EPUB and a CBZ; light and night; two sizes) are the same: 20 of the 24 have every point the same; the 4 others differ by 6 or 7 points of a million, by 1 level of 255 on the edge of a field and by 8 on the window's corner. Two series of the same code differ by as much.
+- The first file: 531.13 kB, from 530.49 on the same `main` (ceiling 600); the reader's own files, loaded when a book is opened, 23.66 kB from 17.23.
+- One thing shows, asked for above: Settings lists the reader's keys, in 17 languages.
+- A tool has two things more than the list above says, for RD3 and RD4: a part drawn over the page while the book is open, and what it keeps in the reader.
 
 ### RD1. What the reader keeps, in the Rust
 
@@ -3843,7 +3851,7 @@ TEXT.md, decisions 5 and 8 to 10, on stand-ins. The page "In the text" (loaded l
 **Done when**: tests show the index turned on from the page, its progress, a search answered and paged, a place opened in the reader with its words, the Library's line shown and leading there, nothing asked of the text while the index is off; the pictures.
 
 **Done on 2026-12-28** (the journal, "In the text, in the window"), on stand-ins: the Rust of TX1 was not there. The page, its entry in the menu, Ctrl+Shift+F, the palette, the Library's line, the line of Settings, the words in 17 languages. 19 tests in `src/textPage.test.tsx`. The window's first file: 530.49 → 530.90 kB.
-**Left for TX3**: a place found opens the book at its part, not at its words. `readAt` and `openings` (`src/useReadingTabs.ts`) give way to the reader's `readBook(book, { fraction, href, find })`; TEXT.md, "Changed while built", has the rest.
+**Left for TX3**: a place found opens the book at its part, not at its words. It is opened by RD0's `readBook(book, { format, href, fraction })`; `find` is to be added once RD2 uses it. TEXT.md, "Changed while built", has the rest.
 
 ### TX3. The text, joined, measured, and said
 

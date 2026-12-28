@@ -5,45 +5,22 @@
 // real books, their order and the reading of the files are the Rust side's (session TX1). The
 // reading engine is stood in for too (jsdom lays no page out): what it was opened at is seen.
 import "./testing/window";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
+import { engine, FakeView, resetEngine } from "./testing/foliate";
 import type { TextAnswer, TextQuestion } from "./textSearch";
 import { asksField, worthAsking } from "./textSearch";
 
-vi.mock("./vendor/foliate-js/view.js", () => ({
-  makeBook: async () => ({ toc: [], dir: "ltr", sections: [] }),
-}));
-
-/** `<foliate-view>`, as `BookReader` uses it: where it goes is said, nothing is laid out. */
-class FakeView extends HTMLElement {
-  renderer = Object.assign(new EventTarget(), { setAttribute() {}, setStyles() {}, pages: 10, page: 1 });
-  history = Object.assign(new EventTarget(), { canGoBack: false, back() {} });
-  isFixedLayout = false;
-  lastLocation: unknown = null;
-  async open() {}
-  private at(fraction: number) {
-    this.lastLocation = { fraction };
-    this.dispatchEvent(new CustomEvent("relocate", { detail: { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})`, tocItem: { label: "One", href: "one.xhtml" } } }));
-  }
-  async init({ lastLocation }: { lastLocation?: string | null }) {
-    this.at(lastLocation ? 0.4 : 0);
-  }
-  async goToFraction(fraction: number) {
-    this.at(fraction);
-  }
-  async goTo() {}
-  async next() {}
-  async prev() {}
-  close() {}
-}
-if (!customElements.get("foliate-view")) customElements.define("foliate-view", FakeView);
+vi.mock("./vendor/foliate-js/view.js", async () => (await import("./testing/foliate")).engineModule);
+beforeEach(resetEngine);
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
 });
 
@@ -273,29 +250,48 @@ describe("a search in the text", () => {
 });
 
 describe("a place found", () => {
-  const savedAt = (backend: Backend) => backend.asked("reading_save_place") as { book: string; place: { format: string; fraction: number } }[];
-  const percent = (container: HTMLElement) => container.querySelector(".reading-layer:not([data-away]) .reading-percent")?.textContent;
-
-  it("opens the reader at its part, and at another one when the book is open already", async () => {
-    const at = await open({ count: 60, ready: true });
+  const percent = (container: HTMLElement) => (container.querySelector(".reading-layer:not([data-away]) .reading-percent")?.textContent ?? "").replace(/\s/g, "");
+  /** "the", looked for; the places of the first book found, as the index gave them. */
+  async function search(at: Opened) {
     await toText(at);
     await at.user.type(box(), "the");
     await waitFor(() => expect(found()[0]?.querySelector("[data-book]")).toBeTruthy());
-    const id = found()[0].querySelector("[data-book]")!.getAttribute("data-book");
-    const shares = placesOf(found()[0]).map((p) => p.querySelector(".text-place-where .muted")!.textContent!);
-    const plain = (share: string) => share.replace(/\s/g, "");
+    const { places } = (at.backend.text.answer("text_find", { question: asked(at.backend).at(-1) }, at.backend.books) as TextAnswer).books[0];
+    expect(placesOf(found()[0])).toHaveLength(places.length);
+    return places;
+  }
+  const backToThem = async (at: Opened) => {
+    await at.user.click(within(screen.getByRole("tablist", { name: "Open books" })).getByRole("tab", { name: "Library" }));
+    await waitFor(() => expect(found().length).toBeGreaterThan(0));
+  };
+
+  it("opens the reader at its part's address, and at another's when the book is open already", async () => {
+    const at = await open({ count: 60, ready: true });
+    const places = await search(at);
     await at.user.click(placesOf(found()[0])[1]);
-    await waitFor(() => expect(plain(percent(at.container) ?? "")).toBe(plain(shares[1])));
-    expect(savedAt(at.backend)[0]).toMatchObject({ book: `uuid-${id}`, place: { format: "EPUB" } });
+    await waitFor(() => expect(engine.gone).toEqual([places[1].href]));
 
     // back to what was found: still there, nothing asked again
     const before = asked(at.backend).length;
-    await at.user.click(within(screen.getByRole("tablist", { name: "Open books" })).getByRole("tab", { name: "Library" }));
-    await waitFor(() => expect(found().length).toBeGreaterThan(0));
+    await backToThem(at);
     expect(asked(at.backend)).toHaveLength(before);
     await at.user.click(placesOf(found()[0])[2]);
-    await waitFor(() => expect(plain(percent(at.container) ?? "")).toBe(plain(shares[2])));
+    await waitFor(() => expect(engine.gone).toEqual([places[1].href, places[2].href]));
+    // (the same book, not opened again)
+    expect(engine.opened).toBe(1);
     expect(at.container.querySelectorAll(".reading-layer")).toHaveLength(1);
+  });
+
+  it("whose address is not in the file opens it as far in the book as the part starts", async () => {
+    vi.spyOn(FakeView.prototype, "goTo").mockResolvedValue(undefined);
+    const at = await open({ count: 60, ready: true });
+    const places = await search(at);
+    for (const n of [1, 2]) {
+      await at.user.click(placesOf(found()[0])[n]);
+      await waitFor(() => expect(percent(at.container)).toBe(`${Math.round(places[n].fraction * 100)}%`));
+      await backToThem(at);
+    }
+    expect(engine.opened).toBe(1);
   });
 
   it("of a book in no format the reader shows is read there, not opened", async () => {

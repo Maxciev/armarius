@@ -100,8 +100,24 @@ function App() {
   // while the book is looked at, and is there again, at the same place, on the way back.
   const page: Page = view.kind === "book" ? (view.back as Page) : view;
   // Reading: the books open in tabs, the place reached in each, the look of the page (see `useReadingTabs.ts`).
-  const { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, askedFormats, openings, readBook, readAt, closeTab, savePlace, saveLook, bookChanged } =
-    useReadingTabs(lib, libRef, lines, events, changeBooks);
+  const {
+    reading,
+    readingWide,
+    setReadingWide,
+    showTab,
+    readingBooks,
+    readingBook,
+    keptBooks,
+    readingProgress,
+    askedFormats,
+    askedStarts,
+    arrived,
+    readBook,
+    closeTab,
+    savePlace,
+    saveLook,
+    bookChanged,
+  } = useReadingTabs(lib, libRef, lines, events, changeBooks);
   useOpening(reading, setViewOnly, loadHomePage);
   // the words typed: outside the window's state, so that a key draws the box alone (see `typed.ts`)
   const [typed] = useState(() => new Typed());
@@ -481,7 +497,7 @@ function App() {
                         </Suspense>
                       ) : page.kind === "text" ? (
                         <Suspense fallback={<PageFrame title={t("text.title")} />}>
-                          <TextPage {...{ lib, lines, events, library, facets, readers }} onOpenBook={openBook} onReadAt={readAt} />
+                          <TextPage {...{ lib, lines, events, library, facets, readers }} onOpenBook={openBook} onRead={readBook} />
                         </Suspense>
                       ) : page.kind === "serie" && current ? (
                         <SeriesPage
@@ -590,18 +606,20 @@ function App() {
                   {lib && reading
                     ? keptBooks.map((book) => (
                         <ReadingLayer
-                          key={`${readingKey(book)}:${openings[readingKey(book)] ?? 0}`}
+                          key={readingKey(book)}
                           book={book}
                           reading={reading}
                           paper={worn?.paper}
                           closeTab={closeTab}
                           saveLook={saveLook}
                           savePlace={savePlace}
+                          arrived={arrived}
                           bookChanged={bookChanged}
                           readingWide={readingWide}
                           setReadingWide={setReadingWide}
                           shown={!!readingBook && readingKey(readingBook) === readingKey(book)}
                           asked={askedFormats[readingKey(book)]}
+                          start={askedStarts[readingKey(book)]}
                         />
                       ))
                     : null}

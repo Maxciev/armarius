@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "./types";
-import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingMemory, type ReadingPlace } from "./reading";
+import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingMemory, type ReadingPlace, type ReadingStart } from "./reading";
 import { inOrder } from "./inOrder";
 import i18n from "i18next";
 import { putAway, sayAgain, sayFailed } from "./messages";
@@ -31,6 +31,11 @@ function note(once: string, failed: string, write: () => Promise<unknown>) {
     () => sayAgain(once),
     (e) => sayFailed(i18n.t(failed), e, { once }),
   );
+}
+
+/** What is asked for each book, but for that one; the same object when it had nothing. */
+function without<T>(asked: Record<string, T>, key: string): Record<string, T> {
+  return key in asked ? Object.fromEntries(Object.entries(asked).filter(([book]) => book !== key)) : asked;
 }
 
 export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<LibraryView | null>, lines: Lines, events: LibraryEvents, changeBooks: (books: Book[]) => void) {
@@ -138,42 +143,28 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   // The format chosen on a book's page, by the book's key, for as long as its tab is open: the
   // place written at the first page shown keeps it from then on (`ReadingPlace.format`).
   const [askedFormats, setAskedFormats] = useState<Record<string, string>>({});
+  // The place a book was asked to be opened at, until the reader has gone there (`arrived`).
+  const [askedStarts, setAskedStarts] = useState<Record<string, ReadingStart>>({});
   /**
-   * Opens a book in a tab, at the page where it was left. `format`: the one chosen on its page,
-   * when it has several the reader shows; a book open in another is opened again in this one, at
-   * the same part of the book.
+   * Opens a book in a tab, at the page where it was left, or at the place given. `at.format`: the
+   * one chosen on its page, when it has several the reader shows; a book open in another is opened
+   * again in this one, at the same part of the book.
    */
-  const readBook = useCallback((book: Book, format?: string) => {
+  const readBook = useCallback((book: Book, at?: ReadingStart) => {
     if (!readableFormat(book)) return;
     const key = readingKey(book);
     // (only a format the book has, and the reader shows: this is also given to what calls it with a book alone)
-    const chosen = typeof format === "string" && readableFormat(book, format) === format.toUpperCase() ? format.toUpperCase() : null;
+    const format = typeof at?.format === "string" ? at.format.toUpperCase() : null;
+    const chosen = format && readableFormat(book, format) === format ? format : null;
     if (chosen) setAskedFormats((asked) => (asked[key] === chosen ? asked : { ...asked, [key]: chosen }));
+    if (at && (typeof at.fraction === "number" || typeof at.href === "string" || typeof at.find === "string")) setAskedStarts((asked) => ({ ...asked, [key]: { ...at } }));
     setReading((memory) => (memory ? { ...memory, tabs: memory.tabs.includes(key) ? memory.tabs : [...memory.tabs, key], active: key } : memory));
   }, []);
-  /**
-   * Opens a book at a part of it: a place found in its text (`textSearch.ts`). A book already open
-   * is opened anew there (`openings`: how many times, which its reader is drawn by). Until session
-   * TX3 joins it to the reader's own `readBook(book, at)` (session RD0): the part's start, not its words.
-   */
-  const [openings, setOpenings] = useState<Record<string, number>>({});
-  const savePlace = useCallback((key: string, place: ReadingPlace) => {
-    setReading((memory) => (memory ? { ...memory, places: { ...memory.places, [key]: place } } : memory));
-    note("reading.place", "said.placeNotSaved", () => invoke("reading_save_place", { book: key, place }));
-  }, []);
-  const readAt = useCallback(
-    (book: Book, at: Pick<ReadingPlace, "format" | "fraction">) => {
-      const format = readableFormat(book, at.format);
-      if (!format) return;
-      const key = readingKey(book);
-      savePlace(key, { format, cfi: null, fraction: at.fraction });
-      setOpenings((times) => ({ ...times, [key]: (times[key] ?? 0) + 1 }));
-      readBook(book, format);
-    },
-    [readBook, savePlace],
-  );
+  /** The reader took the place asked for: a book opened again later is where it was left. */
+  const arrived = useCallback((key: string) => setAskedStarts((asked) => without(asked, key)), []);
   const closeTab = useCallback((key: string) => {
-    setAskedFormats((asked) => (key in asked ? Object.fromEntries(Object.entries(asked).filter(([book]) => book !== key)) : asked));
+    setAskedFormats((asked) => without(asked, key));
+    setAskedStarts((asked) => without(asked, key));
     setReading((memory) => {
       if (!memory) return memory;
       const at = memory.tabs.indexOf(key);
@@ -182,6 +173,10 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
       const active = memory.active === key ? (tabs[Math.min(at, tabs.length - 1)] ?? null) : memory.active;
       return { ...memory, tabs, active };
     });
+  }, []);
+  const savePlace = useCallback((key: string, place: ReadingPlace) => {
+    setReading((memory) => (memory ? { ...memory, places: { ...memory.places, [key]: place } } : memory));
+    note("reading.place", "said.placeNotSaved", () => invoke("reading_save_place", { book: key, place }));
   }, []);
   const saveLook = useCallback((look: ReadingLook) => {
     setReading((memory) => (memory ? { ...memory, look } : memory));
@@ -192,5 +187,22 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   // (no book read, no page taken wide)
   if (!readingBook && readingWide) setReadingWide(false);
 
-  return { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, askedFormats, openings, readBook, readAt, closeTab, savePlace, saveLook, bookChanged };
+  return {
+    reading,
+    readingWide,
+    setReadingWide,
+    showTab,
+    readingBooks,
+    readingBook,
+    keptBooks,
+    readingProgress,
+    askedFormats,
+    askedStarts,
+    arrived,
+    readBook,
+    closeTab,
+    savePlace,
+    saveLook,
+    bookChanged,
+  };
 }

@@ -1667,8 +1667,10 @@
     "title": "Sneltoetsen",
     "groups": {
       "around": "Navigeren",
-      "books": "Op de omslagenwand en in de tabel"
+      "books": "Op de omslagenwand en in de tabel",
+      "reader": "In een boek dat je leest"
     },
+    "pageSide": "De pagina aan die kant",
     "palette": "Alle pagina’s en alle acties, op naam",
     "search": "Zoeken",
     "back": "Terug",

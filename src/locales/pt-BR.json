@@ -1758,8 +1758,10 @@
     "title": "Atalhos de teclado",
     "groups": {
       "around": "Navegar",
-      "books": "No mural de capas e na tabela"
+      "books": "No mural de capas e na tabela",
+      "reader": "Em um livro que está sendo lido"
     },
+    "pageSide": "A página desse lado",
     "palette": "Todas as páginas e todas as ações, pelo nome",
     "search": "Buscar",
     "back": "Voltar",

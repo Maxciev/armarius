@@ -4650,7 +4650,7 @@ Session TX2 of the audit: words looked for inside every book, as the user sees i
 - **The page "In the text"**, after Tags in the menu, by Ctrl+Shift+F and in the palette. While the index is off it says what it is, how many books have a text, what the index would weigh and how long it would take, and nothing else is asked of the text. Turned on, it says how many books are read, stops and goes on; a search answers meanwhile with the books read. Then the books found, 25 at a time, three places each with the part's name, how far in the book it is and the words around; "3 more places in this book" gives the others.
 - **The Library's line**, "Also in the text of 12 books", under the count, once the index is whole. Its line is kept from the words typed on, so that the wall does not move when the answer comes 400 ms later: drawn beside the count at first, it pushed the count down, seen in the first pictures.
 - **Settings › My library**: the index's size and "Remove the index", asked first.
-- **A place opens the reader at its part**, by what the reader has today. Its words are TX3's, with the reader's own search.
+- **A place opens the reader at its part**, by RD0's `readBook(book, at)`, merged just before: at the part's address, else as far in the book as the part starts. Tried on the real engine both ways, four places out of four. Its words are TX3's, with the reader's own search.
 - **Tests**: 19 new ones. `readable.test.ts` refused the first ground of a place under the pointer (1.01 to 1 in light birch) and of the word found (4.47 in one ebony theme): both changed.
 - **The window's first file**: 530.49 → 530.90 kB, for a ceiling of 600. All that is read at the start: 813.20 → 819.63 kB, of which 2.5 are the English words. The page (7.7 kB), the index's panels (2.8) and the Library's line (0.8) are read when asked for.
 - **Chosen alone**: the page follows the library's filters rather than having its own; three letters at least; the Library's line only when the index is whole.
@@ -4672,3 +4672,23 @@ The website's English was read again the same day (its lot D): "action" for "ges
 **Checked**: the window's tests (1,170), types, lint, formats, licences; no Rust was touched. On screen, `window-run.mjs words` in English, a browser on a made-up library: 285 states, at 1,280 by 820 and 900 by 600, no text cut and none over another; one state was not reached, and 618 of the strings were not met on the way (errors, mostly), so they were read in the file only. Looked at by eye in the light theme: the wall with a book selected, "To organize", Settings, the e-reader, and "To organize" at 400 by 600. Not looked at: the dark theme, the light oak bookcase. "Draws the list of a reader of 5,000 books in under 200 ms" (`readerBooks.test.tsx`) took 210 ms once, while the run above was using the computer; alone it passed three times out of three.
 
 **Not done**: the other languages, which are not translated from the new English but say the same things; what the connector says to an assistant (`src-tauri/src/connector/`: "Read a book's card", "Where a batch is"), written in the Rust; "What is new" of the versions already published. **Not tried** in Armarius's own window. No native speaker of English has read the new sentences.
+
+### The reader cut into parts (session RD0, 2026-12-28)
+
+`BookReader.tsx` held everything a book being read has, in 652 lines; seven sessions to come (search, notes, footnotes, dictionary, reading aloud, "Display", comics) would each have changed the same ones. It has 160 lines now: the bar, the foot, the panel, the keys, the wheel, the clicks, the full screen, the passage and the engine are each a file of `src/reader/`, the longest 274 lines (`useEngine.ts`). "Contents" and "Display" are the first two lines of `src/reader/tools.ts`. How to add a tool: [READER.md](READER.md), "How the reader is put together".
+
+- **Nothing changed in the reader** `[measured]`: 24 pictures before and after, in a browser on the stand-in with a made-up EPUB and CBZ (the page, "Contents", "Display"; light and night; 1,280 by 820 and 900 by 600), the transitions stopped: 20 of the 24 have every point the same; the 4 others differ by 6 or 7 points of a million, by 1 level of 255 on the edge of a field and by 8 on the window's corner. Two series of the same code differ by as much.
+- **The first file**: 531.13 kB, from 530.49 on the same `main` (ceiling 600); the reader's own files, loaded when a book is opened, 23.66 kB from 17.23.
+- **One thing shows**, asked for by the plan: Settings, "About", lists the keys of a book being read, in the 17 languages. Page Up and Page Down turn the page too and are not listed.
+- **A passage selected has its bar**, near it, that no tool uses yet: with no tool offering anything it is not drawn. Looked at with a tool made for the trial, taken away since. **Seen by looking**: a passage begun on the page before had its bar placed by the part not shown; it is placed by what the page shows now, with a test.
+
+**Chosen without asking** (the maintainer asleep):
+- A tool may also draw over the page as long as the book is open (`over`) and keep things in the reader (`keep`): footnotes and highlights listen to the engine with no panel open.
+- The books a tool is for are said by a function, not by "flows" or "does not": a search is for a PDF and not for a comic, and neither flows.
+- `readBook(book, at?)` takes the format in the same object as the place. `find` is accepted and does nothing, for RD2.
+
+**Tests**: 14 in `src/readerTools.test.tsx`; one stand-in of the engine, `src/testing/foliate.ts`, for the files that need one. No assertion on the reader changed; the list of every shortcut in `mac.test.tsx` gained its four lines. The window's 1,184 tests, types, lint, formats and licences pass on the branch with `main` taken in.
+
+**Tried on the real engine**, in the browser: the keys, the wheel, Ctrl and the wheel, the strips at the sides, the contents and "Back to where I was", the place kept from one opening to the next; the trial's bar in a PDF.
+
+**Not tried**: Armarius's own window, on any system; WebKit; a book from right to left or from top to bottom; a PDF made larger; the bar of a passage in the themes other than light, dark and light oak. The Rust was not touched.
