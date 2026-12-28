@@ -117,14 +117,14 @@ describe("the table's rows", () => {
     await chooseWith(user, "Control", rows()[1]);
     expect(rows()[1].getAttribute("aria-selected")).toBe("true");
     await chooseWith(user, "Shift", rows()[4]);
-    expect(screen.getByText("4 books chosen")).toBeTruthy();
+    expect(screen.getByText("4 books selected")).toBeTruthy();
     expect(
       rows()
         .filter((row) => row.getAttribute("aria-selected") === "true")
         .map((row) => cells(row)[0]),
     ).toEqual(["Book 002", "Book 003", "Book 004", "Book 005"]);
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("toolbar", { name: "Books chosen" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Selected books" })).toBeNull();
     await user.click(rows()[2]);
     expect(await screen.findByRole("heading", { level: 1, name: "Book 003" })).toBeTruthy();
   });

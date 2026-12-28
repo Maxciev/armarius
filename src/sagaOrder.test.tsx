@@ -46,7 +46,7 @@ async function openOrder(change: (batch: ReviewBatch) => void = () => {}) {
   render(<App />);
   await screen.findByText(/^\d+ books · /);
   await user.click(within(menuColumn()).getByRole("button", { name: /^To organize/ }));
-  expect((await screen.findByText(/^A saga’s order · 6 books · opened/)).textContent).not.toContain("validated");
+  expect((await screen.findByText(/^A saga’s order · 6 books · opened/)).textContent).not.toContain("accepted");
   await user.click(await screen.findByRole("button", { name: "Open" }));
   await screen.findByRole("heading", { level: 1, name: "Pern" });
   return user;
@@ -143,7 +143,7 @@ describe("an order corrected, then kept", () => {
     expect(screen.queryByRole("button", { name: "Keep this order" })).toBeNull();
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Include “Book 001” in this order" }).disabled).toBe(true);
 
-    await user.click(press("Take the 5 books back"));
+    await user.click(press("Undo for 5 books"));
     expect(await screen.findByText("5 books put back as they were.")).toBeTruthy();
     expect(status()).toEqual({ "1": "pending", "2": "pending", "3": "skipped", "4": "pending", "5": "pending", "6": "pending" });
     expect(backend.rules.sagas).toEqual({});

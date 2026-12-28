@@ -80,7 +80,7 @@ describe("the box “You might like”", () => {
 
   it("on and nobody connected, says how to connect one; the books proposed stay", async () => {
     const { box } = await open(backendWith({ hosts: [] }));
-    expect(await within(box).findByText(/No assistant is connected\. The settings say how/)).toBeTruthy();
+    expect(await within(box).findByText(/No assistant is connected\. The settings explain how/)).toBeTruthy();
     expect(within(box).getByRole("button", { name: "Settings › Assistant" })).toBeTruthy();
     expect(within(box).queryByRole("button", { name: "Copy the request" })).toBeNull();
     await row(box, WAR.title);

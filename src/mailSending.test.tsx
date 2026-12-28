@@ -68,7 +68,7 @@ async function open(backend = library()) {
 
 type User = ReturnType<typeof userEvent.setup>;
 const cover = (title: string) => screen.getByRole("button", { name: new RegExp(`^(Read)?${title}(?!\\d)`) });
-const bar = () => screen.getByRole("toolbar", { name: "Books chosen" });
+const bar = () => screen.getByRole("toolbar", { name: "Selected books" });
 const rightClick = (user: User, on: HTMLElement) => user.pointer({ keys: "[MouseRight]", target: on });
 const choose = async (user: User, ...titles: string[]) => {
   await user.keyboard("{Control>}");
@@ -235,7 +235,7 @@ describe("a sending by mail under way, and how it ended", () => {
     await waitFor(() => expect(backend.asked("cancel_mail_send")).toHaveLength(1));
     await act(ended);
     await waitFor(() => expect(line()).toBeNull());
-    await saying(/Stopped\. The books already sent by mail cannot be called back\./);
+    await saying(/Stopped\. The books already sent by mail cannot be recalled\./);
     // the one that had left is said too, in the list of messages
     await user.click(screen.getByRole("button", { name: /^Messages/ }));
     expect((await screen.findByRole("region", { name: "Messages" })).textContent).toMatch(/1 book sent by mail \(1 MB\)/);
@@ -311,7 +311,7 @@ describe("a sending by mail under way, and how it ended", () => {
     await choose(user, "Book 001", "Book 002", "Book 003");
     await user.click(await within(bar()).findByRole("button", { name: TO_ADA }));
     const message = await saying(/“Book 002” may have been sent by mail\./);
-    expect(message.textContent).toMatch(/took the whole message but did not confirm it\. Look on the e-reader before sending the book again\./);
+    expect(message.textContent).toMatch(/received the whole message but did not confirm it\. Look on the e-reader before sending the book again\./);
     expect(message.textContent).not.toMatch(/not sent|Book 003/);
     await user.click(screen.getByRole("button", { name: /^Messages/ }));
     const list = document.body.textContent ?? "";
@@ -327,7 +327,7 @@ describe("a sending by mail under way, and how it ended", () => {
     ["mailNoAccount", "", /No mail account is set up yet/, true],
     ["mailNoPassword", "", /The password of your mail account is not saved/, true],
     ["mailSignInLost", "", /no longer lets Armarius send: sign in again/, true],
-    ["mailSignInUnavailable", "", /cannot sign in at this mail provider/, true],
+    ["mailSignInUnavailable", "", /cannot sign in to this mail provider/, true],
     ["mailNoAddress", "", /This e-reader has no mail address/, false],
     ["mailRecipientRefused", "", /refuses the e-reader’s address/, false],
     ["mailTooLarge", "50000000", /too large to be sent by mail \(at most 50 MB\)/, false],

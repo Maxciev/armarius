@@ -53,14 +53,14 @@ describe("My library shows what the last reading found", () => {
     const { backend, user } = await open();
     // said once the library is open, with the way there
     const see = await screen.findByRole("button", { name: "See them" });
-    expect(screen.getByText(/found things to settle \(5\)/)).toBeTruthy();
+    expect(screen.getByText(/things to settle in the library folder \(5\)/)).toBeTruthy();
     await user.click(see);
-    const heading = await screen.findByRole("heading", { name: "What the last reading found" });
+    const heading = await screen.findByRole("heading", { name: "Found when the folder was last read" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
 
     // the two cards side by side, field by field, readable as a table
-    const card = item("Two versions of the card of “The Final Empire (2)”");
-    const table = within(card).getByRole("table", { name: "The two cards of “The Final Empire (2)”, field by field" });
+    const card = item("Two versions of the details of “The Final Empire (2)”");
+    const table = within(card).getByRole("table", { name: "The two versions of the details of “The Final Empire (2)”, field by field" });
     const title = within(table).getByRole("row", { name: /^Title Mistborn/ });
     expect(within(title).getByText("Mistborn: The Final Empire")).toBeTruthy();
     expect(within(title).getByText("The Final Empire")).toBeTruthy();
@@ -73,13 +73,13 @@ describe("My library shows what the last reading found", () => {
     // both changed the summary and the rating: "keep both" waits for a choice of each
     const both = within(card).getByRole("button", { name: "Keep both changes" }) as HTMLButtonElement;
     expect(both.disabled).toBe(true);
-    expect(within(card).getByText(/Both cards changed this: Summary, My rating/)).toBeTruthy();
+    expect(within(card).getByText(/Both versions changed this: Summary, My rating/)).toBeTruthy();
     await user.click(within(within(card).getByRole("group", { name: "Both changed Summary: keep" })).getByRole("radio", { name: "that one’s" }));
     expect(both.disabled).toBe(true);
     await user.click(within(within(card).getByRole("group", { name: "Both changed My rating: keep" })).getByRole("radio", { name: "this one’s" }));
     expect(both.disabled).toBe(false);
     // each button has its name, in a group named after the conflict
-    expect(within(card).getByRole("group", { name: "Two versions of the card of “The Final Empire (2)”" })).toBeTruthy();
+    expect(within(card).getByRole("group", { name: "Two versions of the details of “The Final Empire (2)”" })).toBeTruthy();
     expect(backend.asked("library_settle_conflict")).toEqual([]);
     await user.click(both);
     await waitFor(() =>
@@ -87,7 +87,7 @@ describe("My library shows what the last reading found", () => {
         { copy: "Brandon Sanderson/The Final Empire (2)/book (Maxime's conflicted copy 2026-12-06).json", keep: "both", picks: { description: "copy", rating: "original" } },
       ]),
     );
-    expect(await screen.findByText(/^Both changes kept in the card of “The Final Empire \(2\)”\. The recycle bin did not take what was not kept/)).toBeTruthy();
+    expect(await screen.findByText(/^Both changes kept in the details of “The Final Empire \(2\)”\. What was not kept could not be moved to the recycle bin/)).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("article", { name: /card of “The Final Empire/ })).toBeNull());
     // the copy is in the library's bin, which is asked again
     expect(await within(screen.getByRole("region", { name: "The library’s own bin" })).findByText("book (Maxime's conflicted copy 2026-12-06).json")).toBeTruthy();
@@ -101,12 +101,12 @@ describe("My library shows what the last reading found", () => {
   it("shows a book's folder with no card, what it holds, and adds it as a book", async () => {
     const { backend, user } = await open();
     await user.click(await screen.findByRole("button", { name: "See them" }));
-    const folder = await screen.findByRole("article", { name: "A book’s folder with no card: Terry Pratchett/Sourcery" });
+    const folder = await screen.findByRole("article", { name: "A book’s folder without its details: Terry Pratchett/Sourcery" });
     expect(within(folder).getByText("Sourcery - Terry Pratchett.epub")).toBeTruthy();
     expect(within(folder).getByText("cover.jpg.5120-3.part")).toBeTruthy();
     // a half-written entry of history/: what it was to become
-    const part = item("Half written: 20261206T101500Z-book.json.4412-9.part");
-    expect(within(part).getByText(/It was to become an earlier version kept in the history of Brandon Sanderson\/The Final Empire \(2\)\. That file is there, whole/)).toBeTruthy();
+    const part = item("Unfinished: 20261206T101500Z-book.json.4412-9.part");
+    expect(within(part).getByText(/It was to become an earlier version kept in the history of Brandon Sanderson\/The Final Empire \(2\)\. That file is there, complete/)).toBeTruthy();
     await user.click(within(folder).getByRole("button", { name: "Add it as a book" }));
     await waitFor(() => expect(backend.asked("library_add_left")).toEqual([{ folder: "Terry Pratchett/Sourcery/" }]));
     expect(await screen.findByText(/^The book of Terry Pratchett\/Sourcery was added to the library\./)).toBeTruthy();
@@ -130,14 +130,14 @@ describe("My library shows what the last reading found", () => {
 
     // the question first: nothing goes while it is not answered yes
     await user.click(within(bin).getByRole("button", { name: "Empty the bin…" }));
-    expect((await questionAsked()).says).toBe("Delete for good everything the library’s bin holds? Books: 1, shelves: 1, other files: 0. They cannot be put back afterwards.");
+    expect((await questionAsked()).says).toBe("Permanently delete everything in the library’s bin? Books: 1, shelves: 1, other files: 0. They cannot be put back afterwards.");
     await answer(user, "Cancel");
     expect(backend.asked("library_bin_empty")).toEqual([]);
     await user.click(within(bin).getByRole("button", { name: "Empty the bin…" }));
     await answer(user, "Delete");
     // what was shown, and nothing else
     await waitFor(() => expect(backend.asked("library_bin_empty")).toEqual([{ entries: ["20261204T090000Z-5e6f7a8b", "20261203T120000Z-9c0d1e2f"] }]));
-    expect(await within(bin).findByText("It holds nothing.")).toBeTruthy();
+    expect(await within(bin).findByText("It is empty.")).toBeTruthy();
   });
 
   it("sets how many earlier versions each book keeps, saying first what a lower number does", async () => {
@@ -146,7 +146,7 @@ describe("My library shows what the last reading found", () => {
     const select = await screen.findByRole("combobox", { name: "Earlier versions kept for each book" });
     expect((select as HTMLSelectElement).value).toBe("20");
     await user.selectOptions(select, "5");
-    expect(screen.getByText(/each book’s versions beyond the 5 latest go at its next change, not now/)).toBeTruthy();
+    expect(screen.getByText(/the versions beyond the 5 latest go the next time each book changes, not now/)).toBeTruthy();
     expect(backend.asked("library_history_set")).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Keep 5" }));
     await waitFor(() => expect(backend.asked("library_history_set")).toEqual([{ kept: 5 }]));
