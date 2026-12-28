@@ -4202,3 +4202,15 @@ All the code written since `v0.9.3`, read on `main` at `58c0347` by the model th
 **Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
 
 **Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
+
+### No address in the journal of faults (2026-12-28)
+
+Session R5 of the review before the freeze, points 3 and 4. Points 1 and 2 (Babelio's doubts) are pull request 254's.
+
+- **Every line of the journal of faults** has its mail addresses written `<address>`, after its paths are hidden and before it is cut. The rule is what stands on both sides of an "@", up to a space, a bracket, a quote or a slash: it would rather hide a word too many ("name@2x") than leave half an address. The detail of `mailBadAddress` is hidden whole. The window is given the error as before.
+- **The lines already written** are cleaned when Armarius starts. No published version writes an address typed in Settings (0.9.3 has no mail account), but the versions tried since do.
+- **A title in "İ"** no longer stops the comparison of titles: small letters may be longer than capitals, and a place found in the ones was used in the others.
+
+**Checked**: four tests that fail on `main` (one of them by the panic), and one that holds what is no address and stays.
+
+**Not tried**: "Copy the journal of faults" in the window; a real server's refusal (its words are the tests' own). A name a server gives without an "@" is not hidden.

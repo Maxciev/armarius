@@ -9,7 +9,8 @@
 //! past it, the oldest lines go. No book's text is written, and a detail is cut at `DETAIL`
 //! characters; the paths under the library are written from its root (`<library>`), those of the
 //! data folder from it (`<data>`), and the user's own folder is `~`, so that the account's name is
-//! not in the file.
+//! not in the file. A mail address is written `<address>`, whatever the fault and whoever says it
+//! (the user who mistyped it, a server's own words); the window shows it all the same.
 
 use crate::error::AppError;
 use std::cell::Cell;
@@ -50,6 +51,7 @@ pub fn file(data: &Path) -> PathBuf {
 pub fn start(data: &Path) {
     let mut journal = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     journal.data = Some(data.to_path_buf());
+    clean(data);
     let waiting = std::mem::take(&mut journal.waiting);
     for line in waiting {
         append(data, &line);
@@ -91,10 +93,11 @@ pub fn read(data: &Path) -> String {
     fs::read_to_string(file(data)).unwrap_or_default()
 }
 
-/// One line: date, version, where it comes from, what it was (on one line, cut, the paths hidden).
+/// One line: date, version, where it comes from, what it was (on one line, cut, the paths and the addresses hidden).
 fn line(kind: &str, what: &str, data: &Path) -> String {
     let flat: String = what.split(['\r', '\n']).filter(|part| !part.trim().is_empty()).collect::<Vec<_>>().join(" / ");
-    let mut what = hide_paths(&flat, data);
+    // (the paths first: a folder may be named after an address)
+    let mut what = hide_addresses(&hide_paths(&flat, data));
     if let Some((cut, _)) = what.char_indices().nth(DETAIL) {
         what.truncate(cut);
         what.push('…');
@@ -114,8 +117,16 @@ fn append(data: &Path, line: &str) {
     }
 }
 
-/// Drops the oldest lines, down to three quarters of the limit. Written beside and renamed, so
-/// that a cut leaves the journal whole, the one before or the one after.
+/// Takes the mail addresses out of the lines an earlier version wrote.
+fn clean(data: &Path) {
+    let text = read(data);
+    let cleaned: String = text.lines().map(|line| hide_addresses(line) + "\n").collect();
+    if cleaned != text {
+        let _ = replace(&file(data), cleaned.as_bytes());
+    }
+}
+
+/// Drops the oldest lines, down to three quarters of the limit.
 fn trim(path: &Path) -> std::io::Result<()> {
     let text = fs::read(path)?;
     let keep = (LIMIT * 3 / 4) as usize;
@@ -124,8 +135,14 @@ fn trim(path: &Path) -> std::io::Result<()> {
     if from > 0 {
         from = text[from..].iter().position(|b| *b == b'\n').map_or(text.len(), |at| from + at + 1);
     }
+    replace(path, &text[from..])
+}
+
+/// Written beside and renamed, so that a cut leaves the journal whole, the one before or the one
+/// after.
+fn replace(path: &Path, text: &[u8]) -> std::io::Result<()> {
     let kept = path.with_extension("log.part");
-    fs::write(&kept, &text[from..])?;
+    fs::write(&kept, text)?;
     fs::rename(&kept, path)
 }
 
@@ -190,6 +207,63 @@ fn replace_place(text: &str, place: &str, name: &str) -> String {
     }
     out.push_str(&text[copied..]);
     out
+}
+
+/// What a mail address is written as.
+const ADDRESS: &str = "<address>";
+
+/// The fault whose detail is what was typed for an address: it may look like none
+/// ("ada lovelace@example.org", "ada.example.org"), so that all of it is hidden.
+const MISTYPED: &str = "mailBadAddress: ";
+
+/// `text` with every mail address written `<address>`: what stands on both sides of an "@" (or of
+/// its "%40" in a link), up to a space, a bracket, a quote or a slash. More may be hidden than an
+/// address, never a part of one alone: "ada@", cut before its end, is hidden too.
+fn hide_addresses(text: &str) -> String {
+    if let Some(at) = text.find(MISTYPED) {
+        return hide_addresses(&text[..at]) + MISTYPED + ADDRESS;
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    for (at, sign) in text.match_indices(['@', '＠', '%']) {
+        let sign = if sign == "%" { "%40" } else { sign };
+        if at < copied || !text[at..].starts_with(sign) {
+            continue;
+        }
+        let (before, after) = (&text[copied..at], &text[at + sign.len()..]);
+        let start = match before.strip_suffix('"').and_then(|quoted| quoted.rfind('"')) {
+            // "ada lovelace"@example.org
+            Some(quote) => quote,
+            None => {
+                let word = before.rsplit(ends_address).next().unwrap_or_default();
+                before.len() - word.trim_start_matches(|c: char| !c.is_alphanumeric()).len()
+            }
+        };
+        if !before[start..].contains(char::is_alphanumeric) {
+            continue;
+        }
+        let end = match after.strip_prefix('[').and_then(|number| number.find(']')) {
+            // ada@[192.0.2.1]
+            Some(bracket) => bracket + 2,
+            None => after.split(ends_address).next().unwrap_or_default().trim_end_matches(|c: char| !c.is_alphanumeric()).len(),
+        };
+        let (mut kept, mut next) = (&before[..start], at + sign.len() + end);
+        if let Some(opened) = kept.strip_suffix('<')
+            && text[next..].starts_with('>')
+        {
+            (kept, next) = (opened, next + 1);
+        }
+        out.push_str(kept);
+        out.push_str(ADDRESS);
+        copied = next;
+    }
+    out.push_str(&text[copied..]);
+    out
+}
+
+/// Whether an address stops at this letter.
+fn ends_address(c: char) -> bool {
+    c.is_whitespace() || c.is_control() || "<>()[]{}\",;:|/\\«»“”„‹›（）「」【】《》、。，；：".contains(c)
 }
 
 fn now() -> u64 {
@@ -374,5 +448,90 @@ pub(crate) mod tests {
         let text = read(&data);
         assert!(text.lines().any(|l| l.ends_with(" command: readerGone: E:\\")), "{text}");
         assert!(!text.contains(" command: cancelled"), "{text}");
+    }
+
+    /// What a fault writes in the journal, after its date, its version and its kind.
+    fn noted(name: &str, code: &'static str, detail: &str) -> String {
+        let data = alone_in(name);
+        let error = AppError::new(code, detail);
+        write(&data, "command", &format!("{}: {}", error.code, error.detail));
+        assert_eq!(error.said().detail, detail, "the window is given the whole of it");
+        let text = read(&data);
+        let _ = fs::remove_dir_all(&data);
+        text.trim_end().split_once(" command: ").unwrap().1.to_string()
+    }
+
+    #[test]
+    fn an_address_mistyped_is_not_in_the_journal() {
+        let turn = journal_in("mistyped");
+        for typed in
+            ["ada lovelace@example.org", "ada.lovelace.example.org", "Ada Lovelace <ada@example.org>", "ada @ example.org", "lovelace@", "ada@example.org, lovelace@example.org", "adé@example.org"]
+        {
+            let error = crate::mail::address(typed).unwrap_err();
+            assert_eq!((error.code, error.said().detail), ("mailBadAddress", typed), "the window shows what was typed");
+            note_error("command", &error);
+        }
+        let text = read(&turn.data);
+        let lines: Vec<&str> = text.lines().filter(|l| l.contains("mailBadAddress")).collect();
+        assert_eq!(lines.len(), 7);
+        for line in lines {
+            assert!(line.ends_with(" command: mailBadAddress: <address>"), "{line}");
+        }
+    }
+
+    #[test]
+    fn no_fault_writes_an_address_in_the_journal() {
+        for (code, detail, written) in [
+            ("mailNoPassword", "ada@example.org", "<address>"),
+            ("mailSignInLost", "ada.lovelace+books@mail.example.org", "<address>"),
+            // servers' own words
+            (
+                "mailSenderRefused",
+                "553 5.7.1 <ada@example.org>: Sender address rejected: not owned by user bob@example.org",
+                "553 5.7.1 <address>: Sender address rejected: not owned by user <address>",
+            ),
+            (
+                "mailRecipientRefused",
+                "550-5.1.1 The account ada_1@kindle.com.\r\n550 5.1.1 (mailto:ada_1@kindle.com) does not exist",
+                "550-5.1.1 The account <address>. / 550 5.1.1 (mailto:<address>) does not exist",
+            ),
+            (
+                "mailRefused",
+                "535 'ada@example.org' or \"o'brien@example.org\"; see https://example.org/help?user=ada%40example.org",
+                "535 '<address>' or \"<address>\"; see https://example.org/<address>",
+            ),
+            // letters of any script, a name between quotes, a server by its number, a domain cut away
+            ("mailFailed", "no such user: zoé.brontë@exämple.org, ада@пример.рф or ada＠example.org", "no such user: <address>, <address> or <address>"),
+            ("mailFailed", "\"ada lovelace\"@example.org at ada@[192.0.2.1], ada@localhost and ada@", "<address> at <address>, <address> and <address>"),
+            // other faults than the mail's: a folder an online drive named after its account
+            ("io", "/Volumes/GoogleDrive-ada@example.org/Books/Mort.epub: not found", "/Volumes/<address>/Books/Mort.epub: not found"),
+        ] {
+            assert_eq!(noted("address", code, detail), format!("{code}: {written}"));
+        }
+    }
+
+    #[test]
+    fn what_is_no_address_stays_in_the_journal() {
+        for detail in ["Love @ First Sight.epub: not found", "@import is not taken", "smtp.example.org:465: refused", "50 % done, 40 left"] {
+            assert_eq!(noted("no-address", "io", detail), format!("io: {detail}"));
+        }
+    }
+
+    /// A journal kept by a version that wrote addresses in it.
+    #[test]
+    fn addresses_written_before_are_taken_out_at_the_start() {
+        let turn = TURN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let data = alone_in("address-before");
+        fs::write(file(&data), "2026-12-01 10:00:00Z 0.9.3 command: mailBadAddress: ada lovelace@example.org\n2026-12-01 10:00:01Z 0.9.3 command: mailNoPassword: ada@example.org\n2026-12-01 10:00:02Z 0.9.3 job: covers: io: gone\n").unwrap();
+        start(&data);
+        let _turn = Turn { data: data.clone(), _turn: turn };
+        // (other tests' faults may follow)
+        let text = read(&data);
+        assert!(
+            text.starts_with(
+                "2026-12-01 10:00:00Z 0.9.3 command: mailBadAddress: <address>\n2026-12-01 10:00:01Z 0.9.3 command: mailNoPassword: <address>\n2026-12-01 10:00:02Z 0.9.3 job: covers: io: gone\n"
+            ),
+            "{text}"
+        );
     }
 }
