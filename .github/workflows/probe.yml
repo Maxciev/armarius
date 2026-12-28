@@ -15,19 +15,11 @@ jobs:
   cut:
     runs-on: ubuntu-latest
     timeout-minutes: 1
-    continue-on-error: true
     steps:
       - run: sleep 150
 
-  # Stands for `macos` with a step that fails.
-  failing:
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - run: exit 1
-
   read:
-    needs: [cut, failing]
+    needs: [cut]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -37,8 +29,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CUT: ${{ needs.cut.result }}
-          FAILING: ${{ needs.failing.result }}
         run: |
-          echo "needs.cut.result=$CUT needs.failing.result=$FAILING"
+          echo "needs.cut.result=$CUT"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
             --jq '.jobs[] | "\(.name): status=\(.status) conclusion=\(.conclusion) steps=\(.steps | length) runner=\(.runner_name)"'
