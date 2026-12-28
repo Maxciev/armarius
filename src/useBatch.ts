@@ -18,6 +18,12 @@ export type SetBatch = Dispatch<SetStateAction<ReviewBatch | null>>;
  * choice was written never takes its place on the screen. */
 const inTurn = inOrder();
 
+/** What the user chose or typed for a book on the screen, and did not save yet. */
+export interface Unsaved {
+  book: number;
+  choice: BookChoice;
+}
+
 const changedSince = (e: unknown) => (e as { code?: string } | null)?.code === "batchChanged";
 
 export function useBatch(batch: ReviewBatch, onChange: SetBatch, onLibraryChanged: () => void) {
@@ -100,9 +106,10 @@ export function useBatch(batch: ReviewBatch, onChange: SetBatch, onLibraryChange
   const [leftToCheck, setLeftToCheck] = useState(0);
   /**
    * Books validated in one gesture, as proposed and with what was already chosen for each kept.
-   * Nothing is written yet: "Write" does. The batch as it is after.
+   * Nothing is written yet: "Write" does. The batch as it is after. `typed` is what the screen
+   * shows for one of them and was not saved: it is what is accepted for that one.
    */
-  const accept = async (books: Decision[]): Promise<ReviewBatch | null> => {
+  const accept = async (books: Decision[], typed?: Unsaved | null): Promise<ReviewBatch | null> => {
     setError(null);
     setRefused(null);
     setLeftToCheck(0);
@@ -110,9 +117,11 @@ export function useBatch(batch: ReviewBatch, onChange: SetBatch, onLibraryChange
     let left = 0;
     try {
       for (const { id: book } of books) {
-        const choice = choiceOf(latest.current, book);
-        // (answered by the user meanwhile)
-        if (choice.status !== "pending") continue;
+        const kept = choiceOf(latest.current, book);
+        const onScreen = typed?.book === book;
+        // (answered by the user meanwhile; what is typed in one accepted before is saved still)
+        if (kept.status !== "pending" && !(onScreen && kept.status === "validated")) continue;
+        const choice = onScreen ? typed.choice : kept;
         try {
           await inTurn(() => invoke("sort_set_choice", { id, book, choice: { ...choice, status: "validated" }, revision: revisionOf(batch, book) }));
         } catch (e) {
@@ -142,13 +151,21 @@ export function useBatch(batch: ReviewBatch, onChange: SetBatch, onLibraryChange
   const [takingBack, setTakingBack] = useState<{ done: number; total: number } | null>(null);
   const [takenBack, setTakenBack] = useState<{ back: number; failed: BatchOutcome["failed"] } | null>(null);
 
-  /** Writes the validated books into the library; the earlier card and cover of each are kept. */
-  const apply = async (total: number): Promise<boolean> => {
+  /**
+   * Writes the validated books into the library; the earlier card and cover of each are kept.
+   * `typed` is what the screen shows for one of them and was not saved: it is saved first, and
+   * nothing is written when it cannot be.
+   */
+  const apply = async (total: number, typed?: Unsaved | null): Promise<boolean> => {
     setError(null);
     setOutcome(null);
     setTakenBack(null);
     setLeftToCheck(0);
     setApplying({ done: 0, total });
+    if (typed && !(await save(typed.book, { ...typed.choice, status: "validated" }))) {
+      setApplying(null);
+      return false;
+    }
     const unlisten = await listen<[number, number]>("sort-apply", (e) => setApplying({ done: e.payload[0], total: e.payload[1] }));
     try {
       const result = await invoke<BatchOutcome>("sort_apply", { id });

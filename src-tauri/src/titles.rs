@@ -93,7 +93,8 @@ pub fn forms(title: &str) -> HashSet<String> {
     if title.contains(" & ") {
         raw.extend(title.split(" & ").filter(|part| norm(part).split(' ').filter(|w| !w.is_empty()).count() >= 2).map(str::to_string));
     }
-    if let Some(index) = title.to_lowercase().find(", or ") {
+    // (looked for in the title itself: its small letters may be longer, "İ")
+    if let Some((index, _)) = title.match_indices(',').find(|(at, _)| title[*at..].get(..5).is_some_and(|or| or.eq_ignore_ascii_case(", or "))) {
         raw.push(title[..index].to_string());
     }
     if let Some(index) = title.find(" (") {
@@ -328,5 +329,16 @@ mod tests {
         assert!(!same_work("Realms of the Dragons", "Realms of the Dragons II"));
         assert!(!same_work("Tales from the Empire", "Tales from the New Republic"));
         assert!(!same_work("The Tower of Fools", "The Tower of Swallows"));
+    }
+
+    /// "İ" made small is longer than it was: a place found in the small letters is another in the title.
+    #[test]
+    fn an_alternative_title_is_cut_where_it_starts_whatever_the_letters() {
+        for title in ["İİİİİİ, or é", "İİİİİİİİİ, or x", "İİ, OR x", "İé, or The End"] {
+            let before = title.split(',').next().unwrap();
+            assert!(forms(title).contains(&norm(before)), "{title}: {:?}", forms(title));
+            assert!(same_work(title, before), "{title}");
+        }
+        assert!(same_work("The Hobbit, Or There and Back Again", "The Hobbit"));
     }
 }

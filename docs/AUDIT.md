@@ -3582,10 +3582,10 @@ Five sessions, each on the last Opus in its own branch, by the rules of "The ses
 | | Session | Touches | Before 1.0 |
 |---|---|---|---|
 | R1 | What a batch writes, and what taking back takes | `folder/apply.rs`, `folder/undo.rs`, `folder/merge.rs`, `folder/edit.rs`, `book_attach` in `lib.rs` | **yes** |
-| R2 | "To organize" writes what is on the screen | `SortPage.tsx`, `SortBook.tsx`, `useBatch.ts`, `OrderView.tsx` | **yes** |
+| R2 | "To organize" writes what is on the screen (**done**, 2026-12-28) | `SortPage.tsx`, `SortBook.tsx`, `useBatch.ts`, `OrderView.tsx` | **yes** |
 | R3 | A comic whole, and an edit kept while converting (**done**, 2026-12-28) | `convert/pdf/cbz.rs`, `convert/pdf/pictures.rs`, `convert/cbr.rs`, `convert/mod.rs`, `bookfile/text.rs` | **yes** |
 | R4 | Two books, two files on the reader | `device.rs` | **yes** |
-| R5 | Babelio's doubts, and no address in the journal of faults | `folder/readings.rs`, `titles.rs`, `mail.rs`, `mail/sign_in.rs`, `faults.rs` | **yes** |
+| R5 | Babelio's doubts, and no address in the journal of faults (**done**, 2026-12-28; its points 1 and 2 by pull request 254) | `faults.rs`, `titles.rs`, `folder/readings.rs` (a test) | **yes** |
 
 What waits until after 1.0: "Only untidy" in part 2, the two small ones of part 3.
 
@@ -3606,6 +3606,14 @@ Done when: points 1 to 4 have their tests, failing on `main`.
 3. **"Keep this order" takes the number typed** **[tried]**. Where: `OrderView.tsx:81`, `:333`. Done: the number is kept, or a wrong one stops the gesture and says so with the sentence that exists.
 
 Done when: the three have their tests, failing on `main`.
+
+**Done on 2026-12-28** (the journal, "'To organize' writes what is on the screen").
+
+- **1**: a page is made anew for each batch, and for each order (`key`, by the batch's identifier). The same batch folder opened again is the same batch, and keeps its page.
+- **2, the way taken**: "Write" takes what is on the screen. A button that cannot be pressed would need a sentence to say why, and none is added before 1.0. The open book, when validated, is saved first, with its typed values, refusals and cover; when that is refused, nothing is written. A wrong value stops the gesture and is brought into sight with its own sentence ("To fill in", "A number, such as 6 or 2.5"). A book still to check is not written, and its text stays.
+- "Accept the certain" does the same for the open book when it is one of them; on another with something unsaved, the page no longer moves to the first doubtful one.
+- **3**: the number typed is kept with the order, in one saving. A wrong one stops, on its line. One typed for a book left out stops nothing.
+- **Left**: opening another book of the batch, or "All batches", still drops what was typed and not saved, as in 0.9.3. The sentence it would want: "What you typed for this book is not saved."
 
 #### R3. A comic whole, and an edit kept while converting
 
@@ -3644,3 +3652,11 @@ Done when: points 1 and 2 have their tests, failing on `main`, on a folder laid 
 4. A title in "İ" does not panic **[tried]**. Where: `titles.rs:96`.
 
 Done when: the four have their tests, failing on `main`.
+
+**Done on 2026-12-28** (the journal, "No address in the journal of faults").
+- An address is written `<address>` in the one place every line goes through (`faults.rs`, `hide_addresses`), whatever the fault: between brackets or quotes, with accents or in another script, as "%40" in a link, cut before its end, or the name an online drive gives its folder. `mail.rs` and `sign_in.rs` did not have to change, and the window still shows the address.
+- What was mistyped as an address (`mailBadAddress`) is hidden whole, since it may look like none ("ada lovelace@…", "ada.example.org"). So is a server's name refused under the same code.
+- The lines written before are cleaned at the start, so that what is copied, and the file itself, hold none.
+- A name without its "@" ("user ada unknown", in a server's words) is not recognised, and stays.
+- `titles.rs`: ", or " is looked for in the title itself, not in its small letters.
+- Points 1 and 2 were closed by pull request 254. The review's own two cases were then held against it, and are kept as a test: nothing was left to correct.

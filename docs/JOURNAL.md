@@ -4115,6 +4115,19 @@ All the code written since `v0.9.3`, read on `main` at `58c0347` by the model th
 
 **Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
 
+### "To organize" writes what is on the screen (session R2, 2026-12-28)
+
+Three faults of the review before the freeze, in the window alone; no word added, nothing drawn, no Rust.
+
+- **Another batch opened over the first** kept its "Take the 3 books back", its typed text, its filter and its open book. It is another page now.
+- **"Write" and "Accept the certain"** left out what was typed and not saved in the open book. They take it, or stop on a wrong value and bring it into sight. Between that and a button that cannot be pressed, the first was taken: the second needs a sentence.
+- **"Keep this order"** left out a number typed and not confirmed. It keeps it, or stops on a wrong one.
+- What is chosen without being typed (a line refused, a cover) counts as typed text does. Nothing is saved again when nothing changed.
+
+**Checked**: fifteen tests, eleven in `organize.test.tsx` and four in `sagaOrder.test.tsx`, of which twelve fail on `main`; the three others hold what was right already. In a browser, on eight made-up books, at 1,280 by 820 and 900 by 600: the wrong title, 965 and 1,146 points above the window, comes to its middle with the keyboard in it, clear of the bar at the foot; the order stops on "five" and writes 2.5 at its place.
+
+**Not tried**: the built window and a real batch, the Rust answering for real (the stand-in did); the look in dark and light oak, as no picture changed.
+
 ### The file to read, chosen on the book's page (2026-12-28)
 
 The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
@@ -4266,6 +4279,19 @@ Asked by the maintainer after an article on "loop engineering" was set beside ho
 
 **Not tried**: the agent started by its name from a session (its page was given to an agent of the usual kind); a change with no fault at all, so how often it finds one that is not there is not known. Nothing forces a session to call it: the Monday summary counts the merges that went without.
 
+### No address in the journal of faults (2026-12-28)
+
+Session R5 of the review before the freeze, points 3 and 4. Points 1 and 2 (Babelio's doubts) were closed by pull request 254 ("Babelio's readings", below): the review's own two cases, held against it, pass, and are kept as a test.
+
+- **Every line of the journal of faults** has its mail addresses written `<address>`, after its paths are hidden and before it is cut. The rule is what stands on both sides of an "@", up to a space, a bracket, a quote or a slash: it would rather hide a word too many ("name@2x") than leave half an address. The detail of `mailBadAddress` is hidden whole. The window is given the error as before.
+- **The lines already written** are cleaned when Armarius starts. No published version writes an address typed in Settings (0.9.3 has no mail account), but the versions tried since do.
+- **A title in "İ"** no longer stops the comparison of titles: small letters may be longer than capitals, and a place found in the ones was used in the others.
+
+**Checked**: four tests that fail on `main` (one of them by the panic), and one that holds what is no address and stays.
+
+**Not tried**: "Copy the journal of faults" in the window; a real server's refusal (its words are the tests' own). A name a server gives without an "@" is not hidden.
+
+
 ### The bookcase beside calibre's (2026-12-28)
 
 What "The features set beside other libraries" left to decide, looked at: calibre 9.19 opened on this computer (its own settings and library in a new folder, the watch for e-readers off), and Armarius's window in a browser, on the same 142 books of the test library, at 1,280 by 820. Six pictures side by side were shown to the maintainer, who had the roadmap changed.
@@ -4278,6 +4304,7 @@ What "The features set beside other libraries" left to decide, looked at: calibr
 - **The sentence.** "Nothing else looks like it" is no longer true of the idea, only of how it is made: the roadmap now says that calibre has shelves too, and that no other library is as handsome a piece of furniture. That is an opinion, held by those who make Armarius.
 
 **Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
+
 
 ### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
 
