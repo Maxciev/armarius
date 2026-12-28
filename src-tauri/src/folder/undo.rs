@@ -72,7 +72,8 @@ pub enum Way {
         folder: Option<String>,
     },
     /// A mark of reading put back (no entry of `history/` is kept for one), and the stars when
-    /// the gesture gave some with it (`rated`: a rating brought from another service).
+    /// the gesture gave some with it (`rated`: a rating brought from another service, which has its
+    /// entry). The card is not put back whole, as `Card` does: that may rename the folder and files.
     #[serde(rename_all = "camelCase")]
     Reading {
         id: i64,
@@ -108,12 +109,13 @@ pub enum Way {
     Spare { id: i64, book: String, title: String, name: String, entry: Option<String> },
 }
 
-/// The stars a card had, and when it said they changed.
+/// The stars a card had, when it said they changed, and the entry of `history/` that holds it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Rated {
     back: Option<f64>,
     back_changed: Option<String>,
+    kept: String,
 }
 
 /// Puts back when the card said the field changed.
@@ -142,11 +144,12 @@ impl Way {
         Way::Reading { id, book: after.id.clone(), title: after.title.clone(), back: before.reading.clone(), back_changed: before.changed.get("reading").cloned(), seen: seen(after), rated: None }
     }
 
-    /// A mark of reading, a rating or both brought in, from the card `before` to the card `after`.
-    pub fn brought(id: i64, before: &Card, after: &Card) -> Way {
+    /// A rating brought in, with a mark of reading or without, from the card `before`, which the
+    /// entry `kept` of `history/` holds, to the card `after`.
+    pub fn rated(id: i64, before: &Card, after: &Card, kept: String) -> Way {
         let mut way = Way::reading(id, before, after);
         if let Way::Reading { rated, .. } = &mut way {
-            *rated = (before.rating != after.rating).then(|| Rated { back: before.rating, back_changed: before.changed.get("rating").cloned() });
+            *rated = Some(Rated { back: before.rating, back_changed: before.changed.get("rating").cloned(), kept });
         }
         way
     }
@@ -508,16 +511,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
         }
         Way::Reading { id, book, title: _, back: mark, back_changed, seen, rated } => {
             let (location, mut open) = held(library, data, *id, book, seen)?;
-            let before = open.card.clone();
-            open.write(|card| {
-                card.reading = mark.clone();
-                changed_back(card, "reading", back_changed);
-                if let Some(rated) = rated {
-                    card.rating = rated.back;
-                    changed_back(card, "rating", &rated.back_changed);
-                }
-            })?;
-            let next = if rated.is_some() { Way::brought(*id, &before, &open.card) } else { Way::reading(*id, &before, &open.card) };
+            let next = mark_back(&mut open, *id, mark, back_changed, rated.as_ref(), now)?;
             drop(open);
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
@@ -645,6 +639,34 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
     }
+}
+
+/// Puts back the mark of reading of the card held, and its stars when the gesture gave some.
+/// What another program wrote in their place while the card was held is left. Returns the way to
+/// turn it the other way.
+fn mark_back(open: &mut Open, id: i64, mark: &Option<Reading>, back_changed: &Option<String>, rated: Option<&Rated>, now: i64) -> AppResult<Way> {
+    let again = rated.map(|_| open.keep(now, false)).transpose()?;
+    let left = open.card.clone();
+    let before = std::cell::RefCell::new(left.clone());
+    open.write(|card| {
+        before.replace(card.clone());
+        if card.reading == left.reading {
+            card.reading = mark.clone();
+            changed_back(card, "reading", back_changed);
+        }
+        if let Some(rated) = rated.filter(|_| card.rating == left.rating) {
+            card.rating = rated.back;
+            changed_back(card, "rating", &rated.back_changed);
+        }
+    })?;
+    if let Some(rated) = rated {
+        forget_entry(&open.dir, &rated.kept);
+    }
+    let before = before.into_inner();
+    Ok(match again {
+        Some(again) => Way::rated(id, &before, &open.card, again),
+        None => Way::reading(id, &before, &open.card),
+    })
 }
 
 /// Two entries of a card's files that are one file: the same content, else the same name.
@@ -1352,6 +1374,50 @@ mod tests {
         assert_eq!(named(), as_it_was, "done again");
         assert_eq!(back(&place).count, 1);
         assert_eq!(card(), before);
+    }
+
+    /// A rating brought in has its entry in `history/`: the book's page takes it back by itself,
+    /// the gesture noted or not (a cut), and leaves the edit made before it.
+    #[test]
+    fn a_rating_brought_is_taken_back_apart_from_the_edit_before_it() {
+        let (place, ids) = library("readings-older", 1);
+        let id = ids[0];
+        let details = || edit::details(&place.library, &place.data, id).unwrap();
+        let bring = || {
+            let books = [(chosen(&place, &ids).remove(0), edit::Brought { status: Some("read"), rating: Some(3.5) })];
+            let (cancel, progress) = quiet();
+            edit::bring_each(&place.library, &place.data, &books, "Babelio", 1_795_429_900, &cancel, &progress).ways
+        };
+        edit::update(&place.library, &place.data, id, &edit::Edit { publisher: Some("Corgi".into()), ..form(&place, id) }, 1_795_429_800).unwrap();
+        let older = details().history;
+        // taken back on the book's page: the rating first, then the edit
+        bring();
+        assert_eq!(details().history, older + 1);
+        edit::undo(&place.library, &place.data, id).unwrap();
+        assert_eq!((details().book.rating, details().book.read, details().publisher.as_deref()), (None, None, Some("Corgi")));
+        // by Ctrl+Z, and done again: one entry each time, never one more
+        record(&place.data, &place.library, what(Kind::Readings, 1), bring(), 1_795_429_900).unwrap();
+        for _ in 0..2 {
+            assert_eq!(back(&place).count, 1);
+            assert_eq!((details().book.rating, details().history), (None, older + 1));
+            assert_eq!(again(&place).count, 1);
+            assert_eq!((details().book.rating.is_some(), details().history), (true, older + 1));
+        }
+    }
+
+    /// Another computer rates the book while Ctrl+Z is under way: its stars stay, and only the mark
+    /// the gesture gave goes.
+    #[test]
+    fn taking_back_leaves_what_another_computer_writes_meanwhile() {
+        let (place, ids) = library("readings-back-meanwhile", 1);
+        let (_, mut open) = Open::book(&place.library, &place.data, ids[0]).unwrap();
+        let brought = edit::Brought { status: Some("read"), rating: Some(4.5) };
+        let Some(Way::Reading { back, back_changed, rated, .. }) = edit::bring(&mut open, ids[0], brought, "Babelio", 1_795_429_800).unwrap() else { panic!("a mark") };
+        let mut other = open.card.clone();
+        other.rating = Some(1.0);
+        other.write(&open.dir).unwrap();
+        mark_back(&mut open, ids[0], &back, &back_changed, rated.as_ref(), 1_795_429_900).unwrap();
+        assert_eq!((open.card.reading.clone(), open.card.rating), (None, Some(1.0)));
     }
 
     /// Another computer writes the card between its reading and its writing here: what it wrote is

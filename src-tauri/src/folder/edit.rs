@@ -777,8 +777,9 @@ fn brought_into(card: &mut Card, brought: Brought, source: &str, now: i64) -> Ve
 }
 
 /// Writes into each book chosen what `source` (a service's name) says of its reading, as
-/// `edit_each` does; the card is looked at again as it is written. A rating is written as a mark
-/// is (`set_read_noted`): no entry of `history/`, and no name changed.
+/// `edit_each` does; the card is looked at again as it is written. A mark alone is written as
+/// `set_read_noted` writes one; a rating has its entry in `history/`, as an edit by hand, and
+/// changes no name.
 pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], source: &str, now: i64, cancel: &std::sync::atomic::AtomicBool, progress: &dyn Fn(usize, usize)) -> EachDone {
     let chosen: Vec<Chosen> = books.iter().map(|(book, _)| book.clone()).collect();
     each(library, data, &chosen, cancel, progress, |at, book, ways| {
@@ -796,12 +797,23 @@ pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], sour
 /// another computer wrote since it was read included.
 pub(crate) fn bring(open: &mut Open, id: i64, brought: Brought, source: &str, now: i64) -> AppResult<Option<Way>> {
     // (`write` makes the change again on the card another program left: the last is the one written over)
-    let earlier = std::cell::RefCell::new(None);
+    let kept = brought_into(&mut open.card.clone(), brought, source, now).contains(&"rating").then(|| open.keep(now, false)).transpose()?;
+    let earlier = std::cell::RefCell::new(open.card.clone());
     let wrote = open.write(|card| {
-        earlier.replace(Some(card.clone()));
+        earlier.replace(card.clone());
         brought_into(card, brought, source, now);
     })?;
-    Ok(earlier.into_inner().filter(|_| wrote).map(|earlier| Way::brought(id, &earlier, &open.card)))
+    let earlier = earlier.into_inner();
+    Ok(match kept {
+        Some(kept) if wrote && earlier.rating != open.card.rating => Some(Way::rated(id, &earlier, &open.card, kept)),
+        kept => {
+            // (another computer rated it meanwhile: a mark alone has no entry)
+            if let Some(kept) = kept {
+                card::forget_entry(&open.dir, &kept);
+            }
+            wrote.then(|| Way::reading(id, &earlier, &open.card))
+        }
+    })
 }
 
 /// What renaming a tag would do, said before it is written.
