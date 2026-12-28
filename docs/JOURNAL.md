@@ -4629,6 +4629,56 @@ What was put right, each in the narrow rules of its own block (`@media (max-widt
 - The tour lists 256 lines "a control lies over another", 153 of them at 900 by 600 too: the menu's column opened over the page, and the works under way. At 400 the opened column, 248 px, covers three quarters of the page.
 - A long path in a message is broken in the middle of a word, by the rule above: the three lines more among the words broken in two.
 
+### Six fields begun at once, and how they are cut (2026-12-28)
+
+The maintainer's word, the evening the features were set beside other libraries: Armarius is behind on too many things. Six fields are planned by the main session and built by sessions of their own, on Opus, through the night: the reader (searching in a book, highlights, notes, bookmarks, footnotes, a dictionary, a scrolled view, reading aloud, comics), the text of the whole library, the home network (OPDS, the library in a browser, KOReader's progress, a Kobo's own sync), fields of one's own, a reading life, and several computers, people and phones.
+
+- **Read first**, by four readings of the code side by side: the reader and its engine, the Rust's core (the card, the index, the writes), the e-readers and the network, the window. What they found is at the head of each field's page, under "What is there today", `[seen]`.
+- **Seven pages**: [AFTER-1.0.md](AFTER-1.0.md) (what the six share, the order), and one a field: READER.md, TEXT.md, NETWORK.md, OWN-FIELDS.md, READING-LIFE.md, EVERYWHERE.md, each with its decisions and its contract between the Rust and the window.
+- **Thirty-five sessions** in the audit ("The sessions of the six fields"), in four waves.
+- **What the plan stands on, found in the code**: a key at the top of a card is kept by an earlier version, one inside a nested part is dropped, so every new thing on a card is a key at its top and the card's format stays 1; the engine of the reader already holds a search, an overlay and what reading aloud needs, never called; the cards' index is SQLite with its own full-text table, so the text of the books takes no new engine; two versions of a card are already put together field by field, when the user asks; nothing listens on a port today.
+- **Chosen where the roadmap had left it open**: the whole text is indexed, not the first and last pages; "to read" is a shelf, not a status; when a book was finished is a list of days on its card; the time read is a journal, one file a computer, so that no sync tool ever sees two versions of it.
+- **What it does to 1.0**: in `main`, on the maintainer's word. The branch `before-the-six-fields` keeps `cdd9a5f`, the last commit before any of it; line A9 of the check-list asks which of the two 1.0 is cut from.
+- **Measured**: the window's first file is 530.16 kB at `85aa080`, for a ceiling of 600; English is in it. A session, W0, is described for the day it passes 580.
+
+**Not done here**: nothing of the program was changed. Every line of NETWORK.md about a Kobo's sync, KOReader's sync and OPDS is `[thought]`: written from what is known of those programs, read on no page of theirs yet. No session can try a real Kobo, a real account, a real phone, two computers with a sync tool, nor the house's network: each field's page lists what only hands can do.
+
+### The window's English, read again (2026-12-28)
+
+The website's English was read again the same day (its lot D): "action" for "gesture", "details", "page" or "record" for a book's "card". The window kept the old words. `src/locales/en.json` was read whole, and **276 of its 1,780 values** changed; no key, no `{{variable}}`, no plural form, and none of the 16 other languages.
+
+- **A book's "card"** is its details (the page, the messages), or the file with its details. **"Taken in"** is added, or carried over (calibre's columns). "Gesture" was in the names of keys only.
+- **"Validate" is "Accept"**, the word of "Accept the 41 certain books" beside it: "Accept this book", "Write 1 accepted book". **"Take 1 book back" is "Undo for 1 book"**; "it can be taken back", "this can be undone".
+- **Books are selected**, no longer "chosen": "Select all", "Select none", "5 books selected". Two books or two tags are merged, no longer "made one". The "journal of faults" is the error log; "pictures of pages" are page images; "compose your bookcase" is "design"; a wallpaper's "motif" is its pattern or its repeat; "mark as not read" is "mark as unread"; "books of your library" are in it; "recognised" is written as "organize" is, with a z.
+- **"The library's own bin" stays**, where the site says "recycle bin": `systemWords.ts` turns "recycle bin" into "Trash" on a Mac and on Linux, and the library's is neither.
+- **"By mail", "mail address" and "Try it" stay** until Google has answered: the reason sent to it quotes "Send by mail to my Kindle" and "Try it", and its video shows them. Line K8 of the check-list.
+- **The tests** look for the English words: 27 files follow. Eight of their checks said that a sentence is *not* there: they would have passed for ever with the old words, and look for the new ones. The scripts of the runs find a button by its key, not by its words; four of their messages and comments followed.
+- **The website** quotes three of these labels in its guide, and ten of its English pictures show others. Nothing was changed there: 0.9.3 has the old words. Line K7 says what, and when.
+
+**Checked**: the window's tests (1,170), types, lint, formats, licences; no Rust was touched. On screen, `window-run.mjs words` in English, a browser on a made-up library: 285 states, at 1,280 by 820 and 900 by 600, no text cut and none over another; one state was not reached, and 618 of the strings were not met on the way (errors, mostly), so they were read in the file only. Looked at by eye in the light theme: the wall with a book selected, "To organize", Settings, the e-reader, and "To organize" at 400 by 600. Not looked at: the dark theme, the light oak bookcase. "Draws the list of a reader of 5,000 books in under 200 ms" (`readerBooks.test.tsx`) took 210 ms once, while the run above was using the computer; alone it passed three times out of three.
+
+**Not done**: the other languages, which are not translated from the new English but say the same things; what the connector says to an assistant (`src-tauri/src/connector/`: "Read a book's card", "Where a batch is"), written in the Rust; "What is new" of the versions already published. **Not tried** in Armarius's own window. No native speaker of English has read the new sentences.
+
+### The reader cut into parts (session RD0, 2026-12-28)
+
+`BookReader.tsx` held everything a book being read has, in 652 lines; seven sessions to come (search, notes, footnotes, dictionary, reading aloud, "Display", comics) would each have changed the same ones. It has 160 lines now: the bar, the foot, the panel, the keys, the wheel, the clicks, the full screen, the passage and the engine are each a file of `src/reader/`, the longest 274 lines (`useEngine.ts`). "Contents" and "Display" are the first two lines of `src/reader/tools.ts`. How to add a tool: [READER.md](READER.md), "How the reader is put together".
+
+- **Nothing changed in the reader** `[measured]`: 24 pictures before and after, in a browser on the stand-in with a made-up EPUB and CBZ (the page, "Contents", "Display"; light and night; 1,280 by 820 and 900 by 600), the transitions stopped: 20 of the 24 have every point the same; the 4 others differ by 6 or 7 points of a million, by 1 level of 255 on the edge of a field and by 8 on the window's corner. Two series of the same code differ by as much.
+- **The first file**: 531.13 kB, from 530.49 on the same `main` (ceiling 600); the reader's own files, loaded when a book is opened, 23.66 kB from 17.23.
+- **One thing shows**, asked for by the plan: Settings, "About", lists the keys of a book being read, in the 17 languages. Page Up and Page Down turn the page too and are not listed.
+- **A passage selected has its bar**, near it, that no tool uses yet: with no tool offering anything it is not drawn. Looked at with a tool made for the trial, taken away since. **Seen by looking**: a passage begun on the page before had its bar placed by the part not shown; it is placed by what the page shows now, with a test.
+
+**Chosen without asking** (the maintainer asleep):
+- A tool may also draw over the page as long as the book is open (`over`) and keep things in the reader (`keep`): footnotes and highlights listen to the engine with no panel open.
+- The books a tool is for are said by a function, not by "flows" or "does not": a search is for a PDF and not for a comic, and neither flows.
+- `readBook(book, at?)` takes the format in the same object as the place. `find` is accepted and does nothing, for RD2.
+
+**Tests**: 14 in `src/readerTools.test.tsx`; one stand-in of the engine, `src/testing/foliate.ts`, for the files that need one. No assertion on the reader changed; the list of every shortcut in `mac.test.tsx` gained its four lines. The window's 1,184 tests, types, lint, formats and licences pass on the branch with `main` taken in.
+
+**Tried on the real engine**, in the browser: the keys, the wheel, Ctrl and the wheel, the strips at the sides, the contents and "Back to where I was", the place kept from one opening to the next; the trial's bar in a PDF.
+
+**Not tried**: Armarius's own window, on any system; WebKit; a book from right to left or from top to bottom; a PDF made larger; the bar of a passage in the themes other than light, dark and light oak. The Rust was not touched.
+
 ### Two faults of the connector's run that came now and then (2026-12-28)
 
 The two "seen, not put right" of "A Window run on main goes to its end too". Neither comes from a change merged that day: the first is in the code since `series_lists` was written, the second since the wait of 2026-12-25.

@@ -1666,8 +1666,10 @@
     "title": "Tastenkürzel",
     "groups": {
       "around": "Navigieren",
-      "books": "In der Cover-Ansicht und in der Tabelle"
+      "books": "In der Cover-Ansicht und in der Tabelle",
+      "reader": "In einem geöffneten Buch"
     },
+    "pageSide": "Zur Seite in dieser Richtung",
     "palette": "Alle Seiten und alle Aktionen, nach Namen",
     "search": "Suchen",
     "back": "Zurück",

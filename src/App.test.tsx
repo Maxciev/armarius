@@ -130,14 +130,14 @@ describe("the window opens", () => {
     await waitFor(() => expect(backend.asked("get_library")).toHaveLength(1));
     await act(() => backend.emit("library-reading", { step: "cards", done: 10, total: 24 }));
     // (with what is being done, at the bottom of the menu)
-    expect(await within(underWay()).findByText("Reading the books’ cards: 10 of 24")).toBeTruthy();
+    expect(await within(underWay()).findByText("Reading the books’ details: 10 of 24")).toBeTruthy();
     // the reading failed after the index held these books: they are shown, and the failure said
     // where the folder's state is, beside "Read the folder again"
     await act(async () => answer({ ...backend.view(), readingFailed: { code: "io", detail: "D:/Books/Ada Lark: access denied" } }));
     expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
     expect(within(underWay()).getByText(/access denied/)).toBeTruthy();
     expect(within(underWay()).getByRole("button", { name: "Read the folder again" })).toBeTruthy();
-    expect(screen.queryByText(/Reading the books’ cards/)).toBeNull();
+    expect(screen.queryByText(/Reading the books’ details/)).toBeNull();
   });
 
   it("saying what the first reading after an update is doing at every step, the writing of the index included", async () => {
@@ -154,7 +154,7 @@ describe("the window opens", () => {
       [{ step: "opening", done: 0, total: 0 }, "Opening the library’s index…", null],
       [{ step: "folders", done: 1200, total: 4500 }, "Looking through the authors’ folders: 1,200 of 4,500", 1200 / 4500],
       [{ step: "books", done: 0, total: 10000 }, "Reading the library folder again after the update: 10,000 books found…", null],
-      [{ step: "cards", done: 2500, total: 10000 }, "Reading the books’ cards: 2,500 of 10,000", 0.25],
+      [{ step: "cards", done: 2500, total: 10000 }, "Reading the books’ details: 2,500 of 10,000", 0.25],
       [{ step: "writing", done: 7500, total: 10000 }, "Writing the index: 7,500 of 10,000", 0.75],
       [{ step: "order", done: 0, total: 0 }, "Putting the index in order: titles, authors, series…", null],
     ];
@@ -164,14 +164,14 @@ describe("the window opens", () => {
       if (part === null) expect(bar()).toBeNull();
       else expect(Number(bar())).toBeCloseTo(part);
       // (where the library will be, the same line throughout)
-      expect(screen.getAllByText("Armarius is reading your library folder. How far it is shows at the bottom of the menu.").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Armarius is reading your library folder. Its progress is shown at the bottom of the menu.").length).toBeGreaterThan(0);
     }
     await act(async () => answer(backend.view()));
     expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
     expect(screen.queryByText(/Putting the index in order/)).toBeNull();
   });
 
-  it("saying so when the index could not be opened and was made again from the folder", async () => {
+  it("saying so when the index could not be opened and was rebuilt from the folder", async () => {
     const backend = new Backend();
     backend.view = () => ({
       folder: "D:/Books",
@@ -185,7 +185,7 @@ describe("the window opens", () => {
     });
     await open(backend);
     expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
-    expect(within(underWay()).getByText(/index of the library could not be opened.*“index\.damaged-20261208T101010Z\.db”.*made again from the folder/)).toBeTruthy();
+    expect(within(underWay()).getByText(/index of the library could not be opened.*“index\.damaged-20261208T101010Z\.db”.*rebuilt from the folder/)).toBeTruthy();
   });
 });
 
@@ -274,7 +274,7 @@ describe("the search", () => {
     // Ctrl+A waits for the answer: no book of the list before is chosen
     await user.click(document.body);
     await user.keyboard("{Control>}a{/Control}");
-    expect(screen.queryByRole("toolbar", { name: "Books chosen" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Selected books" })).toBeNull();
 
     await act(release);
     await waitFor(() => expect(screen.queryByText("Searching…")).toBeNull());
@@ -362,14 +362,14 @@ describe("the wall with a choice", () => {
     await user.keyboard("{Control>}");
     await user.click(cover("Book 002"));
     await user.keyboard("{/Control}");
-    expect(screen.getByRole("toolbar", { name: "Books chosen" })).toBeTruthy();
-    expect(screen.getByText("1 book chosen")).toBeTruthy();
+    expect(screen.getByRole("toolbar", { name: "Selected books" })).toBeTruthy();
+    expect(screen.getByText("1 book selected")).toBeTruthy();
     await user.keyboard("{Shift>}");
     await user.click(cover("Book 006"));
     await user.keyboard("{/Shift}");
-    expect(screen.getByText("5 books chosen")).toBeTruthy();
+    expect(screen.getByText("5 books selected")).toBeTruthy();
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("toolbar", { name: "Books chosen" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Selected books" })).toBeNull();
   });
 
   it("a click with Shift, or Ctrl, chooses and never selects the words of the covers", async () => {
@@ -389,7 +389,7 @@ describe("the wall with a choice", () => {
     await user.keyboard("{Shift>}");
     await user.click(card);
     await user.keyboard("{/Shift}");
-    expect(screen.getByText("1 book chosen")).toBeTruthy();
+    expect(screen.getByText("1 book selected")).toBeTruthy();
     expect(document.getSelection()?.toString()).toBe("");
   });
 
@@ -401,7 +401,7 @@ describe("the wall with a choice", () => {
     for (const title of ["Book 002", "Book 003", "Book 004"]) await user.click(cover(title));
     await user.keyboard("{/Control}");
     const release = backend.hold("books_to_each");
-    await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Mark as read" }));
+    await user.click(within(screen.getByRole("toolbar", { name: "Selected books" })).getByRole("button", { name: "Mark as read" }));
 
     expect(backend.asked("books_to_each")).toEqual([{ books: [2, 3, 4].map((id) => ({ id, uuid: `uuid-${id}` })), what: "read" }]);
     await act(() => backend.emit("books-each", [1, 3]));
@@ -421,10 +421,10 @@ describe("the wall with a choice", () => {
     await user.keyboard("{/Control}");
     await user.click(document.body);
     await user.keyboard("{Control>}a{/Control}");
-    expect(screen.getByText(`${backend.books.length} books chosen`)).toBeTruthy();
+    expect(screen.getByText(`${backend.books.length} books selected`)).toBeTruthy();
     await onlyRead(user);
     const read = backend.books.filter((b) => b.read === "read").length;
-    await waitFor(() => expect(screen.getByText(`${read} books chosen`)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(`${read} books selected`)).toBeTruthy());
   });
 
   it("Escape under the filters closes them, and leaves the choice", async () => {
@@ -436,7 +436,7 @@ describe("the wall with a choice", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByText("1 book chosen")).toBeTruthy();
+    expect(screen.getByText("1 book selected")).toBeTruthy();
   });
 
   it("a book removed where the disk has no recycle bin is said to be in the library's bin", async () => {
@@ -449,7 +449,7 @@ describe("the wall with a choice", () => {
     await user.click(await screen.findByRole("menuitem", { name: /^Remove from the library/ }));
     // (the user says yes to the question)
     await answer(user, "Remove");
-    expect(await screen.findByText(/The recycle bin did not take “Book 005”.*\.armarius\/bin/)).toBeTruthy();
+    expect(await screen.findByText(/“Book 005” could not be moved to the recycle bin.*\.armarius\/bin/)).toBeTruthy();
     // (the recycle bin, which did not take it, is not named as where it went)
     expect(screen.queryByText(/was removed from your library/)).toBeNull();
     expect(backend.asked("books_to_each")).toEqual([{ books: [{ id: 5, uuid: "uuid-5" }], what: "remove" }]);
@@ -476,7 +476,7 @@ describe("a shelf", () => {
     await user.click(cover("Book 001"));
     await user.click(cover("Book 002"));
     await user.keyboard("{/Control}");
-    const bar = screen.getByRole("toolbar", { name: "Books chosen" });
+    const bar = screen.getByRole("toolbar", { name: "Selected books" });
     await user.click(within(bar).getByRole("button", { name: /^Shelves/ }));
     await user.click(await screen.findByRole("button", { name: "New shelf…" }));
     await user.type(screen.getByRole("textbox", { name: "Name of the shelf" }), "Summer{Enter}");
@@ -602,12 +602,12 @@ describe("what happened, in one list", () => {
     const reader = container.querySelector<HTMLElement>(".reading-layer")!;
     await user.click(await within(reader).findByRole("button", { name: "Display" }));
     await user.click(within(reader).getByRole("radio", { name: "Night" }));
-    expect((await alertSaying(/The look of the page was not saved/)).textContent).toMatch(/disk full/);
+    expect((await alertSaying(/The display settings of the page were not saved/)).textContent).toMatch(/disk full/);
     await user.click(within(reader).getByRole("radio", { name: "Cream" }));
     await waitFor(() => expect(backend.asked("reading_save_look")).toHaveLength(2));
 
     const list = await messages(user);
-    expect(within(list).getAllByText(/The look of the page was not saved/)).toHaveLength(1);
+    expect(within(list).getAllByText(/The display settings of the page were not saved/)).toHaveLength(1);
     expect(within(list).getByText(/disk full/)).toBeTruthy();
     // (each with its time)
     expect(within(list).getAllByRole("listitem")[0].querySelector("time")).toBeTruthy();
@@ -644,20 +644,20 @@ describe("what happened, in one list", () => {
     await user.click(nav("Missing books"));
     await user.click(await within(underWay()).findByRole("button", { name: "Stop: Checking for new releases" }));
     expect((await alertSaying(/The release watch could not be stopped/)).textContent).toMatch(
-      /Armarius tripped on a fault of its own: cancel_releases: the watch made to harm\. It is written in the journal of faults/,
+      /Armarius ran into an internal error: cancel_releases: the watch made to harm\. It is recorded in the error log/,
     );
 
     const list = await messages(user);
-    await user.click(within(list).getByRole("button", { name: "Copy the journal of faults" }));
-    expect(await within(list).findByText(/The journal of faults is copied/)).toBeTruthy();
+    await user.click(within(list).getByRole("button", { name: "Copy the error log" }));
+    expect(await within(list).findByText(/The error log is copied/)).toBeTruthy();
     expect(await navigator.clipboard.readText()).toBe(journal);
     await user.click(within(list).getByRole("button", { name: "Open its folder" }));
     expect(backend.asked("open_faults_folder")).toHaveLength(1);
     // nothing in it: said, and nothing copied
     backend.answer("faults_text", () => "");
     await navigator.clipboard.writeText("before");
-    await user.click(within(list).getByRole("button", { name: "Copy the journal of faults" }));
-    expect(await within(list).findByText(/The journal of faults is empty/)).toBeTruthy();
+    await user.click(within(list).getByRole("button", { name: "Copy the error log" }));
+    expect(await within(list).findByText(/The error log is empty/)).toBeTruthy();
     expect(await navigator.clipboard.readText()).toBe("before");
   });
 
@@ -778,7 +778,7 @@ describe("what happened, in one list", () => {
     await user.keyboard("{Control>}");
     await user.click(cover("Book 001"));
     await user.keyboard("{/Control}");
-    const bar = screen.getByRole("toolbar", { name: "Books chosen" });
+    const bar = screen.getByRole("toolbar", { name: "Selected books" });
     await user.click(within(bar).getByRole("button", { name: /^Shelves/ }));
     await user.click(await screen.findByRole("checkbox", { name: "Summer" }));
     await alertSaying(/not put on “Summer”/);
@@ -808,7 +808,7 @@ describe("what is being done, in one place", () => {
     expect(within(underWay()).getByRole("progressbar", { name: "Reading the library folder" }).getAttribute("value")).toBeNull();
     // then its bar moves as the opening's does ("library-reading", sent by `rescan_library`)
     await act(() => backend.emit("library-reading", { step: "cards", done: 6, total: 24 }));
-    expect(within(underWay()).getByText("Reading the books’ cards: 6 of 24")).toBeTruthy();
+    expect(within(underWay()).getByText("Reading the books’ details: 6 of 24")).toBeTruthy();
     expect(Number(within(underWay()).getByRole("progressbar", { name: "Reading the library folder" }).getAttribute("value"))).toBeCloseTo(6 / 24);
 
     await user.click(screen.getByRole("button", { name: "Add books…" }));
@@ -923,12 +923,12 @@ describe("what is being done, in one place", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Edit" })).toBeNull());
 
     // stopped: what was taken in stays, the order chosen applied once, and how to go on is said
-    await user.click(within(underWay()).getByRole("button", { name: "Stop: Taking in a library" }));
+    await user.click(within(underWay()).getByRole("button", { name: "Stop: Setting up a library" }));
     expect(backend.asked("cancel_library_adopt")).toHaveLength(1);
     await act(async () =>
       adopted({ kind: "calibre", books: 12, kept: 0, moved: 0, missingFiles: [], failed: [], duplicates: [], cancelled: true, seconds: 3, view: { ...backend.view(), takenInPart: true } }),
     );
-    await waitFor(() => expect(within(underWay()).queryByText("Taking in a library")).toBeNull());
+    await waitFor(() => expect(within(underWay()).queryByText("Setting up a library")).toBeNull());
     expect(screen.getAllByText("Stopped. Nothing is lost: choose the same folder again to continue.").length).toBeGreaterThan(0);
     const ordered = backend.books.slice().sort((a, b) => (b.added ?? "").localeCompare(a.added ?? "") || b.id - a.id);
     await waitFor(() => expect(shown()[0]).toMatch(new RegExp(ordered[0].title)));
@@ -1012,14 +1012,14 @@ describe("what is being done, in one place", () => {
     await user.click(await within(book).findByRole("button", { name: "More actions · EPUB" }));
     await user.click(await screen.findByRole("menuitem", { name: "Convert to AZW3" }));
     await act(() => backend.emit("book-convert", [3, 40]));
-    expect(within(underWay()).getByText("Converting into AZW3")).toBeTruthy();
+    expect(within(underWay()).getByText("Converting to AZW3")).toBeTruthy();
     expect(within(underWay()).getByText("Book 003")).toBeTruthy();
     expect(within(underWay()).getByText("40%")).toBeTruthy();
 
     // the book's page is left: the conversion is still there, and stopped from the Series page
     await user.keyboard("{Escape}");
     await user.click(nav("Series"));
-    await user.click(within(underWay()).getByRole("button", { name: "Stop: Converting into AZW3" }));
+    await user.click(within(underWay()).getByRole("button", { name: "Stop: Converting to AZW3" }));
     expect(backend.asked("cancel_convert")).toHaveLength(1);
     await waitFor(() => expect(screen.queryByRole("region", { name: "Under way" })?.textContent ?? "").not.toMatch(/Converting/));
     // (stopped by hand: nothing failed, and nothing is said as failed)
@@ -1050,14 +1050,14 @@ describe("the window shows what it asks", () => {
     await user.keyboard("{Shift>}");
     await user.click(cover("Book 006"));
     await user.keyboard("{/Shift}");
-    expect(screen.getByText("5 books chosen")).toBeTruthy();
+    expect(screen.getByText("5 books selected")).toBeTruthy();
     await user.click(document.body);
     await user.keyboard("{Control>}a{/Control}");
-    expect(screen.getByText("600 books chosen")).toBeTruthy();
+    expect(screen.getByText("600 books selected")).toBeTruthy();
     expect(linesAsked(backend).length).toBe(before);
 
     // an action on them all: every book, by its number and its card's id
-    await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Mark as read" }));
+    await user.click(within(screen.getByRole("toolbar", { name: "Selected books" })).getByRole("button", { name: "Mark as read" }));
     await waitFor(() => expect(backend.asked("books_to_each")).toHaveLength(1));
     const asked = backend.asked("books_to_each")[0].books as { id: number; uuid: string }[];
     expect(asked).toHaveLength(600);

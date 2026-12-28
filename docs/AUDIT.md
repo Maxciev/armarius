@@ -3677,3 +3677,256 @@ Done when: the four have their tests, failing on `main`.
 - A name without its "@" ("user ada unknown", in a server's words) is not recognised, and stays.
 - `titles.rs`: ", or " is looked for in the title itself, not in its small letters.
 - Points 1 and 2 were closed by pull request 254. The review's own two cases were then held against it, and are kept as a test: nothing was left to correct.
+
+## The sessions of the six fields
+
+Written on 2026-12-28, on the maintainer's word of that evening: six fields of work begun at once, after the features were set beside what other libraries do. What they share and their order is in [AFTER-1.0.md](AFTER-1.0.md); what each builds, and its contract, is on its own page: [READER.md](READER.md), [TEXT.md](TEXT.md), [NETWORK.md](NETWORK.md), [OWN-FIELDS.md](OWN-FIELDS.md), [READING-LIFE.md](READING-LIFE.md), [EVERYWHERE.md](EVERYWHERE.md). **Each session is started by itself, on Opus, in its own branch**, with one sentence:
+
+> Read `CLAUDE.md`, `docs/AFTER-1.0.md`, the page of your field and, in `docs/AUDIT.md`, the section "The sessions of the six fields" (its rules, its table, your session), then do session N, following its rules and its "Done when".
+
+A session reads those and the files they name, not the whole of this page nor of the journal.
+
+**What this does to version 1.0** is in AFTER-1.0.md: in `main` on the maintainer's word; the branch `before-the-six-fields` keeps the last commit before any of it; whether 1.0 holds them is the maintainer's to say (the check-list, A9).
+
+The rules, beside those of `CLAUDE.md`:
+
+- **One branch, one pull request, merged by the session**: committed, the pull request opened, `gh pr merge --auto --merge --match-head-commit <sha>`, then the session waits (`gh pr checks <number> --watch`) and ends only when it is merged. Three attempts at most on one fault. What `node scripts/risk.mjs` names is read by the agent `risk-reviewer` before the merge.
+- **Several sessions build at the same time on one computer.** The Rust is built with `-j 3` (`cargo test --lib --bins -j 3`, `cargo build --examples -j 3`, `cargo clippy -j 3`), the window's tests are run with `npx vitest run --maxWorkers=4`. "Invalid metadata files", error 1455 or a linker that is killed is the computer out of memory, not a fault of the code: wait five minutes and build again with `-j 1`; it is not one of the three attempts.
+- **The contract of the field's page is what two sessions written at the same time meet in.** The Rust's session is right where it had to change, and writes the change under "Changed while built". The window's session works on stand-ins (`devMock.ts`, `src/testing/backend.ts`) and writes nothing under `src-tauri/`; the Rust's writes nothing under `src/`.
+- **A line marked [thought]** on a field's page is tried, or read on the maker's own page, before anything is built on it; the page is then put right, with what was read and its date.
+- **Where sessions meet** (AFTER-1.0.md): a field's commands in `src-tauri/src/commands/<field>.rs`, its words in a block of its own in the 17 languages, its types in a file of its own under `src/`. The second of two pull requests merged takes `main` in and keeps both sides.
+- **Nothing real**: no real library, no real e-reader (look first whether one is plugged in), no real account, no real message, nothing listening on the house's network (`127.0.0.1` only), no assistant's settings changed. A made-up library, a data folder of its own (`ARMARIUS_DATA_DIR`), a profile of the window of its own (`WEBVIEW2_USER_DATA_FOLDER`).
+- **What is written brings its tests.** A new command has the test that shows what it refuses. A new file several computers write has the test of two versions put together.
+- **A session that draws looks at what it drew**: light, dark and the light oak bookcase, at 1,280 by 820 and at 900 by 600, and at 480 by 300 for a panel of the reader, in English and in German, on a made-up library; the pictures are in the pull request. Every new page and panel is loaded late; the first file's size is said before and after.
+- **Words** go into the 17 languages by the rules the tests hold. What a caller that is not a person reads (a feed, a tool) is in English.
+- **A new crate** passes `node scripts/licences.mjs --check`, and what it adds to the program is said, before and after.
+- **"Faster" and "lighter" give the figure before and after**; a new ceiling is proposed with ten runs, and added by the session that joins, not before.
+- **The documents, at the end**: the table's line and a "Done on" of ten lines at most under the session here; the journal's entry with what was not tried; the field's page ("Changed while built", "Tried, and not tried"); the roadmap loses the line of what is done; the check-list gains what waits for the maintainer.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| RD0 | The reader cut into parts (**done**, 2026-12-28) | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
+| RD1 | What the reader keeps, in the Rust | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
+| RD2 | Searching in a book | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
+| RD3 | Highlights, notes, bookmarks | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
+| RD4 | Footnotes in place | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
+| RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
+| RD6 | A scrolled view, justification, a typeface of one's own | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
+| RD7 | Reading aloud | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
+| RD8 | Comics: pages, direction, size | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
+| RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
+| TX1 | The text's index, in the Rust | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
+| TX2 | The text, in the window | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
+| TX3 | The text, joined, measured, and said | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
+| TX4 | Books found in others, named; the same text as a duplicate | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
+| NW1 | The server and the catalogue, in the Rust | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
+| NW2 | Sharing, in the window | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
+| NW3 | The library in a browser | `served/pages.rs`, `served/read/`, `build.rs` (the words), `src/locales/` (a block `served`) | NW1 |
+| NW4 | KOReader's progress | `served/kosync.rs`, `device/shelf.rs` (the road a reading takes), `Cargo.toml` | NW1 |
+| NW5 | A Kobo's own sync | `served/kobo.rs`, `device/kobo.rs` (its settings file), `device/shelf.rs`, `commands/served.rs`, `ReaderPage.tsx` or Settings › E-readers, `src/locales/` | NW1, NW2 |
+| NW6 | The network, joined, tried, and said | a new `scripts/served-run.mjs`, `window-run.mjs`, what the others left apart, `README.md` ("Privacy"), the documents | NW2 to NW5 |
+| NWR | The server reviewed (not Opus: the model that audits) | this page and NETWORK.md; nothing else | NW6 |
+| OF1 | Fields of one's own, in the Rust | a new `folder/fields.rs`, `commands/fields.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `calibre.rs`, `folder/adopt.rs`, `folder/create.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
+| OF2 | Fields of one's own, in the window | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
+| OF3 | Fields, joined, tried, and said | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
+| RL1 | A reading life, in the Rust | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
+| RL2 | A reading life, in the window | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
+| RL3 | Goodreads and StoryGraph | `folder/readings.rs` cut into `folder/readings/`, `Readings.tsx`, `types.ts`, `examples/readings_check.rs`, `src/locales/` | RL1 |
+| RL4 | Hardcover, both ways | `releases/hardcover.rs`, `hardcover_auth.rs`, `folder/readings/`, `Readings.tsx`, `scripts/sources-stand-in.mjs`, `README.md` ("Privacy") | RL3 |
+| EV1 | Two versions put together without asking | `folder/found.rs`, `folder/index.rs`, `folder/watch.rs`, `folder/shelves.rs`, `folder/notes.rs`, `folder/undo.rs`, `src/undo.ts`, `src/locales/` | RD1, OF1, RL1 |
+| EV2 | People, in the Rust | a new `folder/people.rs`, `commands/people.rs`; `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `settings.rs` | RL1, EV1 |
+| EV3 | People, in the window | the foot of the menu, Settings › E-readers, a new `People.tsx`, `src/locales/` | EV2, RL2 |
+| EV4 | The Rust built for a phone | `lib.rs` (`cfg(desktop)`, the entry point), `Cargo.toml` (what a phone has not), a new workflow `phone.yml` | wave 3 merged |
+| EV5 | The window in a hand | `src/styles/` (under 480), `narrow.ts`, the menu as a bar, the reader's gestures | RD9 |
+| EV6 | A phone takes its books from a computer | `served/sync.rs`, a new `src-tauri/src/taking.rs`, the first minute on a phone | NW6, EV4 |
+| W0 | English read as the other languages are | `i18n.ts`, `main.tsx`, their tests | when the first file passes 580 kB |
+
+**The order** is AFTER-1.0.md's four waves. Wave 1: RD0, RD1, OF1, OF2, TX1, TX2, NW1 and NW2 side by side. Wave 2: RD2, RD3, RD4, RD6, RL1, OF3, NW3, NW4. Wave 3: RD5, RD7, RD8, RL2, TX3, NW5, EV1. Wave 4: RD9, NW6, RL3, TX4, EV2, EV4, then NWR, RL4, EV3, EV5, EV6.
+
+### RD0. The reader cut into parts
+
+Nothing a user sees changes. READER.md, decision 1.
+
+- **`BookReader.tsx` keeps the opening and the stage**; the bar, the foot, the keys, the wheel and the clicks, "Contents" and "Display" each become a file under `src/reader/`. A hook holds the engine (`useEngine`: the view, its events, the place, the book opened).
+- **One list of tools** (`src/reader/tools.ts`): a tool is a name, a button of the bar or none, a panel loaded late or none, a key or none, what it does with a selection or nothing, and what kinds of books it is for (pages that flow, pages that do not). "Contents" and "Display" are its first two. A panel is `panel: string | null`, no longer one of two names.
+- **A selection has its place**: when a passage is selected in a page, a small bar shows near it with what the tools offer for a selection. With no tool offering anything, it does not show.
+- **The reader opens at a place given**: `readBook(book, at?: { fraction?: number, href?: string, find?: string })`; `find` is kept for RD2 and does nothing yet.
+- **The engine's types** (`view.d.ts`) name what READER.md lists as never called: `addAnnotation`, `deleteAnnotation`, `showAnnotation`, `getCFI`, `resolveCFI`, `search`, `clearSearch`, `initTTS`, `tts`, the events `draw-annotation`, `show-annotation`, `create-overlay`, `link`, the renderer's `flow`, the fixed layout's `zoom`.
+- **One stand-in of the engine** for the tests (`src/testing/foliate.ts`), used by both test files, with the new methods answering nothing.
+- **The reader's keys** are a group of their own in `SHORTCUTS` (`keys.ts`), shown in Settings.
+
+**Done when**: every test of the reader passes with no assertion changed; a test adds a tool made for it and sees its button, its panel, its key and its line in the selection's bar; `BookReader.tsx` is under 300 lines; the pictures of the reader (the page, "Contents", "Display"; light and night; 1,280 by 820 and 900 by 600) are the same before and after, point by point; the first file's size is the same within 1 kB.
+
+**Done on 2026-12-28** (the journal, "The reader cut into parts"). `BookReader.tsx` has 160 lines, from 652; how the parts stand and how a tool is added is in [READER.md](READER.md), "How the reader is put together".
+
+- No assertion of the reader's tests changed. `readerTools.test.tsx` adds a tool made for it: its button, its key, its panel, what it offers for a passage, what it draws over the page.
+- The 24 pictures (page, "Contents", "Display"; an EPUB and a CBZ; light and night; two sizes) are the same: 20 of the 24 have every point the same; the 4 others differ by 6 or 7 points of a million, by 1 level of 255 on the edge of a field and by 8 on the window's corner. Two series of the same code differ by as much.
+- The first file: 531.13 kB, from 530.49 on the same `main` (ceiling 600); the reader's own files, loaded when a book is opened, 23.66 kB from 17.23.
+- One thing shows, asked for above: Settings lists the reader's keys, in 17 languages.
+- A tool has two things more than the list above says, for RD3 and RD4: a part drawn over the page while the book is open, and what it keeps in the reader.
+
+### RD1. What the reader keeps, in the Rust
+
+READER.md's contract, but the dictionary and a comic's details (RD5 and RD8). Nothing under `src/`.
+
+- **This computer** (`folder/computers.rs`): its identity and name, `computer.json` in the data folder and in the library; `computer`, `set_computer_name`.
+- **Notes** (`folder/notes.rs`): `notes.json` read and written as a shelf is (the book's lock, written unless it changed meanwhile, three tries), keys not known kept; `notes_get`, `note_put`, `note_remove`, `note_restore`; `BookDetails.notes`. Two files put together by a function of its own (`merged`), which EV1 will call: the later change of each note, `gone` kept.
+- **A book's notes follow it**: two books merged (`folder/merge.rs`) have their notes together; a book sent to the bin goes with its file; a copy a sync tool left of `notes.json` is known as one (`index::is_conflict_copy`).
+- **The place, with the library**: `places.json` of this computer, written thirty seconds after the last change at most and when a book is closed; `reading_memory` answers the latest place of all computers, with `from` and `here`. A computer's folder that cannot be read is skipped.
+- **A book's own display**: `reading_save_book`, in `reading.json`.
+- **`folder/watch.rs`** tells of a `notes.json` changed by another program (`notes-changed`), and of another computer's `places.json`.
+- `scripts/risk.mjs` names the new files that write in the library.
+
+**Done when**: tests show a note made, changed, removed and restored; a note too long refused; two versions of a file put together (a note changed on each side, one removed on one side); a file with a key and a kind of note this version does not know written back whole; the notes of two books merged kept; the place of another computer answered when it is later, this one's when it is not; nothing written in the library when only tabs or the look change; a library folder that cannot be written leaving the reader working (the place stays in `reading.json`); a process killed while it writes `notes.json` leaving the earlier file whole (`outside_tests/cut_while_writing.rs`). The commands are in `generate_handler!`. READER.md says what changed.
+
+### RD2. Searching in a book
+
+READER.md, decision 7. A tool "Search" (Ctrl+F): a panel with its box, the places found gathered by chapter with the words around, each leading to its place; the place shown marked on the page; the progress and a Stop; "Nothing found" said; whole words and capitals as two switches. In a PDF the text is asked of pdf.js page by page (`vendor/foliate-js/pdf.js`, marked `Armarius:` and listed in the vendor's README). Not offered for a comic. `readBook(…, { find })` opens the panel with the words and goes to the first place at or after the place given.
+
+**Done when**: tests on the stand-in show the places listed, one opened, the search stopped, the panel closed clearing the marks, `find` handed at the opening; the real engine searched in a test on a small EPUB made by the test (as `pageBook.test.ts` uses `epub.js`); the pictures at the sizes of the rules, 480 by 300 included.
+
+### RD3. Highlights, notes, bookmarks
+
+READER.md, decisions 2 to 5. On the real commands of RD1, stood in for in the tests.
+
+- **A passage selected**: five colours, "Note" (the passage and words written), "Copy". A highlight is drawn by the engine's overlay; a click on one opens it (its colour, its words, "Remove").
+- **A bookmark**: Ctrl+B and a button of the bar, on and off for the page shown; a mark at the page's corner.
+- **The panel "Notes"** (Ctrl+Shift+N): all of the book's, in its order, by kind; each leads to its place; "Undo" after a removal (`note_restore`).
+- **A note is found again** in another file of the same book by its text near its part of the book (the engine's `search` on the section around `fraction`); one not found stays in the list, marked.
+- **Pages that do not flow**: bookmarks and notes on a page only, and one line that says why.
+- **A book's page** shows how many notes it has and opens them in the reader. `notes-changed` reads them again.
+
+**Done when**: tests show each gesture reaching its command, a highlight drawn again when its section is shown again (`create-overlay`), a note found again in another format and one not found kept, a removal undone; the pictures, the five colours on the three papers readable (`readable.test.ts` extended); nothing of it in the first file.
+
+### RD4. Footnotes in place
+
+READER.md, decision 8. The engine's `link` listened to; a call shows its note in a small panel over the page, cleaned as a page is (`cleanMarkup`, `cleanStyle`), with "Go to the note" and Escape; a link that is not a call goes where it went. The rule that hides an `aside` of notes stays.
+
+**Done when**: tests show a note shown for `epub:type="noteref"`, for `role="doc-noteref"` and for a short link to a numbered paragraph of a notes section; a plain link followed; a note with a script, a frame and an `on…` attribute shown without them (a hostile book added to `scripts/hostile-books.mjs`); the panel inside the window at 480 by 300.
+
+### RD5. The dictionary
+
+READER.md, decision 9. **First, read** on Wiktionary's own pages what its API gives for a word, in English and in another language, and under what terms; READER.md is put right. Then `dictionary.rs` (through `net.rs`, with its pace, its limits and `ARMARIUS_SOURCES_AT`), `define`, the setting (off) and its line in Settings › Sources; in the reader, "Define" for a selection of one to three words, a small panel with the meanings and where they come from. The README's "Privacy" says what is sent.
+
+**Done when**: tests on a stand-in show a word defined, a word unknown, the source silent, `dictionaryOff` while the setting is off (no call made); the window's tests show the panel and the way to Settings when it is off.
+
+### RD6. A scrolled view, justification, a typeface of one's own
+
+READER.md, decisions 10 and 11. The look gains `flow` ("pages", "scrolled"), `justify` (on) and `ownFont` (a name, or none); `readLook` keeps them. Scrolled: the wheel and the keys scroll, the end of a chapter leads to the next, the side strips and the click on an edge are off. A typeface the system does not have is said so (`document.fonts.check`) and the book's own is used.
+
+**Done when**: tests show each setting kept and applied, the wheel scrolling and no longer turning, a look saved by 0.9.3 read as before; the pictures of a page justified and not, scrolled, in a typeface typed.
+
+### RD7. Reading aloud
+
+READER.md, decision 12. **First, tried**: `speechSynthesis` in the three windows (WebView2 here; WebKit by `scripts/webkit-run.mjs` or the workflow "Window"); READER.md is put right. A tool "Read aloud": play and pause, the sentence before and after, the voice among those of the book's language, the speed; the sentence said marked on the page; the page turned as it goes; stopped when the book is left. With no voice, no button, and a line in "Display".
+
+**Done when**: tests with a stand-in of `speechSynthesis` show the sentences said in order, pause and resume, the next section taken up, the mark moved, everything stopped at the closing; said plainly what was heard for real and where.
+
+### RD8. Comics: pages, direction, size
+
+READER.md, decision 13. "Display", for a book whose pages do not flow: one page, two, or as the window allows; left to right or right to left; fitted to the page, to the width, or larger (Ctrl and the wheel, Ctrl+0), the page then moved by the wheel and the arrows. Kept by book (`reading_save_book`). `ComicInfo.xml` read in the Rust (`reading_hints`). The foot counts two pages when two are shown; a comic ended on its last spread is read. An AZW3 of pictures is one page a screen as an EPUB of pictures is.
+
+**Done when**: tests show each choice reaching the engine, the direction from `ComicInfo.xml` when nothing was chosen, the keys and strips swapped from right to left, a comic's end marking it read; a PDF made larger and moved; the vendor's changes marked and listed.
+
+### RD9. The reader, joined, tried in the window, and said
+
+After RD2 to RD8. The types beside the Rust's; `window-run pages` gains the reader's steps (a search, a highlight and its note, a bookmark, a footnote, the scrolled view, a comic on two pages from right to left), each with its picture, looked at; `window-run words` on the new panels; the README ("What works today"); the roadmap loses its lines; READER.md's "Tried, and not tried" whole; the check-list gains what only hands can do.
+
+### TX1. The text's index, in the Rust
+
+TEXT.md's contract. Nothing under `src/`.
+
+- **A book's parts**: `bookfile::parts(path) -> Option<Vec<Part>>` (a name, an address for an EPUB, the text), beside `text`, which does not change.
+- **The index** (`folder/text_index.rs`, `<data>/text.db`): made in the background as `overlap` makes its prints (only what changed, stopped, taken up again), following `library-changed`; its state and its guesses; the settings' switch (off).
+- **The search**: `text_find`, `text_places`, with the cards' filters crossed, the words around read again from the book.
+- **A made-up library with text**: `make_library --words <n>` writes EPUBs that hold that many words, from a list of words by a seed.
+- **Measured**, and written on TEXT.md in place of its [thought]: the index's size for a hundred megabytes of text, the time to make it, a search of one word, of two and of a phrase, at 1,000 and 10,000 books of 60,000 words.
+
+**Done when**: tests show a word found in the chapter that holds it and not elsewhere, a phrase, a word excluded, accents and capitals folded, Chinese found by one character; a filter crossed; a book changed read again and a book gone leaving the index; the work stopped and taken up; `textOff`; nothing written in the library; the index removed when turned off. The figures are in the journal.
+
+### TX2. The text, in the window
+
+TEXT.md, decisions 5 and 8 to 10, on stand-ins. The page "In the text" (loaded late; the menu, Ctrl+Shift+F, the palette): its box, what the index would cost and the button that turns it on, its progress, the books found with their places, "12 more" (`text_places`), a place opening the reader at its part (`readBook(book, { fraction, href, find })`). In the Library, under the head, "Also in the text of N books" when words are typed and the index is ready. The index's line in Settings › My library (on, its size, "Remove").
+
+**Done when**: tests show the index turned on from the page, its progress, a search answered and paged, a place opened in the reader with its words, the Library's line shown and leading there, nothing asked of the text while the index is off; the pictures.
+
+### TX3. The text, joined, measured, and said
+
+After TX1, TX2 and RD2. The types beside the Rust's; a place found opens the real reader at its words; `window-run pages` gains its steps on a library made with `--words`; `window-run time` gains the search in the text, and a ceiling is proposed with ten runs; the README; TEXT.md whole.
+
+### TX4. Books found in others, named; the same text as a duplicate
+
+TEXT.md, decision 11.
+
+### NW1. The server and the catalogue, in the Rust
+
+NETWORK.md, decisions 1 to 9, and its contract but the Kobo's. Nothing under `src/`.
+
+- **First**: `tiny_http` read (its licences, what it adds, how it is stopped); the [thought] on OPDS read on the specification's page and on two readers' pages.
+- **The server** (`served/`): started and stopped with its setting as the connector is; the two reaches; the password (the secure store), the wait after ten wrong ones; the name a call is made to (decision 6); a size and a time for every answer; no path of the disk in any answer or fault.
+- **The catalogue**, the files, the covers and thumbnails, by the addresses of NETWORK.md.
+- `set_served`, `served_state`, the event; `ARMARIUS_SERVE_AT`.
+
+**Done when**: tests, with a client inside the test, show each feed well formed and read to its end by `rel="next"`; a search; a file given whole with its kind, and by ranges; no password, a wrong one, the eleventh wrong one; a call made to a name that is not this computer's refused; a card's file named `../../x` not followed; the server closed at once when turned off; nothing written in the library or the data folder by any call (the folders compared before and after); the port taken said (`servedPortTaken`). The licences' check and the examples build.
+
+### NW2. Sharing, in the window
+
+NETWORK.md's contract, on stand-ins. A part of Settings, "Sharing" (`SETTINGS_PARTS`), as "Assistant" is made: the switch; the reach, with what the system may ask; the password (never shown back); what is given, each with its switch (the catalogue, the pages, KOReader); the addresses to type in a reading application, with "Copy"; who called today; the banner when it does not listen. What it says plainly: plain HTTP, the house only, Armarius open.
+
+**Done when**: tests show the server turned on only with a password, each switch saved, the addresses shown, a caller listed, each fault said; the pictures.
+
+### NW3 to NW6, NWR
+
+- **NW3. The library in a browser**: NETWORK.md, decision 10. The pages made by the Rust; the words from the 17 languages' block `served` (taken at build); `/read/<book>` with the engine's files given as they are. Done when tests read each page as text and find the books, the search, the files' links, no script needed, another language by `Accept-Language`, a book's hostile summary shown as text.
+- **NW4. KOReader's progress**: decision 11. **First, read** KOReader's sync server's own source for the calls and the print of a file. Done when tests show a user refused with a wrong password, a place put and given back to another device, the part read written on the card of a book given through the catalogue (by the road `sync_reading` takes), a document not known kept.
+- **NW5. A Kobo's own sync**: decisions 12 and 13. **First, read** how Calibre-Web and Komga answer a Kobo, and whether a Kobo takes plain HTTP; NETWORK.md is put right. The settings file written after a copy of it is kept, and put back. Done when tests on a Kobo made from a folder show the line written and put back, a shelf's books given in pieces with their token, a KEPUB given, a reading state taken and written on the card, a book taken off the shelf said gone; the window says "a trial". Read by someone else: it writes on an e-reader.
+- **NW6. Joined, tried, and said**: `scripts/served-run.mjs` plays a reading application, KOReader and a Kobo against the real program on `127.0.0.1`; `window-run pages` gains "Sharing"; the README's "Privacy".
+- **NWR. The server reviewed**, as CR reviewed the door: who can call, what each address refuses, what leaves the computer, what is written.
+
+### OF1. Fields of one's own, in the Rust
+
+OWN-FIELDS.md's contract. Nothing under `src/`.
+
+- **The fields** (`folder/fields.rs`): `fields.json` as a shelf is written; the five commands; the limits.
+- **The values**: `Card.fields`; `Edit` and `Change` (history, `changed["fields.<id>"]`, Ctrl+Z as for any field); a value of the wrong kind refused.
+- **The index**: labels, the table of numbers and dates, the search's texts, `Filters.fields`, the order `field:<id>`, the facets, a field asked by its name in the box; `SEARCH_VERSION` raised. The ceilings of the workflow hold at 10,000 books, measured here before and after.
+- **calibre**: each column's kind and values read from a copy of `metadata.db` (`custom_column_<n>`, the link tables); `calibre_columns` with `as` and `field`; `calibre_columns_bring`; `library_adopt` with `columns`.
+
+**Done when**: tests show each kind written, read, filtered and put in order; a field removed leaving its values on the cards; a card with fields written back by code that does not know them (the key kept); a calibre library with a column of each kind, one of several values and a rating, taken in and brought later, twice without doubling; Ctrl+Z of each; two versions of `fields.json` put together. The budgets' figures before and after are in the journal.
+
+### OF2. Fields of one's own, in the window
+
+OWN-FIELDS.md, decision 8, on stand-ins. The table's columns opened to fields (`field:<id>`, their names as labels, the compiler still holding the built-in ones); the order; the filters' panel, a part for each field by its kind; the book's page; the form of one book and of several; Settings › My library, "Fields of your own" (add, name, order, remove with its question) and "Bring in calibre's columns"; the layout's one description.
+
+**Done when**: tests show a field made and shown as a column, a value typed in each kind, each filter, several books given a value, a field removed, calibre's columns ticked and brought; what 0.9.3 left in the window's storage read as before (`windowSettings.test.ts`); the pictures.
+
+### OF3. Fields, joined, tried, and said
+
+After OF1 and OF2: the types beside; the assistant's layout tools say a field by its name; `window-run pages` on a calibre library made with columns; the README.
+
+### RL1. A reading life, in the Rust
+
+READING-LIFE.md's contract but what is read elsewhere (RL3, RL4). **First**: what 0.9.3 does of a status it does not know. Then `finished` and `aside` on the card and in the index; `book_set_read` with its day, `book_set_aside`, `book_finished`, `book_rate`; the shelf "To read" and `shelf_order`; the journal (`reading_note`); `reading_year`; the goals. An e-reader's "finished" gives its day; KOReader's "abandoned" is set aside.
+
+**Done when**: tests show each mark written and taken back by Ctrl+Z; a book read twice with two days; a book marked read by hand with no day; a stretch kept and one too short not; a year answered from two computers' journals; a goal's count; a card with `finished` written back by code that does not know it.
+
+### RL2. A reading life, in the window
+
+READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read next" and the shelf "To read", ordered by hand; "Set aside"; the days finished on a book's page; the reader telling its stretches; "My reading"; the goals, their line on the home page, the one kind sentence.
+
+### RL3, RL4
+
+- **RL3. Goodreads and StoryGraph**: decision 10. **First, read** each site's own page on its export, and a real file's first line. `readings.rs` cut so that what is Babelio's is one file among three.
+- **RL4. Hardcover, both ways**: decisions 10 to 12. **First, read** Hardcover's schema and its leaves. On a stand-in only; what waits for the maintainer is the registration.
+
+### EV1 to EV6
+
+- **EV1. Two versions put together without asking**: EVERYWHERE.md, decisions 2 to 4. Read by someone else. Done when tests show a card whose title changed on one side and tags on the other put together, both versions in `history/`, taken back by Ctrl+Z; a title changed on both sides left for the user; tags added and removed; a book's notes; a shelf; `.armarius/` watched; a process killed in the middle leaving both files.
+- **EV2, EV3. People**: decisions 6 to 10.
+- **EV4. The Rust built for a phone**: decisions 11 and 12; a workflow that builds it for Android, not asked of a pull request.
+- **EV5. The window in a hand**: under 480 points, by a finger.
+- **EV6. A phone takes its books from a computer**: decision 13.
+
+### W0. English read as the other languages are
+
+When the first file passes 580 kB. English becomes a file of its own, read before the window is drawn as the language chosen is; the start is measured before and after, in the built window (`window-run time`), and the session stops if the page's head comes more than 30 ms later.
