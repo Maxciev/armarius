@@ -16,6 +16,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
 use std::thread::{self, ThreadId};
+use std::time::{Duration, Instant};
 
 #[derive(Default)]
 struct Table {
@@ -59,6 +60,15 @@ pub struct Held {
 /// at once is what keeps two writers of several books from each waiting for the other. A thread
 /// may take again a lock it holds already (a writer calling another).
 pub fn hold<I: IntoIterator<Item = String>>(names: I) -> Held {
+    held_by(names, None).expect("waited for as long as it takes")
+}
+
+/// The same for who would rather do without than wait longer than `most`: None then.
+pub fn hold_within<I: IntoIterator<Item = String>>(names: I, most: Duration) -> Option<Held> {
+    held_by(names, Some(Instant::now() + most))
+}
+
+fn held_by<I: IntoIterator<Item = String>>(names: I, until: Option<Instant>) -> Option<Held> {
     let mut names: Vec<String> = names.into_iter().collect();
     names.sort();
     names.dedup();
@@ -66,12 +76,18 @@ pub fn hold<I: IntoIterator<Item = String>>(names: I) -> Held {
     let table = table();
     let mut held = table.held.lock().unwrap_or_else(PoisonError::into_inner);
     while names.iter().any(|name| held.get(name).is_some_and(|(owner, _)| *owner != me)) {
-        held = table.freed.wait(held).unwrap_or_else(PoisonError::into_inner);
+        held = match until {
+            None => table.freed.wait(held).unwrap_or_else(PoisonError::into_inner),
+            Some(until) => {
+                let left = until.checked_duration_since(Instant::now())?;
+                table.freed.wait_timeout(held, left).unwrap_or_else(PoisonError::into_inner).0
+            }
+        };
     }
     for name in &names {
         held.entry(name.clone()).or_insert((me, 0)).1 += 1;
     }
-    Held { names }
+    Some(Held { names })
 }
 
 impl Drop for Held {
@@ -96,7 +112,20 @@ mod tests {
     use super::*;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::time::Duration;
+
+    #[test]
+    fn who_would_not_wait_goes_without() {
+        let name = || [book("lock-test-within")];
+        let held = hold(name());
+        thread::scope(|threads| {
+            assert!(threads.spawn(|| hold_within(name(), Duration::from_millis(20)).is_none()).join().unwrap());
+            let waits = threads.spawn(|| hold_within(name(), Duration::from_secs(60)).is_some());
+            thread::sleep(Duration::from_millis(20));
+            drop(held);
+            assert!(waits.join().unwrap());
+        });
+        assert!(!table().held.lock().unwrap().contains_key(&name()[0]));
+    }
 
     #[test]
     fn one_holder_at_a_time_and_the_same_thread_may_take_it_again() {

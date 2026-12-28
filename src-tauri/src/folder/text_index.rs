@@ -43,6 +43,8 @@ pub const MOST_PLACES: usize = 50;
 const RANKED: usize = 20_000;
 /// Characters shown on each side of a place.
 const AROUND: usize = 80;
+/// How long a search waits for a book another part of Armarius is writing.
+const PATIENCE: Duration = Duration::from_millis(500);
 /// Words within which several words looked for are said to be together.
 const TOGETHER: usize = 40;
 /// Letters from which the word being typed is looked for by its beginning.
@@ -283,10 +285,32 @@ fn readable(card: &Card) -> Vec<(String, String)> {
     bookfile::TEXT_FORMATS.iter().filter_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format)).map(|file| (format.to_string(), file.name.clone()))).collect()
 }
 
-/// These files' names, dates and sizes, a line each; one that is not there is left out.
+/// The file is in a cloud folder and not on this computer: to read it would be to download it.
+fn elsewhere(about: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN};
+        about.file_attributes() & (FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN) != 0
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::macos::fs::MetadataExt;
+        const SF_DATALESS: u32 = 0x4000_0000;
+        about.st_flags() & SF_DATALESS != 0
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = about;
+        false
+    }
+}
+
+/// These files' names, dates and sizes, a line each; one that is not there, or not on this computer,
+/// is left out.
 fn marks<'a>(dir: &Path, names: impl Iterator<Item = &'a str>) -> String {
     let mark = |name: &str| {
-        let about = fs::metadata(own_file(dir, name)?).ok()?;
+        let about = fs::metadata(own_file(dir, name)?).ok().filter(|about| !elsewhere(about))?;
         let time = about.modified().ok()?.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
         Some(format!("{name}\t{time}\t{}\n", about.len()))
     };
@@ -320,6 +344,22 @@ struct Text {
     parts: Vec<bookfile::Part>,
 }
 
+/// What `read` gives of a file. Nothing is believed only when the file can be read whole, and gives
+/// nothing again: another program may have held it a moment. An error: it cannot be read now.
+fn surely<T>(path: &Path, read: impl Fn() -> Option<T>) -> std::io::Result<Option<T>> {
+    let whole = || std::io::copy(&mut fs::File::open(path)?, &mut std::io::sink());
+    fs::File::open(path)?;
+    if let Some(given) = read() {
+        return Ok(Some(given));
+    }
+    whole()?;
+    let given = read();
+    if given.is_none() {
+        whole()?;
+    }
+    Ok(given)
+}
+
 fn read(library: &Path, book: &Shelved, known: Option<&Known>) -> Reading {
     let dir = library.join(&book.folder);
     let Ok(card) = Card::read(&dir) else { return Reading::NotNow };
@@ -334,24 +374,26 @@ fn read(library: &Path, book: &Shelved, known: Option<&Known>) -> Reading {
         return Reading::Same(marks, file.unwrap_or_default());
     }
     for (format, name) in files {
-        let Some(path) = own_file(&dir, &name) else { continue };
-        let parts = {
-            // (Windows does not rename a folder a file of which is open: whoever changes this book
-            // waits for its text to be read, some milliseconds; a PDF is let go of before it is
-            // made sense of, which takes seconds)
-            let _held = (format != "PDF").then(|| lock::hold([lock::book(&card.id)]));
-            std::panic::catch_unwind(|| bookfile::parts(&path)).ok().flatten()
-        };
-        match parts {
-            Some(mut parts) => {
-                for part in &mut parts {
-                    part.text = folded(&part.text);
-                }
-                return Reading::Read(Text { marks, file: name, format, parts });
+        let Some(path) = own_file(&dir, &name).filter(|path| fs::metadata(path).is_ok_and(|about| !elsewhere(&about))) else { continue };
+        // (Windows does not rename a folder a file of which is open: whoever changes this book waits
+        // for its text to be read, some milliseconds; a PDF is let go of before it is made sense of,
+        // which takes seconds)
+        let held = lock::hold([lock::book(&card.id)]);
+        let parts = if format == "PDF" {
+            let Ok(data) = fs::read(&path) else { return Reading::NotNow };
+            drop(held);
+            bookfile::pdf_parts(data)
+        } else {
+            match surely(&path, || std::panic::catch_unwind(|| bookfile::parts(&path)).ok().flatten()) {
+                Ok(parts) => parts,
+                Err(_) => return Reading::NotNow,
             }
-            // a file that gives nothing is not tried again; one that cannot be opened is
-            None if path.is_file() && fs::File::open(&path).is_err() => return Reading::NotNow,
-            None => {}
+        };
+        if let Some(mut parts) = parts {
+            for part in &mut parts {
+                part.text = folded(&part.text);
+            }
+            return Reading::Read(Text { marks, file: name, format, parts });
         }
     }
     // (the disk taken away meanwhile says nothing of the book)
@@ -1258,15 +1300,16 @@ impl Texts {
     /// The best places of each of these books, their words read again from their files.
     fn places(&self, conn: &Connection, hits: &[Hit], asked: &Asked) -> AppResult<Vec<Vec<TextPlace>>> {
         struct Book {
+            uuid: String,
             file: Option<PathBuf>,
             places: Vec<(TextPlace, Reach)>,
         }
         let library = crate::library_folder(&self.shared.data)?;
-        let mut about = conn.prepare("SELECT file, format FROM books WHERE id = ?1")?;
+        let mut about = conn.prepare("SELECT file, format, uuid FROM books WHERE id = ?1")?;
         let mut part = conn.prepare("SELECT name, href, start, reach_from, reach_to FROM parts WHERE id = ?1")?;
         let mut books = Vec::with_capacity(hits.len());
         for hit in hits {
-            let (file, format): (String, String) = about.query_row([hit.row], |r| Ok((r.get(0)?, r.get(1)?))).optional()?.unwrap_or_default();
+            let (file, format, uuid): (String, String, String) = about.query_row([hit.row], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?.unwrap_or_default();
             let folder = index::by_id(&self.shared.data, hit.id)?.map(|location| library.join(location.folder));
             let mut places = Vec::with_capacity(hit.best.len());
             for id in &hit.best {
@@ -1279,23 +1322,39 @@ impl Texts {
                 // (none: written again since the first page of this answer)
                 places.extend(part.query_row([id], place).optional()?);
             }
-            books.push(Book { file: folder.and_then(|folder| own_file(&folder, &file)), places });
+            books.push(Book { uuid, file: folder.and_then(|folder| own_file(&folder, &file)), places });
         }
-        let filled = books.into_par_iter().map(|book| {
+        let fill = |book: &Book| -> Vec<TextPlace> {
             let reaches: Vec<Reach> = book.places.iter().map(|(_, reach)| *reach).collect();
-            let texts = book.file.and_then(|file| std::panic::catch_unwind(|| bookfile::reread(&file, &reaches)).ok()).unwrap_or_default();
-            let mut texts = texts.into_iter().chain(std::iter::repeat(None));
+            let texts = book.file.as_deref().and_then(|file| {
+                // (whoever renames or removes this book waits for its file to be let go of; a book
+                // being converted is not waited for: its places are said without their words)
+                let _held = lock::hold_within([lock::book(&book.uuid)], PATIENCE)?;
+                fs::metadata(file).ok().filter(|about| !elsewhere(about))?;
+                std::panic::catch_unwind(|| bookfile::reread(file, &reaches)).ok()
+            });
+            let mut texts = texts.unwrap_or_default().into_iter().chain(std::iter::repeat(None));
             book.places
-                .into_iter()
-                .map(|(mut place, _)| {
-                    if let Some((before, found, after)) = texts.next().flatten().and_then(|text| around(&text, &asked.wanted)) {
-                        (place.before, place.found, place.after) = (before, found, after);
-                    }
-                    place
+                .iter()
+                .map(|(place, _)| match texts.next().flatten().and_then(|text| around(&text, &asked.wanted)) {
+                    Some((before, found, after)) => TextPlace { before, found, after, ..place.clone() },
+                    None => place.clone(),
                 })
                 .collect()
+        };
+        // (threads of their own: one of rayon's may be lent to who holds the lock it would wait for)
+        let next = AtomicUsize::new(0);
+        let filled: Vec<Mutex<Vec<TextPlace>>> = books.iter().map(|_| Mutex::default()).collect();
+        std::thread::scope(|threads| {
+            for _ in 0..books.len().min(std::thread::available_parallelism().map_or(1, |n| n.get())).min(8) {
+                threads.spawn(|| {
+                    while let Some((n, book)) = Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|n| Some((n, books.get(n)?))) {
+                        *held(&filled[n]) = fill(book);
+                    }
+                });
+            }
         });
-        Ok(filled.collect())
+        Ok(filled.into_iter().map(|places| places.into_inner().unwrap_or_else(PoisonError::into_inner)).collect())
     }
 }
 
@@ -1754,6 +1813,78 @@ mod tests {
         texts.open(true, false);
         texts.wait();
         assert_eq!((texts.now().failed, place.row("Pictures")), (1, row));
+    }
+
+    #[test]
+    fn nothing_is_believed_only_the_second_time() {
+        let place = Place::new("surely");
+        let file = place.tmp.join("a.txt");
+        fs::write(&file, "words").unwrap();
+        let answers = |answers: &[Option<u8>]| {
+            let left = std::cell::RefCell::new(answers.to_vec());
+            surely(&file, || left.borrow_mut().remove(0)).unwrap()
+        };
+        assert_eq!(answers(&[Some(1)]), Some(1));
+        // (held a moment by another program, then read)
+        assert_eq!(answers(&[None, Some(2)]), Some(2));
+        assert_eq!(answers(&[None, None]), None);
+        assert!(surely(&place.tmp.join("gone.txt"), || Some(1)).is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_or_not_on_this_computer_is_looked_at_another_time() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let place = Place::new("held");
+        place.book("Held", "en", &[("One", "a harbour")]);
+        place.book("Cloud", "en", &[("One", "a mountain")]);
+        let file = |title: &str| fs::read_dir(place.folder(title)).unwrap().flatten().map(|entry| entry.path()).find(|path| path.extension().is_some_and(|end| end == "epub")).unwrap();
+        // one is held by another program, the other marked as a cloud folder marks what it keeps away
+        let held = fs::OpenOptions::new().read(true).share_mode(0).open(file("Held")).unwrap();
+        let mark = |sign: &str| assert!(std::process::Command::new("attrib").arg(format!("{sign}o")).arg(file("Cloud")).status().unwrap().success());
+        mark("+");
+        let texts = place.made();
+        assert_eq!((texts.now().books, texts.now().done, texts.now().failed), (2, 0, 0));
+        drop(held);
+        mark("-");
+        texts.library_changed();
+        texts.wait();
+        assert_eq!((texts.now().done, texts.now().failed), (2, 0));
+        // in the index, and away since: found all the same, without its words, and it stays there
+        mark("+");
+        assert_eq!(texts.find(&question("mountain "), 0).unwrap().books[0].places[0].found, "");
+        let texts = place.texts();
+        texts.open(true, false);
+        texts.wait();
+        assert_eq!((texts.now().done, found(&texts, "mountain ").len()), (2, 1));
+    }
+
+    #[test]
+    fn a_book_being_written_is_waited_for() {
+        let place = Place::new("waits");
+        place.book("The Lamp", "en", &[("One", "a harbour")]);
+        fs::write(place.tmp.join("Paper.pdf"), crate::convert::pdf::tests::picture_pdf(&[crate::convert::pdf::tests::lines("Glacier", 720.0, 30, false)], &[])).unwrap();
+        place.file(&place.tmp.join("Paper.pdf"));
+        // a PDF's file is not opened while another part of Armarius writes the book
+        let written = |title: &str| lock::hold([lock::book(&index::card_id_of(&place.data, place.id(title)).unwrap().unwrap())]);
+        let texts = place.texts();
+        let held = written("Paper");
+        texts.turn(true).unwrap();
+        while texts.now().done < 1 {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!((texts.now().state, texts.now().done), (State::Making, 1));
+        drop(held);
+        texts.wait();
+        assert_eq!((texts.now().state, texts.now().done), (State::Ready, 2));
+        assert_eq!(texts.find(&question("glacier "), 0).unwrap().books[0].places[0].found, "Glacier");
+        // nor for the words around a place, which do without after a moment
+        let held = written("The Lamp");
+        let words = || texts.find(&question("harbour "), 0).unwrap().books[0].places[0].found.clone();
+        assert_eq!(words(), "");
+        drop(held);
+        assert_eq!(words(), "harbour");
     }
 
     #[test]

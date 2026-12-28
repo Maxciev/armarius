@@ -15,7 +15,7 @@ pub mod embed;
 mod parts;
 mod text;
 
-pub use parts::{MOST as MOST_PARTS, Part, Reach, parts, reread};
+pub use parts::{MOST as MOST_PARTS, Part, Reach, parts, pdf_parts, reread};
 
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageFormat, ImageReader};

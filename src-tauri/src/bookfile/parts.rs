@@ -11,6 +11,7 @@
 
 use super::{epub_text_of, format_of, open_epub, parse, plain, resolve, resolve_whole, text, zip_text};
 use crate::convert::book::{Toc, read_nav, read_ncx};
+use crate::convert::pdf::Paged;
 use std::collections::HashMap;
 use std::fs::File;
 use std::path::Path;
@@ -48,11 +49,19 @@ pub struct Part {
 /// The parts of the book that hold words, in order; None for what `text` gives nothing for.
 pub fn parts(path: &Path) -> Option<Vec<Part>> {
     let (format, _) = format_of(path)?;
-    let mut parts = match format.as_str() {
-        "EPUB" | "KEPUB" => epub(path),
-        "PDF" => std::panic::catch_unwind(|| pdf(path)).ok().flatten(),
-        other => numbered(path, other),
-    }?;
+    match format.as_str() {
+        "EPUB" | "KEPUB" => at_most(epub(path)?),
+        "PDF" => pdf_parts(std::fs::read(path).ok()?),
+        other => at_most(numbered(path, other)?),
+    }
+}
+
+/// The same, of a PDF already read whole: making sense of it takes seconds, its file let go of.
+pub fn pdf_parts(data: Vec<u8>) -> Option<Vec<Part>> {
+    at_most(std::panic::catch_unwind(|| pdf(&Paged::of(data)?)).ok().flatten()?)
+}
+
+fn at_most(mut parts: Vec<Part>) -> Option<Vec<Part>> {
     if parts.len() > MOST {
         for part in parts.split_off(MOST) {
             let last = parts.last_mut().expect("the most parts");
@@ -70,7 +79,12 @@ pub fn reread(path: &Path, reaches: &[Reach]) -> Vec<Option<String>> {
     let format = format_of(path).map(|(format, _)| format).unwrap_or_default();
     let again = match format.as_str() {
         "EPUB" | "KEPUB" => epub_again(path, reaches),
-        "PDF" => std::panic::catch_unwind(|| reaches.iter().map(|reach| pdf_again(path, *reach)).collect()).ok(),
+        "PDF" => std::panic::catch_unwind(|| {
+            let pdf = Paged::of(std::fs::read(path).ok()?)?;
+            Some(reaches.iter().map(|reach| pdf_again(&pdf, *reach)).collect())
+        })
+        .ok()
+        .flatten(),
         other => numbered(path, other).map(|parts| {
             let of = |(from, to): Reach| parts.iter().filter(|part| (from..to).contains(&part.reach.0)).map(|part| part.text.as_str()).collect::<Vec<_>>().join("\n");
             reaches.iter().map(|reach| Some(of(*reach))).collect()
@@ -245,13 +259,12 @@ fn gathered(text: &str) -> Vec<(usize, &str)> {
 
 /// The pages of a PDF gathered until they hold `GATHERED` characters. A paragraph is on the page it
 /// starts on.
-fn pdf(path: &Path) -> Option<Vec<Part>> {
-    let (count, paragraphs) = crate::convert::pdf::paragraphs(path, None)?;
+fn pdf(pdf: &Paged) -> Option<Vec<Part>> {
     let mut parts: Vec<Part> = Vec::new();
     let mut held = usize::MAX;
-    for (page, text) in paragraphs {
+    for (page, text) in pdf.paragraphs(None) {
         if held >= GATHERED && parts.last().is_none_or(|part| page >= part.reach.1 as usize) {
-            parts.push(Part { name: None, href: None, start: page as f64 / count.max(1) as f64, reach: (page as u32, page as u32 + 1), text: String::new() });
+            parts.push(Part { name: None, href: None, start: page as f64 / pdf.pages as f64, reach: (page as u32, page as u32 + 1), text: String::new() });
             held = 0;
         }
         let part = parts.last_mut()?;
@@ -264,9 +277,9 @@ fn pdf(path: &Path) -> Option<Vec<Part>> {
     Some(parts)
 }
 
-fn pdf_again(path: &Path, (from, to): Reach) -> Option<String> {
+fn pdf_again(pdf: &Paged, (from, to): Reach) -> Option<String> {
     // (one page more: the last paragraph may end on it)
-    let (_, paragraphs) = crate::convert::pdf::paragraphs(path, Some(from as usize..to as usize + 1))?;
+    let paragraphs = pdf.paragraphs(Some(from as usize..to as usize + 1));
     Some(paragraphs.into_iter().filter(|(page, _)| *page < to as usize).map(|(_, text)| text).collect::<Vec<_>>().join("\n"))
 }
 

@@ -100,35 +100,43 @@ pub fn text(path: &Path) -> Option<String> {
     (!out.is_empty()).then_some(out)
 }
 
-/// The paragraphs of a PDF, each with the page it starts on (from 0), and how many pages it has:
-/// `text`, of these pages alone when they are given (their running heads are then told by fewer
-/// pages, and may stay). Nothing for what `text` gives nothing for.
-pub fn paragraphs(path: &Path, only: Option<std::ops::Range<usize>>) -> Option<(usize, Vec<(usize, String)>)> {
-    let doc = Document::open(path).ok()?;
-    let count = doc.page_count();
-    if doc.is_locked() || count == 0 {
-        return None;
+/// A PDF whose text is read by its paragraphs, each with the page it starts on: for the index of
+/// the library's text. On the calling thread alone, where `text` takes all the processor's cores.
+pub struct Paged {
+    doc: Document,
+    pub pages: usize,
+}
+
+impl Paged {
+    /// None for what is not a PDF, or needs a password.
+    pub fn of(data: Vec<u8>) -> Option<Paged> {
+        let doc = Document::load(data).ok()?;
+        let pages = doc.page_count();
+        (!doc.is_locked() && pages > 0).then_some(Paged { doc, pages })
     }
-    let (first, pages) = match only {
-        None => (0, pages_text(&doc)),
-        Some(some) => {
-            let some = some.start.min(count)..some.end.min(count);
-            (some.start, some.map(|n| doc.page(n).map(|page| page_text(&doc, &page)).unwrap_or_default()).collect())
+
+    /// The page each starts on (from 0), and its text: `text`, of these pages alone when they are
+    /// given (their running heads are then told by fewer pages, and may stay). Nothing for what
+    /// `text` gives nothing for.
+    pub fn paragraphs(&self, only: Option<std::ops::Range<usize>>) -> Vec<(usize, String)> {
+        let some = only.map_or(0..self.pages, |only| only.start.min(self.pages)..only.end.min(self.pages));
+        let first = some.start;
+        let pages: Vec<layout::Page> = some.map(|n| self.doc.page(n).map(|page| page_text(&self.doc, &page)).unwrap_or_default()).collect();
+        if pages.len() == self.pages && !has_text(&self.doc, &pages) {
+            return Vec::new();
         }
-    };
-    if first == 0 && pages.len() == count && !has_text(&doc, &pages) {
-        return None;
+        let mut left = TEXT_BYTES;
+        reflow(&details(&self.doc), &pages)
+            .blocks
+            .into_iter()
+            .map(|block| (first + block.page, block.text))
+            .take_while(|(_, text)| {
+                let room = text.len() < left;
+                left = left.saturating_sub(text.len() + 1);
+                room
+            })
+            .collect()
     }
-    let mut left = TEXT_BYTES;
-    let blocks = reflow(&details(&doc), &pages).blocks.into_iter().map(|block| (first + block.page, block.text));
-    let blocks: Vec<_> = blocks
-        .take_while(|(_, text)| {
-            let room = text.len() < left;
-            left = left.saturating_sub(text.len() + 1);
-            room
-        })
-        .collect();
-    (!blocks.is_empty()).then_some((count, blocks))
 }
 
 /// Pages `beginning` reads at most: a title page, a copyright page, a table of contents, and words
