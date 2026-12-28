@@ -61,10 +61,10 @@ Les sept lignes de « la 1.0 est publiée quand » (audit), aujourd'hui :
 
 ### Relire (le modèle qui audite)
 
-- [ ] **C1 [S]** Une revue avant le gel de tout le code écrit depuis la 0.9.3 : ce que la fenêtre a le droit de faire, le code, chaque image de la tournée.
-- [ ] **C2 [S]** La revue du courrier et de la connexion (M1 à M6), jamais relus : `mail.rs`, la connexion Google et Microsoft, les permissions dans le coffre du système.
-- [ ] **C3 [S]** Les outils du connecteur changés après leur revue : une série sans numéro (217), les étiquettes d'un assistant (224), le résumé ou l'ISBN retiré (226), les suites de « Vous aimerez peut-être » (225).
-- [ ] **C4 [S]** Babelio (241, fusionné le 28 décembre) : il écrit dans les fiches et interroge la BnF.
+- [x] **C1 [S]** Une revue avant le gel de tout le code écrit depuis la 0.9.3 : ce que la fenêtre a le droit de faire, le code, chaque image de la tournée. **Fait le 28 décembre** : la fenêtre n'a rien reçu de trop, mais le code a des défauts à fermer avant la 1.0 (l'audit, « Review of 2026-12-28 », sessions R1 à R4) ; les images de la tournée n'ont pas été regardées ici, elles restent à C7 et C15.
+- [x] **C2 [S]** La revue du courrier et de la connexion (M1 à M6), jamais relus : `mail.rs`, la connexion Google et Microsoft, les permissions dans le coffre du système. **Fait le 28 décembre** : le courrier et la connexion tiennent ; un seul défaut, des adresses de courrier écrites dans le journal des pannes (session R5).
+- [x] **C3 [S]** Les outils du connecteur changés après leur revue : une série sans numéro (217), les étiquettes d'un assistant (224), le résumé ou l'ISBN retiré (226), les suites de « Vous aimerez peut-être » (225). **Fait le 28 décembre** : rien à fermer, tout passe par « Valider » et se reprend.
+- [x] **C4 [S]** Babelio (241, fusionné le 28 décembre) : il écrit dans les fiches et interroge la BnF. **Fait le 28 décembre** : l'annulation reprend tout, mais une ligne douteuse peut cocher un livre, une note ou un « lu » qui n'est pas le bon (session R5).
 - [x] **C5 [M]** L'alerte de GitHub sur le « client secret » de Google a sa réponse.
 - [x] **C6 [S]** Les licences : on ne fait rien pour le moment. La CI refuse déjà toute pull request dont `LICENCES.txt` n'est pas à jour ou dont une licence ne va pas avec la GPL (`licences.mjs --check`). La session de version verra le fichier dans l'installateur et l'application du Mac de la candidate, et l'ouvrir depuis Réglages › À propos.
 
