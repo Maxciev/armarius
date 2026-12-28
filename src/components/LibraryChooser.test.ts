@@ -11,7 +11,7 @@ describe("the progress of taking a folder", () => {
     const t = i18n.t.bind(i18n);
     expect(adoptionLabel(t, "en", { step: "read", done: 0, total: 0 })).toBe(t("welcome.stepRead"));
     expect(adoptionLabel(t, "en", { step: "cards", done: 10, total: 1811 })).toBe(t("welcome.stepCards", { done: "10", total: "1,811" }));
-    expect(adoptionLabel(t, "en", { step: "index", done: 1200, total: 1811 })).toBe("Reading the books’ cards: 1,200 of 1,811");
+    expect(adoptionLabel(t, "en", { step: "index", done: 1200, total: 1811 })).toBe("Reading the books’ details: 1,200 of 1,811");
   });
 
   it("says each step of the reading into the index, its writing counted, as the first opening after an update does", async () => {

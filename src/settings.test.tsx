@@ -53,7 +53,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "the themes", find: () => screen.queryByRole("radiogroup", { name: "Look" }) },
     { name: "the terminal", find: () => screen.queryByRole("radio", { name: "Terminal theme" }) },
     { name: "following the system", find: () => screen.queryByRole("radio", { name: "Follow the system" }) },
-    { name: "composing one's bookcase", find: () => screen.queryByRole("heading", { name: "Compose your bookcase" }) },
+    { name: "composing one's bookcase", find: () => screen.queryByRole("heading", { name: "Design your bookcase" }) },
     { name: "its column", find: () => screen.queryByRole("radiogroup", { name: "Column" }) },
     { name: "its back", find: () => screen.queryByRole("radiogroup", { name: "Back" }) },
     { name: "Advanced", find: () => screen.queryByText("Advanced") },
@@ -73,7 +73,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
   ],
   "E-readers": [
     { name: "a reader's colour", find: () => screen.queryByRole("radiogroup", { name: "Kobo Clara" }) },
-    { name: "whose reader it is", find: () => screen.queryByRole("textbox", { name: "Whose?" }) },
+    { name: "whose reader it is", find: () => screen.queryByRole("textbox", { name: "Belongs to" }) },
     { name: "a reader's mail address", find: () => screen.queryByRole("textbox", { name: "Mail address" }) },
     { name: "a reader added by hand", find: () => screen.queryByRole("button", { name: "Add an e-reader by hand…" }) },
     { name: "the mail account", find: () => screen.queryByRole("region", { name: "By mail" }) },
@@ -95,15 +95,15 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
   ],
   Sharing: [
     { name: "the library given to the house", find: () => screen.queryByRole("checkbox", { name: "Share my library" }) },
-    { name: "who can reach it", find: () => screen.queryByRole("radiogroup", { name: "Who can reach it" }) },
-    { name: "what it gives", find: () => screen.queryByRole("list", { name: "What it gives" }) },
+    { name: "who can reach it", find: () => screen.queryByRole("radiogroup", { name: "Who can access it" }) },
+    { name: "what it gives", find: () => screen.queryByRole("list", { name: "What is shared" }) },
   ],
   About: [
     { name: "the updates", find: () => screen.queryByRole("heading", { name: "Updates" }) },
     { name: "the guide", find: () => screen.queryByRole("button", { name: "The guide armarius.app/guide" }) },
     { name: "a message", find: () => screen.queryByRole("button", { name: "Write a message" }) },
     { name: "the address copied", find: () => screen.queryByRole("button", { name: "Copy the address" }) },
-    { name: "the journal of faults", find: () => screen.queryByRole("button", { name: "Copy the journal of faults" }) },
+    { name: "the journal of faults", find: () => screen.queryByRole("button", { name: "Copy the error log" }) },
     { name: "its folder", find: () => screen.queryByRole("button", { name: "Open its folder" }) },
     { name: "the shortcuts", find: () => screen.queryByRole("heading", { name: "Keyboard shortcuts" }) },
     { name: "the licences", find: () => screen.queryByRole("button", { name: "Show the licences" }) },
@@ -144,7 +144,7 @@ describe("Settings, one part at a time", () => {
     const { user } = await open();
     await user.click(nav("Settings"));
     await user.click(within(parts()).getByRole("button", { name: "Language and opening" }));
-    expect(screen.queryByText("Translated by a machine, not yet read by a speaker.")).toBeNull();
+    expect(screen.queryByText("Machine translation, not yet checked by a speaker.")).toBeNull();
     await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "de");
     expect(await screen.findByText(/^Von einer Maschine übersetzt/)).toBeTruthy();
     await user.selectOptions(screen.getByRole("combobox", { name: "Sprache" }), "fr");
@@ -330,7 +330,7 @@ describe("composing one's bookcase", () => {
     const { user } = await open();
     await user.click(nav("Settings"));
     await screen.findByRole("navigation", { name: "Settings" });
-    const heading = screen.getByRole("heading", { name: "Compose your bookcase" });
+    const heading = screen.getByRole("heading", { name: "Design your bookcase" });
     expect(heading.closest("details")).toBeNull();
     // under the themes
     const looks = screen.getByRole("radiogroup", { name: "Look" });
@@ -391,7 +391,7 @@ describe("a link from another page opens the right part of Settings", () => {
   it("the readers' colours on the E-reader page: E-readers", async () => {
     const { user } = await open();
     await user.click(nav("E-reader"));
-    await user.click(await screen.findByRole("button", { name: "Each reader’s colour" }));
+    await user.click(await screen.findByRole("button", { name: "Colour of each e-reader" }));
     expect(await screen.findByRole("radiogroup", { name: "Kobo Clara" })).toBeTruthy();
     expect(shownPart()).toBe("E-readers");
   });

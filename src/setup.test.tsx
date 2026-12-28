@@ -239,7 +239,7 @@ describe("in Settings › Look", () => {
     let scrolled = 1200;
     Object.defineProperty(document.querySelector(".content"), "scrollTop", { configurable: true, get: () => scrolled, set: (top: number) => (scrolled = top) });
     await user.upload(picker(), new File([file], "mine.json", { type: "application/json" }));
-    await waitFor(() => expect(saidNow()[0]).toMatchObject({ text: "Your setup is in place.", about: "mine.json" }));
+    await waitFor(() => expect(saidNow()[0]).toMatchObject({ text: "Your setup has been restored.", about: "mine.json" }));
     expect(screen.getByRole("radio", { name: "Small" }).getAttribute("aria-checked")).toBe("true");
     // (Settings stays where it was scrolled to, at the button pressed)
     expect(scrolled).toBe(1200);

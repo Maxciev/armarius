@@ -40,11 +40,11 @@ const on = (served: Partial<Served> = {}, today: ServedCaller[] = []) => {
   return backend;
 };
 const theSwitch = () => screen.getByRole<HTMLInputElement>("checkbox", { name: "Share my library" });
-const thing = (name: RegExp) => within(screen.getByRole("list", { name: "What it gives" })).getByRole<HTMLInputElement>("checkbox", { name });
-const reach = (name: string) => within(screen.getByRole("radiogroup", { name: "Who can reach it" })).getByRole<HTMLInputElement>("radio", { name });
+const thing = (name: RegExp) => within(screen.getByRole("list", { name: "What is shared" })).getByRole<HTMLInputElement>("checkbox", { name });
+const reach = (name: string) => within(screen.getByRole("radiogroup", { name: "Who can access it" })).getByRole<HTMLInputElement>("radio", { name });
 const password = () => screen.getByLabelText<HTMLInputElement>("Password");
 const port = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Port" });
-const addresses = async () => within(await screen.findByRole("region", { name: "Addresses to type" }));
+const addresses = async () => within(await screen.findByRole("region", { name: "Addresses to enter" }));
 const say = (event: string, payload: unknown) => act(() => emit(event, payload));
 const failedWith =
   (code: string, detail = "") =>
@@ -56,17 +56,17 @@ describe("sharing the library", () => {
   it("says what it is: a copy for the house, plain HTTP, never the Internet, Armarius open", async () => {
     await openPart();
     const part = screen.getByRole("region", { name: "Sharing" }).textContent;
-    expect(part).toMatch(/Nothing there can add, change or remove a book/);
-    expect(part).toMatch(/off until you turn it on, and it is only there while Armarius is open/);
-    expect(part).toMatch(/For your home only, never for the Internet\. What passes is not encrypted \(plain HTTP\).*the password too/);
+    expect(part).toMatch(/No book can be added, changed or removed from there/);
+    expect(part).toMatch(/off until you turn it on, and works only while Armarius is open/);
+    expect(part).toMatch(/For your home only, never for the Internet\. What is sent is not encrypted \(plain HTTP\).*including the password/);
   });
 
   it("is turned on only with a password, which is sent once and never shown back", async () => {
     const { backend, user } = await openPart();
     expect([theSwitch().checked, theSwitch().disabled]).toEqual([false, true]);
     expect(document.getElementById(theSwitch().getAttribute("aria-describedby")!)!.textContent).toBe("Choose a password first, below.");
-    expect(screen.queryByRole("region", { name: "Addresses to type" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Who called today" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Addresses to enter" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Who connected today" })).toBeNull();
 
     const saveIt = () => within(password().form!).getByRole<HTMLButtonElement>("button", { name: "Save" });
     expect([password().type, saveIt().disabled]).toEqual(["password", true]);
@@ -86,7 +86,7 @@ describe("sharing the library", () => {
     expect(await screen.findByText("Nobody yet.")).toBeTruthy();
     await user.click(theSwitch());
     await waitFor(() => expect(backend.served.on).toBe(false));
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Addresses to type" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Addresses to enter" })).toBeNull());
   });
 
   it("on without a password (its place in the system emptied), it can still be turned off", async () => {
@@ -111,7 +111,7 @@ describe("sharing the library", () => {
     expect(document.getElementById(reach("The devices on my home network").getAttribute("aria-describedby")!)!.textContent).toMatch(/may ask whether to let Armarius through its firewall/);
     await user.click(reach("The devices on my home network"));
     await waitFor(() => expect(backend.served).toEqual({ ...SERVED_OFF, reach: "network" }));
-    for (const [key, name] of Object.entries({ catalogue: /^The catalogue/, pages: /^The library in a browser/, koreader: /^The place reached/ })) {
+    for (const [key, name] of Object.entries({ catalogue: /^The catalogue/, pages: /^The library in a browser/, koreader: /^Your reading position/ })) {
       expect(thing(name).checked).toBe(true);
       await user.click(thing(name));
       await waitFor(() => expect(backend.served[key as "pages"]).toBe(false));
@@ -172,8 +172,8 @@ describe("what is typed on the other device", () => {
     await user.click(thing(/^The library in a browser/));
     await waitFor(() => expect(region.queryByText("http://192.168.1.20:8380/")).toBeNull());
     await user.click(thing(/^The catalogue/));
-    await user.click(thing(/^The place reached/));
-    expect(await region.findByText(/^Nothing is given/)).toBeTruthy();
+    await user.click(thing(/^Your reading position/));
+    expect(await region.findByText(/^Nothing is shared/)).toBeTruthy();
   });
 });
 
@@ -182,7 +182,7 @@ describe("who called today", () => {
   const PHONE: ServedCaller = { address: "192.168.1.27", what: "pages", name: null, calls: 1, last: at(9) };
   const READER: ServedCaller = { address: "192.168.1.34", what: "koreader", name: "Kobo Libra", calls: 41, last: at(10) };
   const called = () =>
-    within(screen.getByRole("list", { name: "Who called today" }))
+    within(screen.getByRole("list", { name: "Who connected today" }))
       .getAllByRole("listitem")
       .map((li) => li.textContent);
 
@@ -190,7 +190,7 @@ describe("who called today", () => {
     await openPart(on({}, [PHONE, READER]));
     await screen.findByText("Kobo Libra");
     expect(called()).toEqual([
-      expect.stringMatching(/^10:05.*Kobo Libra 192\.168\.1\.34 The place reached, between KOReader devices41 requests$/),
+      expect.stringMatching(/^10:05.*Kobo Libra 192\.168\.1\.34 Your reading position, between KOReader devices41 requests$/),
       expect.stringMatching(/^09:05.*192\.168\.1\.27 The library in a browser1 request$/),
     ]);
     // (a name is what the device says it is; a date that cannot be read is not shown)
@@ -214,7 +214,7 @@ describe("what goes wrong", () => {
     backend.servedFailed = "servedPortTaken";
     await openPart(backend);
     expect((await screen.findByText(/Another program on this computer already uses this port/)).className).toContain("banner-error");
-    expect(screen.queryByRole("region", { name: "Addresses to type" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Addresses to enter" })).toBeNull();
     for (const [failed, said] of [
       ["servedNoPassword", /^Sharing needs a password/],
       ["servedFailed", /^Sharing could not start/],
