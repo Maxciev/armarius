@@ -4152,6 +4152,22 @@ The maintainer's answer to a question left by M2 (MAIL.md, "Left for the maintai
 
 **Not tried**: a real account at GMX or WEB.DE, the switch off then on; the sentence by a speaker of the fifteen other languages.
 
+### The Mac out of the CI's run, and a page for the sessions (2026-12-28)
+
+From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 green, 57 red, 19 cancelled. Of the 57, 40 had nothing wrong but the job `macos`, cancelled after 15 minutes because GitHub had no Mac to lend. In the 17 others a step had failed: a ceiling passed on the Mac (8), a test on the Mac (3) or on Linux (5), clippy (1). Nothing told them from the 40 at a glance. The tests and clippy pass since 2026-12-24.
+
+- **The job `macos` is in a workflow of its own**, "Mac" (`mac.yml`): the same steps, the same ceilings, on the same pushes to `main`. "CI" on `main` now says what Windows and Linux say.
+- **A job `verdict`** beside it reads what happened: green when everything passed, green with a warning when no Mac was lent, red when a Mac was lent and something is wrong. It is the job to read, not the colour of the run.
+- **Tried, and why it is made so.** A job cancelled by its time limit leaves its run cancelled, even with `continue-on-error` (run 52271506465). A job no Mac came for leaves its run red, even with `continue-on-error` and a last job that passes (run 52272332020: `macos` cancelled with no step, `verdict` green, the run "failure"). So the run "Mac" stays red when GitHub has none.
+- **`CLAUDE.md`**, at the root: the rules of a session, until now spread between the audit, the briefs and notes kept on the maintainer's computer.
+- **What a test of the window waits for is given five seconds, not one** (`src/testing/window.ts`). Twice that morning the first test of a file to open Settings failed on GitHub (pull requests 243 and 248), on code neither had touched. A test that passes takes no longer.
+
+**Checked**: the verdict on the real run above, and its script on five made-up answers (passed, no Mac, cut on the way, failed, unreadable); the workflows' layout.
+
+**Not tried**: `mac.yml` with a Mac lent, no Mac having come during the trial. Its steps are those of the former job, moved line for line.
+
+**Seen, not touched**: the eight ceilings passed on the Mac, from 2026-12-23 to 26, are each time `tags-page-word` (a page of tags, for a word): 3.6 to 10.2 ms, for 1.2 at most, four of them with `tags-page-tag` above its own (9.5 to 13.2, for 6.4). Some runs between pass, and the seven after 2026-12-26 at 10:21 all do. **[thought]** GitHub's Macs, uneven, rather than the program: to be looked at in the figures of ten runs before anything is changed.
+
 ### The review before the freeze of 1.0 (2026-12-28)
 
 All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
