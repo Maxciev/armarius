@@ -4212,6 +4212,6 @@ Three faults of the review before the freeze, in the window alone; no word added
 - **"Keep this order"** left out a number typed and not confirmed. It keeps it, or stops on a wrong one.
 - What is chosen without being typed (a line refused, a cover) counts as typed text does. Nothing is saved again when nothing changed.
 
-**Checked**: fifteen tests, eleven in `organize.test.tsx` and four in `sagaOrder.test.tsx`, of which @N@ fail on `main`; the others hold what was right already. In a browser, on eight made-up books, at 1,280 by 820 and 900 by 600: the wrong title, 965 and 1,146 points above the window, comes to its middle with the keyboard in it, clear of the bar at the foot; the order stops on "five" and writes 2.5 at its place.
+**Checked**: fifteen tests, eleven in `organize.test.tsx` and four in `sagaOrder.test.tsx`, of which twelve fail on `main`; the three others hold what was right already. In a browser, on eight made-up books, at 1,280 by 820 and 900 by 600: the wrong title, 965 and 1,146 points above the window, comes to its middle with the keyboard in it, clear of the bar at the foot; the order stops on "five" and writes 2.5 at its place.
 
 **Not tried**: the built window and a real batch, the Rust answering for real (the stand-in did); the look in dark and light oak, as no picture changed.
