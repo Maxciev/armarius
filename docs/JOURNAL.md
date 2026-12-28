@@ -4147,6 +4147,7 @@ From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 gr
 - **A job `verdict`** beside it reads what happened: green when everything passed, green with a warning when no Mac was lent, red when a Mac was lent and something is wrong. It is the job to read, not the colour of the run.
 - **Tried, and why it is made so.** A job cancelled by its time limit leaves its run cancelled, even with `continue-on-error` (run 52271506465). A job no Mac came for leaves its run red, even with `continue-on-error` and a last job that passes (run 52272332020: `macos` cancelled with no step, `verdict` green, the run "failure"). So the run "Mac" stays red when GitHub has none.
 - **`CLAUDE.md`**, at the root: the rules of a session, until now spread between the audit, the briefs and notes kept on the maintainer's computer.
+- **What a test of the window waits for is given five seconds, not one** (`src/testing/window.ts`). Twice that morning the first test of a file to open Settings failed on GitHub (pull requests 243 and 248), on code neither had touched. A test that passes takes no longer.
 
 **Checked**: the verdict on the real run above, and its script on five made-up answers (passed, no Mac, cut on the way, failed, unreadable); the workflows' layout.
 
