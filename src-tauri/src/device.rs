@@ -33,7 +33,7 @@ use crate::folder::card::{COVER_FILE, Card, own_file};
 use crate::folder::{index, names};
 use crate::settings;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -676,7 +676,39 @@ pub fn on_device(device: &Device) -> Manifest {
 fn manifest_on(store: &Store, device: &Device) -> Manifest {
     let mut manifest: Manifest = store.read(&manifest_rel(device)).and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
     manifest.books.retain(|_, sent| store.is_file(&sent.path));
+    one_book_a_place(store, &mut manifest.books);
     manifest
+}
+
+/// How the identity begins under which a file is noted when nothing says which book it is: one no
+/// library has, so that the file is shown as a book the library does not know, and can be removed.
+const WHOSE: &str = "unknown:";
+
+/// Books noted at one place: until version 1.0, a book whose file would have the name of another's
+/// was written over it, and both stayed noted there. One file is one book: the last sent, or, when
+/// they were sent together, the one whose title the file says. The others are no longer said to be
+/// on the reader; none is when nothing tells.
+fn one_book_a_place(store: &Store, books: &mut BTreeMap<String, Sent>) {
+    let mut places: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (id, sent) in books.iter() {
+        places.entry(names::key(&sent.path)).or_default().push(id.clone());
+    }
+    for ids in places.into_values().filter(|ids| ids.len() > 1) {
+        let mut claims: Vec<(String, Sent)> = ids.into_iter().filter_map(|id| books.remove_entry(&id)).collect();
+        let last = claims.iter().map(|(_, sent)| sent.sent_at.clone()).max().unwrap_or_default();
+        claims.retain(|(_, sent)| sent.sent_at == last);
+        if claims.len() > 1 {
+            let path = claims[0].1.path.clone();
+            // (a reader that is not a disk would have to give the whole file each time it is looked at)
+            let title = store.disk().and_then(|root| bookfile::epub_title(&root.join(&path)));
+            claims.retain(|(_, sent)| title.as_deref() == Some(sent.title.trim()));
+            if claims.len() != 1 {
+                let title = title.unwrap_or_else(|| bookfile::stem_of(Path::new(&path)));
+                claims = vec![(format!("{WHOSE}{path}"), Sent { path, title, sent_at: last, thumbnail: None })];
+            }
+        }
+        books.extend(claims);
+    }
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -733,9 +765,25 @@ fn tell_kobo(data: &Path, device: &Device, store: &Store, changes: &[kobo::Chang
 }
 
 /// Where the copy of a book already on the reader is (sent by Armarius, or put there by
-/// calibre), if it is still there.
+/// calibre), if it is still there. A place noted for another book is not this one's.
 fn kept_path(store: &Store, manifest: &Manifest, elsewhere: Option<&String>, id: &str) -> Option<String> {
-    manifest.books.get(id).map(|sent| sent.path.clone()).or_else(|| elsewhere.cloned()).filter(|path| store.is_file(path))
+    let another = |path: &str| manifest.books.values().any(|sent| names::key(&sent.path) == names::key(path));
+    manifest.books.get(id).map(|sent| sent.path.clone()).or_else(|| elsewhere.filter(|path| !another(path)).cloned()).filter(|path| store.is_file(path))
+}
+
+/// The name of a new file in `folder`, on the reader: `stem.extension`, or `stem (2).extension`…
+/// when something there has it, another book's file or one the user put there. (Two titles that
+/// begin alike give one name, `names::file_stem` stopping at fifty characters; two editions too.)
+fn free_name(store: &Store, device: &Device, folder: &str, stem: &str, extension: &str) -> Result<String, String> {
+    let there = store.names(folder)?;
+    let names: HashSet<String> = there.iter().map(|(name, _)| names::key(name)).collect();
+    // a Kindle keeps its notes and the page map under the name without its extension: two books of
+    // different kinds cannot share it
+    let books = there.iter().filter(|(name, is_dir)| device.profile == "kindle" && !is_dir && format_on_reader(name).is_some());
+    let stems: HashSet<String> = books.map(|(name, _)| names::key(&bookfile::stem_of(Path::new(name)))).collect();
+    let free =
+        (1..).map(|n| if n == 1 { stem.to_string() } else { format!("{stem} ({n})") }).find(|stem| !stems.contains(&names::key(stem)) && !names.contains(&names::key(&format!("{stem}.{extension}"))));
+    Ok(format!("{}.{extension}", free.expect("a free name")))
 }
 
 /// The format of a file on the reader, from its name (`.kepub.epub` is a KEPUB).
@@ -786,17 +834,19 @@ fn send_book(
     if store.available().is_some_and(|free| free < file.size + (8 << 20)) {
         return Err(AppError::new("readerFull", &card.title));
     }
-    let name = format!("{}.{extension}", names::file_stem(&card.authors, &card.title));
     // A copy already on the reader, sent by Armarius or put there by another program, is
     // replaced where it is, under the name it has, when it is the same kind of file: a file that
     // changes place is another book for the reader, and what was read in it would be lost.
-    // Otherwise the book goes to Armarius's own folder.
+    // Otherwise the book goes to Armarius's own folder, under a name nothing there has.
     let in_place = existing.filter(|path| format_on_reader(path).is_some_and(|f| f == format));
     let relative = match &in_place {
         Some(path) => path.clone(),
-        None => join(&[&device.books_folder, FOLDER, &names::author_dir(&card.authors), &name]),
+        None => {
+            let folder = join(&[&device.books_folder, FOLDER, &names::author_dir(&card.authors)]);
+            store.create_dir_all(&folder).map_err(store::write_error)?;
+            join(&[&folder, &free_name(store, device, &folder, &names::file_stem(&card.authors, &card.title), &extension).map_err(store::write_error)?])
+        }
     };
-    store.create_dir_all(store::parent(&relative)).map_err(store::write_error)?;
 
     // EPUB: a copy that says what the card says, when the file itself says something else
     let cover = fs::read(dir.join(COVER_FILE)).ok();
@@ -810,23 +860,37 @@ fn send_book(
     let kindle = device.profile == "kindle" && kindle::FORMATS.contains(&format.as_str());
     let thumbnail = if kindle { kindle::put_extras(store, &device.books_folder, &source, &relative, cover.as_deref()) } else { None };
 
-    // the book was on the reader under another name (its title changed since): one copy is enough
-    if let Some(previous) = manifest.books.get(&card.id).filter(|p| !p.path.eq_ignore_ascii_case(&relative)) {
-        let _ = store.remove_file(&previous.path);
+    let remove = |path: &str| {
+        let _ = store.remove_file(path);
         if device.profile == "kindle" {
-            kindle::remove_pages(store, &previous.path);
+            kindle::remove_pages(store, path);
         }
-        store.remove_dir_if_empty(store::parent(&previous.path));
-    }
-    manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now), thumbnail });
+        store.remove_dir_if_empty(store::parent(path));
+    };
+    let previous = manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now), thumbnail });
     // (a book replaced where calibre had put it may be the first thing Armarius writes here)
-    store.write_json(&manifest_rel(device), manifest).map_err(store::write_error)?;
+    if let Err(e) = store.write_json(&manifest_rel(device), manifest) {
+        // a new file nobody has noted would keep its name from the book when it is sent again
+        if in_place.is_none() {
+            remove(&relative);
+        }
+        match previous {
+            Some(previous) => manifest.books.insert(card.id.clone(), previous),
+            None => manifest.books.remove(&card.id),
+        };
+        return Err(store::write_error(e));
+    }
+    // the book was on the reader in another place (another kind of file): one copy is enough
+    if let Some(previous) = previous.filter(|p| names::key(&p.path) != names::key(&relative)) {
+        remove(&previous.path);
+    }
     Ok(Copied { bytes, path: relative, in_place: in_place.is_some() })
 }
 
 /// A book that is twice on the reader, once where another program had put it and once in
 /// Armarius's own folder (an earlier version sent a second copy of some books instead of replacing
-/// the first): Armarius's copy goes, and Armarius remembers the other one as the book's place.
+/// the first): Armarius's copy goes, and Armarius remembers the other one as the book's place. Only
+/// a file of the same kind is a second copy: a PDF put there by hand does not stand for the EPUB.
 /// Returns how many copies were removed.
 fn drop_twins(device: &Device, store: &Store, held: &mut Vec<shelf::ReaderBook>) -> usize {
     let own = format!("{}/", join(&[&device.books_folder, FOLDER])).to_lowercase();
@@ -837,8 +901,8 @@ fn drop_twins(device: &Device, store: &Store, held: &mut Vec<shelf::ReaderBook>)
             continue;
         }
         let Some(mine) = held.iter().position(|b| b.path.eq_ignore_ascii_case(&sent.path) && b.book.is_some()) else { continue };
-        let book = held[mine].book;
-        let Some(other) = held.iter().find(|b| b.book == book && !b.path.to_lowercase().starts_with(&own)).map(|b| b.path.clone()) else { continue };
+        let (book, format) = (held[mine].book, held[mine].format.clone());
+        let Some(other) = held.iter().find(|b| b.book == book && b.format == format && !b.path.to_lowercase().starts_with(&own)).map(|b| b.path.clone()) else { continue };
         if store.remove_file(&sent.path).is_err() {
             continue;
         }
@@ -2107,6 +2171,239 @@ mod tests {
             }
             fs::set_permissions(&reader, fs::Permissions::from_mode(0o755)).unwrap();
         }
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// Four books of one author, in a library made up in `tmp`: two volumes whose titles share
+    /// their first fifty characters, then two editions of one title. Their numbers in the index.
+    fn books_of_like_names(tmp: &Path) -> (PathBuf, PathBuf, [i64; 4]) {
+        let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        let volume = |n: usize| (format!("Les aventures extraordinaires du capitaine au long cours, tome {n}"), format!("Volume {n}."));
+        let edition = |n: usize| ("Mort".to_string(), format!("Edition {n}."));
+        let ids = [volume(1), volume(2), edition(1), edition(2)].map(|(title, about)| {
+            let opf = MORT_OPF.replace("<dc:title>Mort</dc:title>", &format!("<dc:title>{title}</dc:title>")).replace("Death takes an apprentice &amp; regrets it.", &about);
+            let file = inbox.join("book.epub");
+            write_epub(&file, &opf, None);
+            add::add(&library, &data, std::slice::from_ref(&file), 0, |_, _| {}).unwrap().books[0].id
+        });
+        (library, data, ids)
+    }
+
+    /// A Kobo made of a folder.
+    fn kobo_of(root: &Path) -> Device {
+        fs::create_dir_all(root.join(".kobo")).unwrap();
+        fs::write(root.join(".kobo/version"), "N249,4.1.15,4.38.21908,4.1.15,4.1.15,00000000-0000-0000-0000-000000000376\n").unwrap();
+        inspect(&disk(root, "KOBOeReader", true), None).unwrap()
+    }
+
+    fn card_id(library: &Path, data: &Path, id: i64) -> String {
+        Card::read(&library.join(index::by_id(data, id).unwrap().unwrap().folder)).unwrap().id
+    }
+
+    /// Books whose files would have one name are as many files, each noted at its own place, and a
+    /// file the user put there under that name stays theirs; whatever the reader, a disk or not.
+    fn each_book_has_its_file(tmp: &Path, device: &Device, root: &Path) {
+        let (library, data, ids) = books_of_like_names(tmp);
+        let folder = root.join(&device.books_folder).join("Armarius/Terry Pratchett");
+        fs::create_dir_all(&folder).unwrap();
+        // (its capitals differ: Windows, and a reader's disk, hold one file of the two)
+        let mine = folder.join("mort - Terry Pratchett.epub");
+        fs::write(&mine, b"put there by hand").unwrap();
+        let sending = |books: &[i64], now: i64| {
+            let report = send(&library, &data, device, books, now, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+            assert_eq!((report.sent.as_slice(), report.failed.len()), (books, 0), "{:?}", report.failed);
+        };
+        let places = || ids.map(|id| on_device(device).books.get(&card_id(&library, &data, id)).map(|s| s.path.clone()));
+        let about = |place: &Option<String>| bookfile::read(&root.join(place.as_ref().expect("noted"))).description.unwrap_or_default();
+        let files = || fs::read_dir(&folder).unwrap().count();
+
+        sending(&ids, 1_795_429_800);
+        assert_eq!(fs::read(&mine).unwrap(), b"put there by hand", "the user's file was replaced");
+        assert_eq!(files(), 5, "a book took another's file");
+        let first = places();
+        let said: Vec<String> = first.iter().map(about).collect();
+        assert_eq!(said, ["<p>Volume 1.</p>", "<p>Volume 2.</p>", "<p>Edition 1.</p>", "<p>Edition 2.</p>"]);
+        // the first keeps the name it always had
+        assert!(first[0].as_ref().unwrap().ends_with("/Les aventures extraordinaires du capitaine au long - Terry Pratchett.epub"), "{first:?}");
+        assert!(first[1].as_ref().unwrap().ends_with("/Les aventures extraordinaires du capitaine au long - Terry Pratchett (2).epub"), "{first:?}");
+
+        // sent again, the last first and one under a new title: each keeps its place
+        let dir = library.join(index::by_id(&data, ids[1]).unwrap().unwrap().folder);
+        let mut card = Card::read(&dir).unwrap();
+        card.title = "Tome deux".into();
+        card.write(&dir).unwrap();
+        sending(&[ids[3], ids[2], ids[1], ids[0]], 1_795_429_900);
+        assert_eq!((places(), files()), (first.clone(), 5));
+        assert_eq!(first.iter().map(about).collect::<Vec<_>>(), said);
+
+        // removed, a book leaves the other's file where it is, and a place that the next takes
+        shelf::remove_book(&library, &data, device, first[0].as_ref().unwrap()).unwrap();
+        assert_eq!(places(), [None, first[1].clone(), first[2].clone(), first[3].clone()]);
+        assert_eq!((about(&first[1]), files()), ("<p>Volume 2.</p>".to_string(), 4));
+        sending(&ids, 1_795_430_000);
+        assert_eq!((places(), files()), (first, 5));
+        assert_eq!(fs::read(&mine).unwrap(), b"put there by hand");
+        crate::folder::index::close(&data);
+    }
+
+    #[test]
+    fn books_of_like_names_are_as_many_files_on_a_disk() {
+        let tmp = std::env::temp_dir().join(format!("armarius-like-names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let reader = tmp.join("KOBOeReader");
+        each_book_has_its_file(&tmp, &kobo_of(&reader), &reader);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn books_of_like_names_are_as_many_files_over_mtp() {
+        let tmp = std::env::temp_dir().join(format!("armarius-like-names-mtp-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let backing = tmp.join("boox");
+        fs::create_dir_all(backing.join("Books/Armarius/Terry Pratchett")).unwrap();
+        // (there before the reader is plugged in: its folders are listed once)
+        fs::write(backing.join("Books/Armarius/Terry Pratchett/mort - Terry Pratchett.epub"), b"put there by hand").unwrap();
+        let plugged = mtp::tests::plug(&backing, "ONYX", "NoteAir3C", "virtual-like-names");
+        let device = at(&tmp.join("data"), Path::new(&plugged.root)).unwrap();
+        each_book_has_its_file(&tmp, &device, &backing);
+        drop(plugged);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// What an earlier version left: two books noted at one place, whose file is the last one's.
+    /// Only that one is on the reader, told by when it was sent, else by what the file says; when
+    /// neither tells, none is, and the file is shown as one the library does not know.
+    #[test]
+    fn two_books_noted_at_one_place_are_not_both_there() {
+        let tmp = std::env::temp_dir().join(format!("armarius-one-place-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let reader = tmp.join("KOBOeReader");
+        let device = kobo_of(&reader);
+        let (library, data, ids) = books_of_like_names(&tmp);
+        let cards = ids.map(|id| card_id(&library, &data, id));
+        let place = "Armarius/Terry Pratchett/One name - Terry Pratchett.epub";
+        // `file` is the book the file is of, `noted` when each of the two was sent
+        let left = |file: i64, noted: [(usize, &str); 2]| {
+            let _ = fs::remove_dir_all(reader.join("Armarius"));
+            fs::create_dir_all(reader.join("Armarius/Terry Pratchett")).unwrap();
+            let dir = library.join(index::by_id(&data, file).unwrap().unwrap().folder);
+            fs::copy(own_file(&dir, &Card::read(&dir).unwrap().files[0].name).unwrap(), reader.join(place)).unwrap();
+            let books = noted.map(|(n, at)| {
+                (
+                    cards[n].clone(),
+                    Sent { path: place.into(), title: Card::read(&library.join(index::by_id(&data, ids[n]).unwrap().unwrap().folder)).unwrap().title, sent_at: at.into(), thumbnail: None },
+                )
+            });
+            Store::of(&device).unwrap().write_json(&manifest_rel(&device), &Manifest { books: books.into() }).unwrap();
+        };
+        let there = || ids.iter().zip(&cards).filter(|(_, card)| on_device(&device).books.contains_key(*card)).map(|(id, _)| *id).collect::<Vec<_>>();
+        let shown = || shelf::shelf(&library, &data, &device).unwrap().into_iter().map(|b| (b.path, b.book)).collect::<Vec<_>>();
+        let (early, late) = ("2026-11-20T10:00:00Z", "2026-11-21T10:00:00Z");
+
+        // sent one after the other: the last one's; sent together: the one the file names
+        left(ids[2], [(2, late), (3, early)]);
+        assert_eq!((there(), shown()), (vec![ids[2]], vec![(place.to_string(), Some(ids[2]))]));
+        for n in [0, 1] {
+            left(ids[n], [(0, late), (1, late)]);
+            assert_eq!((there(), shown()), (vec![ids[n]], vec![(place.to_string(), Some(ids[n]))]));
+        }
+
+        // the other one sent again has a file of its own, and the first is not touched; removing
+        // either leaves the other's
+        let before = fs::read(reader.join(place)).unwrap();
+        send(&library, &data, &device, &[ids[0]], 1_795_429_800, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+        assert_eq!((there(), fs::read(reader.join(place)).unwrap() == before), (vec![ids[0], ids[1]], true));
+        let own = on_device(&device).books[&cards[0]].path.clone();
+        shelf::remove_book(&library, &data, &device, place).unwrap();
+        assert_eq!((there(), reader.join(&own).is_file()), (vec![ids[0]], true));
+
+        // two editions of one title sent together: nothing says whose the file is
+        left(ids[3], [(2, late), (3, late)]);
+        assert_eq!((there(), shown()), (vec![], vec![(place.to_string(), None)]));
+        let before = fs::read(reader.join(place)).unwrap();
+        send(&library, &data, &device, &[ids[2], ids[3]], 1_795_429_800, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+        assert_eq!((there(), fs::read(reader.join(place)).unwrap() == before), (vec![ids[2], ids[3]], true));
+        // still shown once the list was written again: it can be removed from the reader
+        assert!(shown().contains(&(place.to_string(), None)));
+        shelf::remove_book(&library, &data, &device, place).unwrap();
+        assert_eq!((there(), shown().len()), (vec![ids[2], ids[3]], 2));
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A book the reader's list could not note is not left there: sent again, it would find its own
+    /// name taken and become a second file.
+    #[test]
+    fn a_book_that_cannot_be_noted_leaves_no_file() {
+        let tmp = std::env::temp_dir().join(format!("armarius-not-noted-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let reader = tmp.join("KOBOeReader");
+        let device = kobo_of(&reader);
+        let (library, data, ids) = books_of_like_names(&tmp);
+        // a folder stands where the list goes
+        fs::create_dir_all(reader.join("Armarius/armarius.json/in the way")).unwrap();
+        let sending = || send(&library, &data, &device, &ids[..1], 1_795_429_800, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+        let report = sending();
+        assert_eq!((report.sent.len(), report.failed.iter().map(|f| f.code).collect::<Vec<_>>()), (0, vec!["readerWrite"]));
+        assert!(!reader.join("Armarius/Terry Pratchett").exists());
+        fs::remove_dir_all(reader.join("Armarius/armarius.json")).unwrap();
+        assert_eq!(sending().sent, ids[..1]);
+        assert_eq!(fs::read_dir(reader.join("Armarius/Terry Pratchett")).unwrap().count(), 1);
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A Kindle keeps its notes and the page map under the file's name without its extension: two
+    /// kinds of file under one name would share them.
+    #[test]
+    fn on_a_kindle_a_name_is_taken_whatever_the_kind_of_file() {
+        let tmp = std::env::temp_dir().join(format!("armarius-kindle-names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, root) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("Kindle"));
+        let folder = root.join("documents/Armarius/Somebody");
+        fs::create_dir_all(&inbox).unwrap();
+        fs::create_dir_all(root.join("system")).unwrap();
+        // (a folder the Kindle left behind takes no name)
+        fs::create_dir_all(folder.join("Plans - Somebody.sdr")).unwrap();
+        fs::write(folder.join("Notes - Somebody.mobi"), b"put there by hand").unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        fs::write(inbox.join("Notes - Somebody.azw3"), b"notes").unwrap();
+        fs::write(inbox.join("Plans - Somebody.azw3"), b"plans").unwrap();
+        let ids = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().added;
+        let device = inspect(&disk(&root, "Kindle", true), None).unwrap();
+        send(&library, &data, &device, &ids, 1_795_429_800, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+        assert_eq!(fs::read(folder.join("Notes - Somebody (2).azw3")).unwrap(), b"notes");
+        assert_eq!(fs::read(folder.join("Plans - Somebody.azw3")).unwrap(), b"plans");
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// "Update" takes off the reader the copy Armarius sent when another program had put the same
+    /// book there; not for a file of another kind, which is no copy of it.
+    #[test]
+    fn a_pdf_put_by_hand_does_not_take_the_place_of_the_epub_sent() {
+        let tmp = std::env::temp_dir().join(format!("armarius-pdf-by-hand-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("KOBOeReader"));
+        fs::create_dir_all(&inbox).unwrap();
+        let device = kobo_of(&reader);
+        folder::open(&data, &library, 0).unwrap();
+        write_epub(&inbox.join("Mort.epub"), MORT_OPF, None);
+        let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().added;
+        let cancel = AtomicBool::new(false);
+        send(&library, &data, &device, &added, 1_795_429_800, &cancel, |_, _, _| {}).unwrap();
+        // the reader took both in, and its own list gives them one title and one author
+        let epub = "Armarius/Terry Pratchett/Mort - Terry Pratchett.epub";
+        fs::write(reader.join("Mort.pdf"), b"%PDF-1.4 mine").unwrap();
+        kobo::tests::kobo_database(&reader, &[(epub, "Mort", "Terry Pratchett", 1, 10), ("Mort.pdf", "Mort", "Terry Pratchett", 0, 13)]);
+        assert_eq!(shelf::shelf(&library, &data, &device).unwrap().iter().filter(|b| b.book == Some(added[0])).count(), 2);
+        refresh(&library, &data, &device, 1_795_430_000, &cancel, |_, _, _| {}).unwrap();
+        assert!(reader.join(epub).is_file(), "the EPUB sent was taken off the reader");
+        assert_eq!(fs::read(reader.join("Mort.pdf")).unwrap(), b"%PDF-1.4 mine");
+        assert_eq!(on_device(&device).books[&card_id(&library, &data, added[0])].path, epub);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 }

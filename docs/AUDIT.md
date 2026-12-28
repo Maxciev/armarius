@@ -3584,7 +3584,7 @@ Five sessions, each on the last Opus in its own branch, by the rules of "The ses
 | R1 | What a batch writes, and what taking back takes | `folder/apply.rs`, `folder/undo.rs`, `folder/merge.rs`, `folder/edit.rs`, `book_attach` in `lib.rs` | **yes** |
 | R2 | "To organize" writes what is on the screen | `SortPage.tsx`, `SortBook.tsx`, `useBatch.ts`, `OrderView.tsx` | **yes** |
 | R3 | A comic whole, and an edit kept while converting | `convert/pdf/cbz.rs`, `convert/pdf/pictures.rs`, `convert/cbr.rs`, `convert/mod.rs`, `bookfile/text.rs` | **yes** |
-| R4 | Two books, two files on the reader | `device.rs` | **yes** |
+| R4 | Two books, two files on the reader (**done**, 2026-12-28) | `device.rs` | **yes** |
 | R5 | Babelio's doubts, and no address in the journal of faults | `folder/readings.rs`, `titles.rs`, `mail.rs`, `mail/sign_in.rs`, `faults.rs` | **yes** |
 
 What waits until after 1.0: "Only untidy" in part 2, the two small ones of part 3.
@@ -3624,6 +3624,15 @@ Done when: points 1 to 4 have their tests, failing on `main`.
 3. **[reported]**, to read first: "Update" would remove the EPUB Armarius sent when a PDF of the same book was put on the reader by hand, taken for its twin whatever its kind. Tried once here, on a folder without the Kobo's own base: the EPUB stayed. Where: `device.rs:831` (`drop_twins`). Dropped with a line if it is wrong.
 
 Done when: points 1 and 2 have their tests, failing on `main`, on a folder laid out like a reader.
+
+**Done on 2026-12-28** (the journal, "Two books, two files on the reader"), on folders laid out like readers, never a real one. Six tests, each failing before.
+
+1. A new file takes a name nothing has in its folder on the reader: `Title - Author (2).epub` when another book or the user has the first. The capitals and accents do not tell two names apart; on a Kindle the extension does not either, its notes and page map being named without it. A book already there keeps its place.
+2. Of two books noted at one place, the one there is the last sent; when both were sent together, the one whose title the EPUB says (on a disk only: MTP would have to give the whole file). When nothing tells, neither is, and the file is shown as a book the library does not have, which can be removed.
+3. **True, and closed**: with the Kobo's own database, "Update" did remove the EPUB for a PDF of the same title. A twin is now a file of the same kind.
+4. Beside it: a book whose file is written but cannot be noted is taken back, or it would be sent twice.
+
+No sentence is wanted in the window.
 
 #### R5. Babelio's doubts, and no address in the journal of faults
 

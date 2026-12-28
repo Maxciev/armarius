@@ -4202,3 +4202,18 @@ All the code written since `v0.9.3`, read on `main` at `58c0347` by the model th
 **Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
 
 **Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
+
+### Two books, two files on the reader (2026-12-28)
+
+Session R4 of the review before the freeze. `device.rs`, a listing that can say it failed in `device/store.rs` and `device/mtp.rs`, and the title an EPUB says inside in `bookfile.rs`.
+
+- **A name taken is not used.** A file's title stops at fifty characters, so two volumes, or two editions, had one name: the second was written over the first, and over a file the user had put there. A new file is now `… (2)` when its name is taken in the author's folder, whatever has it. Nothing already on a reader is renamed.
+- **What was already sent under one name** is told apart when the reader's list is read; the list on the reader is put right at the next sending, not by looking. The book no longer counted there is sent again as any other, beside the file of the first.
+- **"Update" and a PDF put there by hand** (reported by the review, not seen by it): true once the Kobo's own database lists both files under one title. The EPUB went, with the place reached in it. A KEPUB and an EPUB are two kinds too: both now stay.
+- **A file written but not noted** (the reader's list refused) is taken back at once: sent again, the book would have found its own name taken. The earlier copy of a book that changes kind goes only once the new one is noted.
+
+**What it costs**: a file of Armarius's that its list no longer names (the list erased, the library made anew with other identities) is now somebody else's, so the book sent again is a second file, where it was replaced before. The first is still shown on the reader's page when the list or the Kobo names it, and can be removed there.
+
+**Checked**: six new tests, failing before and passing after, on a Kobo and a Kindle made of folders and on a virtual MTP reader; the 780 or so Rust tests, clippy, the format.
+
+**Not tried**: a real e-reader, disk or MTP; the application's window; a reader unplugged between the file and the list; a list left by a real 0.9.3 (made up here in the same form).

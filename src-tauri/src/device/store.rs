@@ -114,6 +114,21 @@ impl Store {
         }
     }
 
+    /// The names in a folder, whatever they are (links too), each with whether it is a folder; or
+    /// why they cannot be read: "nothing there" and "not known" are not the same to who is about to
+    /// write there.
+    pub fn names(&self, rel: &str) -> Result<Vec<(String, bool)>, String> {
+        if !inside(rel) {
+            return Err(format!("{rel}: outside the reader"));
+        }
+        match self {
+            Store::Disk(root) => fs::read_dir(Self::path(root, rel))
+                .and_then(|dir| dir.map(|e| e.and_then(|e| Ok((e.file_name().to_string_lossy().into_owned(), e.file_type()?.is_dir())))).collect())
+                .map_err(|e| format!("{rel}: {e}")),
+            Store::Mtp(conn) => Ok(conn.entries(rel)?.into_iter().map(|e| (e.name, e.is_dir)).collect()),
+        }
+    }
+
     pub fn read(&self, rel: &str) -> Option<Vec<u8>> {
         if !inside(rel) {
             return None;

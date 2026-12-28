@@ -99,6 +99,7 @@ Dits faits le 27 décembre sur la version en place. À refaire sur l'installateu
 - [ ] **D6 [M]** Une couverture glissée sur une étagère au pavé tactile, clair et sombre.
 - [ ] **D7 [M]** Réglages › Sources : le compte Hardcover toujours là.
 - [x] **D8 [M]** Le livre inventé écrit sur la Kobo par la session 68 : retiré.
+- [ ] **D9 [M]** La Kobo : deux tomes dont les titres commencent pareil, envoyés ensemble : deux livres sur la liseuse ; l'un retiré, l'autre reste (R4).
 
 ## E. « Fait ou dit non fait » avant la 1.0
 

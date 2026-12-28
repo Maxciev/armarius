@@ -428,7 +428,12 @@ impl Conn {
     }
 
     pub fn list(&self, folder: &str) -> Vec<Entry> {
-        self.children(folder).map(|l| l.iter().map(entry).collect()).unwrap_or_default()
+        self.entries(folder).unwrap_or_default()
+    }
+
+    /// `list`, or why the folder cannot be listed.
+    pub fn entries(&self, folder: &str) -> Result<Vec<Entry>, String> {
+        self.children(folder).map(|l| l.iter().map(entry).collect())
     }
 
     pub fn read(&self, path: &str) -> Result<Vec<u8>, String> {

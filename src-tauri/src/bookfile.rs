@@ -105,6 +105,12 @@ pub fn read(path: &Path) -> FileMeta {
     meta
 }
 
+/// The title an EPUB or a KEPUB says inside, never the one its name gives.
+pub(crate) fn epub_title(path: &Path) -> Option<String> {
+    let (format, _) = format_of(path)?;
+    (format == "EPUB" || format == "KEPUB").then(|| read_epub(path))?.map(|meta| meta.title).filter(|title| !title.is_empty())
+}
+
 /// How much a format says about its book, the most first: of several files of one book, the
 /// one whose details are taken.
 pub fn knows_most(path: &Path) -> u8 {
