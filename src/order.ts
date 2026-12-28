@@ -49,7 +49,7 @@ export interface OrderLine {
 const sameName = (a: string | null | undefined, b: string) => !!a && a.localeCompare(b, undefined, { sensitivity: "base" }) === 0;
 
 /** The place a book takes: what the user typed for it, else what is proposed. */
-function placeOf(order: SagaOrder, d: Decision, choice: BookChoice): Pick<OrderLine, "place" | "typed" | "proposed"> {
+export function placeOf(order: SagaOrder, d: Decision, choice: BookChoice): Pick<OrderLine, "place" | "typed" | "proposed"> {
   const own = choice.own?.[order.field];
   const proposed = (order.field === "cycle" ? d.proposed.cycleIndex : d.proposed.seriesIndex) ?? null;
   return { place: own ? own.index : proposed, typed: !!own, proposed };

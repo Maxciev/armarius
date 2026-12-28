@@ -4115,22 +4115,18 @@ All the code written since `v0.9.3`, read on `main` at `58c0347` by the model th
 
 **Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
 
-### Two books, two files on the reader (2026-12-28)
+### "To organize" writes what is on the screen (session R2, 2026-12-28)
 
-Session R4 of the review before the freeze. `device.rs`, a listing that can say it failed in `device/store.rs` and `device/mtp.rs`, and the title an EPUB says inside in `bookfile.rs`.
+Three faults of the review before the freeze, in the window alone; no word added, nothing drawn, no Rust.
 
-- **A name taken is not used.** A file's title stops at fifty characters, so two volumes, or two editions, had one name: the second was written over the first, and over a file the user had put there. A new file is now `… (2)` when its name is taken in the author's folder, whatever has it. Nothing already on a reader is renamed.
-- **What was already sent under one name** is told apart when the reader's list is read; the list on the reader is put right at the next sending, not by looking. The book no longer counted there is sent again as any other, beside the file of the first.
-- **"Update" and a PDF put there by hand** (reported by the review, not seen by it): true once the Kobo's own database lists both files under one title. The EPUB went, with the place reached in it. A KEPUB and an EPUB are two kinds too: both now stay.
-- **A file written but not noted** (the reader's list refused) is taken back at once: sent again, the book would have found its own name taken. The earlier copy of a book that changes kind goes only once the new one is noted.
+- **Another batch opened over the first** kept its "Take the 3 books back", its typed text, its filter and its open book. It is another page now.
+- **"Write" and "Accept the certain"** left out what was typed and not saved in the open book. They take it, or stop on a wrong value and bring it into sight. Between that and a button that cannot be pressed, the first was taken: the second needs a sentence.
+- **"Keep this order"** left out a number typed and not confirmed. It keeps it, or stops on a wrong one.
+- What is chosen without being typed (a line refused, a cover) counts as typed text does. Nothing is saved again when nothing changed.
 
-**What it costs**: a file of Armarius's that its list no longer names (the list erased, the library made anew with other identities) is now somebody else's, so the book sent again is a second file, where it was replaced before. The first is shown on the reader's page only when a Kobo or KOReader names it. The same for one book when the reader is unplugged between its file and the list, and for a file an MTP reader would keep cut short. Nothing is lost; not put right here.
+**Checked**: fifteen tests, eleven in `organize.test.tsx` and four in `sagaOrder.test.tsx`, of which twelve fail on `main`; the three others hold what was right already. In a browser, on eight made-up books, at 1,280 by 820 and 900 by 600: the wrong title, 965 and 1,146 points above the window, comes to its middle with the keyboard in it, clear of the bar at the foot; the order stops on "five" and writes 2.5 at its place.
 
-**Read by someone else**: `PASS`, with four findings. Three gave a change: the list of an MTP reader unplugged while it is replaced is read under the name it was written under (else every book would have been sent twice); a PDF by hand no longer asks for a cover that "Update" writes in the EPUB each time; the cover picture of a Kindle goes with a book that could not be noted. The fourth is "What it costs".
-
-**Checked**: seven new tests, failing before and passing after, on a Kobo and a Kindle made of folders and on a virtual MTP reader; the Rust tests, clippy, the format.
-
-**Not tried**: a real e-reader, disk or MTP; the application's window; a reader unplugged between the file and the list; a list left by a real 0.9.3 (made up here in the same form); the Kindle's picture taken back (written, no test).
+**Not tried**: the built window and a real batch, the Rust answering for real (the stand-in did); the look in dark and light oak, as no picture changed.
 
 ### The file to read, chosen on the book's page (2026-12-28)
 
@@ -4212,6 +4208,23 @@ Found by an independent reading of session 75c's change (`de1cf12`), read again 
 **Checked**: `cargo test --lib --bins` (769), clippy, `cargo fmt`; the window's tests, one of them new (the two sentences), types, lint, formats. The report was looked at in a browser, on the stand-in: English in light at 1,280 by 820, German in light oak and in dark at 900 by 600, nothing cut. Read before the merge by an agent that did not write it: `PASS`; its first two findings are the first and the last of the three gaps.
 
 **Not tried**: a real e-reader, of any kind; the adding in the application's window, from a `subst` drive or otherwise; the system's own bin (the test's stand-in deletes the file); a Mac; the new sentence by a speaker of the languages other than English and French.
+
+### Two books, two files on the reader (2026-12-28)
+
+Session R4 of the review before the freeze. `device.rs`, a listing that can say it failed in `device/store.rs` and `device/mtp.rs`, and the title an EPUB says inside in `bookfile.rs`.
+
+- **A name taken is not used.** A file's title stops at fifty characters, so two volumes, or two editions, had one name: the second was written over the first, and over a file the user had put there. A new file is now `… (2)` when its name is taken in the author's folder, whatever has it. Nothing already on a reader is renamed.
+- **What was already sent under one name** is told apart when the reader's list is read; the list on the reader is put right at the next sending, not by looking. The book no longer counted there is sent again as any other, beside the file of the first.
+- **"Update" and a PDF put there by hand** (reported by the review, not seen by it): true once the Kobo's own database lists both files under one title. The EPUB went, with the place reached in it. A KEPUB and an EPUB are two kinds too: both now stay.
+- **A file written but not noted** (the reader's list refused) is taken back at once: sent again, the book would have found its own name taken. The earlier copy of a book that changes kind goes only once the new one is noted.
+
+**What it costs**: a file of Armarius's that its list no longer names (the list erased, the library made anew with other identities) is now somebody else's, so the book sent again is a second file, where it was replaced before. The first is shown on the reader's page only when a Kobo or KOReader names it. The same for one book when the reader is unplugged between its file and the list, and for a file an MTP reader would keep cut short. Nothing is lost; not put right here.
+
+**Read by someone else**: `PASS`, with four findings. Three gave a change: the list of an MTP reader unplugged while it is replaced is read under the name it was written under (else every book would have been sent twice); a PDF by hand no longer asks for a cover that "Update" writes in the EPUB each time; the cover picture of a Kindle goes with a book that could not be noted. The fourth is "What it costs".
+
+**Checked**: seven new tests, failing before and passing after, on a Kobo and a Kindle made of folders and on a virtual MTP reader; the Rust tests, clippy, the format.
+
+**Not tried**: a real e-reader, disk or MTP; the application's window; a reader unplugged between the file and the list; a list left by a real 0.9.3 (made up here in the same form); the Kindle's picture taken back (written, no test).
 
 ### The Mac out of the CI's run, and a page for the sessions (2026-12-28)
 
