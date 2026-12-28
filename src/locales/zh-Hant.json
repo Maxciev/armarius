@@ -118,6 +118,13 @@
     "join": "合為一個"
   },
   "errors": {
+    "fieldNameTaken": "已經有名為「{{detail}}」的項目。",
+    "fieldTooMany": "一個書庫最多可以有 50 個自訂項目。",
+    "fieldNotFound": "這個項目已不在書庫中。",
+    "fieldBadValue": "項目「{{detail}}」不能包含這個值。",
+    "fieldName": "項目需要一個名稱。",
+    "fieldsUnreadable": "無法讀取您的自訂項目的檔案。不會覆寫它。（{{detail}}）",
+    "fieldsChanged": "在 Armarius 寫入時，另一個程式不斷修改您的自訂項目的檔案；沒有覆寫任何內容。請稍後再試。",
     "notCalibreLibrary": "找不到此書庫的資料庫：{{detail}} 中沒有「metadata.db」",
     "copyFailed": "無法複製書庫的資料庫：{{detail}}",
     "databaseUnreadable": "無法讀取書庫的資料庫：{{detail}}",
@@ -721,6 +728,7 @@
       "bothOtherFirst": "兩者都用，其他書名在前",
       "mainCover": "條目封面",
       "manual": "手動輸入",
+      "calibreColumn": "calibre 的欄位 {{column}}",
       "coverFrom": "在「待整理」中選擇",
       "coverOnline": "從網路上找到的封面中選擇",
       "coverEnhanced": "由 Armarius 放大並變清晰（原為 {{w}} × {{h}} px）",
@@ -1785,6 +1793,8 @@
     "signInFailed": "登入 Hardcover 沒有成功。"
   },
   "gesture": {
+    "columns": "已匯入 calibre 的欄位：{{books}}",
+    "fieldRemoved": "已移除項目：「{{name}}」",
     "edit": "已編輯：「{{name}}」",
     "cover": "新封面：「{{name}}」",
     "coverDeleted": "已刪除封面：「{{name}}」",
@@ -1940,5 +1950,46 @@
     "unplaced": "列出但沒有編號",
     "number": "其編號",
     "back": "恢復為 {{n}}"
+  },
+  "fields": {
+    "title": "您的自訂項目",
+    "hint": "您想為書記下、而 Armarius 沒有位置可放的內容：書在哪裡買的、借給了誰、有多少頁。這個書庫的每本書都可以填寫自訂項目；它可以顯示為表格的欄位，也可以用來排序、篩選和搜尋。",
+    "add": "新增項目",
+    "name": "名稱",
+    "kind": "類型",
+    "kinds": {
+      "text": "文字",
+      "number": "數字",
+      "date": "日期",
+      "yesNo": "是或否",
+      "list": "清單",
+      "choice": "選項",
+      "stars": "星級"
+    },
+    "choices": "可選的值，以逗號分隔",
+    "tooManyChoices": "最多 {{n}} 個值。",
+    "stars": "顯示為星級，從 0 到 5",
+    "up": "上移",
+    "down": "下移",
+    "removeConfirm": "要移除項目「{{name}}」嗎？其中的內容（{{books}}）將不再顯示，但仍會保留在書旁邊的記錄中。",
+    "removeEmpty": "要移除項目「{{name}}」嗎？沒有任何書填寫過它。",
+    "calibreTitle": "匯入 calibre 的欄位",
+    "calibreHint": "您在 calibre 中建立的欄位可以在這裡成為自訂項目，並帶上每本書在其中的內容。calibre 自己的檔案只會被讀取。",
+    "calibreAdopt": "calibre 的這些欄位會成為您的自訂項目。取消勾選的欄位會留在 calibre 自己的檔案中，之後可以在設定中匯入。",
+    "bring": "匯入勾選的欄位",
+    "notBrought": "有些書未能匯入 calibre 的欄位：{{books}}",
+    "cut": "對自訂項目來說太長的值已被截短；calibre 自己的檔案中仍保留全文：{{n}}",
+    "filled": "已填寫",
+    "notFilled": "空白",
+    "gone": "這個書庫中已不存在的項目",
+    "search": "在「{{name}}」中尋找",
+    "yesFirst": "「是」優先",
+    "noFirst": "「否」優先",
+    "highest": "由大到小",
+    "lowest": "由小到大",
+    "badNumber": "這不是數字。",
+    "badDate": "這不是日期。",
+    "tooLong": "內容太長，這個項目放不下。",
+    "tip": "在您的自訂項目中："
   }
 }

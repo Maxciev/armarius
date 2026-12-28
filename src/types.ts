@@ -1,3 +1,4 @@
+import type { Field, FieldChanges, FieldKind, FieldValues } from "./ownFields";
 import type { Served } from "./served";
 
 export interface CustomSeries {
@@ -33,6 +34,8 @@ export interface Book {
   read?: "reading" | "read";
   /** The user validated this book's details in "To organize". */
   organized?: boolean;
+  /** What it holds in the library's own fields (`ownFields.ts`); absent when none is filled. */
+  fields?: FieldValues;
 }
 
 /** What came, changed or went in the library folder from outside Armarius ("library-changed"). */
@@ -321,11 +324,11 @@ export interface LibraryFound {
   bytes: number;
   /** For "books": the books that will be moved into a folder of their own. */
   toMove: number;
-  /** For "calibre": its custom columns that are not taken in (`calibre::columns_left`). */
+  /** For "calibre": its custom columns, and what each would become (`calibre::columns_left`). */
   columns?: CalibreColumn[];
 }
 
-/** A custom column of calibre's that Armarius does not take in: its values stay in calibre's file. */
+/** A custom column of calibre's: its values stay in calibre's file, brought in or not. */
 export interface CalibreColumn {
   label: string;
   name: string;
@@ -333,6 +336,24 @@ export interface CalibreColumn {
   kind: string;
   /** How many books have a value in it; none for a column calibre works out (composite). */
   books: number | null;
+  /** The kind of field it becomes when it is brought in; none for one that is not taken. */
+  as?: FieldKind | null;
+  /** The field it became already. */
+  field?: string | null;
+}
+
+/** What `calibre_columns_bring` did. */
+export interface ColumnsBrought {
+  /** The library's fields now. */
+  fields: Field[];
+  /** How many books were given a value, and those books as they are now. */
+  books: number;
+  changed: Book[];
+  /** How many books could not be written. */
+  failed: number;
+  /** How many values were longer than a field holds, and were cut. */
+  cut: number;
+  stopped: boolean;
 }
 
 /** A folder likely to hold a library, proposed at the first opening (`library_proposed`). */
@@ -378,6 +399,8 @@ export interface AdoptReport {
   missingFiles: BookProblem[];
   failed: BookProblem[];
   duplicates: BookProblem[];
+  /** How many values of calibre's columns were longer than a field holds, and were cut. */
+  cut?: number;
   cancelled: boolean;
   seconds: number;
   view: LibraryView | null;
@@ -587,6 +610,8 @@ export interface BookEdit {
   /** New summary (HTML); null leaves it alone. */
   description: string | null;
   rating: number | null;
+  /** The library's own fields that change: null empties one, one not named is left as it is. */
+  fields: FieldChanges;
 }
 
 /** A family of e-readers: what it opens. */

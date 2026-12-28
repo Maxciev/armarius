@@ -128,6 +128,13 @@
     "join": "Birleştir"
   },
   "errors": {
+    "fieldNameTaken": "“{{detail}}” adında bir alan zaten var.",
+    "fieldTooMany": "Bir kitaplıkta en çok 50 alan olabilir.",
+    "fieldNotFound": "Bu alan artık kitaplıkta yok.",
+    "fieldBadValue": "“{{detail}}” alanı bu değeri alamaz.",
+    "fieldName": "Bir alanın adı olmalıdır.",
+    "fieldsUnreadable": "Kendi alanlarınızın dosyası okunamadı. Üzerine hiçbir şey yazılmaz. ({{detail}})",
+    "fieldsChanged": "Armarius kendi alanlarınızın dosyasını yazarken başka bir program dosyayı sürekli değiştirdi; hiçbir şeyin üzerine yazılmadı. Biraz sonra yeniden deneyin.",
     "notCalibreLibrary": "Bu kitaplığın kataloğu bulunamadı: {{detail}} içinde “metadata.db” yok",
     "copyFailed": "Kitaplığın kataloğu kopyalanamadı: {{detail}}",
     "databaseUnreadable": "Kitaplığın kataloğu okunamadı: {{detail}}",
@@ -738,6 +745,7 @@
       "bothOtherFirst": "ikisi de, önce diğer başlık",
       "mainCover": "makalenin kapağı",
       "manual": "elle girildi",
+      "calibreColumn": "calibre sütunu {{column}}",
       "coverFrom": "“Düzenlenecekler” sayfasında seçildi",
       "coverOnline": "çevrimiçi bulunan kapaklar arasından seçildi",
       "coverEnhanced": "Armarius tarafından büyütülüp netleştirildi (önceden {{w}} × {{h}} px idi)",
@@ -1877,6 +1885,8 @@
     "signInFailed": "Hardcover’a giriş işe yaramadı."
   },
   "gesture": {
+    "columns": "calibre’ın sütunları aktarıldı: {{books}}",
+    "fieldRemoved": "Kaldırılan alan: “{{name}}”",
     "edit": "Düzenlendi: “{{name}}”",
     "cover": "Yeni kapak: “{{name}}”",
     "coverDeleted": "Kapak silindi: “{{name}}”",
@@ -2035,5 +2045,46 @@
     "unplaced": "Numarasız anıyor",
     "number": "Numarası",
     "back": "{{n}} numarasına dön"
+  },
+  "fields": {
+    "title": "Kendi alanlarınız",
+    "hint": "Kitaplarınız hakkında not etmek istediğiniz ve Armarius’ta yeri olmayan şeyler: bir kitabın nereden alındığı, kimde olduğu, kaç sayfa olduğu. Bir alan bu kitaplığın her kitabı için doldurulabilir; tablonun bir sütunu olarak gösterilebilir, sıralamada, filtrelemede ve aramada kullanılabilir.",
+    "add": "Alan ekle",
+    "name": "Ad",
+    "kind": "Tür",
+    "kinds": {
+      "text": "Metin",
+      "number": "Sayı",
+      "date": "Tarih",
+      "yesNo": "Evet ya da hayır",
+      "list": "Liste",
+      "choice": "Seçim",
+      "stars": "Yıldızlar"
+    },
+    "choices": "Aralarından seçilecek değerler, virgülle ayrılmış",
+    "tooManyChoices": "En çok {{n}} değer.",
+    "stars": "0’dan 5’e kadar yıldız olarak göster",
+    "up": "Yukarı taşı",
+    "down": "Aşağı taşı",
+    "removeConfirm": "“{{name}}” alanı kaldırılsın mı? İçindekiler ({{books}}) artık gösterilmez, ama kitapların yanında yazılı kalır.",
+    "removeEmpty": "“{{name}}” alanı kaldırılsın mı? Hiçbir kitapta bu alan dolu değil.",
+    "calibreTitle": "calibre’ın sütunlarını aktar",
+    "calibreHint": "calibre’da oluşturduğunuz sütunlar, her kitabın içlerindeki değerleriyle birlikte burada alan olabilir. calibre’ın kendi dosyası yalnızca okunur.",
+    "calibreAdopt": "calibre’ın bu sütunları kendi alanlarınız olur. İşaretini kaldırdıklarınız calibre’ın kendi dosyasında kalır ve daha sonra Ayarlar’dan aktarılabilir.",
+    "bring": "İşaretli sütunları aktar",
+    "notBrought": "calibre’ın sütunları bazı kitaplar için aktarılamadı: {{books}}",
+    "cut": "Bir alan için çok uzun olan değerler kesildi; calibre’ın kendi dosyasında hâlâ tam hâlleri var: {{n}}",
+    "filled": "Dolu",
+    "notFilled": "Boş",
+    "gone": "Bu kitaplıkta artık olmayan bir alan",
+    "search": "“{{name}}” içinde bul",
+    "yesFirst": "Önce evet",
+    "noFirst": "Önce hayır",
+    "highest": "Önce en büyükler",
+    "lowest": "Önce en küçükler",
+    "badNumber": "Bu bir sayı değil.",
+    "badDate": "Bu bir tarih değil.",
+    "tooLong": "Bu, bu alan için çok uzun.",
+    "tip": "Kendi alanlarınızdan birinde:"
   }
 }

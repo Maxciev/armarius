@@ -118,6 +118,13 @@
     "join": "合为一个"
   },
   "errors": {
+    "fieldNameTaken": "已经有名为“{{detail}}”的字段。",
+    "fieldTooMany": "一个书库最多可以有 50 个字段。",
+    "fieldNotFound": "这个字段已不在书库中。",
+    "fieldBadValue": "字段“{{detail}}”不能包含这个值。",
+    "fieldName": "字段需要一个名称。",
+    "fieldsUnreadable": "无法读取您自己的字段的文件。不会覆盖它。（{{detail}}）",
+    "fieldsChanged": "在 Armarius 写入时，另一个程序不断修改您自己的字段的文件；没有覆盖任何内容。请稍后再试。",
     "notCalibreLibrary": "找不到此书库的数据库：{{detail}} 中没有“metadata.db”",
     "copyFailed": "无法复制书库的数据库：{{detail}}",
     "databaseUnreadable": "无法读取书库的数据库：{{detail}}",
@@ -721,6 +728,7 @@
       "bothOtherFirst": "两者都用，其他书名在前",
       "mainCover": "条目封面",
       "manual": "手动输入",
+      "calibreColumn": "calibre 的列 {{column}}",
       "coverFrom": "在“待整理”中选择",
       "coverOnline": "从网上找到的封面中选择",
       "coverEnhanced": "由 Armarius 放大并变清晰（原为 {{w}} × {{h}} px）",
@@ -1785,6 +1793,8 @@
     "signInFailed": "登录 Hardcover 没有成功。"
   },
   "gesture": {
+    "columns": "已导入 calibre 的列：{{books}}",
+    "fieldRemoved": "已移除字段：“{{name}}”",
     "edit": "已编辑：“{{name}}”",
     "cover": "新封面：“{{name}}”",
     "coverDeleted": "已删除封面：“{{name}}”",
@@ -1940,5 +1950,46 @@
     "unplaced": "列出但没有编号",
     "number": "其编号",
     "back": "恢复为 {{n}}"
+  },
+  "fields": {
+    "title": "您自己的字段",
+    "hint": "您想为书记下、而 Armarius 没有位置可放的内容：书在哪里买的、借给了谁、有多少页。这个书库的每本书都可以填写字段；字段可以显示为表格的列，也可以用来排序、筛选和搜索。",
+    "add": "添加字段",
+    "name": "名称",
+    "kind": "类型",
+    "kinds": {
+      "text": "文本",
+      "number": "数字",
+      "date": "日期",
+      "yesNo": "是或否",
+      "list": "列表",
+      "choice": "选项",
+      "stars": "星级"
+    },
+    "choices": "可选的值，用逗号分隔",
+    "tooManyChoices": "最多 {{n}} 个值。",
+    "stars": "显示为星级，从 0 到 5",
+    "up": "上移",
+    "down": "下移",
+    "removeConfirm": "要移除字段“{{name}}”吗？其中的内容（{{books}}）将不再显示，但仍会保留在书旁边的记录中。",
+    "removeEmpty": "要移除字段“{{name}}”吗？没有任何书填写过它。",
+    "calibreTitle": "导入 calibre 的列",
+    "calibreHint": "您在 calibre 中创建的列可以在这里成为字段，并带上每本书在其中的内容。calibre 自己的文件只会被读取。",
+    "calibreAdopt": "calibre 的这些列会成为您自己的字段。取消勾选的列会留在 calibre 自己的文件中，以后可以在设置中导入。",
+    "bring": "导入勾选的列",
+    "notBrought": "有些书未能导入 calibre 的列：{{books}}",
+    "cut": "对字段来说太长的值已被截短；calibre 自己的文件中仍保留全文：{{n}}",
+    "filled": "已填写",
+    "notFilled": "空",
+    "gone": "这个书库中已不存在的字段",
+    "search": "在“{{name}}”中查找",
+    "yesFirst": "“是”优先",
+    "noFirst": "“否”优先",
+    "highest": "从大到小",
+    "lowest": "从小到大",
+    "badNumber": "这不是数字。",
+    "badDate": "这不是日期。",
+    "tooLong": "内容太长，这个字段放不下。",
+    "tip": "在您自己的字段中："
   }
 }

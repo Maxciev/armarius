@@ -118,6 +118,13 @@
     "join": "1 つにまとめる"
   },
   "errors": {
+    "fieldNameTaken": "「{{detail}}」という項目はすでにあります。",
+    "fieldTooMany": "1 つのライブラリに作れる項目は 50 個までです。",
+    "fieldNotFound": "この項目はもうライブラリにありません。",
+    "fieldBadValue": "項目「{{detail}}」にはこの値を入力できません。",
+    "fieldName": "項目には名前が必要です。",
+    "fieldsUnreadable": "独自の項目のファイルを読み取れませんでした。上書きはしません。（{{detail}}）",
+    "fieldsChanged": "Armarius が書き込んでいる間、別のプログラムが独自の項目のファイルを変更し続けました。上書きはしていません。少し待ってからもう一度お試しください。",
     "notCalibreLibrary": "このライブラリのカタログが見つかりません：{{detail}} に「metadata.db」がありません",
     "copyFailed": "ライブラリのカタログをコピーできませんでした：{{detail}}",
     "databaseUnreadable": "ライブラリのカタログを読み取れませんでした：{{detail}}",
@@ -721,6 +728,7 @@
       "bothOtherFirst": "両方、別題を先に",
       "mainCover": "記事の表紙",
       "manual": "手入力",
+      "calibreColumn": "calibre の列 {{column}}",
       "coverFrom": "「整理待ち」で選択",
       "coverOnline": "オンラインで見つかった表紙から選択",
       "coverEnhanced": "Armarius で拡大・鮮明化（元は {{w}} × {{h}} px）",
@@ -1785,6 +1793,8 @@
     "signInFailed": "Hardcover へのサインインはうまくいきませんでした。"
   },
   "gesture": {
+    "columns": "calibre の列を取り込みました：{{books}}",
+    "fieldRemoved": "項目を削除しました：「{{name}}」",
     "edit": "編集しました：「{{name}}」",
     "cover": "新しい表紙：「{{name}}」",
     "coverDeleted": "削除した表紙：「{{name}}」",
@@ -1940,5 +1950,46 @@
     "unplaced": "番号なしで載せています",
     "number": "番号",
     "back": "{{n}} に戻す"
+  },
+  "fields": {
+    "title": "独自の項目",
+    "hint": "Armarius に書く場所のないことを、本ごとに記録できます。どこで買ったか、誰に貸しているか、何ページあるかなどです。項目はこのライブラリのどの本にも入力でき、表の列として表示したり、並べ替え、絞り込み、検索に使ったりできます。",
+    "add": "項目を追加",
+    "name": "名前",
+    "kind": "種類",
+    "kinds": {
+      "text": "テキスト",
+      "number": "数値",
+      "date": "日付",
+      "yesNo": "はい／いいえ",
+      "list": "リスト",
+      "choice": "選択",
+      "stars": "星"
+    },
+    "choices": "選べる値（カンマで区切ります）",
+    "tooManyChoices": "値は {{n}} 個までです。",
+    "stars": "星で表示（0～5）",
+    "up": "上へ",
+    "down": "下へ",
+    "removeConfirm": "項目「{{name}}」を削除しますか？入力した内容（{{books}}）は表示されなくなりますが、本の隣に記録されたまま残ります。",
+    "removeEmpty": "項目「{{name}}」を削除しますか？どの本にも入力されていません。",
+    "calibreTitle": "calibre の列を取り込む",
+    "calibreHint": "calibre で作成した列を、それぞれの本の値とともに、ここで項目にできます。calibre 自身のファイルは読み取るだけです。",
+    "calibreAdopt": "calibre のこれらの列は独自の項目になります。チェックを外した列は calibre 自身のファイルに残り、あとで設定から取り込めます。",
+    "bring": "チェックした列を取り込む",
+    "notBrought": "一部の本では calibre の列を取り込めませんでした：{{books}}",
+    "cut": "項目には長すぎる値を途中で切りました。calibre 自身のファイルには全文が残っています：{{n}}",
+    "filled": "入力あり",
+    "notFilled": "空",
+    "gone": "このライブラリにはもうない項目",
+    "search": "「{{name}}」の中を検索",
+    "yesFirst": "「はい」が先",
+    "noFirst": "「いいえ」が先",
+    "highest": "大きい順",
+    "lowest": "小さい順",
+    "badNumber": "数値ではありません。",
+    "badDate": "日付ではありません。",
+    "tooLong": "この項目には長すぎます。",
+    "tip": "独自の項目の中："
   }
 }

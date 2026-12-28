@@ -138,6 +138,13 @@
     "join": "N’en faire qu’une"
   },
   "errors": {
+    "fieldNameTaken": "Un champ s’appelle déjà « {{detail}} ».",
+    "fieldTooMany": "Une bibliothèque peut avoir 50 champs au plus.",
+    "fieldNotFound": "Ce champ n’est plus dans la bibliothèque.",
+    "fieldBadValue": "Le champ « {{detail}} » ne peut pas contenir cette valeur.",
+    "fieldName": "Un champ doit avoir un nom.",
+    "fieldsUnreadable": "Le fichier de vos propres champs n’a pas pu être lu. Rien n’est écrit par-dessus. ({{detail}})",
+    "fieldsChanged": "Un autre programme modifiait sans cesse le fichier de vos propres champs pendant qu’Armarius l’écrivait ; rien n’a été écrit par-dessus. Réessayez dans un instant.",
     "notCalibreLibrary": "Le catalogue de cette bibliothèque est introuvable : « metadata.db » manque dans {{detail}}",
     "copyFailed": "Le catalogue de la bibliothèque n’a pas pu être copié : {{detail}}",
     "databaseUnreadable": "Le catalogue de la bibliothèque est illisible : {{detail}}",
@@ -755,6 +762,7 @@
       "bothOtherFirst": "les deux, autre titre en premier",
       "mainCover": "couverture de la fiche",
       "manual": "saisi à la main",
+      "calibreColumn": "colonne {{column}} de calibre",
       "coverFrom": "choisie dans « À organiser »",
       "coverOnline": "choisie parmi les couvertures trouvées en ligne",
       "coverEnhanced": "agrandie et améliorée par Armarius (elle faisait {{w}} × {{h}} px)",
@@ -1969,6 +1977,8 @@
     "signInFailed": "La connexion à Hardcover n’a pas fonctionné."
   },
   "gesture": {
+    "columns": "Colonnes de calibre reprises : {{books}}",
+    "fieldRemoved": "Champ retiré : « {{name}} »",
     "edit": "Modifié : « {{name}} »",
     "cover": "Nouvelle couverture : « {{name}} »",
     "coverDeleted": "Couverture supprimée : « {{name}} »",
@@ -2130,5 +2140,46 @@
     "unplaced": "Le cite sans numéro",
     "number": "Son numéro",
     "back": "Revenir à {{n}}"
+  },
+  "fields": {
+    "title": "Vos propres champs",
+    "hint": "Ce que vous voulez noter sur vos livres et qui n’a pas sa place dans Armarius : où un livre a été acheté, à qui il est prêté, combien de pages il compte. Un champ se remplit pour chaque livre de cette bibliothèque ; il peut être une colonne du tableau, et servir à trier, à filtrer et à chercher.",
+    "add": "Ajouter un champ",
+    "name": "Nom",
+    "kind": "Type",
+    "kinds": {
+      "text": "Texte",
+      "number": "Nombre",
+      "date": "Date",
+      "yesNo": "Oui ou non",
+      "list": "Liste",
+      "choice": "Choix",
+      "stars": "Étoiles"
+    },
+    "choices": "Valeurs au choix, séparées par des virgules",
+    "tooManyChoices": "{{n}} valeurs au plus.",
+    "stars": "Montrer en étoiles, de 0 à 5",
+    "up": "Monter",
+    "down": "Descendre",
+    "removeConfirm": "Retirer le champ « {{name}} » ? Ce qu’il contient ({{books}}) ne sera plus montré, mais reste écrit à côté des livres.",
+    "removeEmpty": "Retirer le champ « {{name}} » ? Aucun livre n’y a quoi que ce soit.",
+    "calibreTitle": "Reprendre les colonnes de calibre",
+    "calibreHint": "Les colonnes que vous avez créées dans calibre peuvent devenir des champs ici, avec ce que chaque livre y contient. Le fichier de calibre est seulement lu.",
+    "calibreAdopt": "Ces colonnes de calibre deviennent vos propres champs. Celles que vous décochez restent dans le fichier de calibre, et peuvent être reprises plus tard depuis les Réglages.",
+    "bring": "Reprendre les colonnes cochées",
+    "notBrought": "Les colonnes de calibre n’ont pas pu être reprises pour certains livres : {{books}}",
+    "cut": "Des valeurs trop longues pour un champ ont été coupées ; le fichier de calibre les garde entières : {{n}}",
+    "filled": "Rempli",
+    "notFilled": "Vide",
+    "gone": "Un champ que cette bibliothèque n’a plus",
+    "search": "Chercher dans « {{name}} »",
+    "yesFirst": "Oui d’abord",
+    "noFirst": "Non d’abord",
+    "highest": "Plus grands d’abord",
+    "lowest": "Plus petits d’abord",
+    "badNumber": "Ce n’est pas un nombre.",
+    "badDate": "Ce n’est pas une date.",
+    "tooLong": "C’est trop long pour ce champ.",
+    "tip": "Dans l’un de vos champs :"
   }
 }

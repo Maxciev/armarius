@@ -3727,7 +3727,7 @@ The rules, beside those of `CLAUDE.md`:
 | NW6 | The network, joined, tried, and said | a new `scripts/served-run.mjs`, `window-run.mjs`, what the others left apart, `README.md` ("Privacy"), the documents | NW2 to NW5 |
 | NWR | The server reviewed (not Opus: the model that audits) | this page and NETWORK.md; nothing else | NW6 |
 | OF1 | Fields of one's own, in the Rust | a new `folder/fields.rs`, `commands/fields.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `calibre.rs`, `folder/adopt.rs`, `folder/create.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
-| OF2 | Fields of one's own, in the window | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
+| OF2 | Fields of one's own, in the window (**done**, 2026-12-28, on stand-ins) | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | OF3 | Fields, joined, tried, and said | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
 | RL1 | A reading life, in the Rust | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
 | RL2 | A reading life, in the window | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
@@ -3901,6 +3901,13 @@ OWN-FIELDS.md's contract. Nothing under `src/`.
 OWN-FIELDS.md, decision 8, on stand-ins. The table's columns opened to fields (`field:<id>`, their names as labels, the compiler still holding the built-in ones); the order; the filters' panel, a part for each field by its kind; the book's page; the form of one book and of several; Settings › My library, "Fields of your own" (add, name, order, remove with its question) and "Bring in calibre's columns"; the layout's one description.
 
 **Done when**: tests show a field made and shown as a column, a value typed in each kind, each filter, several books given a value, a field removed, calibre's columns ticked and brought; what 0.9.3 left in the window's storage read as before (`windowSettings.test.ts`); the pictures.
+
+**Done on 2026-12-28** (the journal, "Fields of one's own, in the window"), on stand-ins: nothing here has met the Rust.
+- The table's columns and the order take `field:<id>`; the built-in ones are still a closed list the compiler checks (`BuiltInColumn`), and what 0.9.3 left is read as before.
+- The filters by kind, the book's page, the form of one book and of several, Settings › My library ("Fields of your own", "Bring in calibre's columns"), the boxes to tick when a calibre library is taken in, the lines of two cards that differ, the layout's one description.
+- What OF1 had written under "Changed while built" by the evening is followed: `fieldRemoved`, `columnsBrought`, `cut`, the names, the empty values.
+- The window's first file: 530.49 kB before, 537.63 after; the parts of Settings, of the filters and of the forms load late.
+- What is left to OF3 is in OWN-FIELDS.md, "By OF2".
 
 ### OF3. Fields, joined, tried, and said
 

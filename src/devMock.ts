@@ -3,9 +3,10 @@
 // public/dev/thumbs/. These files are never committed (see .gitignore).
 import { assistantStandIn } from "./devAssistant";
 import { discoverStandIn } from "./devDiscover";
+import { DevFields } from "./devFields";
 import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
-import type { Book, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
+import type { Book, BookEdit, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
 import { CONNECTOR_OFF } from "./connector";
 import { SERVED_OFF, type Served, type ServedState } from "./served";
 import { splitAuthors } from "./library";
@@ -27,6 +28,7 @@ import {
 import type { KnownReader } from "./readers";
 import type { ReviewBatch } from "./sorting";
 import { applied, unchanged, type Change } from "./editBooks";
+import type { Field } from "./ownFields";
 
 type Internals = {
   invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -34,16 +36,6 @@ type Internals = {
   transformCallback: (cb: unknown) => number;
   unregisterCallback: (id: number) => void;
 };
-
-/** calibre's columns not taken in (session 63); ?columns=none in the address: a library without any. */
-function calibreColumns() {
-  if (new URLSearchParams(location.search).get("columns") === "none") return [];
-  return [
-    { label: "shelves", name: "Shelves", kind: "text", books: 412 },
-    { label: "read_on", name: "Read on", kind: "datetime", books: 187 },
-    { label: "owned", name: "Owned on paper", kind: "bool", books: 96 },
-  ];
-}
 
 async function readJson(path: string): Promise<unknown | null> {
   // ?emptylib in the address: a library with no book yet (its empty pages, session 52)
@@ -157,6 +149,8 @@ export function installDevMock() {
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
   // the books changed by the dialog of the books chosen (`books_edit`): their lines as changed
   const manyEdits = new Map<number, Record<string, unknown>>();
+  // the library's own fields, and calibre's columns (`devFields.ts`)
+  const own = new DevFields(new URLSearchParams(location.search));
   // "Convert": formats made by the pretend converter, by book
   const convertedFormats = new Map<number, { format: string; from: string }[]>();
   const WRITABLE = ["EPUB", "KEPUB", "AZW3"];
@@ -236,7 +230,7 @@ export function installDevMock() {
       // (the test library's thumbnails are named by number, as 0.4.0 named them)
       .map((b): { id: number; thumb?: string } => ({ thumb: `${b.id}.jpg`, ...b }))
       .map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b))
-      .map((b) => ({ ...b, ...manyEdits.get(b.id) }));
+      .map((b) => ({ ...own.line(b), ...manyEdits.get(b.id) }));
     // ?notwatched in the address: the system would not watch the folder
     const watch = new URLSearchParams(location.search).has("notwatched") ? { watched: false, notWatched: { code: "watchRefused", detail: "too many folders for inotify" } } : { watched: true };
     return {
@@ -311,7 +305,7 @@ export function installDevMock() {
   const shownShelf = async (shelf: Shelf): Promise<Shelf> => {
     if (!shelf.search) return { ...shelf };
     const view = await libraryView();
-    return { ...shelf, books: findLocally((view?.books ?? []) as unknown as Book[], shelf.search.query, shelf.search.filters) };
+    return { ...shelf, books: findLocally((view?.books ?? []) as unknown as Book[], shelf.search.query, shelf.search.filters, [], Date.now(), own.answers()) };
   };
   // the connector for an assistant (docs/CONNECTOR.md); ?connector in the address: on, an assistant
   // connected and what it asked today; ?connector=nobody: on, and nobody yet; ?connector=closed: on,
@@ -419,6 +413,18 @@ export function installDevMock() {
       if (found.answers(cmd)) return found.answer(cmd, args);
       if (discover.answers(cmd)) return discover.answer(cmd, args);
       if (assistant.answers(cmd)) return assistant.answer(cmd, args);
+      if (cmd === "fields" || cmd.startsWith("field_") || cmd.startsWith("calibre_columns")) {
+        const said = own.answer(cmd, args ?? {}, ((await libraryView())?.books ?? []) as unknown as Book[]);
+        if (said) {
+          // (a book every 5 ms, to see the line "under way")
+          for (const [at, book] of (said.changed ?? []).entries()) {
+            await new Promise((done) => setTimeout(done, 5));
+            manyEdits.set(book.id, { ...manyEdits.get(book.id), fields: book.fields });
+            emit("books-each", [at + 1, said.changed!.length]);
+          }
+          return said.said;
+        }
+      }
       switch (cmd) {
         // ?reading in the address: the first opening after an update, the folder read again with
         // its progress; ?readingfailed: that reading failed, the books known before are shown
@@ -489,11 +495,9 @@ export function installDevMock() {
           // ?found=books|empty|nothing|armarius in the address shows the other answers
           const kind = new URLSearchParams(location.search).get("found") ?? "calibre";
           const some = kind === "empty" || kind === "nothing" ? 0 : kind === "books" ? 312 : books;
-          const columns = kind === "calibre" ? calibreColumns() : [];
+          const columns = kind === "calibre" ? own.answer("calibre_columns", {}, [])?.said : [];
           return { target: String(args?.target), kind, books: some, files: some + 112, bytes: 4.33e9, toMove: kind === "books" ? 297 : 0, columns };
         }
-        case "calibre_columns":
-          return calibreColumns();
         case "library_adopt": {
           await new Promise((done) => setTimeout(done, 1500));
           libraryFolder = String(args?.target);
@@ -548,8 +552,11 @@ export function installDevMock() {
           // (the developer's thumbnails are the only pictures: none sharper)
           return (args?.asks as { id: number }[]).map((a) => ({ id: a.id, height: 0, path: null }));
         case "book_update": {
-          const edit = args?.edit as { title: string; authors: string[] };
-          bookEdits.set(Number(args?.id), { title: edit.title, authors: edit.authors });
+          const id = Number(args?.id);
+          const edit = args?.edit as BookEdit;
+          const book = (((await libraryView())?.books ?? []) as unknown as Book[]).find((b) => b.id === id);
+          if (book) manyEdits.set(id, { ...manyEdits.get(id), rating: edit.rating ? edit.rating * 2 : null, fields: own.written(book, edit.fields).fields });
+          bookEdits.set(id, { title: edit.title, authors: edit.authors });
           return null;
         }
         case "book_undo":
@@ -683,7 +690,16 @@ export function installDevMock() {
             const book = lines.get(id);
             if (book && !unchanged(book, change, at)) {
               const now = applied(book, change, at);
-              manyEdits.set(id, { ...manyEdits.get(id), tags: now.tags, series: now.series, seriesIndex: now.seriesIndex, authors: now.authors, languages: now.languages, rating: now.rating });
+              manyEdits.set(id, {
+                ...manyEdits.get(id),
+                tags: now.tags,
+                series: now.series,
+                seriesIndex: now.seriesIndex,
+                authors: now.authors,
+                languages: now.languages,
+                rating: now.rating,
+                fields: now.fields,
+              });
               changed.push(now);
             }
             emit("books-each", [at + 1, books.length]);
@@ -1158,7 +1174,7 @@ export function installDevMock() {
         // the page is closed
         case "library_facets": {
           const view = await libraryView();
-          return facetsLocally((view?.books ?? []) as unknown as Book[]);
+          return facetsLocally((view?.books ?? []) as unknown as Book[], own.answers());
         }
         // The questions of version 0.7, answered as `questions.ts` answers them (the plain
         // search, the index's orders)
@@ -1167,13 +1183,13 @@ export function installDevMock() {
           const slow = Number(new URLSearchParams(location.search).get("slowfind") ?? 0);
           if (slow > 0) await new Promise((done) => window.setTimeout(done, slow));
           const books = ((await libraryView())?.books ?? []) as unknown as Book[];
-          return askedBytes(askLocally(books, await knownReaders(), args?.question as Question));
+          return askedBytes(askLocally(books, await knownReaders(), args?.question as Question, Date.now(), own.answers()));
         }
         case "library_groups": {
           const slow = Number(new URLSearchParams(location.search).get("slowfind") ?? 0);
           if (slow > 0) await new Promise((done) => window.setTimeout(done, slow));
           const books = ((await libraryView())?.books ?? []) as unknown as Book[];
-          return groupedBytes(groupsLocally(books, await knownReaders(), args?.question as Question, args?.by as Grouping));
+          return groupedBytes(groupsLocally(books, await knownReaders(), args?.question as Question, args?.by as Grouping, Date.now(), own.answers()));
         }
         case "library_lines": {
           const books = ((await libraryView())?.books ?? []) as unknown as Book[];
@@ -1634,6 +1650,7 @@ export function installDevMock() {
     removed: Set<number>;
     edits: Map<number, { title: string; authors: string[] }>;
     many: Map<number, Record<string, unknown>>;
+    fields: Field[];
     shelves: Shelf[];
   };
   const snapshot = (): Snapshot => ({
@@ -1642,6 +1659,7 @@ export function installDevMock() {
     removed: new Set(removedBooks),
     edits: new Map(bookEdits),
     many: new Map(manyEdits),
+    fields: own.kept(),
     shelves: keptShelves.map((s) => ({ ...s, books: [...s.books] })),
   });
   const restore = (s: Snapshot) => {
@@ -1657,6 +1675,7 @@ export function installDevMock() {
     for (const [id, edit] of s.edits) bookEdits.set(id, edit);
     manyEdits.clear();
     for (const [id, edit] of s.many) manyEdits.set(id, edit);
+    own.all = s.fields.map((field) => ({ ...field }));
     keptShelves.splice(0, keptShelves.length, ...s.shelves.map((shelf) => ({ ...shelf, books: [...shelf.books] })));
   };
   type Gesture = { number: number; what: { kind: string; count: number; name: string }; ids: number[]; before: Snapshot; after: Snapshot; done: boolean };
@@ -1692,6 +1711,10 @@ export function installDevMock() {
         return { kind: "merge", ids: [Number(args.keep), ...(args.others as { id: number }[]).map((o) => o.id)], name: await titleOf(Number(args.keep)) };
       case "book_attach":
         return { kind: "attach", ids: [id], name: await titleOf(id) };
+      case "calibre_columns_bring":
+        return { kind: "columnsBrought", ids: [], name: "" };
+      case "field_remove":
+        return { kind: "fieldRemoved", ids: [], name: own.fields().find((field) => field.id === args.id)?.name ?? "" };
       case "folders_rename":
         return { kind: "rename", ids: (((await libraryView())?.books ?? []) as { id: number }[]).slice(3).map((b) => b.id), name: "" };
     }
@@ -1725,7 +1748,16 @@ export function installDevMock() {
       const books = ((await libraryView())?.books ?? []) as { id: number }[];
       const changed = books.filter((b) => found.ids.includes(b.id));
       const gone = found.ids.filter((id) => !books.some((b) => b.id === id));
-      return { ...none, number: found.number, what: found.what, count: found.ids.length, changed, gone, shelves: found.what.kind.startsWith("shelf") };
+      return {
+        ...none,
+        number: found.number,
+        what: found.what,
+        count: found.ids.length,
+        changed,
+        gone,
+        shelves: found.what.kind.startsWith("shelf"),
+        fields: ["columnsBrought", "fieldRemoved"].includes(found.what.kind),
+      };
     }
     const gesture = await gestureOf(cmd, args);
     if (!gesture) return answer(cmd, args);
@@ -1733,12 +1765,16 @@ export function installDevMock() {
     const result = await answer(cmd, args);
     // (an edit of several books notes the books it changed, as the Rust side does: not those it left as they were, nor those after a Stop)
     if (cmd === "books_edit" || cmd === "tag_rename") gesture.ids = (result as { changed: { id: number }[] }).changed.map((b) => b.id);
-    if (!gesture.ids.length) return result;
+    if (cmd === "calibre_columns_bring") {
+      const now = snapshot().many;
+      gesture.ids = [...now.keys()].filter((id) => now.get(id) !== before.many.get(id));
+    }
+    if (!gesture.ids.length && cmd !== "field_remove") return result;
     // a gesture made drops those taken back; the journal keeps fifty
     gestures.splice(0, gestures.length, ...gestures.filter((g) => g.done).slice(-49));
     gestures.push({
       number: (gestures[gestures.length - 1]?.number ?? 0) + 1,
-      what: { kind: gesture.kind, count: gesture.ids.length, name: gesture.name },
+      what: { kind: gesture.kind, count: gesture.kind === "fieldRemoved" ? 1 : gesture.ids.length, name: gesture.name },
       ids: gesture.ids,
       before,
       after: snapshot(),
