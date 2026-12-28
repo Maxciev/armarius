@@ -22,7 +22,7 @@
   },
   "home": {
     "reading": "Seguir leyendo",
-    "newInSeries": "Novedades en tus series",
+    "newInSeries": "Novedades en sus series",
     "all": "Ver todo"
   },
   "search": {
@@ -312,7 +312,7 @@
     "never": "Sus series aún no se han comprobado.",
     "checkNow": "Comprobar ahora",
     "summary": "Comprobadas: {{checked, number}} · no encontradas: {{notFound, number}} · con error: {{errors, number}}",
-    "found": "Libros nuevos en tus series: {{n, number}}",
+    "found": "Libros nuevos en sus series: {{n, number}}",
     "noKey": "Sin clave de Hardcover solo se consultan ISFDB y Wikidata, y algunas series no se encontrarán.",
     "openSettings": "Añadir una clave",
     "noSignIn": "Sin Hardcover solo se consultan ISFDB y Wikidata, y algunas series no se encontrarán.",
@@ -1411,12 +1411,12 @@
     "whichLook": "¿Qué tema?"
   },
   "empty": {
-    "library": "Aquí estarán tus libros: añádelos, o suelta archivos o carpetas sobre esta ventana.",
-    "series": "Aquí aparecerán tus series: al organizar tus libros se encuentra la serie de cada uno.",
-    "authors": "Aquí aparecerán los autores de tus libros, cada uno con sus libros.",
-    "tags": "Aquí aparecerán tus etiquetas: al organizar tus libros se proponen algunas, y puedes añadir las tuyas.",
-    "shelves": "Aquí aparecerán tus estantes: ponle nombre a uno y coloca en él los libros que elijas.",
-    "reader": "Conecta tu lector con su cable USB y acepta la conexión en su pantalla si lo pide: lo que contiene aparecerá aquí."
+    "library": "Aquí estarán sus libros: añádalos, o suelte archivos o carpetas sobre esta ventana.",
+    "series": "Aquí aparecerán sus series: al organizar sus libros se encuentra la serie de cada uno.",
+    "authors": "Aquí aparecerán los autores de sus libros, cada uno con sus libros.",
+    "tags": "Aquí aparecerán sus etiquetas: al organizar sus libros se proponen algunas, y puede añadir las suyas.",
+    "shelves": "Aquí aparecerán sus estantes: póngale nombre a uno y coloque en él los libros que elija.",
+    "reader": "Conecte su lector con su cable USB y acepte la conexión en su pantalla si lo pide: lo que contiene aparecerá aquí."
   },
   "update": {
     "title": "Actualizaciones",
