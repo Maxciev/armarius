@@ -4629,6 +4629,20 @@ What was put right, each in the narrow rules of its own block (`@media (max-widt
 - The tour lists 256 lines "a control lies over another", 153 of them at 900 by 600 too: the menu's column opened over the page, and the works under way. At 400 the opened column, 248 px, covers three quarters of the page.
 - A long path in a message is broken in the middle of a word, by the rule above: the three lines more among the words broken in two.
 
+### Six fields begun at once, and how they are cut (2026-12-28)
+
+The maintainer's word, the evening the features were set beside other libraries: Armarius is behind on too many things. Six fields are planned by the main session and built by sessions of their own, on Opus, through the night: the reader (searching in a book, highlights, notes, bookmarks, footnotes, a dictionary, a scrolled view, reading aloud, comics), the text of the whole library, the home network (OPDS, the library in a browser, KOReader's progress, a Kobo's own sync), fields of one's own, a reading life, and several computers, people and phones.
+
+- **Read first**, by four readings of the code side by side: the reader and its engine, the Rust's core (the card, the index, the writes), the e-readers and the network, the window. What they found is at the head of each field's page, under "What is there today", `[seen]`.
+- **Seven pages**: [AFTER-1.0.md](AFTER-1.0.md) (what the six share, the order), and one a field: READER.md, TEXT.md, NETWORK.md, OWN-FIELDS.md, READING-LIFE.md, EVERYWHERE.md, each with its decisions and its contract between the Rust and the window.
+- **Thirty-five sessions** in the audit ("The sessions of the six fields"), in four waves.
+- **What the plan stands on, found in the code**: a key at the top of a card is kept by an earlier version, one inside a nested part is dropped, so every new thing on a card is a key at its top and the card's format stays 1; the engine of the reader already holds a search, an overlay and what reading aloud needs, never called; the cards' index is SQLite with its own full-text table, so the text of the books takes no new engine; two versions of a card are already put together field by field, when the user asks; nothing listens on a port today.
+- **Chosen where the roadmap had left it open**: the whole text is indexed, not the first and last pages; "to read" is a shelf, not a status; when a book was finished is a list of days on its card; the time read is a journal, one file a computer, so that no sync tool ever sees two versions of it.
+- **What it does to 1.0**: in `main`, on the maintainer's word. The branch `before-the-six-fields` keeps `cdd9a5f`, the last commit before any of it; line A9 of the check-list asks which of the two 1.0 is cut from.
+- **Measured**: the window's first file is 530.16 kB at `85aa080`, for a ceiling of 600; English is in it. A session, W0, is described for the day it passes 580.
+
+**Not done here**: nothing of the program was changed. Every line of NETWORK.md about a Kobo's sync, KOReader's sync and OPDS is `[thought]`: written from what is known of those programs, read on no page of theirs yet. No session can try a real Kobo, a real account, a real phone, two computers with a sync tool, nor the house's network: each field's page lists what only hands can do.
+
 ### The window's English, read again (2026-12-28)
 
 The website's English was read again the same day (its lot D): "action" for "gesture", "details", "page" or "record" for a book's "card". The window kept the old words. `src/locales/en.json` was read whole, and **276 of its 1,780 values** changed; no key, no `{{variable}}`, no plural form, and none of the 16 other languages.

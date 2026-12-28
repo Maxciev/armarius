@@ -1,0 +1,111 @@
+# The library on the home network
+
+How Armarius gives its books without the cable to what is in the house: a catalogue any reading application can browse (OPDS), the library in a browser, the place reached kept between KOReader's devices, and a Kobo that syncs with Armarius as it does with its maker's shop. What each session has to do is in the [audit](AUDIT.md), "The sessions of the six fields"; this page is what they build, and it is kept up to date as they build it. What the six fields share is in [AFTER-1.0.md](AFTER-1.0.md).
+
+Written on 2026-12-28. It is the first time Armarius listens on a port. Books sent by mail are in [MAIL.md](MAIL.md).
+
+## What is there today
+
+Read in the code on 2026-12-28 `[seen]`.
+
+- **Nothing listens on the network.** The only listener is the sign-in's, on `127.0.0.1`, for one answer (`oauth.rs`). The assistant's door is a named pipe or a socket file, made without a port on purpose: "so that no page of the Web can knock at it" (`connector/door.rs`).
+- **How a thing that lives beside the window is started and stopped**: the connector (`connector/mod.rs`): a runtime of its own, opened or closed as its setting says (`Connector::follow`), started in `setup`, stopped when Armarius ends.
+- **What a caller may read is already written**: `find::ask` and `find::lines` (the books, as the window asks them), `Card::read`, `card::own_file` (the only safe way to a file a card names), the thumbnails' folder.
+- **What an e-reader says of a reading** enters by `device/shelf.rs`, `sync_reading`: read stays read, the part read follows the reader, the stars go to a book that has none.
+- **KOReader's files** are read whole (`device/koreader.rs`); nothing is written to KOReader. Armarius keeps a SHA-256 of each file, not the print KOReader makes of a book.
+- **A Kobo** is known by its `.kobo` folder; its database is read on a copy and written in one transaction after a backup (`device/kobo.rs`). Its settings file is never touched. Armarius makes KEPUB files (`convert`, `examples/kepub_check.rs`).
+- **A password** is kept in the system's secure store (`vault.rs`, `settings.rs`), never sent back to the window.
+
+## What is known of each caller
+
+Read nowhere yet by a session: every line here is **[thought]**, from what the main session knows of these programs. The session that builds on a line reads the program's own page or source first, and puts this page right, with the page read and its date.
+
+**OPDS.** A catalogue is Atom feeds over HTTP (OPDS 1.2): feeds that lead to feeds (navigation) and feeds of books (acquisition), a link by file with its kind, a picture and a thumbnail, a search described by an OpenSearch file, pages by `rel="next"`. Read by KOReader, Moon+ Reader, Librera, KyBook, Panels, Marvin, Thorium, Readest and others. Most sign in with the web's plain password (HTTP Basic). OPDS 2.0 (JSON) is read by fewer; it can come later.
+
+**KOReader's progress sync.** A small protocol of KOReader's own (its server is `koreader-sync-server`): `POST /users/create`, `GET /users/auth`, `PUT /syncs/progress`, `GET /syncs/progress/<document>`, with the headers `x-auth-user` and `x-auth-key`, the key being the MD5 of the password. A document is named by a print KOReader makes of the file (the MD5 of 1,024 bytes taken at twelve places: 0, then 1,024 × 4ⁿ), or by the MD5 of its file name, as the user set it. What is kept is a place in KOReader's own words (a path in the page, or a page number), a part of the book from 0 to 1, the device's name and a time.
+
+**A Kobo's own sync.** A Kobo asks its maker's shop at the address its settings file names (`.kobo/Kobo/Kobo eReader.conf`, `[OneStoreServices]`, `api_endpoint`). Calibre-Web, Komga and others answer in the shop's place: `v1/initialization` (the addresses of everything else), `v1/library/sync` (what is new, changed or gone since a token the Kobo sends back, in pieces), a book's details, its file, its cover at the size asked, its reading state read and written (`v1/library/<book>/state`), and a dozen other calls answered with nothing. Calibre-Web passes what it does not know on to the shop; Armarius would not (see the decisions). A Kobo wants KEPUB to count pages and time its own way. Whether a Kobo takes plain `http://` on the house's network: read it first.
+
+## Decisions
+
+Taken by the main session on 2026-12-28.
+
+1. **Off until turned on**, in a part of Settings of its own ("Sharing"). The README's "Privacy" says what is given, to whom and when.
+2. **One server, in the Rust** (`src-tauri/src/served/`), reading as the window reads. It lives while Armarius is open, and the window says so: a library on a computer that sleeps is not there.
+3. **Two reaches**: this computer only (`127.0.0.1`), or the house's network. The first time the second is chosen, the system may ask to let Armarius through its firewall: the window says it before.
+4. **A password, always**, even for this computer only: a page of the Web must not be able to read the library through the browser. It is the user's to choose, kept in the secure store, and asked the web's plain way (HTTP Basic), which every reading application knows. Ten wrong passwords from one address, and that address waits a minute.
+5. **Plain HTTP**, and it is said: on the house's network a certificate nobody trusts would stop most reading applications. Whoever is on that network can read what passes. It is not for the internet, and the window says that too; nothing here opens a port on the router.
+6. **A call is answered only for a name of this computer** (its addresses, its name, `localhost`): a page of the Web that points a name of its own at this computer is refused.
+7. **The server writes nothing in the library**, with one exception: what a reader says of a reading, by the road the cable takes (`sync_reading`). No call adds, changes or removes a book. No path of the disk ever goes out; a file is found by the card.
+8. **The crate is `tiny_http`** `[thought]`: small, with threads and no runtime, as the rest of the Rust calls the network. NW1 checks its licences and what it adds to the program before building on it; if it fails, the few lines of HTTP this asks are written on `std::net`, as the sign-in's are.
+9. **The catalogue** (`/opds`): new books, authors (by their first letter when they are many), series, tags, shelves, and a search that asks what the window's box asks. Fifty books a page. Each file of a book as it is in the library, unchanged.
+10. **The library in a browser** (`/`): pages made by the Rust, that need no script to browse: the covers, the search, a book's page with its files to take. **Reading in the browser** (`/read/<book>`) is one page with the engine Armarius reads with, for the formats it reads without pdf.js (EPUB, KEPUB, AZW3, MOBI, FB2, CBZ); a PDF opens in the browser's own reader. The words are in the 17 languages, in the browser's language.
+11. **KOReader's sync** (`/kosync`): any user name, with the server's password. Armarius keeps what each device says, gives it back to the others, and writes the part read on the book's card when it knows which book the document is: it makes KOReader's print of each file it gives through the catalogue. A document it does not know is kept all the same, so two KOReaders still agree.
+12. **A Kobo syncs with Armarius** (`/kobo/<token>`): asked reader by reader, the Kobo plugged in. Armarius writes its own address in the Kobo's settings file, keeps the line that was there, and puts it back when the sync is turned off. The Kobo then receives **the books of one shelf** the user names (or the whole library), as KEPUB, with their covers and series, and says back what was read. **While it is on, the Kobo no longer talks to its maker's shop**: Armarius answers nothing in the shop's place and passes nothing on, and the window says so before. It is marked "a trial" in the window until a real Kobo has been seen doing it.
+13. **The computer's address must not change** for a Kobo to find it again; the window says how it is today and that the box of the house can be told to keep it.
+14. **No session writes on a real e-reader, nor listens on the house's network**: every trial is on `127.0.0.1`, on a made-up library, with a Kobo made from a folder (`ARMARIUS_DEVICE_DIR`).
+15. **No version holds the server before it is reviewed** (session NWR, by the model that audits), as the connector's door was.
+
+Left out: the internet (a name, a certificate, a relay); an announcement on the network (mDNS); OPDS 2.0; books added through the browser; several passwords, one a person (it comes with people, EVERYWHERE.md).
+
+## The addresses
+
+```
+/opds                        the catalogue's first feed
+/opds/new  /opds/authors[/<letter>]  /opds/author/<name>  /opds/series[/<name>]
+/opds/tags[/<tag>]  /opds/shelves[/<id>]  /opds/search?q=…  /opds/opensearch.xml
+/file/<card>/<format>        a book's file, by the card's identity
+/cover/<card>  /thumb/<card> its cover, whole or small
+/                            the library in a browser; /book/<card>; /search?q=…; /read/<card>
+/kosync/users/create  /kosync/users/auth  /kosync/syncs/progress[/<document>]
+/kobo/<token>/v1/…           a Kobo's own calls
+```
+
+Everything but `/kobo/<token>/` asks the password. A Kobo cannot give one: its token, 32 hexadecimal characters made for that reader, is in the address, and is that reader's alone.
+
+## The contract between the Rust and the window
+
+NW1 (the Rust) and NW2 (the window) are written at the same time, against this. NW1 is right where the two differ, and writes the change under "Changed while built"; NW6 brings the window to it.
+
+```
+Served { on: boolean, port: number, reach: "computer" | "network", catalogue: boolean, pages: boolean, koreader: boolean }
+PublicSettings gains   served: Served,  hasServedPassword: boolean
+
+ServedState {
+  listening: boolean
+  failed: string | null       a code: "servedPortTaken", "servedNoPassword", "servedFailed"
+  addresses: string[]         "http://192.168.1.20:8380", the one to give first
+  today: ServedCaller[]
+}
+ServedCaller { address: string, what: "catalogue" | "pages" | "koreader" | "kobo", name: string | null, calls: number, last: string }
+```
+
+- `set_served(served: Served, password: string | null) -> PublicSettings`. `password: null` keeps the one saved. Turning it on without a password is `servedNoPassword`.
+- `served_state() -> ServedState`, and the event `served-state` when it changes (five seconds apart at most while calls come).
+- The port is 8380 until the user names another. The day's callers are kept in memory, not on the disk.
+- `ARMARIUS_SERVE_AT=127.0.0.1:<port>`, for the tests and the runs: the server listens there and nowhere else, whatever the settings say.
+
+**A Kobo's sync** (NW5)
+
+```
+KnownReader gains   sync: { on: boolean, shelf: string | null, asked: string | null } | null     null: not a Kobo
+```
+
+- `reader_sync(key: string, on: boolean, shelf: string | null) -> KnownReader`. `shelf: null` with `on` is the whole library. Turning it on or off needs the reader plugged in (`readerNotThere`), since its settings file is written; changing the shelf does not.
+- Errors: `servedOff` (the server is not on, or not on the network), `readerNotThere`, `readerNotKobo`.
+
+### Changed while built
+
+Nothing yet.
+
+## Tried, and not tried
+
+Nothing yet.
+
+### What only hands can do
+
+- The catalogue from a phone's reading application and from KOReader on a real reader, on the house's network: found, browsed, a book taken, its cover.
+- The system's question about the firewall, on each system.
+- KOReader's sync between two real devices; the part read coming back on the card.
+- A real Kobo: the sync turned on, a shelf received, a book read on it and the part read back in the library, the sync turned off and the shop there again. Until then the window says "a trial".
+- The library in a phone's browser; a book read there.

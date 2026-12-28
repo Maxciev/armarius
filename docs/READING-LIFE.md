@@ -1,0 +1,121 @@
+# A reading life
+
+What Armarius keeps of what its user reads, and what it shows of it: a rating asked when a book is finished, a list of books to read, books set aside, statistics by month and by year, goals, and what was read elsewhere brought in (Goodreads, StoryGraph, Hardcover, beside Babelio). What each session has to do is in the [audit](AUDIT.md), "The sessions of the six fields"; this page is what they build, and it is kept up to date as they build it. What the six fields share is in [AFTER-1.0.md](AFTER-1.0.md).
+
+Written on 2026-12-28.
+
+## What is there today
+
+Read in the code on 2026-12-28 `[seen]`.
+
+- **A card says two things of a reading**: `rating`, and `reading { status: "reading" | "read", percent, date, source }`, where `date` is the last day the book was read. Nothing says when a book was finished, how many times, how long it took, nor that it is wanted or was set aside.
+- **Who writes them**: the user by hand (`book_set_read`, the stars through the whole form of the book), Armarius's reader (`mark_reading`: "reading" after ten pages turned, "read" at 99 %), an e-reader (`sync_reading`), Babelio's file (`bring_each`). A mark never goes back by itself.
+- **The window knows** `read?: "reading" | "read"` and nothing else of a reading; the part read it shows comes from `reading.json`, this computer's.
+- **Babelio's import** (`folder/readings.rs`, `Readings.tsx`) reads a file, finds each line's book (ISBN, title and author, series and number, the BnF's original title), shows what it would write with ticks, and writes on the user's word, as one gesture Ctrl+Z takes back. Its lines "to read" are counted and dropped; it keeps no date. What is Babelio's own in it: the French words of a status, the columns' names, the form ", tome N :" of a title, the BnF. The rest serves any file.
+- **Hardcover**: Armarius signs in with the leave `read:catalog read:me:content offline_access` and asks the catalogue alone; nothing of the user's own shelves is read, nothing is ever written there. KOReader's "abandoned" and a Kobo's stars are not read.
+- **Shelves** are files of the library (`.armarius/shelves/<id>.json`), a list of books in an order, pinned or not in the menu; a key they do not know is kept.
+- The window has no chart of any kind, and no library that draws one.
+
+## Decisions
+
+Taken by the main session on 2026-12-28. The journal's "Ideas for the reader" (2026-11-27) is the maintainer's: goals the reader sets, kind words, never a reproach.
+
+1. **When a book was finished is on its card**: `finished`, a list of days at the card's top, one for each time it was read to its end. An earlier version of Armarius keeps the key. It is written when the book becomes read and the day is known (in Armarius's reader: that day; on an e-reader: the day the reader says; from a file: the day the file says), and by hand on the book's page. A book marked read by hand, or several at once, gets no day unless the user gives one: a book read ten years ago is not this month's.
+2. **A book set aside** is a third status, `aside`. `[thought]` An earlier version of Armarius shows such a book as one being read: RL1 reads what 0.9.3 does of a status it does not know before building on it.
+3. **"To read" is a shelf of the library**, with an identity of its own (`to-read`), made the first time a book is put on it and pinned in the menu: an ordered list, moved by hand, that every computer has. "Read next" on a book puts it there; a book that becomes read leaves it.
+4. **The time and the pages are a journal, one file a computer and a year**: `<library>/.armarius/computers/<computer>/journal/<year>.jsonl`, a line for each stretch read in Armarius's reader. Only that computer writes it, at its end: no sync tool ever sees two versions. The statistics read every computer's files. Time is counted while a book is shown and a page was turned in the last two minutes.
+5. **Pages are the reader's own**, the ones its foot shows (1,500 characters a page): a stretch's pages are the part read, times the book's pages. A card keeps no number of pages.
+6. **What an e-reader read** is known by its marks only (begun, the part read, finished and when), not by its hours: a Kobo's and KOReader's own counts of time are for later.
+7. **A rating is asked when a book is finished**, by a small card under the page, never a dialog in the way: the stars, the day (today, another, none), and "Not now". Where the book was finished in Armarius's reader, and where it is marked read on its page. It can be turned off (the layout's one description: `askRating`).
+8. **A page "My reading"** in the menu: the year chosen, month by month (books finished, pages, time), the year's books by their covers in the order they were finished, the authors, tags and languages most read, the ratings given. Drawn with the stylesheet and SVG, no library; each chart has its figures as a table for a screen reader. A book finished with no day is counted apart and said.
+9. **Goals are the user's own**: books a year, minutes a week, pages a week, each or none; kept with the library (`.armarius/goals.json`). Off until one is set. Shown as a line on the home page and on "My reading"; one kind sentence when one is met, once; nothing when it is not.
+10. **One door for what was read elsewhere**: "Bring in what you read", in Settings › My library. A file's kind is found from its first line (Babelio, Goodreads, StoryGraph); Hardcover is asked through the account already signed in. The same screen, the same ticks, the same Ctrl+Z. What is brought: the status (read, reading, to read, set aside), the stars (to the half: StoryGraph's quarters are rounded, and said), the days finished. What is not: the reviews' text, the shelves and tags of the other site (counted and said).
+11. **To Hardcover, on the user's press only**: "Send my marks to Hardcover" lists first what would be written there (status, stars, days), book by book, and writes what is ticked. Never by itself. `[thought]` It asks a leave Armarius does not have today (to write the user's own content), so a registration changed at Hardcover and a new sign-in: the maintainer's.
+12. **No real account in any session**: Hardcover is stood in for (`ARMARIUS_SOURCES_AT`), from its published schema, read first.
+
+Left out: a public profile, friends, challenges with others; reviews written in Armarius; a Kobo's and KOReader's reading hours; a streak of days (it is a reproach on the day it breaks).
+
+## What is kept, and where
+
+```
+book.json gains, at its top
+  "finished": [ "2026-03-14", "2027-01-02" ]         days, oldest first
+  reading.status may be "aside"
+
+<library>/.armarius/shelves/to-read.json             a shelf like the others, with  "kind": "toRead"
+
+<library>/.armarius/computers/<computer>/journal/2026.jsonl      one line a stretch
+  { "at": "2026-12-28T21:40:12Z", "book": "<card's uuid>", "by": null, "from": 0.412, "to": 0.447, "seconds": 1260, "pages": 19, "with": "armarius" }
+
+<library>/.armarius/goals.json
+  { "version": 1, "goals": { "first": { "booksAYear": 24, "minutesAWeek": null, "pagesAWeek": 150, "changed": "…" } } }
+```
+
+`by` and the key of `goals` are a person (EVERYWHERE.md, "People"); `null` and `"first"` are the library's first, the only one until people are built.
+
+## The contract between the Rust and the window
+
+RL1 (the Rust) and RL2 (the window) are written at the same time, against this. RL1 is right where the two differ, and writes the change under "Changed while built"; RL2's stand-ins are brought to it by the session that joins.
+
+**Marks**
+
+```
+Book (the line) gains   read?: "reading" | "read" | "aside",  finished?: string     the last day, when one is known
+BookDetails gains       finished: string[]
+Filters.read gains      "aside"
+Question.order gains    "finished"
+```
+
+- `book_set_read(id, read: boolean, on: string | null)`: `on` is the day finished, when `read`.
+- `book_set_aside(id: number, aside: boolean) -> Book`.
+- `book_finished(id: number, days: string[]) -> Book`: the list, rewritten.
+- `book_rate(id: number, rating: number | null) -> Book`: the stars alone, from 0.5 to 5, as one gesture.
+- `book_mark_reading` answers as today; the Rust writes today in `finished` when the book becomes read by it.
+- A shelf gains `kind?: "toRead"`. `shelf_put { id: "to-read", books, on }` makes the shelf when it is not there. `shelf_order(id: string, books: number[])` puts a shelf's books in the order given.
+
+**The journal**
+
+- `reading_note(book: string, stretch: { from: number, to: number, seconds: number, pages: number }) -> ()`: `book` is the key `reading_save_place` takes. A stretch under twenty seconds is not kept.
+
+**"My reading"**
+
+```
+ReadingYear {
+  year: number
+  years: number[]                      the years that have something, latest first
+  months: { books: number, pages: number, seconds: number }[]      twelve
+  books: { id: number, on: string }[]  finished that year, in order
+  undated: number                      read, with no day
+  authors: Count[], tags: Count[], languages: Count[]     the ten most read that year
+  ratings: number[]                    how many books at each half star, ten numbers
+}
+```
+
+- `reading_year(year: number | null) -> ReadingYear`; `null` is this year.
+- `goals() -> Goals`, `set_goals(goals: Goals) -> Goals`, with `Goals { booksAYear: number | null, minutesAWeek: number | null, pagesAWeek: number | null }`.
+- `goals_now() -> { books: number, minutes: number, pages: number }`: this year's books, this week's minutes and pages (the week starts on Monday).
+
+**What was read elsewhere**
+
+```
+ReadingsLook gains      kind: "babelio" | "goodreads" | "storygraph" | "hardcover",  left: { reviews: number, shelves: number }
+ReadingFound gains      finished: string[],  toRead: boolean,  aside: boolean
+readings_bring's books gain the same three
+```
+
+- `readings_look(path: string | null, online: boolean)`: `path: null` asks Hardcover. Errors: `notReadings` (a file of no known kind), `hardcoverNotSignedIn`, and a source's.
+- `readings_send_look() -> { books: ReadingSent[] }` and `readings_send(books: ReadingSent[]) -> { sent: number, failed: number }`, with `ReadingSent { id, title, status, rating, finished, there: string | null }`: what Hardcover would be told. Error `hardcoverNoLeave` while the sign-in does not allow it.
+
+### Changed while built
+
+Nothing yet.
+
+## Tried, and not tried
+
+Nothing yet.
+
+### What only hands can do
+
+- A real file from Goodreads and one from StoryGraph, the maintainer's or a tester's: what is proposed, then Ctrl+Z.
+- Hardcover, with a real account: what is read from it; the leave to write, asked of Hardcover; a mark sent and seen on the site.
+- A month of real reading: do the hours and the pages look like the truth.
