@@ -4103,6 +4103,18 @@ The website has German since 2026-12-26 and Spanish since 2026-12-27. The guide 
 
 **Not done**: no Spanish speaker has read the texts.
 
+### The review before the freeze of 1.0 (2026-12-28)
+
+All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
+
+- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
+- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
+- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
+
+**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
+
+**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
+
 ### The file to read, chosen on the book's page (2026-12-28)
 
 The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
@@ -4253,6 +4265,8 @@ No new sentence on screen: a book found by its number alone says "to check: only
 
 **Not tried**: the built application; the maintainer's own file, where "Dune Messiah", found by its series and number, should now be to check until the BnF is asked; the BnF itself; two computers writing the same card for real (the test writes the card in between).
 
+
+
 ### Every page in a tile: from 480 to 900 points wide, and 300 high (2026-12-28)
 
 On a desktop that lays its windows out, the window is given any size since pull request 244. The pages were drawn for 900 by 600 and more. Each was looked at at 480, 600, 735 and 880 wide, in the light theme and in Omarchy's, some 120 states (the pages, the tabs of Settings, the first minute, the dialogs, the menus, the messages), then at 300 high. What broke, and what was done:
@@ -4283,18 +4297,6 @@ The rules are in the stylesheet beside what they change, under 900, under 700 an
 **Checked**: every state again after the change, at the four widths in the two themes, in German and in French at two widths (but for a book's form and the reader's "Display" and "Contents", opened in English only), and by 300 high (Omarchy's theme at 480 and 735, the light one at 735): nothing cut at the window's edge, no page that scrolls sideways, no button that cannot be reached. At 900 and 1,280 by 600, the pictures of the states before and after were compared point by point, in the two themes: the same, but for what is said above, and pictures taken while a page was still loading. New tests: the marks of a box that scrolls sideways, the three sizes the stylesheet may use, the rows of cards after a resize (it fails without the change), the place of a menu. All the tests of the window, the types, the lint, the formats.
 
 **Not tried**: the built application, on Omarchy or elsewhere (the maintainer saw the window right in half a screen there, on the build of `67bf4a8`, which has none of this): all this was seen in Chromium, on the test library, and the window there is WebKitGTK. The other themes and the oak bookcase were looked at at 480 on nine pages only, and hold there. Under 480. A message still covers what is under it until it is closed or goes, more of the page in a small tile than in a large window; it was so before.
-
-### The review before the freeze of 1.0 (2026-12-28)
-
-All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
-
-- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
-- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
-- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
-
-**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
-
-**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
 
 ### "To organize" writes what is on the screen (session R2, 2026-12-28)
 
