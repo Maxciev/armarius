@@ -4219,3 +4219,14 @@ What "The features set beside other libraries" left to decide, looked at: calibr
 - **The sentence.** "Nothing else looks like it" is no longer true of the idea, only of how it is made: the roadmap now says that calibre has shelves too, and that no other library is as handsome a piece of furniture. That is an opinion, held by those who make Armarius.
 
 **Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
+
+### The last cover, clear of the right upright (2026-12-28)
+
+The fault seen beside calibre's shelves, put right. The right upright stands 10 pixels into the page (6 on steel). The page's head, the home page's rows and the page where a theme is tried kept 22 pixels for it (18 on steel); the wall of covers did not.
+
+- **Done**: that room has one name, `--case-clear` (`15-bookcase.css`), where its sum was written five times. The wall keeps it, flat, grouped or empty, with its rows and its groups' heads, and counts it out of its covers' width (`wallWidth`, `CoverGrid.tsx`).
+- **Measured** in a browser, from the last cover to the upright's inner face: 10 pixels over it before, 12 clear of it now, in oak at 1,280 by 820 and at 900 by 600 (in German), and in Arabic, where that upright is on the left; on steel 6 over, then 12 clear. The last cover ends under the head's last button. A group's name far too long stops at the same place.
+- **What it costs**: at the usual size of the covers, still 6 to a row at 1,280 by 820, each 138 pixels wide where it was 142; at 900 by 600, 4 to a row and no longer 5, each 170 wide where it was 136: the fifth only fitted by standing over the upright.
+- **Tests**: `src/upright.test.tsx`; three of its four fail on the `main` of before.
+
+**Not tried**: Armarius's own window; the pages were looked at in a browser, on a made-up library of 240 books. The themes with no uprights are as they were.
