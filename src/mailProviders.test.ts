@@ -43,9 +43,10 @@ describe("the mail providers", () => {
   });
 
   it("each go by a secure connection on its usual port, and a page is opened over https", () => {
-    for (const { server, appPassword } of PROVIDERS) {
+    for (const { server, appPassword, switchedOn } of PROVIDERS) {
       if (server) expect(server.port).toBe(server.security === "tls" ? 465 : 587);
       if (appPassword) expect(appPassword).toMatch(/^https:\/\//);
+      if (switchedOn) expect(switchedOn).toMatch(/^https:\/\//);
     }
   });
 
