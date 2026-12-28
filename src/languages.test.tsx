@@ -43,7 +43,7 @@ describe("a line written from the right", () => {
     expect(line.textContent).toBe(`${isolated("mort.epub")}: already there as “${isolated("Mort")}”`);
   });
 
-  it("says an original stayed on an e-reader, or on a disk that only holds an e-reader's folders", () => {
+  it("says an original stayed on an e-reader, or on a disk that only may be one", () => {
     const left = [
       { file: "H:\\Eric.epub", reason: "reader", detail: "" },
       { file: "D:\\Documents\\Mort.epub", reason: "reader", detail: "DATA" },
@@ -52,7 +52,7 @@ describe("a line written from the right", () => {
     render(<AddResult report={report} onClose={() => {}} onOrganize={() => {}} />);
     expect(screen.getByText(/Eric\.epub/).textContent).toBe(`${isolated("Eric.epub")}: it is on an e-reader, which keeps its books`);
     const disk = screen.getByText(/Mort\.epub/).textContent;
-    expect(disk).toBe(`${isolated("Mort.epub")}: it is on “${isolated("DATA")}”, a disk of this computer that holds an e-reader’s folders, so it was left there`);
+    expect(disk).toBe(`${isolated("Mort.epub")}: it is on “${isolated("DATA")}”, a disk of this computer that may be an e-reader, so it was left there`);
   });
 
   it("sets the example of an empty field, and a title in Latin letters, on the page's side", () => {

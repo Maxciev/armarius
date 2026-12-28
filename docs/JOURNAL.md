@@ -4391,6 +4391,24 @@ The two pages of *First Woman* (2 and 44) have a mask whose samples go down to 2
 
 **Not tried**: the window; an edit made by hand during a real conversion; a real archive with references, a real solid one, a real part of several (those of the tests are made by hand, their files stored and not packed); the CBZs on an e-reader; the Mac and Linux before the merge.
 
+### A fixed disk with an e-reader's name keeps its books (2026-12-28)
+
+The first of the three gaps left by "A book added from an e-reader not yet allowed stays on it", put right on the maintainer's word. **Never seen happen on a real e-reader.**
+
+- **The fault.** A PocketBook, a Vivlio, a Bookeen, a Boox or a Supernote has no folder of its own in the table of families: only its disk's name gives it away. When the system takes it for a disk of the computer, it was neither used nor offered, so a book added from it went to the recycle bin. Written first, the test failed on a disk named "PocketBook": the book was gone from it.
+- **The fix**, in `device::keeping` alone: a disk of the computer whose name is a family's keeps its files too, a Kindle or a Kobo without its folders included. The disks are still listed once, and not at all while `ARMARIUS_DEVICE_DIR` is set.
+- **Protected, not offered.** The E-reader page does not propose such a disk: a name is a weak sign, and "Use it as an e-reader" leads to writing on it. So a PocketBook that Windows takes for a fixed disk still cannot be used as an e-reader; whether to offer it is another decision.
+- **The other side.** "pocket", "onyx" and "nook" are common words: a disk the user named "Pocket SSD" now keeps the files added from it, and the report says so for each. The disk the library is on is not concerned, whatever its name. Someone whose system disk had such a name, with the library on another disk, would see every file added stay where it was; the way out is the disk's name.
+- **The report's sentence** said the disk "holds an e-reader's folders", which is not so here. For both cases it is now "a disk of this computer that may be an e-reader, so it was left there" (`add.leftDisk`, in the 17 languages).
+
+**Still open**, as said there: a reader mounted by hand under `/home` or `/srv` on Linux is not listed; the question asked before a whole folder is added says the books will be removed from where they are, even where they will stay.
+
+**Read by someone else** before the merge: `PASS`, and two findings. In Russian, Ukrainian and Hebrew the sentence could be read as saying that the computer may be an e-reader: put right, in Polish too. On Linux, a disk mounted in a folder of a disk so named (`/mnt/pocket/data` in `/mnt/pocket`) keeps its files as well, and the report gives the outer disk's name: read in the code, true before for a disk offered, and left, since nothing is moved by it.
+
+**Checked**: `cargo test --lib --bins` (816), clippy, `cargo fmt`; the window's tests (1,144), types, lint, formats.
+
+**Not tried**: a real e-reader, of any kind; the application's window; the new sentence drawn on screen (shorter than the one it replaces in most languages, which was looked at), nor read by a speaker of the languages other than English and French; a Mac.
+
 ### The watcher's test that failed now and then (2026-12-28)
 
 `the_folder_watched_tells_what_came_and_went_and_not_what_armarius_wrote` failed once in the checks (run 52279449211, on a change with no Rust): "4 readings for one burst", where two were allowed for 40 books moved in.

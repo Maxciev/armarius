@@ -827,7 +827,7 @@
     "left_one": "{{n}} özgün dosya hâlâ eski yerinde:",
     "left_other": "{{n}} özgün dosya hâlâ eski yerinde:",
     "leftReader": "{{file}}: bir e-kitap okuyucuda duruyor; okuyucu kendi kitaplarını saklar",
-    "leftDisk": "{{file}}: bu bilgisayarın, üzerinde bir e-kitap okuyucunun klasörleri bulunan “{{name}}” diskinde duruyor; orada bırakıldı",
+    "leftDisk": "{{file}}: bu bilgisayarın, bir e-kitap okuyucu olabilecek “{{name}}” diskinde duruyor; orada bırakıldı",
     "leftFailed": "{{file}}: kaldırılamadı ({{detail}})",
     "confirm_one": "{{n}} kitap bulundu. Kitaplığınıza taşınacak, kendi yerine yerleştirilecek ve şu an bulunduğu yerden kaldırılacak. Devam edilsin mi?",
     "confirm_other": "{{n}} kitap bulundu. Kitaplığınıza taşınacak, her biri kendi yerine yerleştirilecek ve şu an bulundukları yerden kaldırılacaklar. Devam edilsin mi?",
