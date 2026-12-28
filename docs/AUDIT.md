@@ -3599,6 +3599,14 @@ What waits until after 1.0: "Only untidy" in part 2, the two small ones of part 
 
 Done when: points 1 to 4 have their tests, failing on `main`.
 
+**Done on 2026-12-28** (the journal, "What a batch writes, and what taking back takes"), the five points; nine tests that failed on `main`.
+
+- **1**: each field is set beside what the batch noted of the card (`changed_since`); changed since, it stays, unless a value was typed or a title picked in the batch. Of the tags, those given and those taken away since stay so, and the list is written for the rest. A saga's order still numbers over what another order wrote, not over a number typed by hand.
+- **How the batch tells it**: only for a field the sources did propose to change: "Changed since: left as it is.", then each book and its fields. The sentence exists; the one wanted would be "Written, but for what you changed since the batch was made:".
+- **2**: a mark or stars dated after the change's entry in `history/` are not the change's. **3**: the card and the folder are put back as they were, for "Replace" and for Ctrl+Z of files brought in.
+- **4**: only a gesture about the cover takes a cover away; a batch's first cover goes to the book's reserve. **5**: the entry goes.
+- **Left**: a cover changed by hand since is still replaced by the one a batch recommends (it goes to the reserve); a summary is compared by its length, all a batch notes of it.
+
 #### R2. "To organize" writes what is on the screen
 
 1. **Another batch is another page** **[tried]**. Where: `SortPage.tsx:223`. Done: a batch opened over another shows no banner, no typed text and no choice of the first, by the palette and by a search that ends.
