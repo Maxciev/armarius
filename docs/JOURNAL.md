@@ -4659,6 +4659,26 @@ The website's English was read again the same day (its lot D): "action" for "ges
 
 **Not done**: the other languages, which are not translated from the new English but say the same things; what the connector says to an assistant (`src-tauri/src/connector/`: "Read a book's card", "Where a batch is"), written in the Rust; "What is new" of the versions already published. **Not tried** in Armarius's own window. No native speaker of English has read the new sentences.
 
+### The reader cut into parts (session RD0, 2026-12-28)
+
+`BookReader.tsx` held everything a book being read has, in 652 lines; seven sessions to come (search, notes, footnotes, dictionary, reading aloud, "Display", comics) would each have changed the same ones. It has 160 lines now: the bar, the foot, the panel, the keys, the wheel, the clicks, the full screen, the passage and the engine are each a file of `src/reader/`, the longest 274 lines (`useEngine.ts`). "Contents" and "Display" are the first two lines of `src/reader/tools.ts`. How to add a tool: [READER.md](READER.md), "How the reader is put together".
+
+- **Nothing changed in the reader** `[measured]`: 24 pictures before and after, in a browser on the stand-in with a made-up EPUB and CBZ (the page, "Contents", "Display"; light and night; 1,280 by 820 and 900 by 600), the transitions stopped: 20 of the 24 have every point the same; the 4 others differ by 6 or 7 points of a million, by 1 level of 255 on the edge of a field and by 8 on the window's corner. Two series of the same code differ by as much.
+- **The first file**: 531.13 kB, from 530.49 on the same `main` (ceiling 600); the reader's own files, loaded when a book is opened, 23.66 kB from 17.23.
+- **One thing shows**, asked for by the plan: Settings, "About", lists the keys of a book being read, in the 17 languages. Page Up and Page Down turn the page too and are not listed.
+- **A passage selected has its bar**, near it, that no tool uses yet: with no tool offering anything it is not drawn. Looked at with a tool made for the trial, taken away since. **Seen by looking**: a passage begun on the page before had its bar placed by the part not shown; it is placed by what the page shows now, with a test.
+
+**Chosen without asking** (the maintainer asleep):
+- A tool may also draw over the page as long as the book is open (`over`) and keep things in the reader (`keep`): footnotes and highlights listen to the engine with no panel open.
+- The books a tool is for are said by a function, not by "flows" or "does not": a search is for a PDF and not for a comic, and neither flows.
+- `readBook(book, at?)` takes the format in the same object as the place. `find` is accepted and does nothing, for RD2.
+
+**Tests**: 14 in `src/readerTools.test.tsx`; one stand-in of the engine, `src/testing/foliate.ts`, for the files that need one. No assertion on the reader changed; the list of every shortcut in `mac.test.tsx` gained its four lines. The window's 1,184 tests, types, lint, formats and licences pass on the branch with `main` taken in.
+
+**Tried on the real engine**, in the browser: the keys, the wheel, Ctrl and the wheel, the strips at the sides, the contents and "Back to where I was", the place kept from one opening to the next; the trial's bar in a PDF.
+
+**Not tried**: Armarius's own window, on any system; WebKit; a book from right to left or from top to bottom; a PDF made larger; the bar of a passage in the themes other than light, dark and light oak. The Rust was not touched.
+
 ### What the reader keeps, in the Rust (2026-12-28)
 
 Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a comic's details. Nothing under `src/`: the window calls none of the new commands yet.

@@ -8,7 +8,7 @@ Written on 2026-12-28, on the maintainer's word of that day: Armarius is behind 
 
 Read in the code on 2026-12-28 `[seen]`.
 
-- **One component**, `src/components/BookReader.tsx` (652 lines): the opening, the keys, the wheel, the clicks, the bar, the two panels ("Contents", "Display") and the foot. It is loaded only when a book is opened.
+- **One component**, `src/components/BookReader.tsx` (652 lines): the opening, the keys, the wheel, the clicks, the bar, the two panels ("Contents", "Display") and the foot. It is loaded only when a book is opened. (Cut into parts by session RD0: see "How the reader is put together".)
 - **The engine** is foliate-js, copied into `src/vendor/foliate-js`. Only `view.js` is called. In the folder and never called: `search.js` (searching a book), `overlayer.js` (drawing over the text; an overlay is made for every page that flows and nothing is ever drawn on it), `tts.js` (cutting the text into what is said aloud). Not in the folder: foliate's `footnotes.js` and its dictionary.
 - **The types** of the engine (`view.d.ts`, Armarius's own) name only what is called today: `addAnnotation`, `getCFI`, `search`, `initTTS`, the events `draw-annotation`, `show-annotation`, `create-overlay` and `link` are not in them.
 - **A book's file** crosses whole, as bytes (`book_file`). A CBR is given as a zip of its pictures made in memory.
@@ -19,6 +19,34 @@ Read in the code on 2026-12-28 `[seen]`.
 - **A footnote** is hidden by the page's own rules (`readingPage.ts`), and a click on its call only goes there: nobody listens to the engine's `link`.
 - **What the page may do**: no call to the network (`connect-src`), frames from `blob:` only, no worker from `blob:`. A book's page runs no code. `speechSynthesis` is under no rule; nothing uses it. **[thought]** It speaks in WebView2 and in the Mac's WebKit; on Linux, WebKitGTK has it only when built with a speech engine, which most are not.
 - **The stand-in of the engine** for the tests is written twice, in `bookReader.test.tsx` and in `dropOnto.test.tsx`.
+
+## How the reader is put together
+
+Since session RD0. `src/components/BookReader.tsx` (160 lines) holds the stage and what is open over it, and knows no tool by its name. The rest is in `src/reader/`:
+
+| File | What it does |
+|---|---|
+| `reader.ts` | `Reader`, the one object every tool is given: the book, the engine's view, the place, the look, what was asked at the opening, `open` (a panel), `goTo`, `turn`, `keep`; `Passage`, a passage selected |
+| `tools.ts` | the list of the tools, and what a tool may say of itself (`ReaderTool`) |
+| `late.tsx` | a part read late, and drawn at once when it was read |
+| `useEngine.ts` | foliate-js: the file read, the place said and kept, the look given, `hear` (each page laid out) |
+| `useKeys.ts`, `usePointer.ts`, `usePassage.ts`, `useFullScreen.ts` | the keys; the wheel and the clicks; the passage selected; the whole screen |
+| `Bar.tsx`, `Foot.tsx`, `Panel.tsx`, `PassageBar.tsx` | the bar, the foot, a tool's panel, the small bar beside a passage |
+| `Contents.tsx`, `Display.tsx` | the first two tools' panels |
+
+**To add a tool**: its files here, and its entry in `TOOLS`. The entry says, each if it has one:
+
+- `button` ("start" or "end" of the bar) and `key`, which open its `panel`; or, without a panel, `act`, what they do, and `on`, whether it is on;
+- `panel`: its body, read late (`late(() => import("./Search"))`), and a class for its place on the stage. The frame, the focus, Escape and the shade are given;
+- `over`: a part drawn over the page as long as the book is open. It is where a tool listens to the engine (`reader.view.addEventListener("link", …)`, "create-overlay", "draw-annotation") and shows what opens by itself (a footnote, a mark at the corner);
+- `passage`: what it offers for a passage selected, a button each. A colour has a `className` of its own, and its name is then said, not written;
+- `offered(reader)`: the books it is for (`reader.fixed`, `reader.format`); `early`: it works before the book is open.
+
+What its button, its panel and what it draws share is kept in the reader: `reader.keep("notes", …)`, `reader.kept.notes`. The place of a passage is `reader.view.getCFI(passage.index, passage.range)`. Its key is also written in `SHORTCUTS` (`keys.ts`, the group "reader"): a test says when it is not.
+
+**To open a book at a place**: `readBook(book, { format?, href?, fraction?, find? })`. `href` is an address of the book or a CFI, and goes before `fraction`; what is not in the file is skipped, and the book opens where it was left. `find` is in `reader.start`, a new object each time it is asked; no tool reads it yet.
+
+**In a test**: `src/testing/foliate.ts` stands for the engine; `layPage` lays a page in a frame. `readerTools.test.tsx` has a tool made for the test, with one of each thing above.
 
 ## Decisions
 
@@ -121,6 +149,8 @@ Everything crosses in camelCase. An error is an `AppError`: `{ code, detail }`.
 
 ### Changed while built
 
+- **RD0**: a tool has two things decision 1 did not name: `over`, a part drawn over the page as long as the book is open (footnotes and highlights listen to the engine, with no panel open), and what it keeps in the reader (`keep`). The books a tool is for are said by a function, not by "flows" or "does not": a search is for a PDF and not for a comic, and neither flows. `readBook` takes the format in the same object as the place.
+
 By RD1 (2026-12-28), in the Rust as written on its branch, not merged yet:
 
 - **A book that is not there** answers `bookNotInLibrary`, the code every other command has for it, and not `notFound`.
@@ -141,6 +171,8 @@ By RD1 (2026-12-28), in the Rust as written on its branch, not merged yet:
 Until a session of the window shows `from` and `here`, a book opens at the place another computer reached without saying so.
 
 ## Tried, and not tried
+
+- **RD0**, in a browser (Chromium), on the real engine and a made-up EPUB and CBZ: 24 pictures before and after; the keys, the wheel, Ctrl and the wheel, the strips at the sides, the contents and "Back to where I was"; the bar of a passage with a tool made for the trial, at 1,280 by 820, 900 by 600 and 480 by 300, for a passage that begins on the page before, and in a PDF of three pages at 1,280 by 820. Not tried: the application's own window, a PDF made larger, a book written from top to bottom or read from right to left, WebKit.
 
 By RD1: all of it on made-up libraries, by tests. Two computers are two data folders on one disk; the other program that writes `notes.json` is the test. **Not tried**: a real sync tool, a library on a share, the commands asked from Armarius's own window (none of the window's code calls the new ones yet), `system_fonts` compared with what the system's own list shows.
 
