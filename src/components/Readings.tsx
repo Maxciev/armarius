@@ -64,9 +64,9 @@ export function Readings({ onChanged }: { onChanged: (changed: LibraryChanged) =
       const unlisten = await listen<[number, number]>("readings-look", (e) => doing({ kind, done: e.payload[0], total: e.payload[1] }, stop));
       try {
         const seen = await invoke<ReadingsLook>("readings_look", { path, online: true });
-        // (what the user chose or left out is kept; a book found now is chosen when it is sure)
-        const known = new Set(look?.found.map((f) => f.id));
-        setChosen((was) => new Set(seen.found.filter((f) => (known.has(f.id) ? was.has(f.id) : f.sure)).map((f) => f.id)));
+        // (what the user chose or left out is kept; a book that is sure only now is chosen)
+        const known = new Set(look?.found.filter((f) => f.sure).map((f) => f.id));
+        setChosen((was) => new Set(seen.found.filter((f) => was.has(f.id) || (f.sure && !known.has(f.id))).map((f) => f.id)));
         setLook(seen);
       } finally {
         unlisten();

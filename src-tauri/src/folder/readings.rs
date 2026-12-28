@@ -78,7 +78,8 @@ pub struct Found {
     pub status: Option<Status>,
     pub rating: Option<f64>,
     pub by: By,
-    /// False when only a part of the title is the same: shown, and not chosen unless the user does.
+    /// False when only a part of the title is the same, or only the series and the number: shown,
+    /// and not chosen unless the user does. True, the mark and the rating are both of sure lines.
     pub sure: bool,
     /// The titles in the file.
     pub from: Vec<String>,
@@ -102,8 +103,11 @@ pub struct Look {
     /// Books of the library that say it already, or that the file only means to read.
     pub same: usize,
     pub missing: Vec<Missing>,
-    /// How many of those missing have an ISBN the BnF was not asked about.
+    /// How many ISBNs the BnF was not asked about, of the lines not found or not surely.
     pub askable: usize,
+    /// Those ISBNs (not sent to the window).
+    #[serde(skip)]
+    to_ask: Vec<String>,
     /// The BnF did not answer for some.
     pub unanswered: bool,
     pub stopped: bool,
@@ -238,6 +242,8 @@ struct Named {
     own: String,
     /// The series and the number said before it.
     volume: Option<(String, f64)>,
+    /// The series and the number are all it says: no title after them.
+    bare: bool,
     /// Other ways it may be written: enough to propose the book, not to be sure of it.
     loose: HashSet<String>,
 }
@@ -252,9 +258,9 @@ fn named(title: &str) -> Named {
         Some((norm(&head[..at]), number))
     });
     match volume {
-        Some(volume) if !tail.trim().is_empty() => Named { own: norm(tail), volume: Some(volume), loose: forms(tail) },
-        Some(volume) => Named { own: norm(title), volume: Some(volume), loose: HashSet::new() },
-        None => Named { own: norm(title), volume: None, loose: forms(title) },
+        Some(volume) if !tail.trim().is_empty() => Named { own: norm(tail), volume: Some(volume), bare: false, loose: forms(tail) },
+        Some(volume) => Named { own: norm(title), volume: Some(volume), bare: true, loose: HashSet::new() },
+        None => Named { own: norm(title), volume: None, bare: false, loose: forms(title) },
     }
 }
 
@@ -385,13 +391,28 @@ impl Shelf {
         near
     }
 
-    /// The books a title names, and whether that is sure.
+    /// Whether the title of the book, found by its series and its number, agrees with the line's:
+    /// one of the two gives none, or a part of them is the same.
+    fn agrees(&self, at: usize, named: &Named) -> bool {
+        let ours = self::named(&self.books[at].title);
+        let has = |form: &String| self.books[at].own == *form || self.loose.get(form).is_some_and(|places| places.contains(&at));
+        named.bare || (ours.bare && ours.volume == named.volume) || has(&named.own) || named.loose.iter().any(has)
+    }
+
+    /// The books a title names, and whether that is sure. The same number in the series is not
+    /// enough when the titles differ: a translation has another title, and so has the half of a
+    /// novel an edition split, whose series is then numbered otherwise ("Le Trône de fer, tome 2 :
+    /// Le Donjon rouge" is of the first novel).
     fn titled(&self, named: &Named, theirs: &BTreeSet<String>, part: Option<(u32, u32)>) -> Option<(Vec<usize>, bool)> {
         let own: Vec<&Vec<usize>> = self.own.get(&named.own).into_iter().collect();
         let mut sure = self.among(&own, theirs, part);
         if let Some((series, number)) = named.volume.as_ref().filter(|_| sure.is_empty()) {
             let numbered: Vec<&Vec<usize>> = self.volumes.get(&(series.clone(), number.to_bits())).into_iter().collect();
-            sure = self.among(&numbered, theirs, part);
+            let numbered = self.among(&numbered, theirs, part);
+            sure = numbered.iter().copied().filter(|at| self.agrees(*at, named)).collect();
+            if sure.is_empty() && !numbered.is_empty() {
+                return Some((numbered, false));
+            }
         }
         if !sure.is_empty() {
             // (a book that is itself a volume, without saying which, is for the user to say)
@@ -431,11 +452,10 @@ fn with_isbn(data: &Path, isbns: &[Option<String>]) -> AppResult<Vec<Vec<i64>>> 
 
 // ---------------------------------------------------------------- The comparison
 
-/// What the lines say of one book.
+/// What some lines say of one book.
 #[derive(Default)]
 struct Said {
     by: Option<By>,
-    sure: bool,
     from: Vec<String>,
     /// The furthest of the lines that name the whole book.
     whole: Option<Status>,
@@ -445,9 +465,8 @@ struct Said {
 }
 
 impl Said {
-    fn add(&mut self, line: &Line, by: By, sure: bool, part: Option<(u32, u32)>) {
+    fn add(&mut self, line: &Line, by: By, part: Option<(u32, u32)>) {
         self.by = Some(self.by.map_or(by, |known| known.min(by)));
-        self.sure |= sure;
         self.from.push(line.title.clone());
         if let Some(status) = line.status {
             match part {
@@ -509,7 +528,7 @@ fn matched(shelf: &Shelf, line: &Line, ids: &[i64], originals: &HashMap<String, 
 fn compare(shelf: &Shelf, lines: &[Line], by_isbn: &[Vec<i64>], originals: &HashMap<String, Vec<String>>) -> Look {
     let mut matches: Vec<Option<Match>> = lines.iter().zip(by_isbn).map(|(line, ids)| matched(shelf, line, ids, originals)).collect();
     // A volume of a work sold in several is of the book its other volumes are of: the catalogue
-    // often knows one half and not the other.
+    // often knows one half and not the other. (So is one found, but not surely, when another is.)
     let work = |line: &Line| {
         let (title, part) = part_of(&line.title);
         part.map(|(_, of)| (norm(&title), words(&line.author), of))
@@ -524,37 +543,55 @@ fn compare(shelf: &Shelf, lines: &[Line], by_isbn: &[Vec<i64>], originals: &Hash
         }
     }
     for (line, found) in lines.iter().zip(&mut matches) {
-        if found.is_none() {
-            *found = work(line).and_then(|work| works.get(&work).cloned());
+        if found.as_ref().is_none_or(|(_, _, sure)| !sure)
+            && let Some(known) = work(line).and_then(|work| works.get(&work)).filter(|known| found.is_none() || known.2)
+        {
+            *found = Some(known.clone());
         }
     }
 
-    let mut said: BTreeMap<usize, Said> = BTreeMap::new();
+    // what the sure lines say of each book, and what all of them do
+    let mut said: BTreeMap<usize, (Said, Said)> = BTreeMap::new();
     let mut look = Look { lines: lines.len(), ..Look::default() };
     for (line, found) in lines.iter().zip(matches) {
+        // (the original title may find the book, or say that it is another)
+        if let Some(isbn) = line.isbn.as_ref().filter(|isbn| !matches!(found, Some((_, _, true))) && !originals.contains_key(*isbn) && !look.to_ask.contains(isbn)) {
+            look.to_ask.push(isbn.clone());
+        }
         match found {
             Some((places, by, sure)) => {
                 let (_, part) = part_of(&line.title);
                 for at in places {
                     // a book that is that very volume is read when the volume is
                     let part = part.filter(|_| shelf.books[at].part.is_none() && !shelf.books[at].split);
-                    said.entry(at).or_default().add(line, by, sure, part);
+                    let (sure_ones, all) = said.entry(at).or_default();
+                    if sure {
+                        sure_ones.add(line, by, part);
+                    }
+                    all.add(line, by, part);
                 }
             }
-            None => {
-                look.askable += usize::from(line.isbn.as_ref().is_some_and(|isbn| !originals.contains_key(isbn)));
-                look.missing.push(Missing { title: line.title.clone(), author: line.author.clone() });
-            }
+            None => look.missing.push(Missing { title: line.title.clone(), author: line.author.clone() }),
         }
     }
-    for (at, said) in said {
+    look.askable = look.to_ask.len();
+    for (at, (sure_ones, all)) in said {
         let book = &shelf.books[at];
-        let status = said.status().filter(|s| *s != Status::ToRead && Some(*s) > book.read);
-        let rating = said.rating.filter(|_| !book.rated);
-        if status.is_none() && rating.is_none() {
+        let news = |said: &Said| {
+            let status = said.status().filter(|s| *s != Status::ToRead && Some(*s) > book.read);
+            let rating = said.rating.filter(|_| !book.rated);
+            (status.is_some() || rating.is_some()).then_some((status, rating))
+        };
+        // The sure lines first, and alone: a doubtful one adds nothing to what is proposed as
+        // sure. (What it says more is proposed, to be checked, once the rest is in the library.)
+        let (said, sure, (status, rating)) = if let Some(new) = news(&sure_ones) {
+            (sure_ones, true, new)
+        } else if let Some(new) = news(&all) {
+            (all, false, new)
+        } else {
             look.same += 1;
             continue;
-        }
+        };
         look.found.push(Found {
             id: book.id,
             uuid: book.uuid.clone(),
@@ -563,7 +600,7 @@ fn compare(shelf: &Shelf, lines: &[Line], by_isbn: &[Vec<i64>], originals: &Hash
             status,
             rating,
             by: said.by.unwrap_or(By::Title),
-            sure: said.sure,
+            sure,
             from: said.from,
         });
     }
@@ -605,7 +642,8 @@ fn originals(net: &Net, isbns: &[String], progress: &dyn Fn(usize, usize)) -> (H
 }
 
 /// Reads the file at `path` and says what it would change; writes nothing. With `net`, the BnF is
-/// asked for the original titles of the books not found (`progress`: ISBNs done, in all).
+/// asked for the original titles of the books not found, or not surely (`progress`: ISBNs done, in
+/// all).
 pub fn look(data: &Path, path: &Path, net: Option<&Net>, progress: &dyn Fn(usize, usize)) -> AppResult<Look> {
     if std::fs::metadata(path)?.len() > MOST_BYTES {
         return Err(AppError::new("notReadings", path.display()));
@@ -615,10 +653,7 @@ pub fn look(data: &Path, path: &Path, net: Option<&Net>, progress: &dyn Fn(usize
     let by_isbn = with_isbn(data, &lines.iter().map(|line| line.isbn.clone()).collect::<Vec<_>>())?;
     let first = compare(&shelf, &lines, &by_isbn, &HashMap::new());
     let Some(net) = net.filter(|_| first.askable > 0) else { return Ok(first) };
-    let missing: HashSet<&str> = first.missing.iter().map(|m| m.title.as_str()).collect();
-    let mut seen = HashSet::new();
-    let isbns: Vec<String> = lines.iter().filter(|line| missing.contains(line.title.as_str())).filter_map(|line| line.isbn.clone()).filter(|isbn| seen.insert(isbn.clone())).collect();
-    let (known, unanswered) = originals(net, &isbns, progress);
+    let (known, unanswered) = originals(net, &first.to_ask, progress);
     Ok(Look { unanswered, stopped: net.cancelled(), ..compare(&shelf, &lines, &by_isbn, &known) })
 }
 
@@ -747,6 +782,60 @@ mod tests {
     fn a_part_of_the_title_alone_is_proposed_and_not_sure() {
         let look = looked(vec![owned(1, "Dune", "Frank Herbert", None)], &file(&[("", "Dune : le messie", "Herbert Frank", "Lu", "0.0")]), &[]);
         assert_eq!(look.found.iter().map(|f| (f.id, f.sure)).collect::<Vec<_>>(), [(1, false)]);
+    }
+
+    #[test]
+    fn what_is_sure_comes_from_sure_lines_only() {
+        let dune = || vec![owned(1, "Dune", "Frank Herbert", None)];
+        let said = |lines: &[(&str, &str, &str, &str, &str)]| looked(dune(), &file(lines), &[]).found.into_iter().map(|f| (f.status, f.rating, f.sure)).collect::<Vec<_>>();
+        let messiah = ("", "Dune : le messie", "Herbert Frank", "Lu", "2.0");
+        // the line of the book itself says it is not read: what the other says stays to be checked
+        for lines in [[messiah, ("", "Dune", "Herbert Frank", "A lire", "0.0")], [("", "Dune", "Herbert Frank", "A lire", "0.0"), messiah]] {
+            assert_eq!(said(&lines), [(Some(Status::Read), Some(2.0), false)]);
+        }
+        // it says something new: that alone is proposed, and is sure
+        assert_eq!(said(&[messiah, ("", "Dune", "Herbert Frank", "En cours", "0.0")]), [(Some(Status::Reading), None, true)]);
+        assert_eq!(said(&[messiah, ("", "Dune", "Herbert Frank", "A lire", "4.5")]), [(None, Some(4.5), true)]);
+        assert_eq!(looked(dune(), &file(&[messiah, ("", "Dune", "Herbert Frank", "Lu", "4.5")]), &[]).found[0].from, ["Dune"]);
+    }
+
+    /// French editions split novels and number the halves: the second book of the file is the
+    /// second half of the first novel.
+    #[test]
+    fn the_same_number_under_another_title_is_not_sure() {
+        let numbered = |id: i64, title: &str, number: f64| {
+            let mut book = owned(id, title, "George R. R. Martin", None);
+            book.series = Some((norm("Le Trône de fer"), number));
+            book
+        };
+        let books = || vec![numbered(1, "A Game of Thrones", 1.0), numbered(2, "A Clash of Kings", 2.0)];
+        let line = |title: &str| file(&[("9782000000013", title, "Martin George R. R.", "Lu", "0.0")]);
+        let found = |look: Look| look.found.into_iter().map(|f| (f.id, f.by, f.sure)).collect::<Vec<_>>();
+        let keep = "Le Trône de fer, tome 2 : Le Donjon rouge";
+        // proposed all the same: it is how a translated title is found
+        let look = looked(books(), &line(keep), &[]);
+        assert_eq!(look.askable, 1, "its original title may be asked for");
+        assert_eq!(found(look), [(2, By::Title, false)]);
+        // a sure original title wins
+        assert_eq!(found(looked(books(), &line(keep), &[("9782000000013", "A Game of Thrones")])), [(1, By::Original, true)]);
+        // no other title in the line, or in the book, to say it is another: sure
+        assert_eq!(found(looked(books(), &line("Le Trône de fer, tome 2"), &[])), [(2, By::Title, true)]);
+        assert_eq!(found(looked(vec![numbered(2, "Le Trône de fer, tome 2", 2.0)], &line(keep), &[])), [(2, By::Title, true)]);
+        // a part of the title is the same besides the number: sure
+        assert_eq!(found(looked(vec![numbered(2, "Le Donjon rouge (édition de poche)", 2.0)], &line(keep), &[])), [(2, By::Title, true)]);
+    }
+
+    /// One half found by its number alone, the other by its original title: both are of that book.
+    #[test]
+    fn a_doubtful_half_follows_the_sure_one() {
+        let mut second = owned(1, "Words of Radiance", "Brandon Sanderson", None);
+        second.series = Some(("archives".into(), 2.0));
+        let bytes = file(&[
+            ("9782000000020", "Les archives, tome 2 : Les Radieux (2/2)", "Sanderson Brandon", "Lu", "0.0"),
+            ("9782000000013", "Les archives, tome 2 : Les Radieux (1/2)", "Sanderson Brandon", "Lu", "0.0"),
+        ]);
+        let look = looked(vec![second], &bytes, &[("9782000000013", "Words of radiance")]);
+        assert_eq!(look.found.iter().map(|f| (f.status, f.sure)).collect::<Vec<_>>(), [(Some(Status::Read), true)]);
     }
 
     #[test]

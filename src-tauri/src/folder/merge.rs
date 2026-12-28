@@ -22,7 +22,7 @@ use super::apply::{tidy, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, extension_of, own_file};
 use super::create::{copy_checked, hash_file};
 use super::found::{self, Side};
-use super::undo::{Way, files_back, set_changed};
+use super::undo::{Way, changed_back, files_back};
 use super::{bin, edit, index, lock, names};
 use crate::bookfile;
 use crate::calibre::Book;
@@ -400,7 +400,7 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
                 let as_it_was = open.write(|card| {
                     card.files.retain(|f| f.name != new.name);
                     files_back(card, &had.0);
-                    set_changed(card, &had.1);
+                    changed_back(card, "files", &had.1);
                 });
                 if as_it_was.is_ok() {
                     noted.truncate(first_way);
