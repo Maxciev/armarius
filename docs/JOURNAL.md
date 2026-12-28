@@ -4452,3 +4452,31 @@ The last of the three gaps listed by "A book added from an e-reader not yet allo
 **Checked**: `cargo test --lib --bins` (817), clippy, `cargo fmt`; the window's tests (1,147), types, lint, formats. The two tests (one of Rust, one of the window) fail without the change. The question was looked at in a browser, on the stand-in with a made-up library: English in light at 1,280 by 820, German in dark and in light oak and Arabic in light at 900 by 600, nothing cut.
 
 **Not tried**: a real e-reader or network folder; the application's window; how long the count takes on a very large folder, each folder of it being looked at once more; Linux and a Mac before the merge; the sentences by a speaker of the languages other than English and French.
+
+### Small groups share a shelf (2026-12-28)
+
+What calibre's shelves had shown: on the wall grouped, each group took a shelf of its own, most of it empty where an author has one or two books. The maintainer saw the pictures before the commit.
+
+- **The rule** (`shelveGroups`, `src/groupedRows.ts`): a group that fits on one shelf follows the one before it, and goes whole to the next shelf when there is not room enough. No group is cut in two, none changes place in the order. One longer than a shelf keeps shelves of its own.
+- **The names.** Each stands above its own books, no wider than they are: a long one is cut with "…", and is whole under the pointer. The number of books follows it, except for a single book.
+- **What a small group loses**: its folding, and its head kept at the top while the wall scrolls. A long group has both, as before.
+- **The arrows** go to the book above or below; on a shorter shelf, to its last book. A screen reader is told each group by its name.
+- **The page where a layout is tried** follows the same rule.
+
+**Measured** in a browser, on the made-up library of 240 books, 6 covers to a shelf:
+
+| Grouped by | Shelves before | Now |
+|---|---|---|
+| Author | 126 | 52 |
+| Series | 84 | 34 |
+| Tag | 223 | 122 |
+
+Working out the shelves of 100,000 books in 33,257 groups takes 2.7 ms (median; 11.8 at worst).
+
+**What it costs**: with the smallest covers, the name above a single book is often cut after a few letters.
+
+**Tests**: thirteen new ones (`src/groupedRows.test.ts`, `src/components/GroupedWall.test.tsx`). Two of `src/App.test.tsx` described the shelves of before, and were changed. **Checked**: the window's tests (1,160), types, lint, formats. `scripts/risk.mjs` names nothing, so the change was not read by someone else.
+
+**Looked at** in a browser: light oak, walnut, light and dark with no furniture, at 1,280 by 820; 900 by 600 in German; Arabic; the smallest covers. No name runs over its neighbour.
+
+**Not tried**: Armarius's own window, nor how smoothly the wall grouped scrolls in it (line F7 of the check-list); a real library; a screen reader.

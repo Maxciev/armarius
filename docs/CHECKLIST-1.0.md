@@ -120,6 +120,7 @@ Dits faits le 27 décembre sur la version en place. À refaire sur l'installateu
 - [ ] **F4 [M]** Le PDF d'une bande dessinée fait CBZ, lu sur une liseuse.
 - [x] **F5 [M]** La fenêtre qui se rouvre à sa place, avec deux écrans.
 - [ ] **F6 [M]** Babelio (fusionné le 28 décembre) : votre fichier, ce qu'il propose, puis Ctrl+Z.
+- [ ] **F7 [M]** Le mur groupé par auteur, série et étiquette dans la vraie fenêtre : les petits groupes à la suite sur une étagère, le défilement d'une grande bibliothèque, les flèches du clavier.
 
 ## G. Les livres envoyés par courrier
 
