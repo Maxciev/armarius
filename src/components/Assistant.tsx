@@ -12,6 +12,7 @@ import { CONNECTOR_AREAS, CONNECTOR_OFF, askConnector, useConnector } from "../c
 import { isolated } from "../languages";
 import { say, sayFailed } from "../messages";
 import { systemOf } from "../systemWords";
+import { CopyButton, Field } from "./CopyField";
 
 interface Props {
   settings: Settings | null;
@@ -249,27 +250,6 @@ function MakeBundle({ name, drop }: { name: string; drop: string }) {
   );
 }
 
-/** Copies a text, and says so on the button until another text is there. */
-function CopyButton({ text, className, describedBy }: { text: string; className: string; describedBy: string }) {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState<string | null>(null);
-  return (
-    <button
-      type="button"
-      className={className}
-      aria-describedby={describedBy}
-      onClick={() => {
-        navigator.clipboard.writeText(text).then(
-          () => setCopied(text),
-          (e) => sayFailed(t("said.notCopied"), e),
-        );
-      }}
-    >
-      {copied === text ? t("connector.copied") : t("connector.copy")}
-    </button>
-  );
-}
-
 /** What is pasted as it is. */
 function ToCopy({ text }: { text: string }) {
   const id = useId();
@@ -279,23 +259,6 @@ function ToCopy({ text }: { text: string }) {
         {text}
       </pre>
       <CopyButton text={text} className="secondary" describedBy={id} />
-    </div>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  const id = useId();
-  return (
-    <div>
-      <dt id={id} className="muted">
-        {label}
-      </dt>
-      <dd>
-        <code dir="ltr" className="connector-path">
-          {value}
-        </code>
-        <CopyButton text={value} className="link small" describedBy={id} />
-      </dd>
     </div>
   );
 }
