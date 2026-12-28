@@ -63,7 +63,7 @@ async function chooseTheme(click: (e: Element) => Promise<void>) {
     within(question)
       .getAllByRole("radio")
       .map((r) => r.textContent),
-  ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Follow the system"]);
+  ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Light terminal theme", "Neon City", "The Grid", "Omarchy", "Grimoire", "Follow the system"]);
   await click(within(question).getByRole("radio", { name: "Terminal theme" }));
   expect(within(question).getByRole("radio", { name: "Terminal theme" }).getAttribute("aria-checked")).toBe("true");
   expect(localStorage.getItem("armarius.theme")).toBe("terminal");
