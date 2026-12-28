@@ -340,6 +340,7 @@ impl Shared {
             // (kept and told at once: a page that begins to listen meanwhile is given it once)
             let _in_order = lock(&self.telling);
             let there = lock(&self.page).is_some();
+            crate::trace::say(&format!("asked {id} {kind} there={there}"));
             let question = Question { kind: kind.to_string(), payload: payload.clone(), told: there.then_some(begun), over: over.cloned(), answer };
             lock(&self.asked).insert(id, question);
             if there {
@@ -371,6 +372,7 @@ impl Shared {
                 break Some(result);
             }
         };
+        crate::trace::say(&format!("over {id} {}", result.is_some()));
         let mut result = result.ok_or_else(|| AppError::new("connectorNoWindow", kind))?;
         if let Some(value) = result.get_mut("ok") {
             return Ok(value.take());

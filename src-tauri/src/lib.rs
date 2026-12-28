@@ -56,6 +56,7 @@ pub mod setup;
 pub mod sorting;
 pub mod stores;
 pub mod titles;
+pub(crate) mod trace;
 pub mod vault;
 #[cfg(windows)]
 mod window_picture;
@@ -2209,12 +2210,16 @@ async fn connector_bundle(path: PathBuf) -> AppResult<PathBuf> {
 /// is a name it gave itself, another each time it is loaded.
 #[tauri::command]
 async fn connector_listening(app: AppHandle, held: State<'_, ConnectorHeld>, page: String) -> AppResult<Vec<connector::Asked>> {
-    Ok(connector_of(&app, &held, &data_dir(&app)?).page_listens(&page))
+    trace::say(&format!("listening {page}"));
+    let given = connector_of(&app, &held, &data_dir(&app)?).page_listens(&page);
+    trace::say(&format!("given {}", given.len()));
+    Ok(given)
 }
 
 /// The window's answer to "connector-ask": `{ ok }`, or `{ error: { code, detail } }`.
 #[tauri::command]
 fn connector_answer(app: AppHandle, held: State<ConnectorHeld>, id: u64, result: serde_json::Value) -> AppResult<()> {
+    trace::say(&format!("answered {id}"));
     connector_of(&app, &held, &data_dir(&app)?).answer(id, result);
     Ok(())
 }
@@ -2711,7 +2716,7 @@ pub(crate) fn context() -> tauri::Context {
 use tauri_plugin_single_instance as _;
 
 pub fn run() {
-    // a panic, wherever it happens from now on, is written in the journal of faults
+    trace::say("run");
     faults::watch_panics();
     #[cfg(target_os = "linux")]
     programs_of_the_computer();
@@ -2749,7 +2754,9 @@ pub fn run() {
         }
     }));
     builder
+        .on_page_load(|_, load| trace::say(&format!("page load {:?} {}", load.event(), load.url())))
         .setup(move |app| {
+            trace::say("setup");
             // the journal of faults is kept in the data folder (what was noted before is written now)
             if let Ok(data) = data_dir(app.handle()) {
                 faults::start(&data);
@@ -2761,11 +2768,13 @@ pub fn run() {
                     tauri::WebviewWindowBuilder::from_config(app.handle(), window)?.data_directory(folder.clone()).build()?;
                 }
             }
+            trace::say("window made");
             // the window, made unseen, is put where it was left (the first time, in the middle of
             // its screen, at a share of it), then shown
             if let Some(window) = app.get_webview_window("main") {
                 window_place::open(&window, data_dir(app.handle()).ok());
             }
+            trace::say("window placed");
             // a reading of the library folder made to open it (the first opening after an update)
             // tells the window how far it has gone
             let window = app.handle().clone();
@@ -2798,8 +2807,10 @@ pub fn run() {
             let door = app.handle().clone();
             drop(tauri::async_runtime::spawn(in_turn(data_dir(app.handle()), move |data| {
                 connector_of(&door, &door.state::<ConnectorHeld>(), data).follow(&settings::load_file(data).connector);
+                trace::say("door open");
                 Ok(())
             })));
+            trace::say("setup over");
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())

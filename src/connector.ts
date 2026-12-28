@@ -136,14 +136,21 @@ async function answer({ id, kind, payload }: Asked): Promise<void> {
 }
 
 /** This page's name: another each time the window is loaded. */
+const RAN = Date.now();
 const PAGE = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+/** Diagnosis: when each part of the page came. */
+const parts = () => {
+  const t = performance.timing;
+  const files = performance.getEntriesByType("resource").map((r) => `${r.name.split("/").pop()}:${Math.round(performance.timeOrigin + r.startTime)}+${Math.round(r.duration)}`);
+  return ` nav=${t.navigationStart} html=${t.responseEnd} dcl=${t.domContentLoadedEventEnd} ran=${RAN} now=${Date.now()} vis=${document.visibilityState} ${files.join(" ")}`;
+};
 
 /**
  * Says that this page listens, and answers what was asked before it did. (One may come by the event too
  * as the page begins: `taken` holds the few of that moment, so that none is done twice.)
  */
 async function listens(taken: Set<number>): Promise<void> {
-  const before = await invoke<Asked[]>("connector_listening", { page: PAGE });
+  const before = await invoke<Asked[]>("connector_listening", { page: PAGE + parts() });
   for (const one of before) {
     if (taken.has(one.id)) continue;
     taken.add(one.id);

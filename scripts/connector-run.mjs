@@ -1299,6 +1299,60 @@ async function run(options) {
   process.exit(failed ? 1 : 0);
 }
 
+// ---------------------------------------------------------------- Diagnosis: the first call, again and again
+
+async function first(options) {
+  const app = needed(options, "app");
+  const out = resolve(options.out);
+  const place = madeUp(out);
+  const until = Date.now() + Number(options.minutes) * 60_000;
+  const tools = TOOLS.filter(({ area }) => ["themes", "layout"].includes(area));
+  const all = [];
+  for (let n = 0; Date.now() < until; n++) {
+    const { tool, args } = tools[n % tools.length];
+    const here = join(out, "first", String(n));
+    const [data, library, trace] = [join(here, "data"), join(here, "library"), join(here, "trace.txt")];
+    for (const folder of [data, library]) mkdirSync(folder, { recursive: true });
+    copyFileSync(join(place.library, "armarius.json"), join(library, "armarius.json"));
+    writeFileSync(join(data, "config.json"), JSON.stringify({ importedAt: 1, libraryFolder: library }));
+    writeFileSync(join(data, "settings.json"), JSON.stringify({ watchFrequency: "off", connector: { on: true, areas: EVERY_AREA } }));
+    const assistant = await Assistant.start(app, { data, env: { WEBVIEW2_USER_DATA_FOLDER: join(here, "webview"), ARMARIUS_TRACE: trace } });
+    const from = Date.now();
+    // (slow: what the computer is doing meanwhile, by the processor's time taken in two seconds)
+    let busy = "";
+    const looks = setTimeout(() => {
+      const script = "$a=@{};Get-Process|%{$a[$_.Id]=$_.CPU};Start-Sleep 2;(Get-Process|?{$_.CPU-$a[$_.Id] -gt 0.05}|Sort-Object {-($_.CPU-$a[$_.Id])}|Select -First 12|%{'{0} {1:n2}' -f $_.Name,($_.CPU-$a[$_.Id])}) -join '; '; (Get-Counter '\\PhysicalDisk(_Total)\\% Disk Time','\\PhysicalDisk(_Total)\\Avg. Disk sec/Write','\\PhysicalDisk(_Total)\\Avg. Disk sec/Read').CounterSamples|%{$_.Path.Split('\\')[-1]+' '+$_.CookedValue}";
+      const child = spawn("powershell", ["-NoProfile", "-Command", script]);
+      child.stdout.on("data", (text) => (busy += text));
+    }, 5000);
+    let how = "ok";
+    try {
+      await assistant.call(tool, args);
+    } catch (error) {
+      if (!(error instanceof Refused) || error.code !== "connectorNoTrial") how = `FAILED ${error.message.slice(0, 60)}`;
+    }
+    clearTimeout(looks);
+    const took = Date.now() - from;
+    all.push(took);
+    if (took > 5000 || how !== "ok" || n === 3) {
+      if (took > 5000) await sleep(6000);
+      console.log(`=== ${n} ${tool} ${took} ms ${how} at ${new Date(from).toISOString()}\n${busy}`);
+      for (const line of existsSync(trace) ? readFileSync(trace, "utf8").trim().split("\n") : []) {
+        const [at, ...rest] = line.split(" ");
+        console.log(`  +${String(at - from).padStart(6)} ${rest.join(" ").replace(/\b(1[78]\d{11})\b/g, (_, ms) => `@${ms - from}`)}`);
+      }
+      const faults = join(data, "faults.log");
+      if (existsSync(faults)) console.log(readFileSync(faults, "utf8"));
+    }
+    for (const pid of startedBy(assistant.child.pid)) await close(pid);
+    await assistant.leave();
+    await sleep(1000);
+  }
+  all.sort((a, b) => a - b);
+  console.log(`${all.length} first calls: median ${all[all.length >> 1]}, slowest ${all.slice(-8).join(" ")}`);
+  process.exit(0);
+}
+
 // ---------------------------------------------------------------- By hand
 
 async function ask(options, [tool, args = "{}"]) {
@@ -1369,6 +1423,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else usage(`${rest[i]} needs a value`);
   }
   if (command === "run") await run(options);
+  else if (command === "first") await first(options);
   else if (command === "ask") await ask(options, words);
   else if (command === "http") await http(options);
   else if (["bench", "figures", "played", "tap"].includes(command)) {
