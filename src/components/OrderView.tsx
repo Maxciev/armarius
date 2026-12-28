@@ -6,8 +6,8 @@ import { thumbUrl } from "../library";
 import { confirmFirst } from "../dialogs";
 import { isolated } from "../languages";
 import { sourceLabel } from "../releases";
-import { agreement, choiceAt, isToLookAt, orderLines, type OrderLine, type Said } from "../order";
-import { fmtIndex, reasonsOf, renderMessage, typedNumber, type BookChoice, type ReviewBatch, type SagaOrder } from "../sorting";
+import { agreement, choiceAt, isToLookAt, orderLines, placeOf, type OrderLine, type Said } from "../order";
+import { choiceOf, fmtIndex, reasonsOf, renderMessage, typedNumber, type BookChoice, type ReviewBatch, type SagaOrder } from "../sorting";
 import { useBatch, type SetBatch } from "../useBatch";
 import { BatchSaid } from "./BatchSaid";
 
@@ -23,6 +23,12 @@ interface Props {
 
 /** What the batch is at: another figure, and an assistant changed it. */
 const stateOf = (batch: ReviewBatch) => `${batch.batch.books.length} ${JSON.stringify(batch.revisions ?? {})}`;
+
+/** The number typed for a book: null for none, NaN for what is no number of a book. */
+const placeTyped = (text: string): number | null => {
+  const number = typedNumber(text);
+  return (number ?? 0) > 99999 ? NaN : number;
+};
 
 /**
  * The order of a saga (docs/CONNECTOR.md, decision 13), as one list: each book at the place the
@@ -48,6 +54,10 @@ export function OrderView({ lib, batch, order, onChange, onBack, onLibraryChange
 
   const [onlyDiffer, setOnlyDiffer] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
+  // the number typed in the line open, until it is kept
+  const [typed, setTyped] = useState<{ book: number; text: string } | null>(null);
+  // (another line may have been opened, and typed in, while this one was being saved)
+  const letGo = (book: number) => setTyped((now) => (now?.book === book ? null : now));
   // (the line open stays: its number typed may have put the lists in agreement)
   const shown = onlyDiffer ? lines.filter((line) => isToLookAt(line) || line.d.id === open) : lines;
 
@@ -73,16 +83,35 @@ export function OrderView({ lib, batch, order, onChange, onBack, onLibraryChange
   };
   const place = async (line: OrderLine, number: number | null) => {
     const kept = await choose(line, { ...choiceAt(order, line.d, line.choice, number), status: line.choice.status === "skipped" ? "skipped" : "pending" });
-    if (kept) setMoved({ book: line.d.id });
-    return kept;
+    if (!kept) return;
+    letGo(line.d.id);
+    setMoved({ book: line.d.id });
   };
 
-  /** The whole order written; nothing is when the assistant changed a book of it meanwhile. */
+  /**
+   * The whole order written, with the number typed in the line open, confirmed or not; nothing is
+   * when that number is wrong, or when the assistant changed a book of it meanwhile.
+   */
   const keep = async (): Promise<boolean> => {
+    const line = typed ? toKeep.find((one) => one.d.id === typed.book) : undefined;
+    const number = line && typed ? placeTyped(typed.text) : null;
+    if (Number.isNaN(number)) {
+      // (the line says what is wrong, under its number)
+      const box = list.current?.querySelector<HTMLElement>(".order-number input");
+      box?.scrollIntoView?.({ block: "center" });
+      box?.focus({ preventScroll: true });
+      return false;
+    }
     setSeen(stateOf(batch));
-    const books = toKeep.map((line) => line.d);
-    const after = await accept(books);
-    if (!after || books.some((d) => (after.choices[String(d.id)]?.status ?? "pending") !== "validated")) return false;
+    const books = toKeep.map((one) => one.d);
+    const moved = line && number !== line.place ? { book: line.d.id, choice: choiceAt(order, line.d, line.choice, number) } : null;
+    const after = await accept(books, moved);
+    if (!after || books.some((d) => choiceOf(after, d.id).status !== "validated")) return false;
+    if (line) {
+      // (a book accepted before, whose number could not be saved, is still so with the earlier one)
+      if (placeOf(order, line.d, choiceOf(after, line.d.id)).place !== number) return false;
+      letGo(line.d.id);
+    }
     return apply(books.length);
   };
 
@@ -209,11 +238,16 @@ export function OrderView({ lib, batch, order, onChange, onBack, onLibraryChange
                 parts={parts}
                 thumb={thumbOf(line.d.id)}
                 open={open === line.d.id}
-                onOpen={() => setOpen((now) => (now === line.d.id ? null : line.d.id))}
+                onOpen={() => {
+                  setOpen((now) => (now === line.d.id ? null : line.d.id));
+                  setTyped(null);
+                }}
+                typed={typed?.book === line.d.id ? typed.text : null}
+                onType={(text) => setTyped({ book: line.d.id, text })}
                 refused={refused === line.d.id}
                 busy={busy}
                 onOut={(left) => void choose(line, { ...line.choice, status: left ? "skipped" : "pending" })}
-                onPlace={(number) => place(line, number)}
+                onPlace={(number) => void place(line, number)}
               />
             ))}
           </table>
@@ -232,15 +266,18 @@ interface LineProps {
   thumb: string | null;
   open: boolean;
   onOpen: () => void;
+  /** The number typed in it and not kept yet; null when none is. */
+  typed: string | null;
+  onType: (text: string) => void;
   /** What was just asked for this book was not saved: the assistant had changed it. */
   refused: boolean;
   busy: boolean;
   onOut: (out: boolean) => void;
-  onPlace: (place: number | null) => Promise<boolean>;
+  onPlace: (place: number | null) => void;
 }
 
 /** One book of the order, and under it, once opened, what the lists and the assistant say of it. */
-function Line({ line, parts, thumb, open, onOpen, refused, busy, onOut, onPlace }: LineProps) {
+function Line({ line, parts, thumb, open, onOpen, typed, onType, refused, busy, onOut, onPlace }: LineProps) {
   const { t, i18n } = useTranslation();
   const nf = new Intl.NumberFormat(i18n.language);
   const id = useId();
@@ -302,7 +339,7 @@ function Line({ line, parts, thumb, open, onOpen, refused, busy, onOut, onPlace 
         <tr className="order-more" id={`${id}-more`}>
           <td />
           <td colSpan={parts ? 5 : 4}>
-            <More line={line} busy={busy || done || line.gone} onPlace={onPlace} />
+            <More line={line} typed={typed} onType={onType} busy={busy || done || line.gone} onPlace={onPlace} />
           </td>
         </tr>
       ) : null}
@@ -310,7 +347,7 @@ function Line({ line, parts, thumb, open, onOpen, refused, busy, onOut, onPlace 
   );
 }
 
-function More({ line, busy, onPlace }: { line: OrderLine; busy: boolean; onPlace: LineProps["onPlace"] }) {
+function More({ line, typed, onType, busy, onPlace }: Pick<LineProps, "line" | "typed" | "onType" | "busy" | "onPlace">) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const named = (name: string) => (i18n.dir() === "rtl" ? isolated(name) : name);
@@ -330,17 +367,13 @@ function More({ line, busy, onPlace }: { line: OrderLine; busy: boolean; onPlace
           ? t(`order.numbers.${s.list.numbers}`)
           : t("order.unplaced");
 
-  const [typed, setTyped] = useState<string | null>(null);
   const shown = typed ?? (line.place === null ? "" : String(line.place));
-  const number = typedNumber(shown);
-  const wrong = Number.isNaN(number) || (number ?? 0) > 99999;
+  const number = placeTyped(shown);
+  const wrong = Number.isNaN(number);
   const { proposed } = line;
-  const change = async (to: number | null) => {
-    if (await onPlace(to)) setTyped(null);
-  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!wrong && !busy && number !== line.place) void change(number);
+    if (!wrong && !busy && number !== line.place) onPlace(number);
   };
   return (
     <div className="order-details">
@@ -390,14 +423,14 @@ function More({ line, busy, onPlace }: { line: OrderLine; busy: boolean; onPlace
             disabled={busy}
             aria-invalid={wrong ? true : undefined}
             aria-describedby={wrong ? `${id}-wrong` : undefined}
-            onChange={(e) => setTyped(e.currentTarget.value)}
+            onChange={(e) => onType(e.currentTarget.value)}
           />
         </label>
         <button type="submit" className="secondary" disabled={busy || wrong || number === line.place}>
           {t("mail.change")}
         </button>
         {line.typed ? (
-          <button type="button" className="link" disabled={busy} onClick={() => void change(proposed)}>
+          <button type="button" className="link" disabled={busy} onClick={() => onPlace(proposed)}>
             {t("order.back", { n: proposed === null ? t("sort.none") : fmtIndex(proposed) })}
           </button>
         ) : null}

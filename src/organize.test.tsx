@@ -8,12 +8,13 @@
 // batch and taking it back do on the disk is the Rust side's (`folder/apply.rs`).
 import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBatch, madeUpBooks, takeInstalled } from "./testing/backend";
+import type { ReviewBatch } from "./sorting";
 import type { Book } from "./types";
 
 afterEach(() => {
@@ -264,5 +265,184 @@ describe("the sources asked about a batch, the page left and come back to (sessi
     await answer();
     expect(await screen.findByRole("button", { name: "Accept the 2 certain books" })).toBeTruthy();
     expect(backend.asked("sort_collect")).toHaveLength(1);
+  });
+});
+
+// The review before the freeze of 1.0 (session R2 of the audit): a batch opened over another kept
+// the state of the first, and "Write" or "Accept the certain" left out what was typed on screen.
+describe("what is on the screen is what is written (session R2)", () => {
+  const titleBox = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Title" });
+  const head = () => screen.getByRole("heading", { level: 2 }).textContent;
+  const pressed = (name: string | RegExp) => screen.getAllByRole("button", { name })[0];
+  const saved = (backend: Backend) => backend.asked("sort_set_choice") as { id: string; book: number; choice: { status: string; own?: { title?: string } } }[];
+
+  /** The window on the batch the sources made of `count` books; `change` alters it first. */
+  async function collected(count: number, change: (batch: ReviewBatch) => void = () => {}) {
+    const backend = new Backend(madeUpBooks(count));
+    backend.answer("sort_collect", (args) => {
+      const batch = madeUpBatch(
+        String(args.name),
+        [...(args.books as number[])].sort((a, b) => a - b).map((id) => backend.books.find((b) => b.id === id)!),
+      );
+      change(batch);
+      return (backend.batch = batch);
+    });
+    const user = await openPage(backend);
+    await user.click(await screen.findByRole("button", { name: "Organize…" }));
+    await user.click(await screen.findByRole("button", { name: /^Search the sources for/ }));
+    await screen.findByRole("complementary", { name: "Books of the batch" });
+    return { backend, user };
+  }
+  /** Another batch of the same books, opened from the palette over what the page shows. */
+  async function openOther(backend: Backend, user: ReturnType<typeof userEvent.setup>) {
+    backend.answer("plugin:dialog|open", () => "D:/Batches/two");
+    backend.answer("sort_open_batch", () => (backend.batch = { ...madeUpBatch("The second", backend.books.slice(0, 3)), id: "batch-2" }));
+    await user.keyboard("{Control>}k{/Control}");
+    await user.click(await screen.findByRole("option", { name: /Open a batch folder…/ }));
+    await screen.findByRole("heading", { level: 1, name: "The second" });
+  }
+  async function typeTitle(user: ReturnType<typeof userEvent.setup>, text: string) {
+    await user.click(screen.getByRole("radio", { name: "Title · My choice" }));
+    fireEvent.change(titleBox(), { target: { value: text } });
+  }
+  /** The first of two books validated, and opened again: its choice saved can be changed, then written. */
+  async function validated() {
+    const { backend, user } = await collected(2);
+    await user.click(pressed("Validate this book"));
+    await screen.findByText("1 validated");
+    await user.click(within(queue()).getByRole("radio", { name: "All" }));
+    await user.click(within(queue()).getByRole("button", { name: /Book 001/ }));
+    await screen.findByRole("button", { name: "Save my choices" });
+    return { backend, user };
+  }
+  /** The first two books have a date to check: they are not certain. */
+  const doubtful = (batch: ReviewBatch) => {
+    for (const d of batch.batch.books.slice(0, 2)) d.flags = [{ code: "hcDateDiffers", params: { year: "1990", hcYear: "1991" } }];
+  };
+
+  it("a batch opened over another has nothing of what was said of the first", async () => {
+    const { backend, user } = await collected(3);
+    await user.click(pressed("Accept the 3 certain books"));
+    await user.click((await screen.findAllByRole("button", { name: "Write 3 validated books" }))[0]);
+    await screen.findByRole("button", { name: "Take the 3 books back" });
+    await openOther(backend, user);
+    expect(screen.queryByText(/^3 books written into your library/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Take the/ })).toBeNull();
+  });
+
+  it("a batch opened over another has nothing of what was typed, chosen or filtered in the first", async () => {
+    const { backend, user } = await collected(3);
+    await user.click(within(queue()).getByRole("radio", { name: "All" }));
+    await user.click(within(queue()).getAllByRole("button", { name: /Book 00/ })[1]);
+    await typeTitle(user, "Typed in the first");
+    await openOther(backend, user);
+    expect(screen.queryByText("Typed in the first")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull();
+    expect(within(queue()).getByRole("radio", { name: "To check" }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      within(queue())
+        .getAllByRole("button", { name: /Book 00/ })[0]
+        .getAttribute("aria-current"),
+    ).toBe("true");
+    await user.click(pressed("Validate this book"));
+    await waitFor(() => expect(saved(backend)).toHaveLength(1));
+    expect(saved(backend)[0]).toMatchObject({ id: "batch-2", choice: { status: "validated", own: {} } });
+  });
+
+  it("a search of the sources that ends over a batch opens its own afresh", async () => {
+    const backend = new Backend(madeUpBooks(3));
+    const user = await openPage(backend);
+    await user.click(await screen.findByRole("button", { name: "Organize…" }));
+    const answer = backend.hold("sort_collect");
+    await user.click(await screen.findByRole("button", { name: /^Search the sources for/ }));
+    await openOther(backend, user);
+    await typeTitle(user, "Typed in the first");
+    await answer();
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "The second" })).toBeNull());
+    await screen.findByRole("complementary", { name: "Books of the batch" });
+    expect(screen.queryByText("Typed in the first")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull();
+  });
+
+  it("“Write” writes the title typed in the open book, validated before", async () => {
+    const { backend, user } = await validated();
+    await typeTitle(user, "Typed after");
+    await user.click(pressed("Write 1 validated book"));
+    await screen.findByText(/^1 book written into your library/);
+    expect(saved(backend)).toHaveLength(2);
+    expect(saved(backend)[1]).toMatchObject({ book: 1, choice: { status: "validated", own: { title: "Typed after" } } });
+    expect(backend.batch!.choices["1"]).toMatchObject({ status: "applied", own: { title: "Typed after" } });
+  });
+
+  it("“Write” saves nothing again when nothing was typed since", async () => {
+    const { backend, user } = await validated();
+    await typeTitle(user, "Typed before");
+    await user.click(pressed("Save my choices"));
+    await waitFor(() => expect(saved(backend)).toHaveLength(2));
+    await user.click(pressed("Write 1 validated book"));
+    await screen.findByText(/^1 book written into your library/);
+    expect(saved(backend)).toHaveLength(2);
+  });
+
+  it("“Write” stops on a value typed that is wrong, and brings to it", async () => {
+    const { backend, user } = await validated();
+    await typeTitle(user, " ");
+    pressed("Write 1 validated book").focus();
+    await user.click(pressed("Write 1 validated book"));
+    expect(document.activeElement).toBe(titleBox());
+    expect(screen.getByText("A value typed under “My choice” needs correcting before validating.")).toBeTruthy();
+    expect(backend.asked("sort_apply")).toEqual([]);
+  });
+
+  it("“Write” writes nothing when what was typed is not saved", async () => {
+    const { backend, user } = await validated();
+    await typeTitle(user, "Typed after");
+    // the assistant changed the book on the disk, and the window was not told yet
+    backend.batch!.revisions = { "1": 1 };
+    await user.click(pressed("Write 1 validated book"));
+    expect(await screen.findByText(/^Not saved: the assistant has just changed/)).toBeTruthy();
+    expect(backend.asked("sort_apply")).toEqual([]);
+    expect(titleBox().value).toBe("Typed after");
+  });
+
+  it("“Write” leaves a book still to check, and what is typed in it stays on the screen", async () => {
+    const { backend, user } = await collected(3, doubtful);
+    await user.click(pressed("Accept the 1 certain book"));
+    await screen.findAllByRole("button", { name: "Write 1 validated book" });
+    await typeTitle(user, "Typed in a doubtful one");
+    await user.click(pressed("Write 1 validated book"));
+    await screen.findByText(/^1 book written into your library/);
+    expect(titleBox().value).toBe("Typed in a doubtful one");
+    expect(saved(backend)).toHaveLength(1);
+  });
+
+  it("“Accept the certain” takes what is typed in the open book when it is one of them", async () => {
+    const { backend, user } = await collected(2);
+    await typeTitle(user, "Typed in a certain one");
+    await user.click(pressed("Accept the 2 certain books"));
+    await screen.findByText("2 validated");
+    expect(backend.batch!.choices["1"]).toMatchObject({ status: "validated", own: { title: "Typed in a certain one" } });
+    expect(backend.batch!.choices["2"]).toMatchObject({ status: "validated" });
+    expect(backend.batch!.choices["2"].own ?? {}).toEqual({});
+  });
+
+  it("“Accept the certain” stops on a value typed that is wrong, and brings to it", async () => {
+    const { backend, user } = await collected(2);
+    await typeTitle(user, "");
+    await user.click(pressed("Accept the 2 certain books"));
+    expect(document.activeElement).toBe(titleBox());
+    expect(saved(backend)).toEqual([]);
+  });
+
+  it("“Accept the certain” stays on a doubtful book in which something is typed", async () => {
+    const { backend, user } = await collected(4, doubtful);
+    await user.click(within(queue()).getByRole("button", { name: /Book 002/ }));
+    await typeTitle(user, "Typed in a doubtful one");
+    await user.click(pressed("Accept the 2 certain books"));
+    await screen.findByText("2 validated");
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Accept the/ })).toBeNull());
+    expect(head()).toBe("Typed in a doubtful one");
+    expect(titleBox().value).toBe("Typed in a doubtful one");
+    expect(saved(backend).map((a) => a.book)).toEqual([3, 4]);
   });
 });

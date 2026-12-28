@@ -4202,3 +4202,16 @@ All the code written since `v0.9.3`, read on `main` at `58c0347` by the model th
 **Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
 
 **Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
+
+### "To organize" writes what is on the screen (session R2, 2026-12-28)
+
+Three faults of the review before the freeze, in the window alone; no word added, nothing drawn, no Rust.
+
+- **Another batch opened over the first** kept its "Take the 3 books back", its typed text, its filter and its open book. It is another page now.
+- **"Write" and "Accept the certain"** left out what was typed and not saved in the open book. They take it, or stop on a wrong value and bring it into sight. Between that and a button that cannot be pressed, the first was taken: the second needs a sentence.
+- **"Keep this order"** left out a number typed and not confirmed. It keeps it, or stops on a wrong one.
+- What is chosen without being typed (a line refused, a cover) counts as typed text does. Nothing is saved again when nothing changed.
+
+**Checked**: fifteen tests, eleven in `organize.test.tsx` and four in `sagaOrder.test.tsx`, of which @N@ fail on `main`; the others hold what was right already. In a browser, on eight made-up books, at 1,280 by 820 and 900 by 600: the wrong title, 965 and 1,146 points above the window, comes to its middle with the keyboard in it, clear of the bar at the foot; the order stops on "five" and writes 2.5 at its place.
+
+**Not tried**: the built window and a real batch, the Rust answering for real (the stand-in did); the look in dark and light oak, as no picture changed.

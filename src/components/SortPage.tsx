@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -10,7 +10,7 @@ import { Duplicates } from "./Duplicates";
 import { Overlaps } from "./Overlaps";
 import { confirmFirst } from "../dialogs";
 import { fmtDateTime } from "../releases";
-import { changeSummary, choiceOf, chosenCover, isAssisted, isCertain, isSettled, revisionOf, type BatchSummary, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
+import { changeSummary, choiceOf, chosenCover, isAssisted, isCertain, isSettled, revisionOf, sameChoice, type BatchSummary, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
 import { useBatch, type SetBatch } from "../useBatch";
 import type { RuleWaiting } from "../types";
 import { enhancing, useEnhanceLine } from "../enhancing";
@@ -19,7 +19,7 @@ import { enhanceMany } from "./EnhanceBar";
 import { BatchSaid } from "./BatchSaid";
 import { OrderView } from "./OrderView";
 import { onTurned } from "../undo";
-import { SortBook } from "./SortBook";
+import { SortBook, type BookDrawn } from "./SortBook";
 import { SortCollect } from "./SortCollect";
 import { takeEnded, useCollecting } from "../collecting";
 import type { LibraryEvents } from "../libraryEvents";
@@ -220,7 +220,9 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
       },
     };
     // (an order that does not say which it is is reviewed as any batch, book by book)
-    return batch.kind === "order" && batch.order ? <OrderView {...shown} order={batch.order} /> : <BatchView {...shown} />;
+    // (`key`: another batch opened over this one is another page, with nothing of what was typed,
+    // chosen or said in the first)
+    return batch.kind === "order" && batch.order ? <OrderView key={batch.id} {...shown} order={batch.order} /> : <BatchView key={batch.id} {...shown} />;
   }
 
   // (the page come back to while the sources are asked, or after the asking was stopped or failed:
@@ -433,7 +435,18 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
     }
   };
 
-  const write = () => apply(counts.validated);
+  // the book on the screen: what is typed in it is what is written, saved or not
+  const drawn = useRef<BookDrawn>(null);
+  const write = async (): Promise<boolean> => {
+    const on = drawn.current;
+    // (a book still to check is not written: what is typed in it stays there)
+    if (!on || status(on.book) !== "validated") return apply(counts.validated);
+    if (on.wrong) {
+      on.showWrong();
+      return false;
+    }
+    return apply(counts.validated, on.unsaved && { book: on.book, choice: on.unsaved });
+  };
 
   /**
    * Back to the list of batches. Validating a book writes nothing yet: books validated and not
@@ -451,9 +464,22 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const certain = books.filter((d) => isCertain(batch, d));
   const settled = books.filter((d) => isSettled(batch, d));
   const acceptAll = async (chosen: Decision[]) => {
-    const after = await accept(chosen);
+    const on = drawn.current;
+    const among = on && chosen.find((d) => d.id === on.book);
+    if (among && on.wrong) {
+      on.showWrong();
+      return;
+    }
+    const typed = among && on.unsaved;
+    const after = await accept(chosen, typed && { book: on.book, choice: typed });
+    if (!after) return;
+    // what is typed in the open book and was not accepted with it keeps that book on the screen
+    // (typed further meanwhile among it; its screen may not be drawn again yet, so the two are compared)
+    const now = drawn.current;
+    const accepted = (book: number, unsaved: BookChoice) => typed && book === on.book && choiceOf(after, book).status === "validated" && sameChoice(among, unsaved, typed);
+    if (now?.unsaved && (now.wrong || !accepted(now.book, now.unsaved))) return;
     // the doubtful books are seen next, from the first
-    const doubtful = after && books.find((d) => choiceOf(after, d.id).status === "pending");
+    const doubtful = books.find((d) => choiceOf(after, d.id).status === "pending");
     if (doubtful) setCurrent(doubtful.id);
   };
 
@@ -644,6 +670,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
         {decision ? (
           <SortBook
             key={decision.id}
+            ref={drawn}
             decision={decision}
             choice={choiceOf(batch, decision.id)}
             position={position}
