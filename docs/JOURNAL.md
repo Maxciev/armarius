@@ -4390,3 +4390,13 @@ The two pages of *First Woman* (2 and 44) have a mask whose samples go down to 2
 **Read by someone else** before the merge: `PASS`, and five findings. Two were faults of this change and are put right, each with its test: the conversion's entry in `history/` had the time it began at, so "Undo" pressed twice brought back a title just undone; and a file another computer had just put on the card could be removed. The others are in the audit, under "Left", or above.
 
 **Not tried**: the window; an edit made by hand during a real conversion; a real archive with references, a real solid one, a real part of several (those of the tests are made by hand, their files stored and not packed); the CBZs on an e-reader; the Mac and Linux before the merge.
+
+### Sent under the name it has by then (2026-12-28)
+
+What session R3 had left, found by its reader. A book sent to a reader may be converted first, which can take minutes, the book free meanwhile. The sending went on with the folder and the details it had read before.
+
+- **Before**: a book renamed meanwhile was looked for in its old folder and said to have no format the reader opens, though its file had just been made. The same by mail, and for a Kobo's book whose KEPUB could not be made, which goes as it is.
+- **Now** (`make_ready` in `device.rs`, which the mail calls too): once the conversion has ended, whether or not it made a file, the book is found again and its card read again, under its lock. It goes from its new folder, under its new title. One taken out of the library meanwhile is not sent, and is named in the report with the sentence there was already.
+- **Tests**: four, all failing on the `main` of before: renamed to a Kindle, renamed with its KEPUB not made to a Kobo, taken out of the library, renamed by mail.
+
+**Not tried**: the window, a real reader, a real mail. What is written inside an AZW3 is still the title from the start of the conversion: only the name of the file and what Armarius notes are the new ones. A book renamed during the copy itself, after its conversion, is not looked for again.

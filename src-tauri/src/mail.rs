@@ -576,7 +576,7 @@ where
             report.cancelled = true;
             break;
         }
-        let Some(location) = index::by_id(data, *id)? else { continue };
+        let Some(mut location) = index::by_id(data, *id)? else { continue };
         let dir = library.join(&location.folder);
         let mut card = match Card::read(&dir) {
             Ok(card) => card,
@@ -588,7 +588,7 @@ where
         progress(n, books.len(), &card.title);
         let formats: Vec<String> = card.files.iter().filter(|f| own_file(&dir, &f.name).is_some()).map(|f| f.format.clone()).collect();
         let plan = plan(&reader.profile, &formats, chosen);
-        let prefer = match make_ready(library, data, *id, &mut card, plan, allowed, now, cancel, &mut report, converting) {
+        let prefer = match make_ready(library, data, *id, &mut location.folder, &mut card, plan, allowed, now, cancel, &mut report, converting) {
             Ready::Go(prefer) => prefer,
             Ready::Left => continue,
             Ready::Stopped => {
@@ -596,6 +596,8 @@ where
                 break;
             }
         };
+        // (converted first, it may have been renamed meanwhile)
+        let dir = library.join(&location.folder);
         // (a file picked by hand is that one or none)
         let wanted: Vec<&str> = prefer.as_deref().into_iter().chain(taken.formats.iter().copied().filter(|_| chosen.is_none())).collect();
         let sent = attachment(&dir, &card, &wanted, &taken).and_then(|file| {

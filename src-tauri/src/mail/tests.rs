@@ -692,6 +692,30 @@ fn a_book_with_only_an_azw3_is_converted_before_it_goes_to_a_kindle() {
 }
 
 #[test]
+fn a_book_renamed_while_it_was_converted_goes_under_its_new_name() {
+    let maker = Shelf::new("maker-renamed");
+    let made = maker.azw3(maker.epub("Mort"));
+    let shelf = Shelf::new("renamed");
+    let id = shelf.add(&made);
+    let server = starts(Manner::default());
+    let done = std::cell::Cell::new(false);
+    let before = shelf.dir(id);
+    let report = send(&shelf.library, &shelf.data, &shelf.kindle(), &mut server.carrier(TLS), &[id], None, CONVERTED, NOW, &AtomicBool::new(false), |_, _, _| {}, &|_, _, percent| {
+        if percent == 50.0 && !done.replace(true) {
+            let authors = folder::edit::details(&shelf.library, &shelf.data, id).unwrap().book.authors;
+            let edit = folder::edit::Edit { title: "Mortimer".into(), authors, ..Default::default() };
+            folder::edit::update_noted(&shelf.library, &shelf.data, id, &edit, NOW + 50, &mut Vec::new()).unwrap();
+        }
+    })
+    .unwrap();
+    assert!(done.get() && shelf.dir(id) != before);
+    assert_eq!((report.sent, report.converted, report.no_format.len(), report.failed.len()), (vec![id], vec![id], 0, 0));
+    let opened = open(&server.heard().letters[0]);
+    assert_eq!(words(header(&opened.headers, "subject")), "Mortimer");
+    assert!(opened.file.unwrap().0.starts_with("Mortimer - "));
+}
+
+#[test]
 fn the_file_picked_by_hand_is_planned_as_it_is_or_not_at_all() {
     let formats = ["EPUB".to_string(), "AZW3".to_string()];
     assert_eq!(plan("kindle", &formats, None), Plan::Send { format: "EPUB".into() });

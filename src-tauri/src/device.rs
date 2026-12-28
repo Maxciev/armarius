@@ -29,7 +29,7 @@ pub mod store;
 use crate::bookfile::{self, embed};
 use crate::convert;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{COVER_FILE, Card, own_file};
+use crate::folder::card::{COVER_FILE, Card, Open, own_file};
 use crate::folder::{add, index, names};
 use crate::settings;
 use serde::{Deserialize, Serialize};
@@ -1043,12 +1043,14 @@ pub(crate) enum Ready {
 }
 
 /// Converts a book first when its plan asks for it, as far as `allowed` goes; the file made stays
-/// in the library and joins `card`'s. `converting`: see `send_converting`.
+/// in the library. The book is free meanwhile: `folder` and `card` are then those it has by the
+/// end. `converting`: see `send_converting`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn make_ready(
     library: &Path,
     data: &Path,
     id: i64,
+    folder: &mut String,
     card: &mut Card,
     plan: convert::plan::Plan,
     allowed: Converting,
@@ -1079,15 +1081,30 @@ pub(crate) fn make_ready(
         }
         made => made,
     };
-    match made {
+    match &made {
         Ok(done) => {
             report.converted.push(id);
             report.drawn_pages += done.drawn_pages;
-            let format = done.file.format.clone();
-            card.files.push(done.file);
-            Ready::Go(Some(format))
         }
-        Err(e) if e.code == "cancelled" => Ready::Stopped,
+        Err(e) if e.code == "cancelled" => return Ready::Stopped,
+        Err(_) => {}
+    }
+    // it may have been renamed meanwhile, or changed, or taken out of the library: whether or not
+    // a file was made, it is sent from where it is now, as its card is now
+    match Open::book(library, data, id) {
+        Ok((location, open)) if open.card.id == card.id => {
+            *folder = location.folder;
+            *card = open.card.clone();
+        }
+        other => {
+            let e = other.err().unwrap_or_else(|| AppError::new("bookNotInLibrary", id));
+            let detail = if e.code == "bookNotInLibrary" { card.title.clone() } else { e.detail };
+            report.failed.push(Problem { book: id, title: card.title.clone(), code: e.code, detail });
+            return Ready::Left;
+        }
+    }
+    match made {
+        Ok(done) => Ready::Go(Some(done.file.format)),
         // a book its reader opens well enough is sent as it is, without a word
         Err(_) if why == convert::plan::Why::Better => Ready::Go(None),
         Err(e) => {
@@ -1132,7 +1149,7 @@ where
             report.cancelled = true;
             break;
         }
-        let Some(location) = index::by_id(data, *id)? else { continue };
+        let Some(mut location) = index::by_id(data, *id)? else { continue };
         let mut card = match Card::read(&library.join(&location.folder)) {
             Ok(card) => card,
             Err(e) => {
@@ -1146,7 +1163,7 @@ where
         let kept = kept_format(device, &manifest, &elsewhere, &card.id);
         let plan = convert::plan::plan(&device.profile, &device.formats, &formats, kept.as_deref());
         // the format to send: the one the plan names, or the one just made
-        let prefer = match make_ready(library, data, *id, &mut card, plan, allowed, now, cancel, &mut report, converting) {
+        let prefer = match make_ready(library, data, *id, &mut location.folder, &mut card, plan, allowed, now, cancel, &mut report, converting) {
             Ready::Go(prefer) => prefer,
             Ready::Left => continue,
             Ready::Stopped => {
@@ -1822,6 +1839,72 @@ mod tests {
         // and its page map, with the `.sdr` folder and the author's folder left empty
         assert!(!inside.exists() && !folder.exists());
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// The book "Mort" sent to a reader that has `folders`, `meanwhile` done once its conversion is
+    /// `at` hundredths through. Gives what the sending says, the index's number of the book, and the
+    /// files the reader then holds.
+    fn sent_while(name: &str, folders: &[&str], at: f32, meanwhile: &dyn Fn(&Path, &Path, i64)) -> (SendReport, i64, Vec<String>) {
+        let tmp = std::env::temp_dir().join(format!("armarius-device-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("reader"));
+        for folder in folders {
+            fs::create_dir_all(reader.join(folder)).unwrap();
+        }
+        let device = inspect(&disk(&reader, "Reader", true), None).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        convert::tests::readable_epub(&tmp.join("Mort.epub"));
+        let id = add::add(&library, &data, &[tmp.join("Mort.epub")], 0, |_, _| {}).unwrap().books[0].id;
+        let done = std::cell::Cell::new(false);
+        let all = Converting { better: true, needed: true, pages: false };
+        let report = send_converting(&library, &data, &device, &[id], all, 1_795_429_900, &AtomicBool::new(false), |_, _, _| {}, &|_, _, percent| {
+            if percent == at && !done.replace(true) {
+                meanwhile(&library, &data, id);
+            }
+        })
+        .unwrap();
+        assert!(done.get(), "nothing was converted");
+        let held = on_device(&device).books.into_values().map(|sent| sent.path).collect();
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+        (report, id, held)
+    }
+
+    fn renamed(library: &Path, data: &Path, id: i64) {
+        let book = folder::edit::details(library, data, id).unwrap().book;
+        let edit = folder::edit::Edit { title: "Mortimer".into(), authors: book.authors, ..Default::default() };
+        folder::edit::update_noted(library, data, id, &edit, 1_795_429_950, &mut Vec::new()).unwrap();
+        assert_ne!(index::by_id(data, id).unwrap().unwrap().folder, book.path, "its folder has the new name");
+    }
+
+    /// A conversion may take minutes, the book free meanwhile: it is sent from where it is by then,
+    /// under the name it has by then.
+    #[test]
+    fn sends_a_book_renamed_while_it_was_converted() {
+        let (report, id, held) = sent_while("renamed", &["documents", "system"], 50.0, &renamed);
+        assert_eq!((report.sent.as_slice(), report.converted.as_slice(), report.no_format.len(), report.failed.len()), ([id].as_slice(), [id].as_slice(), 0, 0));
+        assert_eq!(held, ["documents/Armarius/Terry Pratchett/Mortimer - Terry Pratchett.azw3"]);
+    }
+
+    /// The same when the better copy could not be made: the book still goes as it is.
+    #[test]
+    fn sends_as_it_is_a_book_renamed_whose_conversion_failed() {
+        let (report, id, held) = sent_while("renamed-as-it-is", &[".kobo"], 0.0, &renamed);
+        assert_eq!((report.sent.as_slice(), report.converted.len(), report.no_format.len(), report.failed.len()), ([id].as_slice(), 0, 0, 0));
+        assert_eq!(held, ["Armarius/Terry Pratchett/Mortimer - Terry Pratchett.epub"]);
+    }
+
+    /// A book taken out of the library meanwhile is not sent, and the report says so by its title.
+    #[test]
+    fn says_a_book_removed_while_it_was_converted() {
+        for (name, folders, at) in [("removed-kindle", ["documents", "system"].as_slice(), 50.0), ("removed-kobo", [".kobo"].as_slice(), 0.0)] {
+            let (report, id, held) = sent_while(name, folders, at, &|library, data, id| {
+                // (into the made-up library's own bin, never the system's)
+                folder::edit::remove_with(library, data, id, &|_| Err("no bin".into())).unwrap();
+            });
+            let failed: Vec<_> = report.failed.iter().map(|p| (p.book, p.code, p.detail.as_str())).collect();
+            assert_eq!((report.sent.len(), report.no_format.len(), failed, held.len()), (0, 0, vec![(id, "bookNotInLibrary", "Mort")], 0), "{name}");
+        }
     }
 
     /// A PDF of pictures of pages, sent to a Kobo: as it is, unless the user chose a copy; then it
