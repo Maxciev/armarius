@@ -18,9 +18,30 @@ const RUST = "src-tauri/src/";
 export const ZONES = {
   "the user's books": [
     ...["durable", "migrate", "library", "calibre", "reading", "commands/reader"].map((name) => `${RUST}${name}.rs`),
-    ...["add", "adopt", "apply", "bin", "card", "computers", "create", "duplicates", "edit", "enhance", "found", "gather", "lock", "merge", "mod", "names", "notes", "overlap", "rules", "shelves", "undo", "watch"].map(
-      (name) => `${RUST}folder/${name}.rs`,
-    ),
+    ...[
+      "add",
+      "adopt",
+      "apply",
+      "bin",
+      "card",
+      "computers",
+      "create",
+      "duplicates",
+      "edit",
+      "enhance",
+      "found",
+      "gather",
+      "lock",
+      "merge",
+      "mod",
+      "names",
+      "notes",
+      "overlap",
+      "rules",
+      "shelves",
+      "undo",
+      "watch",
+    ].map((name) => `${RUST}folder/${name}.rs`),
   ],
   "an e-reader": [`${RUST}device.rs`, `${RUST}device/`, `${RUST}bookfile/embed.rs`],
   "what is published": [
