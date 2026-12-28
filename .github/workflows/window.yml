@@ -1,99 +1,16 @@
-# Diagnosis, never to merge: the connector's two faults put right, tried again and again.
+# Diagnosis, never to merge: a page later than the wait, asked again.
 name: Window
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: window-diagnosis-${{ github.run_id }}
 jobs:
-  build-windows:
-    runs-on: windows-latest
-    timeout-minutes: 40
-    env:
-      CARGO_PROFILE_RELEASE_LTO: "off"
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-          shared-key: diagnosis
-          cache-on-failure: true
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm tauri build --no-bundle
-      - uses: actions/upload-artifact@v7
-        with:
-          name: diagnosis-windows
-          path: src-tauri/target/release/Armarius.exe
-          retention-days: 3
-  build-linux:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      CARGO_PROFILE_RELEASE_LTO: "off"
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-    steps:
-      - uses: actions/checkout@v5
-      - run: |
-          sudo rm -f /etc/apt/sources.list.d/*microsoft*
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev webkitgtk-webdriver xvfb dbus xdotool imagemagick
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-          shared-key: diagnosis
-          cache-on-failure: true
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm tauri build --no-bundle
-      - uses: actions/upload-artifact@v7
-        with:
-          name: diagnosis-linux
-          path: src-tauri/target/release/Armarius
-          retention-days: 3
-  first:
-    needs: build-windows
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [1, 2, 3, 4, 5, 6]
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@v5
-        with:
-          name: diagnosis-windows
-          path: app
-      # (the slow ones came between the sixth and the ninth minute of a computer's life)
-      - run: sleep 240
-        shell: bash
-      - name: The first call
-        shell: bash
-        run: node scripts/connector-run.mjs first --app app/Armarius.exe --out C:/connector --minutes 6
   late:
-    needs: build-windows
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -103,55 +20,12 @@ jobs:
         with:
           name: diagnosis-windows
           path: app
-      - name: A page always later than the wait (the step is to ask twice again, then to fail)
-        shell: bash
-        env:
-          ARMARIUS_PAGE_COMES_MS: "300"
-        run: node scripts/connector-run.mjs run --app app/Armarius.exe --out C:/connector || true
-  whole-windows:
-    needs: build-windows
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [1, 2]
-    runs-on: windows-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@v5
-        with:
-          name: diagnosis-windows
-          path: app
-      - name: The whole run, three times
-        shell: bash
-        run: for i in 1 2 3; do node scripts/connector-run.mjs run --app app/Armarius.exe --out C:/connector$i || exit 1; done
-  whole-linux:
-    needs: build-linux
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [1, 2]
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - run: |
-          sudo rm -f /etc/apt/sources.list.d/*microsoft*
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev webkitgtk-webdriver xvfb dbus xdotool imagemagick
-      - uses: actions/download-artifact@v5
-        with:
-          name: diagnosis-linux
-          path: app
-      - name: The whole run, three times
+          run-id: 52398603096
+          github-token: ${{ github.token }}
+      - shell: bash
         run: |
-          chmod +x app/Armarius
-          sudo loginctl enable-linger "$USER"
-          for i in $(seq 30); do test -S "/run/user/$(id -u)/systemd/private" && break; sleep 1; done
-          for i in 1 2 3; do dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/connector-run.mjs run --app app/Armarius --out /tmp/connector$i || exit 1; done
+          for ms in 700 900 1100; do
+            echo "== $ms ms"
+            ARMARIUS_PAGE_COMES_MS=$ms timeout 200 node scripts/connector-run.mjs run --app app/Armarius.exe --out C:/connector$ms | grep "first-window\|connectorNoWindow" || true
+            taskkill //F //IM Armarius.exe || true
+          done
