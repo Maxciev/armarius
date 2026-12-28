@@ -193,12 +193,13 @@ export class FieldsStandIn {
   }
 
   /** calibre's columns, each with what it would become and the field it became already. */
-  columns(): CalibreColumn[] {
+  columns(books: readonly Book[] = []): CalibreColumn[] {
+    const there = new Set(books.map((book) => book.id));
     return this.calibre.map(({ label, name, kind, as, values }) => ({
       label,
       name,
       kind,
-      books: kind === "composite" ? null : Object.keys(values).length,
+      books: kind === "composite" ? null : Object.keys(values).filter((id) => !there.size || there.has(Number(id))).length,
       as,
       field: this.fields().find((field) => field.calibre === `#${label}`)?.id ?? null,
     }));
@@ -237,7 +238,7 @@ export class FieldsStandIn {
       case "field_books":
         return { said: this.booksWith(args.id, books) };
       case "calibre_columns":
-        return { said: this.columns() };
+        return { said: this.columns(books) };
       case "calibre_columns_bring": {
         const { answer, changed } = this.bring(args.labels as string[], books);
         return { said: answer, changed };

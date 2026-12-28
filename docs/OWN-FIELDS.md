@@ -96,11 +96,19 @@ Facets gains    fields: Record<string, Count[]>      for text, list, choice and 
 
 ### Changed while built
 
-Nothing yet.
+**By OF2 (the window), on 2026-12-28.** Written against OF1's list as it stood that evening. For OF3:
+
+- The window asks `fields` again after every action undone or redone, whatever `Turned.fields` says, at the event `fields-changed`, and when another library is opened.
+- A column of the table, or an order, naming a field the open library does not have stays kept and is not shown (the order is then "Recently added"): the field comes back with Ctrl+Z, and another library may have it. It is kept when the user changes the other columns too.
+- A library written before the fields, or a Rust that does not know the command `fields`, shows none of it: no part in Settings, no filter.
+- The form sends only the fields that changed. It refuses by itself a number or a date it cannot read, a text over the limit, a choice without values.
+- A choice removed from a field but still on a book stays offered on that book alone; the form of several books offers only what the field offers.
+- Calibre's columns are ticked at first when they hold something and can be brought in; one that is computed ("composite") is named, not offered.
+- **Left to OF3**: `connector/layout.rs` does not know `field:<id>` (the window's description, `layoutWords.ts`, says each by its name and shows how); `window-run.mjs` has no page with fields; the names `Field`, `FieldValue`, `FieldFilter` are written by hand in `src/ownFields.ts`, to be compared with the Rust's; the README.
 
 ## Tried, and not tried
 
-Nothing yet.
+**The window (OF2)**: tests on the stand-in `src/ownFieldsLocally.ts`, which answers as the contract says, and looked at in a browser on a made-up library of 64 books. Not tried: the Rust, Armarius's own window, a date typed in WebKit, an assistant asking for a layout with fields.
 
 ### What only hands can do
 

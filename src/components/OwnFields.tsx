@@ -120,7 +120,7 @@ export function OwnFields() {
               <span className="rule-actions">
                 <button
                   type="button"
-                  className="link"
+                  className="link field-move"
                   aria-label={`${t("fields.up")} · ${field.name}`}
                   title={t("fields.up")}
                   disabled={busy || at === 0}
@@ -130,7 +130,7 @@ export function OwnFields() {
                 </button>
                 <button
                   type="button"
-                  className="link"
+                  className="link field-move"
                   aria-label={`${t("fields.down")} · ${field.name}`}
                   title={t("fields.down")}
                   disabled={busy || at === fields.length - 1}

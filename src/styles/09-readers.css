@@ -491,7 +491,32 @@ button.compare-tile {
 }
 /* (a field's kind is one word, its name may be long; "as stars" is a box to tick, on the line) */
 .rule-form .field-kind {
-  flex: 0 1 11rem;
+  flex: 0 1 12rem;
+}
+.rule-form select {
+  width: 100%;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.rule-actions .link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+/* (in a narrow window the buttons go under the name, which was broken letter by letter) */
+.rule-list .bin-item {
+  flex-wrap: wrap;
+}
+.rule-list .bin-item > div {
+  flex: 1 1 10rem;
+}
+/* (an arrow alone is a small thing to press) */
+.rule-actions .field-move {
+  min-width: 1.75rem;
+  min-height: 1.75rem;
 }
 .rule-form .field-stars {
   flex: 0 1 auto;
