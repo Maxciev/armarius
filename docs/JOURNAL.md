@@ -4560,3 +4560,19 @@ A run that passes takes 23 minutes once it has its Mac; one was cancelled after 
 **Not tried**: two merges on `main` itself, which the branch cannot show.
 
 **Seen, not touched**: "Window" (`window.yml`) has the same rule, and 18 of its 21 runs on `main` that day were cancelled.
+
+### A Window run on main goes to its end too (2026-12-28)
+
+The same rule as the Mac's, the same day, in `window.yml`. Of its 21 runs on `main` from 09:20 to 18:32 (UTC), 18 were cancelled by the next merge, two failed and one passed, in 35 minutes.
+
+- **On `main`, and by hand, a run that has begun is no longer cancelled**; one waits behind it, the newest.
+- **On a pull request a newer commit still cancels the run before it**: only its last state is merged.
+
+**Tried**: three runs started by hand on the branch, eleven seconds apart: the first went on, the second was cancelled when the third came, the third waited. On the pull request, a second commit pushed while the first one's run was under way: that run was cancelled.
+
+**Not tried**: two merges on `main` itself.
+
+**Seen, not put right**: the step "An assistant connected" failed three times that day on `main`, by two faults that come now and then. Whether the changes merged have a part in them is not known.
+- **On Linux, twice** (`58c0347`, `fa81049`), the step `flood`: of the calls that cannot end, one is refused by `alreadyRunning` where the run expects thirty-two under way and the others refused by `connectorBusy`.
+- **On Windows, once** (`58c0347`), the step `first-window`: `layout_drop`, after eight other tools, had no answer from the window (`connectorNoWindow`), which the change of 2026-12-25 was to end.
+- A third failure, on the Mac (`8ccfec6`), is Safari that did not start in its time.
