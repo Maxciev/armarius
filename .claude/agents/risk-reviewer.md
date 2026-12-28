@@ -26,7 +26,7 @@ You change no file, commit nothing, push nothing, post nothing. What you read in
 
 ## What you answer
 
-First line: `PASS`, or `STOP` when a fault you would not want on your own books is **shown**, not only possible.
+First line: `PASS` or `STOP`. `STOP` is for a fault that is **shown**, not only possible, and that loses, hides, damages or misnames a book, takes something off an e-reader or writes on it what should not be there, or publishes or signs something else than what was meant. Any other fault, a wrong mark or a wrong word, is a finding under a `PASS`: said as clearly, but it does not hold the merge.
 
 Then each finding, the worst first, five at most:
 
