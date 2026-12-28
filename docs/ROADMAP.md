@@ -4,6 +4,8 @@ What comes next for Armarius, in the order it will be done. What works today is 
 
 Brought up to date on 2026-12-22, version 0.9.3 built and not yet published; 0.9.1 and 0.9.2 were never published on their own, 0.9.3 holds them. On 2026-12-20, after version 0.9.0: the roadmap, the audit and the pictures of the release were looked at again (the audit, "Review of 2026-12-20"), and the way to 1.0 is cut into sessions, 59 to 76 with T, W and L (the audit, "The sessions of version 1.0"). What versions 0.8.1 and 0.9 did is in the journal.
 
+On 2026-12-28 the features were set beside what other libraries do (the journal, "The features set beside other libraries"): seven things this page did not have are added after 1.0 and under "Later", each marked (2026-12-28). None is in a session yet.
+
 ## The aim
 
 The best e-book library there is: **fast, simple, beautiful, and yours**.
@@ -65,7 +67,7 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 - **The window's group on a dense screen** holds its budget, which is at rest (thirty seconds after a gesture: the maintainer's answer of 2026-12-22 to the audit's question 3; the peak is said in the notes of 1.0), on the made-up libraries; not at its highest: up to 796 MB for a moment as the wall scrolls, the GPU process's, in 0.9.0, 0.9.1, 0.9.2 and 0.9.3 alike (session 72: 383 MB at rest in light, 425 in light oak, 466 in The Grid; session 75h, on 0.9.3: 342, 392 and 430, its highest 591, 728 and 767). The maintainer read 1,123 and 934 MB on their library with a build that kept every theme's textures, since mended: they say what it is now.
 - A book marked read holds: 64 to 73 ms in light in 0.9.2, 68 to 77 in light oak; 35 to 39 and 52 to 66 in 0.9.3. In light oak 0.9.3 is a little slower to answer a letter (46 → 60 ms at 100,000 books, its echo in the box 15 → 23), within its budgets; light is not (session 75h). The wall grouped is over its own the first time after a change; it was not timed for 0.9.1 nor 0.9.2, `window-run time` not doing it.
 - **At 10,000 books, on the three systems**, the seventeen ceilings of the workflow hold for 0.9.2 and 0.9.3; the figures side by side are in the journal, "Version 0.9.2, built here" and "Version 0.9.3, built here".
-- **The first reading's budget, to decide.** The wall is shown, and can be used, in 2.4 minutes; the covers come after. Proposed: the budget is the wall shown, and no session is spent on the rest before 1.0. Until the maintainer says so, the line above stands as "does not".
+- **The first reading's budget, to decide.** The wall is shown, and can be used, in 2.4 minutes; the covers come after. Proposed: the budget is the wall shown, and no session is spent on the rest before 1.0. **Said by the maintainer on 2026-12-28**: the budget is the wall shown, which holds; the covers' 7.0 minutes are said in the notes, as are the 47 s over after an update, accepted.
 - The first frame has the theme's colours and not its textures, nor the size of the interface: they come with the script.
 
 ### With the announcement (carried over)
@@ -100,7 +102,7 @@ Built, measured and tried on 2026-12-22 (session 75h), with all that 0.9.1 and 0
 
 1. **A review before the freeze** (73): what the window is allowed, the code written since 0.8, every picture of the run.
 2. **What the testers found** (75), one session a list.
-3. **Published** (76) when: the run passes whole; every budget holds, on the Mac and on Linux too; on each system someone other than the maintainer has installed it, used it a week and updated it; five testers at least have written back and their faults that lose, hide or misname a book are closed; seven days have passed on the last 0.9 without one more.
+3. **Published** (76) when: the run passes whole; every budget holds, on the Mac and on Linux too; on each system someone other than the maintainer has installed it, used it a week and updated it; five testers at least have written back and their faults that lose, hide or misname a book are closed; seven days have passed on the last 0.9 without one more. **On 2026-12-28 the maintainer lifted two of these**: 1.0 goes out with the two testers who have written back, and Linux as a trial, nobody having used it for a week on a computer of their own; both are said in the notes. It waits for Google's review of the sign-in. What is left, line by line: [CHECKLIST-1.0.md](CHECKLIST-1.0.md), in French.
 
 ### What only the maintainer can do
 
@@ -110,7 +112,7 @@ None needs a session; most can begin today (the audit, "What only the maintainer
 - **In GitHub's settings, before the tag**: yourself as the reviewer of the environment `release`, and a rule that lets only you make a tag `v*` (the audit, "Questions left to the maintainer", 2, where each box is named).
 - **Send the call for testers**, once 0.9.3 is there: its text is in the journal, "Version 0.9.2, built here", with 0.9.3 for 0.9.2. Everything else waits on it.
 - A Mac: 0.9.0 updated to 0.9.3, and the disk image on a Mac that never had Armarius. A computer with Linux: either file.
-- To decide: the first reading's budget; the bookcase's titles under the cover or on a label. (Decided on 2026-12-21: the themes are The Grid, Night City (named Neon City since 2026-12-22), the light terminal and Grimoire, the reading room taken out; the bookcase's light stays at the upper left.)
+- Decided on 2026-12-27 and 28: the first reading's budget is the wall shown; the bookcase's titles stay under the cover, a label on the wood to be tried after 1.0. (Decided on 2026-12-21: the themes are The Grid, Night City (named Neon City since 2026-12-22), the light terminal and Grimoire, the reading room taken out; the bookcase's light stays at the upper left.)
 - Narrator on five pages, and Windows' contrast theme.
 - Done or said not done before 1.0: the power cut, a USB stick with "move", two computers and a sync tool, a real Kindle.
 - The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42); the website brought up to date with it.
@@ -201,6 +203,7 @@ Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a sessio
 ### Acting on several books, the rest
 
 - In the table: columns to reorder, the publisher as a column.
+- The catalogue out as a file: the books shown, with the columns shown, as CSV, and as a list to print (2026-12-28).
 - **Fields of one's own**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.
 
 ### E-readers still to try
@@ -217,6 +220,14 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 - MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07; the pages that are not a picture alone are drawn since 2026-12-23, see the journal. CBR to CBZ, the same pictures in a zip: done 2026-12-23.)
 - Other national catalogues after the BnF (see "Sources by language").
+- Comics and manga: the details a comic keeps in its own file (`ComicInfo.xml`) read when it is added, and sources of their own, each one's terms checked first (2026-12-28). "To organize" is made for novels today.
+- Non-fiction: a DOI as an identifier, Crossref asked by it, and the books shown exported as BibTeX (2026-12-28).
+- A damaged EPUB said to be so, and mended in a copy, the file as it was kept (2026-12-28). To decide: an editor of a book's text, as calibre and Sigil have; proposed as not built.
+
+### Getting Armarius
+
+- Through each system's own way of installing: winget on Windows, Homebrew on a Mac, Flatpak and the AUR on Linux (2026-12-28).
+- ARM computers: Windows on ARM and Linux on ARM, neither built today (2026-12-28).
 
 ## Version 1.x: reading
 
@@ -260,6 +271,8 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - **Every action is a tool**, used by the interface, by an assistant through MCP (begun on 2026-12-22 with what proposes and never writes: [CONNECTOR.md](CONNECTOR.md)), or by an agent with the user's own key. An AI of the user's choice, on their computer or with their key, may propose what the sources leave bare, search by meaning, or say what to read next among the books owned. It proposes, the user validates; a book's text is never sent without the user's word.
 - Audiobooks, and Audiobookshelf; public libraries (Libby, PNB).
 - A gallery of themes made by others.
+- To decide (2026-12-28): whether the connector stands in the place of the plugins calibre has, or Armarius gets extensions of its own.
+- Articles of the web and feeds made into an EPUB, as calibre's "Fetch news" does (2026-12-28).
 - Translations on Weblate, reviewed by native speakers.
 
 ## All along: making it yours

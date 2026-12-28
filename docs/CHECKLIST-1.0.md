@@ -21,11 +21,13 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 - **Les retours des testeurs arrivent par WhatsApp** ; le mainteneur les donne à la session au fur et à mesure.
 - **Deux testeurs ont répondu.** Quelqu'un d'autre que le mainteneur l'a utilisée une semaine et mise à jour sous Windows et sur un Mac ; personne sous Linux. Aucune faute qui perd, cache ou nomme mal un livre depuis le 22 décembre.
 
+**« Publier ainsi », le 28 décembre** : la 1.0 sort avec deux testeurs et Linux « à l'essai », les deux écrits là où un utilisateur le lit. La session a lu dans les mêmes mots l'accord sur A2 et A3, proposés dans le même message. Cela ne lance pas la publication : elle attend Google, les relectures et les essais ci-dessous, et le tag reste au mainteneur.
+
 ## A. À décider
 
 - [x] **A1 [M]** Le connecteur est dans la 1.0 : oui.
-- [ ] **A2 [M]** Le budget de la première lecture est « le mur affiché » (2,4 min pour 100 000 livres). Avis de la session : oui, et le dire dans les notes (toutes les couvertures : 7,0 min, en fond).
-- [ ] **A3 [M]** La lecture après une mise à jour dépasse la première de 47 s à 100 000 livres (1,1 fois). Avis de la session : l'accepter et le dire.
+- [x] **A2 [M]** Le budget de la première lecture est « le mur affiché » (2,4 min pour 100 000 livres) ; les notes disent que toutes les couvertures demandent 7,0 min, en fond.
+- [x] **A3 [M]** La lecture après une mise à jour dépasse la première de 47 s à 100 000 livres (1,1 fois) : accepté, et dit dans les notes.
 - [x] **A4 [M]** Les titres restent sous la couverture. L'étiquette sur le meuble en bois : un essai, après la 1.0.
 - [x] **A5 [M]** GMX et WEB.DE : une phrase sous le mot de passe quand l'un des deux est choisi, avec le lien vers leur page. Oui, fait le 28 décembre, dans les 17 langues. Pas essayé avec un vrai compte GMX.
 - [x] **A6 [M]** Le Bridge de Proton : à revoir après la 1.0. D'ici là il reste refusé, et la page du guide le dit (K1).
@@ -39,18 +41,18 @@ Les sept lignes de « la 1.0 est publiée quand » (audit), aujourd'hui :
 | Critère | Aujourd'hui |
 |---|---|
 | La tournée passe en entier, trois thèmes, deux tailles | À refaire sur la candidate (C7). |
-| Chaque budget tient | À remesurer sur la candidate (C8) ; deux lignes attendent A2 et A3. |
-| Sur chaque système, quelqu'un d'autre l'a utilisée une semaine et mise à jour | **Windows oui, Mac oui, Linux non.** |
-| Cinq testeurs au moins ont répondu, leurs fautes graves closes | **Deux ont répondu.** |
+| Chaque budget tient | À remesurer sur la candidate (C8) ; les deux lignes ouvertes sont tranchées (A2, A3). |
+| Sur chaque système, quelqu'un d'autre l'a utilisée une semaine et mise à jour | Windows oui, Mac oui, Linux non : **levé par le mainteneur**, Linux sort « à l'essai ». |
+| Cinq testeurs au moins ont répondu, leurs fautes graves closes | Deux ont répondu : **levé par le mainteneur**, et écrit. |
 | Sept jours sur la dernière 0.9 sans faute grave | Tient jusqu'ici ; les sept jours finissent le 29 décembre. Ils ne couvrent pas ce qui est entré depuis. |
 | Le guide est en ligne | Oui pour la 0.9.3 ; à refaire pour la 1.0 (K1 à K3). |
 | Ce qui n'a pas été essayé est écrit là où un utilisateur le lit | À écrire (C17, C18). |
 
-- [ ] **B1 [M]** Cinq testeurs : deux ont répondu. **À dire** : attendre les trois autres, ou publier avec deux et l'écrire.
+- [x] **B1 [M]** La 1.0 sort avec deux testeurs, et l'écrit (C17, C18).
 - [ ] **B2 [S]** Chaque retour donné par le mainteneur est déposé dans `docs/testers/` par la session qui le reçoit, puis traité (le test qui échoue d'abord).
 - [x] **B3 [M]** Windows : utilisée une semaine et mise à jour par quelqu'un d'autre.
 - [x] **B4 [M]** Mac : de même.
-- [ ] **B5 [T]** Linux : personne. **À dire** : attendre un testeur, ou publier Linux « à l'essai » et l'écrire.
+- [x] **B5 [M]** Linux sort « à l'essai », et c'est écrit (C17, C18). Les essais du bloc J ne retiennent plus la 1.0.
 - [x] **B6 [M]** Aucune faute qui perd, cache ou nomme mal un livre depuis le 22 décembre.
 - [ ] **B7 [T]** Les 15 langues sans lecteur : aucune relue. Réglages et les notes continuent de le dire.
 - [ ] **B8 [T]** Liseuses jamais branchées (Boox, Nook, Supernote, tolino, PocketBook…) : aucune. Les notes le disent.
