@@ -1008,7 +1008,7 @@ async function timedStart(app, place, port, trace = null, home = false) {
   const marked = async (read) => {
     const long = await page.eval(`${W}.longTasks.length`);
     // "Mark as read": the bar's first plain button with no title ("Edit…", first since session 34,
-    // and "⋯" have one); "Mark as not read", in the bar's "⋯" since session 38
+    // and "⋯" have one); "Mark as unread", in the bar's "⋯" since session 38
     if (read) {
       await page.eval(
         `(() => { const plain = [...document.querySelectorAll(".selection-bar button.secondary:not(.danger)")].filter((b) => !b.title); document.querySelector("[data-run-read]")?.removeAttribute("data-run-read"); plain[0].dataset.runRead = ""; return 0; })()`,
@@ -1889,7 +1889,7 @@ ConvertTo-Json -Compress @($out)`;
   await step("convert", "the book added converted, from its page", async () => {
     const has = await page.eval(`${W}.lines([${added.id}]).then((l) => l[0].formats)`);
     // (since session 49 a format is converted from its file's "⋯" on the book's page: its menu
-    // offers "Convert into …", one entry a format)
+    // offers "Convert to …", one entry a format)
     const from = has.includes("EPUB") ? "EPUB" : has[0];
     const more = await page.eval(
       `(() => { const row = [...document.querySelectorAll(".book-page .book-file")].find((r) => r.querySelector(".book-file-format")?.textContent.trim() === ${JSON.stringify(from)}); const b = row?.querySelector(".book-more"); return b ? ${W}.at(b) : null; })()`,
@@ -2008,9 +2008,9 @@ ConvertTo-Json -Compress @($out)`;
     await picture("gesture-organize-review");
     const certain = await page.eval(`!!${W}.find("main.content button", ${JSON.stringify(words.like("sort.acceptCertain_one"))})`);
     await press("main.content button", certain ? "sort.acceptCertain_one" : "sort.validate");
-    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.apply_one"))})`))) throw new Error("no “Write 1 validated book” once the book was validated");
+    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.apply_one"))})`))) throw new Error("no “Write 1 accepted book” once the book was accepted");
     await press("main.content button", "sort.apply_one");
-    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.takeBack_one"))})`, 60_000))) throw new Error("no “Take 1 book back” once the book was written");
+    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.takeBack_one"))})`, 60_000))) throw new Error("no “Undo for 1 book” once the book was written");
     const written = fieldsOf(await page.eval(`${W}.lines([${book.id}]).then((l) => l[0])`));
     const changed = differences(before, written);
     if (written.pubdate !== "1901-01-01")

@@ -148,7 +148,7 @@ describe("the connector", () => {
 
   it("out of reach because another program holds its place, is said", async () => {
     await openPart(on().answer("connector_state", () => ({ listening: false, taken: true, hosts: [], calls: [] })));
-    expect(await screen.findByText(/another program on this computer holds its place/)).toBeTruthy();
+    expect(await screen.findByText(/another program on this computer has taken its place/)).toBeTruthy();
   });
 });
 
