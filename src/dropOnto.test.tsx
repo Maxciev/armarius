@@ -17,27 +17,7 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, takeInstalled } from "./testing/backend";
 
-vi.mock("./vendor/foliate-js/view.js", () => ({
-  makeBook: async () => ({ toc: [{ label: "One", href: "one.xhtml" }], dir: "ltr", sections: [] }),
-}));
-
-/** `<foliate-view>`, as little of it as `BookReader` needs to show a book. */
-class FakeView extends HTMLElement {
-  renderer = Object.assign(new EventTarget(), { setAttribute() {}, setStyles() {}, pages: 10, page: 1 });
-  history = Object.assign(new EventTarget(), { canGoBack: false, back() {} });
-  isFixedLayout = false;
-  lastLocation: unknown = null;
-  async open() {}
-  async init() {
-    this.dispatchEvent(new CustomEvent("relocate", { detail: { fraction: 0, cfi: "epubcfi(/6/2)", tocItem: { label: "One", href: "one.xhtml" } } }));
-  }
-  async goToFraction() {}
-  async goTo() {}
-  async next() {}
-  async prev() {}
-  close() {}
-}
-if (!customElements.get("foliate-view")) customElements.define("foliate-view", FakeView);
+vi.mock("./vendor/foliate-js/view.js", async () => (await import("./testing/foliate")).engineModule);
 
 const hitTest = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
 

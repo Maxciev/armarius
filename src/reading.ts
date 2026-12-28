@@ -12,6 +12,18 @@ export interface ReadingPlace {
   at?: string;
 }
 
+/** Where a book is asked to be opened: in which of its files, at which place, looking for what. */
+export interface ReadingStart {
+  /** One of its formats; else the one it was left in. */
+  format?: string;
+  /** An address of the book (its contents', a link's) or a CFI; before `fraction` when both are given. */
+  href?: string;
+  /** A part of the book, 0 to 1. */
+  fraction?: number;
+  /** Words to find there. Handed to the reader's tools (`Reader.start`); none uses it yet. */
+  find?: string;
+}
+
 export type Paper = "eink" | "cream" | "night";
 /** The white around the text: at the sides, above and under it. */
 export type Margins = "narrow" | "usual" | "wide";

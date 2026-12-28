@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 // The reader (session R of the audit): its three rough edges, in the whole window drawn on the
-// stand-in for Tauri. The reading engine (foliate-js) lays pages out in frames, which jsdom does
-// not draw: it is replaced by a stand-in that notes what it is asked (the book opened, the page
-// turned, the margins and the styles given) and says where it is, as the engine does.
+// stand-in for Tauri, with the stand-in for the reading engine (`testing/foliate.ts`). What the
+// reader's tools have to stand on is in `readerTools.test.tsx`.
 //
 // - A book left for the library stays open, at its page: coming back to its tab shows it at once,
 //   with nothing read or laid out again; it hears no key meanwhile; past three, the one shown longest
@@ -26,72 +25,12 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { KEPT_OPEN } from "./useReadingTabs";
+import { engine, resetEngine, viewOf } from "./testing/foliate";
 import { rulesOf, stylesheet } from "./testing/stylesheet";
 import { DEFAULT_LOOK, PAPERS } from "./reading";
 import { pageStyles } from "./readingPage";
 
-/** What the stand-in engine was asked, for every book opened. */
-const engine = vi.hoisted(() => ({
-  opened: 0,
-  turned: [] as string[],
-  /** What costs time: the book opened, a place gone to, the layout or the styles given (each lays the pages out). */
-  work: [] as string[],
-}));
-
-vi.mock("./vendor/foliate-js/view.js", () => ({
-  makeBook: async () => ({ toc: [{ label: "One", href: "one.xhtml" }], dir: "ltr", sections: [] }),
-}));
-
-/** The renderer inside the view: its attributes are the layout asked; `styles`, the page's styles. */
-class Renderer extends EventTarget {
-  attributes = new Map<string, string>();
-  styles = "";
-  pages = 10;
-  page = 1;
-  setAttribute(name: string, value: string) {
-    engine.work.push(`layout ${name}`);
-    this.attributes.set(name, value);
-  }
-  setStyles(styles: string) {
-    engine.work.push("styles");
-    this.styles = styles;
-  }
-}
-
-/** `<foliate-view>`, as `BookReader` uses it. */
-class FakeView extends HTMLElement {
-  renderer = new Renderer();
-  history = Object.assign(new EventTarget(), { canGoBack: false, back() {} });
-  isFixedLayout = false;
-  lastLocation: unknown = null;
-  async open() {
-    engine.opened += 1;
-    engine.work.push("open");
-  }
-  private at(fraction: number) {
-    this.lastLocation = { fraction };
-    this.dispatchEvent(new CustomEvent("relocate", { detail: { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})`, tocItem: { label: "One", href: "one.xhtml" } } }));
-  }
-  async init({ lastLocation }: { lastLocation?: string | null }) {
-    engine.work.push("init");
-    this.at(lastLocation ? 0.4 : 0);
-  }
-  async goToFraction(fraction: number) {
-    engine.work.push("goToFraction");
-    this.at(fraction);
-  }
-  async goTo() {
-    engine.work.push("goTo");
-  }
-  async next() {
-    engine.turned.push("next");
-  }
-  async prev() {
-    engine.turned.push("prev");
-  }
-  close() {}
-}
-if (!customElements.get("foliate-view")) customElements.define("foliate-view", FakeView);
+vi.mock("./vendor/foliate-js/view.js", async () => (await import("./testing/foliate")).engineModule);
 
 /** The whole screen, as a browser gives it (jsdom has none): what is asked, and whether it is taken. */
 let fullElement: Element | null = null;
@@ -103,9 +42,7 @@ const exitFullscreen = vi.fn(async () => {
 });
 
 beforeEach(() => {
-  engine.opened = 0;
-  engine.turned = [];
-  engine.work = [];
+  resetEngine();
   fullElement = null;
   requestFullscreen.mockClear();
   exitFullscreen.mockClear();
@@ -153,12 +90,6 @@ async function shownLayer(container: HTMLElement): Promise<HTMLElement> {
 /** The place in the book, as the foot of the book shown says it. */
 function shownPercent(container: HTMLElement): string {
   return container.querySelector(".reading-layer:not([data-away]) .reading-percent")?.textContent ?? "";
-}
-
-function viewOf(layer: Element): FakeView {
-  const view = layer.querySelector("foliate-view");
-  expect(view).toBeInstanceOf(FakeView);
-  return view as FakeView;
 }
 
 describe("a book left for the library", () => {
