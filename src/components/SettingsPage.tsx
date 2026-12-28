@@ -62,7 +62,7 @@ interface Props {
   lib: LibraryView | null;
   updates: Updates;
   adoption: Adoption;
-  onAdopt: (target: string) => void;
+  onAdopt: (target: string, columns: string[]) => void;
   rescan: () => Promise<ScanReport | null>;
   /** What the window shows of the library changed, from "My library". */
   onLibraryChanged: (changed: LibraryChanged) => void;

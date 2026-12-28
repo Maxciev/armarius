@@ -5,7 +5,8 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Book } from "../types";
 import { cycleOf, fmtIndex } from "../library";
 import { fmtPubdate, languageName } from "../sorting";
-import { LIBRARY_TABLE, columnTemplate, fitting, floorIn, moveEdge, sameWidths, type ColumnSet, type TableColumn, type TableSort, type TableWidths } from "../table";
+import { columnOfField, fieldIdOf, fieldText, isFieldColumn, useFields, type Field, type FieldKind, type FieldWords } from "../ownFields";
+import { columnTemplate, fitting, floorIn, libraryTable, moveEdge, sameWidths, type BuiltInColumn, type ColumnSet, type TableColumn, type TableSort, type TableWidths } from "../table";
 import { keepSettings, useWindowSetting } from "../windowSettings";
 import { itemProps, useBookList, type BookListProps, type ListHandlers, type Numbered } from "../bookList";
 import { pressBook } from "../dragging";
@@ -14,7 +15,7 @@ import { useLines, type LineSource } from "../lines";
 const ROW_HEIGHT = 38;
 
 /** Column → its label, and its share of the width (fixed for short values). */
-const LABELS: Record<TableColumn, string> = {
+const LABELS: Record<BuiltInColumn, string> = {
   title: "sort.fields.title",
   authors: "sort.fields.authors",
   series: "sort.fields.series",
@@ -28,7 +29,7 @@ const LABELS: Record<TableColumn, string> = {
   formats: "table.formats",
   rating: "book.rating",
 };
-const WIDTHS: Record<TableColumn, string> = {
+const WIDTHS: Record<BuiltInColumn, string> = {
   // (the title and the author never narrower than their floor, `FLOORS`)
   title: "minmax(200px, 2fr)",
   authors: "minmax(120px, 1.5fr)",
@@ -45,7 +46,7 @@ const WIDTHS: Record<TableColumn, string> = {
 };
 /** About the width of each column in pixels on a usual window: the share a column takes when it
  *  is shown again after others were resized. */
-const SHARES: Record<TableColumn, number> = {
+const SHARES: Record<BuiltInColumn, number> = {
   title: 260,
   authors: 190,
   series: 200,
@@ -59,7 +60,16 @@ const SHARES: Record<TableColumn, number> = {
   formats: 96,
   rating: 80,
 };
-const NUMERIC: TableColumn[] = ["seriesIndex", "cycleIndex"];
+const NUMERIC: BuiltInColumn[] = ["seriesIndex", "cycleIndex"];
+/** The same for a field of the library's, by its kind. */
+const FIELD_WIDTHS: Record<FieldKind, [width: string, share: number]> = {
+  text: ["minmax(0, 1.4fr)", 180],
+  list: ["minmax(0, 1.4fr)", 180],
+  choice: ["minmax(0, 1.2fr)", 150],
+  number: ["6rem", 96],
+  date: ["7.5rem", 120],
+  yesNo: ["5.5rem", 88],
+};
 /** How far an arrow key moves a column's edge, in pixels. */
 const KEY_STEP = 16;
 
@@ -68,17 +78,31 @@ export interface CellWords {
   t: TFunction;
   dateAdded: Intl.DateTimeFormat;
   numbers: Intl.NumberFormat;
+  /** What a field of the library's says. */
+  own: FieldWords;
+}
+
+export function cellWords(t: TFunction, language: string): CellWords {
+  return {
+    t,
+    dateAdded: new Intl.DateTimeFormat(language, { dateStyle: "medium" }),
+    numbers: new Intl.NumberFormat(language),
+    own: { yes: t("readerBooks.yes"), no: t("readerBooks.no"), language },
+  };
 }
 
 /**
  * What a table drawn by `BookTable` shows: its columns (`ColumnSet`), the label and the width of
  * each, those whose values are numbers (set to the end of their cell), what a cell shows of a row,
  * and what pressing a row begins (dragging a book of the library). The library's table is
- * `LIBRARY_LOOK`; an e-reader's books are another (`ReaderPage.tsx`).
+ * `libraryLook`; an e-reader's books are another (`ReaderPage.tsx`).
  */
 export interface TableLook<R extends Numbered, C extends string> {
   set: ColumnSet<C>;
+  /** What each column is called: a key of the translations… */
   labels: Record<C, string>;
+  /** …or its name as it is (a field the user named). */
+  names?: Partial<Record<C, string>>;
   widths: Record<C, string>;
   /** About the width of each column in pixels on a usual window: the share a column takes when it is shown again after others were resized. */
   shares: Record<C, number>;
@@ -101,8 +125,12 @@ interface Props<R extends Numbered, C extends string> extends BookListProps<R> {
   look?: TableLook<R, C>;
 }
 
-/** What one cell shows of a book. */
-function cell(book: Book, column: TableColumn, { dateAdded }: CellWords): ReactNode {
+/** What a column is called. */
+export const labelIn = <C extends string>(look: { labels: Record<C, string>; names?: Partial<Record<C, string>> }, column: C, t: TFunction): string =>
+  look.names?.[column] ?? t(look.labels[column] as string);
+
+/** What one cell shows of a book, in one of Armarius's own columns. */
+function cell(book: Book, column: BuiltInColumn, { dateAdded }: CellWords): ReactNode {
   const cycle = cycleOf(book);
   switch (column) {
     case "title":
@@ -134,8 +162,31 @@ function cell(book: Book, column: TableColumn, { dateAdded }: CellWords): ReactN
   }
 }
 
-/** The library's table. */
-export const LIBRARY_LOOK: TableLook<Book, TableColumn> = { set: LIBRARY_TABLE, labels: LABELS, widths: WIDTHS, shares: SHARES, numeric: NUMERIC, cell, press: pressBook };
+const looks = new WeakMap<readonly Field[], TableLook<Book, TableColumn>>();
+
+/** The library's table, with its own fields: the same object while they are the same. */
+export function libraryLook(fields: readonly Field[]): TableLook<Book, TableColumn> {
+  const made = looks.get(fields);
+  if (made) return made;
+  const byId = new Map(fields.map((field) => [field.id, field]));
+  const each = <T,>(of: (field: Field) => T) => Object.fromEntries(fields.map((field) => [columnOfField(field), of(field)]));
+  const look: TableLook<Book, TableColumn> = {
+    set: libraryTable(fields),
+    labels: LABELS,
+    names: each((field) => field.name),
+    widths: { ...WIDTHS, ...each((field) => FIELD_WIDTHS[field.kind][0]) },
+    shares: { ...SHARES, ...each((field) => FIELD_WIDTHS[field.kind][1]) },
+    numeric: [...NUMERIC, ...fields.filter((field) => field.kind === "number" && !field.stars).map(columnOfField)],
+    cell(book, column, words) {
+      if (!isFieldColumn(column)) return cell(book, column, words);
+      const field = byId.get(fieldIdOf(column));
+      return field ? fieldText(field, book.fields?.[field.id], words.own) : "";
+    },
+    press: pressBook,
+  };
+  looks.set(fields, look);
+  return look;
+}
 
 interface RowProps<R extends Numbered, C extends string> {
   /** The book's line; absent while it has not come (its place is drawn). */
@@ -213,12 +264,19 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
   onMenu,
   awaited,
   kept,
-  look = LIBRARY_LOOK as unknown as TableLook<R, C>,
+  look: given,
 }: Props<R, C>) {
   const { t, i18n } = useTranslation();
-  const { set, labels, shares } = look;
+  const fields = useFields();
+  const look = given ?? (libraryLook(fields) as unknown as TableLook<R, C>);
+  const { set, shares } = look;
   // the columns chosen, and those of them the table's width has room for (the others come back as it widens)
-  const chosen = useWindowSetting(set.kept.columns) as C[];
+  const keptColumns = useWindowSetting(set.kept.columns) as C[];
+  // (a field another library has, or one not asked yet, stays chosen and is not shown)
+  const chosen = useMemo(() => {
+    const known = set.all.filter((column) => keptColumns.includes(column));
+    return known.length ? known : set.all.slice(0, 1);
+  }, [keptColumns, set]);
   const tableRef = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
   useLayoutEffect(() => {
@@ -301,7 +359,7 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
   const toggle = (column: C) => {
     const next = set.all.filter((c) => (c === column ? !chosen.includes(c) : chosen.includes(c)));
     if (!next.length) return;
-    keepSettings({ [set.kept.columns]: next });
+    keepSettings({ [set.kept.columns]: [...next, ...keptColumns.filter((c) => !set.all.includes(c))] });
   };
 
   /** The columns as wide as they are on screen now, in pixels. */
@@ -361,7 +419,7 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
   };
 
   // (the same object while the language stays: the rows are not drawn again for it)
-  const words = useMemo<CellWords>(() => ({ t, dateAdded: new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }), numbers: new Intl.NumberFormat(i18n.language) }), [t, i18n.language]);
+  const words = useMemo(() => cellWords(t, i18n.language), [t, i18n.language]);
   const template = columnTemplate(columns, widths, look.widths, shares, set);
   return (
     <>
@@ -373,7 +431,8 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
             const away = chosen.includes(column) && !columns.includes(column);
             return (
               <label key={column} className={away ? "table-column-away" : undefined} title={away ? t("table.away") : undefined}>
-                <input type="checkbox" checked={chosen.includes(column)} disabled={chosen.length === 1 && chosen.includes(column)} onChange={() => toggle(column)} /> {t(labels[column] as string)}
+                <input type="checkbox" checked={chosen.includes(column)} disabled={chosen.length === 1 && chosen.includes(column)} onChange={() => toggle(column)} />{" "}
+                <bdi>{labelIn(look, column, t)}</bdi>
               </label>
             );
           })}
@@ -382,7 +441,7 @@ export function BookTable<R extends Numbered = Book, C extends string = TableCol
       <div ref={tableRef} className="book-table" role="table" aria-rowcount={ids.length + 1} data-awaited={awaited || undefined} aria-busy={awaited || undefined}>
         <div ref={headRef} className="book-table-head" role="row" style={{ gridTemplateColumns: template }}>
           {columns.map((column, i) => {
-            const label = t(labels[column] as string);
+            const label = labelIn(look, column, t);
             const percent = share(column);
             return (
               <div key={column} role="columnheader" className="table-head-cell" aria-sort={sort.column === column ? (sort.descending ? "descending" : "ascending") : "none"}>

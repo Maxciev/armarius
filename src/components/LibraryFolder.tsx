@@ -7,13 +7,14 @@ import { HistoryKept } from "./HistoryKept";
 import { LibraryBinPanel } from "./LibraryBinPanel";
 import { LibraryChooser, type Adoption } from "./LibraryChooser";
 import { OrganizeRules } from "./OrganizeRules";
+import { OwnFields } from "./OwnFields";
 import { Readings } from "./Readings";
 import { RenameFolders } from "./RenameFolders";
 
 interface Props {
   lib: LibraryView | null;
   adoption: Adoption;
-  onAdopt: (target: string) => void;
+  onAdopt: (target: string, columns: string[]) => void;
   rescan: () => Promise<ScanReport | null>;
   /** What the window shows of the library changed (a conflict settled, a book put back or added). */
   onChanged: (changed: LibraryChanged) => void;
@@ -23,7 +24,8 @@ interface Props {
 
 /**
  * "My library" in Settings: where the library is, reading it again, what the last reading found
- * that is no book and what to do with it, the library's own bin, the rules for "To organize",
+ * that is no book and what to do with it, the library's own bin, the fields the user adds to the
+ * books, calibre's columns brought in as such, the rules for "To organize",
  * what was read brought from Babelio, how
  * many earlier versions each book keeps, every folder renamed Author/Title, choosing another folder.
  */
@@ -59,7 +61,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
       <p className="folder-path" dir="ltr">
         {lib.folder}
       </p>
-      {lib.folderReachable ? <CalibreColumnsKept folder={lib.folder} /> : <p className="banner banner-error">{t("folder.unreachable")}</p>}
+      {lib.folderReachable ? null : <p className="banner banner-error">{t("folder.unreachable")}</p>}
       <p className="muted">{t("folder.rescanHint")}</p>
       {/* (a folder out of reach may be back: reading it again is how it is found, and watched again;
           how far the reading is, and what it found, are with what is being done and in the messages) */}
@@ -72,6 +74,8 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
         <>
           <FolderFound readings={readings} onChanged={onChanged} onBinned={() => setBinned((n) => n + 1)} />
           <LibraryBinPanel asked={binned + readings} onChanged={onChanged} onShelvesChanged={onShelvesChanged} />
+          <OwnFields />
+          <CalibreColumnsKept folder={lib.folder} onChanged={onChanged} />
           <OrganizeRules />
           <Readings onChanged={onChanged} />
           <HistoryKept />

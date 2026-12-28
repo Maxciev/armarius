@@ -128,6 +128,13 @@
     "join": "Make one"
   },
   "errors": {
+    "fieldNameTaken": "There is already a field called “{{detail}}”.",
+    "fieldTooMany": "A library can have 50 fields at most.",
+    "fieldNotFound": "This field is no longer in the library.",
+    "fieldBadValue": "The field “{{detail}}” cannot hold this value.",
+    "fieldName": "A field needs a name.",
+    "fieldsUnreadable": "The file of your own fields could not be read. Nothing is written over it. ({{detail}})",
+    "fieldsChanged": "Another program kept changing the file of your own fields while Armarius was writing it; nothing was written over it. Try again in a moment.",
     "notCalibreLibrary": "The catalogue of this library was not found: “metadata.db” is missing in {{detail}}",
     "copyFailed": "The library’s catalogue could not be copied: {{detail}}",
     "databaseUnreadable": "The library’s catalogue could not be read: {{detail}}",
@@ -734,6 +741,7 @@
       "bothOtherFirst": "both, other title first",
       "mainCover": "cover of the article",
       "manual": "entered by hand",
+      "calibreColumn": "calibre’s column {{column}}",
       "coverFrom": "chosen in “To organize”",
       "coverOnline": "chosen among the covers found online",
       "coverEnhanced": "enlarged and sharpened by Armarius (it was {{w}} × {{h}} px)",
@@ -1822,6 +1830,8 @@
     "signInFailed": "Signing in to Hardcover did not work."
   },
   "gesture": {
+    "columns": "calibre’s columns brought in: {{books}}",
+    "fieldRemoved": "Field removed: “{{name}}”",
     "edit": "Edited: “{{name}}”",
     "cover": "New cover: “{{name}}”",
     "coverDeleted": "Cover deleted: “{{name}}”",
@@ -1980,5 +1990,46 @@
     "unplaced": "Lists it without a number",
     "number": "Its number",
     "back": "Back to {{n}}"
+  },
+  "fields": {
+    "title": "Fields of your own",
+    "hint": "What you want to note about your books and Armarius has no place for: where one was bought, who has it, how many pages it has. A field can be filled in for every book of this library; it can be shown as a column of the table, and used to sort, filter and search.",
+    "add": "Add a field",
+    "name": "Name",
+    "kind": "Kind",
+    "kinds": {
+      "text": "Text",
+      "number": "Number",
+      "date": "Date",
+      "yesNo": "Yes or no",
+      "list": "List",
+      "choice": "Choice",
+      "stars": "Stars"
+    },
+    "choices": "Values to choose among, separated by commas",
+    "tooManyChoices": "{{n}} values at most.",
+    "stars": "Show as stars, from 0 to 5",
+    "up": "Move up",
+    "down": "Move down",
+    "removeConfirm": "Remove the field “{{name}}”? What it holds ({{books}}) is no longer shown, but stays written beside the books.",
+    "removeEmpty": "Remove the field “{{name}}”? No book has anything in it.",
+    "calibreTitle": "Bring in calibre’s columns",
+    "calibreHint": "The columns you made in calibre can become fields here, with what each book holds in them. calibre’s own file is only read.",
+    "calibreAdopt": "These columns of calibre’s become fields of your own. Those you untick stay in calibre’s own file, and can be brought in later from Settings.",
+    "bring": "Bring in the columns ticked",
+    "notBrought": "calibre’s columns could not be brought in for some books: {{books}}",
+    "cut": "Values too long for a field were cut; calibre’s own file still has them whole: {{n}}",
+    "filled": "Filled in",
+    "notFilled": "Empty",
+    "gone": "A field this library no longer has",
+    "search": "Find in “{{name}}”",
+    "yesFirst": "Yes first",
+    "noFirst": "No first",
+    "highest": "Largest first",
+    "lowest": "Smallest first",
+    "badNumber": "This is not a number.",
+    "badDate": "This is not a date.",
+    "tooLong": "This is too long for this field.",
+    "tip": "In a field of your own:"
   }
 }

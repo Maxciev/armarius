@@ -128,6 +128,13 @@
     "join": "Zusammenführen"
   },
   "errors": {
+    "fieldNameTaken": "Es gibt schon ein Feld namens „{{detail}}“.",
+    "fieldTooMany": "Eine Bibliothek kann höchstens 50 Felder haben.",
+    "fieldNotFound": "Dieses Feld ist nicht mehr in der Bibliothek.",
+    "fieldBadValue": "Das Feld „{{detail}}“ kann diesen Wert nicht aufnehmen.",
+    "fieldName": "Ein Feld braucht einen Namen.",
+    "fieldsUnreadable": "Die Datei Ihrer eigenen Felder konnte nicht gelesen werden. Sie wird nicht überschrieben. ({{detail}})",
+    "fieldsChanged": "Ein anderes Programm hat die Datei Ihrer eigenen Felder ständig geändert, während Armarius sie schrieb; nichts wurde überschrieben. Versuchen Sie es gleich noch einmal.",
     "notCalibreLibrary": "Der Katalog dieser Bibliothek wurde nicht gefunden: „metadata.db“ fehlt in {{detail}}",
     "copyFailed": "Der Katalog der Bibliothek konnte nicht kopiert werden: {{detail}}",
     "databaseUnreadable": "Der Katalog der Bibliothek konnte nicht gelesen werden: {{detail}}",
@@ -734,6 +741,7 @@
       "bothOtherFirst": "beide, anderer Titel zuerst",
       "mainCover": "Cover des Artikels",
       "manual": "von Hand eingegeben",
+      "calibreColumn": "calibre-Spalte {{column}}",
       "coverFrom": "in „Zu ordnen“ ausgewählt",
       "coverOnline": "aus den online gefundenen Covern ausgewählt",
       "coverEnhanced": "von Armarius vergrößert und geschärft (vorher {{w}} × {{h}} px)",
@@ -1822,6 +1830,8 @@
     "signInFailed": "Die Anmeldung bei Hardcover hat nicht funktioniert."
   },
   "gesture": {
+    "columns": "Spalten von calibre übernommen: {{books}}",
+    "fieldRemoved": "Feld entfernt: „{{name}}“",
     "edit": "Bearbeitet: „{{name}}“",
     "cover": "Neues Cover: „{{name}}“",
     "coverDeleted": "Cover gelöscht: „{{name}}“",
@@ -1980,5 +1990,46 @@
     "unplaced": "Nennt es ohne Nummer",
     "number": "Seine Nummer",
     "back": "Zurück zu {{n}}"
+  },
+  "fields": {
+    "title": "Eigene Felder",
+    "hint": "Was Sie zu Ihren Büchern notieren möchten und wofür Armarius keinen Platz hat: wo eines gekauft wurde, wer es ausgeliehen hat, wie viele Seiten es hat. Ein Feld lässt sich für jedes Buch dieser Bibliothek ausfüllen; es kann als Spalte der Tabelle gezeigt und zum Sortieren, Filtern und Suchen verwendet werden.",
+    "add": "Feld hinzufügen",
+    "name": "Name",
+    "kind": "Art",
+    "kinds": {
+      "text": "Text",
+      "number": "Zahl",
+      "date": "Datum",
+      "yesNo": "Ja oder Nein",
+      "list": "Liste",
+      "choice": "Auswahl",
+      "stars": "Sterne"
+    },
+    "choices": "Werte zur Auswahl, durch Kommas getrennt",
+    "tooManyChoices": "Höchstens {{n}} Werte.",
+    "stars": "Als Sterne zeigen, von 0 bis 5",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "removeConfirm": "Das Feld „{{name}}“ entfernen? Sein Inhalt ({{books}}) wird nicht mehr gezeigt, bleibt aber neben den Büchern gespeichert.",
+    "removeEmpty": "Das Feld „{{name}}“ entfernen? Bei keinem Buch steht etwas darin.",
+    "calibreTitle": "Spalten von calibre übernehmen",
+    "calibreHint": "Die Spalten, die Sie in calibre angelegt haben, können hier zu Feldern werden, mit dem, was bei jedem Buch darin steht. calibres eigene Datei wird nur gelesen.",
+    "calibreAdopt": "Diese Spalten von calibre werden zu eigenen Feldern. Die nicht angekreuzten bleiben in calibres eigener Datei und lassen sich später in den Einstellungen übernehmen.",
+    "bring": "Angekreuzte Spalten übernehmen",
+    "notBrought": "Die Spalten von calibre konnten für einige Bücher nicht übernommen werden: {{books}}",
+    "cut": "Für ein Feld zu lange Werte wurden gekürzt; calibres eigene Datei hat sie noch ganz: {{n}}",
+    "filled": "Ausgefüllt",
+    "notFilled": "Leer",
+    "gone": "Ein Feld, das diese Bibliothek nicht mehr hat",
+    "search": "In „{{name}}“ suchen",
+    "yesFirst": "Ja zuerst",
+    "noFirst": "Nein zuerst",
+    "highest": "Größte zuerst",
+    "lowest": "Kleinste zuerst",
+    "badNumber": "Das ist keine Zahl.",
+    "badDate": "Das ist kein Datum.",
+    "tooLong": "Das ist zu lang für dieses Feld.",
+    "tip": "In einem eigenen Feld:"
   }
 }

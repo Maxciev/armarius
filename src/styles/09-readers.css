@@ -489,6 +489,18 @@ button.compare-tile {
   display: grid;
   gap: var(--space-2);
 }
+/* (a field's kind is one word, its name may be long; "as stars" is a box to tick, on the line) */
+.rule-form .field-kind {
+  flex: 0 1 11rem;
+}
+.rule-form .field-stars {
+  flex: 0 1 auto;
+  display: inline-flex;
+  padding-block: var(--space-5);
+}
+.rule-form .field-stars input {
+  flex: none;
+}
 .rule-tags {
   margin: 0;
   padding: 0;

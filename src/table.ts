@@ -1,11 +1,12 @@
 // The table view of the library: its columns and how each one sorts.
+import { columnOfField, isFieldColumn, type Field, type FieldColumn, type FieldKind } from "./ownFields";
 import type { Order } from "./questions";
-import { SETTINGS, TABLE_COLUMNS as COLUMNS, type TableColumn } from "./windowSettings";
+import { SETTINGS, TABLE_COLUMNS as COLUMNS, type BuiltInColumn, type TableColumn } from "./windowSettings";
 
-export type { TableColumn } from "./windowSettings";
+export type { BuiltInColumn, TableColumn } from "./windowSettings";
 
-/** Every column, in the order they are shown. */
-export const TABLE_COLUMNS: TableColumn[] = [...COLUMNS];
+/** Every column of Armarius's own, in the order they are shown. */
+export const TABLE_COLUMNS: BuiltInColumn[] = [...COLUMNS];
 
 export const DEFAULT_COLUMNS: TableColumn[] = SETTINGS.columns.usual;
 
@@ -29,7 +30,7 @@ export interface ColumnSet<C extends string> {
 }
 
 /** The index's order for each column (sessions 25 and 26 of the audit: the table orders nothing). */
-export const TABLE_ORDERS: Record<TableColumn, Order> = {
+export const TABLE_ORDERS: Record<BuiltInColumn, Order> = {
   title: "title",
   authors: "author",
   series: "series",
@@ -43,6 +44,8 @@ export const TABLE_ORDERS: Record<TableColumn, Order> = {
   formats: "formats",
   rating: "rating",
 };
+/** The order a column's head asks: a field's is its own. */
+export const orderOfColumn = (column: TableColumn): Order => (isFieldColumn(column) ? column : TABLE_ORDERS[column]);
 
 /**
  * The widths the user gave the columns by dragging their edges, as shares of the table's width
@@ -72,7 +75,7 @@ export function floorIn<C extends string>(column: C, set: Pick<ColumnSet<C>, "fl
  * shows fewer of them (`fitting`). The fixed columns as wide as they are drawn; a name, about a
  * dozen letters.
  */
-export const ROOM: Record<TableColumn, number> = {
+export const ROOM: Record<BuiltInColumn, number> = {
   title: 200,
   authors: 120,
   series: 100,
@@ -86,6 +89,8 @@ export const ROOM: Record<TableColumn, number> = {
   formats: 96,
   rating: 80,
 };
+/** The room a field's column needs, by its kind: as wide as the column of Armarius's own that shows as much. */
+const FIELD_ROOM: Record<FieldKind, number> = { text: 100, list: 100, choice: 100, number: 88, date: 120, yesNo: 80 };
 
 /** The order in which the columns leave a table too narrow for them, the first first. The title and the author never leave. */
 export const LEAVING: TableColumn[] = ["rating", "tags", "languages", "cycleIndex", "cycle", "added", "formats", "published", "seriesIndex", "series"];
@@ -169,14 +174,26 @@ export function columnTemplate<C extends string = TableColumn>(
     .join(" ");
 }
 
-/** The library's table: its columns, their room and floors, where its choices are kept. */
-export const LIBRARY_TABLE: ColumnSet<TableColumn> = {
-  all: TABLE_COLUMNS,
-  room: ROOM,
-  leaving: LEAVING,
-  floors: FLOORS,
-  kept: { columns: "columns", widths: "widths" },
-};
+/**
+ * The library's table: Armarius's columns, then the library's own fields in the user's order;
+ * their room and floors, where its choices are kept. A field was asked for by name: its column
+ * leaves a narrow table after those every library has, but the series and its number, the last
+ * field first.
+ */
+export function libraryTable(fields: readonly Field[]): ColumnSet<TableColumn> {
+  const own: FieldColumn[] = fields.map(columnOfField);
+  const late = LEAVING.indexOf("seriesIndex");
+  return {
+    all: [...TABLE_COLUMNS, ...own],
+    room: { ...ROOM, ...Object.fromEntries(fields.map((field) => [columnOfField(field), FIELD_ROOM[field.kind]])) },
+    leaving: [...LEAVING.slice(0, late), ...[...own].reverse(), ...LEAVING.slice(late)],
+    floors: FLOORS,
+    kept: { columns: "columns", widths: "widths" },
+  };
+}
+
+/** The library's table with no field. */
+export const LIBRARY_TABLE: ColumnSet<TableColumn> = libraryTable([]);
 
 /** The library's table, where a function is called without a set (the library's own calls). */
 function library<C extends string>(): ColumnSet<C> {
