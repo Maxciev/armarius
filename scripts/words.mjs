@@ -933,7 +933,7 @@ export const BEGINNINGS = [
   { name: "reader-read-only", at: "?readonly", does: [page("reader")] },
   { name: "reader-none", at: "?noreader", does: [page("reader")] },
   { name: "reader-stuck", at: "?stuck&noreader", does: [page("reader")] },
-  ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `settings-${n}`, does: [page("settings"), part(n)] })),
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ name: `settings-${n}`, does: [page("settings"), part(n)] })),
   { name: "wallpaper", keeps: { "armarius.theme": "compose:oak:same" }, does: [page("settings"), part(1), given('input[type=file][accept^="image"]', "/dev/thumbs/1.jpg")] },
   {
     name: "theme-refused",
@@ -978,6 +978,10 @@ export const BEGINNINGS = [
   { name: "assistant", at: "?connector", does: [page("settings"), part(6), `await __words.at(".connector-hosts")`] },
   { name: "assistant-form", at: "?connector=nobody", does: [page("settings"), part(6), press('[aria-labelledby="t-connect"] .chip:nth-of-type(3)'), `await __words.at(".connector-fields")`] },
   { name: "assistant-closed", at: "?connector=closed", does: [page("settings"), part(6), `await __words.at("main.content .banner-error")`] },
+  // the library given to the house (docs/NETWORK.md): on and called, on and called by nobody, its port held
+  { name: "sharing", at: "?served", does: [page("settings"), part(7), `await __words.at('[aria-labelledby="t-called"] li')`] },
+  { name: "sharing-nobody", at: "?served=nobody", does: [page("settings"), part(7), `await __words.at('[aria-labelledby="t-called"] .muted')`] },
+  { name: "sharing-taken", at: "?served=taken", does: [page("settings"), part(7), `await __words.at("main.content .banner-error")`] },
   { name: "mail-set-up", at: "?mail", does: [page("settings"), part(3)] },
   { name: "mail-change", at: "?mail", does: [page("settings"), part(3), press('[aria-labelledby="t-mail"] .key-form button:nth-of-type(2)')] },
   { name: "mail-add-reader", at: "?mail", does: [page("settings"), part(3), press('[aria-labelledby="t-reader-colors"] > .key-form button')] },
