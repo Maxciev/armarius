@@ -35,6 +35,8 @@
   --case-pad: 40px; /* the page's padding: the shelves run from upright to upright */
   --case-depth: 34px; /* the uprights' inner faces, seen at a slant */
   --upright: 16px;
+  /* the right upright stands a little way into the page: what stops short of it keeps this at its end */
+  --case-clear: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
 }
 .cover-grid {
   --shelf-depth-h: 16px; /* the top of a shelf, seen from above */
@@ -148,10 +150,17 @@
     var(--side, none) right -330px / 192px 1024px repeat-y,
     var(--upright-front);
 }
-/* the right upright stands a little way into the page: the title's buttons (a banner, the words of a bare bookcase) stop short of it */
+/* the title's buttons (a banner, the words of a bare bookcase) stop short of the right upright */
 :root[data-furniture="wood"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner, p, .first-look, .beginning),
 :root[data-furniture="metal"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner, p, .first-look, .beginning) {
-  margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
+  margin-inline-end: var(--case-clear);
+}
+/* so do the covers, their last under the title's last button: the wall keeps the room, which it counts
+   out of its covers' width (`wallWidth`, CoverGrid.tsx), and so does each of its rows and of its
+   groups' heads, laid over the wall's whole width. (The home page's rows and the themes' first page keep their own.) */
+:root:is([data-furniture="wood"], [data-furniture="metal"])
+  :is(.cover-grid.shelves:not(.home-shelves, .specimen-wall), .cover-grid.shelves:not(.home-shelves, .specimen-wall) > :is(.cover-row, .wall-group-row)) {
+  padding-inline-end: var(--case-clear);
 }
 /* metal: a shelf of folded sheet steel, its lip catching the light; slotted uprights */
 :root[data-furniture="metal"] .content {
