@@ -1002,6 +1002,8 @@
     "keep": "Salvata. Lascia vuoto per tenerla.",
     "appPasswordHint": "{{provider}} vuole una password creata per una sola applicazione, non quella abituale.",
     "appPasswordMake": "Creane una",
+    "switchHint": "{{provider}} rifiuta qualsiasi applicazione, anche con la password giusta, finché l’accesso POP3/IMAP non è attivato nelle impostazioni della casella. Si disattiva da solo se non viene usato per molto tempo.",
+    "switchHow": "Come attivarlo",
     "notPossible": "{{provider}} non accetta più password da un’applicazione: inviare da lì non è ancora possibile.",
     "signInWith": "Accedi con {{provider}}",
     "signInLeave": "Si apre il browser: lì scegli il tuo account, poi torni qui. Armarius riceve il permesso di inviare da quell’account, non di leggere i tuoi messaggi.",

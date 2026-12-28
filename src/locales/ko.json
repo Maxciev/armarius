@@ -898,6 +898,8 @@
     "keep": "저장됨. 그대로 두려면 비워 두세요.",
     "appPasswordHint": "{{provider}}에는 평소 비밀번호가 아니라 앱 하나를 위해 만든 비밀번호가 필요합니다.",
     "appPasswordMake": "만들기",
+    "switchHint": "{{provider}}은(는) 메일함 설정에서 POP3/IMAP 접근을 켜기 전까지 비밀번호가 맞아도 모든 앱을 거부합니다. 오랫동안 사용하지 않으면 저절로 다시 꺼집니다.",
+    "switchHow": "켜는 방법",
     "notPossible": "{{provider}}에서는 더 이상 앱의 비밀번호를 받지 않습니다. 이곳에서 보내기는 아직 할 수 없습니다.",
     "signInWith": "{{provider}}로 로그인",
     "signInLeave": "브라우저가 열립니다. 거기서 계정을 고른 뒤 돌아오세요. Armarius는 그 계정에서 보내는 권한만 받으며, 메일을 읽을 수는 없습니다.",

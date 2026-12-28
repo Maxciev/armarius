@@ -42,6 +42,29 @@ const save = () => within(part()).getByRole<HTMLButtonElement>("button", { name:
 const saying = (words: RegExp) => waitFor(() => expect([...document.querySelectorAll(".toast")].map((s) => s.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(words)])));
 
 describe("the mail account", () => {
+  it("says of GMX and WEB.DE, and of them alone, that the mailbox lets no application in until told to", async () => {
+    const { user, backend } = await open();
+    await user.type(field("Your mail address"), "someone@gmx.de");
+    expect(part().textContent).toMatch(/GMX refuses every application, even with the right password, until POP3\/IMAP access is turned on/);
+    await user.click(within(part()).getByRole("button", { name: "How to turn it on" }));
+    await user.selectOptions(provider(), "GMX (gmx.com, gmx.fr)");
+    await user.click(within(part()).getByRole("button", { name: "How to turn it on" }));
+    await user.selectOptions(provider(), "WEB.DE");
+    expect(part().textContent).toMatch(/WEB\.DE refuses every application/);
+    await user.click(within(part()).getByRole("button", { name: "How to turn it on" }));
+    await waitFor(() =>
+      expect(backend.asked("plugin:opener|open_url").map((a) => a.url)).toEqual([
+        "https://hilfe.gmx.net/pop-imap/einschalten.html",
+        "https://support.gmx.com/pop-imap/toggle.html",
+        "https://hilfe.web.de/pop-imap/einschalten.html",
+      ]),
+    );
+    for (const other of ["Gmail", "Free"]) {
+      await user.selectOptions(provider(), other);
+      expect(part().textContent).not.toMatch(/POP3\/IMAP/);
+    }
+  });
+
   it("is found by its address, saved, then tried; the password is never shown back", async () => {
     const { user, backend } = await open();
     expect(part().textContent).toMatch(/Its password is kept in your system’s secure store/);

@@ -950,6 +950,8 @@
     "keep": "Kayıtlı. Aynı kalması için boş bırakın.",
     "appPasswordHint": "{{provider}}, her zamanki parolanızı değil, tek bir uygulama için oluşturulmuş bir parola ister.",
     "appPasswordMake": "Bir tane oluştur",
+    "switchHint": "{{provider}}, posta kutusunun ayarlarında POP3/IMAP erişimi açılana kadar, parola doğru olsa bile her uygulamayı reddeder. Uzun süre kullanılmazsa bu erişim kendiliğinden kapanır.",
+    "switchHow": "Nasıl açılır",
     "notPossible": "{{provider}} artık uygulamalardan parola kabul etmiyor: oradan göndermek henüz mümkün değil.",
     "signInWith": "{{provider}} ile oturum aç",
     "signInLeave": "Tarayıcınız açılır: orada hesabınızı seçer, sonra geri dönersiniz. Armarius’a bu hesaptan gönderme izni verilir, iletilerinizi okuma izni verilmez.",

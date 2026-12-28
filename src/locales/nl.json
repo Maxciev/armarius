@@ -950,6 +950,8 @@
     "keep": "Bewaard. Laat leeg om het te houden.",
     "appPasswordHint": "{{provider}} wil een wachtwoord dat voor één toepassing is gemaakt, niet je gewone.",
     "appPasswordMake": "Er een maken",
+    "switchHint": "{{provider}} weigert elke toepassing, ook met het juiste wachtwoord, zolang POP3/IMAP-toegang niet is ingeschakeld in de instellingen van de mailbox. Die schakelt zichzelf weer uit als hij lang niet wordt gebruikt.",
+    "switchHow": "Zo schakel je die in",
     "notPossible": "{{provider}} neemt geen wachtwoord meer aan van een toepassing: vanaf daar versturen kan nog niet.",
     "signInWith": "Aanmelden met {{provider}}",
     "signInLeave": "Je browser gaat open: daar kies je je account en daarna kom je terug. Armarius krijgt toestemming om vanaf dat account te versturen, niet om je berichten te lezen.",
