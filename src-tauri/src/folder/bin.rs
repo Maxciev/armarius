@@ -209,8 +209,10 @@ pub fn none_seen(path: &Path) -> bool {
 #[cfg(target_os = "linux")]
 pub fn none_seen(path: &Path) -> bool {
     use crate::mounts;
-    let mounts = mounts::all();
-    fs::canonicalize(path).is_ok_and(|real| mounts::holding(&mounts, &real).is_some_and(|disk| disk.is_network()))
+    let Ok(real) = fs::canonicalize(path) else {
+        return true;
+    };
+    mounts::holding(&mounts::all(), &real).is_some_and(|disk| disk.is_network())
 }
 
 /// Takes `path` (a book's folder, a shelf's file) out of the library: to the system's bin

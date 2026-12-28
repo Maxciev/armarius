@@ -4434,8 +4434,10 @@ The last of the three gaps listed by "A book added from an e-reader not yet allo
 - **`device::keeping` no longer asks for the MTP devices**, for the adding either: opening one may take seconds, and no file of the system's is on one (its root is `mtp:<serial>`, never a path).
 - **Not said by the question**: a file the library already has stays where it is too, but telling so would mean reading every file first; on Linux, a disk other than a network folder where no bin can be made, and on a Mac any disk without one, are still announced as places the books will leave. The report says afterwards what stayed.
 
+**Read by someone else** before the merge: `PASS`, four findings. Two put right: in Russian and Ukrainian the form for "one" is also that of 21 and 31, and spoke of a single book (in the question of before too; a test now looks at it); on Linux, a folder that goes away meanwhile was told as one the books leave. Two left: the files the library already has (above); and a book file that is itself a link, judged by its folder in the question and by its target in the adding, so that a link to an e-reader's file is announced as leaving and stays.
+
 **Still open**: a reader mounted by hand under `/home` or `/srv` on Linux is not listed.
 
-**Checked**: `cargo test --lib --bins` (816), clippy, `cargo fmt`; the window's tests (1,145), types, lint, formats. The two tests (one of Rust, one of the window) fail without the change. The question was looked at in a browser, on the stand-in with a made-up library: English in light at 1,280 by 820, German in dark and in light oak and Arabic in light at 900 by 600, nothing cut.
+**Checked**: `cargo test --lib --bins` (817), clippy, `cargo fmt`; the window's tests (1,147), types, lint, formats. The two tests (one of Rust, one of the window) fail without the change. The question was looked at in a browser, on the stand-in with a made-up library: English in light at 1,280 by 820, German in dark and in light oak and Arabic in light at 900 by 600, nothing cut.
 
 **Not tried**: a real e-reader or network folder; the application's window; how long the count takes on a very large folder, each folder of it being looked at once more; Linux and a Mac before the merge; the sentences by a speaker of the languages other than English and French.
