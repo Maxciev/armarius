@@ -396,11 +396,14 @@ pub struct Column {
     pub stars: bool,
 }
 
+/// The field a column became: its identity, and whether it was made or brought back now.
+pub type Became = (String, bool);
+
 /// The fields calibre's columns become, in the order given: the one each became already (a column
 /// is never brought twice; a field removed since comes back), else a new one, of calibre's name
 /// or, when another field has it, that name and a number. For each, its identity and whether it
 /// was made or brought back now. All of them, or none when there would be too many.
-pub fn of_columns(library: &Path, columns: &[Column], now: i64) -> AppResult<(Vec<Field>, Vec<(String, bool)>)> {
+pub fn of_columns(library: &Path, columns: &[Column], now: i64) -> AppResult<(Vec<Field>, Vec<Became>)> {
     let ids: Vec<String> = columns.iter().map(|_| field_id()).collect();
     let (kept, made) = rewrite(library, |kept| {
         let mut made = Vec::new();

@@ -647,7 +647,7 @@ fn a_taking_in_taken_up_again_with_columns_says_when_it_was_stopped() {
     let again = |stop: bool| {
         fs::remove_file(at.library.join(crate::folder::MARKER_FILE)).unwrap();
         let (cancel, carded) = (AtomicBool::new(false), AtomicBool::new(false));
-        let progress = |p: crate::library::Progress| match p.step {
+        let progress = |p: adopt::Progress| match p.step {
             "cards" if p.total > 0 && p.done == p.total => carded.store(true, Ordering::Relaxed),
             // (every card gone through: the reading of the folder, then the values)
             "folders" | "books" if stop && carded.load(Ordering::Relaxed) => cancel.store(true, Ordering::Relaxed),
