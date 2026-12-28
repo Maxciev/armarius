@@ -4115,6 +4115,19 @@ All the code written since `v0.9.3`, read on `main` at `58c0347` by the model th
 
 **Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
 
+### What a batch writes, and what taking back takes (2026-12-28)
+
+Session R1 of the review before the freeze of 1.0. Its faults are of one kind: something is prepared, the book changes meanwhile, and what was prepared is written over it, or taken back with it. Each test was seen to fail on `main` first.
+
+- **A batch leaves what was changed since it was made.** A proposal starts as a copy of the card, so a title corrected by hand after the sources were asked went back to the old one, on a line the review shows as "unchanged". A batch notes what the card said that day: a field that says something else now is left, unless the user typed a value, or picked a title, in the batch. What the batch itself wrote does not count as changed since. When the sources did propose another value, the batch names the book and the field under a sentence that exists; when they proposed nothing, there is nothing to say.
+- **Tags are not left whole**: the list is written, less the tags taken off the book since, and with those given to it since. An assistant's list would otherwise have been dropped for one tag added by hand.
+- **Taking back leaves the marks set since.** A mark of reading and the stars of an e-reader keep no entry in `history/`, so they looked like a part of the change before them. They are told apart by their date: after the entry's, they are the user's. The mark a merge brought is older than the merge, and still goes with it.
+- **A file held open leaves the book as it was**, "Replace" as Ctrl+Z: the card is put back, the file brought in is taken away, those already in the bin come out of it. Closed, the same gesture works. A Ctrl+Z refused so is not offered again: the book keeps the file it has.
+- **Covers.** Ctrl+Z of a title leaves a `cover.jpg` the card does not name. A first cover given by a batch goes with it, to the reserve, as the cover a batch puts over another does. A cover no bin takes no longer leaves an "Undo the last change" that undoes nothing.
+- **Read by someone else before the merge**: `PASS`, four findings. A cover given by hand since the batch was made, replaced by the batch's, was not kept in reserve when the user had let the earlier one go: it is now, with its test. The three others lose nothing and are left: the tags kept or left out are not told; a summary rewritten to the very same number of characters is taken for unchanged (the user's is in `history/`); Ctrl+Z of a "Replace", the new file being open and the earlier one having had another name, brings the earlier one back beside it. Refusing the second step too would leave the earlier file in the bin with no Ctrl+Z to bring it out.
+
+**Not tried**: the built application and its window (the batch's sentence was seen in the window's tests alone); a real reader holding a file, stood in for by a file opened so that it can be read and not moved, on Windows only; two computers whose clocks differ: a mark written by one that is late may still look older than the change, and be taken back with it. A mark set in the very second of the change is too.
+
 ### The file to read, chosen on the book's page (2026-12-28)
 
 The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
@@ -4266,6 +4279,19 @@ Asked by the maintainer after an article on "loop engineering" was set beside ho
 
 **Not tried**: the agent started by its name from a session (its page was given to an agent of the usual kind); a change with no fault at all, so how often it finds one that is not there is not known. Nothing forces a session to call it: the Monday summary counts the merges that went without.
 
+### No address in the journal of faults (2026-12-28)
+
+Session R5 of the review before the freeze, points 3 and 4. Points 1 and 2 (Babelio's doubts) were closed by pull request 254 ("Babelio's readings", below): the review's own two cases, held against it, pass, and are kept as a test.
+
+- **Every line of the journal of faults** has its mail addresses written `<address>`, after its paths are hidden and before it is cut. The rule is what stands on both sides of an "@", up to a space, a bracket, a quote or a slash: it would rather hide a word too many ("name@2x") than leave half an address. The detail of `mailBadAddress` is hidden whole. The window is given the error as before.
+- **The lines already written** are cleaned when Armarius starts. No published version writes an address typed in Settings (0.9.3 has no mail account), but the versions tried since do.
+- **A title in "İ"** no longer stops the comparison of titles: small letters may be longer than capitals, and a place found in the ones was used in the others.
+
+**Checked**: four tests that fail on `main` (one of them by the panic), and one that holds what is no address and stays.
+
+**Not tried**: "Copy the journal of faults" in the window; a real server's refusal (its words are the tests' own). A name a server gives without an "@" is not hidden.
+
+
 ### The bookcase beside calibre's (2026-12-28)
 
 What "The features set beside other libraries" left to decide, looked at: calibre 9.19 opened on this computer (its own settings and library in a new folder, the watch for e-readers off), and Armarius's window in a browser, on the same 142 books of the test library, at 1,280 by 820. Six pictures side by side were shown to the maintainer, who had the roadmap changed.
@@ -4279,17 +4305,6 @@ What "The features set beside other libraries" left to decide, looked at: calibr
 
 **Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
 
-### The review before the freeze of 1.0 (2026-12-28)
-
-All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
-
-- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
-- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
-- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
-
-**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
-
-**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
 
 ### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
 
@@ -4318,16 +4333,3 @@ The fault seen beside calibre's shelves, put right. The right upright stands 10 
 - **Tests**: `src/upright.test.tsx`; three of its four fail on the `main` of before.
 
 **Not tried**: Armarius's own window; the pages were looked at in a browser, on a made-up library of 240 books. The themes with no uprights are as they were.
-
-### What a batch writes, and what taking back takes (2026-12-28)
-
-Session R1 of the review before the freeze of 1.0. Its faults are of one kind: something is prepared, the book changes meanwhile, and what was prepared is written over it, or taken back with it. Each test was seen to fail on `main` first.
-
-- **A batch leaves what was changed since it was made.** A proposal starts as a copy of the card, so a title corrected by hand after the sources were asked went back to the old one, on a line the review shows as "unchanged". A batch notes what the card said that day: a field that says something else now is left, unless the user typed a value, or picked a title, in the batch. What the batch itself wrote does not count as changed since. When the sources did propose another value, the batch names the book and the field under a sentence that exists; when they proposed nothing, there is nothing to say.
-- **Tags are not left whole**: the list is written, less the tags taken off the book since, and with those given to it since. An assistant's list would otherwise have been dropped for one tag added by hand.
-- **Taking back leaves the marks set since.** A mark of reading and the stars of an e-reader keep no entry in `history/`, so they looked like a part of the change before them. They are told apart by their date: after the entry's, they are the user's. The mark a merge brought is older than the merge, and still goes with it.
-- **A file held open leaves the book as it was**, "Replace" as Ctrl+Z: the card is put back, the file brought in is taken away, those already in the bin come out of it. Closed, the same gesture works. A Ctrl+Z refused so is not offered again: the book keeps the file it has.
-- **Covers.** Ctrl+Z of a title leaves a `cover.jpg` the card does not name. A first cover given by a batch goes with it, to the reserve, as the cover a batch puts over another does. A cover no bin takes no longer leaves an "Undo the last change" that undoes nothing.
-- **Read by someone else before the merge**: `PASS`, four findings. A cover given by hand since the batch was made, replaced by the batch's, was not kept in reserve when the user had let the earlier one go: it is now, with its test. The three others lose nothing and are left: the tags kept or left out are not told; a summary rewritten to the very same number of characters is taken for unchanged (the user's is in `history/`); Ctrl+Z of a "Replace", the new file being open and the earlier one having had another name, brings the earlier one back beside it. Refusing the second step too would leave the earlier file in the bin with no Ctrl+Z to bring it out.
-
-**Not tried**: the built application and its window (the batch's sentence was seen in the window's tests alone); a real reader holding a file, stood in for by a file opened so that it can be read and not moved, on Windows only; two computers whose clocks differ: a mark written by one that is late may still look older than the change, and be taken back with it. A mark set in the very second of the change is too.
