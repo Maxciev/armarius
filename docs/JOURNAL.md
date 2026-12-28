@@ -4463,6 +4463,8 @@ The last gap left by "A book added from an e-reader not yet allowed stays on it"
 - **The other side.** A plain USB key mounted by hand in a home is now listed too, as an e-reader that was not recognised, and keeps the files added from it: so it was already under `/mnt` and `/media`.
 - **Left out**: an e-reader that is not in FAT or exFAT, or whose exFAT is read by the old program (`fuseblk`, before Linux 5.4), mounted in these places; one mounted straight under `/run` or `/var`.
 
+**Read by someone else** before the merge: `PASS`, three findings. One put right, with its test: a reader mounted in a home, then hidden by that home's own disk mounted over it when its owner signs in, was still listed, and a book sent would have gone into the home's folder of the same name (true before under `/mnt`). Two left: the FAT disk a computer starts from, if somebody mounts it by hand in one of these places, is listed as any FAT disk; and a reader whose folder is bound to a second place is listed at both, as under `/mnt`, which keeps the books added from either.
+
 **Checked**: the new test fails without the change; `cargo test --lib --bins` (826), clippy, `cargo fmt`. The Linux job now mounts a second made-up Kobo in a home that is on a disk of its own and has a Kobo's folder: the reader is offered and keeps its books, the home is not.
 
 **Not tried**: a real e-reader; a disk that can be unplugged (the job's are files mounted as disks); Fedora Silverblue; the application's window on Linux.

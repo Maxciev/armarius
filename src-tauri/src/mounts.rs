@@ -56,10 +56,13 @@ pub fn holding<'a>(mounts: &'a [Mount], path: &Path) -> Option<&'a Mount> {
     mounts.iter().filter(|m| path.starts_with(&m.at)).max_by_key(|m| m.at.components().count())
 }
 
-/// The disks that may be an e-reader, each where it can be seen: a mount that another covers is
-/// left out.
+/// The disks that may be an e-reader, each where it can be seen: one is hidden by what is mounted
+/// later (the list is in that order) at its place, or over a folder it is in, as a home opened when
+/// its owner signs in. Not by `/`, which may be listed after what the starting system mounted.
 pub fn may_be_readers(mounts: &[Mount]) -> Vec<&Mount> {
-    mounts.iter().filter(|m| m.source.starts_with("/dev/") && (!m.is_the_systems() || m.is_put_there_by_hand())).filter(|m| holding(mounts, &m.at) == Some(m)).collect()
+    let hidden = |at: usize| mounts[at + 1..].iter().any(|later| later.at != Path::new("/") && mounts[at].at.starts_with(&later.at));
+    let may_be = |m: &Mount| m.source.starts_with("/dev/") && (!m.is_the_systems() || m.is_put_there_by_hand());
+    mounts.iter().enumerate().filter(|(at, m)| may_be(m) && !hidden(*at)).map(|(_, m)| m).collect()
 }
 
 impl Mount {
@@ -79,7 +82,8 @@ impl Mount {
     /// A disk somebody mounted among the users' files or the services', `/home/ana/reader`: told
     /// from the system's own disks there by its format. E-readers seen as a disk are FAT (or exFAT),
     /// which knows no owner of a file, so that no home nor system can be kept on it. The FAT disk a
-    /// computer starts from is mounted in none of these places. (Under `/var`: where the systems
+    /// computer starts from is not mounted in these places by any system known here; somebody who
+    /// does it by hand sees it as any FAT disk. (Under `/var`: where the systems
     /// that cannot be written to, Fedora Silverblue's kind, really have `/home`, `/mnt`, `/srv`…)
     fn is_put_there_by_hand(&self) -> bool {
         const PLACES: [&str; 10] = ["/home", "/opt", "/root", "/srv", "/tmp", "/var/home", "/var/mnt", "/var/opt", "/var/roothome", "/var/srv"];
@@ -173,6 +177,12 @@ a line that is not one
         .map(|(at, kind, source)| line(at, kind, source))
         .collect();
         assert_eq!(readers(&system), Vec::<String>::new());
+        // hidden by a home mounted later over the folder it is in; seen when the home came first
+        let (reader, home) = (line("/home/ana/reader", "vfat", "/dev/sdb1"), line("/home/ana", "ext4", "/dev/mapper/home-ana"));
+        assert_eq!(readers(&format!("{reader}{home}")), Vec::<String>::new());
+        assert_eq!(readers(&format!("{home}{reader}")), ["/home/ana/reader"]);
+        // (the system's own root may come after what was mounted before it, and hides nothing)
+        assert_eq!(readers(&(line("/mnt/reader", "vfat", "/dev/sdb1") + &line("/", "ext4", "/dev/sda2"))), ["/mnt/reader"]);
         // covered by another disk mounted over it
         assert_eq!(readers(&(line("/srv/reader", "vfat", "/dev/sdb1") + &line("/srv/reader", "ext4", "/dev/sdc1"))), Vec::<String>::new());
     }
