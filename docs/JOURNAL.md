@@ -4167,3 +4167,42 @@ Found by an independent reading of session 75c's change (`de1cf12`), read again 
 **Checked**: RUST_RESULT; the window's 1,108 tests, one of them new (the two sentences), types, lint, formats.
 
 **Not tried**: a real e-reader, of any kind; the adding in the application's window, from a `subst` drive or otherwise; the system's own bin (the test's stand-in deletes the file); a Mac; the new sentence by a speaker of the languages other than English and French.
+
+### The Mac out of the CI's run, and a page for the sessions (2026-12-28)
+
+From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 green, 57 red, 19 cancelled. Of the 57, 40 had nothing wrong but the job `macos`, cancelled after 15 minutes because GitHub had no Mac to lend. In the 17 others a step had failed: a ceiling passed on the Mac (8), a test on the Mac (3) or on Linux (5), clippy (1). Nothing told them from the 40 at a glance. The tests and clippy pass since 2026-12-24.
+
+- **The job `macos` is in a workflow of its own**, "Mac" (`mac.yml`): the same steps, the same ceilings, on the same pushes to `main`. "CI" on `main` now says what Windows and Linux say.
+- **A job `verdict`** beside it reads what happened: green when everything passed, green with a warning when no Mac was lent, red when a Mac was lent and something is wrong. It is the job to read, not the colour of the run.
+- **Tried, and why it is made so.** A job cancelled by its time limit leaves its run cancelled, even with `continue-on-error` (run 52271506465). A job no Mac came for leaves its run red, even with `continue-on-error` and a last job that passes (run 52272332020: `macos` cancelled with no step, `verdict` green, the run "failure"). So the run "Mac" stays red when GitHub has none.
+- **`CLAUDE.md`**, at the root: the rules of a session, until now spread between the audit, the briefs and notes kept on the maintainer's computer.
+- **What a test of the window waits for is given five seconds, not one** (`src/testing/window.ts`). Twice that morning the first test of a file to open Settings failed on GitHub (pull requests 243 and 248), on code neither had touched. A test that passes takes no longer.
+
+**Checked**: the verdict on the real run above, and its script on five made-up answers (passed, no Mac, cut on the way, failed, unreadable); the workflows' layout.
+
+**Not tried**: `mac.yml` with a Mac lent, no Mac having come during the trial. Its steps are those of the former job, moved line for line.
+
+**Seen, not touched**: the eight ceilings passed on the Mac, from 2026-12-23 to 26, are each time `tags-page-word` (a page of tags, for a word): 3.6 to 10.2 ms, for 1.2 at most, four of them with `tags-page-tag` above its own (9.5 to 13.2, for 6.4). Some runs between pass, and the seven after 2026-12-26 at 10:21 all do. **[thought]** GitHub's Macs, uneven, rather than the program: to be looked at in the figures of ten runs before anything is changed.
+
+### Read by someone else, three attempts at most, one page for what waits (2026-12-28)
+
+Asked by the maintainer after an article on "loop engineering" was set beside how the sessions work here. What was missing: whoever wrote a change was its only reader before the merge, and "put right until it is green" had no end.
+
+- **A reviewer that did not write the change** (`.claude/agents/risk-reviewer.md`), for what can cost a user their books and for nothing else: `node scripts/risk.mjs` says whether a branch touches what writes the books, an e-reader or what is published. Of the last 60 merges, 12 do.
+- **Three attempts at most on one fault**; then the pull request becomes a draft that says what was tried.
+- **One page for what waits for the maintainer**: `CHECKLIST-1.0.md`, of pull request 249. Not a second one.
+- **Outside the repository**, on the maintainer's computer: a report each morning and a summary each Monday, which read and change nothing.
+
+**The reviewer tried on two merged changes**, on Opus, told what each was meant to do and not that anything was looked for, nothing built or run:
+
+| Change | What was known | What it said | Time |
+|---|---|---|---|
+| Session 75c (`de1cf12`, e-readers) | one fault, found the next night by a trial in the window (75h) | `STOP`: that fault, and one nobody had seen | 1 min 37 s |
+| Pull request 241 (what was read, from Babelio) | none | `STOP`: four things; none loses a book | 2 min 26 s |
+
+- **The fault nobody had seen is still in `main`** **[seen]**: a book added from an e-reader the system takes for a fixed disk goes to the recycle bin instead of staying on the reader (`library_add` asks `device::detect` alone, which has no longer had such a reader since 75c).
+- **Babelio** **[seen]** for three of the four: a book can be ticked in advance as read on a doubtful line, or by its series' number under another title; a way back is noted when nothing was written. The fourth, files renamed when a rating is brought in, was not checked.
+- Neither is put right here: each is proposed as a session of its own.
+- **The second `STOP` was too much** for marks shown before they are written and taken back by Ctrl+Z. The reviewer's page now keeps `STOP` for a book lost, hidden, damaged or misnamed, an e-reader, or what is published. It was not tried again since.
+
+**Not tried**: the agent started by its name from a session (its page was given to an agent of the usual kind); a change with no fault at all, so how often it finds one that is not there is not known. Nothing forces a session to call it: the Monday summary counts the merges that went without.
