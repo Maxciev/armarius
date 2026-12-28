@@ -4,6 +4,8 @@ What comes next for Armarius, in the order it will be done. What works today is 
 
 Brought up to date on 2026-12-22, version 0.9.3 built and not yet published; 0.9.1 and 0.9.2 were never published on their own, 0.9.3 holds them. On 2026-12-20, after version 0.9.0: the roadmap, the audit and the pictures of the release were looked at again (the audit, "Review of 2026-12-20"), and the way to 1.0 is cut into sessions, 59 to 76 with T, W and L (the audit, "The sessions of version 1.0"). What versions 0.8.1 and 0.9 did is in the journal.
 
+On 2026-12-28 the features were set beside what other libraries do (the journal, "The features set beside other libraries"): seven things this page did not have are added after 1.0 and under "Later", each marked (2026-12-28). None is in a session yet.
+
 ## The aim
 
 The best e-book library there is: **fast, simple, beautiful, and yours**.
@@ -201,6 +203,7 @@ Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a sessio
 ### Acting on several books, the rest
 
 - In the table: columns to reorder, the publisher as a column.
+- The catalogue out as a file: the books shown, with the columns shown, as CSV, and as a list to print (2026-12-28).
 - **Fields of one's own**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.
 
 ### E-readers still to try
@@ -217,6 +220,14 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 - MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07; the pages that are not a picture alone are drawn since 2026-12-23, see the journal. CBR to CBZ, the same pictures in a zip: done 2026-12-23.)
 - Other national catalogues after the BnF (see "Sources by language").
+- Comics and manga: the details a comic keeps in its own file (`ComicInfo.xml`) read when it is added, and sources of their own, each one's terms checked first (2026-12-28). "To organize" is made for novels today.
+- Non-fiction: a DOI as an identifier, Crossref asked by it, and the books shown exported as BibTeX (2026-12-28).
+- A damaged EPUB said to be so, and mended in a copy, the file as it was kept (2026-12-28). To decide: an editor of a book's text, as calibre and Sigil have; proposed as not built.
+
+### Getting Armarius
+
+- Through each system's own way of installing: winget on Windows, Homebrew on a Mac, Flatpak and the AUR on Linux (2026-12-28).
+- ARM computers: Windows on ARM and Linux on ARM, neither built today (2026-12-28).
 
 ## Version 1.x: reading
 
@@ -260,6 +271,8 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - **Every action is a tool**, used by the interface, by an assistant through MCP (begun on 2026-12-22 with what proposes and never writes: [CONNECTOR.md](CONNECTOR.md)), or by an agent with the user's own key. An AI of the user's choice, on their computer or with their key, may propose what the sources leave bare, search by meaning, or say what to read next among the books owned. It proposes, the user validates; a book's text is never sent without the user's word.
 - Audiobooks, and Audiobookshelf; public libraries (Libby, PNB).
 - A gallery of themes made by others.
+- To decide (2026-12-28): whether the connector stands in the place of the plugins calibre has, or Armarius gets extensions of its own.
+- Articles of the web and feeds made into an EPUB, as calibre's "Fetch news" does (2026-12-28).
 - Translations on Weblate, reviewed by native speakers.
 
 ## All along: making it yours
