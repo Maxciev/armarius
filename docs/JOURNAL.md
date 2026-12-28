@@ -4629,3 +4629,18 @@ What was put right, each in the narrow rules of its own block (`@media (max-widt
 - The tour lists 256 lines "a control lies over another", 153 of them at 900 by 600 too: the menu's column opened over the page, and the works under way. At 400 the opened column, 248 px, covers three quarters of the page.
 - A long path in a message is broken in the middle of a word, by the rule above: the three lines more among the words broken in two.
 
+### The window's English, read again (2026-12-28)
+
+The website's English was read again the same day (its lot D): "action" for "gesture", "details", "page" or "record" for a book's "card". The window kept the old words. `src/locales/en.json` was read whole, and **276 of its 1,780 values** changed; no key, no `{{variable}}`, no plural form, and none of the 16 other languages.
+
+- **A book's "card"** is its details (the page, the messages), or the file with its details. **"Taken in"** is added, or carried over (calibre's columns). "Gesture" was in the names of keys only.
+- **"Validate" is "Accept"**, the word of "Accept the 41 certain books" beside it: "Accept this book", "Write 1 accepted book". **"Take 1 book back" is "Undo for 1 book"**; "it can be taken back", "this can be undone".
+- **Books are selected**, no longer "chosen": "Select all", "Select none", "5 books selected". Two books or two tags are merged, no longer "made one". The "journal of faults" is the error log; "pictures of pages" are page images; "compose your bookcase" is "design"; a wallpaper's "motif" is its pattern or its repeat; "mark as not read" is "mark as unread"; "books of your library" are in it; "recognised" is written as "organize" is, with a z.
+- **"The library's own bin" stays**, where the site says "recycle bin": `systemWords.ts` turns "recycle bin" into "Trash" on a Mac and on Linux, and the library's is neither.
+- **"By mail", "mail address" and "Try it" stay** until Google has answered: the reason sent to it quotes "Send by mail to my Kindle" and "Try it", and its video shows them. Line K8 of the check-list.
+- **The tests** look for the English words: 27 files follow. Eight of their checks said that a sentence is *not* there: they would have passed for ever with the old words, and look for the new ones. The scripts of the runs find a button by its key, not by its words; four of their messages and comments followed.
+- **The website** quotes three of these labels in its guide, and ten of its English pictures show others. Nothing was changed there: 0.9.3 has the old words. Line K7 says what, and when.
+
+**Checked**: the window's tests (1,170), types, lint, formats, licences; no Rust was touched. On screen, `window-run.mjs words` in English, a browser on a made-up library: 285 states, at 1,280 by 820 and 900 by 600, no text cut and none over another; one state was not reached, and 618 of the strings were not met on the way (errors, mostly), so they were read in the file only. Looked at by eye in the light theme: the wall with a book selected, "To organize", Settings, the e-reader, and "To organize" at 400 by 600. Not looked at: the dark theme, the light oak bookcase. "Draws the list of a reader of 5,000 books in under 200 ms" (`readerBooks.test.tsx`) took 210 ms once, while the run above was using the computer; alone it passed three times out of three.
+
+**Not done**: the other languages, which are not translated from the new English but say the same things; what the connector says to an assistant (`src-tauri/src/connector/`: "Read a book's card", "Where a batch is"), written in the Rust; "What is new" of the versions already published. **Not tried** in Armarius's own window. No native speaker of English has read the new sentences.

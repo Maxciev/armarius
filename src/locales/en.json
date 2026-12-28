@@ -179,7 +179,7 @@
     "shelfRemoveFailed": "The shelf could not be removed: {{detail}}",
     "binMissing": "This is no longer in the library’s bin.",
     "binPlaceTaken": "This cannot be put back: its place in the library is taken ({{detail}}).",
-    "notAStray": "This is not among the files found to settle, or it is no longer there ({{detail}}).",
+    "notAStray": "This is not one of the files to settle, or it is no longer there ({{detail}}).",
     "noOriginal": "There is no file beside this copy for it to replace.",
     "conflictCrossed": "Both versions changed these fields. Choose a value for each first: {{detail}}.",
     "nothingToAdd": "This folder contains no complete book file to add.",
