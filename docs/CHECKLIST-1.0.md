@@ -33,6 +33,7 @@ Chaque ligne dit qui peut la cocher : **[S]** une session, **[M]** le mainteneur
 - [x] **A6 [M]** Le Bridge de Proton : à revoir après la 1.0. D'ici là il reste refusé, et la page du guide le dit (K1).
 - [x] **A7 [M]** HTTP sur l'ordinateur pour le connecteur (C11) : on ne fait rien pour le moment ; le pont `mcpo` est dit dans le guide.
 - [x] **A8 [M]** Grimoire reste dans la 1.0 tel qu'il est.
+- [ ] **A9 [M]** Les six chantiers commencés le 28 décembre au soir (le lecteur, le texte de toute la bibliothèque, le réseau de la maison, les champs à soi, la vie de lecture, plusieurs ordinateurs et personnes) entrent dans `main` ([AFTER-1.0.md](AFTER-1.0.md)). La 1.0 sort-elle avec eux, depuis `main` et après leurs relectures, ou sans eux, depuis la branche `before-the-six-fields` (`cdd9a5f`, le dernier commit avant eux) ? Tant que ce n'est pas dit, les lignes C7 à C19 ne savent pas quel commit mesurer.
 
 ## B. Testeurs et critères de publication
 
