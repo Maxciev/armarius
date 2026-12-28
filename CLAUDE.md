@@ -19,10 +19,20 @@ The audit and the journal are long (3,500 and 4,100 lines). **Read the sections 
 ## One branch, one pull request, merged by the session
 
 - `main` is protected: no push to it, the maintainer's included. The jobs `checks` and `budgets` must be green.
-- The work is committed and the pull request opened; `gh pr merge --auto --merge --match-head-commit <sha>` asks GitHub to merge it once both jobs are green. **The session then waits** (`gh pr checks <number> --watch`) and ends only when the pull request is merged. A check that fails is put right in the same session, pushed, and waited for again. No session ends on a pull request left open and red.
+- The work is committed and the pull request opened; `gh pr merge --auto --merge --match-head-commit <sha>` asks GitHub to merge it once both jobs are green. **The session then waits** (`gh pr checks <number> --watch`) and ends only when the pull request is merged. A check that fails is put right in the same session, pushed, and waited for again.
+- **Three attempts at most on one fault.** When the same check still fails for the same cause after the third fix pushed, the session stops trying: it turns the automatic merge off (`gh pr merge --disable-auto <number>`), makes the pull request a draft (`gh pr ready --undo <number>`), and writes at the top of its text what fails, what was tried each time and what it thinks now. That is the only way a session ends on a red pull request. A check that fails for want of a runner, or of GitHub itself, is run again and is not an attempt; a test that fails now and then is a fault to find, not one to run again until it passes.
 - Pull requests open at once meet in the documents and in the 17 languages: the second one merged takes `main` in and keeps both sides.
 - **Publishing is the maintainer's**: the tag, the signed builds, `release.mjs publish`, the website sent. A session never creates a tag, and never starts the release workflow by hand on `main` (its signing jobs wait for an approval): it runs it on its own branch, where nothing is signed.
 - So is anything that writes to someone else: a message to a tester, a post, a mail.
+
+## Read by someone else
+
+Whoever wrote a change is a poor judge of it. Where a fault would cost a user their books, the change is read before the merge by an agent that did not write it.
+
+- Once the work is committed, and before asking for the automatic merge: `node scripts/risk.mjs`. It names what the branch touches among what writes the user's books, what writes on an e-reader and what is published. When it names nothing, there is nothing more to do: about four changes in five.
+- When it names something, start the agent `risk-reviewer` (`.claude/agents/risk-reviewer.md`). Give it the base commit and what the change is meant to do, in two sentences; **not** why it should be right, nor where you have doubts.
+- Its findings are advice to check, not orders. One that is right is put right, with its test. One that is wrong is answered with what shows it. After a `STOP`, the change put right is read once more; after a second `STOP`, the session does as after a third attempt (above).
+- The pull request's text has a part "Read by someone else": `PASS` or `STOP`, and for each finding what was done with it. Without that part, a change `risk.mjs` names is not merged.
 
 ## What is checked, and how to run it here
 
@@ -57,4 +67,4 @@ The workflow (`.github/workflows/ci.yml`) runs, in this order: `pnpm format:chec
 
 ## What waits for the maintainer
 
-A session that needs a decision, a password, a device in someone's hands or a trial in the real window does not guess: it does everything that does not depend on it, then says exactly what waits, and where. The standing lists are in the audit: "What only the maintainer can do" and "Questions left to the maintainer". Testers write to the maintainer, not to the repository: an empty `docs/testers/` does not mean that nobody answered.
+A session that needs a decision, a password, a device in someone's hands or a trial in the real window does not guess: it does everything that does not depend on it, then says exactly what waits, and where. **One page holds what waits**: [docs/CHECKLIST-1.0.md](docs/CHECKLIST-1.0.md), whose lines say who can tick them (**[M]** the maintainer, **[S]** a session, **[T]** a tester). A session that leaves something to the maintainer adds its line there, and ticks the lines it closes; the lists of the audit and of the other documents say why, and are not kept up to date. Testers write to the maintainer, not to the repository: an empty `docs/testers/` does not mean that nobody answered.

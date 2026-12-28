@@ -1699,7 +1699,7 @@ A session reads those two sections and the files it names, not the whole of this
 
 The rules:
 
-- **One branch, one pull request, merged by the session.** The work is committed; the pull request is opened; `gh pr merge --auto --merge --match-head-commit <sha>` asks GitHub to merge it once `checks` and `budgets` are green (`main` is protected: no push to it, the maintainer's included). **The session then waits for the workflow** (`gh pr checks <number> --watch`) and ends only when the pull request is merged: a check that fails is put right in the same session, pushed and waited for again. No session ends on a pull request left open and red. The sessions that publish (72, 76) merge too, since the maintainer's word of 2026-12-21; **the publication itself stays theirs**: the tag, the signed builds, `release.mjs publish`, the website sent.
+- **One branch, one pull request, merged by the session.** The work is committed; the pull request is opened; `gh pr merge --auto --merge --match-head-commit <sha>` asks GitHub to merge it once `checks` and `budgets` are green (`main` is protected: no push to it, the maintainer's included). **The session then waits for the workflow** (`gh pr checks <number> --watch`) and ends only when the pull request is merged: a check that fails is put right in the same session, pushed and waited for again. No session ends on a pull request left open and red, but after three attempts at the same fault (*since 2026-12-28*: `CLAUDE.md`, which also says what is read by someone else before the merge). The sessions that publish (72, 76) merge too, since the maintainer's word of 2026-12-21; **the publication itself stays theirs**: the tag, the signed builds, `release.mjs publish`, the website sent.
 - What is written brings its tests. A fault a tester found gets the test that fails on `main` first.
 - The documents, at the end: this page's table and a "Done on" of ten lines at most under the session; the journal's entry, with what was not tried; the roadmap loses its line. Pull requests open at once meet in these documents and in the 17 languages: the second merged takes `main` in and keeps both sides.
 - **"Faster" and "lighter" give the figure before and after**, in one series, on copies of the libraries of `D:/Armarius/work/s26/w/`, which are never written to nor deleted.
@@ -3626,6 +3626,8 @@ Done when: points 1 to 4 have their tests, failing on `main`.
 Done when: points 1 and 2 have their tests, failing on `main`, on a folder laid out like a reader.
 
 #### R5. Babelio's doubts, and no address in the journal of faults
+
+**Points 1 and 2 are closed by pull request 254**, written beside this review by a session that found them on its own, with two faults this review missed (a rating brought in renamed the book's folder; Ctrl+Z could write over a mark another computer had just written). Once it is merged, R5 does points 3 and 4 alone.
 
 1. **A doubtful line lends nothing to a sure one** **[tried]**. Where: `readings.rs:448`. Done: "Dune" and "Dune : le messie" propose for "Dune" what the line "Dune" says; the other is a doubt of its own, or among the books not found.
 2. **A series and a number alone are not ticked** **[tried]**. Where: `readings.rs:389`. Done: proposed, not ticked, unless the title or the BnF's original title says the same; the translations the maintainer's list found this way are still proposed.
