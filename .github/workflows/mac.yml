@@ -17,7 +17,8 @@
 # - `verdict` green, `macos` green: a Mac was lent and everything passed;
 # - `verdict` green with a warning, `macos` cancelled: no Mac was lent, nothing was tested;
 # - `verdict` red: a Mac was lent and something is wrong.
-# A run cancelled whole, `verdict` with it, gave its place to a newer push.
+# A run cancelled whole, `verdict` with it, was still waiting its turn when a newer push took its
+# place (see `concurrency`): the newer run tests what it would have.
 #
 # The ceilings (`MAC_CEILINGS`), by the rule of ci.yml ("The ceilings" there):
 # GitHub's Macs are virtual, three cores of an M1 lent to several, and one run in ten is twice as
@@ -37,11 +38,14 @@ on:
 permissions:
   contents: read
 
-# A newer push to `main` takes the place of the older run: Macs are few, and the latest commit is
-# the one worth measuring.
+# A run that has begun goes to its end: one takes 23 minutes, and on a day of many merges each merge
+# stopped the one before (on 2026-12-28, 17 runs of 22, six of them with a Mac at work). One run at
+# most waits behind it, always the newest: GitHub cancels the one that waited before. Macs are few,
+# and the latest commit is the one worth measuring next. The event is part of the name, so a run
+# started by hand, before a release, neither waits for a push nor gives it its place.
 concurrency:
-  group: mac-${{ github.ref }}
-  cancel-in-progress: true
+  group: mac-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   MAC_CEILINGS: >-
