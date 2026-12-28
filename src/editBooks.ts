@@ -6,6 +6,7 @@
 // dialog with the books they act on; it is drawn once, by `App.tsx` (`components/EditBooks.tsx`).
 
 import { useSyncExternalStore } from "react";
+import { sameValue, withValues, type FieldChanges } from "./ownFields";
 import type { Book } from "./types";
 
 /** The same change for several books: a field left alone (null, or no tag named) is not written. */
@@ -21,11 +22,13 @@ export interface Change {
   publisher: string | null;
   /** Stars, 0 to 5; 0 for none. */
   rating: number | null;
+  /** The library's own fields (`ownFields.ts`): null empties one, one not named is left alone; absent when none is named. */
+  fields?: FieldChanges;
 }
 
 export const NO_CHANGE: Change = { tagsAdded: [], tagsRemoved: [], series: null, authors: null, language: null, publisher: null, rating: null };
 
-/** The fields a change writes, as the dialog names them (keys of the translations, in its order). */
+/** Armarius's own fields a change writes, as the dialog names them (keys of the translations, in its order); the library's are named by the user. */
 export function fieldsOf(change: Change): string[] {
   const fields: string[] = [];
   if (change.tagsAdded.length || change.tagsRemoved.length) fields.push("book.formTags");
@@ -65,6 +68,11 @@ export function applied(book: Book, change: Change, at: number): Book {
   if (authors.length) next.authors = authors;
   if (change.language !== null) next.languages = tidyList([change.language]);
   if (change.rating !== null) next.rating = change.rating > 0 ? Math.round(Math.min(5, Math.max(0.5, change.rating)) * 2) : null;
+  if (change.fields) {
+    const fields = withValues(book.fields, change.fields);
+    if (fields) next.fields = fields;
+    else delete next.fields;
+  }
   return next;
 }
 
@@ -79,7 +87,8 @@ export function unchanged(book: Book, change: Change, at: number): boolean {
     (!next.series || next.seriesIndex === book.seriesIndex) &&
     same(next.authors, book.authors) &&
     same(next.languages, book.languages) &&
-    (next.rating ?? null) === (book.rating ?? null)
+    (next.rating ?? null) === (book.rating ?? null) &&
+    Object.keys(change.fields ?? {}).every((id) => sameValue(next.fields?.[id], book.fields?.[id]))
   );
 }
 

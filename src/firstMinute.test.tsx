@@ -112,7 +112,7 @@ describe("the first minute: from the first start to the wall in three clicks", (
     await onTheWall();
     await chooseTheme(click);
     expect(clicks()).toBe(3);
-    expect(backend.asked("library_adopt")).toEqual([{ target: "D:/Downloads/books" }]);
+    expect(backend.asked("library_adopt")).toEqual([{ target: "D:/Downloads/books", columns: [] }]);
   });
 
   it("an empty folder: the wall says what comes there, with its one button", async () => {

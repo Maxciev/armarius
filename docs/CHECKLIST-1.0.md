@@ -120,11 +120,12 @@ Dits faits le 27 décembre sur la version en place. À refaire sur l'installateu
 - [x] **F3 [M]** Un CBR lu dans la fenêtre, puis converti en CBZ ; un vrai CBR en RAR 5.
 - [ ] **F4 [M]** Le PDF d'une bande dessinée fait CBZ, lu sur une liseuse.
 - [x] **F5 [M]** La fenêtre qui se rouvre à sa place, avec deux écrans.
+- [ ] **F20 [M]** Le partage sur le réseau de la maison (le catalogue, 28 décembre), une fois sa page dans les Paramètres et avant toute version qui le contient : le catalogue ouvert depuis une application de lecture d'un téléphone (Librera ou une autre), puis depuis KOReader sur une vraie liseuse ; parcouru, une recherche, une couverture, un livre pris. À la première ouverture sur le réseau, ce que demande le pare-feu de Windows, puis du Mac et de Linux.
 - [ ] **F6 [M]** Babelio (fusionné le 28 décembre) : votre fichier, ce qu'il propose, puis Ctrl+Z.
 - [ ] **F7 [M]** Le mur groupé par auteur, série et étiquette dans la vraie fenêtre : les petits groupes à la suite sur une étagère, le défilement d'une grande bibliothèque, les flèches du clavier.
 - [ ] **F8 [M]** La colonne du menu dans la vraie fenêtre, thème Omarchy : sa largeur ne change plus quand une couverture est améliorée depuis « À organiser » ; vos étagères au nom long sur deux lignes.
 - [ ] **F9 [M]** La fenêtre réduite à la main jusqu'à son plus petit, 400 par 300 points (elle s'arrêtait à 900 par 600) : le mur sur une seule colonne de couvertures, le tableau, la page d'un livre, un livre lu, « À organiser », les Paramètres ; fermée petite, elle se rouvre petite ; ouverte pour la première fois (un dossier de données neuf), elle fait toujours 900 par 600 au moins. Vu dans Edge seulement (journal, « The window made as small as one column of covers »).
-- [ ] **F10 [M]** Le partage sur le réseau de la maison (le catalogue, 28 décembre), une fois sa page dans les Paramètres et avant toute version qui le contient : le catalogue ouvert depuis une application de lecture d'un téléphone (Librera ou une autre), puis depuis KOReader sur une vraie liseuse ; parcouru, une recherche, une couverture, un livre pris. À la première ouverture sur le réseau, ce que demande le pare-feu de Windows, puis du Mac et de Linux.
+- [ ] **F10 [M]** Les champs à soi, une fois OF3 fusionnée (avant, la fenêtre et le Rust ne se sont pas rencontrés) : Paramètres › Ma bibliothèque, un champ de chaque sorte ; un livre rempli, puis plusieurs à la fois ; la colonne dans le tableau, le tri, les filtres ; un champ retiré, puis Ctrl+Z ; les colonnes de calibre sur une copie (avec D5).
 
 ## G. Les livres envoyés par courrier
 

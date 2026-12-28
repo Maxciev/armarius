@@ -138,6 +138,13 @@
     "join": "Unisci"
   },
   "errors": {
+    "fieldNameTaken": "C’è già un campo chiamato «{{detail}}».",
+    "fieldTooMany": "Una biblioteca può avere al massimo 50 campi.",
+    "fieldNotFound": "Questo campo non è più nella biblioteca.",
+    "fieldBadValue": "Il campo «{{detail}}» non può contenere questo valore.",
+    "fieldName": "Un campo ha bisogno di un nome.",
+    "fieldsUnreadable": "Non è stato possibile leggere il file dei tuoi campi. Non viene sovrascritto. ({{detail}})",
+    "fieldsChanged": "Un altro programma continuava a modificare il file dei tuoi campi mentre Armarius lo scriveva; non è stato sovrascritto nulla. Riprova tra un momento.",
     "notCalibreLibrary": "Catalogo della biblioteca non trovato: «metadata.db» manca in {{detail}}",
     "copyFailed": "Impossibile copiare il catalogo della biblioteca: {{detail}}",
     "databaseUnreadable": "Impossibile leggere il catalogo della biblioteca: {{detail}}",
@@ -751,6 +758,7 @@
       "bothOtherFirst": "entrambi, prima l’altro titolo",
       "mainCover": "copertina dell’articolo",
       "manual": "inserito a mano",
+      "calibreColumn": "colonna {{column}} di calibre",
       "coverFrom": "scelta in «Da riordinare»",
       "coverOnline": "scelta tra le copertine trovate online",
       "coverEnhanced": "ingrandita e resa più nitida da Armarius (prima era {{w}} × {{h}} px)",
@@ -1915,6 +1923,8 @@
     "signInFailed": "L’accesso a Hardcover non è riuscito."
   },
   "gesture": {
+    "columns": "Colonne di calibre riportate: {{books}}",
+    "fieldRemoved": "Campo rimosso: «{{name}}»",
     "edit": "Modificato: «{{name}}»",
     "cover": "Nuova copertina: «{{name}}»",
     "coverDeleted": "Copertina eliminata: «{{name}}»",
@@ -2076,5 +2086,46 @@
     "unplaced": "Lo cita senza numero",
     "number": "Il suo numero",
     "back": "Torna a {{n}}"
+  },
+  "fields": {
+    "title": "I tuoi campi",
+    "hint": "Quello che vuoi annotare sui tuoi libri e che in Armarius non ha un posto: dove ne hai comprato uno, chi ce l’ha, quante pagine ha. Un campo si può compilare per ogni libro di questa biblioteca; può essere una colonna della tabella e servire a ordinare, filtrare e cercare.",
+    "add": "Aggiungi un campo",
+    "name": "Nome",
+    "kind": "Tipo",
+    "kinds": {
+      "text": "Testo",
+      "number": "Numero",
+      "date": "Data",
+      "yesNo": "Sì o no",
+      "list": "Elenco",
+      "choice": "Scelta",
+      "stars": "Stelle"
+    },
+    "choices": "Valori tra cui scegliere, separati da virgole",
+    "tooManyChoices": "{{n}} valori al massimo.",
+    "stars": "Mostra come stelle, da 0 a 5",
+    "up": "Sposta su",
+    "down": "Sposta giù",
+    "removeConfirm": "Rimuovere il campo «{{name}}»? Ciò che contiene ({{books}}) non sarà più mostrato, ma resta scritto accanto ai libri.",
+    "removeEmpty": "Rimuovere il campo «{{name}}»? Nessun libro vi ha qualcosa.",
+    "calibreTitle": "Riporta le colonne di calibre",
+    "calibreHint": "Le colonne che hai creato in calibre possono diventare campi qui, con ciò che ogni libro vi contiene. Il file di calibre viene soltanto letto.",
+    "calibreAdopt": "Queste colonne di calibre diventano campi tuoi. Quelle che deselezioni restano nel file di calibre e possono essere riportate più tardi dalle Impostazioni.",
+    "bring": "Riporta le colonne selezionate",
+    "notBrought": "Per alcuni libri non è stato possibile riportare le colonne di calibre: {{books}}",
+    "cut": "Valori troppo lunghi per un campo sono stati tagliati; il file di calibre li conserva interi: {{n}}",
+    "filled": "Compilato",
+    "notFilled": "Vuoto",
+    "gone": "Un campo che questa biblioteca non ha più",
+    "search": "Cerca in «{{name}}»",
+    "yesFirst": "Prima sì",
+    "noFirst": "Prima no",
+    "highest": "Prima i più grandi",
+    "lowest": "Prima i più piccoli",
+    "badNumber": "Questo non è un numero.",
+    "badDate": "Questa non è una data.",
+    "tooLong": "È troppo lungo per questo campo.",
+    "tip": "In uno dei tuoi campi:"
   }
 }

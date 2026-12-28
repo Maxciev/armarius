@@ -4643,22 +4643,6 @@ The maintainer's word, the evening the features were set beside other libraries:
 
 **Not done here**: nothing of the program was changed. Every line of NETWORK.md about a Kobo's sync, KOReader's sync and OPDS is `[thought]`: written from what is known of those programs, read on no page of theirs yet. No session can try a real Kobo, a real account, a real phone, two computers with a sync tool, nor the house's network: each field's page lists what only hands can do.
 
-### The window's English, read again (2026-12-28)
-
-The website's English was read again the same day (its lot D): "action" for "gesture", "details", "page" or "record" for a book's "card". The window kept the old words. `src/locales/en.json` was read whole, and **276 of its 1,780 values** changed; no key, no `{{variable}}`, no plural form, and none of the 16 other languages.
-
-- **A book's "card"** is its details (the page, the messages), or the file with its details. **"Taken in"** is added, or carried over (calibre's columns). "Gesture" was in the names of keys only.
-- **"Validate" is "Accept"**, the word of "Accept the 41 certain books" beside it: "Accept this book", "Write 1 accepted book". **"Take 1 book back" is "Undo for 1 book"**; "it can be taken back", "this can be undone".
-- **Books are selected**, no longer "chosen": "Select all", "Select none", "5 books selected". Two books or two tags are merged, no longer "made one". The "journal of faults" is the error log; "pictures of pages" are page images; "compose your bookcase" is "design"; a wallpaper's "motif" is its pattern or its repeat; "mark as not read" is "mark as unread"; "books of your library" are in it; "recognised" is written as "organize" is, with a z.
-- **"The library's own bin" stays**, where the site says "recycle bin": `systemWords.ts` turns "recycle bin" into "Trash" on a Mac and on Linux, and the library's is neither.
-- **"By mail", "mail address" and "Try it" stay** until Google has answered: the reason sent to it quotes "Send by mail to my Kindle" and "Try it", and its video shows them. Line K8 of the check-list.
-- **The tests** look for the English words: 27 files follow. Eight of their checks said that a sentence is *not* there: they would have passed for ever with the old words, and look for the new ones. The scripts of the runs find a button by its key, not by its words; four of their messages and comments followed.
-- **The website** quotes three of these labels in its guide, and ten of its English pictures show others. Nothing was changed there: 0.9.3 has the old words. Line K7 says what, and when.
-
-**Checked**: the window's tests (1,170), types, lint, formats, licences; no Rust was touched. On screen, `window-run.mjs words` in English, a browser on a made-up library: 285 states, at 1,280 by 820 and 900 by 600, no text cut and none over another; one state was not reached, and 618 of the strings were not met on the way (errors, mostly), so they were read in the file only. Looked at by eye in the light theme: the wall with a book selected, "To organize", Settings, the e-reader, and "To organize" at 400 by 600. Not looked at: the dark theme, the light oak bookcase. "Draws the list of a reader of 5,000 books in under 200 ms" (`readerBooks.test.tsx`) took 210 ms once, while the run above was using the computer; alone it passed three times out of three.
-
-**Not done**: the other languages, which are not translated from the new English but say the same things; what the connector says to an assistant (`src-tauri/src/connector/`: "Read a book's card", "Where a batch is"), written in the Rust; "What is new" of the versions already published. **Not tried** in Armarius's own window. No native speaker of English has read the new sentences.
-
 ### The library given to the house: the server and the catalogue (2026-12-28)
 
 Session NW1 (the audit, "The sessions of the six fields"; [NETWORK.md](NETWORK.md)). The first time Armarius listens on a port: off until turned on, never without a password, on this computer only unless the user chooses the house's network. The window's part is NW2's.
@@ -4681,6 +4665,50 @@ Session NW1 (the audit, "The sessions of the six fields"; [NETWORK.md](NETWORK.m
 **A fault found by the whole suite.** Alone, the server's tests passed every time; among the 855, three to five of them had their connection cut (error 10054), three runs out of three `[measured]`. The server closed a connection as soon as its answer was written. It now says it has finished and waits a second at most for the caller to be done, as it already did after a refusal. The program before and the one after, run side by side: three tests cut, none. Why it showed only among the other tests is not known: frozen for 22 seconds, the server's tests alone have no connection cut, and neither has a small program that closes at once 8,000 times.
 
 **Not tried**: a real reading application, on a phone or on a reader; the house's network, since nothing listened anywhere but on `127.0.0.1`; the firewall's question on any system; the real window, which has no page for it yet; a library of 10,000 books or more: no time is given for a feed, since none was measured.
+
+### The window's English, read again (2026-12-28)
+
+The website's English was read again the same day (its lot D): "action" for "gesture", "details", "page" or "record" for a book's "card". The window kept the old words. `src/locales/en.json` was read whole, and **276 of its 1,780 values** changed; no key, no `{{variable}}`, no plural form, and none of the 16 other languages.
+
+- **A book's "card"** is its details (the page, the messages), or the file with its details. **"Taken in"** is added, or carried over (calibre's columns). "Gesture" was in the names of keys only.
+- **"Validate" is "Accept"**, the word of "Accept the 41 certain books" beside it: "Accept this book", "Write 1 accepted book". **"Take 1 book back" is "Undo for 1 book"**; "it can be taken back", "this can be undone".
+- **Books are selected**, no longer "chosen": "Select all", "Select none", "5 books selected". Two books or two tags are merged, no longer "made one". The "journal of faults" is the error log; "pictures of pages" are page images; "compose your bookcase" is "design"; a wallpaper's "motif" is its pattern or its repeat; "mark as not read" is "mark as unread"; "books of your library" are in it; "recognised" is written as "organize" is, with a z.
+- **"The library's own bin" stays**, where the site says "recycle bin": `systemWords.ts` turns "recycle bin" into "Trash" on a Mac and on Linux, and the library's is neither.
+- **"By mail", "mail address" and "Try it" stay** until Google has answered: the reason sent to it quotes "Send by mail to my Kindle" and "Try it", and its video shows them. Line K8 of the check-list.
+- **The tests** look for the English words: 27 files follow. Eight of their checks said that a sentence is *not* there: they would have passed for ever with the old words, and look for the new ones. The scripts of the runs find a button by its key, not by its words; four of their messages and comments followed.
+- **The website** quotes three of these labels in its guide, and ten of its English pictures show others. Nothing was changed there: 0.9.3 has the old words. Line K7 says what, and when.
+
+**Checked**: the window's tests (1,170), types, lint, formats, licences; no Rust was touched. On screen, `window-run.mjs words` in English, a browser on a made-up library: 285 states, at 1,280 by 820 and 900 by 600, no text cut and none over another; one state was not reached, and 618 of the strings were not met on the way (errors, mostly), so they were read in the file only. Looked at by eye in the light theme: the wall with a book selected, "To organize", Settings, the e-reader, and "To organize" at 400 by 600. Not looked at: the dark theme, the light oak bookcase. "Draws the list of a reader of 5,000 books in under 200 ms" (`readerBooks.test.tsx`) took 210 ms once, while the run above was using the computer; alone it passed three times out of three.
+
+**Not done**: the other languages, which are not translated from the new English but say the same things; what the connector says to an assistant (`src-tauri/src/connector/`: "Read a book's card", "Where a batch is"), written in the Rust; "What is new" of the versions already published. **Not tried** in Armarius's own window. No native speaker of English has read the new sentences.
+
+### Fields of one's own, in the window (2026-12-28)
+
+Session OF2 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md), decision 8), written beside OF1, which wrote the Rust. **Nothing here has met it**: the window talks to a stand-in.
+
+- **The table**: its columns were a closed list, with a `Record` of it for the labels, the widths, the orders and the cells. They are now `BuiltInColumn`, still closed and still checked by the compiler, or `field:<id>`, whose label, width and cell come from the field and its kind (`libraryTable(fields)`, `table.ts`). What 0.9.3 left in the window's storage is read as before: the tests of `windowSettings.test.ts` were not touched.
+- **The order**: each field, under the built-in ones, with a way by its kind ("Largest first", "Yes first").
+- **The filters**: a part for each field: values to tick for a text, a list or a choice, from and to for a number or a date, yes or no, and "Filled in" or "Empty" for all.
+- **A book**: its fields under its tags, where they come from, and a part of the form; the form of several books, "Several" where they differ and "None" to empty.
+- **Settings › My library**: "Fields of your own" (add, change, move, remove, with how many books lose sight of a value), and "Bring in calibre's columns". The same columns are ticked when a calibre library is taken in.
+- **Two cards that differ, and two books merged**: a field is a line by its name.
+- **Words**: a block `fields` in the 17 languages.
+
+**The window's first file**: 530.49 kB before, 537.63 after (+7.14), for a ceiling of 600. The parts of Settings, of the filters and of the forms are files of their own.
+
+**Decided alone**, the maintainer asleep:
+- A removed field's column and order stay kept unseen, so that Ctrl+Z gives back the table as it was.
+- A field is moved by two arrows, not by dragging: they work with the keyboard and at 400 wide.
+- Calibre's columns that hold something are ticked at first; the empty ones and the computed ones are not.
+- The fields come after the built-in details everywhere, in the user's order; none can be put between two built-in ones in a form.
+
+**Tests**: 21 new ones (`ownFields.test.ts`, `ownFields.test.tsx`, one in `FolderFound.test.tsx`): a field made and shown as a column, a value typed in each kind, each filter, several books given a value, a field removed and brought back, calibre's columns ticked and brought. **Checked**: the window's tests (1,191), types, lint, formats, licences.
+
+**Looked at** in a browser, on 64 made-up books: the table at 1,280 by 820 in light (English), dark (German) and light oak, and at 900 by 600 and 400 by 600; the order's menu; the filters and Settings at 1,280 by 820 and, in German, at 400 by 600; a book and its form in light at 1,280 by 820, in dark at 900 by 600, on the oak at 400 by 600; the form of several books at 1,280 by 820 and, in dark, at 400 by 600. Three faults seen there and put right: the names in Settings broken letter by letter at 400, a date over the field beside it in the form at 400, and the filters' panel wider than its frame at 400 (the publication years had it too).
+
+**Not tried**: OF1's Rust; Armarius's own window, on any system; WebKit, whose date field is drawn otherwise; a language written from right to left; a library with fifty fields; a real calibre library (line D5 of the check-list). The words of the 16 other languages were read by no native speaker. The roadmap keeps the line of the fields until OF3 has joined the two.
+
+**Seen once**: "measures each wood's boards" (`grain.test.ts`) ran past its five seconds during a whole run on the busy computer; alone it passed.
 
 ### The reader cut into parts (session RD0, 2026-12-28)
 
