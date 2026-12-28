@@ -4706,3 +4706,22 @@ Session OF2 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md), decision 8), written b
 **Tried on the real engine**, in the browser: the keys, the wheel, Ctrl and the wheel, the strips at the sides, the contents and "Back to where I was", the place kept from one opening to the next; the trial's bar in a PDF.
 
 **Not tried**: Armarius's own window, on any system; WebKit; a book from right to left or from top to bottom; a PDF made larger; the bar of a passage in the themes other than light, dark and light oak. The Rust was not touched.
+
+### The text of every book, in an index of its own (session TX1, 2026-12-29)
+
+The Rust's half of [TEXT.md](TEXT.md): the index, what follows the library, the search and its five commands. Nothing of it shows yet: its page is TX2's, and it is off until the user turns it on.
+
+- **A book cut in its parts** (`bookfile/parts.rs`): the chapters of an EPUB, a Kindle file and a FictionBook, some 20,000 characters of the others, whole pages for a PDF. Each has its name, where it starts as the reader counts, and how to read it again alone.
+- **The index** (`folder/text_index.rs`, `<data>/text.db`): one line a part, no text kept. Made in the background by one to four threads that give way to the window's, kept every five seconds, stopped and taken up; a book is read again when the date or the size of its files changes, not when a new title renames them.
+- **The search**: words, a "phrase", a -word, the word being typed; the cards' filters crossed; a word found nowhere read as its neighbours; 25 books a page.
+- **Measured** (the table is in TEXT.md): 10,000 books of 60,000 words, 4.7 GB of text, read in 3 min 24 s into 1.71 GB. A word 26 ms, two 8 ms, a phrase of three words 6 ms, the two most common words as a phrase 393 ms. The computer was building other sessions' work at the same time: a run an hour before, with more of it, took 6 min 21 s for the same books.
+
+**Decided here**, the maintainer asleep: all the words in one chapter, not only in one book; only the word being typed is looked for by its beginning; a word in more than 20,000 parts is not ranked by relevance but by how many parts hold it; a file kept away in a cloud folder is not fetched; the guess shown before is about twice what was measured for the time.
+
+**Found by the tests**: SQLite's own idea of a letter is that of an old Unicode, and an emoji of today stuck to a word hid it, so the index is given its words already cut; a number of a removed book was given to the next one, which could mix two answers; a book given a new title was read again for nothing.
+
+**Read by someone else** (`risk-reviewer`, since `folder/mod.rs` and then `folder/lock.rs` are among what writes the user's books), twice: `PASS`, six findings, all right and all put right. The first four: a PDF being read, or a search, kept a book's file open without its lock, so that a rename at that moment left the folder under its old name; a file held a moment by another program was written down as having no text, for good; PDFs took every core; a cloud folder would have been downloaded whole. Then two on what answered them: a book with a second format could lose its text while its first file was away; the lock was held through four readings of a file without text.
+
+**Tests**: 23 in Rust (850 pass). **Checked** too: clippy, the examples, the window's 1,205 tests, types, lint, formats, licences.
+
+**Not tried**: a real library, real books (heavier files, PDFs, whose time nothing here says), a share, a real cloud folder, the window while the index is made, the Mac and Linux beyond their builds. The made-up libraries are kept in `D:/Armarius/work/tx1/` (1,000 and 10,000 books) for TX3.
