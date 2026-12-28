@@ -31,6 +31,11 @@ const MAX_RECORD: u64 = 4 << 20;
 /// All the phrases of a Kindle file's dictionary together: a file made to harm says each of them
 /// is the whole record.
 const MAX_PHRASES: usize = 16 << 20;
+/// How many phrases may be looked up for each byte of text they give, and how many before the
+/// first. A book's own phrases give a letter each at least, or are made of some that do; in a file
+/// made to harm, phrases made of phrases double at each level and say nothing.
+const STEPS_A_BYTE: usize = 4;
+const FREE_STEPS: usize = 100_000;
 
 fn read_file(path: &Path) -> Option<Vec<u8>> {
     let file = File::open(path).ok()?;
@@ -429,13 +434,14 @@ impl<R: Read + Seek> Kindle<R> {
     fn unpacked(&mut self, from: usize, to: usize, most: usize) -> Option<(Vec<u8>, usize)> {
         let mut raw: Vec<u8> = Vec::new();
         let mut last = from.saturating_sub(1);
+        let mut steps = 0;
         for n in from..=to {
             let Some(data) = self.record(n) else { break };
             let data = &data[..data.len().saturating_sub(trailing(&data, self.extra))];
             match (self.compression, &self.huff) {
                 (1, _) => raw.extend_from_slice(data),
                 (2, _) => palmdoc(data, &mut raw),
-                (17480, Some(huff)) => huff.unpack(data, &mut raw, 0, most)?,
+                (17480, Some(huff)) => huff.unpack(data, &mut raw, 0, most, &mut steps)?,
                 _ => return None,
             }
             last = n;
@@ -591,7 +597,9 @@ impl Huff {
         Some(Huff { first, smallest, largest, phrases })
     }
 
-    fn unpack(&self, data: &[u8], out: &mut Vec<u8>, depth: usize, most: usize) -> Option<()> {
+    /// Unpacks `data` after what `out` holds, until there is more than `most` in it. `steps` counts
+    /// the phrases looked up since `out` was empty: None past what its length allows.
+    fn unpack(&self, data: &[u8], out: &mut Vec<u8>, depth: usize, most: usize, steps: &mut usize) -> Option<()> {
         // (a phrase may be made of phrases; a file that goes round in circles is given up)
         if depth > 32 {
             return None;
@@ -623,12 +631,16 @@ impl Huff {
             if left < 0 {
                 break;
             }
+            *steps += 1;
+            if *steps > FREE_STEPS + STEPS_A_BYTE * out.len() {
+                return None;
+            }
             let index = (largest.wrapping_sub(code) >> (32 - length)) as usize;
             let (phrase, plain) = self.phrases.get(index)?;
             if *plain {
                 out.extend_from_slice(phrase);
             } else {
-                self.unpack(phrase, out, depth + 1, most)?;
+                self.unpack(phrase, out, depth + 1, most, steps)?;
             }
             if out.len() > most {
                 break;
@@ -809,5 +821,37 @@ mod tests {
         assert_eq!(read(&dir.join("a.txt"), "DOCX"), None);
         assert_eq!(read(&dir.join("missing.mobi"), "MOBI"), None);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A dictionary whose code `b` (one byte) stands for the phrase `255 - b`.
+    fn dictionary(phrases: Vec<(Vec<u8>, bool)>) -> Huff {
+        Huff { first: vec![(8, true, u32::MAX); 256], smallest: [0; 33], largest: [0; 33], phrases }
+    }
+
+    /// Each phrase is twice the next and the last says nothing: 2^25 steps, and not a letter.
+    #[test]
+    fn phrases_made_of_phrases_are_given_up_in_time() {
+        let mut phrases: Vec<(Vec<u8>, bool)> = vec![(Vec::new(), true); 256];
+        for level in 0..24u8 {
+            phrases[usize::from(level)] = (vec![255 - (level + 1); 2], false);
+        }
+        let huff = dictionary(phrases);
+        let started = std::time::Instant::now();
+        let mut out = Vec::new();
+        assert_eq!(huff.unpack(&[255], &mut out, 0, 4096, &mut 0), None);
+        assert!(out.is_empty() && started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());
+    }
+
+    /// A book's own phrases made of phrases are read whole.
+    #[test]
+    fn phrases_made_of_phrases_are_read() {
+        let mut phrases: Vec<(Vec<u8>, bool)> = vec![(b"ab".to_vec(), true); 256];
+        phrases[0] = (vec![254, 254], false);
+        phrases[1] = (vec![253, 253], false);
+        let (mut out, mut steps) = (Vec::new(), 0);
+        for _ in 0..100 {
+            dictionary(phrases.clone()).unpack(&[255; 1000], &mut out, 0, 1 << 20, &mut steps).unwrap();
+        }
+        assert_eq!((out.len(), &out[..4]), (800_000, b"abab".as_slice()));
     }
 }

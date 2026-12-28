@@ -3583,7 +3583,7 @@ Five sessions, each on the last Opus in its own branch, by the rules of "The ses
 |---|---|---|---|
 | R1 | What a batch writes, and what taking back takes | `folder/apply.rs`, `folder/undo.rs`, `folder/merge.rs`, `folder/edit.rs`, `book_attach` in `lib.rs` | **yes** |
 | R2 | "To organize" writes what is on the screen (**done**, 2026-12-28) | `SortPage.tsx`, `SortBook.tsx`, `useBatch.ts`, `OrderView.tsx` | **yes** |
-| R3 | A comic whole, and an edit kept while converting | `convert/pdf/cbz.rs`, `convert/pdf/pictures.rs`, `convert/cbr.rs`, `convert/mod.rs`, `bookfile/text.rs` | **yes** |
+| R3 | A comic whole, and an edit kept while converting (**done**, 2026-12-28) | `convert/pdf/cbz.rs`, `convert/pdf/pictures.rs`, `convert/cbr.rs`, `convert/mod.rs`, `bookfile/text.rs` | **yes** |
 | R4 | Two books, two files on the reader (**done**, 2026-12-28) | `device.rs` | **yes** |
 | R5 | Babelio's doubts, and no address in the journal of faults (**done**, 2026-12-28; its points 1 and 2 by pull request 254) | `faults.rs`, `titles.rs`, `folder/readings.rs` (a test) | **yes** |
 
@@ -3632,6 +3632,15 @@ Done when: the three have their tests, failing on `main`.
 5. **[reported]**, to read first: the first part of a RAR in several; a solid RAR's work bounded.
 
 Done when: points 1 to 4 have their tests, failing on `main`.
+
+**Done on 2026-12-28** (the journal, "A comic whole, and an edit kept while converting"). Nine tests fail on `main` and pass now.
+
+- **1.** A picture with a mask, or under a transparency, a blending or a mask of the page's (a form's group included), is drawn with what shows under it. On the ten PDFs measured, 21 pages are copied where 23 were: the two of *First Woman* have a mask that is faint along their edges.
+- **2.** The book is free while the file is made, then held, its card read again, and the file added to it. Refused, with nothing left: the book gone, the format come meanwhile, the file read replaced. That last one says `convertNoSource`; the sentence it would want is "The file it was made from has changed: convert again."
+- **3.** A reference gives its page; a damaged header, a link to nothing, a TIFF or another kind not shown refuses the file by the page's name; a `.jfif` is a JPEG and is kept.
+- **4.** Four phrases looked up for each byte they give, and 100,000 more: past that, the text is given up. `convert/mobi` had a bound already.
+- **5.** Both were true. The first part of an old-format RAR (RAR 4) is refused; the RAR library already refuses a RAR 5 one **[read]**. A solid archive is gone through once, 8 GB at most, and Stop is heard at each read.
+- **Left** **[read]**: a picture that a path cuts smaller still counts as hiding all it would cover; in a PDF made into an EPUB, a JPEG's mask is still not read; a RAR with no end mark, cut just between two files, is taken for whole; a book renamed while it is converted to be sent is not found by the sending (`device.rs`, `mail.rs`).
 
 #### R4. Two books, two files on the reader
 

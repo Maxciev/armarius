@@ -14,13 +14,17 @@
 //! made from a PDF (`pdf/cbz.rs`), so that every program sorts them in that order, even one that
 //! sorts letter by letter. A `ComicInfo.xml` (the comic's details, which many programs read) is
 //! kept as it is. Everything else is left out: the files systems add (`Thumbs.db`, `__MACOSX`,
-//! names starting with a dot), texts, programs.
+//! names starting with a dot), texts, programs. A page kept in the archive as a reference to an
+//! identical one is that page. The pages of a solid archive (its files packed as one) go into the
+//! zip in the archive's order, under the same names, so that it is unpacked once.
 //!
 //! A file named `.cbr` that is a zip, as many are, is read as the zip it is and gives the same
 //! CBZ. What is refused, with why: an archive protected by a password, one that holds no picture,
 //! one that is damaged (a picture that does not match its sum is never copied), a solid archive
 //! of the old RAR format (which the reader used here does not read past its first file), one part
-//! of an archive cut in several, a 7z archive, and anything past the limits below.
+//! of an archive cut in several, a 7z archive, and anything past the limits below. So is a page
+//! that cannot be given (its header damaged, a link to nothing, a picture of a kind not shown):
+//! without it the others would be numbered as if the comic were whole.
 //!
 //! Armarius's own reader is given the same zip, made in memory and never written (`pages_of`):
 //! its engine opens a zip of pictures and no RAR, so a CBR is read without a CBZ being made of it.
@@ -28,13 +32,20 @@
 use super::bounds;
 use crate::error::{AppError, AppResult};
 use std::cmp::Ordering as Order;
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Cursor, Read, Seek, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// What a comic's file holds as pages: the pictures e-readers, and Armarius's own reader, show.
-const PICTURES: [&str; 9] = ["jpg", "jpeg", "jpe", "png", "gif", "webp", "bmp", "avif", "jxl"];
+/// What a comic's file holds as pages: the pictures e-readers, and Armarius's own reader, show
+/// (with `JPEG_NAMES`).
+const PICTURES: [&str; 7] = ["jpg", "png", "gif", "webp", "bmp", "avif", "jxl"];
+/// A JPEG by its other names: the same bytes, shown everywhere under the usual one.
+const JPEG_NAMES: [&str; 7] = ["jpeg", "jpe", "jfif", "jfi", "jif", "pjpeg", "pjp"];
+/// Pictures that e-readers do not show. A page among them would be missing from the CBZ, the
+/// others numbered as if it had never been: the file is refused, and says which.
+const NOT_SHOWN: [&str; 19] = ["tif", "tiff", "jp2", "j2k", "j2c", "jpf", "jpx", "jpm", "heic", "heif", "jxr", "wdp", "hdp", "tga", "pcx", "ppm", "pgm", "pbm", "pnm"];
 /// The comic's details, as ComicRack first wrote them: kept as they are.
 const DETAILS: &str = "ComicInfo.xml";
 /// The most a comic's details may take.
@@ -45,34 +56,61 @@ const DETAILS_BYTES: u64 = 4 << 20;
 const COMIC_BYTES: u64 = 8 << 30;
 /// The most files an archive may list (a long comic has a few hundred pages).
 const COMIC_FILES: u32 = 50_000;
+/// The most references followed from one to the next to reach a page's bytes.
+const REFERENCES: usize = 32;
 
 fn failed(e: impl std::fmt::Display) -> AppError {
     AppError::new("convertFailed", e)
 }
 
-/// One file of the archive: where it is in it, its name with `/` between folders, and the size
-/// the archive says it unpacks to.
+/// One file of the archive: where its bytes are in it, its name with `/` between folders, and the
+/// size the archive says it unpacks to.
 #[derive(Clone, Debug, PartialEq)]
 struct Part {
     index: usize,
     name: String,
     size: u64,
     locked: bool,
+    /// It is a link, or a reference to a file the archive does not hold: it has no bytes to give.
+    lost: bool,
+}
+
+/// The archive's file, each of its reads refused once the user stops: a page can take long to come
+/// when the archive unpacks others to reach it.
+struct Heard<'a> {
+    file: File,
+    cancel: &'a AtomicBool,
+}
+
+impl Read for Heard<'_> {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        if self.cancel.load(Ordering::Relaxed) {
+            return Err(std::io::Error::other("stopped"));
+        }
+        self.file.read(into)
+    }
+}
+
+impl Seek for Heard<'_> {
+    fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+        self.file.seek(to)
+    }
 }
 
 /// The archive a `.cbr` file really is.
-enum Shelf {
-    Rar(Box<rar_reader::Archive<BufReader<File>>>),
-    Zip(Box<zip::ZipArchive<BufReader<File>>>),
+enum Shelf<'a> {
+    Rar(Box<rar_reader::Archive<BufReader<Heard<'a>>>>),
+    Zip(Box<zip::ZipArchive<BufReader<Heard<'a>>>>),
 }
 
-impl Shelf {
-    fn open(source: &Path) -> AppResult<Shelf> {
+impl<'a> Shelf<'a> {
+    fn open(source: &Path, cancel: &'a AtomicBool) -> AppResult<Shelf<'a>> {
         let mut head = [0u8; 6];
         let read = File::open(source)?.read(&mut head)?;
         let head = &head[..read];
+        let whole = || -> AppResult<_> { Ok(BufReader::new(Heard { file: File::open(source)?, cancel })) };
         if head.starts_with(b"PK\x03\x04") || head.starts_with(b"PK\x05\x06") {
-            let zip = zip::ZipArchive::new(BufReader::new(File::open(source)?)).map_err(|e| failed(format!("the file is a zip archive that cannot be read ({e})")))?;
+            let zip = zip::ZipArchive::new(whole()?).map_err(|e| failed(format!("the file is a zip archive that cannot be read ({e})")))?;
             return Ok(Shelf::Zip(Box::new(zip)));
         }
         if head == b"7z\xBC\xAF\x27\x1C" {
@@ -83,24 +121,53 @@ impl Shelf {
         limits.max_total_size = COMIC_BYTES;
         limits.max_entries = COMIC_FILES;
         // (one file only: a part of an archive cut in several is refused, no other file is opened)
-        let archive = rar_reader::Archive::with_limits(BufReader::new(File::open(source)?), limits).map_err(|e| unread(e, None))?;
+        let archive = rar_reader::Archive::with_limits(whole()?, limits).map_err(|e| unread(e, None))?;
+        // (the first part cut just between two files misses the end of none of them. A RAR 5 one
+        // says that others follow, and is refused above; the old format's is only known as a part)
+        if archive.format() == rar_reader::Format::Rar4 && archive.is_multi_volume() {
+            return Err(unread(rar_reader::Error::MissingVolume(1), None));
+        }
         Ok(Shelf::Rar(Box::new(archive)))
     }
 
-    /// The files of the archive (not its folders nor its links), in its own order.
+    /// The files of the archive (not its folders), in its own order. A file kept as a reference to
+    /// another that is the same (WinRAR's "Save identical files as references", a hard link) has
+    /// the bytes of the one it names. One whose own header is damaged is listed all the same: it is
+    /// refused when it is copied, if it is a page.
     fn parts(&mut self) -> Vec<Part> {
         match self {
             Shelf::Rar(archive) => {
-                archive.entries().iter().enumerate().filter(|(_, e)| e.is_file()).map(|(index, e)| Part { index, name: e.name.replace('\\', "/"), size: e.size, locked: e.encrypted }).collect()
+                use rar_reader::EntryKind::{FileCopy, Hardlink};
+                let entries = archive.entries();
+                let slashed = |name: &str| name.replace('\\', "/");
+                let named: HashMap<String, usize> = entries.iter().enumerate().rev().map(|(index, e)| (slashed(&e.name), index)).collect();
+                let bytes_of = |mut index: usize| {
+                    for _ in 0..REFERENCES {
+                        let (Hardlink { target } | FileCopy { target }) = &entries[index].kind else { break };
+                        index = *named.get(&slashed(&String::from_utf8_lossy(target)))?;
+                    }
+                    entries[index].is_file().then_some(index)
+                };
+                let part = |(at, e): (usize, &rar_reader::Entry)| {
+                    let index = bytes_of(at);
+                    let held = &entries[index.unwrap_or(at)];
+                    Part { index: index.unwrap_or(at), name: slashed(&e.name), size: held.size, locked: held.encrypted, lost: index.is_none() }
+                };
+                entries.iter().enumerate().filter(|(_, e)| !e.is_dir()).map(part).collect()
             }
             Shelf::Zip(zip) => (0..zip.len())
                 .filter_map(|index| {
-                    let entry = zip.by_index_raw(index).ok()?;
-                    let name = entry.name().ok()?.replace('\\', "/");
-                    (!entry.is_dir()).then(|| Part { index, name, size: entry.size(), locked: entry.encrypted() })
+                    let entry = zip.by_index_data(index).ok()?;
+                    let name = entry.name().map_or_else(|_| String::from_utf8_lossy(entry.name_raw()).into_owned(), |name| name.into_owned()).replace('\\', "/");
+                    (!entry.is_dir()).then(|| Part { index, name, size: entry.size(), locked: entry.encrypted(), lost: entry.is_symlink() })
                 })
                 .collect(),
         }
+    }
+
+    /// Whether the files are packed as one, so that reaching one unpacks those before it.
+    fn solid(&self) -> bool {
+        matches!(self, Shelf::Rar(archive) if archive.is_solid())
     }
 
     /// Writes the file `part` into `out`, as the archive holds it once unpacked.
@@ -181,10 +248,16 @@ fn natural(a: &str, b: &str) -> Order {
     }
 }
 
+/// The extension the page `name` has in the CBZ; None when it is no picture that is shown.
+fn shown_as(name: &str) -> Option<&'static str> {
+    let extension = leaf(name).1;
+    if JPEG_NAMES.contains(&extension.as_str()) { Some("jpg") } else { PICTURES.iter().find(|p| **p == extension).copied() }
+}
+
 /// The pages of a comic among the files of its archive, in the order they are read, and its
 /// details when it has some (those at the top of the archive first).
 fn pages(parts: &[Part]) -> (Vec<&Part>, Option<&Part>) {
-    let mut pictures: Vec<&Part> = parts.iter().filter(|p| !stray(&p.name) && PICTURES.contains(&leaf(&p.name).1.as_str())).collect();
+    let mut pictures: Vec<&Part> = parts.iter().filter(|p| !stray(&p.name) && shown_as(&p.name).is_some()).collect();
     pictures.sort_by(|a, b| natural(&a.name, &b.name));
     let details = parts.iter().filter(|p| !stray(&p.name) && leaf(&p.name).0.eq_ignore_ascii_case(DETAILS)).min_by_key(|p| p.name.matches('/').count());
     (pictures, details)
@@ -206,11 +279,20 @@ pub fn pages_of(source: &Path) -> AppResult<Vec<u8>> {
 /// Writes into `out` the CBZ of the CBR at `source`, whose pictures may unpack to `most` bytes
 /// in all.
 fn pack<W: Write + Seek>(source: &Path, out: W, most: u64, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<W> {
-    let mut shelf = Shelf::open(source)?;
+    // (a read refused because the user stopped comes back as a file that cannot be read)
+    let stopped = |e: AppError| if cancel.load(Ordering::Relaxed) { AppError::new("cancelled", "") } else { e };
+    let mut shelf = Shelf::open(source, cancel).map_err(stopped)?;
     let parts = shelf.parts();
     let (pictures, details) = pages(&parts);
     if pictures.is_empty() {
         return Err(failed("the archive holds no picture"));
+    }
+    // a page that cannot be given refuses the comic: the others alone would look whole
+    if let Some(page) = parts.iter().find(|p| !stray(&p.name) && NOT_SHOWN.contains(&leaf(&p.name).1.as_str())) {
+        return Err(failed(format!("“{}” is a picture of a kind that e-readers do not show", page.name)));
+    }
+    if let Some(page) = pictures.iter().find(|p| p.lost) {
+        return Err(failed(format!("“{}” is only a link to a file that the archive does not hold", page.name)));
     }
     if pictures.iter().any(|p| p.locked) {
         return Err(failed("the archive is protected by a password"));
@@ -223,22 +305,42 @@ fn pack<W: Write + Seek>(source: &Path, out: W, most: u64, cancel: &AtomicBool, 
     let mut zip = zip::ZipWriter::new(out);
     // (pictures are compressed already)
     let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored).large_file(false);
-    for (at, picture) in pictures.iter().enumerate() {
+    let mut order: Vec<(usize, &Part)> = pictures.iter().copied().enumerate().collect();
+    if shelf.solid() {
+        // Each page is taken when the archive comes to it: in the order of their names, a page before
+        // the last one read would unpack all the archive again from its start. Their names still say
+        // their order.
+        order.sort_by_key(|(_, p)| p.index);
+        if parts.iter().map(|p| p.size).fold(0u64, u64::saturating_add) > COMIC_BYTES {
+            return Err(bounds::refused(format!("the archive unpacks to more than {}", bounds::size(COMIC_BYTES))));
+        }
+    }
+    // (the bytes of a page that the next ones are references to)
+    let mut again: Option<(usize, Vec<u8>)> = None;
+    for (done, &(at, picture)) in order.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
             return Err(AppError::new("cancelled", ""));
         }
-        let extension = match leaf(&picture.name).1.as_str() {
-            "jpeg" | "jpe" => "jpg".to_string(),
-            other => other.to_string(),
-        };
+        let extension = shown_as(&picture.name).unwrap_or("jpg");
         zip.start_file(format!("{:0digits$}.{extension}", at + 1), stored).map_err(failed)?;
-        shelf.copy(picture, &mut zip)?;
-        progress(100.0 * (at + 1) as f32 / pictures.len() as f32);
+        if again.as_ref().is_none_or(|(index, _)| *index != picture.index) {
+            again = None;
+            if order.get(done + 1).is_some_and(|(_, next)| next.index == picture.index) {
+                let mut bytes = Vec::new();
+                shelf.copy(picture, &mut bytes).map_err(stopped)?;
+                again = Some((picture.index, bytes));
+            }
+        }
+        match &again {
+            Some((_, bytes)) => zip.write_all(bytes)?,
+            None => shelf.copy(picture, &mut zip).map_err(stopped)?,
+        }
+        progress(100.0 * (done + 1) as f32 / order.len() as f32);
     }
     // (after the pictures: a program that takes the first file for the cover finds the first page)
-    if let Some(details) = details.filter(|d| !d.locked && d.size <= DETAILS_BYTES) {
+    if let Some(details) = details.filter(|d| !d.locked && !d.lost && d.size <= DETAILS_BYTES) {
         zip.start_file(DETAILS, zip::write::SimpleFileOptions::default()).map_err(failed)?;
-        shelf.copy(details, &mut zip)?;
+        shelf.copy(details, &mut zip).map_err(stopped)?;
     }
     zip.finish().map_err(failed)
 }
@@ -431,6 +533,124 @@ pub(crate) mod tests {
             check(&changed);
         }
         assert_eq!(tried, whole.len() * 2);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// A file of a RAR 5 archive: its name, its bytes, and the reference it is kept as (its kind and
+    /// the name of the other), if it is.
+    type File5<'a> = (&'a str, &'a [u8], Option<(u8, &'a str)>);
+
+    /// A RAR 5 archive: each file kept as it is, or as a reference of the kind given (4 a hard
+    /// link, 5 a copy, 1 a symbolic link) to another by its name.
+    fn rar5_of(files: &[File5]) -> Vec<u8> {
+        rar5_with(0, files)
+    }
+
+    /// The same, with what the archive says of itself (4: it is solid).
+    fn rar5_with(flags: u8, files: &[File5]) -> Vec<u8> {
+        let block = |body: &[u8]| {
+            let mut sized = vec![body.len() as u8];
+            sized.extend_from_slice(body);
+            let mut out = sum(&sized).to_le_bytes().to_vec();
+            out.extend(sized);
+            out
+        };
+        let mut rar = b"Rar!\x1a\x07\x01\x00".to_vec();
+        rar.extend(block(&[1, 0, flags]));
+        for (name, data, like) in files {
+            let mut extra = Vec::new();
+            if let Some((kind, like)) = like {
+                extra.extend([like.len() as u8 + 4, 5, *kind, 0, like.len() as u8]);
+                extra.extend_from_slice(like.as_bytes());
+            }
+            // a file: what it has more (1), its data after it (2)
+            let mut body = if extra.is_empty() { vec![2u8, 2] } else { vec![2u8, 3, extra.len() as u8] };
+            body.push(if like.is_some() { 0 } else { data.len() as u8 });
+            body.extend([4u8, data.len() as u8, 0x20]);
+            body.extend(sum(data).to_le_bytes());
+            body.extend([0u8, 0, name.len() as u8]);
+            body.extend_from_slice(name.as_bytes());
+            body.extend(extra);
+            rar.extend(block(&body));
+            if like.is_none() {
+                rar.extend_from_slice(data);
+            }
+        }
+        rar.extend(block(&[5, 0, 0]));
+        rar
+    }
+
+    /// WinRAR can keep a file that is the same as another as a reference to it: a page like the others.
+    #[test]
+    fn a_page_kept_as_a_reference_is_the_page_it_names() {
+        let one: &[u8] = b"one";
+        let rar = rar5_of(&[("A/1.jpg", one, None), ("A/2.jpg", one, Some((5, "A/1.jpg"))), ("A/3.jpg", b"three", None), ("A/4.jpg", one, Some((4, "A\\2.jpg")))]);
+        assert_eq!(said(&cbz_of("reference", &rar).unwrap()), [("001.jpg", one), ("002.jpg", one), ("003.jpg", b"three"), ("004.jpg", one)]);
+        // one that names nothing the archive holds, one that goes round, a link of a system's
+        for (name, kind, target) in [("nowhere", 5, "A/9.jpg"), ("round", 5, "A/2.jpg"), ("symbolic", 1, "1.jpg")] {
+            let e = cbz_of(name, &rar5_of(&[("A/1.jpg", one, None), ("A/2.jpg", one, Some((kind, target)))])).unwrap_err();
+            assert!(e.code == "convertFailed" && e.detail.contains("A/2.jpg"), "{name}: {e:?}");
+        }
+        // (a reference that is no page is nobody's loss)
+        assert_eq!(cbz_of("other", &rar5_of(&[("1.jpg", one, None), ("Thumbs.db", one, Some((5, "gone")))])).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_page_whose_header_is_damaged_refuses_the_file() {
+        let mut hole = zip_of(&[("1.jpg", b"one"), ("2.jpg", b"two"), ("3.jpg", b"three")]);
+        let second = hole.windows(4).enumerate().filter(|(_, w)| *w == b"PK\x03\x04").nth(1).unwrap().0;
+        hole[second..second + 4].fill(0);
+        let e = cbz_of("hole", &hole).unwrap_err();
+        assert!(e.code == "convertFailed" && e.detail.contains("2.jpg") && e.detail.contains("damaged"), "{e:?}");
+    }
+
+    #[test]
+    fn a_page_of_another_kind_is_kept_or_said() {
+        // a JPEG by another of its names
+        let made = cbz_of("jfif", &rar_of(&[("1.jpg", b"one"), ("2.jfif", b"two"), ("3.jpg", b"three")], false)).unwrap();
+        assert_eq!(said(&made), [("001.jpg", b"one".as_slice()), ("002.jpg", b"two"), ("003.jpg", b"three")]);
+        // one that no reader shows
+        for data in [rar_of(&[("1.jpg", b"one"), ("2.TIF", b"two")], false), zip_of(&[("1.jpg", b"one"), ("2.TIF", b"two")])] {
+            let e = cbz_of("tif", &data).unwrap_err();
+            assert!(e.code == "convertFailed" && e.detail.contains("2.TIF"), "{e:?}");
+        }
+        // (a hidden one is not a page)
+        assert_eq!(cbz_of("hidden", &rar_of(&[("1.jpg", b"one"), (".2.tif", b"two")], false)).unwrap().len(), 1);
+    }
+
+    /// The first part of a RAR 4 archive cut in several, cut just between two files: nothing in it
+    /// is missing its end, and the rest of the comic is elsewhere.
+    #[test]
+    fn a_first_part_cut_between_two_files_is_refused() {
+        let mut first = rar_of(&[("1.jpg", b"one"), ("2.jpg", b"two")], false);
+        // (the archive's own header says it is a part, the first)
+        first.splice(7..20, block(0x73, 0x0101, &[0; 6]));
+        let e = cbz_of("part", &first).unwrap_err();
+        assert!(e.detail.contains("cut in several"), "{e:?}");
+    }
+
+    /// A solid archive gives its pages in its own order, so that none is unpacked twice; they are
+    /// named in the order they are read all the same.
+    #[test]
+    fn a_solid_archive_is_gone_through_once() {
+        let rar = rar5_with(4, &[("3.jpg", b"three", None), ("1.jpg", b"one", None), ("4.jpg", b"three", Some((5, "3.jpg"))), ("2.jpg", b"two", None), ("ComicInfo.xml", b"<ComicInfo/>", None)]);
+        let made = cbz_of("solid", &rar).unwrap();
+        assert_eq!(said(&made), [("003.jpg", b"three".as_slice()), ("004.jpg", b"three"), ("001.jpg", b"one"), ("002.jpg", b"two"), ("ComicInfo.xml", b"<ComicInfo/>")]);
+    }
+
+    /// Stop is heard while a page is taken, not between two pages only.
+    #[test]
+    fn stops_while_the_archive_is_read() {
+        let dir = std::env::temp_dir().join(format!("armarius-cbr-{}-heard", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.cbr"), [7u8; 100]).unwrap();
+        let cancel = AtomicBool::new(false);
+        let mut heard = Heard { file: File::open(dir.join("a.cbr")).unwrap(), cancel: &cancel };
+        let mut some = [0u8; 10];
+        assert_eq!(heard.read(&mut some).unwrap(), 10);
+        cancel.store(true, Ordering::Relaxed);
+        assert!(heard.read(&mut some).is_err());
+        drop(heard);
         std::fs::remove_dir_all(&dir).ok();
     }
 }
