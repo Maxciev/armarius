@@ -4117,3 +4117,14 @@ The maintainer started the AppImage of 0.9.3 on Omarchy (Arch, Hyprland), in the
 **Checked**: the two new tests of `desktop.rs` (the desktops by their names, Omarchy by its variable or its folder), the four of `host.test.ts` (the theme the first time, a choice kept, nothing changed elsewhere), the first minute's with the eight themes; the tests around them, the types, the lint, the formats, clippy. The first question was looked at with its eight themes at 1,280 and at 735 points.
 
 **Not tried**: the AppImage built from this change, on Omarchy: neither the window in half a screen, nor the theme at a first opening. That is the maintainer's to see, on the file the release workflow builds from the branch. Sway, i3 and niri: by their names only, no window seen there.
+
+### The features set beside other libraries (2026-12-28)
+
+Asked by the maintainer: everything Armarius does listed, then what is left for it to be the best e-book library. What it does was read in the README, the roadmap, the commands the window calls (`lib.rs`) and the window's English words; what the others do comes from what is known of calibre, Calibre-Web, Kavita, Readest and Apple Books, and from three searches of the web, not from each program tried.
+
+- **Where the others are ahead, and the roadmap already says so**: the reader (searching in a book, highlights, notes, a dictionary, reading aloud), the text of the whole library searched, books without the cable (OPDS, a Kobo's own sync, KOReader's progress), fields of one's own, a reading life, phones.
+- **What the roadmap did not have**, added to it the same day, each marked (2026-12-28): comics and manga (`ComicInfo.xml`, sources of their own), non-fiction (DOI, Crossref, BibTeX), the catalogue out as CSV or a list to print, a damaged EPUB mended, the systems' own installers and ARM computers, the connector or extensions of its own, articles and feeds made into an EPUB.
+- **The order proposed after 1.0**: highlights, notes and searching in the reader; then the whole library's text; then OPDS and a Kobo's sync; then fields of one's own. The maintainer has not said yes to it.
+- **To decide**: the roadmap's aim says of the bookcase that "nothing else looks like it". calibre 9.0 (January 2026) has a view of books on shelves, shown by their spines, read in a headline and not seen. The sentence is left as it is until the maintainer has looked.
+
+**Not done**: no other library was installed and tried; none of the seven things has a session.
