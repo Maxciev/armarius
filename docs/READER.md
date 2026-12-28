@@ -136,7 +136,7 @@ By RD1 (2026-12-28), in the Rust as merged:
 - **The library's file of places** is written thirty seconds after the first change not written yet, when the tabs are saved (one closed, another shown), and when Armarius closes, which waits two seconds at most for it. A place in a book the library does not have stays in `reading.json`.
 - **`computer.json` is written in the library with the first place reached, or a name given, not at its opening**: a computer that only looks at a library writes nothing in it. An empty name given to `set_computer_name` is the system's again; a name is cut at 60 characters.
 - **`reading_save_book`** with nothing chosen (`{}`) gives the book the display of the others. A `fit` that is a number is above 0; its meaning is the window's.
-- **Two books made one**: a note keeps its `cfi` when the book kept has the very file it was taken in, else it becomes `null` and the note is found by its text. Ctrl+Z removes the notes brought, but those changed since; Ctrl+Shift+Z brings them back.
+- **Two books made one**: a note keeps its `cfi` when the book kept has the very file it was taken in, else it becomes `null` and the note is found by its text. Ctrl+Z removes the notes brought that the other book, back, shows again, but those changed since; Ctrl+Shift+Z brings them back, and stops before the other book goes if it cannot. A merge never removes a note one of the two books shows.
 
 Until a session of the window shows `from` and `here`, a book opens at the place another computer reached without saying so.
 

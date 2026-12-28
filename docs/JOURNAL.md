@@ -4673,10 +4673,16 @@ Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a c
 
 **A fault found on the way, by reading**: two books made one, taken back, then made one again by hand. The taking back marks the notes brought as removed in the book kept, and that mark, the later, won over the notes of the book that was leaving. A note the leaving book has now wins over a removal in the other.
 
+**Read by someone else** (`risk-reviewer`): `STOP`, and four findings, all right, each put right with its test.
+- The same fault the other way round: the merge taken back, then made with the other book kept, removed the notes from both. A merge now never removes a note either book shows.
+- A merge taken back after its bin was emptied removed the notes from the book kept, their only place left. Ctrl+Z now takes away only the notes the other book, back, shows again.
+- A merge done again (Ctrl+Shift+Z) sent the other book to the bin with the notes written in between, when the first merge had brought none, or when they could not be read. The step is noted for every merge now, and one that fails stops the rest: the other book stays.
+- A computer whose clock had once been ahead gave no place any more to the library until that date. A place dated after now is replaced.
+
 **A crate named**: `windows` 0.62 for DirectWrite, which was in the program already through Tauri; the lock file gains no package.
 
-**Tests**: seventeen new ones (seven for the notes, four for the computers, two for the reading, two for the typefaces, one for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
+**Tests**: twenty new ones (seven for the notes, four for the computers, two for the reading, two for the typefaces, four for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
 
 **Not tried**: a real sync tool; a library on a share; the commands asked from Armarius's own window; the list of typefaces beside the one the system shows. A cut of the power (the test kills the process).
 
-**Seen and left**: a copy of `notes.json` a sync tool leaves after a conflict is shown in "My library" like any other file's: one of the two is kept, the other goes to the bin with its notes. EV1 is to put them together, with `merged`. A data folder copied from one computer to another gives both the same identity, and they then write the same `places.json`.
+**Seen and left**: on Ctrl+Shift+Z of a merge, a format that cannot be brought again (the library's bin emptied) is said, and the other book goes to the bin all the same, with that file in it; it was so before. A copy of `notes.json` a sync tool leaves after a conflict is shown in "My library" like any other file's: one of the two is kept, the other goes to the bin with its notes. EV1 is to put them together, with `merged`. A data folder copied from one computer to another gives both the same identity, and they then write the same `places.json`.

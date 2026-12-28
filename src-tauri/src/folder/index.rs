@@ -1954,6 +1954,9 @@ mod tests {
         let book_folder = |name: &str| format!("Ursula K. Le Guin/The Conflict/{name}");
         let mut conflicts = vec![
             ".armarius/shelves/abc [Conflict].json".to_string(),
+            ".armarius/computers/0123456789abcdef/places (conflicted copy).json".to_string(),
+            book_folder("notes (1).json"),
+            book_folder("notes-LAPTOP.json"),
             book_folder("book (1).json"),
             book_folder("book (Maxime's conflicted copy 2026-12-03).json"),
             book_folder("book (conflicted copy 2026-12-03 101010).json"),

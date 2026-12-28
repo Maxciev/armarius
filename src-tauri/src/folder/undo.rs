@@ -103,7 +103,8 @@ pub enum Way {
     #[serde(rename_all = "camelCase")]
     Folder { id: i64, book: String, title: String, from: String, to: String },
     /// The notes a merge brought into a book from the book `other` (their cards' ids); see
-    /// `notes::bring` for `brought` and `another_file`. Taken back, those not changed since are
+    /// `notes::bring` for `brought` and `another_file`. Noted for every merge, one that brought
+    /// none too: the other book may have some when the merge is done again. Taken back, those not changed since are
     /// removed as a note is; done again, they come back.
     #[serde(rename_all = "camelCase")]
     Notes { id: i64, book: String, title: String, other: String, another_file: Vec<String>, brought: notes::Brought },
@@ -484,6 +485,13 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
                     }
                 }
             }
+            // (a merge done again whose notes cannot be brought stops there: the other book stays,
+            // with its notes, and the rest can be done again)
+            Err(error) if !back && matches!(way, Way::Notes { .. }) => {
+                turned.left.push(LeftAlone { title: title_of(&way), error });
+                turned.stopped = true;
+                break;
+            }
             Err(error) => {
                 entry.steps[at].state = State::Left;
                 turned.left.push(LeftAlone { title: title_of(&way), error });
@@ -638,13 +646,9 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             if open.card.id != *book {
                 return Err(AppError::new("bookNotInLibrary", id));
             }
-            let brought = if back {
-                notes::take_back(&open.dir, brought, now)?
-            } else {
-                // (the other book is back since the gesture was taken back, unless it was removed)
-                let from = index::by_card_id(data, other)?.map(|other| library.join(other.folder));
-                notes::bring(&open.dir, from.as_deref(), another_file, brought, now)?
-            };
+            // (the other book: back by now, unless its bin was emptied or it was removed since)
+            let from = index::by_card_id(data, other)?.map(|other| library.join(other.folder));
+            let brought = if back { notes::take_back(&open.dir, from.as_deref(), brought, now)? } else { notes::bring(&open.dir, from.as_deref(), another_file, brought, now)? };
             drop(open);
             let next = Way::Notes { id: *id, book: book.clone(), title: title.clone(), other: other.clone(), another_file: another_file.clone(), brought };
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))

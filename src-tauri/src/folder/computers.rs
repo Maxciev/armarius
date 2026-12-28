@@ -162,7 +162,8 @@ pub fn write_places(library: &Path, data: &Path, places: &BTreeMap<String, Place
     for (book, place) in places {
         let Some(at) = card::secs_of(&place.at) else { continue };
         let there = kept.get(book).and_then(|kept| kept.get("at")?.as_str()).and_then(card::secs_of);
-        if there.is_some_and(|there| there >= at) || index::by_card_id(data, book)?.is_none() {
+        // (one dated after now was written while this computer's clock was ahead: any other is better)
+        if there.is_some_and(|there| there >= at && there <= now) || index::by_card_id(data, book)?.is_none() {
             continue;
         }
         kept.insert(book.clone(), serde_json::to_value(place).map_err(|e| AppError::new("internal", e))?);
@@ -337,6 +338,13 @@ mod tests {
         read_to(&two.there, "mort", 0.3, NOW + 365 * DAY);
         tell(&two, &two.there, NOW + 365 * DAY).unwrap();
         assert_eq!(seen_from(&two, &two.here, NOW + 500).places["mort"].place.fraction, 0.7);
+        // and once its clock is right, it gives its places again, and is given the others'
+        assert_eq!(seen_from(&two, &two.there, NOW + 500).places["mort"].place.fraction, 0.2, "what this one last gave, not its own of next year");
+        tell(&two, &two.here, NOW + 500).unwrap();
+        assert_eq!(seen_from(&two, &two.there, NOW + 500).places["mort"].place.fraction, 0.7);
+        read_to(&two.there, "mort", 0.8, NOW + 600);
+        assert!(tell(&two, &two.there, NOW + 600).unwrap());
+        assert_eq!(seen_from(&two, &two.here, NOW + 600).places["mort"].place.fraction, 0.8);
 
         // folders that do not read are skipped, one with no name yet goes by its identity
         fs::write(folder(&two.library, &other.id).join(OWN_FILE), "{ cut").unwrap();

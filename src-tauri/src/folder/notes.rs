@@ -181,10 +181,12 @@ fn after(then: &str, now: i64) -> String {
 }
 
 /// Which of two versions of one note is kept: the one changed later; of two changed in the same
-/// second, the one removed; else either, but the same one on every computer.
+/// second, the one removed, then the one that has its exact place; else either, but the same one
+/// on every computer.
 fn later(a: &Value, b: &Value) -> Ordering {
     let when = |note: &Value| card::secs_of(changed_of(note));
-    when(a).cmp(&when(b)).then_with(|| is_gone(a).cmp(&is_gone(b))).then_with(|| a.to_string().cmp(&b.to_string()))
+    let placed = |note: &Value| note.get("cfi").is_some_and(Value::is_string);
+    when(a).cmp(&when(b)).then_with(|| is_gone(a).cmp(&is_gone(b))).then_with(|| placed(a).cmp(&placed(b))).then_with(|| a.to_string().cmp(&b.to_string()))
 }
 
 /// The marks `gone` and `changed` of a note, set now.
@@ -491,6 +493,9 @@ pub(super) fn bring(dir: &Path, from: Option<&Path>, another_file: &[String], ag
                 }
             }
         }
+        // (and the other way round: a removal in the book that leaves, which an earlier merge taken
+        // back may have left there, takes no note from the one kept)
+        theirs.list.retain(|note| !(is_gone(note) && id_of(note).is_some_and(|id| had.contains_key(id))));
         if !theirs.list.is_empty() {
             *mine = merged(mine, &theirs);
         }
@@ -499,11 +504,15 @@ pub(super) fn bring(dir: &Path, from: Option<&Path>, another_file: &[String], ag
 }
 
 /// Takes out of the book in `dir`, whose lock the caller holds, the notes a merge brought (they
-/// are `gone`, as a note removed is), but those changed since. Those taken out.
-pub(super) fn take_back(dir: &Path, brought: &Brought, now: i64) -> AppResult<Brought> {
+/// are `gone`, as a note removed is), but those changed since. Only those the other book, back in
+/// `other`, shows again: one that did not come back (its bin was emptied), or came back without
+/// them, leaves them here, their only place. Those taken out.
+pub(super) fn take_back(dir: &Path, other: Option<&Path>, brought: &Brought, now: i64) -> AppResult<Brought> {
+    let theirs = other.map_or(Ok(Notes::default()), read)?;
+    let there = |id: &String| theirs.list.iter().any(|note| id_of(note) == Some(id) && !is_gone(note));
     rewrite(dir, false, |notes| {
         let mut out = Brought::new();
-        for (id, when) in brought {
+        for (id, when) in brought.iter().filter(|(id, _)| there(id)) {
             if let Some(note) = notes.find(id).filter(|note| !is_gone(note) && changed_of(note) == when) {
                 set_gone(note, true, now);
                 out.insert(id.clone(), changed_of(note).to_string());

@@ -203,7 +203,7 @@ pub fn everywhere(memory: Memory, others: &[Other], now: i64) -> Everywhere {
     for other in others {
         for (book, place) in &other.places {
             let Some(at) = when(place).filter(|at| *at <= now.saturating_add(AHEAD)) else { continue };
-            if !place.fraction.is_finite() || places.get(book).is_some_and(|kept| when(&kept.place).is_some_and(|kept| kept >= at)) {
+            if !place.fraction.is_finite() || places.get(book).is_some_and(|kept| when(&kept.place).is_some_and(|kept| kept >= at && kept <= now.saturating_add(AHEAD))) {
                 continue;
             }
             let here = places.remove(book).and_then(|kept| if kept.from.is_none() { Some(kept.place) } else { kept.here });
