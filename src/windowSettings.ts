@@ -14,6 +14,7 @@
 
 import { useSyncExternalStore } from "react";
 import { customThemesText, storedCustomThemes } from "./customThemes";
+import { desktopTheme } from "./host";
 import { GROUPINGS, ORDERS, type Grouping, type Order } from "./questions";
 import type { ReaderColumn } from "./readers";
 import { READY_MADE_ORDER } from "./readyMade";
@@ -98,7 +99,18 @@ type Described<T> = Kind & {
 };
 
 export const SETTINGS: { [N in SettingName]: Described<WindowSettings[N]> } = {
-  theme: { kind: "theme", usual: "system", key: "armarius.theme", as: "text", unkept: true, themes: true, says: "The theme the window wears." },
+  theme: {
+    kind: "theme",
+    // (the system's light or dark; on a desktop that has a theme of its own here, that one: `host.ts`)
+    get usual(): Theme {
+      return desktopTheme() ?? "system";
+    },
+    key: "armarius.theme",
+    as: "text",
+    unkept: true,
+    themes: true,
+    says: "The theme the window wears.",
+  },
   darkColumn: { kind: "yesNo", usual: false, key: "armarius.darkColumn", as: "on", unkept: true, themes: true, says: "The menu's column dark, in a theme that has it both ways." },
 
   density: { kind: "one", of: DENSITIES, usual: "medium", key: "armarius.design", at: "density", says: "How large the covers are, on every page that shows some." },
@@ -212,7 +224,10 @@ const OLD_WALL = new Map([
 ]);
 
 /** What else a key's settings are read from. */
-const LEANS_ON: Record<string, () => string | null> = { "armarius.theme": customThemesText, "armarius.library.order": () => textAt(OLD_WALL_KEY) };
+const LEANS_ON: Record<string, () => string | null> = {
+  "armarius.theme": () => JSON.stringify([customThemesText(), desktopTheme()]),
+  "armarius.library.order": () => textAt(OLD_WALL_KEY),
+};
 
 /** What is kept under a key, before it is checked. */
 function keptAt(key: string, as: Described<unknown>["as"]): unknown {

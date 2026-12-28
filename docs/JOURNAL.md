@@ -4103,6 +4103,21 @@ The website has German since 2026-12-26 and Spanish since 2026-12-27. The guide 
 
 **Not done**: no Spanish speaker has read the texts.
 
+### Armarius on Omarchy: the window in its place, Omarchy's theme, every theme at the first question (2026-12-28)
+
+The maintainer started the AppImage of 0.9.3 on Omarchy (Arch, Hyprland), in the virtual machine of "Try Omarchy" for Windows: the first time Armarius is seen on Arch, and on a desktop that lays its windows out itself. `chmod +x`, then the file: it starts, with no word about FUSE. Adding books (the desktop's own dialog), an address opened from Settings, a book removed to the desktop's bin and brought back by "Undo": all as on the other systems.
+
+- **The window squeezed.** Beside two other windows, Armarius had half the screen, about 735 points. Its covers were some 20 % narrower than they are, its height right, and every click fell beside the button it aimed at. Alone on the screen, nothing wrong. The window asks never to be narrower than 900 points (`tauri.conf.json`): Hyprland gives it its place all the same, the window keeps drawing 900 wide, and Hyprland fits that picture into the place. A click is not fitted with it.
+- **Put right** (`src-tauri/src/desktop.rs`, new): on a desktop that lays its windows out (Hyprland, Sway, i3, niri and a dozen others, known by `XDG_CURRENT_DESKTOP`, `XDG_SESSION_DESKTOP` or the desktop's own variable), the window is made with no smallest size, and is drawn at the size it is given. Everywhere else, 900 by 600 as before.
+- **Under 900 points**, looked at in a browser on the test library, in Omarchy's theme: at 735 the library, the home page, Settings and the first question hold, nothing out of the window. At 480 (a third of a screen) the pages are there and can be used, but a table of the messages and one of "what the reading found" are cut at the right. The pages were made for 900 and more (session 55): narrower ones are still to be gone through one by one.
+- **Omarchy's theme the first time.** Omarchy says where it is to every program it starts (`OMARCHY_PATH`, read in its own `default/hypr/envs.lua`); its folder is `/usr/share/omarchy` since version 4, `~/.local/share/omarchy` before. The program tells the window before its scripts (`window.__ARMARIUS_DESKTOP__`, a line added by a plugin of one line), and the window's usual theme is then Omarchy's and no longer the system's light or dark (`src/host.ts`, `windowSettings.ts`). A theme chosen is kept as before; "follow the system", which elsewhere keeps nothing, is written there as the choice it is. Nothing changes on Windows, on a Mac, on another Linux.
+- **The first question, "Which theme?"**, proposed the light, the dark and the terminal. It now proposes the eight, as Settings › Look does: a reader who did not open Settings never saw the five others.
+- **The launcher.** An AppImage started by a line written by hand in `~/.local/share/applications` has no picture there. Not ours to draw: Gear Lever, or a package, gives it one.
+
+**Checked**: the two new tests of `desktop.rs` (the desktops by their names, Omarchy by its variable or its folder), the four of `host.test.ts` (the theme the first time, a choice kept, nothing changed elsewhere), the first minute's with the eight themes; the tests around them, the types, the lint, the formats, clippy. The first question was looked at with its eight themes at 1,280 and at 735 points.
+
+**Not tried**: the AppImage built from this change, on Omarchy: neither the window in half a screen, nor the theme at a first opening. That is the maintainer's to see, on the file the release workflow builds from the branch. Sway, i3 and niri: by their names only, no window seen there.
+
 ### The file to read, chosen on the book's page (2026-12-28)
 
 The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.

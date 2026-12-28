@@ -32,6 +32,7 @@ pub mod bookfile;
 pub mod calibre;
 pub mod connector;
 pub mod convert;
+pub mod desktop;
 pub mod device;
 pub mod discover;
 pub mod durable;
@@ -2720,7 +2721,17 @@ pub fn run() {
     if own_folder.is_some() {
         context.config_mut().app.windows.iter_mut().for_each(|window| window.create = false);
     }
+    // a desktop that lays its windows out gives the window its place: no smallest size there,
+    // which the window would keep drawing at in a smaller place (see `desktop`)
+    if desktop::lays_windows_out() {
+        context.config_mut().app.windows.iter_mut().for_each(|window| (window.min_width, window.min_height) = (None, None));
+    }
     let builder = tauri::Builder::default();
+    // the desktop's name, where it has a look of its own, read by the pages before their scripts
+    let builder = match desktop::script() {
+        Some(script) => builder.plugin(tauri::plugin::Builder::<tauri::Wry>::new("desktop").js_init_script(script).build()),
+        None => builder,
+    };
     // One window only (not while developing, where a second copy is wanted): a book opened with
     // Armarius while it is running goes to the window already there.
     #[cfg(not(debug_assertions))]

@@ -381,7 +381,7 @@
   box-shadow: 0 0 0 1px var(--line-strong);
 }
 /* the first minute's third question, at the head of the wall while the books come (session 52):
-   the three themes smaller, on one line, "follow the system" under them */
+   the themes smaller, on one line where the window has the room, "follow the system" under them */
 .first-look {
   margin-bottom: var(--space-8);
   padding: var(--space-6) var(--space-8);
