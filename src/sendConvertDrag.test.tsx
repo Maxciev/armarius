@@ -62,7 +62,7 @@ async function choose(user: ReturnType<typeof userEvent.setup>, first: string, l
   await user.keyboard("{/Shift}");
 }
 
-const bar = () => screen.getByRole("toolbar", { name: "Books chosen" });
+const bar = () => screen.getByRole("toolbar", { name: "Selected books" });
 const menuColumn = () => screen.getByRole("navigation", { name: "Main navigation" });
 /** The pinned shelf in the menu's column. */
 const shelfEntry = () => within(menuColumn()).getByRole("button", { name: /^Summer/ });
@@ -179,7 +179,7 @@ describe("books dragged onto a shelf", () => {
     fireEvent.pointerMove(shelfEntry(), mouse(20, 300));
     fireEvent.pointerUp(shelfEntry(), mouse(20, 300, 0));
     // (let go there in silence, a drop looked like a fault: version 0.8.1 tried on 2026-12-18)
-    await said(/“Summer” is a smart shelf: it holds what its search finds/);
+    await said(/“Summer” is a smart shelf: it shows what its search finds/);
     expect(backend.asked("shelf_put")).toEqual([]);
   });
 
@@ -220,13 +220,13 @@ describe("books dragged onto a shelf", () => {
     fireEvent.pointerUp(shelfEntry(), mouse(20, 300, 0));
     expect(backend.asked("shelf_put")).toEqual([]);
     // (Escape gave up the drag alone: the bar of the three books chosen is still there)
-    expect(within(bar()).getByText(/3 books chosen/)).toBeTruthy();
+    expect(within(bar()).getByText(/3 books selected/)).toBeTruthy();
   });
 
   it("a click stays a click: Ctrl and Shift still choose, a click opens the book", async () => {
     const { user } = await open();
     await choose(user, "Book 001", "Book 004");
-    expect(within(bar()).getByText(/4 books chosen/)).toBeTruthy();
+    expect(within(bar()).getByText(/4 books selected/)).toBeTruthy();
     expect(menuColumn().classList.contains("dropping")).toBe(false);
     // (the hand trembling during a click does not make it a drag)
     fireEvent.pointerDown(cover("Book 006"), mouse(100, 100));
@@ -308,7 +308,7 @@ describe("books converted into a format", () => {
     );
 
     await act(() => backend.emit("books-convert", [1, 2, "Book 002", 50]));
-    const line = await screen.findByText("Converting into AZW3");
+    const line = await screen.findByText("Converting to AZW3");
     const work = line.closest("li") ?? line.parentElement!;
     await waitFor(() => expect(work.textContent).toMatch(/Book 002/));
     expect(work.textContent).toMatch(/2 of 2/);
@@ -319,8 +319,8 @@ describe("books converted into a format", () => {
     await user.keyboard("{Escape}");
 
     await release();
-    await said(/2 books converted into AZW3\./);
-    await waitFor(() => expect(screen.queryByText("Converting into AZW3")).toBeNull());
+    await said(/2 books converted to AZW3\./);
+    await waitFor(() => expect(screen.queryByText("Converting to AZW3")).toBeNull());
     expect(backend.books.slice(0, 2).map((b) => b.formats)).toEqual([
       ["EPUB", "AZW3"],
       ["EPUB", "AZW3"],
@@ -338,8 +338,8 @@ describe("books converted into a format", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Convert to…" }));
     expect((await screen.findByRole("menuitem", { name: /^EPUB/ })).hasAttribute("disabled") || screen.getByRole("menuitem", { name: /^EPUB/ }).getAttribute("aria-disabled") === "true").toBe(true);
     await user.click(screen.getByRole("menuitem", { name: "KEPUB" }));
-    await said(/1 book converted into KEPUB\./);
-    await said(/1 book had a KEPUB file already\./);
+    await said(/1 book converted to KEPUB\./);
+    await said(/1 book already had a KEPUB file\./);
     expect(backend.books[0].formats).toEqual(["EPUB", "KEPUB"]);
   });
 });
