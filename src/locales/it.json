@@ -1811,8 +1811,10 @@
     "title": "Scorciatoie da tastiera",
     "groups": {
       "around": "Spostarsi",
-      "books": "Sul muro di copertine e nella tabella"
+      "books": "Sul muro di copertine e nella tabella",
+      "reader": "In un libro in lettura"
     },
+    "pageSide": "La pagina da quel lato",
     "palette": "Tutte le pagine e tutte le azioni, per nome",
     "search": "Cerca",
     "back": "Indietro",

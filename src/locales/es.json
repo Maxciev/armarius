@@ -1811,8 +1811,10 @@
     "title": "Atajos de teclado",
     "groups": {
       "around": "Moverse",
-      "books": "En el muro de portadas y en la tabla"
+      "books": "En el muro de portadas y en la tabla",
+      "reader": "En un libro que se está leyendo"
     },
+    "pageSide": "La página de ese lado",
     "palette": "Todas las páginas y todas las acciones, por su nombre",
     "search": "Buscar",
     "back": "Atrás",

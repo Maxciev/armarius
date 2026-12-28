@@ -1627,8 +1627,10 @@
     "title": "键盘快捷键",
     "groups": {
       "around": "导航",
-      "books": "在封面墙和表格中"
+      "books": "在封面墙和表格中",
+      "reader": "在正在阅读的书中"
     },
+    "pageSide": "那一侧的页面",
     "palette": "按名称找到所有页面和操作",
     "search": "搜索",
     "back": "后退",
