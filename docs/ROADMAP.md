@@ -6,6 +6,8 @@ Brought up to date on 2026-12-22, version 0.9.3 built and not yet published; 0.9
 
 On 2026-12-28 the features were set beside what other libraries do (the journal, "The features set beside other libraries"): seven things this page did not have are added after 1.0 and under "Later", each marked (2026-12-28). None is in a session yet.
 
+The same evening the maintainer began six fields at once, those where the others are ahead: the reader, the text of the whole library, the home network, fields of one's own, a reading life, and several computers, people and phones. What they share and their order is in [AFTER-1.0.md](AFTER-1.0.md); the sessions are in the [audit](AUDIT.md), "The sessions of the six fields". The lines of this page that they build are marked **(begun 2026-12-28)** and leave it as each is done.
+
 ## The aim
 
 The best e-book library there is: **fast, simple, beautiful, and yours**.
@@ -206,7 +208,7 @@ Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a sessio
 - In a window made as small as it can be, 400 by 300 (2026-12-28; the journal, "The window made as small as one column of covers"): the wall is one cover a screen, where a list (a small cover and its title on a line) would show ten; the bar of the books chosen takes three rows, 141 points of the 300; a message covers a third of the page.
 - In the table: columns to reorder, the publisher as a column.
 - The catalogue out as a file: the books shown, with the columns shown, as CSV, and as a list to print (2026-12-28).
-- **Fields of one's own**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.
+- **Fields of one's own** **(begun 2026-12-28, [OWN-FIELDS.md](OWN-FIELDS.md))**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.
 
 ### E-readers still to try
 
@@ -232,6 +234,8 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - ARM computers: Windows on ARM and Linux on ARM, neither built today (2026-12-28).
 
 ## Version 1.x: reading
+
+**(begun 2026-12-28)**: the reader in [READER.md](READER.md), the whole library's text in [TEXT.md](TEXT.md), a reading life in [READING-LIFE.md](READING-LIFE.md).
 
 ### In the reader
 
@@ -261,6 +265,8 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - Coming from elsewhere: Goodreads and StoryGraph exports, Hardcover both ways. (Babelio's export: done on 2026-12-27, see the journal.)
 
 ## Version 2: everywhere
+
+**(begun 2026-12-28)**: the home network in [NETWORK.md](NETWORK.md); the merges, people and phones in [EVERYWHERE.md](EVERYWHERE.md). WebDAV, S3 and SFTP are not begun.
 
 - **Sync that merges.** One journal per device for status, rating and progress; two versions of a card merged field by field. Then WebDAV, S3-compatible storage and SFTP, with rclone as an optional engine.
 - **On the home network.** An OPDS catalogue any reading app can browse, and the library read in a browser.
