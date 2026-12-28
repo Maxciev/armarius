@@ -4103,6 +4103,22 @@ The website has German since 2026-12-26 and Spanish since 2026-12-27. The guide 
 
 **Not done**: no Spanish speaker has read the texts.
 
+### The file to read, chosen on the book's page (2026-12-28)
+
+The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
+
+- **"Read" still opens in one click**, the same file as before. No question is asked at each opening: most books have one file the reader shows.
+- **Where a book has several, a line under "Read" names the one it opens** ("File to read: EPUB") and opens the choice ("Read the EPUB file", "Read the PDF file", the present one ticked). A book with one such file has no such line.
+- **The file chosen is kept for that book**, by what was there already: the place written at the first page shown carries its format (`ReadingPlace.format`). Until then the choice is held by the tabs (`askedFormats`), for as long as the book's tab is open.
+- **A book open in one file is opened again in the other, at the same part of the book**: the place in an EPUB is none in a PDF, so the fraction read is used, as it already was when the format left in was gone. A book that cannot be opened in the file chosen (said in its tab) is opened in another from its page, the tab kept.
+- The line is under the button, not beside it as first drawn: beside it, "Continue reading (41 %)" was left a third of the width and broke into three lines.
+
+Every file the reader shows is offered, a KEPUB beside the EPUB it was made from too: the same text, but two files, and the page says nothing of which was made from which.
+
+**Checked**: the window's types, lint, formats and all its tests, of which one new in the whole window on the stand-in engine (the EPUB left at 40 %, the PDF chosen on the page: read once, shown at 40 % with no place of the EPUB given to it, kept as the place's format, named on the page, and not read again by "Continue reading") and one more line (no choice offered for one file). In the browser on the made-up library, a book with an EPUB and a MOBI: the menu, the MOBI opened at the 41 % reached in the EPUB, the MOBI named and opened again after the page was loaded again, a file that is not there said in the tab and the other one opened from the page; under the plain dark theme and the oak bookcase.
+
+**Not tried**: the built application and its window; a real PDF beside a real EPUB (the made-up library of the browser has no PDF to open); the sixteen languages other than French read by someone who speaks them; the Mac and Linux.
+
 ### Armarius on Omarchy: the window in its place, Omarchy's theme, every theme at the first question (2026-12-28)
 
 The maintainer started the AppImage of 0.9.3 on Omarchy (Arch, Hyprland), in the virtual machine of "Try Omarchy" for Windows: the first time Armarius is seen on Arch, and on a desktop that lays its windows out itself. `chmod +x`, then the file: it starts, with no word about FUSE. Adding books (the desktop's own dialog), an address opened from Settings, a book removed to the desktop's bin and brought back by "Undo": all as on the other systems.
@@ -4190,6 +4206,19 @@ Asked by the maintainer after an article on "loop engineering" was set beside ho
 - **The second `STOP` was too much** for marks shown before they are written and taken back by Ctrl+Z. The reviewer's page now keeps `STOP` for a book lost, hidden, damaged or misnamed, an e-reader, or what is published. It was not tried again since.
 
 **Not tried**: the agent started by its name from a session (its page was given to an agent of the usual kind); a change with no fault at all, so how often it finds one that is not there is not known. Nothing forces a session to call it: the Monday summary counts the merges that went without.
+
+### The bookcase beside calibre's (2026-12-28)
+
+What "The features set beside other libraries" left to decide, looked at: calibre 9.19 opened on this computer (its own settings and library in a new folder, the watch for e-readers off), and Armarius's window in a browser, on the same 142 books of the test library, at 1,280 by 820. Six pictures side by side were shown to the maintainer, who had the roadmap changed.
+
+- **Two ideas of a shelf.** calibre stands the books by their spines: a strip of the cover, paled to 30 %, the title written upward over it, as wide as the book has pages; the cover comes out under the pointer and its neighbours make room. Armarius shows the covers whole, the title and the series under them.
+- **The furniture.** calibre's is a back and boards, in a light wood or a dark one (or a ground of one's own), inside a window that keeps its usual look. Armarius's has uprights, depth and one light, and dresses the whole window.
+- **How many books.** Whole on the screen: 29 in calibre, its panel of details open, its shelves set to 260 points; 12 in Armarius at the usual size of the covers, 27 at the smallest. As it comes, calibre takes a third of the tallest screen for a shelf: 7 or 8 books on each here.
+- **Grouped by author.** calibre puts the groups one after the other on a shelf, the author's name between them. In Armarius each takes a shelf of its own: one whole book on the screen, the rest an empty back. calibre groups by eight things and by one's own columns, Armarius by four.
+- **Seen in Armarius on the way**: the books float above the board (known since session 53), and the last cover of a row ends at 1,240 where the back ends at 1,230, so 10 pixels over the right upright's inner face; on the left there are 6 to spare.
+- **The sentence.** "Nothing else looks like it" is no longer true of the idea, only of how it is made: the roadmap now says that calibre has shelves too, and that no other library is as handsome a piece of furniture. That is an opinion, held by those who make Armarius.
+
+**Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
 
 ### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
 
