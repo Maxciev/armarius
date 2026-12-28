@@ -129,6 +129,21 @@ describe("column widths", () => {
     expect(columnTemplate(["title", "authors", "series"], { title: 400.4 }, fallback, { ...shares, series: 200 })).toBe(`minmax(200px, 400fr) minmax(120px, 190fr) minmax(${MIN_COLUMN}px, 200fr)`);
   });
 
+  it("shares a table narrower than the title's and the author's floors between the two, as their floors are", () => {
+    const usual = { title: "minmax(200px, 2fr)", authors: "minmax(120px, 1.5fr)", series: "minmax(0, 1.6fr)" } as Record<TableColumn, string>;
+    const shares = { title: 260, authors: 190, series: 200 } as Record<TableColumn, number>;
+    // the two alone (a window under some 700): 200 and 120 pixels from 324 of table, their shares of it under
+    expect(columnTemplate(["title", "authors"], {}, usual, shares)).toBe("minmax(min(200px, 62%), 2fr) minmax(min(120px, 37%), 1.5fr)");
+    expect(columnTemplate(["title", "authors"], { title: 300, authors: 150 }, usual, shares)).toBe("minmax(min(200px, 62%), 300fr) minmax(min(120px, 37%), 150fr)");
+    expect(columnTemplate(["title"], {}, usual, shares)).toBe("minmax(min(200px, 100%), 2fr)");
+    // with any other column the table has the room of the three (`fitting`): the floors as they were
+    expect(columnTemplate(["title", "authors", "series"], {}, usual, shares)).toBe("minmax(200px, 2fr) minmax(120px, 1.5fr) minmax(0, 1.6fr)");
+    // a table whose columns do not all have a floor (the e-reader's, which scrolls in its own box)
+    const reader = { floors: { title: 200, authors: 120 } as Partial<Record<TableColumn, number>> };
+    expect(columnTemplate(["title", "authors", "formats"], {}, { ...usual, formats: "6rem" }, { ...shares, formats: 96 }, reader)).toBe("minmax(200px, 2fr) minmax(120px, 1.5fr) 6rem");
+    expect(columnTemplate([], {}, usual, shares)).toBe("");
+  });
+
   it("never narrows the title under 200 pixels nor the author under 120 by dragging an edge", () => {
     const floors = (["title", "authors", "series"] as TableColumn[]).map(floorOf);
     // widening the author: the series gives what it has above its own least

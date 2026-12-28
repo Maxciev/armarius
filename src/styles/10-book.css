@@ -34,8 +34,9 @@
   .book-page {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* (the cover a share of a side narrower than some 340: the buttons keep the room of their words) */
   .book-side {
-    grid-template-columns: 130px minmax(0, 1fr);
+    grid-template-columns: min(130px, 38%) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     column-gap: var(--space-8);
   }
@@ -46,9 +47,19 @@
   .book-side > .book-change-cover {
     justify-self: start;
   }
+  /* (no wider than the room beside the cover: "Als gelesen markieren" on two lines at 360, and
+     "⋯" under "Weiterlesen (0 %)" where the two have no room side by side) */
   .book-side > .book-do {
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
+    min-width: 0;
     margin-top: 0;
+  }
+  .book-side .book-read {
+    flex-wrap: wrap;
+  }
+  .book-side .book-read .primary {
+    flex-basis: auto;
   }
 }
 .book-big-cover {

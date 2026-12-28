@@ -384,3 +384,14 @@
 :root[data-skin]:not([data-back="pattern"]) .book-layer {
   background: var(--bg-texture, none), var(--bg);
 }
+
+/* ---- A tile (`narrow.ts`): composing one's bookcase, each part's name above its materials ---- */
+@media (max-width: 699.98px) {
+  .composer,
+  .composer-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .composer-row .foot-label {
+    padding-top: 0;
+  }
+}

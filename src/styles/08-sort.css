@@ -838,6 +838,20 @@
   }
 }
 @media (max-width: 699.98px) {
+  /* a cover in large: its buttons on a line, "Close" at its end, and what a click does said under
+     them (beside them it was a word a line, and "Schließen" out of the window at 360) */
+  .viewer-bar {
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-4);
+    padding-inline: var(--space-6);
+  }
+  .viewer-hint {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .viewer-bar > .secondary:last-child {
+    margin-inline-start: auto;
+  }
   .order-list :is(th, td) {
     padding: var(--space-4) var(--space-2);
   }

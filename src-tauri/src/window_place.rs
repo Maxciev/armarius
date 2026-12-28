@@ -27,6 +27,11 @@ const SHARE: (f64, f64) = (0.85, 0.88);
 /// screen a share of it would be more than the pages have a use for.
 const MOST: (f64, f64) = (1680.0, 1050.0);
 
+/// The smallest the window is the first time, in points and without its frame: what the pages
+/// were drawn for. From there the user makes it as small as `tauri.conf.json` lets it be, where
+/// the pages are those of a tile (`src/narrow.ts`).
+const FIRST_LEAST: (f64, f64) = (900.0, 600.0);
+
 /// How far a window left may stand out of its screen at the left, the right and the bottom, in
 /// points: Windows gives a window an edge that is not drawn, and a window put against the side
 /// of the screen stands out by it.
@@ -77,7 +82,7 @@ fn pixels(points: f64, scale: f64) -> u32 {
 }
 
 /// The window's place the first time on a screen: a share of what is free, in the middle of it.
-/// `least` is the smallest the window can be, in points and with its frame.
+/// `least` is the smallest the window is then, in points and with its frame.
 pub fn first(screen: &Screen, least: (f64, f64)) -> Area {
     let free = screen.free;
     let length = |free: u32, share: f64, most: f64, least: f64| pixels(f64::from(free), share).min(pixels(most, screen.scale)).max(pixels(least, screen.scale)).min(free);
@@ -85,6 +90,13 @@ pub fn first(screen: &Screen, least: (f64, f64)) -> Area {
     // (a window that cannot be as small as its screen starts at the screen's corner)
     let before = |free: u32, taken: u32| (free.saturating_sub(taken) / 2) as i32;
     Area { x: free.x + before(free.width, width), y: free.y + before(free.height, height), width, height }
+}
+
+/// The smallest the window is the first time, with its frame of `frame` points. On a desktop
+/// that lays its windows out (`laid_out`) the window is given its place: nothing is asked there.
+fn least_first(laid_out: bool, frame: (f64, f64)) -> (f64, f64) {
+    let asked = if laid_out { (0.0, 0.0) } else { FIRST_LEAST };
+    (asked.0 + frame.0, asked.1 + frame.1)
 }
 
 /// The place the window opens at when it was left at `left`: the same, on the screen that holds
@@ -166,8 +178,7 @@ fn put(window: &WebviewWindow, left: Option<&Left>) -> tauri::Result<()> {
             let Some(screen) = window.current_monitor()?.or(window.primary_monitor()?).as_ref().map(screen_of).or_else(|| screens.first().copied()) else {
                 return Ok(());
             };
-            let asked = window.app_handle().config().app.windows.first().map(|w| (w.min_width.unwrap_or(0.0), w.min_height.unwrap_or(0.0))).unwrap_or_default();
-            first(&screen, (asked.0 + frame.0, asked.1 + frame.1))
+            first(&screen, least_first(crate::desktop::lays_windows_out(), frame))
         }
     };
     // the scale of the screen the place is on, which may not be the one the window was made on
@@ -276,11 +287,21 @@ mod tests {
         // the same screen at 150 %: the same points, more pixels
         assert_eq!(first(&screen(0, 0, 3840, 2112, 1.5), LEAST), area(660, 268, 2520, 1575));
 
-        // a small screen: the window is not smaller than it can be
+        // a small screen: the window is not smaller than the pages were drawn for
         assert_eq!(first(&screen(0, 0, 1024, 720, 1.0), LEAST), area(62, 43, 900, 634));
         assert_eq!(first(&screen(0, 0, 1000, 700, 1.0), LEAST), area(50, 34, 900, 632));
         // a screen smaller than the window can be: all of it, from its corner
         assert_eq!(first(&screen(0, 40, 800, 560, 1.0), LEAST), area(0, 40, 800, 560));
+    }
+
+    #[test]
+    fn the_first_time_the_window_is_as_large_as_the_pages_were_drawn_for() {
+        // a title bar of 32 points: 900 by 600 inside, though the window can then be made smaller
+        assert_eq!(least_first(false, (0.0, 32.0)), LEAST);
+        assert_eq!(first(&screen(0, 0, 1024, 720, 1.0), least_first(false, (0.0, 32.0))).width, 900);
+        // on a desktop that lays its windows out, the share of the screen and nothing more
+        assert_eq!(least_first(true, (0.0, 0.0)), (0.0, 0.0));
+        assert_eq!(first(&screen(0, 0, 1024, 720, 1.0), least_first(true, (0.0, 0.0))), area(77, 43, 870, 634));
     }
 
     #[test]

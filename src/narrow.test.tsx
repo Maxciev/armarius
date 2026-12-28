@@ -12,7 +12,9 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { AcrossBox } from "./components/AcrossBox";
-import { LOW_UNDER, moreAcross, moreAt, STACKED_UNDER, TILE_UNDER } from "./narrow";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { LOW_UNDER, moreAcross, moreAt, SMALLEST, STACKED_UNDER, TILE_UNDER } from "./narrow";
 import { rulesOf, styleFiles } from "./testing/stylesheet";
 
 const wide = window.matchMedia;
@@ -136,6 +138,17 @@ describe("a box wider than the page", () => {
   });
 });
 
+describe("the smallest window", () => {
+  it("is the one the window is made with, a tile narrower than a third of a screen", () => {
+    const [made] = JSON.parse(readFileSync(resolve(__dirname, "../src-tauri/tauri.conf.json"), "utf8")).app.windows;
+    expect([made.minWidth, made.minHeight]).toEqual([...SMALLEST]);
+    // (what the pages were looked at down to: `docs/JOURNAL.md`, "The window made as small as one column of covers")
+    expect(SMALLEST).toEqual([400, 300]);
+    expect(SMALLEST[0]).toBeLessThan(STACKED_UNDER);
+    expect(SMALLEST[1]).toBeLessThan(LOW_UNDER);
+  });
+});
+
 describe("the stylesheet in a tile", () => {
   const rules = styleFiles().flatMap((file) => rulesOf(file.text).map((rule) => ({ ...rule, file: file.name })));
   const under = (width: number) => `@media (max-width: ${width - 0.02}px)`;
@@ -156,6 +169,31 @@ describe("the stylesheet in a tile", () => {
   it("has a book's page in one column, and wide tables scroll in their own box", () => {
     expect(said(under(STACKED_UNDER), ".book-page")["grid-template-columns"]).toBe("minmax(0, 1fr)");
     expect(said(under(TILE_UNDER), ".across-box")["overflow-x"]).toBe("auto");
+  });
+
+  it("has nothing wider than a page of 320 pixels, that of a window 400 wide", () => {
+    const narrow = under(TILE_UNDER);
+    const stacked = under(STACKED_UNDER);
+    // two copies of a book, each a card of 300 pixels
+    expect(said(narrow, ".dup-books")["grid-template-columns"]).toContain("minmax(min(300px, 100%), 1fr)");
+    // a name for the screen reader in a table's cell stays in the box the table scrolls in
+    expect(said(narrow, ".across-box").position).toBe("relative");
+    // a long word, a file's name: broken at the end of the line
+    expect(said(narrow, ".said-body")["overflow-wrap"]).toBe("anywhere");
+    expect(said(narrow, ".shortcuts dd")["overflow-wrap"]).toBe("anywhere");
+    // what a shortcut does, under its keys where it has no room beside them
+    expect(said(narrow, ".shortcuts > div")["flex-wrap"]).toBe("wrap");
+    expect(said(narrow, ".shortcuts dd").flex).toBe("1 1 8rem");
+    // what stood beside something of a fixed width is no wider than the room left
+    for (const selector of [".edit-books", ".reader-colors li", ".composer, .composer-row", ".sign-in-ways"]) expect(said(stacked, selector)["grid-template-columns"], selector).toBe("minmax(0, 1fr)");
+    expect(said(stacked, ".book-side")["grid-template-columns"]).toBe("min(130px, 38%) minmax(0, 1fr)");
+    expect(said(stacked, ".book-side > .book-do")["grid-template-columns"]).toBe("minmax(0, 1fr)");
+    expect(said(stacked, ".book-side .book-read")["flex-wrap"]).toBe("wrap");
+    expect(said(stacked, ".edit-books-row")["flex-wrap"]).toBe("wrap");
+    // the reader's buttons in one row that wraps; those of a cover in large, what a click does under them
+    expect(said(stacked, ".reading-tools").display).toBe("contents");
+    expect(said(stacked, ".viewer-bar")["flex-wrap"]).toBe("wrap");
+    expect(said(stacked, ".viewer-hint")["flex-basis"]).toBe("100%");
   });
 
   it("keeps what the column hides inside the column, in a low window", () => {
