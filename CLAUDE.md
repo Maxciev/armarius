@@ -1,0 +1,60 @@
+# Working in this repository
+
+For a session of Claude Code (or any assistant) that works on Armarius. The rules below were written, one by one, in [the audit](docs/AUDIT.md) and in the briefs of the sessions; they are gathered here so that a session has them without being told. Where this page and the section of the audit that describes a session differ, that section is right for that session.
+
+## The four documents
+
+- [README.md](README.md): what works today, and how a release is made.
+- [docs/ROADMAP.md](docs/ROADMAP.md): what comes next, in order, one line a thing.
+- [docs/AUDIT.md](docs/AUDIT.md): what is solid and what is not, and what each session has to do, with its "Done when".
+- [docs/JOURNAL.md](docs/JOURNAL.md): what was done, tried, measured and decided, by date.
+
+The audit and the journal are long (3,500 and 4,100 lines). **Read the sections that name your work, not the whole page**: the latest review, the rules of the group of sessions yours belongs to, and your session's own section.
+
+## Before the first change
+
+- `git fetch origin`, then `git merge origin/main`. Never a rebase, never a forced push. A worktree is often cut from a `main` that is days old.
+- A new worktree has no `node_modules` and nothing built: `pnpm install --frozen-lockfile`. The first Rust build takes several minutes.
+
+## One branch, one pull request, merged by the session
+
+- `main` is protected: no push to it, the maintainer's included. The jobs `checks` and `budgets` must be green.
+- The work is committed and the pull request opened; `gh pr merge --auto --merge --match-head-commit <sha>` asks GitHub to merge it once both jobs are green. **The session then waits** (`gh pr checks <number> --watch`) and ends only when the pull request is merged. A check that fails is put right in the same session, pushed, and waited for again. No session ends on a pull request left open and red.
+- Pull requests open at once meet in the documents and in the 17 languages: the second one merged takes `main` in and keeps both sides.
+- **Publishing is the maintainer's**: the tag, the signed builds, `release.mjs publish`, the website sent. A session never creates a tag, and never starts the release workflow by hand on `main` (its signing jobs wait for an approval): it runs it on its own branch, where nothing is signed.
+- So is anything that writes to someone else: a message to a tester, a post, a mail.
+
+## What is checked, and how to run it here
+
+The workflow (`.github/workflows/ci.yml`) runs, in this order: `pnpm format:check`, `cargo fmt --check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, the first file's size, the licences (`node scripts/licences.mjs --check`), the Rust tests, clippy with `-D warnings`, `cargo check --examples`; and, in the job `budgets`, the ceilings of speed at 10,000 books. Run what your change touches before pushing.
+
+- **Never a plain `cargo test`** in `src-tauri`: it links every example at once and has run a computer out of memory (Windows error 1455, shown as "invalid metadata files"). `cargo test --lib --bins -j 6`, then `cargo build --examples -j 3`.
+- Tests of the interface that fail in files that have nothing to do with each other, on a busy computer: run them again with `npx vitest run --maxWorkers=4` before looking for a cause.
+- On `main` the same Rust runs on Linux (the jobs `linux` and `linux-budgets`) and on a Mac (the workflow "Mac", `mac.yml`, which says what its three endings mean). What breaks there alone is seen once merged: look at `main` after your merge when you touched what differs between systems.
+
+## What is written
+
+- **What is written brings its tests.** A fault somebody found gets first the test that fails on `main`.
+- **"Faster" and "lighter" give the figure before and after**, in one series, on the same library. A ceiling of the budgets is raised only with the figures of ten runs, written in the journal with what made the measure slower and why it is worth it.
+- **A cause that is only thought is tried before anything is built on it.** In the documents, `[seen]` was read in the code, `[measured]` was timed, `[thought]` is a conclusion nothing has shown yet. If it proves wrong, say so and look for the true one.
+- **What was not tried is said.** "Checked with a stand-in only", "not tried in the window", "not tried on a real reader": every entry of the journal says where its proof stops.
+- **A session that draws looks at what it drew**: light, dark and the light oak bookcase, at 1,280 by 820 and at 900 by 600, in English and in German. A theme dresses the whole window (menu, buttons, dialogs, the reader), not a palette alone; work on the look of a theme is shown to the maintainer before it is committed.
+- A word shown on screen is written in the 17 languages of `src/locales/`.
+
+## The user's books, and what a run leaves
+
+- **Nothing is ever written to a real library or to a real e-reader.** A trial runs on a made-up library (`src-tauri/examples/make_library.rs`) or on a copy, with a data folder of its own (`ARMARIUS_DATA_DIR`) and an e-reader made from a folder (`ARMARIUS_DEVICE_DIR`). Before a run that sends to or removes from an e-reader, look whether a real one is plugged in: the application lists real readers beside the made-up one.
+- The pictures of a pull request come from a made-up library: `public/dev/` (not in git) holds real covers.
+- Large made-up data goes in a nested folder or the session's scratch folder, never in a new folder at the top of a disk. The made-up libraries the runs use are kept from one session to the next: ask before deleting any.
+- `.gstack/` and `.claude/launch.json` are not ignored by git: remove them before committing.
+
+## The documents, at the end
+
+- The audit: the session's line in its table, and a "Done on" of ten lines at most under its section.
+- The journal: an entry with what was done, the figures, and what was not tried.
+- The roadmap loses the line of what is done.
+- The documents are in English, in plain words, and say things as they are: no adjective where a figure exists.
+
+## What waits for the maintainer
+
+A session that needs a decision, a password, a device in someone's hands or a trial in the real window does not guess: it does everything that does not depend on it, then says exactly what waits, and where. The standing lists are in the audit: "What only the maintainer can do" and "Questions left to the maintainer". Testers write to the maintainer, not to the repository: an empty `docs/testers/` does not mean that nobody answered.
