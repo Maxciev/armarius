@@ -335,7 +335,9 @@ impl Shared {
     /// it gives none in ten seconds, or when no page listens in twenty-two. Called by a tool, on the
     /// thread it runs on. `over`: cancelled when the call is.
     pub fn ask_window(&self, kind: &str, payload: Value, over: Option<&CancellationToken>) -> AppResult<Value> {
-        self.ask_window_for(kind, payload, over, PAGE_COMES, WINDOW_ANSWERS)
+        // (diagnosis: a page made late by a shorter wait)
+        let comes = std::env::var("ARMARIUS_PAGE_COMES_MS").ok().and_then(|ms| ms.parse().ok()).map_or(PAGE_COMES, Duration::from_millis);
+        self.ask_window_for(kind, payload, over, comes, WINDOW_ANSWERS)
     }
 
     fn ask_window_for(&self, kind: &str, payload: Value, over: Option<&CancellationToken>, comes: Duration, answers: Duration) -> AppResult<Value> {
