@@ -1,3 +1,4 @@
+import { AcrossBox } from "./AcrossBox";
 import { CoverSharpen } from "./CoverSharpen";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
@@ -461,7 +462,7 @@ export function SortBook({
 
       <section className="panel" aria-labelledby="t-changes">
         <h3 id="t-changes">{t("sort.changes")}</h3>
-        <div className="changes-scroll">
+        <AcrossBox className="changes-scroll">
           {/* (four columns, the source under the value it gave: the table fits its panel at 1,280 wide in German too) */}
           <table className={Object.keys(ownText).length ? "changes typing" : "changes"}>
             <thead>
@@ -559,7 +560,7 @@ export function SortBook({
               })}
             </tbody>
           </table>
-        </div>
+        </AcrossBox>
         {(showCurrent && currentSummary) || (showSummary && p.commentsHtml) ? (
           // the two summaries side by side, each in full; only bare p, br, b, i, em and strong
           // tags are kept (see safeSummary)

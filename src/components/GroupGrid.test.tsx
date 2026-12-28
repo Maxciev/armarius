@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // The Series and Authors pages' grid (session 7): it draws the cards that can be seen, Tab stops
 // at one card, and the arrows, Home and End go from card to card, drawing the ones they reach.
-import "../testing/window";
-import { describe, expect, it, vi } from "vitest";
+import { WINDOW } from "../testing/window";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef } from "react";
@@ -81,5 +81,47 @@ describe("the grid of series and authors", () => {
     render(<Page onOpen={(name) => opened.push(name)} />);
     await user.click(screen.getByText("Author 0003"));
     expect(opened).toEqual(["Author 0003"]);
+  });
+});
+
+describe("the grid in a window made narrower", () => {
+  const still = window.ResizeObserver;
+  const usual = { clientWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth")!, offsetHeight: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight")! };
+  afterEach(() => {
+    window.ResizeObserver = still;
+    for (const [name, was] of Object.entries(usual)) Object.defineProperty(HTMLElement.prototype, name, was);
+  });
+
+  it("puts each row under the one before, though the page is scrolling", async () => {
+    let width = WINDOW.width;
+    // (as a browser: told once of what it starts to watch, then of what changes size, which the rows do not)
+    const told = new Set<() => void>();
+    window.ResizeObserver = class {
+      constructor(private readonly tell: ResizeObserverCallback) {}
+      observe(target: Element) {
+        const say = () => this.tell([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        if (!target.classList.contains("group-row")) told.add(say);
+        queueMicrotask(say);
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => width });
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("group-row") ? 333 : WINDOW.height;
+      },
+    });
+    const { container } = render(<Page />);
+    const starts = () => [...container.querySelectorAll<HTMLElement>(".group-row")].slice(0, 4).map((row) => Number(/translateY\((\d+)px\)/.exec(row.style.transform)?.[1]));
+    await vi.waitFor(() => expect(starts()).toEqual([0, 333, 666, 999]));
+    await act(async () => {
+      container.querySelector("main")!.dispatchEvent(new Event("scroll"));
+      width = 480;
+      for (const tell of told) tell();
+    });
+    // (they kept the height guessed for them, and were drawn over one another)
+    await vi.waitFor(() => expect(starts()).toEqual([0, 333, 666, 999]));
   });
 });
