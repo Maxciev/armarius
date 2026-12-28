@@ -11,15 +11,21 @@
 //   `scrollIntoView`) does nothing.
 // - Between two tests the page is emptied, the stand-in for Tauri removed and what the interface
 //   kept on the device forgotten, and what it said and what it was doing.
+// - What a test waits for (`findBy…`, `waitFor`) is given five seconds, not one: on a computer of
+//   GitHub's at work on several runs, the first page a file opens took more than one. A test that
+//   passes takes no longer for it; the test's own limit is raised with it, to say what was awaited.
 
-import { afterEach, beforeEach } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { afterEach, beforeEach, vi } from "vitest";
+import { cleanup, configure } from "@testing-library/react";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { forgetAll } from "../messages";
 import { forgetJobs } from "../underWay";
 import { forgetConnector } from "../connector";
 import { forgetPlugged } from "../plugged";
 import { dragEnded } from "../dragging";
+
+configure({ asyncUtilTimeout: 5_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 export const WINDOW = { width: 1000, height: 700 };
 

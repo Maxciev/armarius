@@ -20,7 +20,7 @@
 #
 # `macos`: the same pages in Safari, the interface alone with its stand-in for the Rust side: there is
 # no driver for the window of an application there. On such a push to `main` and by hand only: see the
-# job `macos` of ci.yml for why no pull request waits for a Mac.
+# job `macos` of mac.yml for why no pull request waits for a Mac.
 
 name: Window
 
