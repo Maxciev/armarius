@@ -4103,6 +4103,18 @@ The website has German since 2026-12-26 and Spanish since 2026-12-27. The guide 
 
 **Not done**: no Spanish speaker has read the texts.
 
+### The review before the freeze of 1.0 (2026-12-28)
+
+All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
+
+- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
+- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
+- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
+
+**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
+
+**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
+
 ### The file to read, chosen on the book's page (2026-12-28)
 
 The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
@@ -4223,18 +4235,6 @@ Asked by the maintainer after an article on "loop engineering" was set beside ho
 
 **Not tried**: the agent started by its name from a session (its page was given to an agent of the usual kind); a change with no fault at all, so how often it finds one that is not there is not known. Nothing forces a session to call it: the Monday summary counts the merges that went without.
 
-### The review before the freeze of 1.0 (2026-12-28)
-
-All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
-
-- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
-- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
-- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
-
-**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
-
-**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
-
 ### No address in the journal of faults (2026-12-28)
 
 Session R5 of the review before the freeze, points 3 and 4. Points 1 and 2 (Babelio's doubts) are pull request 254's.
@@ -4246,6 +4246,7 @@ Session R5 of the review before the freeze, points 3 and 4. Points 1 and 2 (Babe
 **Checked**: four tests that fail on `main` (one of them by the panic), and one that holds what is no address and stays.
 
 **Not tried**: "Copy the journal of faults" in the window; a real server's refusal (its words are the tests' own). A name a server gives without an "@" is not hidden.
+
 
 ### The bookcase beside calibre's (2026-12-28)
 
@@ -4259,3 +4260,21 @@ What "The features set beside other libraries" left to decide, looked at: calibr
 - **The sentence.** "Nothing else looks like it" is no longer true of the idea, only of how it is made: the roadmap now says that calibre has shelves too, and that no other library is as handsome a piece of furniture. That is an opinion, held by those who make Armarius.
 
 **Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
+
+
+### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
+
+An independent reading of the import (pull request 241) found four things, read in the code and not reproduced. Each was tried first by a test on `main`'s behaviour: all four were true.
+
+- **A doubtful line no longer becomes sure through another.** "Dune : le messie", read, two stars, and "Dune", to read, made "Dune" read with two stars, ticked in advance. The mark and the rating proposed as sure now come from sure lines only. Where the sure lines say something new, that alone is proposed: what a doubtful line says more is left out, and comes back "to check" when the file is read again once the rest is written. Where they say nothing new, what all the lines say is proposed, to check.
+- **The same number in a series, under another title, is to check.** It is still proposed, being how a translated title is found, and is not ticked: French editions split novels and number the halves ("Le Trône de fer, tome 2 : Le Donjon rouge" is of the first novel). It stays sure when the line or the book has no title besides the series and the number, or when a part of the title is the same too. A half found so follows its other half when that one is sure.
+- **The BnF is asked about the doubtful lines too**, not only about those not found: without it, no original title could ever correct a number. A sure original title wins, and a book that was to check and is now sure is ticked; one the user unticked stays so. More ISBNs are sent than before, still on the user's click only.
+- **A rating brought in renames nothing.** It did rename: a folder `Mort 0 (901)` lost its number and a file named by its owner took Armarius's name, and Ctrl+Z, which puts a card back by the same road, would not have given the file its name back (this last read in the code). The rating is now written as a mark of reading is, and the journal of gestures keeps the earlier rating beside the earlier mark (`Way::Reading`, `rated`). It keeps its entry in the book's `history/`. The "undo" of the book's page still gives the folder and the files their usual names, as after any other change.
+- **The way back is noted only when something was written**, and from the card really written over: what another computer changed between the reading and the writing (a mark, a rating) is kept by Ctrl+Z, and so is what it writes while Ctrl+Z is under way.
+- **Read by someone else before the merge**, as `CLAUDE.md` now asks: `PASS`, four findings. Two came from this very change, which had first written the rating with no entry in `history/`: undoing an older change on the book's page would have taken the stars with it, and an import cut short would have left them with no way back. The entry is there again. The third is the last line above. The fourth is left as it is: "Le Trône de fer, tome 2", with no title of its own, stays sure, nothing in the line saying that it is another book.
+
+No new sentence on screen: a book found by its number alone says "to check: only part of the title is the same", which is not quite its case.
+
+**Checked**: a test for each point, which failed before its change and passes after, one more for the ticks in the window; all the tests of the library and of the window, clippy, the formats, the types, the lint. Made-up books only.
+
+**Not tried**: the built application; the maintainer's own file, where "Dune Messiah", found by its series and number, should now be to check until the BnF is asked; the BnF itself; two computers writing the same card for real (the test writes the card in between).
