@@ -4237,7 +4237,7 @@ Asked by the maintainer after an article on "loop engineering" was set beside ho
 
 ### No address in the journal of faults (2026-12-28)
 
-Session R5 of the review before the freeze, points 3 and 4. Points 1 and 2 (Babelio's doubts) are pull request 254's.
+Session R5 of the review before the freeze, points 3 and 4. Points 1 and 2 (Babelio's doubts) were closed by pull request 254 ("Babelio's readings", below): the review's own two cases, held against it, pass, and are kept as a test.
 
 - **Every line of the journal of faults** has its mail addresses written `<address>`, after its paths are hidden and before it is cut. The rule is what stands on both sides of an "@", up to a space, a bracket, a quote or a slash: it would rather hide a word too many ("name@2x") than leave half an address. The detail of `mailBadAddress` is hidden whole. The window is given the error as before.
 - **The lines already written** are cleaned when Armarius starts. No published version writes an address typed in Settings (0.9.3 has no mail account), but the versions tried since do.
