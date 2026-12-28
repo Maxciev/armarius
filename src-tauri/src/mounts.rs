@@ -56,6 +56,15 @@ pub fn holding<'a>(mounts: &'a [Mount], path: &Path) -> Option<&'a Mount> {
     mounts.iter().filter(|m| path.starts_with(&m.at)).max_by_key(|m| m.at.components().count())
 }
 
+/// The disks that may be an e-reader, each where it can be seen: one is hidden by what is mounted
+/// later (the list is in that order) at its place, or over a folder it is in, as a home opened when
+/// its owner signs in. Not by `/`, which may be listed after what the starting system mounted.
+pub fn may_be_readers(mounts: &[Mount]) -> Vec<&Mount> {
+    let hidden = |at: usize| mounts[at + 1..].iter().any(|later| later.at != Path::new("/") && mounts[at].at.starts_with(&later.at));
+    let may_be = |m: &Mount| m.source.starts_with("/dev/") && (!m.is_the_systems() || m.is_put_there_by_hand());
+    mounts.iter().enumerate().filter(|(at, m)| may_be(m) && !hidden(*at)).map(|(_, m)| m).collect()
+}
+
 impl Mount {
     /// A folder of another computer, whatever it is reached with.
     pub fn is_network(&self) -> bool {
@@ -63,11 +72,22 @@ impl Mount {
         KINDS.contains(&self.kind.as_str())
     }
 
-    /// Where the system itself keeps its files and the users' own: never an e-reader, even when the
-    /// system runs from a disk that can be unplugged.
+    /// Where the system itself keeps its files and the users' own: not an e-reader, even when the
+    /// system runs from a disk that can be unplugged, but for `is_put_there_by_hand`.
     pub fn is_the_systems(&self) -> bool {
         const PLACES: [&str; 17] = ["/boot", "/dev", "/efi", "/etc", "/home", "/nix", "/opt", "/proc", "/root", "/run", "/snap", "/srv", "/sys", "/sysroot", "/tmp", "/usr", "/var"];
         self.at == Path::new("/") || (PLACES.iter().any(|place| self.at.starts_with(place)) && !self.at.starts_with("/run/media"))
+    }
+
+    /// A disk somebody mounted among the users' files or the services', `/home/ana/reader`: told
+    /// from the system's own disks there by its format. E-readers seen as a disk are FAT (or exFAT),
+    /// which knows no owner of a file, so that no home nor system can be kept on it. The FAT disk a
+    /// computer starts from is not mounted in these places by any system known here; somebody who
+    /// does it by hand sees it as any FAT disk. (Under `/var`: where the systems
+    /// that cannot be written to, Fedora Silverblue's kind, really have `/home`, `/mnt`, `/srv`…)
+    fn is_put_there_by_hand(&self) -> bool {
+        const PLACES: [&str; 10] = ["/home", "/opt", "/root", "/srv", "/tmp", "/var/home", "/var/mnt", "/var/opt", "/var/roothome", "/var/srv"];
+        ["vfat", "msdos", "exfat"].contains(&self.kind.as_str()) && PLACES.iter().any(|place| self.at.starts_with(place))
     }
 
     /// Whether the disk can be unplugged: on a USB port, said removable by its driver, or a memory
@@ -121,11 +141,50 @@ a line that is not one
         assert_eq!(on("/mnt/database").as_deref(), Some("/"));
         assert_eq!(mounts.iter().filter(|m| m.is_network()).map(|m| m.source.as_str()).collect::<Vec<_>>(), ["//nas/books", "ana@host:/"]);
         // what may be a reader: neither the system's own places nor another computer's folder
-        let may_be: Vec<String> = mounts.iter().filter(|m| m.source.starts_with("/dev/") && !m.is_the_systems()).map(|m| m.at.to_string_lossy().into_owned()).collect();
-        assert_eq!(may_be, ["/mnt/data", "/media/ana/KOBOeReader", "/run/media/ana/MY READER"]);
+        assert_eq!(readers(LIST), ["/mnt/data", "/media/ana/KOBOeReader", "/run/media/ana/MY READER"]);
         // two mounts at one place: the later covers the earlier
         let twice = parse("1 0 8:1 / /mnt/a rw - ext4 /dev/sda1 rw\n2 0 8:2 / /mnt/a rw - ext4 /dev/sda2 rw\n");
         assert_eq!(holding(&twice, Path::new("/mnt/a/x")).unwrap().number, "8:2");
+    }
+
+    fn readers(list: &str) -> Vec<String> {
+        may_be_readers(&parse(list)).iter().map(|m| m.at.to_string_lossy().into_owned()).collect()
+    }
+
+    /// An e-reader mounted by hand where the users' own files are may be one all the same: it is
+    /// formatted as no system's disk is. Neither a disk of the system's there, nor the FAT disk a
+    /// computer starts from, whichever place it is mounted at.
+    #[test]
+    fn a_reader_mounted_by_hand_among_the_users_files_may_be_one() {
+        let line = |at: &str, kind: &str, source: &str| format!("90 22 8:17 / {at} rw - {kind} {source} rw\n");
+        let by_hand = ["/home/ana/reader", "/home/reader", "/srv/reader", "/opt/reader", "/root/reader", "/tmp/reader", "/var/home/ana/reader", "/var/mnt/reader"];
+        let list: String = by_hand.iter().map(|at| line(at, "vfat", "/dev/sdb1")).collect();
+        assert_eq!(readers(&list), by_hand);
+        assert_eq!(readers(&line("/home/ana/reader", "exfat", "/dev/sdb1")), ["/home/ana/reader"]);
+        let system: String = [
+            ("/home", "ext4", "/dev/sdb3"),
+            ("/home/ana", "ext4", "/dev/mapper/home-ana"),
+            ("/home/ana/.cache", "btrfs", "/dev/sdb3"),
+            ("/srv", "xfs", "/dev/sdb4"),
+            ("/boot", "vfat", "/dev/sdb1"),
+            ("/boot/efi", "vfat", "/dev/sdb1"),
+            ("/efi", "vfat", "/dev/sdb1"),
+            ("/run/archiso/bootmnt", "vfat", "/dev/sdb1"),
+            ("/var/lib/snapd/seed", "vfat", "/dev/sdb1"),
+            ("/homes", "vfat", "//nas/homes"),
+        ]
+        .iter()
+        .map(|(at, kind, source)| line(at, kind, source))
+        .collect();
+        assert_eq!(readers(&system), Vec::<String>::new());
+        // hidden by a home mounted later over the folder it is in; seen when the home came first
+        let (reader, home) = (line("/home/ana/reader", "vfat", "/dev/sdb1"), line("/home/ana", "ext4", "/dev/mapper/home-ana"));
+        assert_eq!(readers(&format!("{reader}{home}")), Vec::<String>::new());
+        assert_eq!(readers(&format!("{home}{reader}")), ["/home/ana/reader"]);
+        // (the system's own root may come after what was mounted before it, and hides nothing)
+        assert_eq!(readers(&(line("/mnt/reader", "vfat", "/dev/sdb1") + &line("/", "ext4", "/dev/sda2"))), ["/mnt/reader"]);
+        // covered by another disk mounted over it
+        assert_eq!(readers(&(line("/srv/reader", "vfat", "/dev/sdb1") + &line("/srv/reader", "ext4", "/dev/sdc1"))), Vec::<String>::new());
     }
 
     /// The system's description of its disks, made as Linux lays it out.
