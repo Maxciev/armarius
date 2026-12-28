@@ -4524,3 +4524,13 @@ What the maintainer saw in Omarchy's theme: sharpening a cover from "To organize
 **Not tried**: Armarius's own window (line F8 of the check-list); WebKit, on a Mac or on Linux; the system's scroll bars under forced colours, wider than 12 px; a size of the interface other than 100 %.
 
 **Seen and left**: in Omarchy's theme the French words of the search box, "Titre, auteur, série…", are cut by a letter at 248 px, on `main` too. They were whole in the maintainer's window only because the column was too wide. On the roadmap.
+
+### Seen on Omarchy: the small tiles (2026-12-28)
+
+What "Every page in a tile" left as not tried: the built application, on Omarchy. The maintainer has tried it (line J5 of the check-list).
+
+- **The file**: the AppImage the release workflow built from `main` at `d615be4` (run 52343220238, `linux`; nothing signed), 114,420,216 bytes, SHA-256 `3468e48cdfe09b567f88e88b4d3ee1b50a9b8e5757e0fd3a6fd8d5460507fc01`. In the same run it started on Ubuntu, Debian 12 and 13, Fedora and openSUSE.
+- **What was asked**: in "Try Omarchy", the window at about a third of the screen's width, then at about a third of its height; in each the Library and its menus, a book's page, the reader, Settings, and clicks that land where they are made.
+- **The maintainer's word**: "Tout fonctionne sur Omarchy".
+
+**Not said**: the sizes the window had, in points, and the pages one by one. **Still not tried**: Omarchy on a computer of its own rather than in a virtual machine; Sway, i3 and niri.
