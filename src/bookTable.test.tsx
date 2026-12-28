@@ -10,6 +10,7 @@ import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
+import { windowSetting } from "./windowSettings";
 
 afterEach(() => {
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
@@ -147,6 +148,23 @@ describe("the table in a narrow window (session 55 of the audit)", () => {
       await user.click(screen.getByRole("radio", { name: "Covers" }));
       await user.click(screen.getByRole("radio", { name: "Table" }));
       await waitFor(() => expect(heads()).toEqual(["Title", "Authors", "Series", "Series no.", "Cycle", "Cycle no.", "First published", "Formats"]));
+    } finally {
+      WINDOW.width = usual;
+    }
+  });
+
+  it("keeps no width when an edge cannot move: the title and the author under their floors", async () => {
+    const usual = WINDOW.width;
+    // (every cell is as wide as the window here: narrower than the author's floor, 120)
+    WINDOW.width = 100;
+    try {
+      const { user } = await openTable(new Backend(madeUpBooks(12)));
+      const edge = document.querySelector<HTMLElement>(".book-table [role=separator]")!;
+      edge.focus();
+      expect(document.activeElement).toBe(edge);
+      await user.keyboard("{ArrowRight}{ArrowLeft}");
+      expect(document.activeElement).toBe(edge);
+      expect(windowSetting("widths")).toEqual({});
     } finally {
       WINDOW.width = usual;
     }

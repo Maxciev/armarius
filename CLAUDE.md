@@ -48,7 +48,7 @@ The workflow (`.github/workflows/ci.yml`) runs, in this order: `pnpm format:chec
 - **"Faster" and "lighter" give the figure before and after**, in one series, on the same library. A ceiling of the budgets is raised only with the figures of ten runs, written in the journal with what made the measure slower and why it is worth it.
 - **A cause that is only thought is tried before anything is built on it.** In the documents, `[seen]` was read in the code, `[measured]` was timed, `[thought]` is a conclusion nothing has shown yet. If it proves wrong, say so and look for the true one.
 - **What was not tried is said.** "Checked with a stand-in only", "not tried in the window", "not tried on a real reader": every entry of the journal says where its proof stops.
-- **A session that draws looks at what it drew**: light, dark and the light oak bookcase, at 1,280 by 820 and at 900 by 600, in English and in German. A theme dresses the whole window (menu, buttons, dialogs, the reader), not a palette alone; work on the look of a theme is shown to the maintainer before it is committed.
+- **A session that draws looks at what it drew**: light, dark and the light oak bookcase, at 1,280 by 820, at 900 by 600 and at 400 by 600 (the narrowest the window is made: one column of covers), in English and in German. A theme dresses the whole window (menu, buttons, dialogs, the reader), not a palette alone; work on the look of a theme is shown to the maintainer before it is committed.
 - A word shown on screen is written in the 17 languages of `src/locales/`.
 
 ## The user's books, and what a run leaves

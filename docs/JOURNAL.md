@@ -4524,3 +4524,56 @@ What the maintainer saw in Omarchy's theme: sharpening a cover from "To organize
 **Not tried**: Armarius's own window (line F8 of the check-list); WebKit, on a Mac or on Linux; the system's scroll bars under forced colours, wider than 12 px; a size of the interface other than 100 %.
 
 **Seen and left**: in Omarchy's theme the French words of the search box, "Titre, auteur, série…", are cut by a letter at 248 px, on `main` too. They were whole in the maintainer's window only because the column was too wide. On the roadmap.
+
+### The window made as small as one column of covers (2026-12-28)
+
+The maintainer's question: the window stops at a size where several books still show; should it go smaller, for someone who wants one column of books, and for Omarchy's windows, which get smaller and smaller?
+
+- **What was so** `[seen]`. `tauri.conf.json` gave the window a least size of 900 by 600. On a desktop that lays its windows out (Hyprland, Sway, i3, niri) that size was already taken away, and the pages hold there from 480 wide and 300 high ("Every page in a tile"). Everywhere else, Windows, a Mac, GNOME, KDE, the window stopped at 900 by 600.
+- **Now** the least size is 400 by 300, on every desktop that has one. At 400 wide the page is 320 px and the wall is one column of covers, each 278 px wide `[measured]`. The size has one name, `SMALLEST` in `src/narrow.ts`; a test holds it equal to the configuration's.
+- **The first opening is as it was.** `window_place.rs` took the configuration's least size as that of the first window: on a screen of 1,024 by 720 the share of the screen gives 870 px, and the window was made 900. With 400 in the configuration it would have opened at 870 by 634, under the size the pages were drawn for. The first window has its own least size now, 900 by 600 (`FIRST_LEAST`), and none on a desktop that lays its windows out, as before. A window left small is opened small again: `again` has no least size `[seen]`.
+
+**The pages at 400 and at 360** `[measured]`: the tour of `scripts/window-run.mjs words`, in a browser on the stand-in, 299 states, English, French and German, light theme, at 400 by 600 and at 360 by 600 (360 is under the least size: a tile of Omarchy can be that narrow).
+
+| What the tour lists | Before | After |
+|---|---|---|
+| A page or a box that scrolls sideways | 30 lines, 10 places | 18 lines, 6 places |
+| Words out of their box | 15 lines, 7 places | 4 lines, 2 places |
+| Words cut | 14 lines, 6 places | 9 lines, 3 places |
+| Words shortened with "…" | 11 lines, 4 places | 9 lines, 3 places |
+| A word broken in two | 81 lines | 84 lines |
+| In all, with what the tour lists at 900 by 600 too | 445 lines | 418 lines |
+
+Of the ten places that scrolled sideways, four were faults and are gone: the page itself (in "To organize", in Settings, in the table, in a batch's review), the page of a book at 360, and two messages. The six left are boxes made to scroll inside the page: the tabs, the e-reader's table, and four tables of fields (two books made one, a batch's changes, the rules found, a series' order).
+
+What was put right, each in the narrow rules of its own block (`@media (max-width: 899.98px)` or `699.98px`):
+
+- **The library's table**: its two columns have floors of 200 and 120 px, 320 with nothing between them, and the page scrolled sideways by 44 px at 400 and by 84 at 360. Under that width the two share the table as their floors are, 62 % and 37 % (`columnTemplate`, `src/table.ts`): 171 and 105 px at 400, 146 and 90 at 360, and 203 and 153 at 480 as before. Only where every column shown has a floor: with a third column, and in the e-reader's table, nothing changes.
+- **"To organize"**: two copies of a book are cards of 300 px, wider than the page by 18 px at 400. One under the other now.
+- **A batch's review**: the names written for a screen reader in the table's cells were placed from the page, not from the box the table scrolls in, and the whole page scrolled sideways. The box holds them (`position: relative`).
+- **A book's page**: the cover takes 38 % of a side narrower than 340 px; "Als gelesen markieren" goes on two lines and "⋯" under "Weiterlesen (0 %)", which was cut at 360.
+- **A cover in large**: what a click does is said under the buttons; beside them it was a word a line, and "Schließen" was 41 px out of the window at 360.
+- **A book being read**: the buttons of the bar in one row that wraps, two rows at 400 in French where there were three (the bar 90 px high); the foot holds "Page 1 sur 1 dans ce chapitre · 0 %" at 360.
+- **Several books changed at once**: a field a line under 700; two to a line, "Verschiedene" was cut and the publisher's field was three letters wide.
+- **Settings**: an e-reader's colours and its owner's address, the bookcase's composer and the ways to sign in to a mail account, each one column; the shortcuts, what each does under its keys where it has less than 8rem beside them (under 440 px or so).
+- **A message**: a file's long name is broken at the end of the line; the message scrolled sideways at 360.
+
+**Nothing moves at 900 by 600 and over** `[measured]`: outside the narrow queries the ten stylesheets changed hold the same rules as on `main`, compared rule by rule, and the tour at 900 by 600 lists the same 109 lines before and after. **Between 480 and 899**, what was drawn in "Every page in a tile" changes in four places: the dialog for several books is one column under 700; the reader's buttons are one row that wraps; a cover's buttons have their hint under them; the composer, an e-reader's colours and the sign-in are one column under 700.
+
+**Read by someone else** (`risk-reviewer`, since the configuration is among what is published): `PASS`, and one finding, which was right. Where the title and the author are under their floors, an arrow key on the edge between them, or a drag, moved nothing, yet the widths measured were kept as the user's (171 and 105 beside the series' 200): the table's proportions changed once the window was wide again. The fault was there before, for a table with columns away; the narrower window made it one key away. An edge that moves nothing keeps nothing now (`sameWidths`, `BookTable.tsx`).
+
+**Tests**: one in Rust for the first window's least size (`window_place.rs`); four for the window (`src/narrow.test.tsx`, `src/table.test.ts`, `src/bookTable.test.tsx`): the least size is the configuration's and under both thresholds, the narrow rules above are in the sheets, the table shares its width, an edge that cannot move keeps no width (it kept 100 and 100 without the change). **Checked**: the window's tests (1,170), types, lint, formats; the Rust tests (827) and clippy.
+
+**The tour's own sizes are as they were**, 1,280 by 820 and 900 by 600, and so are the pictures of a release: 400 by 600 is asked for with `--size`.
+
+**Looked at** in a browser: every page at 400 by 600 in the dark theme, in French and German (the wall, the table, a book, a book being read with its contents and its display, the seven parts of Settings, "To organize", a batch, the e-reader, missing books, Home); the tour's pictures at 400 by 600 in English and German, in light, in dark and on the light oak bookcase, where the uprights leave the page some 230 px and it holds; the wall, a dialog, the books chosen and a book being read at 400 by 300.
+
+**Not tried**: Armarius's own window, on any system (line F9 of the check-list): that the window stops at 400 by 300, that it opens again small, that the first one is 900 by 600; WebKit; a language written from right to left; a size of the interface other than 100 %; the themes other than light, dark and light oak at 400; 360 wide in dark and on the oak.
+
+**Seen and left**:
+- At 400 by 300 the wall shows one cover a screen, the bar of the books chosen takes 141 of the 300 px, and a message covers a third of the page. A list of books for a narrow window is a drawing of its own: on the roadmap.
+- Words longer than their field, cut at its edge: the password field's hint in the mail form ("Enregistré. Laissez vide pour le garder", 32 px), the choice of an e-reader's family (14 px), the palette's field and the search of "To organize" (shortened with "…"); a batch's name at 360.
+- At 360 only, under the least size: the words of "Se connecter avec Microsoft" run 32 px past their button's ground in French (4 px in German, 2 px for Google's), whole and readable. The button is drawn as its owner asks; before, it was the two paragraphs under it that were cut by the page's edge.
+- The tour lists 256 lines "a control lies over another", 153 of them at 900 by 600 too: the menu's column opened over the page, and the works under way. At 400 the opened column, 248 px, covers three quarters of the page.
+- A long path in a message is broken in the middle of a word, by the rule above: the three lines more among the words broken in two.
+

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { DEFAULT_COLUMNS, LEAVING, MIN_COLUMN, ROOM, TABLE_COLUMNS, TABLE_ORDERS, columnTemplate, fitting, floorOf, moveEdge, type TableColumn } from "./table";
+import { DEFAULT_COLUMNS, LEAVING, MIN_COLUMN, ROOM, TABLE_COLUMNS, TABLE_ORDERS, columnTemplate, fitting, floorOf, moveEdge, sameWidths, type TableColumn } from "./table";
 import { askLocally } from "./questions";
 
 let next = 1;
@@ -107,6 +107,10 @@ describe("column widths", () => {
   it("keeps both columns at least as wide as the narrowest allowed", () => {
     expect(moveEdge([200, 100], 0, 500)).toEqual([300 - MIN_COLUMN, MIN_COLUMN]);
     expect(moveEdge([200, 100], 0, -500)).toEqual([MIN_COLUMN, 300 - MIN_COLUMN]);
+    // two columns under their floors, in a window narrower than both: nothing moves, and that is told
+    expect(sameWidths(moveEdge([171, 105], 0, 16, [200, 120]), [171, 105])).toBe(true);
+    expect(sameWidths(moveEdge([171, 105], 0, -16, [200, 120]), [171, 105])).toBe(true);
+    expect(sameWidths(moveEdge([240, 160], 0, 16, [200, 120]), [240, 160])).toBe(false);
   });
 
   it("takes the room from the following columns once the next one is as narrow as it can be", () => {

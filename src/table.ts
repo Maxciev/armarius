@@ -136,6 +136,11 @@ export function moveEdge(widths: number[], at: number, delta: number, floors?: n
   return next;
 }
 
+/** Whether an edge moved nothing: the same widths, column by column. */
+export function sameWidths(a: number[], b: number[]): boolean {
+  return a.length === b.length && a.every((width, i) => width === b[i]);
+}
+
 /**
  * The grid's columns: the widths given by the user where there are some, else `fallback`.
  *
