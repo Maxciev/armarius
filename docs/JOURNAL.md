@@ -4139,6 +4139,19 @@ Asked by the maintainer: everything Armarius does listed, then what is left for 
 
 **Not done**: no other library was installed and tried; none of the seven things has a session.
 
+### GMX and WEB.DE: the mailbox's own switch, said (2026-12-28)
+
+The maintainer's answer to a question left by M2 (MAIL.md, "Left for the maintainer"): GMX and WEB.DE refuse every application, sending included, until POP3/IMAP is turned on in the mailbox, and turn it off again when it is not used for long. Someone who typed the right password was told that the address or the password was refused, and nothing more.
+
+- **Under the password**, when GMX or WEB.DE is the provider and for no other: one sentence that says so, in the 17 languages, and "How to turn it on", which opens the provider's own page (gmx.net's and WEB.DE's in German, gmx.com's in English: each has one language). `switchedOn` in `mailProviders.ts`.
+- **The three pages** read again that day: off by default, asked for sending as for receiving, off again by itself.
+- **Answered with it**: Proton's Bridge is looked at after 1.0 and stays refused; the connector over HTTP (C11) is not built for now. The whole list before 1.0, with the maintainer's answers, is in [CHECKLIST-1.0.md](CHECKLIST-1.0.md), in French.
+- **1.0 does not wait for five testers, nor for one on Linux**: "Publier ainsi", said the maintainer the same day, two testers having written back and nobody having used it for a week on a Linux computer of their own. Linux goes out as a trial, and both are written in the notes, the README and the guide. Read with the same words: the first reading's budget is the wall shown, and the 47 s over after an update are accepted and said.
+
+**Checked**: all the tests of the window, of which one new (the sentence for the three, each one's page, nothing for Gmail nor Free); types, lint, formats. Looked at in a browser: French in light at 1,280 by 820; German in dark and in light oak, Hebrew in light, at 900 by 600; Japanese measured there too, nothing out of the form.
+
+**Not tried**: a real account at GMX or WEB.DE, the switch off then on; the sentence by a speaker of the fifteen other languages.
+
 ### The Mac out of the CI's run, and a page for the sessions (2026-12-28)
 
 From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 green, 57 red, 19 cancelled. Of the 57, 40 had nothing wrong but the job `macos`, cancelled after 15 minutes because GitHub had no Mac to lend. In the 17 others a step had failed: a ceiling passed on the Mac (8), a test on the Mac (3) or on Linux (5), clippy (1). Nothing told them from the 40 at a glance. The tests and clippy pass since 2026-12-24.

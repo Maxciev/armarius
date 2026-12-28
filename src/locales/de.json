@@ -950,6 +950,8 @@
     "keep": "Gespeichert. Leer lassen, um es zu behalten.",
     "appPasswordHint": "{{provider}} verlangt ein Passwort, das für eine einzelne Anwendung erstellt wurde, nicht Ihr übliches.",
     "appPasswordMake": "Eines erstellen",
+    "switchHint": "{{provider}} weist jede Anwendung ab, auch mit dem richtigen Passwort, solange der Zugriff per POP3/IMAP in den Einstellungen des Postfachs nicht eingeschaltet ist. Wird er längere Zeit nicht genutzt, schaltet er sich von selbst wieder aus.",
+    "switchHow": "So schalten Sie ihn ein",
     "notPossible": "{{provider}} nimmt von Anwendungen kein Passwort mehr an: Das Senden von dort ist noch nicht möglich.",
     "signInWith": "Mit {{provider}} anmelden",
     "signInLeave": "Ihr Browser öffnet sich: Sie wählen dort Ihr Konto und kommen zurück. Armarius darf dann von diesem Konto senden, aber Ihre Nachrichten nicht lesen.",

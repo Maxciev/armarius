@@ -52,7 +52,7 @@ Read on 2026-12-22. A line marked **[thought]** was not read on the maker's own 
 
 What the pages change to what was thought:
 
-- **GMX and WEB.DE take no mail from a program until "POP3/IMAP" is turned on** in the mailbox's own settings, sending included, and it turns itself off again after long disuse. A right password is refused before that. The window does not say it: see "Left for the maintainer".
+- **GMX and WEB.DE take no mail from a program until "POP3/IMAP" is turned on** in the mailbox's own settings, sending included, and it turns itself off again after long disuse. A right password is refused before that. The window says it under the password, for these two alone, since 2026-12-28, with the page that says how: [gmx.net](https://hilfe.gmx.net/pop-imap/einschalten.html), [gmx.com](https://support.gmx.com/pop-imap/toggle.html), [WEB.DE](https://hilfe.web.de/pop-imap/einschalten.html).
 - **An attachment grows by a third** in a message: 25 MB is a file of some 18 MB, La Poste's 10 MB one of some 7.
 - **Microsoft's pages disagree**: sign-in by password "no longer available" on one, app passwords "for smart devices" still on another. Not tried.
 - **Proton** is not in the list. Its Bridge is a server on the computer (`127.0.0.1`, port 1025) with **a certificate of its own**, which decision 2 refuses unless the system trusts it, and it is for paid plans: see "Left for the maintainer". An address on one's own domain can have an SMTP token (`smtp.protonmail.ch`, 587), typed by hand.
@@ -157,10 +157,10 @@ By M3, the same day, once the two were joined:
 
 ## Left for the maintainer
 
-Nothing on the screen was changed for these; the words of the errors do not name them either.
+Both were answered on 2026-12-28.
 
-- **GMX and WEB.DE refuse a right password** until "POP3/IMAP" is turned on in the mailbox's own settings (and it turns itself off after long disuse). The window then says that the address or the password was refused. To decide: a line under the form for these two, in the 17 languages, with the link to the page read.
-- **Proton's Bridge has a certificate of its own**, which decision 2 refuses (`mailNotSecure`) unless the user has the system trust it. To decide: leave it so and say it in the guide, or take a certificate nobody vouches for from this computer's own address (`127.0.0.1`) alone.
+- **GMX and WEB.DE refuse a right password** until "POP3/IMAP" is turned on in the mailbox's own settings (and it turns itself off after long disuse). The window then says that the address or the password was refused. **Answered: a line under the password for these two, in the 17 languages, with the link to the page that says how** (`switchedOn` in `mailProviders.ts`). Done the same day. The words of the error itself are unchanged.
+- **Proton's Bridge has a certificate of its own**, which decision 2 refuses (`mailNotSecure`) unless the user has the system trust it. **Answered: looked at after 1.0.** Until then it stays refused, and the guide's page says so; what could be taken later is a certificate nobody vouches for, from this computer's own address (`127.0.0.1`) alone.
 
 ## Signing in without a password
 

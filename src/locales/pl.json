@@ -1054,6 +1054,8 @@
     "keep": "Zapisane. Zostaw puste, aby go nie zmieniać.",
     "appPasswordHint": "{{provider}} wymaga hasła utworzonego dla jednej aplikacji, a nie Twojego zwykłego.",
     "appPasswordMake": "Utwórz je",
+    "switchHint": "{{provider}} odrzuca każdą aplikację, nawet z poprawnym hasłem, dopóki dostęp POP3/IMAP nie zostanie włączony w ustawieniach skrzynki. Nieużywany przez dłuższy czas wyłącza się sam.",
+    "switchHow": "Jak go włączyć",
     "notPossible": "{{provider}} nie przyjmuje już hasła od aplikacji: wysyłanie stamtąd nie jest jeszcze możliwe.",
     "signInWith": "Zaloguj się przez {{provider}}",
     "signInLeave": "Otworzy się przeglądarka: wybierzesz tam swoje konto, a potem wrócisz. Armarius dostaje zgodę na wysyłanie z tego konta, ale nie na czytanie Twoich wiadomości.",

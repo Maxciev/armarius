@@ -1002,6 +1002,8 @@
     "keep": "Enregistré. Laissez vide pour le garder.",
     "appPasswordHint": "{{provider}} demande un mot de passe créé pour une seule application, et non votre mot de passe habituel.",
     "appPasswordMake": "En créer un",
+    "switchHint": "{{provider}} refuse toute application, même avec le bon mot de passe, tant que l’accès POP3/IMAP n’est pas activé dans les réglages de la boîte. Il se désactive tout seul s’il ne sert pas pendant longtemps.",
+    "switchHow": "Comment l’activer",
     "notPossible": "{{provider}} n’accepte plus de mot de passe venant d’une application : l’envoi depuis cette messagerie n’est pas encore possible.",
     "signInWith": "Se connecter avec {{provider}}",
     "signInLeave": "Votre navigateur s’ouvre : vous y choisissez votre compte, puis vous revenez. Armarius reçoit l’autorisation d’envoyer depuis ce compte, pas celle de lire vos messages.",

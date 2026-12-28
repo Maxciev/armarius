@@ -1002,6 +1002,8 @@
     "keep": "Guardada. Déjelo vacío para conservarla.",
     "appPasswordHint": "{{provider}} pide una contraseña creada para una sola aplicación, no la habitual.",
     "appPasswordMake": "Crear una",
+    "switchHint": "{{provider}} rechaza cualquier aplicación, incluso con la contraseña correcta, mientras el acceso POP3/IMAP no esté activado en los ajustes del buzón. Se desactiva solo si no se usa durante mucho tiempo.",
+    "switchHow": "Cómo activarlo",
     "notPossible": "{{provider}} ya no acepta contraseñas de una aplicación: todavía no es posible enviar desde ahí.",
     "signInWith": "Iniciar sesión con {{provider}}",
     "signInLeave": "Se abre su navegador: allí elige su cuenta y luego vuelve. Armarius recibe permiso para enviar desde ella, no para leer sus mensajes.",
