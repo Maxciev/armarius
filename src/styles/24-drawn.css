@@ -153,6 +153,7 @@
     .selection-bar,
     .whats-new,
     .reading-look,
+    .reading-passage,
     .toast
   ) {
   border-image: none;
@@ -161,7 +162,23 @@
 }
 /* a second line laid inside the frame */
 :root[data-panels-frame="inlaid"]
-  :is(.panel, .empty, .import-bar, .series-card, .watch-bar, .selection-bar, .context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .whats-new, .palette, .reading-look) {
+  :is(
+    .panel,
+    .empty,
+    .import-bar,
+    .series-card,
+    .watch-bar,
+    .selection-bar,
+    .context-menu,
+    .shelf-menu,
+    .filter-panel,
+    .said-list,
+    .tips-panel,
+    .whats-new,
+    .palette,
+    .reading-look,
+    .reading-passage
+  ) {
   border: var(--weight) solid var(--grid-edge);
   border-radius: var(--cut-m);
   corner-shape: var(--corner);

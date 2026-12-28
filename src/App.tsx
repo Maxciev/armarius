@@ -99,13 +99,24 @@ function App() {
   // while the book is looked at, and is there again, at the same place, on the way back.
   const page: Page = view.kind === "book" ? (view.back as Page) : view;
   // Reading: the books open in tabs, the place reached in each, the look of the page (see `useReadingTabs.ts`).
-  const { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, askedFormats, readBook, closeTab, savePlace, saveLook, bookChanged } = useReadingTabs(
-    lib,
-    libRef,
-    lines,
-    events,
-    changeBooks,
-  );
+  const {
+    reading,
+    readingWide,
+    setReadingWide,
+    showTab,
+    readingBooks,
+    readingBook,
+    keptBooks,
+    readingProgress,
+    askedFormats,
+    askedStarts,
+    arrived,
+    readBook,
+    closeTab,
+    savePlace,
+    saveLook,
+    bookChanged,
+  } = useReadingTabs(lib, libRef, lines, events, changeBooks);
   useOpening(reading, setViewOnly, loadHomePage);
   // the words typed: outside the window's state, so that a key draws the box alone (see `typed.ts`)
   const [typed] = useState(() => new Typed());
@@ -568,11 +579,13 @@ function App() {
                           closeTab={closeTab}
                           saveLook={saveLook}
                           savePlace={savePlace}
+                          arrived={arrived}
                           bookChanged={bookChanged}
                           readingWide={readingWide}
                           setReadingWide={setReadingWide}
                           shown={!!readingBook && readingKey(readingBook) === readingKey(book)}
                           asked={askedFormats[readingKey(book)]}
+                          start={askedStarts[readingKey(book)]}
                         />
                       ))
                     : null}

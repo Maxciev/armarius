@@ -4681,3 +4681,23 @@ Session NW1 (the audit, "The sessions of the six fields"; [NETWORK.md](NETWORK.m
 **A fault found by the whole suite.** Alone, the server's tests passed every time; among the 855, three to five of them had their connection cut (error 10054), three runs out of three `[measured]`. The server closed a connection as soon as its answer was written. It now says it has finished and waits a second at most for the caller to be done, as it already did after a refusal. The program before and the one after, run side by side: three tests cut, none. Why it showed only among the other tests is not known: frozen for 22 seconds, the server's tests alone have no connection cut, and neither has a small program that closes at once 8,000 times.
 
 **Not tried**: a real reading application, on a phone or on a reader; the house's network, since nothing listened anywhere but on `127.0.0.1`; the firewall's question on any system; the real window, which has no page for it yet; a library of 10,000 books or more: no time is given for a feed, since none was measured.
+
+### The reader cut into parts (session RD0, 2026-12-28)
+
+`BookReader.tsx` held everything a book being read has, in 652 lines; seven sessions to come (search, notes, footnotes, dictionary, reading aloud, "Display", comics) would each have changed the same ones. It has 160 lines now: the bar, the foot, the panel, the keys, the wheel, the clicks, the full screen, the passage and the engine are each a file of `src/reader/`, the longest 274 lines (`useEngine.ts`). "Contents" and "Display" are the first two lines of `src/reader/tools.ts`. How to add a tool: [READER.md](READER.md), "How the reader is put together".
+
+- **Nothing changed in the reader** `[measured]`: 24 pictures before and after, in a browser on the stand-in with a made-up EPUB and CBZ (the page, "Contents", "Display"; light and night; 1,280 by 820 and 900 by 600), the transitions stopped: 20 of the 24 have every point the same; the 4 others differ by 6 or 7 points of a million, by 1 level of 255 on the edge of a field and by 8 on the window's corner. Two series of the same code differ by as much.
+- **The first file**: 531.13 kB, from 530.49 on the same `main` (ceiling 600); the reader's own files, loaded when a book is opened, 23.66 kB from 17.23.
+- **One thing shows**, asked for by the plan: Settings, "About", lists the keys of a book being read, in the 17 languages. Page Up and Page Down turn the page too and are not listed.
+- **A passage selected has its bar**, near it, that no tool uses yet: with no tool offering anything it is not drawn. Looked at with a tool made for the trial, taken away since. **Seen by looking**: a passage begun on the page before had its bar placed by the part not shown; it is placed by what the page shows now, with a test.
+
+**Chosen without asking** (the maintainer asleep):
+- A tool may also draw over the page as long as the book is open (`over`) and keep things in the reader (`keep`): footnotes and highlights listen to the engine with no panel open.
+- The books a tool is for are said by a function, not by "flows" or "does not": a search is for a PDF and not for a comic, and neither flows.
+- `readBook(book, at?)` takes the format in the same object as the place. `find` is accepted and does nothing, for RD2.
+
+**Tests**: 14 in `src/readerTools.test.tsx`; one stand-in of the engine, `src/testing/foliate.ts`, for the files that need one. No assertion on the reader changed; the list of every shortcut in `mac.test.tsx` gained its four lines. The window's 1,184 tests, types, lint, formats and licences pass on the branch with `main` taken in.
+
+**Tried on the real engine**, in the browser: the keys, the wheel, Ctrl and the wheel, the strips at the sides, the contents and "Back to where I was", the place kept from one opening to the next; the trial's bar in a PDF.
+
+**Not tried**: Armarius's own window, on any system; WebKit; a book from right to left or from top to bottom; a PDF made larger; the bar of a passage in the themes other than light, dark and light oak. The Rust was not touched.
