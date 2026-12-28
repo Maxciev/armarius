@@ -538,6 +538,14 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
             entry.outdated.push("cover");
         }
     });
+    // a file of another kind than the copy Armarius sent (a PDF put there by hand beside the EPUB):
+    // "Update" writes in the copy sent, never in that file. Only what the reader's own database
+    // carries can be put right for it.
+    let sent: HashMap<i64, String> = books.iter().filter(|b| b.source == "armarius").filter_map(|b| Some((b.book?, b.format.clone()))).collect();
+    for entry in books.iter_mut().filter(|b| b.source != "armarius" && b.book.and_then(|id| sent.get(&id)).is_some_and(|format| *format != b.format)) {
+        let in_database = entry.in_database;
+        entry.outdated.retain(|what| in_database && *what != "cover");
+    }
     books.sort_by(|a, b| a.authors.first().cmp(&b.authors.first()).then(a.title.cmp(&b.title)));
     Ok(books)
 }
