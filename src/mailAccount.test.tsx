@@ -71,8 +71,8 @@ describe("the mail account", () => {
     await user.type(field("Your mail address"), "someone@gmail.com");
     expect(provider().selectedOptions[0].textContent).toBe("Gmail");
     // a provider that wants a password made for one application: said, with where one is made
-    expect(part().textContent).toMatch(/Gmail wants a password made for one application/);
-    await user.click(within(part()).getByRole("button", { name: "Make one" }));
+    expect(part().textContent).toMatch(/Gmail requires a password made for one application/);
+    await user.click(within(part()).getByRole("button", { name: "Create one" }));
     await waitFor(() => expect(backend.asked("plugin:opener|open_url").map((a) => a.url)).toEqual(["https://myaccount.google.com/apppasswords"]));
     expect(save().disabled).toBe(true);
     expect(field("App password").type).toBe("password");
@@ -80,7 +80,7 @@ describe("the mail account", () => {
     await user.click(save());
     const account = { address: "someone@gmail.com", host: "smtp.gmail.com", port: 465, security: "tls", username: "someone@gmail.com", signIn: null };
     await waitFor(() => expect(backend.asked("set_mail_account")).toEqual([{ account, password: "made-up-word" }]));
-    await saying(/It works: a message left someone@gmail\.com for itself\./);
+    await saying(/It works: someone@gmail\.com sent a message to itself\./);
     expect(backend.asked("check_mail_account")).toHaveLength(1);
 
     // opened again: the password is said to be saved, its field is empty, and it is kept
@@ -142,7 +142,7 @@ describe("the mail account", () => {
   it("at Outlook.com or Hotmail, is said not to be possible yet, and asks for no password", async () => {
     const { user } = await open();
     await user.type(field("Your mail address"), "someone@hotmail.com");
-    expect(part().textContent).toMatch(/Outlook\.com \(Hotmail\) no longer takes a password from an application: sending from it is not possible yet\./);
+    expect(part().textContent).toMatch(/Outlook\.com \(Hotmail\) no longer accepts a password from an application: sending from it is not possible yet\./);
     expect(within(part()).queryByLabelText("Password")).toBeNull();
     expect(within(part()).queryByRole("button", { name: "Save and try" })).toBeNull();
   });

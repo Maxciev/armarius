@@ -62,7 +62,7 @@ describe("the dialog of the books chosen", () => {
   it("opens from the bar with the books' tags and how many have each, says what will change, and is one gesture", async () => {
     const { user, backend } = await open();
     await choose(user, "Book 001", "Book 008");
-    await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Edit…" }));
+    await user.click(within(screen.getByRole("toolbar", { name: "Selected books" })).getByRole("button", { name: "Edit…" }));
     // (the dialog is a file of its own: its first drawing waits for it)
     await screen.findByRole("dialog");
     expect(within(dialog()).getByRole("heading").textContent).toBe("Edit 8 books");
@@ -135,7 +135,7 @@ describe("the dialog of the books chosen", () => {
     await waitFor(() => expect(backend.asked("books_edit")).toHaveLength(1));
     await new Promise((settled) => setTimeout(settled, 10));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("toolbar", { name: "Books chosen" })).toBeTruthy();
+    expect(screen.getByRole("toolbar", { name: "Selected books" })).toBeTruthy();
     expect(backend.asked("book_details")).toEqual([]);
   });
 
@@ -145,7 +145,7 @@ describe("the dialog of the books chosen", () => {
     await user.keyboard("e");
     await screen.findByRole("dialog");
     await user.click(within(dialog()).getByRole("radio", { name: "No rating" }));
-    expect(within(dialog()).getByRole("status").textContent).toBe("Every book is like this already");
+    expect(within(dialog()).getByRole("status").textContent).toBe("Every book is already like this");
     expect(
       within(dialog())
         .getByRole("button", { name: /^Change/ })
@@ -192,7 +192,7 @@ describe("the dialog of the books chosen", () => {
     const { user, backend } = await open();
     await choose(user, "Book 001", "Book 008");
     const release = backend.hold("books_to_each");
-    await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Mark as read" }));
+    await user.click(within(screen.getByRole("toolbar", { name: "Selected books" })).getByRole("button", { name: "Mark as read" }));
     await waitFor(() => expect(backend.asked("books_to_each")).toHaveLength(1));
     // five others chosen and edited while the eight are being marked
     await choose(user, "Book 010", "Book 014");
@@ -203,7 +203,7 @@ describe("the dialog of the books chosen", () => {
     await user.click(within(dialog()).getByRole("button", { name: "Change 5 books" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // said, and not written yet: the first gesture is not over
-    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent?.includes("Waiting for what is under way to end…"))).toBe(true));
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent?.includes("Waiting for the current task to finish…"))).toBe(true));
     expect(backend.asked("books_edit")).toEqual([]);
     await act(release);
     await waitFor(() => expect(backend.asked("books_edit")).toHaveLength(1));

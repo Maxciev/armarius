@@ -57,7 +57,7 @@ describe("the books chosen, organized", () => {
     await user.click(cover("Book 003"));
     await user.click(cover("Book 005"));
     await user.keyboard("{/Control}");
-    const bar = screen.getByRole("toolbar", { name: "Books chosen" });
+    const bar = screen.getByRole("toolbar", { name: "Selected books" });
     await user.click(within(bar).getByRole("button", { name: "Organize…" }));
     // no page that chooses books: the sources are asked, with the progress and the Stop
     await waitFor(() => expect(backend.asked("sort_collect")).toHaveLength(1));

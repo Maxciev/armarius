@@ -24,7 +24,7 @@ interface Props {
   onStop: () => void;
   /** The shelves the books are put on or taken off (a library of one's own only). */
   shelves?: ReactNode;
-  /** Every action, as the right click lists them: "Mark as not read", "Convert to…" are there only. */
+  /** Every action, as the right click lists them: "Mark as unread", "Convert to…" are there only. */
   onMore: (at: Point) => void;
   onClear: () => void;
 }
@@ -37,7 +37,7 @@ function above(e: { currentTarget: HTMLElement }): Point {
 
 /**
  * What can be done with the books chosen: shown at the foot of the page while some are. One line
- * at 1,280 wide in each of the 17 languages, working or not: what is used less ("Mark as not read",
+ * at 1,280 wide in each of the 17 languages, working or not: what is used less ("Mark as unread",
  * "Convert to…", the right click's other actions) is in "⋯"; "Send to …" is there while a reader
  * is plugged in or has an address. "Organize…" is a button of its own (the maintainer's point 5 on 0.8.0). Where the
  * line is still too long (Russian and Ukrainian with a reader plugged in, a narrow window), "Mark
