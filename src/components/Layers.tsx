@@ -32,10 +32,12 @@ interface BookLayerProps {
   dropBooks: Held["dropBooks"];
   /** "Organize": the book in "To organize". */
   startSort: (ids: number[], name: string) => void;
-  readBook: (book: Book) => void;
+  readBook: (book: Book, format?: string) => void;
   shelves: Shelves;
   /** Where the book was left in its reading. */
   readAt: number | undefined;
+  /** The format it was left in, or the one chosen since. */
+  readIn: string | undefined;
   /** What a tag opened sets on the Library page. */
   library: TagOpening;
   /** The e-readers the library knows: those that have an address are sent to by mail. */
@@ -47,7 +49,7 @@ interface BookLayerProps {
 }
 
 /** A book's page, over the page it was opened from. */
-export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, dropBooks, startSort, readBook, shelves, readAt, library, readers, send, lines, events }: BookLayerProps) {
+export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, dropBooks, startSort, readBook, shelves, readAt, readIn, library, readers, send, lines, events }: BookLayerProps) {
   const { t } = useTranslation();
   const openTag = useTagOpening(library, setView);
   // the page grows from the cover pressed (see "The movement" in 02-base.css)
@@ -84,6 +86,7 @@ export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, 
           onRead={readBook}
           shelves={shelves}
           readAt={readAt}
+          readIn={readIn}
           onOpenTag={openTag}
           // (another volume of the series: "back" still leads where this page was opened from)
           onOpenBook={(id) => setView({ kind: "book", id, back: view.back })}
@@ -112,6 +115,8 @@ interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePl
   paper?: Paper;
   /** Its tab is the one shown; a book kept open behind is hidden, at its page (see `keptBooks`). */
   shown: boolean;
+  /** The format chosen on the book's page, if one was (`askedFormats`). */
+  asked?: string;
 }
 
 /**
@@ -119,15 +124,23 @@ interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePl
  * for the library stays laid out where it was, unseen and out of reach of the pointer and the
  * keyboard (`inert`): shown again, it is there at once.
  */
-export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePlace, bookChanged, readingWide, setReadingWide, shown }: ReadingLayerProps) {
+export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePlace, bookChanged, readingWide, setReadingWide, shown, asked }: ReadingLayerProps) {
   const { t } = useTranslation();
-  // (the format it was left in, if it still has it; the same as long as its tab is open)
-  const [format] = useState(() => readableFormat(book, reading.places[readingKey(book)]?.format));
+  // (the format chosen on its page, else the one it was left in, if it still has it; the same as
+  // long as its tab is open, unless another is chosen)
+  const [format, setFormat] = useState(() => readableFormat(book, asked ?? reading.places[readingKey(book)]?.format));
+  // another format chosen while the book is open: it is opened again in that one, where it was
+  // (the part read: a place in one file is none in another)
+  const [askedBefore, setAskedBefore] = useState(asked);
+  if (asked !== askedBefore) {
+    setAskedBefore(asked);
+    if (asked) setFormat(readableFormat(book, asked));
+  }
   // (the same object from one drawing to the next: the page is laid out again when it changes)
   const look = useMemo(() => lookUnder(reading.look, paper, format), [reading.look, paper, format]);
   return (
     <div className="reading-layer" data-away={shown ? undefined : ""} inert={!shown} aria-hidden={shown ? undefined : true}>
-      <ErrorBoundary key={readingKey(book)} onBack={() => closeTab(readingKey(book))}>
+      <ErrorBoundary key={`${readingKey(book)}:${format}`} onBack={() => closeTab(readingKey(book))}>
         <Suspense
           fallback={
             <p className="reading-note" role="status">
@@ -136,7 +149,8 @@ export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePla
           }
         >
           <BookReader
-            key={readingKey(book)}
+            // (a reader a format: the book's file is read once, when it is opened)
+            key={`${readingKey(book)}:${format}`}
             book={book}
             format={format}
             place={reading.places[readingKey(book)] ?? null}

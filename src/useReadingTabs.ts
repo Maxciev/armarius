@@ -135,13 +135,24 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
     : [];
   const readingProgress = useMemo(() => Object.fromEntries(Object.entries(reading?.places ?? {}).map(([key, place]) => [key, place.fraction])), [reading]);
 
-  /** Opens a book in a tab, at the page where it was left. */
-  const readBook = useCallback((book: Book) => {
+  // The format chosen on a book's page, by the book's key, for as long as its tab is open: the
+  // place written at the first page shown keeps it from then on (`ReadingPlace.format`).
+  const [askedFormats, setAskedFormats] = useState<Record<string, string>>({});
+  /**
+   * Opens a book in a tab, at the page where it was left. `format`: the one chosen on its page,
+   * when it has several the reader shows; a book open in another is opened again in this one, at
+   * the same part of the book.
+   */
+  const readBook = useCallback((book: Book, format?: string) => {
     if (!readableFormat(book)) return;
     const key = readingKey(book);
+    // (only a format the book has, and the reader shows: this is also given to what calls it with a book alone)
+    const chosen = typeof format === "string" && readableFormat(book, format) === format.toUpperCase() ? format.toUpperCase() : null;
+    if (chosen) setAskedFormats((asked) => (asked[key] === chosen ? asked : { ...asked, [key]: chosen }));
     setReading((memory) => (memory ? { ...memory, tabs: memory.tabs.includes(key) ? memory.tabs : [...memory.tabs, key], active: key } : memory));
   }, []);
   const closeTab = useCallback((key: string) => {
+    setAskedFormats((asked) => (key in asked ? Object.fromEntries(Object.entries(asked).filter(([book]) => book !== key)) : asked));
     setReading((memory) => {
       if (!memory) return memory;
       const at = memory.tabs.indexOf(key);
@@ -164,5 +175,5 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   // (no book read, no page taken wide)
   if (!readingBook && readingWide) setReadingWide(false);
 
-  return { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, readBook, closeTab, savePlace, saveLook, bookChanged };
+  return { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, askedFormats, readBook, closeTab, savePlace, saveLook, bookChanged };
 }

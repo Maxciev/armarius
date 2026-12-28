@@ -73,6 +73,8 @@ describe("a book's page", () => {
     // "Read" is the page's one main button; "Edit" is a quiet one
     expect([...page().querySelectorAll(".primary")].map((b) => b.textContent)).toEqual(["Read"]);
     expect(screen.getByRole("button", { name: "Edit" }).className).toContain("secondary");
+    // (one file the reader shows: no choice of the file to read is offered)
+    expect(within(side()).queryByRole("button", { name: /^File to read/ })).toBeNull();
     // no summary, nothing said of one
     expect(screen.queryByRole("heading", { name: "Summary" })).toBeNull();
     // the page asked the book's own details, by its number: not the library
