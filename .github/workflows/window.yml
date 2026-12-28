@@ -1,4 +1,4 @@
-# Diagnosis, never to merge: a page later than the wait, asked again.
+# Diagnosis, never to merge: "the relay did not start one program: []".
 name: Window
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 concurrency:
   group: window-diagnosis-${{ github.run_id }}
 jobs:
-  late:
+  empty:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -24,8 +24,9 @@ jobs:
           github-token: ${{ github.token }}
       - shell: bash
         run: |
-          for ms in 700 900 1100; do
-            echo "== $ms ms"
-            ARMARIUS_PAGE_COMES_MS=$ms timeout 200 node scripts/connector-run.mjs run --app app/Armarius.exe --out C:/connector$ms | grep "first-window\|connectorNoWindow" || true
+          for empty in none few without-library; do
+            echo "== the answer taken as empty in: $empty"
+            ONLY=started,doorless,few,without-library EMPTY_IN=$empty timeout 150 node scripts/connector-run.mjs run --app app/Armarius.exe --out C:/connector-$empty || true
             taskkill //F //IM Armarius.exe || true
           done
+          node scripts/ask-often.mjs

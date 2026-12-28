@@ -338,11 +338,19 @@ export function filesOf(folder) {
 }
 
 /** The programs a program started: their numbers. */
-export function startedBy(pid) {
+const said = (what, from) => console.log(`    ${what}: ${Math.round(performance.now() - from)} ms`);
+export function startedBy(pid, empty = false) {
+  const from = performance.now();
+  const found = reallyStartedBy(pid);
+  said(`startedBy -> [${found}]${empty ? ", taken as empty" : ""}`, from);
+  return empty ? [] : found;
+}
+function reallyStartedBy(pid) {
   const windows = process.platform === "win32";
   const asked = windows
     ? spawnSync("powershell", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} AND Name<>'conhost.exe'").ProcessId`], { encoding: "utf8" })
     : spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" });
+  if (asked.status || asked.stderr || asked.error) console.log("    THE ASKING FAILED", asked.status, asked.signal, asked.error, asked.stderr);
   const lines = asked.stdout.split(/\r?\n/).map((line) => line.trim().split(/\s+/).map(Number));
   return lines.filter(([child, parent]) => child && (windows || parent === pid)).map(([child]) => child);
 }
@@ -1168,7 +1176,7 @@ const STEPS = [
           await relay.leave();
           return { took, refused: relay.said.trim() || answer };
         }
-        [t.armarius] = startedBy(relay.child.pid);
+        [t.armarius] = startedBy(relay.child.pid, process.env.EMPTY_IN === "few");
         const { said } = await relay.leave();
         must(process.platform === "linux" || said.includes("not by the desktop"), "the relay does not say how it started Armarius", said);
         return { took };
@@ -1265,7 +1273,8 @@ async function run(options) {
       const from = performance.now();
       let books = await counted();
       const took = Math.round(performance.now() - from);
-      const started = startedBy(assistant.child.pid);
+      said("first call", from);
+      const started = startedBy(assistant.child.pid, process.env.EMPTY_IN === t.step);
       must(started.length === 1, "the relay did not start one program", started);
       [t.armarius] = started;
       for (const until = performance.now() + 90_000; books < 60; books = await counted()) {
@@ -1281,16 +1290,21 @@ async function run(options) {
       must(JSON.stringify(filesOf(t.place.data)) === JSON.stringify(before), "something was written in the data folder");
     },
     shut: async () => {
+      const from = performance.now();
       if (t.armarius) await close(t.armarius);
+      said(`shut ${t.armarius}`, from);
       t.armarius = null;
     },
   };
   const lines = [];
   let failed = false;
   try {
-    for (const [name, what, step] of STEPS) {
+    for (const [name, what, step] of STEPS.filter(([name]) => !process.env.ONLY || process.env.ONLY.split(",").includes(name))) {
+      t.step = name;
+      const begun = performance.now();
       process.stdout.write(`${name}: ${what}… `);
-      const found = await step(t);
+      console.log();
+      const found = await step(t).finally(() => said(`the step ${name}`, begun));
       lines.push(`- ${name}: ${what}${found ? ` (${found})` : ""}`);
       console.log(`ok${found ? ` (${found})` : ""}`);
     }
