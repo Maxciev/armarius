@@ -10,6 +10,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { AddReport, Book } from "../types";
 import { errorMessage, fmtBytes } from "../library";
 import { heldLines } from "../lines";
+import { useMoreAcross } from "../narrow";
 import { NOTHING, allOf, toggled, type Selection } from "../selection";
 import { seriesText } from "../sorting";
 import type { ColumnSet, TableSort } from "../table";
@@ -82,6 +83,7 @@ export function ReaderBooks({ root, readerName, books, writable, busy, onAdded, 
   const { t, i18n } = useTranslation();
   // the table scrolls in its own box, as the list of books to send does: the page goes on below it
   const scroller = useRef<HTMLDivElement>(null);
+  useMoreAcross(scroller);
   const [onlyStrangers, setOnlyStrangers] = useState(false);
   const [sort, setSort] = useState<TableSort<ReaderColumn>>({ column: "authors", descending: false });
   const [selection, setSelection] = useState<Selection>(NOTHING);

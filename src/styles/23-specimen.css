@@ -54,7 +54,7 @@ body:has(> .specimen) > :not(.specimen) {
   container-type: inline-size;
 }
 :root:is([data-furniture="wood"], [data-furniture="metal"]) .specimen-wall {
-  --clear: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
+  --clear: var(--case-clear);
 }
 .specimen-wall .cover-row {
   --cover-height: calc((100cqi - var(--clear) - (var(--cards) - 1) * var(--gap)) / var(--cards) * 1.5);
@@ -103,8 +103,8 @@ body:has(> .specimen) > :not(.specimen) {
 .specimen-other {
   position: relative;
 }
-:root:is([data-furniture="wood"], [data-furniture="metal"]) .specimen-layout .content:has(> .cover-grid.shelves) :is(.specimen-other, .content > .book-table) {
-  margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
+:root:is([data-furniture="wood"], [data-furniture="metal"]) .specimen-layout .content:has(> .cover-grid.shelves) > .book-table {
+  margin-inline-end: var(--case-clear);
 }
 .specimen-buttons {
   display: flex;

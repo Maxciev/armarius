@@ -4212,6 +4212,37 @@ From 2026-12-22 to the morning of the 28th, the CI ran 97 times on `main`: 21 gr
 
 **Seen, not touched**: the eight ceilings passed on the Mac, from 2026-12-23 to 26, are each time `tags-page-word` (a page of tags, for a word): 3.6 to 10.2 ms, for 1.2 at most, four of them with `tags-page-tag` above its own (9.5 to 13.2, for 6.4). Some runs between pass, and the seven after 2026-12-26 at 10:21 all do. **[thought]** GitHub's Macs, uneven, rather than the program: to be looked at in the figures of ten runs before anything is changed.
 
+### Every page in a tile: from 480 to 900 points wide, and 300 high (2026-12-28)
+
+On a desktop that lays its windows out, the window is given any size since pull request 244. The pages were drawn for 900 by 600 and more. Each was looked at at 480, 600, 735 and 880 wide, in the light theme and in Omarchy's, some 120 states (the pages, the tabs of Settings, the first minute, the dialogs, the menus, the messages), then at 300 high. What broke, and what was done:
+
+**Narrow**
+
+- **A book's page** kept its two columns: the right one was cut and the whole page went sideways; in its form the fields were over one another. Under 700, one column, the cover beside its buttons.
+- **The reader's bar** had "Full screen" cut and no room for the title. Under 700 the buttons are closer and the title, which is on the tab, is kept for the screen reader alone. **The tabs** were down to a letter each: they keep some of their title, their row scrolls, and the one shown is brought in sight.
+- **The order of a saga** was a table some 100 points past the window. It scrolls in its own box. So do "What the last reading found", "What changes" and the e-reader's books, which scrolled already without saying it: their edge now fades on the side where more is (`AcrossBox.tsx`, `useMoreAcross` in `narrow.ts`), and the first three can be scrolled from the keyboard.
+- **The Library's menus** ("Recently added", "⋯", "Filters") opened from their button toward the left, out of the window once the head was on two lines. Under 900 they open under the head, as wide as it at most.
+- **The shelves of the books chosen** opened under the menu's column, and under a message being said. They open above their bar, over the message.
+- **A cover looked at in large** had its first button under the menu's column. The column is now under it.
+- **Missing books**: a volume's name was left a word wide, and its series ran under "Where to buy". The buttons go under the name.
+- **Smaller**: the files and folders found, their dates and names cut in the middle of a word (one under the other now); the shortcuts in Settings, and a cover's source, a few points out of their panel; the margins, narrower under 700.
+
+**Low**
+
+- **The whole window could be scrolled by some 100 points with the Tab key**, with no way back: the names hidden beside the column's signs were outside the box that scrolls.
+- The list of the messages had its title above the window; "What is new" could lose its cross; the fade of the menu's column covered its entries; the works under way pushed the pages out.
+
+**At any size**, found on the way
+
+- **Series, Authors, Tags**: after the window changed size, the rows of cards could be drawn over one another, or a few points too low. Their heights were forgotten, and not measured again while the page scrolled (`GroupGrid.tsx`).
+- **A menu of a right click** that grew once open (an e-reader found late) went past the foot of the window. It is put again when it grows, and never lower than the foot.
+
+The rules are in the stylesheet beside what they change, under 900, under 700 and under 600 high (`narrow.ts` names the three). At 900 by 600 and over nothing moves but three things put right there too: the two just above, and the column that covered the cover's viewer up to 1,100.
+
+**Checked**: every state again after the change, at the four widths in the two themes, in German and in French at two widths (but for a book's form and the reader's "Display" and "Contents", opened in English only), and by 300 high (Omarchy's theme at 480 and 735, the light one at 735): nothing cut at the window's edge, no page that scrolls sideways, no button that cannot be reached. At 900 and 1,280 by 600, the pictures of the states before and after were compared point by point, in the two themes: the same, but for what is said above, and pictures taken while a page was still loading. New tests: the marks of a box that scrolls sideways, the three sizes the stylesheet may use, the rows of cards after a resize (it fails without the change), the place of a menu. All the tests of the window, the types, the lint, the formats.
+
+**Not tried**: the built application, on Omarchy or elsewhere (the maintainer saw the window right in half a screen there, on the build of `67bf4a8`, which has none of this): all this was seen in Chromium, on the test library, and the window there is WebKitGTK. The other themes and the oak bookcase were looked at at 480 on nine pages only, and hold there. Under 480. A message still covers what is under it until it is closed or goes, more of the page in a small tile than in a large window; it was so before.
+
 ### Read by someone else, three attempts at most, one page for what waits (2026-12-28)
 
 Asked by the maintainer after an article on "loop engineering" was set beside how the sessions work here. What was missing: whoever wrote a change was its only reader before the merge, and "put right until it is green" had no end.
@@ -4276,6 +4307,17 @@ No new sentence on screen: a book found by its number alone says "to check: only
 **Checked**: a test for each point, which failed before its change and passes after, one more for the ticks in the window; all the tests of the library and of the window, clippy, the formats, the types, the lint. Made-up books only.
 
 **Not tried**: the built application; the maintainer's own file, where "Dune Messiah", found by its series and number, should now be to check until the BnF is asked; the BnF itself; two computers writing the same card for real (the test writes the card in between).
+
+### The last cover, clear of the right upright (2026-12-28)
+
+The fault seen beside calibre's shelves, put right. The right upright stands 10 pixels into the page (6 on steel). The page's head, the home page's rows and the page where a theme is tried kept 22 pixels for it (18 on steel); the wall of covers did not.
+
+- **Done**: that room has one name, `--case-clear` (`15-bookcase.css`), where its sum was written five times. The wall keeps it, flat, grouped or empty, with its rows and its groups' heads, and counts it out of its covers' width (`wallWidth`, `CoverGrid.tsx`).
+- **Measured** in a browser, from the last cover to the upright's inner face: 10 pixels over it before, 12 clear of it now, in oak at 1,280 by 820 and at 900 by 600 (in German), and in Arabic, where that upright is on the left; on steel 6 over, then 12 clear. The last cover ends under the head's last button. A group's name far too long stops at the same place.
+- **What it costs**: at the usual size of the covers, still 6 to a row at 1,280 by 820, each 138 pixels wide where it was 142; at 900 by 600, 4 to a row and no longer 5, each 170 wide where it was 136: the fifth only fitted by standing over the upright.
+- **Tests**: `src/upright.test.tsx`; three of its four fail on the `main` of before.
+
+**Not tried**: Armarius's own window; the pages were looked at in a browser, on a made-up library of 240 books. The themes with no uprights are as they were.
 
 ### What a batch writes, and what taking back takes (2026-12-28)
 

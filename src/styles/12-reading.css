@@ -397,3 +397,33 @@
   color: var(--muted);
   cursor: default;
 }
+
+/* ---- A tile (`narrow.ts`): the tabs keep some of their title and scroll; the bar has its buttons
+   alone, the book's title being on its tab (it stays for the keyboard and the screen reader) ---- */
+@media (max-width: 899.98px) {
+  .tab:not(:first-child) {
+    min-width: 156px;
+  }
+}
+@media (max-width: 699.98px) {
+  .reading-bar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-inline: var(--space-4);
+  }
+  .reading-tools {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .reading-bar .secondary {
+    padding-inline: var(--space-5);
+  }
+  .reading-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip: rect(0 0 0 0);
+  }
+}

@@ -11,7 +11,9 @@ import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
-import { moreAt } from "./narrow";
+import { AcrossBox } from "./components/AcrossBox";
+import { LOW_UNDER, moreAcross, moreAt, STACKED_UNDER, TILE_UNDER } from "./narrow";
+import { rulesOf, styleFiles } from "./testing/stylesheet";
 
 const wide = window.matchMedia;
 
@@ -95,5 +97,72 @@ describe("what tells that a box scrolls", () => {
     // (every box of the test window is 700 tall; what it holds, as tall as one likes)
     fireEvent.scroll(scroller);
     expect(scroller.dataset.more).toBe("below");
+  });
+});
+
+describe("a box wider than the page", () => {
+  /** A box 400 wide holding `width`, scrolled by `left`. */
+  function size(box: HTMLElement, width: number, left: number) {
+    for (const [name, value] of Object.entries({ clientWidth: 400, scrollWidth: width, scrollLeft: left })) Object.defineProperty(box, name, { configurable: true, value });
+    fireEvent.scroll(box);
+  }
+
+  it("names the sides with more beyond them, read from the left or from the right", () => {
+    expect(moreAcross({ scrollLeft: 0, scrollWidth: 400, clientWidth: 400 })).toBe("");
+    expect(moreAcross({ scrollLeft: 0, scrollWidth: 600, clientWidth: 400 })).toBe("after");
+    expect(moreAcross({ scrollLeft: 100, scrollWidth: 600, clientWidth: 400 })).toBe("before after");
+    expect(moreAcross({ scrollLeft: 200, scrollWidth: 600, clientWidth: 400 })).toBe("before");
+    // (Arabic: from 0 down to -200)
+    expect(moreAcross({ scrollLeft: -100, scrollWidth: 600, clientWidth: 400 })).toBe("before after");
+    expect(moreAcross({ scrollLeft: -200, scrollWidth: 600, clientWidth: 400 })).toBe("before");
+    expect(moreAcross({ scrollLeft: 1, scrollWidth: 401, clientWidth: 400 })).toBe("");
+  });
+
+  it("says so, and takes the keyboard, only while it scrolls", () => {
+    render(
+      <AcrossBox className="found-table-wrap">
+        <table />
+      </AcrossBox>,
+    );
+    const box = document.querySelector<HTMLElement>(".across-box.found-table-wrap")!;
+    size(box, 600, 0);
+    expect(box.dataset.across).toBe("after");
+    expect(box.tabIndex).toBe(0);
+    size(box, 600, 200);
+    expect(box.dataset.across).toBe("before");
+    size(box, 400, 0);
+    expect(box.dataset.across).toBeUndefined();
+    expect(box.hasAttribute("tabindex")).toBe(false);
+  });
+});
+
+describe("the stylesheet in a tile", () => {
+  const rules = styleFiles().flatMap((file) => rulesOf(file.text).map((rule) => ({ ...rule, file: file.name })));
+  const under = (width: number) => `@media (max-width: ${width - 0.02}px)`;
+  const low = `@media (max-height: ${LOW_UNDER - 0.02}px)`;
+  const said = (media: string, selector: string) => Object.assign({}, ...rules.filter((r) => r.media === media && r.selector === selector).map((r) => r.decls)) as Record<string, string>;
+
+  it("changes at the sizes of narrow.ts, all under 900 by 600", () => {
+    const strays = rules
+      .filter((r) => {
+        const [, side, size] = /max-(width|height): ([\d.]+)px/.exec(r.media ?? "") ?? [];
+        return side && Number(size) <= (side === "width" ? TILE_UNDER : LOW_UNDER) && ![under(TILE_UNDER), under(STACKED_UNDER), low].includes(r.media!);
+      })
+      .map((r) => `${r.file}: ${r.media} ${r.selector}`);
+    // (the two covers compared, one under the other since long before the tiles)
+    expect(strays).toEqual(["09-readers.css: @media (max-width: 760px) .compare"]);
+  });
+
+  it("has a book's page in one column, and wide tables scroll in their own box", () => {
+    expect(said(under(STACKED_UNDER), ".book-page")["grid-template-columns"]).toBe("minmax(0, 1fr)");
+    expect(said(under(TILE_UNDER), ".across-box")["overflow-x"]).toBe("auto");
+  });
+
+  it("keeps what the column hides inside the column, in a low window", () => {
+    expect(said(low, ".sidebar-scroll").position).toBe("relative");
+  });
+
+  it("lays the column under a cover looked at in large", () => {
+    expect(rules.find((r) => r.selector === ".app:has(.viewer) .sidebar.rail")?.decls["z-index"]).toBe("auto");
   });
 });

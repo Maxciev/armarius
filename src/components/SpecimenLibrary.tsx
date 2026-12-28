@@ -16,7 +16,7 @@ import { storedTheme, themeFile } from "../theme";
 import { columnOf } from "../useLibraryPage";
 import { windowSettings, type SettingName, type WindowSettings } from "../windowSettings";
 import { LIBRARY_LOOK, type CellWords } from "./BookTable";
-import { measure, rowStyle } from "./CoverGrid";
+import { measure, rowStyle, wallWidth } from "./CoverGrid";
 import { GROUP_LABELS, ORDER_LABELS, waysOf } from "./LibraryPage";
 
 /** As the library's own (`GroupedWall.tsx`, `BookTable.tsx`), in pixels. */
@@ -38,7 +38,7 @@ function useRoom(ref: RefObject<HTMLElement | null>) {
     const page = box?.closest<HTMLElement>(".content");
     if (!box || !page) return;
     const update = () => {
-      const next = { width: box.clientWidth, height: Math.max(0, page.getBoundingClientRect().bottom - box.getBoundingClientRect().top) };
+      const next = { width: wallWidth(box), height: Math.max(0, page.getBoundingClientRect().bottom - box.getBoundingClientRect().top) };
       setRoom((was) => (was.width === next.width && was.height === next.height ? was : next));
     };
     update();
