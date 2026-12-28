@@ -265,6 +265,7 @@
 .work-what {
   font-weight: 600;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .work-about,
 .work-step {
