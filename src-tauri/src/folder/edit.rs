@@ -777,27 +777,31 @@ fn brought_into(card: &mut Card, brought: Brought, source: &str, now: i64) -> Ve
 }
 
 /// Writes into each book chosen what `source` (a service's name) says of its reading, as
-/// `edit_each` does; the card is looked at again as it is written. A mark alone is written as
-/// `set_read_noted` writes one; with a rating, as an edit by hand.
+/// `edit_each` does; the card is looked at again as it is written. A rating is written as a mark
+/// is (`set_read_noted`): no entry of `history/`, and no name changed.
 pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], source: &str, now: i64, cancel: &std::sync::atomic::AtomicBool, progress: &dyn Fn(usize, usize)) -> EachDone {
     let chosen: Vec<Chosen> = books.iter().map(|(book, _)| book.clone()).collect();
     each(library, data, &chosen, cancel, progress, |at, book, ways| {
-        let (before, brought) = (ways.len(), books[at].1);
-        let now = if brought.rating.is_some() {
-            write_noted(library, data, book.id, now, ways, |card| brought_into(card, brought, source, now))?
-        } else {
-            let (location, mut open) = Open::book(library, data, book.id)?;
-            let earlier = open.card.clone();
-            if !brought_into(&mut open.card.clone(), brought, source, now).is_empty() {
-                open.write(|card| {
-                    brought_into(card, brought, source, now);
-                })?;
-                ways.push(Way::reading(book.id, &earlier, &open.card));
-            }
-            index::refresh(library, data, book.id, &location.folder)?
-        };
-        Ok(if ways.len() > before { Did::Changed(Box::new(now)) } else { Did::Left })
+        let (location, mut open) = Open::book(library, data, book.id)?;
+        let way = bring(&mut open, book.id, books[at].1, source, now)?;
+        let wrote = way.is_some();
+        ways.extend(way);
+        let now = index::refresh(library, data, book.id, &location.folder)?;
+        Ok(if wrote { Did::Changed(Box::new(now)) } else { Did::Left })
     })
+}
+
+/// Writes what is new in `brought` into the card held, and says how it is taken back; None when
+/// nothing was written. Taken back, the card is as it was just before this was written, what
+/// another computer wrote since it was read included.
+pub(crate) fn bring(open: &mut Open, id: i64, brought: Brought, source: &str, now: i64) -> AppResult<Option<Way>> {
+    // (`write` makes the change again on the card another program left: the last is the one written over)
+    let earlier = std::cell::RefCell::new(None);
+    let wrote = open.write(|card| {
+        earlier.replace(Some(card.clone()));
+        brought_into(card, brought, source, now);
+    })?;
+    Ok(earlier.into_inner().filter(|_| wrote).map(|earlier| Way::brought(id, &earlier, &open.card)))
 }
 
 /// What renaming a tag would do, said before it is written.

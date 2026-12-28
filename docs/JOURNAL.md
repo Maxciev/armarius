@@ -4151,3 +4151,19 @@ The maintainer's answer to a question left by M2 (MAIL.md, "Left for the maintai
 **Checked**: all the tests of the window, of which one new (the sentence for the three, each one's page, nothing for Gmail nor Free); types, lint, formats. Looked at in a browser: French in light at 1,280 by 820; German in dark and in light oak, Hebrew in light, at 900 by 600; Japanese measured there too, nothing out of the form.
 
 **Not tried**: a real account at GMX or WEB.DE, the switch off then on; the sentence by a speaker of the fifteen other languages.
+
+### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
+
+An independent reading of the import (pull request 241) found four things, read in the code and not reproduced. Each was tried first by a test on `main`'s behaviour: all four were true.
+
+- **A doubtful line no longer becomes sure through another.** "Dune : le messie", read, two stars, and "Dune", to read, made "Dune" read with two stars, ticked in advance. The mark and the rating proposed as sure now come from sure lines only. Where the sure lines say something new, that alone is proposed: what a doubtful line says more is left out, and comes back "to check" when the file is read again once the rest is written. Where they say nothing new, what all the lines say is proposed, to check.
+- **The same number in a series, under another title, is to check.** It is still proposed, being how a translated title is found, and is not ticked: French editions split novels and number the halves ("Le Trône de fer, tome 2 : Le Donjon rouge" is of the first novel). It stays sure when the line or the book has no title besides the series and the number, or when a part of the title is the same too. A half found so follows its other half when that one is sure.
+- **The BnF is asked about the doubtful lines too**, not only about those not found: without it, no original title could ever correct a number. A sure original title wins, and a book that was to check and is now sure is ticked; one the user unticked stays so. More ISBNs are sent than before, still on the user's click only.
+- **A rating brought in renames nothing.** It did rename: a folder `Mort 0 (901)` lost its number and a file named by its owner took Armarius's name, and Ctrl+Z, which puts a card back by the same road, would not have given the file its name back (this last read in the code). The rating is now written as a mark of reading is, and the journal of gestures keeps the earlier rating beside the earlier mark (`Way::Reading`, `rated`). So a rating brought in no longer makes an entry in the book's `history/`: it is taken back by Ctrl+Z, not by the "undo" of the book's page.
+- **The way back is noted only when something was written**, and from the card really written over: what another computer changed between the reading and the writing (a mark, a rating) is kept by Ctrl+Z.
+
+No new sentence on screen: a book found by its number alone says "to check: only part of the title is the same", which is not quite its case.
+
+**Checked**: a test for each point, which failed before its change and passes after, one more for the ticks in the window; all the tests of the library and of the window, clippy, the formats, the types, the lint. Made-up books only.
+
+**Not tried**: the built application; the maintainer's own file, where "Dune Messiah", found by its series and number, should now be to check until the BnF is asked; the BnF itself; two computers writing the same card for real (the test writes the card in between).

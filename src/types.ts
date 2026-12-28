@@ -668,7 +668,7 @@ export interface ReadingFound {
   /** Stars, by halves; null when it has some, or the file none. */
   rating: number | null;
   by: "isbn" | "title" | "original";
-  /** Only a part of the title is the same when false: not chosen unless the user does. */
+  /** Only a part of the title, or the series and the number, is the same when false: not chosen unless the user does. */
   sure: boolean;
   /** Its titles in the file. */
   from: string[];
@@ -680,7 +680,7 @@ export interface ReadingsLook {
   found: ReadingFound[];
   same: number;
   missing: { title: string; author: string }[];
-  /** How many of those missing the BnF can be asked about. */
+  /** How many ISBNs the BnF can be asked about: of the lines not found, or not surely. */
   askable: number;
   unanswered: boolean;
   stopped: boolean;
