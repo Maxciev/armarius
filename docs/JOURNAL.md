@@ -4236,6 +4236,23 @@ What "The features set beside other libraries" left to decide, looked at: calibr
 
 **Not done**: nothing of the program was changed. The books' numbers of pages were invented for calibre; the speed of the two was not compared; Armarius's own window was not used.
 
+### Babelio's readings: what is ticked in advance, and what Ctrl+Z gives back (2026-12-28)
+
+An independent reading of the import (pull request 241) found four things, read in the code and not reproduced. Each was tried first by a test on `main`'s behaviour: all four were true.
+
+- **A doubtful line no longer becomes sure through another.** "Dune : le messie", read, two stars, and "Dune", to read, made "Dune" read with two stars, ticked in advance. The mark and the rating proposed as sure now come from sure lines only. Where the sure lines say something new, that alone is proposed: what a doubtful line says more is left out, and comes back "to check" when the file is read again once the rest is written. Where they say nothing new, what all the lines say is proposed, to check.
+- **The same number in a series, under another title, is to check.** It is still proposed, being how a translated title is found, and is not ticked: French editions split novels and number the halves ("Le Trône de fer, tome 2 : Le Donjon rouge" is of the first novel). It stays sure when the line or the book has no title besides the series and the number, or when a part of the title is the same too. A half found so follows its other half when that one is sure.
+- **The BnF is asked about the doubtful lines too**, not only about those not found: without it, no original title could ever correct a number. A sure original title wins, and a book that was to check and is now sure is ticked; one the user unticked stays so. More ISBNs are sent than before, still on the user's click only.
+- **A rating brought in renames nothing.** It did rename: a folder `Mort 0 (901)` lost its number and a file named by its owner took Armarius's name, and Ctrl+Z, which puts a card back by the same road, would not have given the file its name back (this last read in the code). The rating is now written as a mark of reading is, and the journal of gestures keeps the earlier rating beside the earlier mark (`Way::Reading`, `rated`). It keeps its entry in the book's `history/`. The "undo" of the book's page still gives the folder and the files their usual names, as after any other change.
+- **The way back is noted only when something was written**, and from the card really written over: what another computer changed between the reading and the writing (a mark, a rating) is kept by Ctrl+Z, and so is what it writes while Ctrl+Z is under way.
+- **Read by someone else before the merge**, as `CLAUDE.md` now asks: `PASS`, four findings. Two came from this very change, which had first written the rating with no entry in `history/`: undoing an older change on the book's page would have taken the stars with it, and an import cut short would have left them with no way back. The entry is there again. The third is the last line above. The fourth is left as it is: "Le Trône de fer, tome 2", with no title of its own, stays sure, nothing in the line saying that it is another book.
+
+No new sentence on screen: a book found by its number alone says "to check: only part of the title is the same", which is not quite its case.
+
+**Checked**: a test for each point, which failed before its change and passes after, one more for the ticks in the window; all the tests of the library and of the window, clippy, the formats, the types, the lint. Made-up books only.
+
+**Not tried**: the built application; the maintainer's own file, where "Dune Messiah", found by its series and number, should now be to check until the BnF is asked; the BnF itself; two computers writing the same card for real (the test writes the card in between).
+
 ### Every page in a tile: from 480 to 900 points wide, and 300 high (2026-12-28)
 
 On a desktop that lays its windows out, the window is given any size since pull request 244. The pages were drawn for 900 by 600 and more. Each was looked at at 480, 600, 735 and 880 wide, in the light theme and in Omarchy's, some 120 states (the pages, the tabs of Settings, the first minute, the dialogs, the menus, the messages), then at 300 high. What broke, and what was done:
