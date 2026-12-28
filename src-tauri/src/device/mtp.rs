@@ -174,6 +174,11 @@ fn key(path: &str) -> String {
     parts(path).join("/").to_lowercase()
 }
 
+/// The name a file is written under before it takes the place of `name` (`Conn::put`).
+pub(super) fn beside(name: &str) -> String {
+    format!(".{name}.part")
+}
+
 /// The folder of a path and the name in it.
 fn split(path: &str) -> (String, String) {
     let mut all = parts(path);
@@ -428,7 +433,12 @@ impl Conn {
     }
 
     pub fn list(&self, folder: &str) -> Vec<Entry> {
-        self.children(folder).map(|l| l.iter().map(entry).collect()).unwrap_or_default()
+        self.entries(folder).unwrap_or_default()
+    }
+
+    /// `list`, or why the folder cannot be listed.
+    pub fn entries(&self, folder: &str) -> Result<Vec<Entry>, String> {
+        self.children(folder).map(|l| l.iter().map(entry).collect())
     }
 
     pub fn read(&self, path: &str) -> Result<Vec<u8>, String> {
@@ -477,7 +487,7 @@ impl Conn {
             self.call(self.storage.delete(old.handle))?;
             self.forget(&folder);
         }
-        let upload_name = if staged { format!(".{name}.part") } else { name.clone() };
+        let upload_name = if staged { beside(&name) } else { name.clone() };
         let chunks = Chunks { data, cancel, left: size, conn: self };
         // (each part of the file the device takes counts as an answer)
         let uploaded = self.wait(self.storage.upload(parent, NewObjectInfo::file(upload_name, size), futures::stream::iter(chunks)), CALL_LIMIT)?;
