@@ -9,6 +9,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { COVER_WIDTH, shownDesign } from "../design";
+import { shelveGroups } from "../groupedRows";
 import { MADE_UP, madeUpGroups, madeUpIn, type MadeUp } from "../madeUpBooks";
 import type { Order } from "../questions";
 import { columnTemplate, fitting } from "../table";
@@ -16,7 +17,7 @@ import { storedTheme, themeFile } from "../theme";
 import { columnOf } from "../useLibraryPage";
 import { windowSettings, type SettingName, type WindowSettings } from "../windowSettings";
 import { LIBRARY_LOOK, type CellWords } from "./BookTable";
-import { measure, rowStyle, wallWidth } from "./CoverGrid";
+import { besideStyle, measure, rowStyle, wallWidth } from "./CoverGrid";
 import { GROUP_LABELS, ORDER_LABELS, waysOf } from "./LibraryPage";
 
 /** As the library's own (`GroupedWall.tsx`, `BookTable.tsx`), in pixels. */
@@ -82,37 +83,42 @@ function Wall({ all, shelves, withTable }: { all: WindowSettings; shelves: boole
   }, [group, order, descending]);
   // (the table's own height: its head, its rows)
   const room = withTable ? height - (FEW + 1) * ROW_HEIGHT - 2 * BETWEEN : height;
+  const laid = shelveGroups(
+    groups.map(({ books }) => books.length),
+    cols,
+    () => false,
+  ).rows;
+  const books = groups.flatMap((one) => one.books);
   const drawn = [];
   let top = 0;
   let rows = 0;
-  for (const { name, books } of groups) {
-    const head = name === undefined ? 0 : HEAD_HEIGHT;
-    if (rows && top + head + (withTable ? rowHeight : 0) > room) break;
-    if (head)
+  for (const row of laid) {
+    if (row.head && group === "none") continue;
+    const height = row.head ? HEAD_HEIGHT : rowHeight;
+    if (rows && top + (row.head ? height : 0) + (withTable ? rowHeight : 0) > room) break;
+    if (row.head)
       drawn.push(
-        <div key={`h${rows}`} className="wall-group-row" style={{ transform: `translateY(${top}px)`, height: head }}>
-          <h2 className="wall-group-head">
-            <button type="button" className="group-fold">
-              <span className="group-chevron">▾</span>
-              <bdi className="group-name">{name ?? t(`library.group.without.${group}`)}</bdi>
-              <span className="group-count">{new Intl.NumberFormat(i18n.language).format(books.length)}</span>
-            </button>
-          </h2>
-        </div>,
-      );
-    top += head;
-    for (let from = 0; from < books.length; from += cols) {
-      if (rows && top + (withTable ? rowHeight : 0) > room) break;
-      drawn.push(
-        <div key={rows} className="cover-row" style={rowStyle(rows, top, cols, cardWidth)}>
-          {books.slice(from, from + cols).map((book) => (
-            <Card key={book.id} book={book} />
+        <div key={`h${rows}`} className="wall-group-row" style={{ transform: `translateY(${top}px)`, height, ...(row.small ? besideStyle(cols) : undefined) }}>
+          {row.runs.map((run) => (
+            <h2 key={run.group} className="wall-group-head" style={row.small ? { gridColumn: `${run.col + 1} / span ${run.span}` } : undefined}>
+              <span className={row.small ? "group-label" : "group-fold"}>
+                {row.small ? null : <span className="group-chevron">▾</span>}
+                <bdi className="group-name">{groups[run.group].name ?? t(`library.group.without.${group}`)}</bdi>
+                {row.small && run.count === 1 ? null : <span className="group-count">{new Intl.NumberFormat(i18n.language).format(groups[run.group].books.length)}</span>}
+              </span>
+            </h2>
           ))}
         </div>,
       );
-      top += rowHeight;
+    else {
+      drawn.push(
+        <div key={rows} className="cover-row" style={rowStyle(rows, top, cols, cardWidth)}>
+          {row.runs.flatMap((run) => books.slice(run.from, run.from + run.count).map((book) => <Card key={`${run.group}:${book.id}`} book={book} />))}
+        </div>,
+      );
       rows++;
     }
+    top += height;
   }
   return (
     <div ref={box} className={`cover-grid${group === "none" ? "" : " grouped"}${shelves ? " shelves" : ""}`} inert>

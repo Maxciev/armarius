@@ -47,6 +47,9 @@ export function shelfStyle(row: number) {
   return { ["--strip" as string]: String(strip), ["--cut" as string]: `${-cut}px` };
 }
 
+/** The columns of a row, for the names that stand over its covers. */
+export const besideStyle = (cols: number) => ({ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, columnGap: GAP_X });
+
 /** A row of the wall, at its place, the `row`th: the books it holds, or none. */
 export function rowStyle(row: number, top: number, cols: number, cardWidth: number) {
   return {

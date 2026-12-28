@@ -8,50 +8,18 @@ import type { LibraryView } from "../types";
 import { BookCard } from "./BookCard";
 import { COVER_WIDTH, DesignContext, useWheelZoom } from "../design";
 import { useBookList, type BookListProps } from "../bookList";
+import { alongShelves, shelfAt, shelveGroups, type Run } from "../groupedRows";
 import { thumbUrl } from "../library";
 import { useLines, type LineSource } from "../lines";
 import type { Grouped, Grouping } from "../questions";
-import { BookPlace, measure, rowStyle, useScrolling, wallWidth } from "./CoverGrid";
+import { besideStyle, BookPlace, measure, rowStyle, useScrolling, wallWidth } from "./CoverGrid";
 
 /** How tall a group's head is on the wall grouped, its space under the row above included. */
 const HEAD_HEIGHT = 52;
 
-/** A row of the wall grouped: a group's head, or some of its books (from `from` in the answer's numbers, `at` in the books shown). */
-type WallRow = { head: true; group: number } | { head: false; group: number; from: number; count: number; at: number };
-
 /** How a group is known from one answer to the next, to keep it folded: its name. */
 function groupKey(name: string | null): string {
   return name ?? "\u0000";
-}
-
-/**
- * The rows of the wall grouped: each group's head, then its books, so many a row, unless it is
- * folded. Also the books shown, group after group (a book in two groups twice), as the keyboard
- * and the choice go through them, and the row of each group's head.
- */
-function wallRows(grouped: Grouped, folded: ReadonlySet<string>, cols: number) {
-  const rows: WallRow[] = [];
-  const shown: number[] = [];
-  const heads: number[] = [];
-  let from = 0;
-  grouped.groups.forEach((group, g) => {
-    heads.push(rows.length);
-    rows.push({ head: true, group: g });
-    if (!folded.has(groupKey(group.name))) {
-      for (let done = 0; done < group.count; done += cols) {
-        const count = Math.min(cols, group.count - done);
-        rows.push({ head: false, group: g, from: from + done, count, at: shown.length });
-        for (let i = 0; i < count; i++) shown.push(grouped.ids[from + done + i]);
-      }
-    }
-    from += group.count;
-  });
-  // (the row of each book shown, for the keyboard)
-  const rowOf = new Int32Array(shown.length);
-  rows.forEach((row, r) => {
-    if (!row.head) rowOf.fill(r, row.at, row.at + row.count);
-  });
-  return { rows, shown, heads, rowOf };
 }
 
 interface GroupedProps extends BookListProps {
@@ -63,7 +31,21 @@ interface GroupedProps extends BookListProps {
   scrollRef: RefObject<HTMLElement | null>;
 }
 
-/** A group's head: its name and how many books, a click folding or unfolding it. */
+/** The name of a group that holds on a shelf, and how many books when they are several: as wide as they are, or up to the next group's; whole under the pointer. */
+function GroupLabel({ name, run, by }: { name: string | null; run: Run; by: Grouping }) {
+  const { t, i18n } = useTranslation();
+  const label = name ?? t(`library.group.without.${by}`);
+  return (
+    <h2 className="wall-group-head" style={{ gridColumn: `${run.col + 1} / span ${run.span}` }}>
+      <span className="group-label" title={label}>
+        <bdi className="group-name">{label}</bdi>
+        {run.count > 1 ? <span className="group-count">{new Intl.NumberFormat(i18n.language).format(run.count)}</span> : null}
+      </span>
+    </h2>
+  );
+}
+
+/** The head of a group longer than a shelf: its name and how many books, a click folding or unfolding it. */
 function GroupHead({ name, count, by, folded, onFold, stuck }: { name: string | null; count: number; by: Grouping; folded: boolean; onFold: () => void; stuck?: boolean }) {
   const { t, i18n } = useTranslation();
   const label = name ?? t(`library.group.without.${by}`);
@@ -81,13 +63,14 @@ function GroupHead({ name, count, by, folded, onFold, stuck }: { name: string | 
 }
 
 /**
- * The wall grouped (by series, author, tag or year): each group's head, its name and how many
- * books, then its covers; the head of the group at the top of the page stays there while its
- * books scroll, and a click on a head folds its group. As the wall: only the rows in sight are
+ * The wall grouped (by series, author, tag or year): the small groups one after the other on a
+ * shelf, each one's name over its books; a longer one on shelves of its own, whose head stays at
+ * the top of the page while its books scroll and folds it with a click (`groupedRows.ts`). As the wall: only the rows in sight are
  * drawn, the lines of those and of a screen ahead are asked, a book whose line has not come shows
  * its place, and the scroll never waits.
  */
 export function GroupedWall({ lib, grouped, by, lines, scrollRef, onOpen, selection, onSelection, onMenu, awaited, kept }: GroupedProps) {
+  const { t } = useTranslation();
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -112,7 +95,25 @@ export function GroupedWall({ lib, grouped, by, lines, scrollRef, onOpen, select
   }, []);
 
   const { cols, cardWidth, rowHeight } = measure(width, COVER_WIDTH[density], shelves);
-  const { rows, shown, heads, rowOf } = useMemo(() => wallRows(grouped, folded, cols), [grouped, folded, cols]);
+  const {
+    rows,
+    shelves: stood,
+    heads,
+    shown,
+  } = useMemo(() => {
+    const { groups, ids } = grouped;
+    const laid = shelveGroups(
+      groups.map((group) => group.count),
+      cols,
+      (g) => folded.has(groupKey(groups[g].name)),
+    );
+    // (the books shown, group after group, a book in two groups twice: as the keyboard and the choice go through them)
+    const shown: number[] = [];
+    for (const { runs } of laid.shelves) for (const run of runs) for (let i = 0; i < run.count; i++) shown.push(ids[run.from + i]);
+    return { ...laid, shown };
+  }, [grouped, folded, cols]);
+  /** The row of the `at`th book shown. */
+  const rowOf = (at: number) => stood[shelfAt(stood, at)]?.row ?? 0;
 
   // eslint-disable-next-line react-hooks/incompatible-library -- the React Compiler is not used: the virtualizer is read again at each drawing
   const virtualizer = useVirtualizer({
@@ -130,8 +131,9 @@ export function GroupedWall({ lib, grouped, by, lines, scrollRef, onOpen, select
     ids: shown,
     box: boxRef,
     cols,
-    page: () => Math.floor((scrollRef.current?.clientHeight ?? 0) / rowHeight),
-    reveal: (index) => virtualizer.scrollToIndex(rowOf[index] ?? 0, { align: "auto" }),
+    page: () => Math.floor((scrollRef.current?.clientHeight ?? 0) / (rowHeight + HEAD_HEIGHT)),
+    lead: (key, at, more) => alongShelves(key, at, stood, more),
+    reveal: (index) => virtualizer.scrollToIndex(rowOf(index), { align: "auto" }),
     onOpen,
     selection,
     onSelection,
@@ -170,7 +172,8 @@ export function GroupedWall({ lib, grouped, by, lines, scrollRef, onOpen, select
     const item = top > offset + 1 ? virtualizer.getVirtualItemForOffset(top) : undefined;
     // (none while a group's own head is at the top: it is seen there)
     const row = item ? rows[item.index] : undefined;
-    const group = row && !row.head ? row.group : null;
+    // (nor on a shelf of small groups: their names are just over it)
+    const group = row && !row.head && !row.small ? row.runs[0].group : null;
     setCurrent(group);
     const next = group === null ? undefined : virtualizer.measurementsCache[heads[group + 1]];
     if (stuckRef.current) stuckRef.current.style.transform = `translateY(${next ? Math.min(0, next.start - top - HEAD_HEIGHT) : 0}px)`;
@@ -207,7 +210,7 @@ export function GroupedWall({ lib, grouped, by, lines, scrollRef, onOpen, select
     if (!kept || kept.awaited() === null || awaited || width === 0) return;
     const at = shown.indexOf(kept.take()!);
     if (at < 0) return;
-    const row = virtualizer.measurementsCache[rowOf[at]];
+    const row = virtualizer.measurementsCache[rowOf(at)];
     if (row) scrollRef.current?.scrollTo({ top: row.index <= 1 ? 0 : row.start });
   });
 
@@ -239,25 +242,40 @@ export function GroupedWall({ lib, grouped, by, lines, scrollRef, onOpen, select
       ) : null}
       {drawn.map((item) => {
         const row = rows[item.index];
-        const group = grouped.groups[row.group];
-        if (row.head)
+        const first = row.runs[0];
+        if (row.head) {
+          const group = grouped.groups[first.group];
           return (
-            <div key={`h${row.group}`} className="wall-group-row" style={{ transform: `translateY(${item.start - offset}px)`, height: HEAD_HEIGHT }}>
-              <GroupHead name={group.name} count={group.count} by={by} folded={folded.has(groupKey(group.name))} onFold={() => fold(row.group, false)} />
+            <div key={`h${first.group}`} className="wall-group-row" style={{ transform: `translateY(${item.start - offset}px)`, height: HEAD_HEIGHT, ...(row.small ? besideStyle(cols) : undefined) }}>
+              {row.small ? (
+                row.runs.map((run) => <GroupLabel key={run.group} name={grouped.groups[run.group].name} run={run} by={by} />)
+              ) : (
+                <GroupHead name={group.name} count={group.count} by={by} folded={folded.has(groupKey(group.name))} onFold={() => fold(first.group, false)} />
+              )}
             </div>
           );
+        }
+        const books = (run: Run) =>
+          grouped.ids.slice(run.from, run.from + run.count).map((id, i) => {
+            const index = row.at + run.col + i;
+            const place = list.place(id, index, range);
+            const book = lines.get(id);
+            return book ? (
+              <BookCard key={id} src={thumbUrl(lib, book)} book={book} index={index} tabStop={place.stop} chosen={place.chosen} handlers={list.handlers} pickable={list.canChoose} />
+            ) : (
+              <BookPlace key={id} index={index} tabStop={place.stop} />
+            );
+          });
         return (
-          <div key={`${row.group}:${row.from}`} className="cover-row" style={rowStyle(item.index, item.start - offset, cols, cardWidth)}>
-            {grouped.ids.slice(row.from, row.from + row.count).map((id, i) => {
-              const index = row.at + i;
-              const place = list.place(id, index, range);
-              const book = lines.get(id);
-              return book ? (
-                <BookCard key={id} src={thumbUrl(lib, book)} book={book} index={index} tabStop={place.stop} chosen={place.chosen} handlers={list.handlers} pickable={list.canChoose} />
-              ) : (
-                <BookPlace key={id} index={index} tabStop={place.stop} />
-              );
-            })}
+          <div key={`${first.group}:${first.from}`} className="cover-row" style={rowStyle(item.index, item.start - offset, cols, cardWidth)}>
+            {row.small
+              ? row.runs.map((run) => (
+                  // (the names come before all the books of the shelf: a screen reader is told whose each one is)
+                  <div key={run.group} className="group-books" role="group" aria-label={grouped.groups[run.group].name ?? t(`library.group.without.${by}`)}>
+                    {books(run)}
+                  </div>
+                ))
+              : books(first)}
           </div>
         );
       })}
