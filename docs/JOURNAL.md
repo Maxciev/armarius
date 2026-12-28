@@ -4103,6 +4103,22 @@ The website has German since 2026-12-26 and Spanish since 2026-12-27. The guide 
 
 **Not done**: no Spanish speaker has read the texts.
 
+### The file to read, chosen on the book's page (2026-12-28)
+
+The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
+
+- **"Read" still opens in one click**, the same file as before. No question is asked at each opening: most books have one file the reader shows.
+- **Where a book has several, a line under "Read" names the one it opens** ("File to read: EPUB") and opens the choice ("Read the EPUB file", "Read the PDF file", the present one ticked). A book with one such file has no such line.
+- **The file chosen is kept for that book**, by what was there already: the place written at the first page shown carries its format (`ReadingPlace.format`). Until then the choice is held by the tabs (`askedFormats`), for as long as the book's tab is open.
+- **A book open in one file is opened again in the other, at the same part of the book**: the place in an EPUB is none in a PDF, so the fraction read is used, as it already was when the format left in was gone. A book that cannot be opened in the file chosen (said in its tab) is opened in another from its page, the tab kept.
+- The line is under the button, not beside it as first drawn: beside it, "Continue reading (41 %)" was left a third of the width and broke into three lines.
+
+Every file the reader shows is offered, a KEPUB beside the EPUB it was made from too: the same text, but two files, and the page says nothing of which was made from which.
+
+**Checked**: the window's types, lint, formats and all its tests, of which one new in the whole window on the stand-in engine (the EPUB left at 40 %, the PDF chosen on the page: read once, shown at 40 % with no place of the EPUB given to it, kept as the place's format, named on the page, and not read again by "Continue reading") and one more line (no choice offered for one file). In the browser on the made-up library, a book with an EPUB and a MOBI: the menu, the MOBI opened at the 41 % reached in the EPUB, the MOBI named and opened again after the page was loaded again, a file that is not there said in the tab and the other one opened from the page; under the plain dark theme and the oak bookcase.
+
+**Not tried**: the built application and its window; a real PDF beside a real EPUB (the made-up library of the browser has no PDF to open); the sixteen languages other than French read by someone who speaks them; the Mac and Linux.
+
 ### Armarius on Omarchy: the window in its place, Omarchy's theme, every theme at the first question (2026-12-28)
 
 The maintainer started the AppImage of 0.9.3 on Omarchy (Arch, Hyprland), in the virtual machine of "Try Omarchy" for Windows: the first time Armarius is seen on Arch, and on a desktop that lays its windows out itself. `chmod +x`, then the file: it starts, with no word about FUSE. Adding books (the desktop's own dialog), an address opened from Settings, a book removed to the desktop's bin and brought back by "Undo": all as on the other systems.
