@@ -185,6 +185,66 @@ describe("an order corrected, then kept", () => {
   });
 });
 
+// (the review before the freeze of 1.0, session R2: the number typed and not confirmed was left out)
+describe("“Keep this order” with a number typed and not confirmed", () => {
+  const number = () => within(opened()).getByRole<HTMLInputElement>("textbox", { name: "Its number" });
+  const typeNumber = async (user: Awaited<ReturnType<typeof openOrder>>, book: number, text: string) => {
+    await user.click(within(row(book)).getByRole("button"));
+    await user.clear(number());
+    if (text) await user.type(number(), text);
+  };
+
+  it("keeps the number typed", async () => {
+    const user = await openOrder();
+    await typeNumber(user, 4, "5,5");
+    await user.click(press("Keep this order"));
+    expect(await screen.findByText(/^6 books written into your library/)).toBeTruthy();
+    expect(backend.asked("sort_set_choice").filter((a) => a.book === 4)).toMatchObject([{ choice: { status: "validated", own: { cycle: { name: "Pern", index: 5.5 } } } }]);
+    expect(backend.batch!.choices["4"]).toMatchObject({ status: "applied", own: { cycle: { index: 5.5 } } });
+    expect(inOrder()).toEqual([1, 2, 3, 5, 4, 6]);
+  });
+
+  it("stops on one that is wrong, says so and brings to it", async () => {
+    const user = await openOrder();
+    await typeNumber(user, 4, "five");
+    await user.click(press("Keep this order"));
+    expect(within(opened()).getByText("A number, such as 6 or 2.5")).toBeTruthy();
+    expect(document.activeElement).toBe(number());
+    expect(backend.asked("sort_set_choice")).toEqual([]);
+    expect(backend.asked("sort_apply")).toEqual([]);
+  });
+
+  it("does not stop on one typed for a book left out", async () => {
+    const user = await openOrder();
+    await user.click(screen.getByRole("checkbox", { name: "Include “Book 004” in this order" }));
+    await screen.findByText("1 left out");
+    await typeNumber(user, 4, "five");
+    await user.click(press("Keep this order"));
+    expect(await screen.findByText(/^5 books written into your library/)).toBeTruthy();
+    expect(backend.batch!.choices["4"].status).toBe("skipped");
+  });
+
+  it("writes nothing when the number could not be saved, on a book accepted before too", async () => {
+    const user = await openOrder();
+    // accepted once, and not written
+    backend.answer("sort_apply", () => {
+      throw { code: "libraryNotFound", detail: "D:/Library" };
+    });
+    await user.click(press("Keep this order"));
+    await waitFor(() => expect(backend.asked("sort_apply")).toHaveLength(1));
+    await waitFor(() => expect(press("Keep this order")).toHaveProperty("disabled", false));
+    await typeNumber(user, 4, "5.5");
+    backend.answer("sort_set_choice", () => {
+      throw { code: "io", detail: "choices.json: access denied" };
+    });
+    await user.click(press("Keep this order"));
+    await waitFor(() => expect(backend.asked("sort_set_choice").filter((a) => a.book === 4)).toHaveLength(2));
+    await waitFor(() => expect(press("Keep this order")).toHaveProperty("disabled", false));
+    expect(backend.asked("sort_apply")).toHaveLength(1);
+    expect(number().value).toBe("5.5");
+  });
+});
+
 describe("the sagas whose order is kept, in Settings › My library", () => {
   it("are listed with their order, and forgotten one by one", async () => {
     backend = new Backend(madeUpBooks(3));

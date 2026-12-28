@@ -1,7 +1,7 @@
 import { AcrossBox } from "./AcrossBox";
 import { CoverSharpen } from "./CoverSharpen";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
+import { Fragment, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref, type TextareaHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -23,6 +23,7 @@ import {
   parseOwn,
   renderMessage,
   safeSummary,
+  sameChoice,
   seriesText,
   type BookChoice,
   type Decision,
@@ -31,6 +32,17 @@ import {
   type OwnKey,
   type OwnText,
 } from "../sorting";
+
+/** The book on the screen, for the gestures of the page that write or accept it with others. */
+export interface BookDrawn {
+  book: number;
+  /** What is chosen and typed here and was not saved; null when it is what the batch keeps. */
+  unsaved: BookChoice | null;
+  /** A value typed is wrong: what is here cannot be saved. */
+  wrong: boolean;
+  /** Brings the page and the keyboard to that value, which says what it wants. */
+  showWrong: () => void;
+}
 
 /** Which value a row of the table keeps: the book's, the proposal's, or one typed by hand. */
 type Pick = "current" | "proposed" | "own";
@@ -79,6 +91,8 @@ function GrowingLine({ value, onText, ...rest }: Omit<TextareaHTMLAttributes<HTM
 }
 
 interface Props {
+  /** What is on the screen of this book, read when a gesture of the page takes it. */
+  ref?: Ref<BookDrawn>;
   decision: Decision;
   choice: BookChoice;
   position: number;
@@ -163,6 +177,7 @@ function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; labe
 }
 
 export function SortBook({
+  ref,
   decision: d,
   choice,
   position,
@@ -215,6 +230,18 @@ export function SortBook({
   const typed = parseOwn(ownText);
   const blocked = Object.keys(typed.errors).length > 0;
   const withOwn = (c: BookChoice): BookChoice => ({ ...c, own: typed.own });
+  useImperativeHandle(ref, () => ({
+    book: d.id,
+    unsaved: blocked || !sameChoice(d, withOwn(draft), choice) ? withOwn(draft) : null,
+    wrong: blocked,
+    showWrong: () => {
+      const editor = document.getElementById(`own-${Object.keys(typed.errors)[0]}-box`);
+      // (of a series and its number, only the number can be wrong)
+      const box = editor?.querySelector<HTMLElement>(".own-index") ?? editor?.querySelector<HTMLElement>("textarea, input, select");
+      box?.scrollIntoView?.({ block: "center", inline: "nearest" });
+      box?.focus({ preventScroll: true });
+    },
+  }));
   const pickOf = (r: FieldRow): Pick => (canTypeOwn(r.key) && ownText[r.key] ? "own" : r.changed && !draft.refused.includes(r.key) ? "proposed" : "current");
   const choose = (r: FieldRow, pick: Pick) => {
     const before = pickOf(r);

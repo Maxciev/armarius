@@ -685,6 +685,13 @@ export function coverLabel(t: TFunction, c: Cover): string {
   return parts.join(" · ");
 }
 
+/** Whether two choices of a book come to the same: the values kept, typed and refused, and the covers. */
+export function sameChoice(d: Decision, a: BookChoice, b: BookChoice): boolean {
+  // (the values typed are compared as the boxes give them back: a summary kept goes through its box)
+  const said = (c: BookChoice) => JSON.stringify([[...c.refused].sort(), chosenCover(d, c), c.title, [...(c.reserve ?? [])].sort(), !!c.dropCurrent, parseOwn(ownTextOf(c.own)).own]);
+  return said(a) === said(b);
+}
+
 /** The cover the user has chosen: their pick, else the recommended one, else the current one. */
 export function chosenCover(d: Decision, choice: BookChoice): string {
   return choice.cover ?? d.coverRecommended ?? "current";
