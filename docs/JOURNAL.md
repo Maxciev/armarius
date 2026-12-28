@@ -4265,8 +4265,6 @@ No new sentence on screen: a book found by its number alone says "to check: only
 
 **Not tried**: the built application; the maintainer's own file, where "Dune Messiah", found by its series and number, should now be to check until the BnF is asked; the BnF itself; two computers writing the same card for real (the test writes the card in between).
 
-**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
-
 ### A comic whole, and an edit kept while converting (2026-12-28)
 
 Session R3 of the review before the freeze of 1.0 ([audit](AUDIT.md)). Each fault got first its test: nine fail on `main`, and pass now.
