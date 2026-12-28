@@ -36,6 +36,9 @@ pub struct Applied {
     /// pubdate, comments, tags, languages, identifiers).
     pub fields: Vec<String>,
     pub cover: bool,
+    /// Fields the batch proposed to change and left, changed in the card since it was made.
+    #[serde(skip)]
+    pub left: Vec<&'static str>,
     /// The book's folder after the change.
     pub folder: String,
     /// The entry of the book's `history/` that holds the card as it was before: undoing this
@@ -118,22 +121,99 @@ fn with_own(d: &Decision, own: &review::OwnValues) -> (Decision, Vec<&'static st
     (d, typed)
 }
 
+/// What the card said the day the batch was made, as far as the batch notes it (of its summary, the
+/// length alone: see `changed_since`). None for a batch that notes nothing.
+fn card_then(d: &Decision) -> Option<Card> {
+    let c = &d.current;
+    let place = |name: &Option<String>, index: Option<f64>| name.clone().filter(|n| !n.trim().is_empty()).map(|name| SeriesRef { name, index });
+    (!c.title.trim().is_empty()).then(|| Card {
+        title: c.title.clone(),
+        authors: c.authors.clone(),
+        series: place(&c.series, c.series_index),
+        cycle: place(&c.cycle, c.cycle_index),
+        published: c.pubdate.clone(),
+        tags: c.tags.clone(),
+        languages: c.languages.clone(),
+        ..Default::default()
+    })
+}
+
+/// Whether the batch itself last wrote the field (`changed` names it): writing it again, another
+/// choice made, is no change made by someone else since.
+fn written_by_it(card: &Card, choice: &BookChoice, name: &str) -> bool {
+    choice.applied_at.is_some_and(|at| card.changed.get(name) == Some(&card::iso(at)))
+}
+
+/// The fields that no longer hold what they held the day the batch was made (`then`): the batch
+/// leaves them as they are. A proposal starts as a copy of the card, so written whole it would put
+/// back what was corrected since, on lines the review shows as unchanged.
+///
+/// (A summary is compared by its length, which is all the batch notes of it.)
+///
+/// `order`: the batch is a saga's order, which numbers its books again over what another batch
+/// wrote; there, only a series or a cycle changed by hand is left.
+fn changed_since(card: &Card, then: &Card, d: &Decision, choice: &BookChoice, order: bool) -> Vec<&'static str> {
+    // (calibre's dates, in a batch of the scripts, are read as they were when its books came in)
+    let day = |date: &Option<String>| date.as_deref().map(|date| card::calibre_date(date).unwrap_or_else(|| date.to_string()));
+    let summary = card.description.as_ref().map_or(0, |text| text.chars().count());
+    let by_hand = |name: &str| card.sources.get(name).is_some_and(|from| from.iter().any(|m| m.code == "manual"));
+    [
+        ("title", "title", card.title != then.title),
+        ("authors", "authors", card.authors != then.authors),
+        ("series", "series", !same_series(&card.series, &then.series) && (!order || by_hand("series"))),
+        ("cycle", "cycle", !same_series(&card.cycle, &then.cycle) && (!order || by_hand("cycle"))),
+        ("pubdate", "published", day(&card.published) != day(&then.published)),
+        ("comments", "description", summary != d.current.comments_len),
+        ("languages", "languages", set_of(&card.languages) != set_of(&then.languages)),
+    ]
+    .into_iter()
+    .filter(|(_, name, changed)| *changed && !written_by_it(card, choice, name))
+    .map(|(field, ..)| field)
+    .collect()
+}
+
 /// Puts the proposal's accepted values into the card, or the ones the user typed in their place.
 /// Returns the fields that changed, as the review page names them. A value the card already has
-/// is left alone, so applying twice changes nothing.
+/// is left alone, so applying twice changes nothing; so is one changed since the batch was made
+/// (`changed_since`), unless the user typed it in the batch.
 ///
 /// `protected`: the tags the user never wants replaced. A list that takes the place of the book's
 /// own leaves the book those it has, whatever the list says; one typed by hand is the user's word.
-pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, protected: &[String], now: i64) -> Vec<String> {
+///
+/// `order`: the batch is a saga's order (see `changed_since`).
+fn set_fields_of(card: &mut Card, d: &Decision, choice: &BookChoice, protected: &[String], order: bool, now: i64) -> Vec<String> {
+    let since = card_then(d).map(|then| changed_since(card, &then, d, choice, order)).unwrap_or_default();
+    put_fields(card, d, choice, protected, &since, now)
+}
+
+/// The fields a batch would have changed, had they not been changed since it was made: those its
+/// proposal says otherwise than the card did that day, and than it does now.
+fn left_as_they_are(card: &Card, d: &Decision, choice: &BookChoice, protected: &[String], order: bool) -> Vec<&'static str> {
+    let Some(mut then) = card_then(d) else { return Vec::new() };
+    let since = changed_since(card, &then, d, choice, order);
+    if since.is_empty() {
+        return since;
+    }
+    let proposed = put_fields(&mut then, d, choice, protected, &[], 0);
+    let wanted = put_fields(&mut card.clone(), d, choice, protected, &[], 0);
+    let written = put_fields(&mut card.clone(), d, choice, protected, &since, 0);
+    let among = |fields: &[String], field: &str| fields.iter().any(|f| f == field);
+    since.into_iter().filter(|field| among(&proposed, field) && among(&wanted, field) && !among(&written, field)).collect()
+}
+
+/// Writes the fields into the card; those of `since` are left, unless the user typed them.
+fn put_fields(card: &mut Card, d: &Decision, choice: &BookChoice, protected: &[String], since: &[&str], now: i64) -> Vec<String> {
+    let then = card_then(d);
     let (d, typed) = with_own(d, &choice.own);
     let d = &d;
     let p = &d.proposed;
-    let accepted = |field: &str| typed.contains(&field) || !choice.refused.iter().any(|r| r == field);
-    let mut fields: Vec<String> = Vec::new();
-
     // a title typed by hand wins over the one picked among the book's titles
     let picked = choice.title.clone().filter(|t| !t.trim().is_empty() && !typed.contains(&"title"));
-    let title = picked.unwrap_or_else(|| p.title.clone());
+    let chosen = |field: &str| typed.contains(&field) || (field == "title" && picked.is_some());
+    let accepted = |field: &str| typed.contains(&field) || (!choice.refused.iter().any(|r| r == field) && (chosen(field) || !since.contains(&field)));
+    let mut fields: Vec<String> = Vec::new();
+
+    let title = picked.clone().unwrap_or_else(|| p.title.clone());
     if accepted("title") && !title.trim().is_empty() && title != card.title {
         card.sort_title = Some(card::title_sort(&title, card.language()));
         card.title = title;
@@ -193,10 +273,16 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, protected:
     if accepted("tags")
         && let Some(proposed) = &p.tags
     {
-        let kept = card.tags.iter().filter(|tag| !typed.contains(&"tags") && protected.contains(tag) && !proposed.contains(tag));
+        // the tags given to the book and those taken from it since the batch was made stay so: the
+        // list is written for the others
+        let then = then.filter(|_| !typed.contains(&"tags") && !written_by_it(card, choice, "tags"));
+        let given = |tag: &String| then.as_ref().is_some_and(|then| !then.tags.contains(tag));
+        let taken = |tag: &String| then.as_ref().is_some_and(|then| then.tags.contains(tag)) && !card.tags.contains(tag);
+        let listed = proposed.iter().filter(|tag| !taken(tag));
+        let kept = card.tags.iter().filter(|tag| !typed.contains(&"tags") && (protected.contains(tag) || given(tag)) && !proposed.contains(tag));
         let tags: Vec<String> = match d.tags_replace {
-            true => proposed.iter().chain(kept).cloned().collect(),
-            false => card.tags.iter().chain(proposed.iter()).collect::<BTreeSet<_>>().into_iter().cloned().collect(),
+            true => listed.chain(kept).cloned().collect(),
+            false => card.tags.iter().chain(listed).collect::<BTreeSet<_>>().into_iter().cloned().collect(),
         };
         if set_of(&tags) != set_of(&card.tags) {
             card.tags = tags;
@@ -386,7 +472,24 @@ pub fn spare_covers(dir: &Path) -> Vec<std::path::PathBuf> {
 
 /// Keeps a cover in reserve next to the book. The same picture is not kept twice.
 pub fn save_spare(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
-    if spare_covers(dir).iter().any(|path| fs::read(path).is_ok_and(|bytes| bytes == jpeg)) || fs::read(dir.join(COVER_FILE)).is_ok_and(|bytes| bytes == jpeg) {
+    if fs::read(dir.join(COVER_FILE)).is_ok_and(|bytes| bytes == jpeg) {
+        return Ok(());
+    }
+    write_spare(dir, jpeg)
+}
+
+/// The book's cover, put in its reserve: the book has none any more, and the picture is not lost.
+fn cover_to_reserve(dir: &Path) -> AppResult<()> {
+    let cover = dir.join(COVER_FILE);
+    if cover.is_file() {
+        write_spare(dir, &fs::read(&cover)?)?;
+        fs::remove_file(&cover)?;
+    }
+    Ok(())
+}
+
+fn write_spare(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
+    if spare_covers(dir).iter().any(|path| fs::read(path).is_ok_and(|bytes| bytes == jpeg)) {
         return Ok(());
     }
     let extras = dir.join(card::EXTRAS_DIR);
@@ -460,8 +563,8 @@ pub type Fetch<'a> = &'a dyn Fn(&Cover) -> AppResult<Vec<u8>>;
 /// What is downloaded is downloaded first, before the book is held: other writers of the book
 /// do not wait for the network.
 ///
-/// `organized`: the book no longer counts among those to organize. Not for a saga's order, which
-/// looked at its place alone.
+/// `organized`: the book no longer counts among those to organize. False for a saga's order alone,
+/// which looked at its place and nothing else.
 #[allow(clippy::too_many_arguments)]
 pub fn apply_at(
     library: &Path,
@@ -487,7 +590,8 @@ pub fn apply_at(
     };
     // covers the user liked too, kept next to the book (one that cannot be fetched is left out)
     let spares: Vec<Vec<u8>> = choice.reserve.iter().filter(|k| Some(*k) != key.as_ref()).filter_map(|k| d.covers.iter().find(|c| &c.key == k)).filter_map(|c| fetch(c).ok()).collect();
-    let changes = !set_fields(&mut seen.clone(), d, choice, protected, now).is_empty() || cover.is_some();
+    let order = !organized;
+    let changes = !set_fields_of(&mut seen.clone(), d, choice, protected, order, now).is_empty() || cover.is_some();
     // Everything that can fail is done before the first write.
     let jpeg = if changes { cover.map(fetch).transpose()? } else { None };
 
@@ -497,7 +601,7 @@ pub fn apply_at(
         save_spare(&dir, spare)?;
     }
     let change = |card: &mut Card| {
-        set_fields(card, d, choice, protected, now);
+        set_fields_of(card, d, choice, protected, order, now);
         // validated by the user, whatever changes
         if organized {
             card.organized = Some(card::iso(now));
@@ -509,13 +613,14 @@ pub fn apply_at(
         }
     };
     // (the card as it is now, which another writer may have changed since it was first read)
-    let fields = set_fields(&mut open.card.clone(), d, choice, protected, now);
+    let fields = set_fields_of(&mut open.card.clone(), d, choice, protected, order, now);
+    let left = left_as_they_are(&open.card, d, choice, protected, order);
     if fields.is_empty() && jpeg.is_none() {
         if organized {
             open.write(change)?;
         }
         let book = index::refresh(library, data, location.id, &location.folder)?;
-        return Ok((Applied { fields, cover: false, folder: location.folder, stamp: None }, Some(book)));
+        return Ok((Applied { fields, cover: false, left, folder: location.folder, stamp: None }, Some(book)));
     }
     let stamp = open.keep(now, jpeg.is_some())?;
     if let Some(jpeg) = &jpeg {
@@ -528,7 +633,7 @@ pub fn apply_at(
     }
     let folder = tidy(library, &location.folder, &mut open, change)?;
     let book = index::refresh(library, data, location.id, &folder)?;
-    Ok((Applied { fields, cover: jpeg.is_some(), folder, stamp: Some(stamp) }, Some(book)))
+    Ok((Applied { fields, cover: jpeg.is_some(), left, folder, stamp: Some(stamp) }, Some(book)))
 }
 
 /// Undoes the last change written to a book: its card and cover go back to the version kept in
@@ -546,6 +651,29 @@ pub fn revert_at(library: &Path, data: &Path, location: &index::Location) -> App
 /// What a card keeps as it is when a change is taken back: who the book is, and its files as
 /// they are now, whatever they were called then.
 const NOT_TAKEN_BACK: [&str; 4] = ["id", "format", "files", "renaming"];
+
+/// What is said of a book beside its card's edits: the mark of reading (the place reached with it)
+/// and the stars. Set by a button, a reader or a list of readings, they keep no entry in `history/`.
+const SAID_APART: [&str; 2] = ["reading", "rating"];
+
+/// Takes out of `before` and `after` the marks set after the change that the entry `stamp` of
+/// `history/` was kept for: they are not that change's, though the card it is compared with has
+/// them. Those the change itself wrote (two books made one) bear its second or an earlier one.
+fn leave_marks_since(stamp: &str, before: &mut Map<String, Value>, after: &mut Map<String, Value>) {
+    for name in SAID_APART {
+        let when = after.get("changed").and_then(|changed| changed.get(name)).and_then(Value::as_str);
+        if when.is_some_and(|when| card::after_entry(when, stamp)) {
+            for card in [&mut *before, &mut *after] {
+                card.remove(name);
+                for of_each in ["changed", "sources"] {
+                    if let Some(Value::Object(values)) = card.get_mut(of_each) {
+                        values.remove(name);
+                    }
+                }
+            }
+        }
+    }
+}
 
 /// Takes back, in `target`, the change that made `after` of `before`: a field that changed then,
 /// and still holds what it was changed to, gets back what it held before; a field changed again
@@ -609,8 +737,9 @@ fn card_map(card: &Card) -> AppResult<Map<String, Value>> {
 /// What that change wrote is what the next entry holds (the card as it was before the next
 /// change), or the card itself when it was the last change. Only what it wrote is taken back: a
 /// change made since, by hand or otherwise, stays, and the entries kept after this one no longer
-/// hold what is taken back, so that undoing them later does not bring it back. Its cover comes
-/// back only when no change since replaced it.
+/// hold what is taken back, so that undoing them later does not bring it back. A mark of reading
+/// or stars set since stay too, though no entry was kept for them. Its cover comes back only when
+/// no change since replaced it; the first cover of a book that had none goes to its reserve.
 fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
     let dir = open.dir.clone();
@@ -621,14 +750,15 @@ fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> Ap
     }
     .ok_or_else(|| AppError::new("nothingToUndo", &open.card.title))?;
     let entry = &entries[at];
-    let before = json_map(&entry.card)?;
+    let mut before = json_map(&entry.card)?;
     if before.get("id").and_then(Value::as_str) != Some(open.card.id.as_str()) {
         return Err(AppError::new("badCard", entry.card.display()));
     }
-    let after = match entries.get(at + 1) {
+    let mut after = match entries.get(at + 1) {
         Some(next) => json_map(&next.card)?,
         None => card_map(&open.card)?,
     };
+    leave_marks_since(&entry.stamp, &mut before, &mut after);
     for later in &entries[at + 1..] {
         let mut kept = json_map(&later.card)?;
         let was = kept.clone();
@@ -637,9 +767,9 @@ fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> Ap
             durable::write(&later.card, &card::json_bytes(&kept)?)?;
         }
     }
-    if let Some(cover) = &entry.cover
-        && !entries[at + 1..].iter().any(|e| e.cover.is_some())
-    {
+    let same_cover = !entries[at + 1..].iter().any(|e| e.cover.is_some());
+    let first_cover = same_cover && entry.cover.is_none() && !before.contains_key("cover") && after.contains_key("cover");
+    if let Some(cover) = entry.cover.as_ref().filter(|_| same_cover) {
         write_cover(&dir, &fs::read(cover)?)?;
     }
     let change = |card: &mut Card| {
@@ -650,7 +780,16 @@ fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> Ap
         }
     };
     let folder = tidy(library, &location.folder, &mut open, change)?;
-    forget_entry(&library.join(&folder), &entry.stamp);
+    let dir = library.join(&folder);
+    // (once the card no longer names it: a cut before leaves a cover the card says nothing of)
+    if first_cover
+        && open.card.cover.is_none()
+        && let Err(error) = cover_to_reserve(&dir)
+    {
+        // (the change is taken back all the same: the picture stays where it is)
+        crate::faults::note_error("cover", &error);
+    }
+    forget_entry(&dir, &entry.stamp);
     index::refresh(library, data, location.id, &folder)
 }
 
@@ -683,7 +822,8 @@ pub struct BatchOutcome {
 
 /// Writes every validated book of a batch. A book that fails stays "validated"; the others
 /// become "applied". A book written whose choice cannot be noted afterwards is counted as
-/// written and named among the failures: the batch goes on to the next book (session 75d).
+/// written and named among the failures: the batch goes on to the next book (session 75d). So is
+/// one that kept a value changed since the batch was made (`changedSince`, its fields named).
 ///
 /// A batch is not written twice at once (`alreadyRunning`). Each book is written as the user has
 /// chosen when its turn comes: what they change meanwhile is followed for the books still to come,
@@ -723,7 +863,12 @@ where
             .and_then(|location| Ok((location, never_replaced(library, &batch, d)?)))
             .and_then(|(location, protected)| apply_at(library, data, &location, d, &wanted, &protected, batch.order.is_none(), now, fetch));
         match written {
-            Ok((applied, _)) => {
+            Ok((applied, book)) => {
+                // (written, but for what was changed in the book since the batch was made: said apart)
+                if !applied.left.is_empty() {
+                    let title = book.map_or_else(|| d.proposed.title.clone(), |book| book.title);
+                    outcome.failed.push(Failure { book: d.id, title, code: "changedSince", detail: applied.left.join(" ") });
+                }
                 let noted = review::change_choice(data, batch_id, d.id, |kept| {
                     // (changed while it was being written: the newer choice stays, to be written)
                     if *kept == choice {
@@ -908,6 +1053,11 @@ mod tests {
     fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookChoice, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
         let location = index::by_calibre_id(data, d.id)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
         apply_at(library, data, &location, d, choice, &[], true, now, fetch)
+    }
+
+    /// The values of a batch the sources were asked for, put into a card.
+    fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, protected: &[String], now: i64) -> Vec<String> {
+        set_fields_of(card, d, choice, protected, false, now)
     }
 
     fn plain_book(lib: &Path, folder: &str, id: &str, title: &str) {
@@ -1725,5 +1875,260 @@ mod tests {
         let mut c = Card { cycle: Some(SeriesRef { name: "Death".into(), index: Some(1.0) }), ..card(Some(4.0)) };
         set_fields(&mut c, &decision(), &BookChoice { status: "validated".into(), own, ..Default::default() }, &[], 0);
         assert_eq!(c.cycle, Some(SeriesRef { name: "Death".into(), index: None }));
+    }
+
+    /// The card of the only book of `library`, wherever its folder is now.
+    fn mort(lib: &Path, data: &Path) -> Card {
+        Card::read(&mort_dir(lib, data)).unwrap()
+    }
+
+    fn mort_dir(lib: &Path, data: &Path) -> PathBuf {
+        lib.join(index::by_card_id(data, "book-7").unwrap().unwrap().folder)
+    }
+
+    /// What the card of `library` said the day a batch was made.
+    fn that_day() -> crate::sorting::CurrentView {
+        crate::sorting::CurrentView {
+            title: "Mort [4]".into(),
+            authors: vec!["Terry Pratchett".into()],
+            series: Some("Discworld".into()),
+            series_index: Some(4.0),
+            pubdate: Some("1988-02-01".into()),
+            tags: vec!["Fantasy".into(), "Humour".into()],
+            languages: vec!["eng".into()],
+            ..Default::default()
+        }
+    }
+
+    /// The review of 2026-12-28: a proposal starts as a copy of the card, so a title and a series
+    /// corrected by hand after the sources were asked went back to the old ones with the cover.
+    #[test]
+    fn a_batch_leaves_what_was_changed_since_it_was_made() {
+        let (tmp, lib, data) = library("changed-since");
+        let id = index::by_card_id(&data, "book-7").unwrap().unwrap().id;
+        let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
+        // the sources found a cover and a date; the rest is as the card had it
+        let mut d = decision();
+        d.current = that_day();
+        d.proposed = Proposed { title: "Mort [4]".into(), tags: None, ..d.proposed };
+        keep_batch(&data, "cover", d.clone(), &[(7, "book-7")]);
+        // and another batch, whose sources propose another title too
+        let mut titled = d;
+        titled.proposed.title = "Mort".into();
+        (titled.covers, titled.cover_recommended) = (vec![], None);
+        keep_batch(&data, "title", titled, &[(7, "book-7")]);
+
+        let (_, mut open) = Open::book(&lib, &data, id).unwrap();
+        open.write(|c| {
+            c.title = "Mort, corrected by hand".into();
+            c.authors = vec!["Sir Terry Pratchett".into()];
+            c.series = Some(SeriesRef { name: "Death".into(), index: Some(1.0) });
+            c.languages = vec!["fra".into()];
+        })
+        .unwrap();
+        drop(open);
+        let as_by_hand = |card: Card| {
+            assert_eq!((card.title.as_str(), card.authors.join(" & ").as_str()), ("Mort, corrected by hand", "Sir Terry Pratchett"));
+            assert_eq!((card.series, card.languages), (Some(SeriesRef { name: "Death".into(), index: Some(1.0) }), vec!["fra".to_string()]));
+        };
+
+        let done = apply_batch(&lib, &data, "cover", 1_795_429_800, &fetch, |_, _| {}).unwrap();
+        as_by_hand(mort(&lib, &data));
+        // what the sources did find is written, and there is nothing to say: they proposed none of the rest
+        assert_eq!((done.applied[0].applied.fields.clone(), done.applied[0].applied.cover), (vec!["pubdate".to_string()], true));
+        assert!(done.failed.is_empty(), "{:?}", done.failed.iter().map(|f| (f.code, &f.detail)).collect::<Vec<_>>());
+
+        // a title they do propose, changed by hand since: it stays, and the batch says so
+        let done = apply_batch(&lib, &data, "title", 1_795_429_900, &fetch, |_, _| {}).unwrap();
+        as_by_hand(mort(&lib, &data));
+        assert_eq!(done.applied.len(), 1);
+        assert_eq!(done.failed.iter().map(|f| (f.book, f.title.as_str(), f.code, f.detail.as_str())).collect::<Vec<_>>(), [(7, "Mort, corrected by hand", "changedSince", "title")]);
+        assert_eq!(review::load(&data, "title").unwrap().choices[&7].status, "applied");
+
+        // typed in the batch, it is the user's last word
+        let own = review::OwnValues { title: Some("Mort, typed".into()), ..Default::default() };
+        review::set_choice(&data, "title", 7, BookChoice { status: "validated".into(), own, ..Default::default() }).unwrap();
+        let done = apply_batch(&lib, &data, "title", 1_795_430_000, &fetch, |_, _| {}).unwrap();
+        assert_eq!((mort(&lib, &data).title.as_str(), done.failed.len()), ("Mort, typed", 0));
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn each_field_changed_since_the_batch_was_made_stays() {
+        let day = Card {
+            title: "Mort [4]".into(),
+            authors: vec!["Terry Pratchett".into()],
+            series: Some(SeriesRef { name: "Discworld".into(), index: Some(4.0) }),
+            published: Some("1988-02-01".into()),
+            tags: vec!["Fantasy".into(), "Humour".into()],
+            languages: vec!["eng".into()],
+            ..Default::default()
+        };
+        // the sources propose another value for each of them
+        let mut d = Decision { current: that_day(), ..decision() };
+        d.proposed = Proposed {
+            title: "Mort".into(),
+            authors: vec!["T. Pratchett".into()],
+            series: Some("The Discworld".into()),
+            series_index: Some(4.0),
+            cycle: Some("Death".into()),
+            cycle_index: Some(1.0),
+            pubdate: Some("1987-11-01".into()),
+            comments_html: Some("<p>Found.</p>".into()),
+            languages: vec!["fra".into()],
+            ..Default::default()
+        };
+        let choice = BookChoice { status: "validated".into(), ..Default::default() };
+        let all = ["title", "authors", "series", "cycle", "pubdate", "comments", "languages"];
+        assert_eq!(set_fields(&mut day.clone(), &d, &choice, &[], 9), all);
+        type Change = fn(&mut Card);
+        let changes: [(&str, Change); 7] = [
+            ("title", |c| c.title = "Mine".into()),
+            ("authors", |c| c.authors = vec!["Mine".into()]),
+            ("series", |c| c.series = None),
+            ("cycle", |c| c.cycle = Some(SeriesRef { name: "Mine".into(), index: None })),
+            ("pubdate", |c| c.published = Some("1988-02-14".into())),
+            ("comments", |c| c.description = Some("<p>Mine.</p>".into())),
+            ("languages", |c| c.languages = vec!["deu".into()]),
+        ];
+        for (field, change) in changes {
+            let mut card = day.clone();
+            change(&mut card);
+            let others: Vec<&str> = all.into_iter().filter(|f| *f != field).collect();
+            assert_eq!(set_fields(&mut card, &d, &choice, &[], 9), others, "{field} changed since");
+        }
+        // a title picked in the batch among the book's is the user's word, as one typed is
+        let mut card = Card { title: "Mine".into(), ..day.clone() };
+        set_fields(&mut card, &d, &BookChoice { title: Some("Mort: A Novel".into()), ..choice.clone() }, &[], 9);
+        assert_eq!(card.title, "Mort: A Novel");
+        // a batch that does not say what the card was is written as it always was
+        let blind = Decision { current: Default::default(), ..d.clone() };
+        assert_eq!(set_fields(&mut Card { title: "Mine".into(), ..day.clone() }, &blind, &choice, &[], 9), all);
+
+        // the tags: those given and those taken away since stay so, the list is written for the rest
+        let texts = |tags: &[&str]| tags.iter().map(|tag| tag.to_string()).collect::<Vec<String>>();
+        let since = |replace: bool, list: &[&str]| {
+            let mut d = Decision { tags_replace: replace, ..d.clone() };
+            d.proposed.tags = Some(texts(list));
+            let mut card = Card { tags: texts(&["Fantasy", "Lent"]), ..day.clone() };
+            set_fields(&mut card, &d, &choice, &[], 9);
+            card.tags.sort();
+            card.tags
+        };
+        assert_eq!(since(false, &["Fantasy", "Humour", "Novel"]), ["Fantasy", "Lent", "Novel"]);
+        assert_eq!(since(true, &["Humour", "Novel"]), ["Lent", "Novel"]);
+    }
+
+    /// A saga's order numbers its books again over the numbers another order wrote; a number typed
+    /// by hand since it was made stays.
+    #[test]
+    fn an_order_numbers_again_what_another_wrote_and_leaves_what_was_typed() {
+        let mut d = Decision { current: that_day(), ..decision() };
+        d.proposed = Proposed { title: "Mort [4]".into(), series: Some("Discworld".into()), series_index: Some(7.0), ..Default::default() };
+        d.sources = BTreeMap::from([("seriesIndex".to_string(), vec![Message::assistant("The story's order.")])]);
+        let choice = BookChoice { status: "validated".into(), refused: order::left_alone(&d), ..Default::default() };
+        for (from, number, left) in [(Message::assistant("The order of publication."), 7.0, vec![]), (Message::new("manual"), 9.0, vec!["series"])] {
+            let series = Some(SeriesRef { name: "Discworld".into(), index: Some(9.0) });
+            let mut card = Card { title: "Mort [4]".into(), series, sources: BTreeMap::from([("series".to_string(), vec![from])]), ..Default::default() };
+            assert_eq!(left_as_they_are(&card, &d, &choice, &[], true), left);
+            set_fields_of(&mut card, &d, &choice, &[], true, 9);
+            assert_eq!(card.series.unwrap().index, Some(number));
+        }
+    }
+
+    /// Taken back, by the batch or by "Undo the last change", a change takes with it neither the
+    /// mark, nor the place reached, nor the stars set after it: those keep no entry in `history/`.
+    #[test]
+    fn taking_back_a_change_leaves_the_mark_and_the_stars_set_since() {
+        let (tmp, lib, data) = library("marks-since");
+        let none: Fetch = &|_: &Cover| Ok(jpeg(40, 60, 200));
+        let id = index::by_card_id(&data, "book-7").unwrap().unwrap().id;
+        type Set = fn(&Path, &Path, i64);
+        let read: Set = |lib, data, id| drop(edit::set_read(lib, data, id, true, 1_795_500_000).unwrap());
+        let place: Set = |lib, data, id| drop(edit::mark_reading(lib, data, id, 40, 1_795_500_000).unwrap());
+        // (as an e-reader's stars are taken)
+        let stars: Set = |lib, data, id| {
+            let (_, mut open) = Open::book(lib, data, id).unwrap();
+            open.write(|card| {
+                card.rating = Some(4.0);
+                card.changed.insert("rating".into(), card::iso(1_795_500_000));
+            })
+            .unwrap();
+        };
+        let said = |card: &Card| (card.reading.clone(), card.rating, card.changed.get("reading").cloned(), card.changed.get("rating").cloned());
+        for (n, set) in [read, place, stars].into_iter().enumerate() {
+            for by_the_batch in [true, false] {
+                // (an edit made after the mark: the mark is then in that edit's entry too)
+                for edited_after in [false, true] {
+                    let what = format!("mark {n}, by the batch {by_the_batch}, edited after {edited_after}");
+                    let name = format!("marks-{n}-{by_the_batch}-{edited_after}");
+                    let before = mort(&lib, &data);
+                    keep_batch(&data, &name, decision(), &[(7, "book-7")]);
+                    apply_batch(&lib, &data, &name, 1_795_429_800, none, |_, _| {}).unwrap();
+                    set(&lib, &data, id);
+                    let since = said(&mort(&lib, &data));
+                    assert_ne!(since, said(&before), "{what}");
+                    if edited_after {
+                        let (_, mut open) = Open::book(&lib, &data, id).unwrap();
+                        open.keep(1_795_600_000, false).unwrap();
+                        open.write(|card| card.publisher = Some("Corgi".into())).unwrap();
+                    }
+                    if by_the_batch {
+                        revert_in_batch(&lib, &data, &name, 7).unwrap();
+                        if edited_after {
+                            assert_eq!(said(&mort(&lib, &data)), since, "{what}");
+                            edit::undo(&lib, &data, id).unwrap();
+                        }
+                    } else {
+                        for _ in 0..=usize::from(edited_after) {
+                            edit::undo(&lib, &data, id).unwrap();
+                        }
+                    }
+                    let now = mort(&lib, &data);
+                    assert_eq!(said(&now), since, "{what}");
+                    assert_eq!((now.title.as_str(), now.publisher.as_deref()), ("Mort [4]", None), "{what}");
+                    // as it was, for the next
+                    let (_, mut open) = Open::book(&lib, &data, id).unwrap();
+                    open.write(|card| (card.reading, card.rating, card.changed) = (None, None, before.changed.clone())).unwrap();
+                }
+            }
+        }
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A first cover given by a batch goes with it, kept in reserve as any cover a batch had put.
+    #[test]
+    fn a_first_cover_given_by_a_batch_goes_with_it() {
+        let (tmp, lib, data) = library("first-cover");
+        fs::remove_file(mort_dir(&lib, &data).join(COVER_FILE)).unwrap();
+        let id = index::by_card_id(&data, "book-7").unwrap().unwrap().id;
+        let (_, mut open) = Open::book(&lib, &data, id).unwrap();
+        open.write(|card| card.cover = None).unwrap();
+        drop(open);
+        index::scan(&lib, &data, |_, _| {}).unwrap();
+        let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
+        for by_the_batch in [true, false] {
+            let name = format!("shop-{by_the_batch}");
+            keep_batch(&data, &name, decision(), &[(7, "book-7")]);
+            apply_batch(&lib, &data, &name, 1_795_429_800, &fetch, |_, _| {}).unwrap();
+            assert!(mort(&lib, &data).cover.is_some() && mort_dir(&lib, &data).join(COVER_FILE).is_file());
+            let book = if by_the_batch { revert_in_batch(&lib, &data, &name, 7).unwrap() } else { edit::undo(&lib, &data, id).unwrap() };
+            let dir = mort_dir(&lib, &data);
+            assert_eq!((book.has_cover, dir.join(COVER_FILE).exists(), mort(&lib, &data).cover), (false, false, None), "{name}");
+            assert_eq!(spare_covers(&dir).iter().map(|spare| fs::read(spare).unwrap()).collect::<Vec<_>>(), [jpeg(40, 60, 200)], "{name}");
+        }
+
+        // a cover put in its place since is not the batch's to take
+        keep_batch(&data, "replaced", decision(), &[(7, "book-7")]);
+        apply_batch(&lib, &data, "replaced", 1_795_429_800, &fetch, |_, _| {}).unwrap();
+        let mine = tmp.join("mine.jpg");
+        fs::write(&mine, jpeg(50, 70, 90)).unwrap();
+        edit::set_cover(&lib, &data, id, &mine, 1_795_430_000).unwrap();
+        revert_in_batch(&lib, &data, "replaced", 7).unwrap();
+        assert_eq!(fs::read(mort_dir(&lib, &data).join(COVER_FILE)).unwrap(), jpeg(50, 70, 90));
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

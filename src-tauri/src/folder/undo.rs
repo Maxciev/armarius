@@ -556,6 +556,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
                     set_changed(card, back_changed);
                 })?;
             } else {
+                let had = open.card.files.clone();
                 // off the card first (a cut then leaves a file the card does not name, never a
                 // card naming a file that is gone), then to the library's bin, to be put back
                 open.write(|card| {
@@ -563,7 +564,21 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
                     set_changed(card, back_changed);
                 })?;
                 for file in &named {
-                    next_entries.push(bin::file_away(library, &dir, file, title)?);
+                    match bin::file_away(library, &dir, file, title) {
+                        Ok(entry) => next_entries.push(entry),
+                        Err(error) => {
+                            // one is open in another program: all stay, those gone come back
+                            let back = |(file, entry): (&BookFile, &String)| entry.is_empty() || bin::take_out(library, entry, &dir.join(&file.name)).is_ok();
+                            let lost: Vec<&BookFile> = named.iter().zip(&next_entries).filter(|gone| !back(*gone)).map(|(file, _)| file).collect();
+                            open.write(|card| {
+                                files_back(card, &had);
+                                card.files.retain(|f| !lost.iter().any(|file| same_file(f, file)));
+                                set_changed(card, &changed_now);
+                            })?;
+                            let _ = index::refresh(library, data, *id, &location.folder);
+                            return Err(error);
+                        }
+                    }
                 }
             }
             let next = Way::Files { id: *id, book: book.clone(), title: title.clone(), files: named, on: *on, entries: next_entries, back_changed: changed_now };
@@ -619,8 +634,17 @@ fn same_file(a: &BookFile, b: &BookFile) -> bool {
     }
 }
 
+/// Puts back on the card the files of `had` it no longer names, each at its place.
+pub(super) fn files_back(card: &mut Card, had: &[BookFile]) {
+    for (at, file) in had.iter().enumerate() {
+        if !card.files.iter().any(|f| same_file(f, file)) {
+            card.files.insert(at.min(card.files.len()), file.clone());
+        }
+    }
+}
+
 /// Sets when the card says its files changed, or takes it away.
-fn set_changed(card: &mut Card, when: &Option<String>) {
+pub(super) fn set_changed(card: &mut Card, when: &Option<String>) {
     match when {
         Some(when) => card.changed.insert("files".into(), when.clone()),
         None => card.changed.remove("files"),
@@ -665,7 +689,10 @@ fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_
     let cover = entry.cover.as_deref().map(fs::read).transpose()?;
     // (read before the new entry is kept: keeping it may take the oldest entries away)
     let cover_now = dir.join(COVER_FILE).is_file();
-    let drop_cover = before.cover.is_none() && cover_now;
+    // (a cover the card does not name, put in the folder by hand, goes only with a gesture that
+    // was about the cover: not with a title)
+    let of_the_cover = before.cover != open.card.cover || before.changed.get("cover") != open.card.changed.get("cover");
+    let drop_cover = before.cover.is_none() && cover_now && of_the_cover;
     let again = open.keep(now, cover.is_some() || drop_cover)?;
     if let Some(cover) = &cover {
         write_cover(&dir, cover)?;
@@ -1442,5 +1469,51 @@ mod tests {
         edit::edit_each(&place.library, &place.data, &chosen(&place, &ids), &out, 1_795_430_000, &cancel, &progress);
         let d = edit::details(&place.library, &place.data, ids[1]).unwrap();
         assert_eq!((d.book.series, d.book.authors), (None, before.book.authors.clone()));
+    }
+
+    /// The review of 2026-12-28: a `cover.jpg` put in the folder by hand, which the card does not
+    /// name, went away with a title taken back. One the gesture itself gave still does.
+    #[test]
+    fn a_title_taken_back_leaves_a_cover_its_card_does_not_name() {
+        let (place, ids) = library("cover-unnamed", 1);
+        let id = ids[0];
+        let dir = || place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+        let mut card = Card::read(&dir()).unwrap();
+        card.cover = None;
+        card.write(&dir()).unwrap();
+        let cover = fs::read(dir().join(COVER_FILE)).unwrap();
+        let there = || fs::read(dir().join(COVER_FILE)).ok();
+        let gesture = |kind: Kind, ways: Vec<Way>| {
+            record(&place.data, &place.library, what(kind, 1), ways, 1_795_429_800).unwrap();
+        };
+        let mut ways = Vec::new();
+        edit::update_noted(&place.library, &place.data, id, &edit::Edit { title: "Mortality".into(), ..form(&place, id) }, 1_795_429_800, &mut ways).unwrap();
+        gesture(Kind::Edit, ways);
+        for turned in [back(&place), again(&place), back(&place)] {
+            assert_eq!((turned.count, turned.left.len()), (1, 0));
+            assert!(there().as_ref() == Some(&cover), "the cover put there by hand is gone");
+        }
+
+        // that very cover deleted, put back, deleted again
+        let mut ways = Vec::new();
+        edit::delete_cover_noted(&place.library, &place.data, id, None, 1_795_430_000, &|_| Err("no bin".into()), &mut ways).unwrap();
+        gesture(Kind::CoverDeleted, ways);
+        assert_eq!(there(), None);
+        for expected in [Some(&cover), None, Some(&cover)] {
+            let turned = if expected.is_some() { back(&place) } else { again(&place) };
+            assert!(turned.count == 1 && there().as_ref() == expected, "deleted: {}", expected.is_none());
+        }
+
+        // a first cover given by hand goes with its gesture, and comes back with it
+        fs::remove_file(dir().join(COVER_FILE)).unwrap();
+        let picture = place.tmp.join("mine.png");
+        fs::write(&picture, png(90, 130)).unwrap();
+        let mut ways = Vec::new();
+        edit::set_cover_noted(&place.library, &place.data, id, &picture, 1_795_430_100, &mut ways).unwrap();
+        gesture(Kind::Cover, ways);
+        let mine = there();
+        assert!(mine.is_some());
+        assert!(back(&place).count == 1 && there().is_none());
+        assert!(again(&place).count == 1 && there() == mine);
     }
 }

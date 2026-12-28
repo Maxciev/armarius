@@ -1084,9 +1084,11 @@ async fn book_attach(app: AppHandle, id: i64, path: String, replace: bool) -> Ap
     tauri::async_runtime::spawn_blocking(move || {
         let library = library_folder(&data)?;
         let mut ways = Vec::new();
-        let done = folder::merge::attach_noted(&library, &data, id, Path::new(&path), replace, now_secs(), &mut ways)?;
-        note_gesture(&data, &library, folder::undo::Kind::Attach, 1, &done.book.title, ways);
-        Ok(done)
+        let done = folder::merge::attach_noted(&library, &data, id, Path::new(&path), replace, now_secs(), &mut ways);
+        // (one stopped by a failure halfway keeps what it did, and its Ctrl+Z)
+        let name = done.as_ref().map(|d| d.book.title.clone()).unwrap_or_default();
+        note_gesture(&data, &library, folder::undo::Kind::Attach, 1, &name, ways);
+        done
     })
     .await
     .map_err(join_error)?

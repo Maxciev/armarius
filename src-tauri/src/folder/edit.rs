@@ -561,7 +561,11 @@ pub fn delete_cover_noted(library: &Path, data: &Path, id: i64, spare: Option<&s
             // the card and its cover kept first: Ctrl+Z puts them back from there
             let kept = open.keep(now, true)?;
             // (said of the cover, not of the book: session 75g of the audit)
-            let (gone, _) = bin::away_noted(library, &path, None, bin::Kind::File, &title, system).map_err(|e| AppError::new("coverTrashFailed", e))?;
+            let (gone, _) = bin::away_noted(library, &path, None, bin::Kind::File, &title, system).map_err(|e| {
+                // (nothing was done: an entry left would be an "Undo the last change" that undoes nothing)
+                card::forget_entry(&dir, &kept);
+                AppError::new("coverTrashFailed", e)
+            })?;
             open.write(|card| {
                 card.cover = None;
                 card.changed.insert("cover".into(), card::iso(now));
@@ -1170,6 +1174,8 @@ mod tests {
         fs::create_dir_all(library.join(".armarius")).unwrap();
         fs::write(bin::dir(&library), b"in the way").unwrap();
         let error = delete_cover_noted(&library, &data, id, None, 1, &refuses, &mut Vec::new()).unwrap_err();
+        // (and no entry is left in `history/`, which would undo nothing)
+        assert_eq!(details(&library, &data, id).unwrap().history, 0);
         assert_eq!(error.code, "coverTrashFailed");
         assert!(dir.join(COVER_FILE).is_file());
         let _ = fs::remove_dir_all(&tmp);

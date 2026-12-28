@@ -22,7 +22,7 @@ use super::apply::{tidy, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, extension_of, own_file};
 use super::create::{copy_checked, hash_file};
 use super::found::{self, Side};
-use super::undo::Way;
+use super::undo::{Way, files_back, set_changed};
 use super::{bin, edit, index, lock, names};
 use crate::bookfile;
 use crate::calibre::Book;
@@ -355,6 +355,10 @@ pub struct Attached {
 /// checked, and named on its card; the file given is left where it is. A format the book has is
 /// replaced only with `replace` (else the error "formatThere", naming it), its earlier file going
 /// to the library's bin. Noted for Ctrl+Z in `noted`.
+///
+/// An earlier file that cannot be moved (open in another program, on Windows) leaves the book as it
+/// was, the file brought in taken away: once it is closed, the same gesture does it. Should even
+/// that fail, what was done is in `noted`, with the error.
 pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace: bool, now: i64, noted: &mut Vec<Way>) -> AppResult<Attached> {
     let (format, _) = bookfile::format_of(source).ok_or_else(|| AppError::new("notABookFile", source.display()))?;
     let (sha256, size) = hash_file(source).map_err(|e| AppError::new("bookFileMissing", format!("{}: {e}", source.display())))?;
@@ -378,6 +382,7 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
     }
     let mut new = added.remove(0);
     let first_way = noted.len();
+    let had = (open.card.files.clone(), open.card.changed.get("files").cloned());
     super::cut_point();
     note_files_in(&mut open, id, vec![new.clone()], now, noted)?;
     super::cut_point();
@@ -387,7 +392,30 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
         let back_changed = open.card.changed.get("files").cloned();
         open.write(|card| card.files.retain(|f| f.name != earlier.name))?;
         super::cut_point();
-        let entry = bin::file_away(library, &dir, earlier, &open.card.title)?;
+        let entry = match bin::file_away(library, &dir, earlier, &open.card.title) {
+            Ok(entry) => entry,
+            Err(error) => {
+                // the card first, then the file it no longer names: a cut between the two leaves
+                // a file more, never a card naming a file that is gone
+                let as_it_was = open.write(|card| {
+                    card.files.retain(|f| f.name != new.name);
+                    files_back(card, &had.0);
+                    set_changed(card, &had.1);
+                });
+                if as_it_was.is_ok() {
+                    noted.truncate(first_way);
+                    let _ = fs::remove_file(dir.join(&new.name));
+                    let _ = index::refresh(library, data, id, &location.folder);
+                } else {
+                    // (off the card and still in the folder: Ctrl+Z puts it back on the card)
+                    noted.insert(
+                        first_way,
+                        Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files: vec![earlier.clone()], on: false, entries: vec![String::new()], back_changed },
+                    );
+                }
+                return Err(error);
+            }
+        };
         // (noted before the file brought in: Ctrl+Z takes the new one away before the earlier comes
         // back to its name, and Ctrl+Shift+Z the other way round)
         noted.insert(first_way, Way::Files { id, book: open.card.id.clone(), title: open.card.title.clone(), files: vec![earlier.clone()], on: false, entries: vec![entry], back_changed });
@@ -655,5 +683,96 @@ mod tests {
         // the new one goes beside it, under the first name free, not the one after
         assert_eq!(pdfs(&dir), (vec!["Mort - Terry Pratchett (2).pdf".into()], vec!["Mort - Terry Pratchett (2).pdf".into(), "Mort - Terry Pratchett.pdf".into()]));
         assert_eq!(fs::read(dir.join("Mort - Terry Pratchett.pdf")).unwrap(), b"put there by hand");
+    }
+
+    /// The mark the merge itself brought is taken back with it by "Undo the last change"; one set
+    /// after it is the user's (`apply.rs` has the same for a batch).
+    #[test]
+    fn a_mark_brought_by_a_merge_goes_with_it_and_one_set_since_stays() {
+        for since in [false, true] {
+            let (place, first, second) = two_morts(&format!("mark-{since}"));
+            let system = |_: &Path| Err("no bin".to_string());
+            let merged = merge_noted(&place.library, &place.data, first, second, &Picks::default(), 1_795_500_000, &system, &mut Vec::new()).unwrap();
+            assert_eq!(merged.book.read.as_deref(), Some("read"));
+            if since {
+                edit::set_read(&place.library, &place.data, first, true, 1_795_600_000).unwrap();
+            }
+            let back = edit::undo(&place.library, &place.data, first).unwrap();
+            assert_eq!(back.read.as_deref(), since.then_some("read"), "set since: {since}");
+        }
+    }
+
+    /// A file another program lets be read, and neither moved nor deleted (a reader on Windows).
+    #[cfg(windows)]
+    fn held_open(path: &Path) -> fs::File {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::OpenOptions::new().read(true).share_mode(1).open(path).unwrap()
+    }
+
+    /// The review of 2026-12-28: "Replace" while the earlier file is open left the new file on the
+    /// card and the earlier one off it, beside it; the window said it failed, Ctrl+Z had nothing,
+    /// and trying again answered that the book has this file.
+    #[cfg(windows)]
+    #[test]
+    fn a_format_whose_file_is_open_is_not_replaced_and_is_once_closed() {
+        let (place, first, _) = two_morts("replace-open");
+        let at = place.library.join(index::by_id(&place.data, first).unwrap().unwrap().folder);
+        let before = Card::read(&at).unwrap();
+        let had = before.files.iter().find(|f| f.format == "EPUB").unwrap().clone();
+        let given = place.tmp.join("other.epub");
+        write_epub(&given, &MORT_OPF.replace("<dc:title>Mort</dc:title>", "<dc:title>Mort, other</dc:title>"), None);
+        let whole = folder_bytes(&at);
+
+        let held = held_open(&at.join(&had.name));
+        let mut ways = Vec::new();
+        let error = attach_noted(&place.library, &place.data, first, &given, true, 1_795_500_000, &mut ways).unwrap_err();
+        assert_eq!(error.code, "trashFailed");
+        drop(held);
+        assert_eq!(Card::read(&at).unwrap(), before);
+        assert_eq!(folder_bytes(&at), whole);
+        assert!(ways.is_empty());
+
+        // closed, the same gesture works, and is taken back
+        let done = attach_noted(&place.library, &place.data, first, &given, true, 1_795_500_100, &mut ways).unwrap();
+        assert!(done.replaced);
+        let named = |card: &Card| card.files.iter().map(|f| (f.name.clone(), f.sha256.clone())).collect::<Vec<_>>();
+        let files = named(&Card::read(&at).unwrap());
+        assert!(files.len() == 1 && files[0].0 == had.name && files[0].1 != had.sha256, "{files:?}");
+        undo::record(&place.data, &place.library, What { kind: Kind::Attach, count: 1, name: String::new() }, ways, 1_795_500_100).unwrap();
+
+        // Ctrl+Z while the file brought in is open: the card names it still, and it is there
+        let held = held_open(&at.join(&had.name));
+        let turned = turn(&place, true);
+        drop(held);
+        assert_eq!((turned.count, turned.left.len()), (0, 2));
+        let card = Card::read(&at).unwrap();
+        assert_eq!(named(&card), files);
+        assert_eq!(hash_file(&at.join(&card.files[0].name)).unwrap().0, files[0].1.clone().unwrap());
+    }
+
+    /// The same when one of several files is open: those already in the bin come out of it.
+    #[cfg(windows)]
+    #[test]
+    fn files_taken_back_all_or_none() {
+        let (place, first, second) = two_morts("back-open");
+        let mut ways = Vec::new();
+        let other = place.library.join(index::by_id(&place.data, second).unwrap().unwrap().folder);
+        fs::write(other.join("Mort.mobi"), b"another").unwrap();
+        let mut card = Card::read(&other).unwrap();
+        card.files.push(BookFile { name: "Mort.mobi".into(), format: "MOBI".into(), size: 7, sha256: None, converted: None });
+        card.write(&other).unwrap();
+        merge_noted(&place.library, &place.data, first, second, &Picks::default(), 1_795_500_000, &|_| Err("no bin".into()), &mut ways).unwrap();
+        ways.retain(|way| matches!(way, Way::Files { .. }));
+        undo::record(&place.data, &place.library, What { kind: Kind::Merge, count: 2, name: String::new() }, ways, 1_795_500_000).unwrap();
+        let at = place.library.join(index::by_id(&place.data, first).unwrap().unwrap().folder);
+        let card = Card::read(&at).unwrap();
+        assert_eq!(card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>(), ["EPUB", "AZW3", "MOBI"]);
+        let whole = folder_bytes(&at);
+        let held = held_open(&at.join(&card.files[2].name));
+        let turned = turn(&place, true);
+        drop(held);
+        assert_eq!((turned.count, turned.left.len()), (0, 1));
+        assert_eq!(Card::read(&at).unwrap(), card);
+        assert_eq!(folder_bytes(&at), whole);
     }
 }
