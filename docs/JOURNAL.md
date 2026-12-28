@@ -4103,6 +4103,18 @@ The website has German since 2026-12-26 and Spanish since 2026-12-27. The guide 
 
 **Not done**: no Spanish speaker has read the texts.
 
+### The review before the freeze of 1.0 (2026-12-28)
+
+All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
+
+- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
+- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
+- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
+
+**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
+
+**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
+
 ### The file to read, chosen on the book's page (2026-12-28)
 
 The maintainer's question: a book that has several files (an EPUB and a PDF) is opened by "Read" with no question asked; should there not be a choice? There was none anywhere: "Read" took the first format the book has of a fixed order (EPUB first, PDF last, `READABLE_FORMATS`), then the one the book was left in, and a book with an EPUB could not be read from its PDF at all, whatever the state of that EPUB.
@@ -4168,17 +4180,21 @@ The maintainer's answer to a question left by M2 (MAIL.md, "Left for the maintai
 
 **Not tried**: a real account at GMX or WEB.DE, the switch off then on; the sentence by a speaker of the fifteen other languages.
 
-### The review before the freeze of 1.0 (2026-12-28)
+### A book added from an e-reader not yet allowed stays on it (2026-12-28)
 
-All the code written since `v0.9.3`, read on `main` at `58c0347` by the model that audits and three readers that had written none of it: "Review of 2026-12-28, before the freeze of 1.0", at the end of the [audit](AUDIT.md). No product code changed. Lines C1 to C4 of the check-list are done.
+Found by an independent reading of session 75c's change (`de1cf12`), read again on `main`, then reproduced by a test on folders. **Never seen happen on a real e-reader.**
 
-- **Sound**: what the window is allowed, the mail and its sign-in, the connector's four changes, what leaves the computer.
-- **To close before 1.0**, five sessions that touch different files (R1 to R5). The worst: a batch puts back a title or a series changed by hand since it was made; a comic's page with a see-through layer loses its drawing in the CBZ; an edit made while a file is converted is undone; two volumes whose titles begin alike are one file on the e-reader; a mark set after a change goes when the change is taken back. Then pages of a `.cbr` left out unsaid, "To organize" that does not write what is on the screen, Babelio's list that can tick the wrong book, and mail addresses in the journal of faults.
-- **Four of them were in 0.9.3** and nobody had seen them: each needs two gestures in a certain order. No original file is lost by any.
+- **The fault, in `main` since 75c, 0.9.3 included.** An e-reader that the system takes for a disk of the computer is only offered until "Use it as an e-reader" is pressed. `library_add` gave the adding the readers in use alone (`detect`), so a book added from such a reader went to the recycle bin, which Windows has on a fixed disk. The copy in the library was made and checked first, so no book was lost, but it was gone from the e-reader, and nothing said so. For files dropped or picked one by one, nothing was asked before either.
+- **The fix**: `device::keeping` gives the places whose files are copied and never taken away, the readers and the devices offered, from one look at the disks. The command calls it; the test goes through the same function (`keep_their_books`) with disks of its own. Written first, the test failed on `main`'s logic with "the book was taken off the e-reader".
+- **The other side, weighed.** A plain disk of the computer with a Kindle's two folders (`Documents` and `System`, whatever their capitals on Windows) is offered too, so books added from it are now copied and left where they are, no longer moved. Chosen: a file left behind is seen and can be deleted, a book taken off a reader is not looked for. The disk the library is on is not concerned, since it is never offered. But "it is on an e-reader, which keeps its books" would have been false there: on a disk only offered, the report now names it, "it is on “DATA”, a disk of this computer that holds an e-reader’s folders, so it was left there" (`add.leftDisk`, in the 17 languages).
+- **`ARMARIUS_DEVICE_DIR`, read and left.** While it is set, a real e-reader plugged in is not protected: a run that added a file from it would take it away where the disk has a bin. Only runs and trials set it, and they add files of their own; to protect the real one, its disk would have to be looked at, which 75c forbade on purpose.
+- **Linux and the Mac, read and found right for what can be unplugged**: every such disk listed is a reader, recognised or not, so its files stay though it may have a bin. On the Mac that is every volume of `/Volumes` but the system's. A reader reached through the Linux file manager (MTP) counts as another computer's folder, which has no bin.
+- **Three gaps read, not put right**, none shown by a test: a fixed disk that only its name gives away (a PocketBook, a Bookeen or a Boox has no folder of its own in the table) is not offered, so not protected; and on Linux a reader mounted by hand under `/home`, `/srv` or another of the system's places is not listed at all; and the question asked before a whole folder is added says the books will be "removed from where they are now", which is not so on an e-reader, nor now on a disk offered (the report afterwards says what stayed).
+- **Who else takes an original away**: nobody. `library_add` is the only caller of `add_moving`. Books added from the E-reader page and a file attached to a book are copied. A folder taken as the library has its books moved within itself, which the window says first.
 
-**Checked**: fifteen small tests in the Rust and four in the window's, written to see each fault, run, then taken out; they are kept in `D:/Armarius/work/freeze-review/`.
+**Checked**: `cargo test --lib --bins` (769), clippy, `cargo fmt`; the window's tests, one of them new (the two sentences), types, lint, formats. The report was looked at in a browser, on the stand-in: English in light at 1,280 by 820, German in light oak and in dark at 900 by 600, nothing cut. Read before the merge by an agent that did not write it: `PASS`; its first two findings are the first and the last of the three gaps.
 
-**Not tried**: the built application and its window, a real e-reader, a real account; the pictures of the run (C7, C15).
+**Not tried**: a real e-reader, of any kind; the adding in the application's window, from a `subst` drive or otherwise; the system's own bin (the test's stand-in deletes the file); a Mac; the new sentence by a speaker of the languages other than English and French.
 
 ### The Mac out of the CI's run, and a page for the sessions (2026-12-28)
 
