@@ -1,0 +1,44 @@
+# A TRIAL, removed before the merge. Does a job that ends "cancelled" (here by its time limit, as
+# a Mac job GitHub lends no Mac to) leave the run green when it has `continue-on-error`? And what
+# does the verdict job read of it?
+name: Probe
+
+on:
+  push:
+    branches: ["claude/loop-engineering-review-716fe2"]
+
+permissions:
+  contents: read
+
+jobs:
+  # Stands for `macos` with no Mac lent: cancelled by its time limit.
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    continue-on-error: true
+    steps:
+      - run: sleep 150
+
+  # Stands for `macos` with a step that fails.
+  failing:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - run: exit 1
+
+  read:
+    needs: [cut, failing]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: What the run says of both
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUT: ${{ needs.cut.result }}
+          FAILING: ${{ needs.failing.result }}
+        run: |
+          echo "needs.cut.result=$CUT needs.failing.result=$FAILING"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | "\(.name): status=\(.status) conclusion=\(.conclusion) steps=\(.steps | length) runner=\(.runner_name)"'
