@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::device::shelf;
-use crate::folder::add;
+use crate::folder::{add, index};
 use crate::settings::MailAccount;
 use crate::{convert, folder};
 use lettre::transport::smtp::client::Certificate;
@@ -689,6 +689,69 @@ fn a_book_with_only_an_azw3_is_converted_before_it_goes_to_a_kindle() {
     assert_eq!(kind, "application/epub+zip");
     // the EPUB made stays in the library
     assert_eq!(Card::read(&shelf.dir(id)).unwrap().files.len(), 2);
+}
+
+#[test]
+fn a_book_renamed_while_it_was_converted_goes_under_its_new_name() {
+    let maker = Shelf::new("maker-renamed");
+    let made = maker.azw3(maker.epub("Mort"));
+    let shelf = Shelf::new("renamed");
+    let id = shelf.add(&made);
+    let server = starts(Manner::default());
+    let done = std::cell::Cell::new(false);
+    let before = shelf.dir(id);
+    let report = send(&shelf.library, &shelf.data, &shelf.kindle(), &mut server.carrier(TLS), &[id], None, CONVERTED, NOW, &AtomicBool::new(false), |_, _, _| {}, &|_, _, percent| {
+        if percent == 50.0 && !done.replace(true) {
+            let authors = folder::edit::details(&shelf.library, &shelf.data, id).unwrap().book.authors;
+            let edit = folder::edit::Edit { title: "Mortimer".into(), authors, ..Default::default() };
+            folder::edit::update_noted(&shelf.library, &shelf.data, id, &edit, NOW + 50, &mut Vec::new()).unwrap();
+        }
+    })
+    .unwrap();
+    assert!(done.get() && shelf.dir(id) != before);
+    assert_eq!((report.sent, report.converted, report.no_format.len(), report.failed.len()), (vec![id], vec![id], 0, 0));
+    let opened = open(&server.heard().letters[0]);
+    assert_eq!(words(header(&opened.headers, "subject")), "Mortimer");
+    assert!(opened.file.unwrap().0.starts_with("Mortimer - "));
+}
+
+#[test]
+fn a_book_removed_while_another_was_converted_is_said() {
+    let maker = Shelf::new("maker-removed");
+    let made = maker.azw3(maker.epub("Mort"));
+    let shelf = Shelf::new("removed");
+    let (first, second) = (shelf.add(&made), shelf.epub("Eric"));
+    let server = starts(Manner::default());
+    let done = std::cell::Cell::new(false);
+    let report = send(&shelf.library, &shelf.data, &shelf.kindle(), &mut server.carrier(TLS), &[first, second], None, CONVERTED, NOW, &AtomicBool::new(false), |_, _, _| {}, &|_, _, percent| {
+        if percent == 50.0 && !done.replace(true) {
+            // (into the made-up library's own bin, never the system's)
+            folder::edit::remove_with(&shelf.library, &shelf.data, second, &|_| Err("no bin".into())).unwrap();
+        }
+    })
+    .unwrap();
+    let failed: Vec<_> = report.failed.iter().map(|p| (p.book, p.code, p.detail.as_str())).collect();
+    assert_eq!((report.sent, failed, server.counts().1), (vec![first], vec![(second, "bookNotInLibrary", "Eric")], 1));
+}
+
+/// The same when the server takes nothing: its turn never comes, and it is still said not sent.
+#[test]
+fn a_book_removed_meanwhile_is_said_with_those_a_fault_of_the_account_left() {
+    let maker = Shelf::new("maker-refused");
+    let made = maker.azw3(maker.epub("Mort"));
+    let shelf = Shelf::new("refused");
+    let (first, second) = (shelf.add(&made), shelf.epub("Eric"));
+    let server = starts(Manner { answers: vec![("AUTH", "535 5.7.8 Not accepted")], ..Manner::default() });
+    let done = std::cell::Cell::new(false);
+    let report = send(&shelf.library, &shelf.data, &shelf.kindle(), &mut server.carrier(TLS), &[first, second], None, CONVERTED, NOW, &AtomicBool::new(false), |_, _, _| {}, &|_, _, percent| {
+        if percent == 50.0 && !done.replace(true) {
+            // (into the made-up library's own bin, never the system's)
+            folder::edit::remove_with(&shelf.library, &shelf.data, second, &|_| Err("no bin".into())).unwrap();
+        }
+    })
+    .unwrap();
+    let failed: Vec<_> = report.failed.iter().map(|p| (p.book, p.code, p.title.as_str())).collect();
+    assert_eq!(failed, [(first, "mailRefused", "Mort"), (second, "mailRefused", "Eric")]);
 }
 
 #[test]

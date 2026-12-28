@@ -831,6 +831,10 @@
     "leftFailed": "{{file}}: het kon niet worden verwijderd ({{detail}})",
     "confirm_one": "{{n}} boek gevonden. Het wordt naar je bibliotheek verplaatst, op zijn plaats gezet en verwijderd van waar het nu staat. Doorgaan?",
     "confirm_other": "{{n}} boeken gevonden. Ze worden naar je bibliotheek verplaatst, elk op zijn plaats gezet, en verwijderd van waar ze nu staan. Doorgaan?",
+    "confirmCopy_one": "{{n}} boek gevonden. Het wordt naar je bibliotheek gekopieerd, op zijn plaats gezet, en blijft ook staan waar het nu staat. Doorgaan?",
+    "confirmCopy_other": "{{n}} boeken gevonden. Ze worden naar je bibliotheek gekopieerd, elk op zijn plaats gezet, en blijven ook staan waar ze nu staan. Doorgaan?",
+    "confirmSome_one": "{{n}} boek gevonden. Het wordt naar je bibliotheek gekopieerd en op zijn plaats gezet. Daarna verwijderd van waar het nu staat: {{gone}}. Blijft staan: {{stay}}. Doorgaan?",
+    "confirmSome_other": "{{n}} boeken gevonden. Ze worden naar je bibliotheek gekopieerd en elk op zijn plaats gezet. Daarna verwijderd van waar ze nu staan: {{gone}}. Blijven staan: {{stay}}. Doorgaan?",
     "organize": "Deze boeken ordenen"
   },
   "reader": {

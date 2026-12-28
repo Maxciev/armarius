@@ -21,10 +21,10 @@
 use crate::bookfile::{self, embed};
 use crate::convert::plan::{self, Blocked, Plan};
 use crate::device::shelf::Remembered;
-use crate::device::{ByMail, Converting, Problem, Ready, SendReport, by_mail, make_ready};
+use crate::device::{ByMail, Converting, Problem, Ready, SendReport, at_its_turn, by_mail, listed, make_ready};
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{COVER_FILE, Card, own_file};
-use crate::folder::{index, names};
+use crate::folder::names;
 use crate::net;
 use crate::settings::{self, MailSecurity, MailSignIn, Settings};
 use lettre::Address;
@@ -571,24 +571,18 @@ where
     let taken = by_mail(&reader.profile);
     let taking = carrier.server.taking;
     let mut report = SendReport::default();
+    let listed = listed(data, books)?;
     for (n, id) in books.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
             report.cancelled = true;
             break;
         }
-        let Some(location) = index::by_id(data, *id)? else { continue };
+        let Some((mut location, mut card)) = at_its_turn(library, data, *id, &listed, &mut report)? else { continue };
         let dir = library.join(&location.folder);
-        let mut card = match Card::read(&dir) {
-            Ok(card) => card,
-            Err(e) => {
-                report.failed.push(Problem { book: *id, title: location.folder.clone(), code: e.code, detail: e.detail });
-                continue;
-            }
-        };
         progress(n, books.len(), &card.title);
         let formats: Vec<String> = card.files.iter().filter(|f| own_file(&dir, &f.name).is_some()).map(|f| f.format.clone()).collect();
         let plan = plan(&reader.profile, &formats, chosen);
-        let prefer = match make_ready(library, data, *id, &mut card, plan, allowed, now, cancel, &mut report, converting) {
+        let prefer = match make_ready(library, data, *id, &mut location.folder, &mut card, plan, allowed, now, cancel, &mut report, converting) {
             Ready::Go(prefer) => prefer,
             Ready::Left => continue,
             Ready::Stopped => {
@@ -596,6 +590,8 @@ where
                 break;
             }
         };
+        // (converted first, it may have been renamed meanwhile)
+        let dir = library.join(&location.folder);
         // (a file picked by hand is that one or none)
         let wanted: Vec<&str> = prefer.as_deref().into_iter().chain(taken.formats.iter().copied().filter(|_| chosen.is_none())).collect();
         let sent = attachment(&dir, &card, &wanted, &taken).and_then(|file| {
@@ -620,8 +616,8 @@ where
                 if FOR_ALL.contains(&e.code) {
                     // each book not sent is said, with why: of this one alone it is not known
                     let code = if e.code == "mailUnsure" { "mailSilent" } else { e.code };
-                    let rest = index::books(data, &books[n + 1..])?;
-                    report.failed.extend(rest.into_iter().map(|b| Problem { book: b.id, title: b.title, code, detail: e.detail.clone() }));
+                    let rest = books[n + 1..].iter().filter_map(|id| listed.get(id));
+                    report.failed.extend(rest.map(|b| Problem { book: b.id, title: b.title.clone(), code, detail: e.detail.clone() }));
                     break;
                 }
             }

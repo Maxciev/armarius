@@ -868,6 +868,12 @@
     "confirm_one": "{{n}} libro encontrado. Se moverá a su biblioteca, colocado en su sitio, y se quitará de donde está ahora. ¿Continuar?",
     "confirm_many": "{{n}} libros encontrados. Se moverán a su biblioteca, cada uno colocado en su sitio, y se quitarán de donde están ahora. ¿Continuar?",
     "confirm_other": "{{n}} libros encontrados. Se moverán a su biblioteca, cada uno colocado en su sitio, y se quitarán de donde están ahora. ¿Continuar?",
+    "confirmCopy_one": "{{n}} libro encontrado. Se copiará en su biblioteca, colocado en su sitio, y también se quedará donde está ahora. ¿Continuar?",
+    "confirmCopy_many": "{{n}} libros encontrados. Se copiarán en su biblioteca, cada uno colocado en su sitio, y también se quedarán donde están ahora. ¿Continuar?",
+    "confirmCopy_other": "{{n}} libros encontrados. Se copiarán en su biblioteca, cada uno colocado en su sitio, y también se quedarán donde están ahora. ¿Continuar?",
+    "confirmSome_one": "{{n}} libro encontrado. Se copiará en su biblioteca, colocado en su sitio. Después, quitado de donde está ahora: {{gone}}. Dejado donde está: {{stay}}. ¿Continuar?",
+    "confirmSome_many": "{{n}} libros encontrados. Se copiarán en su biblioteca, cada uno colocado en su sitio. Después, quitados de donde están ahora: {{gone}}. Dejados donde están: {{stay}}. ¿Continuar?",
+    "confirmSome_other": "{{n}} libros encontrados. Se copiarán en su biblioteca, cada uno colocado en su sitio. Después, quitados de donde están ahora: {{gone}}. Dejados donde están: {{stay}}. ¿Continuar?",
     "organize": "Ordenar estos libros"
   },
   "reader": {

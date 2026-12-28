@@ -905,6 +905,14 @@
     "confirm_few": "Znaleziono {{n}} książki. Zostaną przeniesione do Twojej biblioteki, każda odłożona na swoje miejsce, i usunięte stamtąd, gdzie są teraz. Kontynuować?",
     "confirm_many": "Znaleziono {{n}} książek. Zostaną przeniesione do Twojej biblioteki, każda odłożona na swoje miejsce, i usunięte stamtąd, gdzie są teraz. Kontynuować?",
     "confirm_other": "Znaleziono {{n}} książki. Zostaną przeniesione do Twojej biblioteki, każda odłożona na swoje miejsce, i usunięte stamtąd, gdzie są teraz. Kontynuować?",
+    "confirmCopy_one": "Znaleziono {{n}} książkę. Zostanie skopiowana do Twojej biblioteki, odłożona na swoje miejsce i pozostanie też tam, gdzie jest teraz. Kontynuować?",
+    "confirmCopy_few": "Znaleziono {{n}} książki. Zostaną skopiowane do Twojej biblioteki, każda odłożona na swoje miejsce, i pozostaną też tam, gdzie są teraz. Kontynuować?",
+    "confirmCopy_many": "Znaleziono {{n}} książek. Zostaną skopiowane do Twojej biblioteki, każda odłożona na swoje miejsce, i pozostaną też tam, gdzie są teraz. Kontynuować?",
+    "confirmCopy_other": "Znaleziono {{n}} książki. Zostaną skopiowane do Twojej biblioteki, każda odłożona na swoje miejsce, i pozostaną też tam, gdzie są teraz. Kontynuować?",
+    "confirmSome_one": "Znaleziono {{n}} książkę. Zostanie skopiowana do Twojej biblioteki i odłożona na swoje miejsce. Potem usunięte z obecnego miejsca: {{gone}}. Pozostawione na miejscu: {{stay}}. Kontynuować?",
+    "confirmSome_few": "Znaleziono {{n}} książki. Zostaną skopiowane do Twojej biblioteki, każda odłożona na swoje miejsce. Potem usunięte z obecnego miejsca: {{gone}}. Pozostawione na miejscu: {{stay}}. Kontynuować?",
+    "confirmSome_many": "Znaleziono {{n}} książek. Zostaną skopiowane do Twojej biblioteki, każda odłożona na swoje miejsce. Potem usunięte z obecnego miejsca: {{gone}}. Pozostawione na miejscu: {{stay}}. Kontynuować?",
+    "confirmSome_other": "Znaleziono {{n}} książki. Zostaną skopiowane do Twojej biblioteki, każda odłożona na swoje miejsce. Potem usunięte z obecnego miejsca: {{gone}}. Pozostawione na miejscu: {{stay}}. Kontynuować?",
     "organize": "Uporządkuj te książki"
   },
   "reader": {

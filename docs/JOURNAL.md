@@ -4408,3 +4408,47 @@ The first of the three gaps left by "A book added from an e-reader not yet allow
 **Checked**: `cargo test --lib --bins` (816), clippy, `cargo fmt`; the window's tests (1,144), types, lint, formats.
 
 **Not tried**: a real e-reader, of any kind; the application's window; the new sentence drawn on screen (shorter than the one it replaces in most languages, which was looked at), nor read by a speaker of the languages other than English and French; a Mac.
+
+### The watcher's test that failed now and then (2026-12-28)
+
+`the_folder_watched_tells_what_came_and_went_and_not_what_armarius_wrote` failed once in the checks (run 52279449211, on a change with no Rust): "4 readings for one burst", where two were allowed for 40 books moved in.
+
+- **The cause: the test expected a speed of the disk.** Its watcher takes 300 ms without a change for the end of a burst, and reads all the same after 3 s. Each reading beyond the first comes from one or the other. [measured] Slowed on purpose, a stop of 400 ms every ten renames gives 4 readings, and so do 250 ms between each. With no stop added, on two cores with six other runs of the folder's tests, the 40 renames took 2.6 to 6.8 s where they take 54 ms alone, one of them up to 1.8 s, and 5 runs of 12 failed, one with those very words. What the CI's computer did that day was not recorded: that it was this is the conclusion.
+- **The watcher is right, and keeps its times** (1.5 s of quiet, 10 s at most). A tool that stops for longer than the quiet gets a reading each time it stops, of what came since: each book is still told once. Ten books took 16 to 30 ms to read, in a debug build. A longer quiet would make everyone wait for the slowest disk.
+- **The same test had two more faults of that kind.** It stopped listening after 1.5 s of silence, which a slow reading passes: three of the five failures said that books were missing, and none was. And Armarius's own write was told as a change when the disk took more than the quiet between the card and the index. Seen with 600 ms put there.
+- **What the test says now**: the 40 books are told, each once, in however many readings; the reading is held while Armarius writes its card and its index, as the application's long jobs do. It no longer counts.
+- **The grouping has a test of its own**, `events_of_one_burst_make_one_reading_and_later_ones_their_own`: the watching's own loop, on a real folder, is given events that are all there before it looks. One reading for the 40, without what Armarius wrote; then one for each book that comes later. For this the loop is a function apart from the system's watcher (`follow`), and looks at the clock once an event, no longer twice: a computer that stopped between the two looks made a quiet out of nothing [thought].
+- **Read by someone else** before the merge: `PASS`, one finding, left as it is. No test fails if the clock is looked at twice again: it would take a clock of the test's own around two lines that follow each other, and all it guards against is a burst read in two parts, no book lost.
+
+**Checked**: the two tests together, 12 runs of 12 under the load that broke 5 of 12; the watcher's 13 tests, 50 runs of 50, ten at a time; the new test fails when the loop does not wait for the quiet; clippy, `cargo fmt`.
+
+**Not tried**: the application's window; a real sync tool; a Mac and Linux before the merge. A single edit made in the application holds no reading: on a disk that takes more than 1.5 s between the card and the index, the window would be told of a change it already has [thought].
+
+### Sent under the name it has by then (2026-12-28)
+
+What session R3 had left, found by its reader. A book sent to a reader may be converted first, which can take minutes, the book free meanwhile. The sending went on with the folder and the details it had read before.
+
+- **Before**: a book renamed meanwhile was looked for in its old folder and said to have no format the reader opens, though its file had just been made. The same by mail, and for a Kobo's book whose KEPUB could not be made, which goes as it is.
+- **Now** (`make_ready` in `device.rs`, which the mail calls too): once the conversion has ended, whether or not it made a file, the book is found again and its card read again, under its lock. It goes from its new folder, its file named after its new title. One taken out of the library meanwhile is not sent, and is named in the report with the sentence there was already.
+- **Read by someone else** before the merge: `PASS`, and four findings, all right. Three are put right: a book taken out while another of the same sending was converted was passed over without a word; its number, given again to a book added since, sent that one in its place (`main` did so too); a book given the wanted format meanwhile was refused. The books to send are now noted with their card's id before the first goes (`at_its_turn`). The fourth is under "Not tried": the title inside an AZW3. Read once more with these put right: `PASS`, four findings. One is put right, with its test: when the mail server refuses everything, a book taken out meanwhile was missing from those said not sent. The three others are in the audit, under "Left" of R3.
+- **Tests**: eight, all failing before what they test was put right: renamed to a Kindle, renamed with its KEPUB not made to a Kobo, renamed by mail, taken out during its own conversion, taken out during another's by the cable and by mail, the same with a server that refuses, the format come meanwhile.
+
+**Not tried**: the window, a real reader, a real mail. What is written inside an AZW3 is still the title from the start of the conversion: only the name of the file and what Armarius notes are the new ones. A book renamed during the copy itself, after its conversion, is not looked for again.
+
+### The question before a folder is added says what will be done (2026-12-28)
+
+The last of the three gaps listed by "A book added from an e-reader not yet allowed stays on it", put right on the maintainer's word.
+
+- **The fault.** Before a whole folder is added, and before files opened with Armarius from the system are, the question said the books would be "removed from where they are now". That is not so on an e-reader, on a disk that may be one, nor on a disk with no recycle bin (a network folder): the originals stay there, which only the report said, afterwards.
+- **The fix.** `library_add_look` also counts the books whose files will stay (`Look.staying`), with the places the adding itself is given (`device::keeping`) and the same test of a file's place (`keeper_of`). The question then has three forms: moved, as before; copied, "and will also stay where they are now"; or both, with the number of each. The two new ones are in the 17 languages, every plural form.
+- **It still touches nothing.** On Linux, asking whether a disk has a bin may make one (`has_system_bin`), so a network folder alone is told there before the question (`bin::none_seen`).
+- **`device::keeping` no longer asks for the MTP devices**, for the adding either: opening one may take seconds, and no file of the system's is on one (its root is `mtp:<serial>`, never a path).
+- **Not said by the question**: a file the library already has stays where it is too, but telling so would mean reading every file first; on Linux, a disk other than a network folder where no bin can be made, and on a Mac any disk without one, are still announced as places the books will leave. The report says afterwards what stayed.
+
+**Read by someone else** before the merge: `PASS`, four findings. Two put right: in Russian and Ukrainian the form for "one" is also that of 21 and 31, and spoke of a single book (in the question of before too; a test now looks at it); on Linux, a folder that goes away meanwhile was told as one the books leave. Two left: the files the library already has (above); and a book file that is itself a link, judged by its folder in the question and by its target in the adding, so that a link to an e-reader's file is announced as leaving and stays.
+
+**Still open**: a reader mounted by hand under `/home` or `/srv` on Linux is not listed.
+
+**Checked**: `cargo test --lib --bins` (817), clippy, `cargo fmt`; the window's tests (1,147), types, lint, formats. The two tests (one of Rust, one of the window) fail without the change. The question was looked at in a browser, on the stand-in with a made-up library: English in light at 1,280 by 820, German in dark and in light oak and Arabic in light at 900 by 600, nothing cut.
+
+**Not tried**: a real e-reader or network folder; the application's window; how long the count takes on a very large folder, each folder of it being looked at once more; Linux and a Mac before the merge; the sentences by a speaker of the languages other than English and French.
