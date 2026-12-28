@@ -3,6 +3,9 @@
 /* ---------- Sidebar ---------- */
 .sidebar {
   flex: 0 0 248px;
+  /* its width is its own: a flex item is else no narrower than what it holds can be made, and a
+     shelf's long name, then the scroll bar, widened the column and moved the page beside it */
+  min-width: 0;
   background: var(--sidebar-texture, none), var(--sidebar);
   display: flex;
   flex-direction: column;
@@ -18,6 +21,15 @@
   flex-direction: column;
   gap: var(--space-10);
   overflow-y: auto;
+}
+/* the place of its scroll bar is kept, taken from the margin on that side: what the column holds
+   is of one width whether it scrolls or not (a work under way makes it scroll, and moved every
+   entry). Not in the narrow column, whose margins are smaller than the bar. */
+@supports (scrollbar-gutter: stable) {
+  .sidebar:not(.rail) .sidebar-scroll {
+    scrollbar-gutter: stable;
+    padding-inline-end: calc(var(--space-8) - var(--scroll-bar));
+  }
 }
 
 .sidebar-bottom {
@@ -126,6 +138,11 @@
 }
 .nav-item.active .nav-icon {
   color: var(--sidebar-accent, var(--accent));
+}
+/* an entry's name gives way to the column's width: a word longer than it is broken */
+.nav-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* books dragged from the wall or the table: where they can be dropped, and where they are over */

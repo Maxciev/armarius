@@ -4496,3 +4496,31 @@ Working out the shelves of 100,000 books in 33,257 groups takes 2.7 ms (median; 
 **Looked at** in a browser: light oak, walnut, light and dark with no furniture, at 1,280 by 820; 900 by 600 in German; Arabic; the smallest covers. No name runs over its neighbour.
 
 **Not tried**: Armarius's own window, nor how smoothly the wall grouped scrolls in it (line F7 of the check-list); a real library; a screen reader.
+
+### The menu's column keeps its width (2026-12-28)
+
+What the maintainer saw in Omarchy's theme: sharpening a cover from "To organize" made the menu's column wider while the work ran, and moved the whole page beside it.
+
+- **The cause** `[measured]`, in a browser on the stand-in, Omarchy's theme, French, 1,300 by 720. The column is a flex item of 248 px with no least width of its own, so it was as wide as what it holds could not give up. A shelf's name in the menu was written on one line, uncut: the rule that was to cut it with "…" was on a part that takes no width. And once a work under way had left the entries too little height, their scroll bar's 12 px came on top.
+
+| | The column | The page's left edge |
+|---|---|---|
+| No shelf in the menu | 248 px | |
+| Two shelves of twenty letters ("Guerriers du silence", "Warhammer Chronicles") | 273 px | |
+| The same, a cover being sharpened | 285 px | |
+| Now, the same two shelves, before the work and during it | 248 px, 248 px | 264 px, 264 px |
+
+- **The column** has its width whatever it holds (`min-width: 0`, `src/styles/03-sidebar.css`). The column opened over the page in a narrow window is under the same rule; it was measured after the change only, 248 px.
+- **Its scroll bar** has its place kept, taken from the margin on that side (16 px less the bar's 12): an entry is 212 px wide whether the column scrolls or not. The bar's width has one name, `--scroll-bar`. Where the engine does not know `scrollbar-gutter` (an older WebKit) the rule is left out whole, and the entries are 12 px narrower while the column scrolls, as before. Not in the column of signs, whose margins are narrower than the bar.
+- **A shelf's long name** is whole on two lines, and cut after them; its title says it whole. In a theme of even letters the menu holds some 15 of them on a line at 13 px: the two names above are on two lines there, on one in the plain themes and on wood.
+- **A word longer than the column** is broken, in an entry's name and in a work's.
+
+**What it costs**: in Omarchy's theme a library with long shelf names had a wider column than the rule's, and has the rule's now: its entries with two lines are some 12 px higher each, so the column scrolls sooner in a low window.
+
+**Tests**: six new ones (`src/columnWidth.test.ts`), which read the rules, the window not being laid out in the tests; five fail without the change. **Checked**: the window's tests (1,166), types, lint, formats.
+
+**Looked at** in a browser, a cover being sharpened and a shelf in the menu: Omarchy in French at 1,300 by 720 and in German at 1,280 by 820 and 900 by 600 (the column opened over the page); light in English, dark in German and light oak in English at 1,280 by 820; light oak at 900 by 600. In Omarchy, the 17 languages measured at 1,280 by 820: the column 248 px, nothing out of it.
+
+**Not tried**: Armarius's own window (line F8 of the check-list); WebKit, on a Mac or on Linux; the system's scroll bars under forced colours, wider than 12 px; a size of the interface other than 100 %.
+
+**Seen and left**: in Omarchy's theme the French words of the search box, "Titre, auteur, série…", are cut by a letter at 248 px, on `main` too. They were whole in the maintainer's window only because the column was too wide. On the roadmap.

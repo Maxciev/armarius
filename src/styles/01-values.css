@@ -88,6 +88,9 @@
   --space-20: 40px;
   --space-28: 56px;
 
+  /* a scroll bar's width (`02-base.css`), which the menu's column keeps free (`03-sidebar.css`) */
+  --scroll-bar: 12px;
+
   /* two transitions: at once, and after a moment (what shows under the pointer only if it stays) */
   --move: 0.15s ease;
   --move-late: 0.15s ease 0.3s;

@@ -121,6 +121,7 @@ Dits faits le 27 décembre sur la version en place. À refaire sur l'installateu
 - [x] **F5 [M]** La fenêtre qui se rouvre à sa place, avec deux écrans.
 - [ ] **F6 [M]** Babelio (fusionné le 28 décembre) : votre fichier, ce qu'il propose, puis Ctrl+Z.
 - [ ] **F7 [M]** Le mur groupé par auteur, série et étiquette dans la vraie fenêtre : les petits groupes à la suite sur une étagère, le défilement d'une grande bibliothèque, les flèches du clavier.
+- [ ] **F8 [M]** La colonne du menu dans la vraie fenêtre, thème Omarchy : sa largeur ne change plus quand une couverture est améliorée depuis « À organiser » ; vos étagères au nom long sur deux lignes.
 
 ## G. Les livres envoyés par courrier
 

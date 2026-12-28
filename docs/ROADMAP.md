@@ -202,6 +202,7 @@ Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a sessio
 
 ### Acting on several books, the rest
 
+- In Omarchy's theme, the search box's words whole in every language at the column's width: in French they are cut by a letter (2026-12-28; the journal, "The menu's column keeps its width").
 - In the table: columns to reorder, the publisher as a column.
 - The catalogue out as a file: the books shown, with the columns shown, as CSV, and as a list to print (2026-12-28).
 - **Fields of one's own**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.

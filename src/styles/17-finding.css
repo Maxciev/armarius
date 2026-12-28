@@ -212,11 +212,16 @@
   gap: var(--space-4);
   font-size: var(--text-m);
 }
-.nav-shelf bdi {
+/* a shelf's name: whole on two lines when it is long, cut after them (its title says it whole).
+   On one line it made the column as wide as the name. */
+.nav-shelf .nav-name {
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 .shelf-smart {
   color: var(--accent);

@@ -215,8 +215,8 @@ button {
    sheet's rounded corners. Under forced colours, the system's own. */
 @media not (forced-colors: active) {
   ::-webkit-scrollbar {
-    width: 12px;
-    height: 12px;
+    width: var(--scroll-bar);
+    height: var(--scroll-bar);
   }
   ::-webkit-scrollbar-button {
     display: none;
