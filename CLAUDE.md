@@ -30,7 +30,7 @@ The workflow (`.github/workflows/ci.yml`) runs, in this order: `pnpm format:chec
 
 - **Never a plain `cargo test`** in `src-tauri`: it links every example at once and has run a computer out of memory (Windows error 1455, shown as "invalid metadata files"). `cargo test --lib --bins -j 6`, then `cargo build --examples -j 3`.
 - Tests of the interface that fail in files that have nothing to do with each other, on a busy computer: run them again with `npx vitest run --maxWorkers=4` before looking for a cause.
-- On `main` the same Rust runs on Linux (the jobs `linux` and `linux-budgets`) and on a Mac (the workflow "Mac", `mac.yml`, which says what its three endings mean). What breaks there alone is seen once merged: look at `main` after your merge when you touched what differs between systems.
+- On `main` the same Rust runs on Linux (the jobs `linux` and `linux-budgets`) and on a Mac (the workflow "Mac", `mac.yml`: read its job `verdict`, not the colour of the run, which is red too when GitHub has no Mac to lend). What breaks there alone is seen once merged: look at `main` after your merge when you touched what differs between systems.
 
 ## What is written
 

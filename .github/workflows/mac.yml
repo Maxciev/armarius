@@ -10,8 +10,8 @@
 # A workflow of its own since 2026-12-28; until then, a job of ci.yml. When GitHub has no Mac to
 # lend it cancels the job after 15 minutes, and the whole run is then red, whatever the workflow
 # says (tried with `continue-on-error`, and with a last job that passes: see the journal). From
-# 2026-12-22 to 28 the CI's runs on `main` were green 17 times in 83, mostly for that. "CI" on
-# `main` now says what Windows and Linux say, and nothing of the Mac.
+# 2026-12-22 to 28, 40 of the CI's 57 red runs on `main` had nothing else wrong, and hid the 17 that
+# had. "CI" on `main` now says what Windows and Linux say, and nothing of the Mac.
 #
 # **Read the job `verdict`, not the colour of the run**, which is red in the last two cases:
 # - `verdict` green, `macos` green: a Mac was lent and everything passed;
