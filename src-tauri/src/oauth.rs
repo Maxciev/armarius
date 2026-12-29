@@ -92,9 +92,18 @@ pub struct Session {
     /// The provider no longer renews this connection: the user has to sign in again.
     #[serde(default)]
     pub ended: bool,
+    /// What the user let Armarius do, as the provider says it; None for a sign-in of a version that
+    /// did not keep it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<String>,
 }
 
 impl Session {
+    /// Whether the user gave this leave when they signed in.
+    pub fn allows(&self, leave: &str) -> bool {
+        self.scope.as_deref().is_some_and(|scope| scope.split([' ', ',']).any(|one| one == leave))
+    }
+
     /// Whether the access token can be sent now.
     pub fn usable(&self, now: u64) -> bool {
         !self.ended && !self.access_token.is_empty() && now < self.expires_at
@@ -262,7 +271,9 @@ pub fn finish<T>(provider: &Provider, pending: Pending, cancel: &AtomicBool, pat
             TokenError::Refused(said) => provider.failed(said),
             TokenError::Unreachable(said) => AppError::new(provider.codes.network, said),
         })?;
-        let session = session_from(&answer, None, now).ok_or_else(|| provider.failed(no_token(provider)))?;
+        let mut session = session_from(&answer, None, now).ok_or_else(|| provider.failed(no_token(provider)))?;
+        // (a provider that says nothing of it gave what was asked: RFC 6749, 5.1)
+        session.scope.get_or_insert_with(|| provider.scope.to_string());
         take(session, &answer)
     })();
     respond(&mut tab, "200 OK", &tab_page(if outcome.is_ok() { page.done } else { page.failed }));
@@ -389,6 +400,7 @@ fn session_from(answer: &Value, earlier: Option<&Session>, now: u64) -> Option<S
         expires_at: now + answer.get("expires_in").and_then(Value::as_u64).unwrap_or(3600),
         username: earlier.and_then(|s| s.username.clone()),
         ended: false,
+        scope: text("scope").or_else(|| earlier.and_then(|s| s.scope.clone())),
     })
 }
 

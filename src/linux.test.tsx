@@ -57,6 +57,7 @@ it("the keys kept in the settings file are said to be, where they are typed", as
     hardcoverSignIn: true,
     hardcoverSignedIn: false,
     hardcoverAccount: null,
+    hardcoverShelves: false,
     hardcoverSignInEnded: false,
     watchFrequency: "weekly",
     preferredStore: null,

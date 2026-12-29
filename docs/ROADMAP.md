@@ -249,10 +249,6 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - Highlights and notes made on a Kobo (its database) and in KOReader (its files) land in the same list; progress from readers other than Kobo and KOReader.
 - Out to Obsidian: one Markdown note per book in the vault's folder, updated between markers. The same for Logseq and any folder of Markdown; then by demand Readwise, Joplin, Notion.
 
-### A reading life
-
-- Hardcover both ways. (The exports of Babelio, Goodreads and The StoryGraph are done, see the journal.)
-
 ## Version 2: everywhere
 
 **(begun 2026-12-28)**: the home network in [NETWORK.md](NETWORK.md); the merges, people and phones in [EVERYWHERE.md](EVERYWHERE.md). WebDAV, S3 and SFTP are not begun.
