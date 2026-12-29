@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { shared } from "../editBooks";
 import { fieldText, numberTyped, typedOf, valueTyped, type Drafts, type Field, type FieldValues, type FieldWords } from "../ownFields";
 import type { Book } from "../types";
+import { COMMAS } from "../completing";
+import { NameBox } from "./NameBox";
 import { StarsChoice } from "./StarsChoice";
 
 /** "Unchanged" (a select's value while the field is left alone). */
@@ -112,6 +114,10 @@ function FieldInput({ field, books, drafts, onDraft, many = false }: Omit<Props,
     // (as it was when the form opened: a box does not change under the hand that types)
     field.kind === "text" && (saved.length > LONG || saved.includes("\n")) ? (
       <textarea {...box} rows={4} onChange={(e) => type(e.currentTarget.value)} />
+    ) : field.kind === "text" || field.kind === "list" ? (
+      <NameBox kind={`field:${field.id}`} label={field.name} separator={field.kind === "list" ? COMMAS : undefined} value={typed} onText={type}>
+        {(names, onText) => <input {...box} {...names} type="text" onChange={(e) => onText(e.currentTarget.value)} />}
+      </NameBox>
     ) : (
       <input {...box} type={field.kind === "date" ? "date" : "text"} inputMode={field.kind === "number" ? "decimal" : undefined} onChange={(e) => type(e.currentTarget.value)} />
     );

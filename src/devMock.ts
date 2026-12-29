@@ -9,6 +9,7 @@ import { TextStandIn } from "./madeUpText";
 import { DictionaryStandIn } from "./dictionaryLocally";
 import { NotesStandIn } from "./notesLocally";
 import { notItsTurn } from "./gesturesLocally";
+import { namesLocally } from "./completing";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
 import { CONNECTOR_OFF } from "./connector";
@@ -1241,6 +1242,8 @@ export function installDevMock() {
         }
         // Finding: no index here, the window's own plain search answers; the shelves live until
         // the page is closed
+        case "library_names":
+          return namesLocally(((await libraryView())?.books ?? []) as unknown as Book[], args?.kind as string);
         case "library_facets": {
           const view = await libraryView();
           return facetsLocally((view?.books ?? []) as unknown as Book[], own.answers());
