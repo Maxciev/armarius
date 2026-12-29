@@ -252,6 +252,7 @@
     "connectorEnough": "De assistent heeft een grens bereikt: {{detail}}",
     "servedPortTaken": "Een ander programma op deze computer gebruikt deze poort al. Kies een andere in Instellingen › Delen.",
     "servedNoPassword": "Voor delen is een wachtwoord nodig: kies er een in Instellingen › Delen.",
+    "servedPasswordShort": "Dit wachtwoord is te kort: kies er een van minstens {{detail}} tekens.",
     "servedFailed": "Delen kon niet starten. {{detail}}",
     "proposalRefused": "Dit is niet aangenomen: {{detail}}",
     "batchChanged": "De assistent heeft intussen gewijzigd wat voor dit boek wordt voorgesteld. Bekijk het en probeer het opnieuw.",
@@ -966,6 +967,11 @@
       "page": "Pagina {{n}}",
       "part": "Deel {{n}}",
       "shortcut": "Zoeken in het boek"
+    },
+    "footnote": {
+      "label": "Noot",
+      "go": "Naar de noot",
+      "close": "Noot sluiten"
     }
   },
   "mail": {
@@ -1177,7 +1183,16 @@
     "today": "Vandaag langs geweest",
     "calls_one": "{{count, number}} verzoek",
     "calls_other": "{{count, number}} verzoeken",
-    "nobody": "Nog niemand."
+    "nobody": "Nog niemand.",
+    "web": {
+      "empty": "Deze bibliotheek heeft nog geen boeken.",
+      "gone": "Op dit adres is niets te vinden.",
+      "failed": "Armarius kon dit niet lezen. Probeer het zo meteen opnieuw.",
+      "noFile": "Dit boek heeft geen bestand om te downloaden.",
+      "back": "Terug naar het boek",
+      "needsScript": "Om hier te lezen is JavaScript nodig, en deze browser voert dat niet uit. U kunt het boek wel downloaden.",
+      "size": "{{size}} MB"
+    }
   },
   "readerBooks": {
     "title": "Op de e-reader",

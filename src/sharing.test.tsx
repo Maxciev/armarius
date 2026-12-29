@@ -253,6 +253,13 @@ describe("what goes wrong", () => {
     await waitFor(() => expect(port().value).toBe("8380"));
   });
 
+  it("a password too short is said, with the length it takes, and nothing is kept", async () => {
+    const { backend, user } = await openPart(new Backend());
+    await user.type(password(), "lantern{Enter}");
+    await waitFor(() => expect(saidNow()[0]).toMatchObject({ failed: true, detail: "This password is too short: choose one of at least 8 characters." }));
+    expect([backend.hasServedPassword, password().value]).toEqual([false, "lantern"]);
+  });
+
   it("the state not read, is said", async () => {
     await openPart(on().answer("served_state", failedWith("internal", "no answer")));
     await waitFor(() => expect(saidNow()[0]).toMatchObject({ failed: true, text: "The state of sharing could not be read." }));

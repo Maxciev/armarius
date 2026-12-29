@@ -262,6 +262,7 @@
     "connectorEnough": "O assistente atingiu um limite: {{detail}}",
     "servedPortTaken": "Outro programa neste computador já usa esta porta. Escolha outra em Configurações › Compartilhamento.",
     "servedNoPassword": "O compartilhamento precisa de uma senha: escolha uma em Configurações › Compartilhamento.",
+    "servedPasswordShort": "Esta senha é curta demais: escolha uma com pelo menos {{detail}} caracteres.",
     "servedFailed": "O compartilhamento não pôde começar. {{detail}}",
     "proposalRefused": "Isto não foi aceito: {{detail}}",
     "batchChanged": "Enquanto isso, o assistente mudou o que é proposto para este livro. Veja-o e tente de novo.",
@@ -1020,6 +1021,11 @@
       "page": "Página {{n}}",
       "part": "Parte {{n}}",
       "shortcut": "Buscar no livro"
+    },
+    "footnote": {
+      "label": "Nota",
+      "go": "Ir para a nota",
+      "close": "Fechar a nota"
     }
   },
   "mail": {
@@ -1233,7 +1239,16 @@
     "calls_one": "{{count, number}} pedido",
     "calls_many": "{{count, number}} pedidos",
     "calls_other": "{{count, number}} pedidos",
-    "nobody": "Ninguém por enquanto."
+    "nobody": "Ninguém por enquanto.",
+    "web": {
+      "empty": "Esta biblioteca ainda não tem livros.",
+      "gone": "Não há nada neste endereço.",
+      "failed": "O Armarius não conseguiu ler isto. Tente de novo daqui a pouco.",
+      "noFile": "Este livro não tem nenhum arquivo para baixar.",
+      "back": "Voltar ao livro",
+      "needsScript": "Para ler aqui é preciso JavaScript, que este navegador não executa. Ainda assim, você pode baixar o livro.",
+      "size": "{{size}} MB"
+    }
   },
   "readerBooks": {
     "title": "No e-reader",
