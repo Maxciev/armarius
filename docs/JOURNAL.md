@@ -4835,3 +4835,14 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 - **The second asking**, with the wait cut to 0.7, 0.9 and 1.1 s so that pages come late at will (run [52403017961](https://github.com/Maxciev/armarius/actions/runs/52403017961)): each time two tools were refused, asked again and answered, and the third refused failed the step, as it should.
 
 **Not tried**: a user's own computer held back by that service; a real assistant told to call again; a page that listens and is silent, in the run (that it fails the step was read, not made to happen); the lists' asking that ends between the two looks. Three of the twenty Windows computers of the first two runs never came back and their logs are lost: why is not known. `flood`'s remedy is shown by its test: a fault met twice in 90 runs proves nothing by six that pass. The branches `claude/first-window-diagnosis` and `claude/first-window-diagnosis-late` stay for who looks again; they are not to be merged.
+
+### A third fault of the connector's run, seen once: PowerShell answered nothing (2026-12-29)
+
+`without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two of "Two faults of the connector's run that came now and then": a fault of the run, not of Armarius, and no slowness. **Not put right.**
+
+- **What happened** `[thought, and made to happen the same]`: the step before, `few`, asks PowerShell which program the relay started, to close it afterwards, and does not look at the answer. Answered nothing, it closes nothing: its Armarius stays open, the next step's relay finds it and rightly starts none.
+- **What shows it** `[measured]`: the step failed 1.05 s after the one before. With that answer emptied on purpose, the same step fails with the same words after 0.96 s, its first call answered in 3 ms by the Armarius left open. With the answer emptied in the step itself, it takes 1.95 s, for an Armarius is closed and another opened (run [52411516569](https://github.com/Maxciev/armarius/actions/runs/52411516569), branch `claude/started-empty-diagnosis`, not to be merged).
+- **Why PowerShell answered nothing** is not known: asked 490 times in a row on one computer, it always answered. The run throws away what PowerShell says of its own failure, so the log of that day cannot tell.
+- **What would put it right**: `startedBy` (`scripts/connector-run.mjs`) fails with PowerShell's own words when it could not ask, and `few` holds that one program was started, as the other steps do.
+
+**Not tried**: that remedy; the 490 askings on a computer as busy as the one of that day.
