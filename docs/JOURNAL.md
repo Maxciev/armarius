@@ -5260,6 +5260,37 @@ READING-LIFE.md, decision 10. "Bring in what you read" (Settings › My library)
 
 **Not tried**: a file just exported by a member of either site (line F19 of the check-list); a library of 10,000 books with a file as long; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
 
+### Hardcover, both ways (session RL4, 2026-12-29)
+
+READING-LIFE.md, decisions 10 to 12. In Settings › My library, "Read my Hardcover shelves" brings in what a member's shelves say, as a file does; "Send to Hardcover" lists what the books here have that the shelves there do not, and writes what is ticked.
+
+**Read first**, in Hardcover's public pages: its books, its readings, its leaves, its limits. Two things changed the plan.
+
+- **The sign-in cannot open the shelves yet.** They ask for `read:library` and `write:library`, an application may ask no more than its registration has, and ours has neither. Asking anyway would break the sign-in of everyone. So the leave asked is unchanged, a personal key does it, and Settings › Sources offers one under the sign-in, where there was no field any more.
+- **Hardcover dates a reading by itself** when a book becomes read, and its pages do not say with which day. A book read years ago must not be said finished today: the readings are read again after the writing, and one made there gets our day, or none.
+
+**What is written only adds**: a book goes forward alone, stars given there stay, a day that is there is not written twice. A book is told of when it is surely one of the shelves, or by its ISBN; never by its title alone. `scripts/risk.mjs` has a new part, "the user's account at another service", which names the two files that do it.
+
+**Decided alone, for the maintainer to say otherwise**:
+
+- Set aside here is "Paused" there, not "Did not finish": it says less.
+- A book set aside here and being read there is shown, not ticked.
+- Stars alone put no book on the shelves there.
+- Two books here that are one there: the first is told.
+- A book hidden there ("Ignored") is left alone.
+- Lists are not read (a leave of their own); reviews are counted.
+- The key just pasted is the one checked, though the catalogue goes on being asked through the sign-in.
+
+@@REVIEW@@
+
+**In the real program** on Windows (`window-run.mjs pages`, `life-hardcover`, on a copy of a made-up library of 1,000 books, 24.1 s): a key pasted in Settings and accepted by the stand-in (`scripts/hardcover-stand-in.mjs`); two books brought in, one read with its day and its stars, one on "To read", and nothing written there; then two books read here told, one on the shelves and one found by its ISBN, both left without a day, since none is known here; nothing proposed the second time; no error in the page. A run has a secure store of its own: the maintainer's key and sign-in were looked at after it, and had not been written since.
+
+**Looked at**: the key's field, the panel, the list of what comes and the list of what goes, light, dark and light oak, at 1,280 by 820 and 900 by 600, and light at 400 by 600, in English and in German, on made-up books in the browser mode. At 400 the titles were squeezed in a column of their own, in RL3's list too: put right.
+
+**Tests**: @@TESTS@@
+
+**Not tried**: a real account, in either direction (lines F23 and F24 of the check-list); which day Hardcover writes by itself; shelves of thousands of books; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
+
 ### A word looked up (session RD5, 2026-12-29)
 
 READER.md, decision 9. One to three words selected in a book: "Define" beside them, and a small panel with the meanings, the page they come from and its licence. Off until it is turned on in Settings › Sources; while it is off the button is there, and the panel says so and leads to the setting.

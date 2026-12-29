@@ -3732,7 +3732,7 @@ The rules, beside those of `CLAUDE.md`:
 | RL1 | A reading life, in the Rust (**done 2026-12-29**) | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
 | RL2 | A reading life, in the window (**done 2026-12-29**) | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
 | RL3 | Goodreads and StoryGraph (**done 2026-12-29**) | `folder/readings.rs` cut into `folder/readings/`, `Readings.tsx`, `types.ts`, `examples/readings_check.rs`, `src/locales/` | RL1 |
-| RL4 | Hardcover, both ways | `releases/hardcover.rs`, `hardcover_auth.rs`, `folder/readings/`, `Readings.tsx`, `scripts/sources-stand-in.mjs`, `README.md` ("Privacy") | RL3 |
+| RL4 | Hardcover, both ways (**done 2026-12-29**) | `releases/hardcover.rs`, `hardcover_auth.rs`, `folder/readings/`, `Readings.tsx`, `scripts/sources-stand-in.mjs`, `README.md` ("Privacy") | RL3 |
 | EV1 | Two versions put together without asking | `folder/found.rs`, `folder/index.rs`, `folder/watch.rs`, `folder/shelves.rs`, `folder/notes.rs`, `folder/undo.rs`, `src/undo.ts`, `src/locales/` | RD1, OF1, RL1 |
 | EV2 | People, in the Rust | a new `folder/people.rs`, `commands/people.rs`; `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `settings.rs` | RL1, EV1 |
 | EV3 | People, in the window | the foot of the menu, Settings › E-readers, a new `People.tsx`, `src/locales/` | EV2, RL2 |
@@ -4051,6 +4051,8 @@ READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read ne
   **Done on 2026-12-29** (the journal, "What you read, from Goodreads and The StoryGraph"): `folder/readings/` has a file for each service, one for the table and one for the comparison. Brought: read, being read, to read, set aside, the days, the stars; counted and said: reviews, shelves, tags. In the real window: `life-brought`.
   Not done: neither site's own page could be read, and no real file was at hand (line F19 of the check-list).
 - **RL4. Hardcover, both ways**: decisions 10 to 12. **First, read** Hardcover's schema and its leaves. On a stand-in only; what waits for the maintainer is the registration.
+  **Done on 2026-12-29** (the journal, "Hardcover, both ways"): `releases/hardcover_shelf.rs` reads and writes there, `folder/readings/hardcover.rs` compares. The shelves come in as a file does; "Send to Hardcover" shows, then writes what is ticked. A personal key opens them; the sign-in will once the registration has `read:library` and `write:library` (line F23 of the check-list). `risk.mjs` names the two files. In the real window: `life-hardcover`, on a stand-in.
+  Not done: nothing was read from a real account nor written on one (line F24).
 
 ### EV1 to EV6
 
