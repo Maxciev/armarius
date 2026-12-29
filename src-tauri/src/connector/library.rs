@@ -55,7 +55,7 @@ pub static TOOLS: [Tool; 4] = [
         effect: Effect::READS,
         takes: || {
             json!({
-                "text": { "type": "string", "description": "Words searched in titles, authors, series, tags and summaries" },
+                "text": { "type": "string", "description": "Words searched in titles, authors, series, tags, summaries and the fields the user added; `pages:>300`, `bought:paris` ask one of those by its name" },
                 "organized": { "type": "boolean", "description": "false: only books the user has not organized yet" },
                 "series": { "type": "string", "description": "Exact name of a series" },
                 "cycle": { "type": "string", "description": "Exact name of a cycle (a saga above the series)" },
@@ -143,7 +143,7 @@ fn books_find(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> 
     let (question, about) = question(given)?;
     let after = text(given, "cursor")?.map(|cursor| Place::read(cursor, &question)).transpose()?;
     let (ids, books) = of_the_index(data, INDEX_READY, || {
-        let ids = find::ask(data, None, &question, crate::now_secs())?.ids;
+        let ids = find::ask(data, Some(&library), &question, crate::now_secs())?.ids;
         let from = after.as_ref().map_or(0, |place| place.next_in(&ids));
         let page: Vec<i64> = ids.iter().skip(from).take(PAGE).copied().collect();
         let mut found: HashMap<i64, Book> = index::books(data, &page)?.into_iter().map(|book| (book.id, book)).collect();

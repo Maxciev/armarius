@@ -1644,6 +1644,8 @@
     "cover": "“{{title}}” kapağının iki sürümü",
     "bookFile": "“{{title}}” kitabının bir dosyasının iki sürümü: {{name}}",
     "other": "{{name}} dosyasının iki sürümü",
+    "fields": "Kendi alanlarınızın listesinin iki sürümü",
+    "fieldsHint": "Hangisini tutarsanız tutun, yalnızca diğerinde olan alanlar ona eklenir. Kitaplarınızın bu alanlardaki bilgileri değişmez.",
     "lone": "Eşitleme aracının bıraktığı, yanında aslı olmayan bir kopya: {{name}}",
     "tableCaption": "“{{title}}” kitabının iki kartı, alan alan",
     "field": "Alan",

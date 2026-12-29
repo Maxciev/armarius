@@ -3728,7 +3728,7 @@ The rules, beside those of `CLAUDE.md`:
 | NWR | The server reviewed (not Opus: the model that audits) | this page and NETWORK.md; nothing else | NW6 |
 | OF1 | Fields of one's own, in the Rust (**done 2026-12-28**) | a new `folder/fields.rs`, `commands/fields.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `calibre.rs`, `folder/adopt.rs`, `folder/create.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | OF2 | Fields of one's own, in the window (**done**, 2026-12-28, on stand-ins) | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
-| OF3 | Fields, joined, tried, and said | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
+| OF3 | Fields, joined, tried, and said (**done 2026-12-29**) | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
 | RL1 | A reading life, in the Rust (**done 2026-12-29**) | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
 | RL2 | A reading life, in the window | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
 | RL3 | Goodreads and StoryGraph | `folder/readings.rs` cut into `folder/readings/`, `Readings.tsx`, `types.ts`, `examples/readings_check.rs`, `src/locales/` | RL1 |
@@ -3974,6 +3974,14 @@ OWN-FIELDS.md, decision 8, on stand-ins. The table's columns opened to fields (`
 ### OF3. Fields, joined, tried, and said
 
 After OF1 and OF2: the types beside; the assistant's layout tools say a field by its name; `window-run pages` on a calibre library made with columns; the README.
+
+**Done on 2026-12-29** (the journal, "Fields, joined and tried in the window").
+
+- The two sides met with nothing to change in either: their types were compared by hand, then every command was called by the real program on Windows, on a copy of a made-up library of 1,000 books.
+- `window-run.mjs pages` has nine steps more (`fields-*`, `scripts/fields-steps.mjs`), and `first` takes in a calibre library with a column of each kind; `--calibre` gives it a library made by calibre itself, which was tried.
+- An assistant is told the fields by name, apart from Armarius's own words, may show a column of one, and finds books by one.
+- A conflict copy of `fields.json` says what it is; a number too long is refused by the form instead of being changed.
+- What was not tried is in OWN-FIELDS.md, "Tried, and not tried".
 
 ### RL1. A reading life, in the Rust
 

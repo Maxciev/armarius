@@ -1644,6 +1644,8 @@
     "cover": "Zwei Versionen des Covers von „{{title}}“",
     "bookFile": "Zwei Versionen einer Datei von „{{title}}“: {{name}}",
     "other": "Zwei Versionen von {{name}}",
+    "fields": "Zwei Versionen der Liste Ihrer eigenen Felder",
+    "fieldsHint": "Welche Sie auch behalten: Die Felder, die nur die andere hat, werden ihr hinzugefügt. Was in Ihren Büchern steht, ändert sich nicht.",
     "lone": "Eine von einem Synchronisierungsprogramm hinterlassene Kopie, ohne Gegenstück: {{name}}",
     "tableCaption": "Die beiden Karten von „{{title}}“, Feld für Feld",
     "field": "Feld",
