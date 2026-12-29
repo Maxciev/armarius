@@ -252,6 +252,7 @@
     "connectorEnough": "Der Assistent hat eine Grenze erreicht: {{detail}}",
     "servedPortTaken": "Ein anderes Programm auf diesem Computer verwendet diesen Port bereits. Wählen Sie einen anderen unter Einstellungen › Freigabe.",
     "servedNoPassword": "Die Freigabe braucht ein Passwort: Wählen Sie eines unter Einstellungen › Freigabe.",
+    "servedPasswordShort": "Dieses Passwort ist zu kurz: Wählen Sie eines mit mindestens {{detail}} Zeichen.",
     "servedFailed": "Die Freigabe konnte nicht starten. {{detail}}",
     "proposalRefused": "Dies wurde nicht angenommen: {{detail}}",
     "batchChanged": "Der Assistent hat inzwischen geändert, was für dieses Buch vorgeschlagen wird. Sehen Sie es sich an und versuchen Sie es erneut.",
@@ -1182,7 +1183,16 @@
     "today": "Heute verbunden",
     "calls_one": "{{count, number}} Anfrage",
     "calls_other": "{{count, number}} Anfragen",
-    "nobody": "Noch niemand."
+    "nobody": "Noch niemand.",
+    "web": {
+      "empty": "Diese Bibliothek hat noch keine Bücher.",
+      "gone": "Unter dieser Adresse gibt es nichts.",
+      "failed": "Armarius konnte dies nicht lesen. Versuchen Sie es gleich noch einmal.",
+      "noFile": "Dieses Buch hat keine Datei zum Herunterladen.",
+      "back": "Zurück zum Buch",
+      "needsScript": "Zum Lesen hier wird JavaScript benötigt, das dieser Browser nicht ausführt. Sie können das Buch trotzdem herunterladen.",
+      "size": "{{size}} MB"
+    }
   },
   "readerBooks": {
     "title": "Auf dem E-Reader",

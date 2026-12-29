@@ -62,7 +62,9 @@ Left out: the internet (a name, a certificate, a relay); an announcement on the 
 /opds/tags[/<tag>]  /opds/shelves[/<id>]  /opds/search?q=…  /opds/opensearch.xml
 /file/<card>/<format>        a book's file, by the card's identity
 /cover/<card>  /thumb/<card> its cover, whole or small
-/                            the library in a browser; /book/<card>; /search?q=…; /read/<card>
+/                            the library in a browser, ?by=added|title|author&page=…
+/search?q=…  /book/<card>  /read/<card>[/<format>]
+/web/<file>                  what those pages load: a style, a script, the reader's engine
 /kosync/users/create  /kosync/users/auth  /kosync/syncs/progress[/<document>]
 /kobo/<token>/v1/…           a Kobo's own calls
 ```
@@ -117,6 +119,17 @@ By NW1, on 2026-12-28. The types and the names of the contract are as written ab
 - **`pages` and `koreader`** are kept and do nothing until NW3 and NW4: `/` is answered 404. Files, covers and thumbnails are given while the catalogue or the pages are on. `what` is "catalogue" or "pages" today; NW4 and NW5 add theirs.
 - **`today`** is the last 24 hours, not the day since midnight, a hundred callers at most.
 
+By NW3, on 2026-12-29.
+
+- **The pages** (`served/pages.rs`): sixty covers a page, the last added first, or by title or author; the search asks what the window's box asks; an author, a series and a tag on a book's page lead to what the search finds of them. All of it is links and one form. A title, a name or a summary is written as text: a summary's markup is taken out, never passed on.
+- **Their words** are the window's own, wherever they are in the locale files, taken by name by `build.rs`; `served.web` holds only what the window did not say already. The language is the first of `Accept-Language` that the window has, else English.
+- **`/read/<card>/<format>`** reads one file of the book; without a format, the most comfortable (EPUB, KEPUB, AZW3, MOBI, AZW, PRC, FB2, FBZ, CBZ, then PDF). A CBR is only taken. Where the book was left, the size of the letters and the paper are kept by that browser alone: nothing goes back to the library.
+- **The engine is given as it is in `src/vendor/foliate-js`**, with no build of its own. The program is 321 KB larger: 260 of the engine, 29 of the pages' own files, 32 of words.
+- **What a book can do on that page**, which has the password: the window's own cleaning is used (`src/bookGuard.js`, one file for both), its pages are in a frame that runs no script (but in Safari, where the engine needs it), and the page's policy lets no script run but this server's and nothing be asked elsewhere.
+- **A least length for the password: 8 characters** (`servedPasswordShort`, the number in `detail`), the spaces around it not counted. Ten tries a minute from one address leave 8 characters out of reach; fewer are often a word or a date. One saved before is kept.
+- **Passwords with accents** were settled by NW1 (above, "Decision 4").
+- **`what`** is "pages" for a browser that takes a file or a cover, "catalogue" for anything else, when both are on.
+
 ### Left unsaid, and what the window supposes (NW2, 2026-12-28)
 
 The Rust is right where it answers otherwise; NW6 brings the window to it.
@@ -127,13 +140,14 @@ The Rust is right where it answers otherwise; NW6 brings the window to it.
 4. `addresses` are bare, without a slash at the end: the window adds `/opds`, `/` and `/kosync`, for what is given only.
 5. `set_served` with a password and `on: false` saves the password: the window saves it first, then turns on with `password: null`.
 6. `set_served` answers once the server listens or has failed to. A port taken is in the state (`failed`), the setting staying on.
-7. The window lets through a port from 1024 to 65535, and any password that is not made of spaces only. **No least length is written anywhere**, and nothing says what becomes of a password with letters outside ASCII, which programs do not all send the same way in HTTP Basic: NW6 or NWR settles both.
+7. The window lets through a port from 1024 to 65535, and any password that is not made of spaces only. **No least length is written anywhere**, and nothing says what becomes of a password with letters outside ASCII, which programs do not all send the same way in HTTP Basic. (Both settled since: see NW3 above.)
 8. `today` is the Rust's to empty at midnight: the window shows what it is given.
 9. The window's words are `served.*` in the locale files, and all of English is read at the start. The browser pages' words (NW3) are better under `served.web`, for `build.rs` to take that part alone.
 
 ## Tried, and not tried
 
 - **NW1, 2026-12-28**: a client inside the tests, on `127.0.0.1` and on made-up libraries of 1 to 120 books: every feed read to its end, a search, files whole and by parts, each refusal, the server turned off under a download, the library and the data folder compared before and after. No reading application was pointed at it, and nothing listened on the house's network: that a feed pleases KOReader, Librera and Readest is concluded from their sources, not seen.
+- **NW3, 2026-12-29**: each page read as text by the tests, in four languages. In Chromium on this computer, on 125 made-up books: browsed, searched, books read as EPUB, FB2 and CBZ, one in Arabic, and pages turned by keys, buttons and touch on a phone's screen that was simulated. The books made to misbehave, as EPUB, MOBI, AZW3 and laid out in advance: no script ran and nothing was asked of the network, with the frame closed to scripts and with it open as it is for Safari. **Not tried**: Safari and Firefox, a real phone, a large book over a slow Wi-Fi, a PDF in each browser's own reader. A comic in EPUB that does not say its pages are pictures is read as text there; the window sees it (`src/pageBook.ts`).
 - **The window (NW2)**, on stand-ins only: no server answered it, nothing was typed on another device, and the system's question about its firewall was not seen. It says what decisions 3 and 5 ask it to say.
 
 ### What only hands can do
