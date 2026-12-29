@@ -1444,6 +1444,16 @@
       "tight": "狭い",
       "usual": "標準",
       "loose": "広い"
+    },
+    "display": {
+      "ownFont": "別のフォント…",
+      "fontName": "このコンピューターにあるフォントの名前",
+      "fontHint": "Enter キーで適用します。",
+      "fontMissing": "このコンピューターに「{{name}}」というフォントはありません。本のフォントで表示しています。",
+      "alignment": "行揃え",
+      "justified": "両端揃え",
+      "ragged": "両端揃えなし",
+      "scrolled": "スクロール"
     }
   },
   "enhance": {

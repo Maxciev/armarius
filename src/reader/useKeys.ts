@@ -25,10 +25,12 @@ interface Options {
   onEscape: () => boolean;
   side: (to: "left" | "right") => void;
   turn: (by: 1 | -1) => void;
+  /** The arrows up and down (`Engine.line`). */
+  line: (by: 1 | -1, held: boolean) => void;
 }
 
 /** The keys of the reader, wherever the pointer is: in the window, and in the book's own pages. */
-export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, side, turn }: Options) {
+export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, side, turn, line }: Options) {
   const onKey = (e: KeyboardEvent) => {
     if (!showing) return;
     if (e.key === "F11" && !e.ctrlKey && !e.altKey && !e.metaKey) {
@@ -53,8 +55,10 @@ export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, side, 
       return;
     } else if (e.key === "ArrowLeft") side("left");
     else if (e.key === "ArrowRight") side("right");
-    else if (e.key === "PageDown" || e.key === "ArrowDown" || (e.key === " " && !e.shiftKey)) turn(1);
-    else if (e.key === "PageUp" || e.key === "ArrowUp" || (e.key === " " && e.shiftKey)) turn(-1);
+    else if (e.key === "ArrowDown") line(1, e.repeat);
+    else if (e.key === "ArrowUp") line(-1, e.repeat);
+    else if (e.key === "PageDown" || (e.key === " " && !e.shiftKey)) turn(1);
+    else if (e.key === "PageUp" || (e.key === " " && e.shiftKey)) turn(-1);
     else return;
     e.preventDefault();
   };

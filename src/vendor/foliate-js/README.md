@@ -32,7 +32,11 @@ Each is marked `Armarius:` in the code.
    longer fails.
 4. `mobi.js`: a page of a MOBI, and of an AZW3, passes by `transformTarget` as an EPUB's does, for
    its scripts to be taken out (until 2026-12-21 only the Content Security Policy held them).
-5. Line endings normalised.
+5. `paginator.js`, a chapter scrolled (`flow="scrolled"`): going on after the end of the last chapter,
+   or back before the first, does nothing (it failed, and nothing turned any more); the part of the
+   book read counts what shows, as for a page; a first scroll at the top of a chapter is said as the
+   others are; a picture is no higher than the window.
+6. Line endings normalised.
 
 `view.d.ts` is Armarius's own: the types of the part it uses.
 

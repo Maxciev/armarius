@@ -32,7 +32,8 @@ Since session RD0. `src/components/BookReader.tsx` (160 lines) holds the stage a
 | `useEngine.ts` | foliate-js: the file read, the place said and kept, the look given, `hear` (each page laid out) |
 | `useKeys.ts`, `usePointer.ts`, `usePassage.ts`, `useFullScreen.ts` | the keys; the wheel and the clicks; the passage selected; the whole screen |
 | `Bar.tsx`, `Foot.tsx`, `Panel.tsx`, `PassageBar.tsx` | the bar, the foot, a tool's panel, the small bar beside a passage |
-| `Contents.tsx`, `Display.tsx` | the first two tools' panels |
+| `Contents.tsx`, `Display.tsx` | the first two tools' panels; `OwnFont.tsx`, a typeface typed by its name |
+| `scrolled.ts` | a chapter scrolled: its ends, how far a key goes, how many heights of the window it has |
 
 **To add a tool**: its files here, and its entry in `TOOLS`. The entry says, each if it has one:
 
@@ -61,8 +62,8 @@ Taken by the main session on 2026-12-28. The maintainer asked for the whole; wha
 7. **Searching in a book** uses the engine's `search`, section by section, with its progress and a Stop. In a PDF the text is asked of pdf.js page by page. A comic has no text: the search is not offered.
 8. **A footnote opens over the page.** The engine's `link` is listened to; a call (`epub:type="noteref"`, `role="doc-noteref"`, or a short link to an `aside` or to a numbered paragraph in a notes section) shows the note in a small panel, its markup cleaned as a page's is (`cleanMarkup`), with "Go to the note". Any other link goes where it went.
 9. **The dictionary asks Wiktionary, through the Rust, and only once turned on.** The page cannot call the network and must not. `define` is a command; the source is Wiktionary's own API, in the book's language; it is one more source in Settings › Sources, off until the user turns it on, and the README's "Privacy" says what is sent: the word, and nothing of the book. A dictionary kept on the computer (StarDict files of the user's) is left for later.
-10. **A scrolled view is the engine's**, one chapter at a time: `flow="scrolled"`. The wheel then scrolls and no longer turns the page; the end of a chapter leads to the next. A book scrolled whole, end to end, is not in the engine and is not built.
-11. **Justification becomes a setting**, on as today. **A typeface of one's own** is one the system has, chosen by its name; no file is copied.
+10. **A scrolled view is the engine's**, one chapter at a time: `flow="scrolled"`. The wheel then scrolls and no longer turns the page; the end of a chapter leads to the next. A book scrolled whole, end to end, is not in the engine and is not built. **Built** (RD6): the wheel leaves a chapter by another gesture than the one that came to its end, and an arrow kept down stops there.
+11. **Justification becomes a setting**, on as today. **A typeface of one's own** is one the system has, chosen by its name; no file is copied. **Built** (RD6): a name is typed; whether the system has it is measured, for `document.fonts.check` says yes to any name. Not justified, no word is cut either; the book's own `text-align: justify` is given up too, its centred titles are not.
 12. **Reading aloud speaks with the system's voices** (`speechSynthesis`), from the text the engine cuts (`tts.js`), sentence by sentence, the sentence said being marked on the page. Where the window has no voice, the button is not shown and Settings says why. No voice is downloaded, nothing leaves the computer.
 13. **Comics**: one page, two pages, or as the window allows; left to right or right to left; the page fitted to the window, to its width, or made larger. Chosen in "Display", and kept **per book** on this computer (`reading.json`, `books`), since a manga and a novel do not share them. A comic's own `ComicInfo.xml` (`Manga: YesAndRightToLeft`) gives the direction when nothing was chosen.
 14. **Keys**: Ctrl+F searches, Ctrl+B sets a bookmark, Ctrl+Shift+N opens the notes. They are in the list Settings shows (`SHORTCUTS`), in a group of the reader's own.
@@ -150,10 +151,13 @@ Everything crosses in camelCase. An error is an `AppError`: `{ code, detail }`.
 ### Changed while built
 
 - **RD0**: a tool has two things decision 1 did not name: `over`, a part drawn over the page as long as the book is open (footnotes and highlights listen to the engine, with no panel open), and what it keeps in the reader (`keep`). The books a tool is for are said by a function, not by "flows" or "does not": a search is for a PDF and not for a comic, and neither flows. `readBook` takes the format in the same object as the place.
+- **RD6**: the look gains `flow` ("pages", "scrolled"), `justify` and `ownFont`, and `font` the value "own", so that the name is kept while another typeface is chosen.
 
 ## Tried, and not tried
 
 - **RD0**, in a browser (Chromium), on the real engine and a made-up EPUB and CBZ: 24 pictures before and after; the keys, the wheel, Ctrl and the wheel, the strips at the sides, the contents and "Back to where I was"; the bar of a passage with a tool made for the trial, at 1,280 by 820, 900 by 600 and 480 by 300, for a passage that begins on the page before, and in a PDF of three pages at 1,280 by 820. Not tried: the application's own window, a PDF made larger, a book written from top to bottom or read from right to left, WebKit.
+
+- **RD6**, in Edge 159 and in Playwright's WebKit, both on Windows, on the real engine and two made-up EPUBs (four chapters, one a picture, one shorter than the window; the other written from top to bottom): the wheel, the keys, the click by an edge, the end of the last chapter, the place found again after three openings and after each change of view, a typeface there and one that is not. Not tried: the application's own window, a trackpad's run-on, a touch screen, an AZW3.
 
 ### What only hands can do
 

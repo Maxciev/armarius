@@ -1444,6 +1444,16 @@
       "tight": "緊湊",
       "usual": "標準",
       "loose": "寬鬆"
+    },
+    "display": {
+      "ownFont": "其他字型…",
+      "fontName": "這部電腦上某個字型的名稱",
+      "fontHint": "按 Enter 鍵使用。",
+      "fontMissing": "這部電腦沒有名為「{{name}}」的字型：現以書籍本身的字型顯示。",
+      "alignment": "對齊方式",
+      "justified": "左右對齊",
+      "ragged": "不左右對齊",
+      "scrolled": "捲動"
     }
   },
   "enhance": {

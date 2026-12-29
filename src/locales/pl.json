@@ -1687,6 +1687,16 @@
       "tight": "Ciasna",
       "usual": "Zwykła",
       "loose": "Luźna"
+    },
+    "display": {
+      "ownFont": "Inny…",
+      "fontName": "Nazwa kroju pisma na tym komputerze",
+      "fontHint": "Naciśnij Enter, aby go użyć.",
+      "fontMissing": "Na tym komputerze nie ma kroju pisma „{{name}}”: wyświetlany jest krój z książki.",
+      "alignment": "Wyrównanie",
+      "justified": "Wyjustowany",
+      "ragged": "Niewyjustowany",
+      "scrolled": "Przewijanie"
     }
   },
   "enhance": {
