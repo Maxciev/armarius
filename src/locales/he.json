@@ -1653,6 +1653,16 @@
       "tight": "צפוף",
       "usual": "רגיל",
       "loose": "מרווח"
+    },
+    "display": {
+      "ownFont": "גופן אחר…",
+      "fontName": "שם של גופן במחשב הזה",
+      "fontHint": "הקישו Enter כדי להשתמש בו.",
+      "fontMissing": "אין במחשב הזה גופן בשם ״{{name}}״: מוצג הגופן של הספר.",
+      "alignment": "יישור",
+      "justified": "מיושר לשני הצדדים",
+      "ragged": "לא מיושר",
+      "scrolled": "גלילה"
     }
   },
   "enhance": {

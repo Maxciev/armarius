@@ -1481,6 +1481,16 @@
       "tight": "紧凑",
       "usual": "标准",
       "loose": "宽松"
+    },
+    "display": {
+      "ownFont": "其他字体…",
+      "fontName": "本机上某个字体的名称",
+      "fontHint": "按 Enter 键使用。",
+      "fontMissing": "本机没有名为“{{name}}”的字体：现以书籍自带的字体显示。",
+      "alignment": "对齐方式",
+      "justified": "两端对齐",
+      "ragged": "不两端对齐",
+      "scrolled": "滚动"
     }
   },
   "enhance": {

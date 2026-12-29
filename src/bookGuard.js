@@ -62,6 +62,16 @@ export function cleanStyle(text) {
 }
 
 /**
+ * A style whose justified text is justified only while the reader wants it (`ReadingLook.justify`):
+ * the book's "justify" becomes a value the page's own style may change (`pageStyles`). Said anew
+ * for the whole page, it would put its centred titles at the start of the line too. Where nothing
+ * changes it, as in a browser, the text is justified as the book says.
+ */
+export function justifyByChoice(text) {
+  return text.replace(/(?<![\w-])((?:-epub-)?text-align\s*:\s*)justify(?![\w-])/gi, "$1var(--armarius-justify, justify)");
+}
+
+/**
  * A cover page as calibre writes it, every book it converted having one: a drawing of one picture,
  * which asks to be stretched to the page (`preserveAspectRatio="none"`). It keeps its proportions,
  * as calibre does when asked to (`xMidYMid meet`, its other choice).
@@ -95,7 +105,7 @@ export function cleanMarkup(text, type) {
     const said = node.nodeValue ?? "";
     if (!/type\s*=\s*["']text\/css["']/.test(said) || isFar(/href\s*=\s*["']([^"']*)["']/.exec(said)?.[1] ?? "")) node.remove();
   }
-  for (const el of [...doc.querySelectorAll("style")]) if (el.textContent) el.textContent = cleanStyle(el.textContent);
+  for (const el of [...doc.querySelectorAll("style")]) if (el.textContent) el.textContent = justifyByChoice(cleanStyle(el.textContent));
   const drawing = (el) => el.namespaceURI === "http://www.w3.org/2000/svg";
   for (const el of [...doc.querySelectorAll("*")]) {
     const link = el.localName === "a" || el.localName === "area";
@@ -105,7 +115,7 @@ export function cleanMarkup(text, type) {
       else if (name === "ping" || (FETCHED.includes(name) && !(link && name === "href") && anyFar(attr.value, name.endsWith("srcset")))) el.removeAttributeNode(attr);
       // (a style, and a drawing's colours, masks and filters, which may name an address too)
       else if (name === "style" || (drawing(el) && attr.value.includes("("))) {
-        const clean = cleanStyle(attr.value);
+        const clean = justifyByChoice(cleanStyle(attr.value));
         if (clean !== attr.value) attr.value = clean;
       }
     }
@@ -120,7 +130,7 @@ export function guardBook(book) {
     const detail = event.detail;
     const type = String(detail.type ?? "");
     if (/^\s*text\/css/i.test(type)) {
-      detail.data = Promise.resolve(detail.data).then(async (data) => (data ? cleanStyle(typeof data === "string" ? data : await data.text()) : data));
+      detail.data = Promise.resolve(detail.data).then(async (data) => (data ? justifyByChoice(cleanStyle(typeof data === "string" ? data : await data.text())) : data));
       return;
     }
     if (!MARKUP.test(type) && !GUESSED.test(type)) return;

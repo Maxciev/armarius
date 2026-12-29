@@ -2,6 +2,7 @@ import { Fragment, createElement, useCallback, useEffect, useLayoutEffect, useRe
 import { useTranslation } from "react-i18next";
 import { useLatest } from "../latest";
 import { FONT_FACES } from "../reading";
+import { faceOf } from "../readingPage";
 import { callOf, noteOf, type Note, type Piece } from "./footnotes";
 import type { Passage, Reader } from "./reader";
 import { boxOf } from "./usePassage";
@@ -51,7 +52,8 @@ export function Footnote({ reader }: { reader: Reader }) {
   const latest = useLatest({ panel, look, goTo });
   const shown = open && open.panel === panel && open.look === look ? open : null;
 
-  useEffect(() => {
+  // (before the page is painted: the first call pressed is heard)
+  useLayoutEffect(() => {
     if (!view) return;
     // (the last link pressed is the one answered, unless the page was turned since)
     let asked = 0;
@@ -143,7 +145,7 @@ export function Footnote({ reader }: { reader: Reader }) {
     setOpen(null);
     void goTo(to);
   };
-  const font = look.font === "book" ? FONT_FACES.literata.stack : FONT_FACES[look.font].stack;
+  const font = faceOf(look) ?? FONT_FACES.literata.stack;
   return (
     <>
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click beside the note closes it, Escape does from the keyboard */}

@@ -35,11 +35,35 @@ export const engineModule = {
 };
 
 /** The renderer inside the view: its attributes are the layout asked; `styles`, the page's styles. */
+/**
+ * A chapter scrolled (`flow="scrolled"`) is `viewSize` high, `size` of it (which
+ * the test gives) showing from `start`; a test moves it (`scrollTo`), as the wheel does in the window.
+ */
 export class FakeRenderer extends EventTarget {
   attributes = new Map<string, string>();
   styles = "";
   pages = 10;
   page = 1;
+  size: number | undefined = undefined;
+  viewSize = 2000;
+  start = 0;
+  private side?: "width" | "height";
+  /** That of a book written across the page, unless a test gives another. */
+  get sideProp(): "width" | "height" {
+    return this.side ?? (this.scrolled ? "height" : "width");
+  }
+  set sideProp(side) {
+    this.side = side;
+  }
+  get end() {
+    return this.start + (this.size ?? 0);
+  }
+  get scrolled() {
+    return this.attributes.get("flow") === "scrolled";
+  }
+  getAttribute(name: string) {
+    return this.attributes.get(name) ?? null;
+  }
   setAttribute(name: string, value: string) {
     engine.work.push(`layout ${name}`);
     this.attributes.set(name, value);
@@ -83,11 +107,20 @@ export class FakeView extends HTMLElement {
     engine.gone.push(target);
     return typeof target === "string" && target.includes(".xhtml") ? { index: 0 } : undefined;
   }
-  async next() {
-    engine.turned.push("next");
+  /** A chapter scrolled moved there: said by the renderer, then by the view, as in the engine. */
+  scrollTo(...[to]: unknown[]) {
+    const { renderer } = this;
+    renderer.start = Math.min(Number(to), renderer.viewSize - (renderer.size ?? 0));
+    renderer.dispatchEvent(new Event("scroll"));
+    renderer.dispatchEvent(new CustomEvent("relocate", { detail: { index: 0, reason: "scroll" } }));
+    this.at(renderer.end / renderer.viewSize);
   }
-  async prev() {
-    engine.turned.push("prev");
+  /** (how far, when it is said: a chapter scrolled) */
+  async next(distance?: number) {
+    engine.turned.push(distance === undefined ? "next" : `next ${Math.round(distance)}`);
+  }
+  async prev(distance?: number) {
+    engine.turned.push(distance === undefined ? "prev" : `prev ${Math.round(distance)}`);
   }
   getCFI(index: number) {
     return `epubcfi(/6/${(index + 1) * 2})`;

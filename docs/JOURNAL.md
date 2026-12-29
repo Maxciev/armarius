@@ -4958,6 +4958,26 @@ Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "C
 
 **Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
 
+### A chapter scrolled, the text justified or not, a typeface of one's own (session RD6, 2026-12-29)
+
+Three settings of the panel "Display", for the books whose pages flow.
+
+- **Scrolled**, a third choice beside one page and two: a chapter in one piece. The web view scrolls it; at its end, the wheel leads to the next chapter by another gesture (200 ms without a turn), so that no chapter is run past. The arrows scroll 80 pixels, the page keys and the space bar 88 % of the window; an arrow kept down stops at the end. The strips at the sides and the click by an edge are off. A height of the window gone by counts as a page turned, for "reading" on the card. A text written from top to bottom goes sideways, by the wheel too.
+- **Not justified**: neither what Armarius justifies nor what the book does. The book's `text-align: justify` becomes a value the page can change (`justifyByChoice`), so its centred titles stay where they are; forcing the whole page would have moved them. No word is cut at a line's end then: a word is cut to fill a justified line.
+- **A typeface of the computer**, typed by its name, used at Enter or when the box is left. One that is not there is said, and the book's own is shown.
+
+**What was thought and is wrong** `[measured]`: `document.fonts.check`, named by the audit, answers yes for "No Such Face", in Edge 159 and in WebKit alike. Letters are measured in that typeface with another behind it: as wide as the other alone, it is not there. Eleven names tried in each engine, all right.
+
+**Four faults of the engine, met only when scrolled**, put right and marked: going on after the last chapter failed and no page could be turned any more; the last chapter's end was not the end of the book, so a book was never "read"; the first scroll at the top of a chapter was not said, so its place not kept; a picture could be higher than the window.
+
+**The figures**: the first file, 538.99 kB before and after; with the files read beside it (the words are there), 840.08 kB to 840.82. The reader's own, read with a book: `BookReader` 19.29 to 20.85, `Display` 3.78 to 5.45.
+
+**Decided alone**: the choice "Scrolled" put with one page and two rather than in a group of its own; no word cut when not justified; the words under `reading.display` and not `reader.display`, `reader` being the e-reader's page.
+
+**Checked**: 13 tests, and the 1,254 of the interface; the real engine in Edge 159 and in Playwright's WebKit, on two made-up EPUBs (READER.md, "Tried, and not tried"); the window of a development build (WebView2 159) on a made-up library of 30 books: the wheel, the page keys, the next chapter; ten pictures looked at, light, dark and light oak, 1,280 by 820 to 400 by 600 and 480 by 300, English and German. The place is the same after three openings, and after going from pages to scrolled and back.
+
+**Not tried**: a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.
+
 ### A note shown in its place (session RD4, 2026-12-29)
 
 A call to a note pressed in a book shows the note beside it, over the page, with "Go to the note" and a cross; Escape, a click beside, another page or another panel close it, and the focus goes back to the call. A link that calls no note goes where it went.

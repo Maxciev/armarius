@@ -496,6 +496,20 @@
   display: grid;
   gap: var(--space-3);
 }
+/* the name of a typeface of the computer, under those offered */
+.reading-own-font {
+  display: grid;
+  gap: var(--space-3);
+}
+.reading-own-font input {
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-4) var(--space-5);
+}
 .reading-size {
   display: flex;
   align-items: center;
