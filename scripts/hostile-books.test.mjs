@@ -4,9 +4,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanMarkup, guardBook } from "../src/reading";
+import { callOf, noteOf } from "../src/reader/footnotes";
+import { EPUB } from "../src/vendor/foliate-js/epub.js";
 import { MOBI } from "../src/vendor/foliate-js/mobi.js";
 import { unzlibSync } from "../src/vendor/foliate-js/vendor/fflate.js";
-import { ASKING, FIRST_LINE, NETWORK, PRESSED, hostileAzw3, hostileEpub, hostileMobi, hostilePage } from "./hostile-books.mjs";
+import { ASKING, FIRST_LINE, NETWORK, PRESSED, hostileAzw3, hostileEpub, hostileMobi, hostileNotes, hostileNotesEpub, hostilePage, NOTE_LINE } from "./hostile-books.mjs";
 
 afterEach(() => vi.unstubAllGlobals());
 const RUNS = /__bookRan|<script|script:|<iframe|<object|<set|frame\.js/;
@@ -84,5 +86,30 @@ describe("the page that misbehaves", () => {
     const given = await detail.data;
     if (cleaned) expect(given).not.toMatch(RUNS);
     else expect(await given.text()).toBe(held);
+  });
+});
+
+// (session RD4: a note is shown in the reader's own window)
+describe("the notes that misbehave", () => {
+  const files = new Map(hostileNotes());
+
+  it("are well formed, and in the file", () => {
+    for (const name of ["c1.xhtml", "notes.xhtml"]) expect(new DOMParser().parseFromString(files.get(name), "application/xhtml+xml").querySelector("parsererror"), name).toBeNull();
+    expect(new TextDecoder().decode(hostileNotesEpub())).toContain(NOTE_LINE);
+  });
+
+  it.each(["call-said", "call-short"])("give their words, and nothing else of theirs, by %s", async (id) => {
+    const book = await new EPUB({ loadText: (name) => files.get(name) ?? null, loadBlob: () => null, getSize: () => 1 }).init();
+    const view = { book, renderer: { getContents: () => [] } };
+    const a = (await book.sections[0].createDocument()).getElementById(id);
+    const note = await noteOf(view, a, book.sections[0].resolveHref(a.getAttribute("href")), callOf(a));
+    const said = JSON.stringify(note);
+    expect(said).toContain(NOTE_LINE);
+    expect(said).toContain("a link that runs");
+    expect(said).not.toMatch(RUNS);
+    expect(said).not.toMatch(ASKS);
+    expect(said).not.toMatch(/__bookRan|fixed|modal|root|password|send|display/);
+    const tags = (pieces) => pieces.flatMap((piece) => (typeof piece === "string" ? [] : [Object.keys(piece).sort().join(), piece.tag, ...tags(piece.pieces)]));
+    expect(new Set(tags(note.pieces))).toEqual(new Set(["pieces,tag", "p", "b", ...(id === "call-said" ? ["div"] : [])]));
   });
 });
