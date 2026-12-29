@@ -4973,9 +4973,10 @@ Session OF3 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md)). OF1's Rust and OF2's 
 - **What a sync tool leaves of `fields.json`** says what it is ("Two versions of the list of your fields") and that no field is lost whichever is kept.
 - **A whole number of more than fifteen digits** is refused by the form ("too long"). It was accepted, and kept changed.
 - **A fault of the run itself**: the whole run could not pass since the steps of "You might like" were added after the mail's (2026-12-26): `discover-added` read a file that `mail-convert` had already moved into the library. Put right.
+- **A test that failed now and then** (`readerFootnote.test.tsx`, about one run in three here, and once on GitHub): the book's page was drawn a moment before the reader listened to its calls to notes, and a call pressed in between was followed as a link. It listens from the drawing on: no failure in 30 runs.
 
 **Decided alone, for the maintainer to say otherwise**: `book_get` does not give an assistant what the fields hold (line F15 of the check-list).
 
-**Figures**: the window's first file 539.02 kB, from 538.99 on the same `main`. WHOLE
+**Figures**: the window's first file 539.02 kB, from 538.99 on the same `main`. The whole run of the real program, `main` taken in: its 57 steps passed, no error in the page, 135 pictures.
 
 **Not tried**: a real library of a user's; two computers with a sync tool; the Mac and Linux windows, whose date box is drawn otherwise; a real assistant (the run's own client stood for one); Armarius 0.9.3 on a library with fields; the speed when 10,000 books have values.

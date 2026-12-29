@@ -51,7 +51,8 @@ export function Footnote({ reader }: { reader: Reader }) {
   const latest = useLatest({ panel, look, goTo });
   const shown = open && open.panel === panel && open.look === look ? open : null;
 
-  useEffect(() => {
+  // (from the moment the page is drawn: an effect left for later would let the first call pressed be followed)
+  useLayoutEffect(() => {
     if (!view) return;
     // (the last link pressed is the one answered, unless the page was turned since)
     let asked = 0;
