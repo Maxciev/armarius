@@ -141,11 +141,14 @@
   display: flex;
   flex-direction: column;
 }
+/* (the second group goes under the first rather than out of the window, once nothing shorter holds) */
 .reading-bar {
+  container: reading-bar / inline-size;
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-2) var(--space-6);
   padding: var(--space-4) var(--space-7);
   border-bottom: 1px solid var(--line);
 }
@@ -153,6 +156,9 @@
   flex: none;
   display: flex;
   gap: var(--space-4);
+}
+.reading-tools:last-child {
+  margin-inline-start: auto;
 }
 .reading-bar .secondary {
   margin-top: 0;
@@ -172,13 +178,39 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  container-type: inline-size;
+  container: reading-title / inline-size;
 }
 /* (between two groups of buttons that leave it the room of a letter or two, nothing is better; the
    tab above has the title, and a screen reader still finds it here) */
-@container (width < 88px) {
+@container reading-title (width < 88px) {
   .reading-title > * {
     font-size: 0;
+  }
+}
+.reading-back-arrow {
+  display: none;
+}
+:dir(rtl) > .reading-back-arrow {
+  transform: scaleX(-1);
+}
+@container reading-bar (width < 1080px) {
+  .reading-back-arrow {
+    display: inline-block;
+  }
+  .reading-back-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container reading-bar (width < 940px) {
+  .reading-tools {
+    gap: var(--space-2);
+  }
+  .reading-bar .secondary {
+    padding-inline: var(--space-5);
   }
 }
 /*
@@ -221,6 +253,9 @@
   position: absolute;
   inset: 0;
   color-scheme: light;
+  /* (the scroll bar is the engine's, out of reach of `::-webkit-scrollbar`: without these, a white
+     band down the edge of the paper) */
+  scrollbar-color: color-mix(in srgb, var(--paper-ink) 38%, transparent) transparent;
 }
 .reading-stage[data-paper="night"] .reading-page {
   color-scheme: dark;
