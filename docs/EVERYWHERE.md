@@ -66,7 +66,7 @@ Built by EV1 (2026-12-29), in `folder/together.rs`.
 | Files, cover | that side, if they are in the folder | a doubt |
 | Everything else, one's own fields one by one | that side | a doubt |
 
-**One doubt leaves the whole copy** to the user, and nothing is written. So does a card that differs and seems only older, unless it was put together before: it may be a change taken back on the other computer, whose history has not come. An e-reader's record too, when the two give it two owners, two colours or two addresses. It is looked at again when something of that book changes.
+**One doubt leaves the whole copy** to the user, and nothing is written. So does a card that differs and seems only older, unless it was put together before: it may be a change taken back on the other computer, whose history has not come. An e-reader's record too, when the two give it two owners, two colours or two addresses; "My library" lists that one only when its name holds the tool's words ("conflicted copy"). It is looked at again when something of that book changes.
 
 **The order**: both versions in `history/` (`…-own-book.json`, `…-copy-book.json`), then the card, only if its file is still as it was read, then the copy to the bin, only if it is still as it was read. Those of `.armarius/` are kept in `.armarius/history/`, the last sixty.
 
