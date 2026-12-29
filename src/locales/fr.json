@@ -152,6 +152,8 @@
     "io": "Erreur de fichier : {{detail}}",
     "internal": "Erreur inattendue : {{detail}}",
     "panic": "Armarius a buté sur une faute qui lui est propre : {{detail}}. Elle est écrite dans le journal des fautes (Messages).",
+    "dictionaryOff": "Le dictionnaire est éteint. Il interroge le Wiktionnaire, sur internet : allumez-le dans les Paramètres, sous Sources.",
+    "dictionaryNothing": "Le Wiktionnaire ne connaît pas ce mot.",
     "network": "Erreur réseau : {{detail}}",
     "source": "Une source a répondu par une erreur : {{detail}}",
     "hardcoverToken": "Hardcover a refusé la clé ; vérifiez-la dans les paramètres. ({{detail}})",
@@ -1068,6 +1070,15 @@
       },
       "keyList": "Les surlignages, notes et marque-pages du livre",
       "keyMark": "Mettre un marque-page à la page, ou l’enlever"
+    },
+    "define": {
+      "label": "Sens",
+      "action": "Définir",
+      "asking": "Recherche de « {{word}} »…",
+      "again": "Redemander",
+      "title": "Dictionnaire",
+      "hint": "« Définir », à côté d’un mot sélectionné dans un livre, demande son sens au Wiktionnaire, le dictionnaire libre. Seuls le mot et la langue du livre sont envoyés. Quand le Wiktionnaire de cette langue ne connaît pas le mot, celui en anglais est interrogé.",
+      "on": "Chercher les mots dans le Wiktionnaire"
     }
   },
   "mail": {
