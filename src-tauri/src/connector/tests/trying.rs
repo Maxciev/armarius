@@ -360,7 +360,7 @@ fn a_trial_is_its_assistants() {
     let (connector, told, _) = connector(&made.data);
     connector.follow(&everything_on());
     let (mut one, mut two) = (Assistant::at(&made.data, Revision::Of2025), Assistant::at(&made.data, Revision::Of2026));
-    let another = |refusal: (String, String)| assert_eq!(refusal, ("connectorNoTrial".into(), "what is being tried is another assistant's".into()));
+    let another = |refusal: (String, String)| assert_eq!(refusal, ("connectorNoTrial".into(), "another assistant's trial is under way".into()));
     one.call("theme_try", json!({ "file": a_theme("Night", "#ffffff") })).unwrap();
     assert_eq!(two.call("theme_try", json!({ "file": a_theme("Grey", "#777777") })).unwrap()["ok"], false);
     another(two.refusal("theme_keep", json!({})));

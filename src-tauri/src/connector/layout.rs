@@ -37,7 +37,7 @@ pub static TOOLS: [Tool; 4] = [
         name: "layout_try",
         title: "Try a layout",
         description: "Shows the library's page with these settings, on made-up books, without keeping them, and gives its picture (1280 x 820). \
-                      `ok` false: not shown; `problems` says each setting at fault, with the bounds `wanted` and what it `got`. `changed`: what differs from the user's own. `notSeen`: what this page cannot show. \
+                      `ok` false: not shown; `problems` names each setting at fault, with the bounds `wanted` and what it `got`. `changed`: what differs from the user's own. `notSeen`: what this page cannot show. \
                       Each trial starts from the user's own settings: give every setting you change, again. The user keeps or drops it with the buttons of the window.",
         area: Area::Layout,
         effect: WEARS,
@@ -48,9 +48,9 @@ pub static TOOLS: [Tool; 4] = [
     },
     Tool {
         name: "layout_keep",
-        title: "Ask to keep the layout tried",
+        title: "Ask to keep the layout being tried",
         description: "Asks the user, in the window, to keep the layout being tried. It keeps nothing: `waiting` is true until they press \"Keep this layout\" there; tell them so. \
-                      Once they did, layout_get has it in `values`. The trial ends if you disconnect before that.",
+                      Once they have, layout_get has it in `values`. The trial ends if you disconnect before that.",
         area: Area::Layout,
         effect: WEARS,
         takes: || json!({}),
@@ -64,7 +64,7 @@ pub static TOOLS: [Tool; 4] = [
     },
     Tool {
         name: "layout_drop",
-        title: "Drop the layout tried",
+        title: "Drop the layout being tried",
         description: "Gives the window back as it was before the trial. `dropped` false: no layout was being tried.",
         area: Area::Layout,
         effect: WEARS,
@@ -82,7 +82,7 @@ fn layout_try(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> 
         other => other.clone(),
     };
     if !values.is_object() || length(&values) > LONGEST_ANSWER {
-        return Err(bad(format!("`values` is an object, a setting by its name, of {LONGEST_ANSWER} characters at most")));
+        return Err(bad(format!("`values` must be an object, each setting by its name, of {LONGEST_ANSWER} characters at most")));
     }
     let mut value = shared.ask_window("layoutTry", json!({ "values": values }))?;
     // (all the page is drawn from: the settings and the theme under them)

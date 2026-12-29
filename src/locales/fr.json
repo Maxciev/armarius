@@ -1696,7 +1696,15 @@
       "alignment": "Alignement",
       "justified": "Justifié",
       "ragged": "Non justifié",
-      "scrolled": "En défilement"
+      "scrolled": "En défilement",
+      "pagesAuto": "Selon la fenêtre",
+      "direction": "Sens de lecture",
+      "ltr": "De gauche à droite",
+      "rtl": "De droite à gauche",
+      "fit": "Taille de la page",
+      "fitPage": "Page entière",
+      "fitWidth": "Toute la largeur",
+      "wholeKey": "La page entière à nouveau (BD, PDF)"
     },
     "aloud": {
       "name": "Lire à voix haute",

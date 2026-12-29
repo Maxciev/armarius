@@ -3713,7 +3713,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
 | RD6 | A scrolled view, justification, a typeface of one's own (**done**, 2026-12-29) | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
 | RD7 | Reading aloud (**done**, 2026-12-29) | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
-| RD8 | Comics: pages, direction, size | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
+| RD8 | Comics: pages, direction, size (**done**, 2026-12-29) | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
 | TX1 | The text's index, in the Rust (**done**, 2026-12-29) | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
 | TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
@@ -3868,6 +3868,16 @@ READER.md, decision 12. **First, tried**: `speechSynthesis` in the three windows
 READER.md, decision 13. "Display", for a book whose pages do not flow: one page, two, or as the window allows; left to right or right to left; fitted to the page, to the width, or larger (Ctrl and the wheel, Ctrl+0), the page then moved by the wheel and the arrows. Kept by book (`reading_save_book`). `ComicInfo.xml` read in the Rust (`reading_hints`). The foot counts two pages when two are shown; a comic ended on its last spread is read. An AZW3 of pictures is one page a screen as an EPUB of pictures is.
 
 **Done when**: tests show each choice reaching the engine, the direction from `ComicInfo.xml` when nothing was chosen, the keys and strips swapped from right to left, a comic's end marking it read; a PDF made larger and moved; the vendor's changes marked and listed.
+
+**Done on 2026-12-29** (the journal, "A comic on two pages").
+
+- "Display", for a comic, a PDF or an EPUB of pages: one page, two or as the window allows; the direction; the whole page, the full width or larger, up to four times. Kept for that book alone. Ctrl and the wheel, Ctrl+0.
+- `ComicInfo.xml` gives the direction until one is chosen (CBZ and CBR). An AZW3 of pictures is read one page a screen.
+- 18 tests on the stand-in (`readerPages.test.tsx`), 10 on the engine's own file (`fixedLayout.test.ts`), 3 in the Rust.
+- Tried in Edge and in WebKit. In the window of a development build: two CBZ, a PDF, an AZW3, all made up.
+- The first file: 541.42 kB to 541.64 (ceiling 600).
+- Put right on the way: a book was marked read after ten turns only, which a short comic on two pages never reached.
+- Not done: drawing highlights on such pages (READER.md, decision 5, weighed).
 
 ### RD9. The reader, joined, tried in the window, and said
 

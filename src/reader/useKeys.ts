@@ -10,7 +10,9 @@ const typing = (target: EventTarget | null) => target instanceof HTMLElement && 
 function pressed(e: KeyboardEvent, { key, ctrl, shift }: ToolKey): boolean {
   const held = onMac() ? e.metaKey : e.ctrlKey;
   const other = onMac() ? e.ctrlKey : e.metaKey;
-  return e.key.toLowerCase() === key.toLowerCase() && held === !!ctrl && !other && !e.altKey && e.shiftKey === !!shift;
+  // (a digit is Shift's on a French keyboard: the key that bears it is enough, as in a browser)
+  const same = e.key.toLowerCase() === key.toLowerCase() || (/^\d$/.test(key) && e.code === `Digit${key}`);
+  return same && held === !!ctrl && !other && !e.altKey && e.shiftKey === !!shift;
 }
 
 interface Options {
@@ -23,14 +25,15 @@ interface Options {
   onFull: () => void;
   /** Escape: closes what is open, the last first; false when nothing was. */
   onEscape: () => boolean;
-  side: (to: "left" | "right") => void;
+  /** The arrows left and right (`Engine.arrow`). */
+  arrow: (to: "left" | "right", held: boolean) => void;
   turn: (by: 1 | -1) => void;
   /** The arrows up and down (`Engine.line`). */
   line: (by: 1 | -1, held: boolean) => void;
 }
 
 /** The keys of the reader, wherever the pointer is: in the window, and in the book's own pages. */
-export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, side, turn, line }: Options) {
+export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, arrow, turn, line }: Options) {
   const onKey = (e: KeyboardEvent) => {
     if (!showing) return;
     if (e.key === "F11" && !e.ctrlKey && !e.altKey && !e.metaKey) {
@@ -54,8 +57,8 @@ export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, side, 
     } else if (e.target instanceof Element && e.target.closest(".reading-panel")) {
       // (in a panel the arrows, the page keys and the space bar scroll it, as anywhere else)
       return;
-    } else if (e.key === "ArrowLeft") side("left");
-    else if (e.key === "ArrowRight") side("right");
+    } else if (e.key === "ArrowLeft") arrow("left", e.repeat);
+    else if (e.key === "ArrowRight") arrow("right", e.repeat);
     else if (e.key === "ArrowDown") line(1, e.repeat);
     else if (e.key === "ArrowUp") line(-1, e.repeat);
     else if (e.key === "PageDown" || (e.key === " " && !e.shiftKey)) turn(1);

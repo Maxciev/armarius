@@ -4,7 +4,7 @@
 
 import type { ComponentType } from "react";
 import type { Book } from "../types";
-import type { ReadingLook, ReadingStart } from "../reading";
+import type { BookLook, ReadingLook, ReadingStart } from "../reading";
 import type { TocItem, View } from "../vendor/foliate-js/view.js";
 
 /** Where the reader is, as the engine last said it. */
@@ -16,6 +16,8 @@ export interface Where {
   href: string | null;
   /** The page shown and how many there are: among the files of the book, in the whole book, in the chapter. */
   page?: [number, number];
+  /** Of two pages shown together, the second (a comic, a PDF). */
+  pageTo?: number;
   ofBook?: [number, number];
   ofChapter?: [number, number];
 }
@@ -50,11 +52,14 @@ export interface Reader {
   fixed: boolean;
   /** Its tab is the one shown: a book left for the library, or another book, stays open behind. */
   shown: boolean;
-  /** It is read from right to left. */
+  /** It is read from right to left: as it says, or as was chosen for it. */
   rtl: boolean;
   at: Where;
   look: ReadingLook;
   onLook: (look: ReadingLook) => void;
+  /** What was chosen for this book alone: how its pages are shown when they do not flow. */
+  own: BookLook;
+  onOwn: (own: BookLook) => void;
   /**
    * What was asked when the book was last opened from elsewhere (`readBook`), once its place was
    * gone to: a new object each time it is asked again. Its words (`find`) are for "Search".

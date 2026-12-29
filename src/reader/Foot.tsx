@@ -13,7 +13,7 @@ export function Foot({ reader }: { reader: Reader }) {
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent" }).format(seek ?? at.fraction);
   // a comic names its pages after their files: their number says more
   const nf = new Intl.NumberFormat(i18n.language);
-  const where = fixed && at.page ? `${nf.format(at.page[0])} / ${nf.format(at.page[1])}` : at.label;
+  const where = fixed && at.page ? `${nf.format(at.page[0])}${at.pageTo ? `–${nf.format(at.pageTo)}` : ""} / ${nf.format(at.page[1])}` : at.label;
   const counted = fixed || seek !== null ? undefined : look.numbers === "chapter" ? (at.ofChapter ?? at.ofBook) : at.ofBook;
   const pageText = !counted ? "" : t(look.numbers === "chapter" && at.ofChapter ? "reading.pageOfChapter" : "reading.pageOf", { page: nf.format(counted[0]), total: nf.format(counted[1]) });
 

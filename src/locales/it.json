@@ -1696,7 +1696,15 @@
       "alignment": "Allineamento",
       "justified": "Giustificato",
       "ragged": "Non giustificato",
-      "scrolled": "A scorrimento"
+      "scrolled": "A scorrimento",
+      "pagesAuto": "Secondo la finestra",
+      "direction": "Direzione di lettura",
+      "ltr": "Da sinistra a destra",
+      "rtl": "Da destra a sinistra",
+      "fit": "Dimensione della pagina",
+      "fitPage": "Pagina intera",
+      "fitWidth": "Tutta la larghezza",
+      "wholeKey": "Di nuovo la pagina intera (fumetto, PDF)"
     },
     "aloud": {
       "name": "Leggi ad alta voce",
