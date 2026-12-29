@@ -533,6 +533,30 @@ pub(super) fn is_a_version(stamp: &str) -> bool {
     VERSIONS.iter().any(|which| stamp.contains(&format!("-{which}")))
 }
 
+/// The two versions kept of the card in `dir`, of every time two were put together: their stamps.
+fn versions(dir: &Path) -> Vec<String> {
+    history(dir).into_iter().map(|entry| entry.stamp).filter(|stamp| is_a_version(stamp)).collect()
+}
+
+/// Whether these bytes are one of the versions of the card put together before.
+pub(super) fn was_put_together(dir: &Path, bytes: &[u8]) -> bool {
+    versions(dir).iter().any(|stamp| fs::read(dir.join(HISTORY_DIR).join(format!("{stamp}-{CARD_FILE}"))).is_ok_and(|there| there == bytes))
+}
+
+/// Does `write`, which keeps two versions of the card in `dir` (`keep_versions`) and writes the
+/// one made of them. When it wrote nothing (an error, or None), the versions it kept go: nothing
+/// was put together, and they would stop an undo (`first_to_undo`).
+pub(super) fn keeping_versions<T>(dir: &Path, write: impl FnOnce() -> AppResult<Option<T>>) -> AppResult<Option<T>> {
+    let before = versions(dir);
+    let done = write();
+    if !matches!(done, Ok(Some(_))) {
+        for stamp in versions(dir).iter().filter(|stamp| !before.contains(stamp)) {
+            forget_entry(dir, stamp);
+        }
+    }
+    done
+}
+
 /// The first of these entries (oldest first) an undo may take back: those after the last two
 /// versions put together. What a change made before them wrote cannot be told from what the other
 /// computer did; Ctrl+Z takes the putting together back.

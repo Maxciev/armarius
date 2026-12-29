@@ -732,11 +732,16 @@ fn remembered_in(mine: &Map<String, Value>, theirs: &Map<String, Value>) -> Map<
 }
 
 /// Puts another version of what is remembered of a reader (`theirs`) with the file `path`, once
-/// `keep` kept that one as it is. False when either cannot be read: nothing is written then.
+/// `keep` kept that one as it is. False, and nothing is written, when either cannot be read, or
+/// when they give it two colours, two owners or two addresses: nothing says which came last.
 pub(crate) fn put_version(path: &Path, theirs: &[u8], keep: impl Fn(&[u8]) -> AppResult<()>) -> AppResult<bool> {
     for _ in 0..3 {
         let seen = fs::read(path)?;
-        let (Ok(mine), Ok(theirs)) = (serde_json::from_slice(&seen), serde_json::from_slice(theirs)) else { return Ok(false) };
+        let (Ok(mine), Ok(theirs)) = (serde_json::from_slice::<Map<String, Value>>(&seen), serde_json::from_slice::<Map<String, Value>>(theirs)) else { return Ok(false) };
+        let given = |kept: &Map<String, Value>, what: &str| kept.get(what).filter(|value| !value.is_null()).cloned();
+        if ["color", "owner", "address"].iter().any(|what| given(&mine, what).zip(given(&theirs, what)).is_some_and(|(mine, theirs)| mine != theirs)) {
+            return Ok(false);
+        }
         let made = remembered_in(&mine, &theirs);
         keep(&seen)?;
         if made == mine || card::write_json_unless_changed(path, &made, Some(&seen))? {

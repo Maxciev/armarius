@@ -606,18 +606,26 @@ fn card_copy(library: &Path, data: &Path, book: &str, path: &str, now: i64, syst
         let past = Past::of(&dir, &mine["id"]);
         let Ok(made) = card_of(&mine, &theirs, &past, &|files| files_there(&dir, files), dir.join(COVER_FILE).is_file()) else { return Ok(Became::Left) };
         let made = made_card(made)?;
-        let id = number_of(data, &open.card.id)?;
-        let [own, _] = card::keep_versions(&dir, CARD_FILE, open.bytes(), &theirs_bytes, now)?;
-        let mut way = None;
-        if made != open.card {
-            cut_point();
-            if !open.replace(&made)? {
-                continue;
+        if made == open.card {
+            // It brings nothing: put together before, and it could not be taken away then. If not,
+            // it differs all the same, and may be a change taken back on the other computer whose
+            // earlier versions are not here yet: it is not made to go without a word.
+            if !card::was_put_together(&dir, &theirs_bytes) {
+                return Ok(Became::Left);
             }
-            way = Some(Way::together(id, &open.card, CARD_FILE, own, open.bytes()));
+            copy_away(library, path, &theirs_bytes, system);
+            return Ok(Became::Together(None));
         }
+        let id = number_of(data, &open.card.id)?;
+        let way = card::keeping_versions(&dir, || {
+            let [own, _] = card::keep_versions(&dir, CARD_FILE, open.bytes(), &theirs_bytes, now)?;
+            cut_point();
+            let before = open.card.clone();
+            Ok(open.replace(&made)?.then(|| Way::together(id, &before, CARD_FILE, own, open.bytes())))
+        })?;
+        let Some(way) = way else { continue };
         copy_away(library, path, &theirs_bytes, system);
-        return Ok(Became::Together(way.map(Box::new)));
+        return Ok(Became::Together(Some(Box::new(way))));
     }
     Err(AppError::new("cardChanged", dir.display()))
 }
@@ -1394,6 +1402,8 @@ pub(crate) mod tests {
         assert_eq!((&reader["books"], &reader["owner"], &reader["mailed"]), (&json!(["x"]), &json!("Someone"), &json!(["a", "b"])));
         assert_eq!(fs::read_dir(two.a.library.join(OWN_HISTORY)).unwrap().count(), 4, "both versions of both");
         assert!(undo::last(&two.a.data, &two.a.library, true).unwrap().is_none(), "not a gesture");
+        // two owners given to one reader, or two colours: nothing says which came last
+        write(&two.a, ".armarius/readers/k1 (1).json", json!({ "key": "k1", "name": "Kobo", "profile": "kobo", "seenAt": "2026-12-05T00:00:00Z", "books": ["x"], "owner": "Someone else" }));
         // a shelf filled by a search and one filled by hand: left
         write(
             &two.a,
@@ -1419,6 +1429,64 @@ pub(crate) mod tests {
         let done = two.a.put_all(NOW);
         assert_eq!((done.changed.merged, two.a.conflicts().len()), (0, 1));
         assert!(!dir.join("book (1).json").exists() && dir.join("book (2).json").exists() && !dir.join(HISTORY_DIR).exists());
+        two.end();
+    }
+
+    /// A change both computers have, taken back on one: its card comes to the other before the
+    /// earlier versions that say so, and seems older only. It is not made to go without a word.
+    #[test]
+    fn a_change_taken_back_whose_history_is_late_is_left() {
+        let mut two = two("late");
+        two.b.edit(NOW, |edit| edit.publisher = Some("Gollancz".into()));
+        two.carry(&two.b, &two.a);
+        two.a.scan();
+        two.base = tree(&two.a.library);
+        two.b.edit(NOW + 60, |edit| edit.tags = vec!["death".into()]);
+        edit::undo(&two.a.library, &two.a.data, two.a.id()).unwrap();
+        assert_eq!(two.a.card().get("publisher"), None);
+        fs::write(two.b.dir().join(copy_name(CARD_FILE)), fs::read(two.a.dir().join(CARD_FILE)).unwrap()).unwrap();
+        let before = tree(&two.b.library);
+        let done = two.b.put_all(NOW + DAY);
+        assert_eq!((done.changed.merged, two.b.conflicts().len()), (0, 1));
+        assert_eq!(tree(&two.b.library), before);
+        two.end();
+    }
+
+    /// One put together before that the tool brings again goes, and what was changed since can
+    /// still be taken back.
+    #[test]
+    fn a_copy_that_comes_again_goes_and_stops_no_undo() {
+        let two = two("again");
+        two.a.edit(NOW, |edit| edit.publisher = Some("Gollancz".into()));
+        two.b.edit(NOW + 60, |edit| edit.tags = vec!["death".into()]);
+        two.carry(&two.b, &two.a);
+        let copy = two.a.dir().join(copy_name(CARD_FILE));
+        let bytes = fs::read(&copy).unwrap();
+        assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 1);
+        two.a.edit(NOW + 2 * DAY, |edit| edit.rating = Some(4.0));
+        let before = tree(&two.a.dir());
+        fs::write(&copy, &bytes).unwrap();
+        let done = two.a.put_all(NOW + 3 * DAY);
+        assert_eq!((done.changed.merged, two.a.conflicts().len(), copy.exists()), (0, 0, false));
+        assert_eq!(tree(&two.a.dir()), before);
+        assert_eq!(edit::details(&two.a.library, &two.a.data, two.a.id()).unwrap().history, 1);
+        two.end();
+    }
+
+    /// The card cannot be written: nothing was put together, and the last change can be undone.
+    #[test]
+    fn a_card_that_cannot_be_written_stops_no_undo() {
+        let two = two("refused");
+        two.a.edit(NOW, |edit| edit.publisher = Some("Gollancz".into()));
+        let dir = two.a.dir();
+        let refused: AppResult<Option<()>> = card::keeping_versions(&dir, || {
+            card::keep_versions(&dir, CARD_FILE, b"{}", b"{ }", NOW + DAY)?;
+            Err(AppError::new("cardChanged", ""))
+        });
+        assert_eq!(refused.unwrap_err().code, "cardChanged");
+        assert_eq!((stamps(&dir), two.a.versions(CARD_FILE).len()), (vec![card::stamp(NOW)], 0));
+        edit::undo(&two.a.library, &two.a.data, two.a.id()).unwrap();
+        assert_eq!(two.a.card().get("publisher"), None);
         two.end();
     }
 
