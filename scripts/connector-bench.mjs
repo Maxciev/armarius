@@ -286,7 +286,7 @@ export async function bench({ app, out, books = 100, by, only }) {
     let fault = null;
     for (let i = 0; i < 10 && !armarius; i++) {
       try {
-        [armarius] = startedBy(client.child.pid);
+        armarius = startedBy(client.child.pid)[0]?.pid;
       } catch (error) {
         fault = error;
       }

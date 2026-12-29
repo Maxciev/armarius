@@ -83,11 +83,23 @@ describe("the programs a program started", () => {
     "are named by the system, and none is an answer",
     async () => {
       await start();
-      expect(startedBy(process.pid)).toContain(assistant.child.pid);
+      expect(startedBy(process.pid)).toContainEqual({ pid: assistant.child.pid, name: expect.any(String) });
       expect(startedBy(assistant.child.pid)).toEqual([]);
     },
     slow,
   );
+
+  it("are not those of an ended one whose number Windows gave again", () => {
+    // (vctip.exe, left by the build: its parent had the number 12 before the relay)
+    const relay = "12 4 2026-12-29T08:15:40.1000000Z Armarius.exe";
+    const left = "6540 12 2026-12-29T08:07:02.3000000Z vctip.exe";
+    const its = "31 12 2026-12-29T08:15:41.0000000Z Armarius.exe";
+    const said = (...lines) => ({ status: 0, stdout: [...lines, "asked", ""].join("\r\n"), stderr: "" });
+    expect(startedBy(12, said(relay, left), true)).toEqual([]);
+    expect(startedBy(12, said(left, its, relay), true)).toEqual([{ pid: 31, name: "Armarius.exe" }]);
+    // (the relay ended: nothing says when it began, and what it left is closed all the same)
+    expect(startedBy(12, said(its), true)).toEqual([{ pid: 31, name: "Armarius.exe" }]);
+  });
 
   it("are not taken for none when the system could not say", () => {
     // (an answer of nothing at all: docs/JOURNAL.md, 2026-12-29)
