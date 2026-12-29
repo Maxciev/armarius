@@ -91,7 +91,7 @@ Left out: the internet (a name, a certificate, a relay); an announcement on the 
 /sync/cover/<card>  /sync/file/<card>/<name>   the cover, a file by its own name
 ```
 
-Everything but `/kobo/<token>/` and the highlights' two asks the password. A Kobo cannot give one: its token (`armarius-` and 32 hexadecimal characters, made for that reader) is in the address, and is that reader's alone. A call for highlights carries no token either: it is answered "not changed", which says nothing of the library, and only while the sync of a Kobo is on.
+Everything but `/kobo/<token>/` and the highlights' two asks the password. A Kobo cannot give one: its token (`armarius-` and 32 hexadecimal characters, made for that reader) is in the address, and is that reader's alone. A call for highlights carries no token either: it is answered "not changed", and only while the sync of a Kobo is on. (Put right by NWR on 2026-12-29: these addresses do say two things to a caller without a password: that a Kobo syncs here, and, by the answer to highlights sent, 204 or 503, whether a book of a given identity is in the library. See "By NWR" below.)
 
 ## The contract between the Rust and the window
 
@@ -190,7 +190,7 @@ GET /sync                 { format: 1, library, name, books, shelves: [{ id, nam
 GET /sync/books[/<shelf>] [{ id, stamp }]
 GET /sync/card/<card>     { stamp, card, files: [{ name, size, sha256? }], missing?: [name], cover }
 
-taking_state() -> { possible, from: { address, name, library, shelves: string[] | null, last } | null, hasPassword }
+taking_state() -> { possible, from: { address, name, library, shelves: string[] | null, last } | null, hasPassword, keysInVault }
 taking_look(address, password | null) -> { address, name, books, shelves }
 taking_start(address, password | null, shelves | null) -> { taken, changed, total, left, failed: [{ title, code, detail }], stopped: { code, detail } | null }
 taking_cancel()   taking_forget() -> as taking_state
@@ -201,9 +201,22 @@ AppInfo gains   phone: boolean
 - **It is read, and nothing else**: no call under `/sync` writes. What a phone changes is not sent back yet (EVERYWHERE.md, "Changed while built").
 - **A stamp** changes when the card or the cover does. The list is made from the index alone; a card is read from the disk, once asked for.
 - **A card goes without where it came from** (`origin` can hold a folder's path), and without the files that are not there, which are named apart (`missing`). A file is given by the name its card gives it, and by no other.
+- **The rest of the card goes with it**: the rating, what was read and when, the fields of one's own. Not the notes. (The review of the server, below, did not read `/sync`, which was being written.)
 - **A layout this version does not know is refused** (`takingNewer`) rather than half read.
 - **A shelf with no book is not offered.**
 - **The address typed** is an IPv4 address of the house or a name that leads to one; the port is 8380 unless it is said; `https` is refused. The password is sent to an address of the house and to no other, by no proxy, and is not taken along when an answer sends elsewhere.
+
+By NWR, on 2026-12-29: the review of the server (the [audit](AUDIT.md), "Review of 2026-12-29, on the home server"). No code changed. Where the code differs from what this page says, or says more; the numbers are the review's findings.
+
+- **Decision 3, "the house's network"**: the port is open on every network card (`0.0.0.0`), and a caller is "of the house" when its address is private: RFC 1918, 169.254, 100.64/10. A portable computer goes on answering on whatever network it joins: a café's, a hotel's, an office's gives such addresses too. Nothing in the code knows the network changed (2).
+- **Decision 4, "ten wrong passwords from one address"**: ten a minute for each address, with no count for all of them together, and 1,000 addresses remembered at most. A wrong Kobo address is counted with the wrong passwords and keys. **A right one of any of the three forgets the wrong ones of its address**: whoever has a Kobo's address is not held to ten passwords a minute (1). A call refused is shown nowhere, not in "Who connected today" either (4).
+- **"Eight characters are out of reach"** (NW3) holds for eight drawn at random. Any eight are taken (3).
+- **Decision 7, "the server writes nothing in the library" but a reading**: so it is. What a reading is: its state, its part, its day and the device's name on the card; the days finished; and the book taken off the shelf "To read" when a Kobo says it finished. A Kobo's address may say "finished", on any day up to today, of any book of its shelf. Nothing of it is kept in `history/` (12). In the data folder a `GET` of a file writes too: the file's print, while KOReader's progress is on.
+- **Decisions 9 and 10, "a search that asks what the window's box asks"**: so it does, by `read:`, `rating:`, `added:`, `organized:` and the fields of one's own as well. What no feed and no page shows of a card can be asked that way (9). A search has no longest length but a question's head, 16 KB (8).
+- **Decision 11, "each has its own places"**: a name keeps its places apart, and keeps nobody out: whoever has the password reads and writes the places of any name it gives (14).
+- **Decision 12, a Kobo's token**: made once, kept while the sync is on whatever the password becomes, and kept in `kobo-sync.json`, not in the secure store (10).
+- **Decision 15**: reviewed. Nothing holds a version back as a fault of the first weight would. Four findings are to be closed before the sharing is offered to users: 1, 2, 12, and 15 (`scripts/risk.mjs` does not name `served/`: a change to who is answered is merged without being read by someone else).
+- **Connections**: 128 at once, 64 from one address, ten seconds for a question's head: 64 that say nothing keep their address out meanwhile (5).
 
 ### Left unsaid, and what the window supposes (NW2, 2026-12-28)
 
@@ -228,6 +241,7 @@ The Rust is right where it answers otherwise. **Joined by NW6 on 2026-12-29**: r
 - **NW4, 2026-12-29**: the four calls as KOReader's source makes them, said by the tests on `127.0.0.1`; the print checked against seven published figures made with KOReader's own code. **Not tried**: KOReader itself, on a reader or on a computer.
 
 - **NW6, 2026-12-29**: the application built for release, its window and its server together, on `127.0.0.1` and a made-up library of 1,000 books: `node scripts/window-run.mjs pages`, the steps `served-*`. The password chosen in Settings (with accents), sharing turned on, then the players of `scripts/served-run.mjs`: a reading application that follows the catalogue's links, a browser, two KOReaders, and a Kobo made from a folder, its settings file changed by one line and put back byte for byte. **Not tried**: any of the real ones; any network; `scripts/served-run.mjs` on a Mac or on Linux.
+- **NWR, 2026-12-29** (the review): the code read whole; then `serve_library` on `127.0.0.1`, a made-up library of 300 books, and a script of the review's own: no password, a wrong name, addresses that lead out, sizes, 80 connections that say nothing, wrong passwords with and without a Kobo's address, KOReader's calls well and badly made, a Kobo's "finished", searches by what was read and of 2,000 words. The program was not built by the review: it was the one another session built that morning, from files that were `main`'s when compared. **Not tried**: any real caller; a second address, so nothing of what is counted for each address was seen from two; a network, the firewall, a call from a public address; the window; the reading page with a book written to do harm (NW3 did); a file written to do harm given to the engine that makes a KEPUB; what a real Kobo sends besides what Armarius reads; the Mac and Linux. No test was run.
 
 - **EV6, 2026-12-29**: two Armarius, each the application built for release in its own window, on `127.0.0.1`: `node scripts/taking-run.mjs`. What it found and where it stops is in EVERYWHERE.md, "Tried, and not tried".
 
@@ -239,3 +253,4 @@ The Rust is right where it answers otherwise. **Joined by NW6 on 2026-12-29**: r
 - A real Kobo: the sync turned on, a shelf received, a book read on it and the part read back in the library, a highlight made before still there after a sync, the sync turned off and the shop there again. Until then the window says "a trial".
 - The library in a phone's browser; a book read there.
 - Two computers, or a computer and a phone: the books of a shelf taken over the house's Wi-Fi, the network cut in the middle.
+- From the review (NWR): what a real Kobo sends to the address it is given, heard once on the network, to know whether its account's own token is in it; and a portable computer with sharing on, joined to another network than the house's, to see what the system's firewall lets through there.
