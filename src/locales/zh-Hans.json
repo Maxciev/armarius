@@ -1989,6 +1989,8 @@
     "editMany": "已编辑：{{books}}",
     "tagRenamed": "标签已重命名为“{{name}}”：{{books}}",
     "merge": "已合为一本：“{{name}}”",
+    "mergedByItself": "已合并两台电脑上的更改：{{books}}",
+    "mergedByItselfOne": "已合并两台电脑上的更改：“{{name}}”",
     "attach": "已附加文件：“{{name}}”",
     "rename": "已重命名：{{folders}}",
     "readings": "导入的阅读记录：{{books}}"

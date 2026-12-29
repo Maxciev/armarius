@@ -48,6 +48,10 @@ export interface LibraryChanged {
   gone: number[];
   /** The whole folder was read: the whole library is to be asked again. */
   whole: boolean;
+  /** How many books two computers had changed at once, put together without asking; absent for none. */
+  merged?: number;
+  /** How many copies left by a sync tool are newly the user's to settle; absent for none. */
+  left?: number;
 }
 
 /**

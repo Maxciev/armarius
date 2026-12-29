@@ -2265,6 +2265,8 @@
     "editMany": "Змінено: {{books}}",
     "tagRenamed": "Мітку перейменовано на «{{name}}»: {{books}}",
     "merge": "Об’єднано в одну: «{{name}}»",
+    "mergedByItself": "Зміни з двох комп’ютерів об’єднано: {{books}}",
+    "mergedByItselfOne": "Зміни з двох комп’ютерів об’єднано: «{{name}}»",
     "attach": "Файл додано: «{{name}}»",
     "rename": "Перейменовано: {{folders}}",
     "readings": "Перенесено з прочитаного: {{books}}"

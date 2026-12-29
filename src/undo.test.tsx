@@ -6,7 +6,7 @@ import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import "./i18n";
+import i18n from "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { turnGesture } from "./undo";
@@ -171,5 +171,31 @@ describe("Ctrl+Z", () => {
     const { user } = await open(backend);
     await user.keyboard("{Control>}z{/Control}");
     await waitFor(() => expect(said().textContent).toContain("Sent to the e-reader: 3 books — this cannot be undone"));
+  });
+
+  it("says what two computers changed at once and was put together, with its own Undo", async () => {
+    const backend = new Backend(madeUpBooks(24).map((b) => ({ ...b, read: undefined })));
+    let last = { number: 7, what: { kind: "merged", count: 1, name: "Book 007" } };
+    backend.answer("gesture_last", () => last);
+    backend.answer("gesture_turn", () => ({ number: 7, what: last.what, count: 1, changed: [backend.books[6]], gone: [], shelves: false, left: [], kept: false, stopped: false }));
+    const { user } = await open(backend);
+    await act(() => backend.emit("library-changed", { whole: false, books: [{ ...backend.books[6], tags: ["both"] }], gone: [], merged: 1 }));
+    await waitFor(() => expect(said().textContent).toContain("Changed on two computers, put together: “Book 007”"));
+    await user.click(within(said()).getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(backend.asked("gesture_turn")).toEqual([{ back: true, number: 7 }]));
+    // a gesture of the user's came since: this Undo would take that one back
+    last = { number: 8, what: { kind: "read", count: 1, name: "Book 003" } };
+    await act(() => backend.emit("library-changed", { whole: false, books: [], gone: [], merged: 2 }));
+    await waitFor(() => expect(said().textContent).toContain("Changed on two computers, put together: 2 books"));
+    expect(within(said()).queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("says a copy left to the user, and asks for the shelves another computer changed", async () => {
+    const { backend } = await open();
+    await act(() => backend.emit("library-changed", { whole: false, books: [], gone: [], left: 1 }));
+    await waitFor(() => expect(within(said()).getByRole("button", { name: i18n.t("found.see") })).toBeTruthy());
+    const asked = backend.asked("shelves").length;
+    await act(() => backend.emit("shelves-changed", null));
+    await waitFor(() => expect(backend.asked("shelves")).toHaveLength(asked + 1));
   });
 });

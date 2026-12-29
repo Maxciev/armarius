@@ -7,6 +7,7 @@
 // the reader's page.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { Book, Gone, LibraryView } from "./types";
 import { bookLanguageKeys, languageCounts, normalize, personOf, year } from "./library";
 import { normalizeLanguage } from "./metadata/languages";
@@ -626,6 +627,11 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
     if (!newBooks(event) && !smart && !left) return;
     reload();
   });
+  // (another computer changed a shelf, or two versions of one were put together)
+  useEffect(() => {
+    const listening = listen("shelves-changed", reload);
+    return () => void listening.then((unlisten) => unlisten());
+  }, [reload]);
   /** Runs a change and puts the shelf it gives back in its place in the list. */
   const settle = useCallback(
     async (command: string, args: Record<string, unknown>): Promise<Shelf | null> => {
