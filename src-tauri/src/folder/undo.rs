@@ -471,9 +471,7 @@ pub fn record(data: &Path, library: &Path, what: What, ways: Vec<Way>, now: i64)
     });
     for half in all.iter_mut().filter(|n| n.undone) {
         let Some(mut entry) = read_entry(&half.path) else { continue };
-        for step in entry.steps.iter_mut().filter(|s| s.state == State::Undone) {
-            step.state = State::Left;
-        }
+        give_up(&mut entry);
         // (not written: the new gesture is noted all the same)
         if write_entry(data, half.number, &entry, Some(&half.path)).is_ok() {
             half.path = journal(data).join(entry.file_name(half.number));
@@ -485,6 +483,13 @@ pub fn record(data: &Path, library: &Path, what: What, ways: Vec<Way>, now: i64)
         let _ = fs::remove_file(&old.path);
     }
     Ok(Some(number))
+}
+
+/// What was taken back of the gesture is not to be done again: a new one was made since.
+fn give_up(entry: &mut Entry) {
+    for step in entry.steps.iter_mut().filter(|s| s.state == State::Undone) {
+        step.state = State::Left;
+    }
 }
 
 /// The newest gesture Ctrl+Z would take back, as the window offers it.
@@ -577,9 +582,10 @@ pub const SYSTEM: Bins<'static> = Bins { take: &bin::system, restore: &from_syst
 /// is in the way. Given up only when refused in its turn, it does not hold back the others.
 #[allow(clippy::too_many_arguments)]
 pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i64, cancel: &AtomicBool, progress: &dyn Fn(usize, usize), bins: &Bins) -> AppResult<Turned> {
-    let (number, in_turn, path, mut entry) = {
+    let (number, newest, in_turn, path, mut entry) = {
         let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let all = named(data);
+        let newest = all.last().map_or(0, |n| n.number);
         let found = match number {
             Some(number) => all.into_iter().find(|n| n.number == number && if back { n.done } else { n.undone }),
             None => next(all, library, back),
@@ -587,7 +593,7 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         let Some(found) = found else { return Ok(Turned::default()) };
         let Some(entry) = read_entry(&found.path) else { return Ok(Turned::default()) };
         let in_turn = number.is_none() || next(named(data), library, back).is_some_and(|n| n.number == found.number);
-        (found.number, in_turn, found.path, entry)
+        (found.number, newest, in_turn, found.path, entry)
     };
     let mut turned = Turned { number: Some(number), what: Some(entry.what.clone()), ..Default::default() };
     if entry.library != library_key(library) {
@@ -603,7 +609,6 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         return Ok(turned);
     }
     let from = if back { State::Done } else { State::Undone };
-    let before: Vec<State> = entry.steps.iter().map(|s| s.state).collect();
     let total: usize = entry.steps.iter().filter(|s| s.state == from).map(|s| s.way.books()).sum();
     let mut done = 0;
     // taken back newest first, done again in the order it was done
@@ -643,14 +648,12 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
     }
     let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     // A gesture noted meanwhile may have dropped this one (too old, or wholly taken back), or given
-    // up what was taken back of it, under another name: what was not turned here is as it says.
-    let found = named(data).into_iter().find(|n| n.number == number);
-    if let Some((noted, path)) = found.and_then(|n| Some((read_entry(&n.path)?, n.path))) {
-        for ((step, noted), before) in entry.steps.iter_mut().zip(noted.steps).zip(before) {
-            if step.state == before {
-                *step = noted;
-            }
-        }
+    // its file another name. What is taken back is not done again on top of it (see `record`).
+    let all = named(data);
+    if all.last().is_some_and(|n| n.number > newest) {
+        give_up(&mut entry);
+    }
+    if let Some(Named { path, .. }) = all.into_iter().find(|n| n.number == number) {
         if back {
             let taken = named(data).into_iter().filter(|n| n.undone).filter_map(|n| read_entry(&n.path));
             entry.back_as = 1 + taken.map(|e| e.back_as).max().unwrap_or(0);
@@ -1346,11 +1349,12 @@ mod tests {
         let kept: Vec<Named> = named(&place.data).into_iter().filter(|n| n.number == removal).collect();
         assert_eq!(kept.len(), 1);
         assert!(!kept[0].done);
-        // the book back before the edit is given up, the two back after it are not
-        let states: Vec<State> = read_entry(&kept[0].path).unwrap().steps.iter().map(|s| s.state).collect();
-        assert_eq!(states, [State::Undone, State::Undone, State::Left]);
         assert_eq!(back(&place).what.unwrap().kind, Kind::Edit);
         assert_eq!(back(&place).number, None);
+        // and no book goes to the bin again: the edit was made since
+        assert_eq!(again(&place).what.unwrap().kind, Kind::Edit);
+        assert_eq!(again(&place).number, None);
+        assert!(bin::list(&place.library).unwrap().is_empty());
     }
 
     /// A library of one book, its title changed three times ("One", "Two", "Three"), and the
