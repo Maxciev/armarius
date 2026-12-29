@@ -70,6 +70,7 @@ describe("the shortcuts, as they are shown", () => {
         "↑ / Shift + Space: Previous page",
         "Ctrl + F: Search in the book",
         "Ctrl + Shift + U: Read aloud",
+        "Ctrl + 0: The whole page again (comic, PDF)",
         "F11: Full screen",
         en.shortcuts.mouse,
       ]);

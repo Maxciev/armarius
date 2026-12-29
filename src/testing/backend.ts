@@ -543,6 +543,10 @@ export class Backend {
         return [];
       case "reading_memory":
         return {};
+      case "reading_hints":
+        return { direction: null };
+      case "reading_save_book":
+        return null;
       case "enhance_queue":
         return { running: [], waiting: [], done: [], failed: [], asked: 0, finished: 0 };
       case "library_numbers": {

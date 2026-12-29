@@ -3131,7 +3131,7 @@ ConvertTo-Json -Compress @($out)`;
     await press('section[aria-labelledby="t-asked"] button', "connector.stop");
     const last = assistants.at(-1);
     const off = await last.refusal("library_overview");
-    if (!/^connector(Off|Closed)/.test(off) || !last.said.includes("closed the door")) throw new Error(`the assistant was not cut off: ${off}, ${last.said}`);
+    if (!/^connector(Off|Closed)/.test(off) || !last.said.includes("closed the connection")) throw new Error(`the assistant was not cut off: ${off}, ${last.said}`);
     if ((await connectorNow()).on) throw new Error("the connector is still on");
     const next = await new Assistant(app, assistantHow).leave();
     if (next.code !== 1 || !next.said.startsWith("connectorOff:")) throw new Error(`the next assistant was not refused: ${JSON.stringify(next)}`);

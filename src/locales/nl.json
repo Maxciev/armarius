@@ -1642,7 +1642,15 @@
       "alignment": "Uitlijning",
       "justified": "Uitgevuld",
       "ragged": "Niet uitgevuld",
-      "scrolled": "Scrollend"
+      "scrolled": "Scrollend",
+      "pagesAuto": "Naargelang het venster",
+      "direction": "Leesrichting",
+      "ltr": "Van links naar rechts",
+      "rtl": "Van rechts naar links",
+      "fit": "Paginagrootte",
+      "fitPage": "Hele pagina",
+      "fitWidth": "Volledige breedte",
+      "wholeKey": "Weer de hele pagina (strip, PDF)"
     },
     "aloud": {
       "name": "Voorlezen",

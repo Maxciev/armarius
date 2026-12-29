@@ -77,7 +77,7 @@ impl Caller {
         // would give the window back)
         if self.gone() || self.allowed(trial.area()).is_err() {
             self.end_those(|_, owner| owner == self.connection);
-            return Err(AppError::new("connectorNoTrial", "the assistant was gone"));
+            return Err(AppError::new("connectorNoTrial", "the assistant had disconnected"));
         }
         self.awaited()?;
         match self.picture_of(of) {
@@ -91,7 +91,7 @@ impl Caller {
     /// kind, the window says how the last one ended.)
     pub(super) fn its_own(&self, trial: Trial) -> AppResult<()> {
         match *lock(&self.trying) {
-            Some((worn, owner)) if worn == trial && owner != self.connection => Err(AppError::new("connectorNoTrial", "what is being tried is another assistant's")),
+            Some((worn, owner)) if worn == trial && owner != self.connection => Err(AppError::new("connectorNoTrial", "another assistant's trial is under way")),
             _ => Ok(()),
         }
     }
