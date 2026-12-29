@@ -61,6 +61,11 @@ const PASSAGE_MISSING: usize = 10;
 /// The letters of the shorter for those of the longer: verse, short lines, the scripts whose
 /// sentences are short are counted by no sentence kept.
 const SAME_LENGTH: f64 = 0.95;
+/// Letters below which a book's text is not the book (some 4,000 words): of a comic or an album,
+/// only the publisher's pages are read, the same in each of its volumes.
+const SAME_LEAST: usize = 20_000;
+/// Books read again at a time.
+const AGAIN_AT_ONCE: usize = 4;
 /// The most names given for what two books share.
 const NAMES: usize = 6;
 /// A part of a book is found in another when this much of it is there,
@@ -326,6 +331,15 @@ fn names_of(parts: &[bookfile::Part], common: &HashSet<u64>, others: &[&[u64]]) 
         .collect()
 }
 
+/// Two books that share enough to be shown.
+struct Pair<'a> {
+    whole: &'a Book,
+    part: &'a Book,
+    share: f64,
+    of_whole: f64,
+    same_text: bool,
+}
+
 /// A book read again: its parts, its sentences kept as they come, and how many letters it has.
 struct Again {
     parts: Vec<bookfile::Part>,
@@ -372,7 +386,7 @@ fn holds_more(book: &Again, other: &[u64]) -> bool {
 /// `numbers_b` being those sentences, sorted.
 fn same_text(a: (&Again, &[u64]), b: (&Again, &[u64])) -> bool {
     let (short, long) = (a.0.letters.min(b.0.letters), a.0.letters.max(b.0.letters));
-    short as f64 >= long as f64 * SAME_LENGTH && !holds_more(a.0, b.1) && !holds_more(b.0, a.1)
+    short >= SAME_LEAST && short as f64 >= long as f64 * SAME_LENGTH && !holds_more(a.0, b.1) && !holds_more(b.0, a.1)
 }
 
 /// Pairs of books that share enough sentences: (a, b) → sentences in common, a < b by position.
@@ -471,7 +485,7 @@ pub fn find(library: &Path, data: &Path, cancel: &AtomicBool, progress: &(dyn Fn
         }
     }
 
-    let mut wholes: BTreeMap<i64, Whole> = BTreeMap::new();
+    let mut found: Vec<Pair> = Vec::new();
     for ((a, b), count) in pairs {
         let (book_a, numbers_a) = known[a as usize];
         let (book_b, numbers_b) = known[b as usize];
@@ -486,36 +500,58 @@ pub fn find(library: &Path, data: &Path, cancel: &AtomicBool, progress: &(dyn Fn
         }
         // the book that holds the other is the one a smaller part of which is shared
         let (whole, part, share, of_whole) = if share_a >= share_b { (book_b, book_a, share_a, share_b) } else { (book_a, book_b, share_b, share_a) };
+        found.push(Pair { whole, part, share, of_whole, same_text: of_whole >= SAME_TEXT });
+    }
+
+    let file_of = |book: &Book| book.uuid.as_ref().and_then(|uuid| Some((uuid.clone(), kept.get(uuid)?.file.clone())));
+    let numbers: HashMap<i64, &[u64]> = known.iter().map(|(book, numbers)| (book.id, *numbers)).collect();
+    // (threads of their own: they wait for the lock of a book, and one of those the application
+    // shares may be what the holder of that lock waits for)
+    let own = rayon::ThreadPoolBuilder::new().num_threads(AGAIN_AT_ONCE).build().map_err(|e| AppError::new("internal", e.to_string()))?;
+
+    // two books that share nearly everything are read again: are they the same text?
+    own.install(|| {
+        found.par_iter_mut().filter(|pair| pair.same_text).for_each(|pair| {
+            // (what cannot be read again is not said to be the same)
+            pair.same_text = false;
+            if cancel.load(Ordering::Relaxed) {
+                return;
+            }
+            let again = |book: &Book| file_of(book).and_then(|(_, file)| read_again(library, book, &file, &common, false));
+            let (Some(whole), Some(part)) = (again(pair.whole), again(pair.part)) else { return };
+            pair.same_text = same_text((&whole, numbers[&pair.whole.id]), (&part, numbers[&pair.part.id]));
+            // (verse, short lines: the longer holds the shorter, whatever the sentences kept say)
+            if !pair.same_text && (whole.letters as f64) < part.letters as f64 * SAME_LENGTH {
+                (pair.whole, pair.part) = (pair.part, pair.whole);
+                (pair.share, pair.of_whole) = (pair.of_whole, pair.share);
+            }
+        });
+    });
+
+    let mut wholes: BTreeMap<i64, Whole> = BTreeMap::new();
+    for Pair { whole, part, share, of_whole, same_text } in found {
         wholes.entry(whole.id).or_insert_with(|| Whole { book: whole.clone(), parts: Vec::new() }).parts.push(Part {
             book: part.clone(),
             share: share.min(1.0),
             of_whole: of_whole.min(1.0),
-            same_text: of_whole >= SAME_TEXT,
+            same_text,
             names: Vec::new(),
         });
     }
 
-    // each book that holds others is read once more: is one of them the same text, and what do the
-    // others share, by its names?
-    let file_of = |book: &Book| book.uuid.as_ref().and_then(|uuid| Some((uuid.clone(), kept.get(uuid)?.file.clone())));
-    let numbers: HashMap<i64, &[u64]> = known.iter().map(|(book, numbers)| (book.id, *numbers)).collect();
-    wholes.par_iter_mut().for_each(|(_, whole)| {
-        let again = |book: &Book, names: bool| file_of(book).and_then(|(_, file)| read_again(library, book, &file, &common, names));
-        if cancel.load(Ordering::Relaxed) {
-            return;
-        }
-        let read = again(&whole.book, !whole.parts.iter().any(|part| part.same_text));
-        for part in whole.parts.iter_mut().filter(|part| part.same_text) {
-            // (what cannot be read again is not said to be the same)
-            part.same_text = !cancel.load(Ordering::Relaxed)
-                && read.as_ref().is_some_and(|whole_read| again(&part.book, false).is_some_and(|part_read| same_text((whole_read, numbers[&whole.book.id]), (&part_read, numbers[&part.book.id]))));
-        }
-        let Some(read) = read else { return };
-        let mut parts: Vec<&mut Part> = whole.parts.iter_mut().filter(|part| !part.same_text).collect();
-        let others: Vec<&[u64]> = parts.iter().map(|part| numbers[&part.book.id]).collect();
-        for (part, names) in parts.iter_mut().zip(names_of(&read.parts, &common, &others)) {
-            part.names = names;
-        }
+    // what the others share, by its names: each book that holds some is read once more
+    own.install(|| {
+        wholes.par_iter_mut().for_each(|(_, whole)| {
+            let mut parts: Vec<&mut Part> = whole.parts.iter_mut().filter(|part| !part.same_text).collect();
+            if parts.is_empty() || cancel.load(Ordering::Relaxed) {
+                return;
+            }
+            let Some(read) = file_of(&whole.book).and_then(|(_, file)| read_again(library, &whole.book, &file, &common, true)) else { return };
+            let others: Vec<&[u64]> = parts.iter().map(|part| numbers[&part.book.id]).collect();
+            for (part, names) in parts.iter_mut().zip(names_of(&read.parts, &common, &others)) {
+                part.names = names;
+            }
+        });
     });
     if cancel.load(Ordering::Relaxed) {
         return Err(AppError::new("cancelled", ""));
@@ -749,6 +785,12 @@ mod tests {
     /// One book the same as another but for what is said, and what is then said of the two: found
     /// the same text, and listed as duplicates.
     fn beside(what: &str, first: &[String], second: &[String]) -> (Vec<(bool, Vec<String>)>, usize) {
+        let (found, listed) = beside_named(what, first, second);
+        (found.into_iter().map(|(_, same, names)| (same, names)).collect(), listed)
+    }
+
+    /// The same, with the title of the book said to hold the other.
+    fn beside_named(what: &str, first: &[String], second: &[String]) -> (Vec<(String, bool, Vec<String>)>, usize) {
         let tmp = std::env::temp_dir().join(format!("armarius-overlap-beside-{what}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
@@ -761,7 +803,7 @@ mod tests {
         let listed = duplicates::find(&library, &data).unwrap().len();
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
-        (found.wholes.into_iter().flat_map(|w| w.parts).map(|p| (p.same_text, p.names)).collect(), listed)
+        (found.wholes.into_iter().flat_map(|w| w.parts.into_iter().map(move |p| (w.book.title.clone(), p.same_text, p.names))).collect(), listed)
     }
 
     #[test]
@@ -776,7 +818,16 @@ mod tests {
         assert_eq!(beside("own", &more, &own), (vec![(false, named.clone())], 0));
         // poems: lines too short for one of them to be kept
         let poems: String = (0..900).map(|n| format!("<p>The moon, verse {n}, is low.</p>")).collect();
-        assert_eq!(beside("poems", std::slice::from_ref(&novel), &[novel.clone(), chapter("Poems", &poems)]), (vec![(false, named)], 0));
+        let with_poems = [novel.clone(), chapter("Poems", &poems)];
+        // (the longer is said to hold the other, whichever was added first)
+        assert_eq!(beside_named("poems", std::slice::from_ref(&novel), &with_poems), (vec![("Novel and More".to_string(), false, named.clone())], 0));
+        assert_eq!(beside_named("poems-first", &with_poems, std::slice::from_ref(&novel)), (vec![("Novel".to_string(), false, named)], 0));
+    }
+
+    #[test]
+    fn two_albums_are_not_the_same_text_for_their_publisher_s_pages() {
+        let pages = story("catalogue", 60);
+        assert_eq!(beside("albums", std::slice::from_ref(&pages), &[pages.clone()]), (vec![(false, Vec::new())], 0));
     }
 
     #[test]
@@ -820,7 +871,12 @@ mod tests {
             index::refresh(&library, &data, book.id, &book.path).unwrap();
         };
         change(debt_book, &|card| card.languages = vec!["fra".into()]);
-        change(wrong, &|card| card.languages = vec!["eng".into()]);
+        assert_eq!(cases().len(), 1);
+        change(debt_book, &|card| card.languages = vec!["eng".into()]);
+        assert_eq!(cases().len(), 2);
+        for (book, number) in [(debt_book, 1.0), (wrong, 2.0)] {
+            change(book, &|card| card.series = Some(crate::folder::card::SeriesRef { name: "The Sword".into(), index: Some(number) }));
+        }
         assert_eq!(cases().len(), 1);
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
