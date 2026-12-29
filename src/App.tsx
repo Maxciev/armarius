@@ -119,6 +119,7 @@ function App() {
     closeTab,
     savePlace,
     saveLook,
+    saveOwn,
     bookChanged,
   } = useReadingTabs(lib, libRef, lines, events, changeBooks);
   useOpening(reading, setViewOnly, loadHomePage);
@@ -623,6 +624,7 @@ function App() {
                           paper={worn?.paper}
                           closeTab={closeTab}
                           saveLook={saveLook}
+                          saveOwn={saveOwn}
                           savePlace={savePlace}
                           arrived={arrived}
                           lookedAt={lookedAt}

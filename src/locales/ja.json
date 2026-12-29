@@ -1545,7 +1545,15 @@
       "alignment": "行揃え",
       "justified": "両端揃え",
       "ragged": "両端揃えなし",
-      "scrolled": "スクロール"
+      "scrolled": "スクロール",
+      "pagesAuto": "ウィンドウに合わせる",
+      "direction": "読む方向",
+      "ltr": "左から右",
+      "rtl": "右から左",
+      "fit": "ページの大きさ",
+      "fitPage": "ページ全体",
+      "fitWidth": "幅いっぱい",
+      "wholeKey": "ページ全体に戻す（コミック、PDF）"
     },
     "aloud": {
       "name": "読み上げ",

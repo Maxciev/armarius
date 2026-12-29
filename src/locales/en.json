@@ -1626,7 +1626,15 @@
       "alignment": "Alignment",
       "justified": "Justified",
       "ragged": "Not justified",
-      "scrolled": "Scrolled"
+      "scrolled": "Scrolled",
+      "pagesAuto": "As the window allows",
+      "direction": "Direction",
+      "ltr": "Left to right",
+      "rtl": "Right to left",
+      "fit": "Page size",
+      "fitPage": "Whole page",
+      "fitWidth": "Full width",
+      "wholeKey": "The whole page again (comic, PDF)"
     },
     "aloud": {
       "name": "Read aloud",

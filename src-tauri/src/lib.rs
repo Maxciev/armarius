@@ -2944,6 +2944,8 @@ pub fn run() {
             commands::fields::field_books,
             #[cfg(desktop)]
             commands::calibre_columns::calibre_columns_bring,
+            commands::reader::reading_save_book,
+            commands::reader::reading_hints,
             commands::reading_life::book_set_read,
             commands::reading_life::book_set_aside,
             commands::reading_life::book_finished,

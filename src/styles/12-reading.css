@@ -333,6 +333,13 @@
 .reading-turn-right {
   right: 0;
 }
+/* (a page larger than the window has its own bars at the right and at the foot) */
+.reading-stage[data-moved] .reading-turn {
+  bottom: 18px;
+}
+.reading-stage[data-moved] .reading-turn-right {
+  right: 18px;
+}
 .reading-shade {
   position: absolute;
   inset: 0;

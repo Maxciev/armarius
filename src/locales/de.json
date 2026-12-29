@@ -1626,7 +1626,15 @@
       "alignment": "Ausrichtung",
       "justified": "Blocksatz",
       "ragged": "Flattersatz",
-      "scrolled": "Fortlaufend"
+      "scrolled": "Fortlaufend",
+      "pagesAuto": "Je nach Fenster",
+      "direction": "Leserichtung",
+      "ltr": "Von links nach rechts",
+      "rtl": "Von rechts nach links",
+      "fit": "Seitengröße",
+      "fitPage": "Ganze Seite",
+      "fitWidth": "Ganze Breite",
+      "wholeKey": "Wieder die ganze Seite (Comic, PDF)"
     },
     "aloud": {
       "name": "Vorlesen",

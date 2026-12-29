@@ -86,6 +86,14 @@ export const TOOLS: readonly ReaderTool[] = [
   { name: "stretches", label: "readingLife.time", over: Stretches },
   { name: "ended", label: "readingLife.ask", over: late(() => import("./Ended")) },
   { name: "look", label: "reading.look", button: "end", early: true, panel: { body: late(() => import("./Display")), className: "reading-look" } },
+  // (the key alone: its button is in "Display")
+  {
+    name: "whole",
+    label: "reading.display.fitPage",
+    key: { key: "0", ctrl: true },
+    offered: ({ fixed }) => fixed,
+    act: ({ own, onOwn }) => own.fit && onOwn({ ...own, fit: undefined }),
+  },
   // the book's highlights, notes and bookmarks: what reads them and draws them over the page, always
   // there; what is offered once the program is known to keep them
   { name: "notesOver", label: "reader.notes.title", over: late(() => import("./NotesOver")) },

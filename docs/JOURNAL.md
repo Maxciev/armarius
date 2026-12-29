@@ -4997,6 +4997,30 @@ Three settings of the panel "Display", for the books whose pages flow.
 
 **Not tried**: a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.
 
+### A comic on two pages (session RD8, 2026-12-29)
+
+In "Display", for a book whose pages do not flow (a comic, a PDF, an EPUB of pages): one page, two, or as the window allows; from left to right or from right to left; the whole page, the full width, or larger. Kept for that book alone, on this computer (`reading.json`, `books`). Until something is chosen, a book is shown as before.
+
+**What it does**:
+
+- The first page is alone, then two by two. The foot says "2–3 / 40", and the part read goes to the end of the second page: a comic that ends on two pages was left at one page from its end, and is now marked read.
+- From right to left, the first of two pages is on the right, and the arrows, the strips at the sides and the clicks by an edge are swapped. A comic's `ComicInfo.xml` says it (`Manga`), read by the Rust from a CBZ or a CBR; "Yes" alone says nothing of the direction, and is not used.
+- Larger goes from 1.25 to 4 times the whole page, with Ctrl and the wheel or in "Display"; Ctrl+0 shows the whole page again. The wheel, the space bar and the arrows up and down move the page, and turn it from its edge by another gesture; the arrows left and right move it sideways first.
+- A PDF is drawn again at each size, the last asked alone, and stretched meanwhile.
+- An AZW3 or a MOBI made of pictures is read one page a screen, as an EPUB of pictures is since 2026-12-07.
+
+**Seen by trying, and put right**: in WebKit the places of a page wider than the window were counted from its middle; in a PDF whose size changed several times in a row, words of one size stayed among those of the next (59 pieces of text where there are 39); a place found by the search in a PDF made larger could be out of sight; in the window, a comic of nine pages read to its end was not marked read, for ten turns were asked. Two pages now count for two, and a comic or a PDF shorter than that is read once every page was turned.
+
+**The figures**: the first file, 541.42 kB to 541.64; `BookReader`, read with a book, 41.33 to 42.82.
+
+**Decided alone**: a size is so many times the whole page, not a percentage of the picture's own size, since scans differ; when the direction chosen is not the book's, the sides it gives its pages (left, right) are no longer followed; the strips and the edges turn the page even when it is larger; `reading_save_book` is written here with the text of RD1, whose branch waits. Highlights on such pages were weighed and not built (READER.md, decision 5).
+
+**Checked**: 18 tests on the stand-in, 10 on the engine's own file, 2 on a place brought into view, 3 in the Rust; the real engine in Edge 159 and in Playwright's WebKit; eight pictures looked at, light, dark and light oak, 1,280 by 820, 900 by 600 and 400 by 600, in English and in German. In the window of a development build on Windows, on a library of four made-up books: the two comics, the PDF, an AZW3 of pictures made by Armarius's own converter; the choices there after a reload; a comic ended on pages 8 and 9 of 9, marked read on its card.
+
+**Not tried**: a real comic, a real manga, a real AZW3 of pictures; a trackpad's pinch, a touch screen; a comic of several hundred pages; a Mac's or a Linux's own window. The words of the 16 other languages were read by no native speaker.
+
+**Seen, and left**: the engine takes no picture whose name ends in capitals (`.JPG`), counts as pages those a Mac leaves in `__MACOSX`, and puts beside a neighbour a wide picture that holds two pages already (the roadmap has the line).
+
 ### A book read aloud (session RD7, 2026-12-29)
 
 A tool of the reader, "Read aloud" (Ctrl+Shift+U), for the books whose pages flow. It opens a strip under the page: the sentence before, play and pause, the sentence after, the voice, the speed (0.75 to 2.5), a cross. The sentence said is marked in blue, the page turns with it, the chapters follow each other.
