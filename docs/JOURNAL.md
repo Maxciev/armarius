@@ -5827,6 +5827,50 @@ Settings › My library has a last part, "This computer": one field, its name. I
 
 **Not tried**: two real computers; a name that a sync tool brings to the other one. The 15 sentences in the languages other than English and French were read by no native speaker.
 
+### Safari on GitHub's Macs, too slow to start (2026-12-29)
+
+The job `macos` of the workflow "Window" failed three times that day before any page was opened (runs 52483890350, 52529462734, 52569020135): "The session timed out while connecting to a Safari instance". A fourth failure (52575447455) and a fifth (52581220443) had another cause, found on the way.
+
+**What the logs say.**
+
+- **Nothing of the Mac changed** `[seen]`: the same image (macos-15, 20261215.0925.1) in the nine runs of the day whose job started. In the six that gave a session, the same Safari (27.2); a refusal does not say its version.
+- **`safaridriver` gives up after 30 seconds** `[measured]`: 30.1 s, three times on Macs where Safari was held still on purpose or kept from the processor.
+- **A first start of Safari takes a good part of that** `[measured]`: 12.5 to 25.2 s on four Macs of the trial, 22.0 s on the one kept busy by nothing. In the runs of the day, the first session came 10 to 36 s after the step began.
+- **The Macs that failed are among the slow ones**, but slowness alone does not say which will fail. Seconds taken by the step before, which builds, beside what Safari did:
+
+| | The step before | Safari |
+|---|--:|---|
+| Gave a session within 22 s | 767, 908, 1,030, 1,128, 1,365 s | ready |
+| Gave one after 36 s | 2,000 s | ready, just |
+| Refused | 1,420, 1,565, 2,060 s | not ready |
+
+So the best explanation is a Mac too busy for the first start of Safari to hold in the driver's 30 seconds. What kept those three busy was not written down. On the one caught since (below), whose step before took 1,216 s, two programs of the system started within seconds of Safari and took nearly a whole processor each, of four: `simdiskimaged` (88 %) and `efilogin-helper` (89 %) `[measured]`. That they are the cause each time is `[thought]`; the log of the next refusal will say.
+
+**What was done.**
+
+- `scripts/safari-session.mjs`: the session is asked for a second time, once, and only after this very refusal. The log says how long each took, how busy the Mac was and what of Safari was running. Another refusal, or anything of a page, is never tried again.
+- `safaridriver` has a minute to answer at all, where it had 10 seconds: on one busy Mac of the trial that was too few.
+
+**The other cause: a book opened at the place of another.** The step gave three made-up files, one after the other, to the same book of the library. The second is laid out in advance, and its place is kept without a path in the page (`epubcfi(/6/2)`). The third, whose text flows, was opened there: "This book cannot be shown", and none of its notes could be pressed. It failed both times it ran on `main`; with a book for each file, as the run on Linux has always done, it passed on the six Macs of the trial whose site was whole and whose Safari started.
+
+**This is a fault of the reader too**, not put right here `[seen]`: `init` in `useEngine.ts` means to fall back on the part read when a place is not found, but `partsToNode` (`epubcfi.js`) throws first. A reader would meet it when the EPUB of a book laid out in advance is replaced by one whose text flows `[thought]`. The roadmap has its line.
+
+**Tried on GitHub's Intel Macs**, by a workflow made for it and taken away since (runs 52585462677 and 52589818824):
+
+| | |
+|---|---|
+| Every page and every book, Safari left alone or the Mac busy (four Macs) | passed, first session |
+| Safari held still 40 s as it starts | refused, given the second time, passed |
+| 60 programs keeping the Mac busy | refused, given the second time, passed |
+| 300 such programs | refused twice: the job fails |
+| Held still 40 s, and the note's panel broken on purpose | given the second time, and the job fails for the notes |
+
+**A test that stopped the job `checks`**, met on the way: "the sub-series of the bench's saga keep the order they came out in" took 3.5 and 4.4 s on GitHub's machines, and twice more than the 5 s it has `[measured]`. The stand-in of ISFDB's file wrote each row in a transaction of its own; it writes them in one. On the maintainer's computer, three times each: 864 to 933 ms before, 70 to 96 after.
+
+**And it happened by itself**, in the workflow "Window" run by hand on the branch (run 52593707089): Safari was refused after 30.0 s, gave a session in 5.2 s the second time, and the 295 pictures and the books passed. Without the second attempt this run was a fourth failure of the kind.
+
+**Not tried**: Safari held longer than two attempts (GitHub had no Mac to lend for it; the 300 programs show the same end).
+
 ### The website's pages in Brazilian Portuguese (2026-12-29)
 
 The website has Brazilian Portuguese since 2026-12-29 (`armarius-site`, pull request 17). The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in it when the window is in that language. The website's folder is `pt-br`, in lower case, where the window's language is `pt-BR`: the guide's address puts the language in lower case.
