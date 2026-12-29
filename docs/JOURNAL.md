@@ -5367,7 +5367,7 @@ The four the entry above had left. All four were real, the three that had only b
 
 **Read by someone else** (`risk-reviewer`): `PASS`, then `STOP`, then `PASS`. First: no fault of the change, and four findings, all older, that its trials showed on `main` too. All four were put right: the program killed between the card and the bin, or between the bin and the card (a PDF then took the other's place); the earlier PDF that left for a step given up; the same for a new one that cannot come out of the bin. Second: that correction took the name of the file coming out of the bin from the card, and a card changed from outside could send it out of the library; the name is checked now. Two more findings, older, were put right with it: the PDF attached in place of a missing one, and a file held by another program after a kill, which the card did not name again.
 
-**Found by the third reading, tried on `main` too, and left**, all three when the card gives one name to two files, one of them missing:
+**Found by the third reading, tried on `main` too, and left** (put right in the next entry), all three when the card gives one name to two files, one of them missing:
 
 - A PDF attached in place of a missing one, open in another program at Ctrl+Z: the next Ctrl+Shift+Z sends it to the bin, and nothing is said. Ctrl+Z brings it back.
 - The missing one's name differs from the book's own by the case of an accented letter (`É`, `é`): the PDF attached goes to the bin at once. The names are compared by `eq_ignore_ascii_case`; `names::key` is made for it.
@@ -5376,6 +5376,25 @@ The four the entry above had left. All four were real, the three that had only b
 One correction would stop the first two: a file whose name the card gives to another is not moved.
 
 **Not tried**: the application's window; a real library; the system's real bin; a cut of the power. Tests on made-up books only.
+
+### One name for two files on a card (2026-12-29)
+
+The three cases the entry above had left: a card that gives one name to two files, one of them missing. Each has its test in `folder/merge.rs`, which fails on `main`.
+
+- **A PDF attached in place of a missing one, open in another program at Ctrl+Z, went to the bin at the next Ctrl+Shift+Z**, and nothing was said. The missing one no longer comes back to the card while the card gives its name to another file ("changed since").
+- **The same at once, when the two names differ by the case of an accented letter** (`É`, `é`). The names are compared as the disk does (`names::key`).
+- **A card with two PDFs, the second missing: the one attached in place of the first took the second's name.** It is called "… (2)": a name the card gives is not free, for the last name the file takes either.
+
+**The cause, closed too**: a file going to the library's bin is left where it is when the card gives its name to another file (`bin::file_away`). Where the disk holds `É` and `é` as two files (Linux), they are two (`card::one_file`, with its test).
+
+**Tests**: four new; 1,139 pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `PASS`. Its 500 random runs of ten steps (one or two PDFs on the card, there or missing, names that differ by their case, files held, the program killed in one run of five) gave 85 faults on `main` and one here, which is on `main` too:
+
+- **Left**: a book with two PDFs, one of them replaced, the program killed at the first step of Ctrl+Z: the next Ctrl+Z refuses ("changed since"), for the second PDF passes for one that took the place of the new one. The new PDF stays in the folder unnamed, the one it replaced in the bin. The entry above says that a kill is made good when the same gesture is turned next: not for a book with two files of one format. If both PDFs were missing, the one replaced comes back to the card under the name of the new file. Letting through a file that `unnamed` finds in the folder would close it (not tried).
+- On Linux, where `É` and `é` are two files, a file attached beside such a name is called "… (2)" though it need not be: left so, for a library that may go to Windows (by reading).
+
+**Not tried**: the application's window; a real library; a Mac. Tests on made-up books only.
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 

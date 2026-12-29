@@ -432,6 +432,14 @@ pub fn own_file(dir: &Path, name: &str) -> Option<PathBuf> {
     own.then_some(path)
 }
 
+/// Whether two names are those of one file in the book's folder `dir`: the same name, or two that
+/// differ by their case alone where the disk makes no difference (Windows, a Mac). No path is
+/// followed: one of the two at least is a plain name.
+pub fn one_file(dir: &Path, a: &str, b: &str) -> bool {
+    let real = |name: &str| fs::canonicalize(dir.join(name)).ok();
+    a == b || ((plain_name(a) || plain_name(b)) && super::names::key(a) == super::names::key(b) && real(a).is_some_and(|there| real(b) == Some(there)))
+}
+
 /// The extension a book file keeps: ".kepub.epub" whole, else what follows its last dot, else its
 /// format as the card has it. Always a name in itself: the card's own words may be a path.
 pub fn extension_of(file: &BookFile) -> String {
@@ -820,6 +828,21 @@ pub fn author_sort(authors: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Two names that differ by their case are one file or two, as the disk has it.
+    #[test]
+    fn one_file_under_two_names_or_two_files() {
+        let dir = std::env::temp_dir().join(format!("armarius-one-file-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let (a, b) = ("\u{c9}mile.pdf", "\u{e9}mile.pdf");
+        fs::write(dir.join(a), b"one").unwrap();
+        fs::write(dir.join(b), b"two").unwrap();
+        assert_eq!(one_file(&dir, a, b), fs::read_dir(&dir).unwrap().count() == 1);
+        assert!(one_file(&dir, a, a) && one_file(&dir, "gone.pdf", "gone.pdf"));
+        assert!(!one_file(&dir, a, "other.pdf") && !one_file(&dir, "gone.pdf", "Gone.pdf"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn a_file_of_a_book_is_called_by_a_name_alone() {
