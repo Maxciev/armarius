@@ -17,6 +17,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 const MOST: usize = 4;
 /// The sagas around a series, the nearest first, at most: a saga of sagas is rare.
 const SAGAS: usize = 3;
+/// A work that came out so many years after another of the same name and the same authors is the same
+/// one again (a story of 1895 and the collection of 1975 that bears its name), not a book of theirs.
+const AGAIN: i64 = 50;
 
 /// The titles of an author on ISFDB, the likeliest first among those of one name.
 #[derive(Default, Debug)]
@@ -44,20 +47,37 @@ impl IsfdbIndex {
         self.titles.iter().any(|(known, _)| known == name)
     }
 
-    /// The titles a book may be, searched under these names.
-    fn matching(&self, names: &[String]) -> Vec<&Title> {
+    /// The titles of this name a book by these authors may be. An adaptation often bears the name of
+    /// the classic it is made from ("Frankenstein", retold in 1993), with one more author: it is left
+    /// out when the author has a title of that name alone, and so is what came out long after it.
+    fn named(&self, name: &str, authors: &[String]) -> Vec<&Title> {
+        let all: Vec<(usize, &Title)> = self.titles.iter().filter(|(known, _)| known == name).map(|(_, title)| (title.apart_from(authors), title)).collect();
+        // (compared in one language: a translation may be under a name written otherwise)
+        let same = |title: &Title| all.iter().filter(|(_, other)| other.lang == title.lang).map(|(apart, other)| (*apart, other.since)).collect::<Vec<_>>();
+        let kept = all.iter().filter(|(apart, title)| {
+            let same = same(title);
+            let first = same.iter().filter(|(other, _)| other == apart).filter_map(|(_, since)| *since).min();
+            same.iter().all(|(other, _)| other >= apart) && !matches!((title.since, first), (Some(since), Some(first)) if since > first + AGAIN)
+        });
+        kept.map(|(_, title)| *title).collect()
+    }
+
+    /// The titles a book by these authors may be, searched under these names.
+    fn matching(&self, authors: &[String], names: &[String]) -> Vec<&Title> {
         let mut found: Vec<&Title> = Vec::new();
         for name in names.iter().map(|name| norm(name)) {
-            for (_, title) in self.titles.iter().filter(|(known, _)| *known == name) {
+            for title in self.named(&name, authors) {
                 if !found.iter().any(|t| t.id == title.id) {
                     found.push(title);
                 }
             }
             if found.is_empty() && !name.is_empty() {
-                // a single partial match, e.g. "First Fall" → "The Chronicles of Pern: First Fall"
-                let mut near = self.titles.iter().filter(|(known, _)| known.ends_with(&format!(" {name}")) || known.starts_with(&format!("{name} ")));
-                if let Some((known, title)) = near.next()
-                    && near.all(|(other, _)| other == known)
+                // a partial match with one work alone, e.g. "First Fall" → "The Chronicles of Pern: First Fall";
+                // not "Buy Jupiter and Other Stories" for the story alone, which the file may not have
+                let begins = |known: &str| known.strip_prefix(&format!("{name} ")).is_some_and(|rest| !rest.starts_with("and other "));
+                let mut near = self.titles.iter().filter(|(known, _)| known.ends_with(&format!(" {name}")) || begins(known));
+                if let Some((_, title)) = near.next()
+                    && near.all(|(_, other)| other.work.0 == title.work.0)
                 {
                     found.push(title);
                 }
@@ -122,13 +142,13 @@ impl Authors {
         read
     }
 
-    /// The records of a book searched under these names; one that says why, when ISFDB could not
-    /// be read.
-    pub fn records(&self, index: &IsfdbIndex, names: &[String]) -> Vec<Value> {
+    /// The records of a book by these authors searched under these names; one that says why, when
+    /// ISFDB could not be read.
+    pub fn records(&self, index: &IsfdbIndex, authors: &[String], names: &[String]) -> Vec<Value> {
         if let Some(why) = &index.failed {
             return vec![json!({ "error": why })];
         }
-        index.matching(names).into_iter().map(|title| self.record(title).unwrap_or_else(|e| json!({ "id": title.id.to_string(), "error": e }))).collect()
+        index.matching(authors, names).into_iter().map(|title| self.record(title).unwrap_or_else(|e| json!({ "id": title.id.to_string(), "error": e }))).collect()
     }
 
     fn record(&self, title: &Title) -> Result<Value, String> {
@@ -212,7 +232,7 @@ mod tests {
     /// A title of the dump: id, name, kind, the work it is another title of, series, number, date, language.
     type Row = (u32, &'static str, &'static str, u32, u32, &'static str, &'static str, u32);
 
-    const TITLES: [Row; 24] = [
+    const TITLES: [Row; 42] = [
         // a work, its American title, a translation, a guide under a title that begins the same
         (10, "Northern Lights", "NOVEL", 0, 1, "1", "1995-07-00", 17),
         (11, "The Golden Compass", "NOVEL", 10, 0, "", "1996-04-00", 17),
@@ -244,6 +264,29 @@ mod tests {
         (71, "Alone", "SHORTFICTION", 0, 0, "", "1971-00-00", 17),
         (72, "Alone", "CHAPBOOK", 0, 0, "", "1971-00-00", 17),
         (73, "No Day Known", "NOVEL", 0, 0, "", "0000-00-00", 17),
+        // a classic under its short title, and what was made of it: retold with somebody, then again
+        (80, "Marrow; or, The Late Doctor", "NOVEL", 0, 0, "", "1818-01-01", 17),
+        (81, "Marrow", "NOVEL", 80, 0, "", "1831-00-00", 17),
+        (82, "Marrow", "NOVEL", 0, 4, "1", "1993-00-00", 17),
+        (83, "Marrow", "NOVEL", 0, 4, "2", "2005-00-00", 17),
+        // a long story published by itself, and the collection named after it eighty years later
+        (84, "The Clock", "SHORTFICTION", 0, 0, "", "1895-00-00", 17),
+        (85, "The Clock", "CHAPBOOK", 0, 0, "", "1895-00-00", 17),
+        (86, "The Clock", "COLLECTION", 0, 0, "", "1975-00-00", 17),
+        // a story in a magazine alone, and the collection that begins with its name
+        (87, "Buy Saturn", "SHORTFICTION", 0, 0, "", "1970-00-00", 17),
+        (88, "Buy Saturn and Other Stories", "COLLECTION", 0, 0, "", "1975-00-00", 17),
+        // a title with its end, which its translation has too; an omnibus older than what else has its name
+        (95, "Omens: The Nice Prophecies", "NOVEL", 0, 0, "", "1990-05-00", 17),
+        (96, "Omens: Les belles prophéties", "NOVEL", 95, 0, "", "1995-00-00", 22),
+        (97, "The Rest", "OMNIBUS", 0, 0, "", "1964-00-00", 17),
+        (98, "The Rest", "COLLECTION", 88, 0, "", "1968-00-00", 17),
+        // a novel in parts, each published by itself, then together; one with a story beside it
+        (90, "An Eye for an Eye", "SHORTFICTION", 0, 5, "1", "1997-01-00", 17),
+        (91, "Twist of Fate", "SHORTFICTION", 0, 5, "2", "1997-02-00", 17),
+        (92, "The Stone Chronicles", "COLLECTION", 0, 5, "", "1998-00-00", 17),
+        (93, "Rook", "NOVEL", 0, 6, "1", "1990-00-00", 17),
+        (94, "Appendix to Rook", "SHORTFICTION", 0, 6, "2", "1990-00-00", 17),
     ];
 
     fn authors() -> Authors {
@@ -253,7 +296,9 @@ mod tests {
         }
         rows.push(("series", "(1,'The North',2,1)".into()));
         rows.push(("series", "(2,'The North Universe',NULL,NULL)".into()));
-        rows.push(("series", "(3,'The Expanse',NULL,NULL)".into()));
+        for (id, name) in [(3, "The Expanse"), (4, "Marrow Retold"), (5, "The Stone Chronicles"), (6, "Rook")] {
+            rows.push(("series", format!("({id},'{name}',NULL,NULL)")));
+        }
         for (id, name, kind, parent, series, number, date, lang) in TITLES {
             let (whole, part) = number.split_once('.').unwrap_or((number, ""));
             let or_null = |text: &str| if text.is_empty() { "NULL".to_string() } else { format!("'{text}'") };
@@ -265,17 +310,18 @@ mod tests {
             51 => vec![4],
             60 => vec![5],
             61 => vec![6],
+            82 => vec![1, 3],
             _ => vec![1],
         };
         rows.extend(TITLES.iter().flat_map(|t| wrote(t.0).into_iter().map(move |author| ("canonical_author", format!("({},{author},1)", t.0)))));
-        rows.extend([(71, 1), (72, 1), (70, 2), (40, 2)].map(|(title, edition)| ("pub_content", format!("({title},{edition})"))));
+        rows.extend([(71, 1), (72, 1), (70, 2), (40, 2), (84, 3), (85, 3), (87, 2)].map(|(title, edition)| ("pub_content", format!("({title},{edition})"))));
         let known = Authors::default();
         assert!(known.file.set(Some(Mutex::new(Isfdb::of_dump(&dump_of(&rows))))).is_ok());
         known
     }
 
     fn found(known: &Authors, title: &str, author: &str) -> Vec<Value> {
-        known.records(&known.index(&[author.to_string()]), &[title.to_string()])
+        known.records(&known.index(&[author.to_string()]), &[author.to_string()], &[title.to_string()])
     }
 
     #[test]
@@ -315,8 +361,32 @@ mod tests {
         assert_eq!((ids("Lost in a Magazine"), ids("Alone")), (vec![], vec!["71".to_string()]));
         // one title alone that ends or begins so; not several
         assert_eq!((ids("Knife"), ids("Royaumes du nord"), ids("The"), ids("North")), (vec!["20".to_string()], vec!["12".to_string()], vec![], vec![]));
+        assert_eq!((ids("Omens"), ids("The Rest")), (vec!["95".to_string()], vec!["97".to_string(), "98".to_string()]));
         assert_eq!(found(&known, "No Day Known", "Ada Vale")[0]["date"], Value::Null);
         assert!(known.index(&["Ada Vale".into()]).knows("lowball") && !known.index(&["Ada Vale".into()]).knows("leviathan"));
+    }
+
+    #[test]
+    fn a_classic_is_not_what_was_made_of_it() {
+        let known = authors();
+        let of = |records: Vec<Value>| records.iter().map(|r| r["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        // neither the one with another author, nor the one that came out long after
+        let marrow = found(&known, "Marrow", "Ada Vale");
+        assert_eq!((&marrow[0]["authors"], &marrow[0]["variant_of"], marrow.len()), (&json!(["Ada Vale"]), &json!("Marrow; or, The Late Doctor"), 1));
+        assert_eq!(known.title_variants(&marrow)["canonical"]["date"], json!("1818-01-01"));
+        // the retelling itself, when the book says who retold it
+        let both = ["Ada Vale".to_string(), "Elm, Cy".to_string()];
+        assert_eq!(of(known.records(&known.index(&both), &both, &["Marrow".into()])), ["82"]);
+        assert_eq!(of(found(&known, "The Clock", "Ada Vale")), ["84"]);
+        // a story the file does not have is not the collection that begins with its name
+        assert_eq!((of(found(&known, "Buy Saturn", "Ada Vale")), of(found(&known, "Buy Saturn and Other Stories", "Ada Vale"))), (vec![], vec!["88".to_string()]));
+    }
+
+    #[test]
+    fn short_pieces_that_are_volumes_make_a_series() {
+        let known = authors();
+        let books = |title: &str| found(&known, title, "Ada Vale")[0]["series_count"].clone();
+        assert_eq!((books("The Stone Chronicles"), books("Rook")), (json!(3), json!(1)));
     }
 
     #[test]
@@ -343,7 +413,13 @@ mod tests {
         let known = authors();
         assert!(found(&known, "Northern Lights", "Nobody Here").is_empty() && found(&known, "Another Book", "Ada Vale").is_empty() && found(&known, "", "").is_empty());
         // the first of the authors it knows
-        assert_eq!(known.records(&known.index(&["Nobody Here".into(), "Ada Vale".into()]), &["Northern Lights".into()]).len(), 1);
+        assert_eq!(
+            {
+                let both = ["Nobody Here".to_string(), "Ada Vale".to_string()];
+                known.records(&known.index(&both), &both, &["Northern Lights".into()]).len()
+            },
+            1
+        );
         // no file yet: each book says that it was not read
         let none = Authors::default();
         assert_eq!(found(&none, "Northern Lights", "Ada Vale"), [json!({ "error": "no file of ISFDB's" })]);

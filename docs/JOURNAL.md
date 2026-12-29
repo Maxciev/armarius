@@ -5870,3 +5870,40 @@ So the best explanation is a Mac too busy for the first start of Safari to hold 
 **And it happened by itself**, in the workflow "Window" run by hand on the branch (run 52593707089): Safari was refused after 30.0 s, gave a session in 5.2 s the second time, and the 295 pictures and the books passed. Without the second attempt this run was a fourth failure of the kind.
 
 **Not tried**: Safari held longer than two attempts (GitHub had no Mac to lend for it; the 300 programs show the same end).
+
+### "To organize" reads ISFDB from its file (2026-12-29)
+
+"To organize" still asked ISFDB's site, which refuses every program since 2026-12-24, so it had nothing from its first source for science fiction, fantasy and horror. It now reads the file "Missing books" reads. No page of ISFDB is asked for any more, anywhere in Armarius, and no title nor author is sent to it.
+
+**The file had to hold more.** It had the books of a series only. It now has:
+
+- the books in no series, and the short pieces that came out by themselves ("Every Heart a Doorway");
+- **the name each title came out under**, when it is not its writer's. ISFDB files The Expanse under Daniel Abraham and Ty Franck, and "James S. A. Corey" has no work of its own there. Without that name, the author on the book would have been replaced by the two writers. The same goes for Sandy Mitchell, Richard Bachman and Cixin Liu.
+
+No file was published yet, so its form changed without a new number.
+
+| `[measured]`, on the backup of 2026-12-26 | Before | Now |
+|---|--:|--:|
+| Making the file | 22 s | 25 s |
+| Downloaded | 14.0 MB | 24.9 MB |
+| Kept on the disk | 29.0 MB | 50.9 MB |
+| Titles | 304,961 | 540,433 |
+
+**Against ISFDB's real pages, kept for the tests**: the fifteen books of Dark Sun are at the same places in the saga; of eight authors' pages, only the parts of serials are not in the file.
+
+**On the list of the development library** (1,704 books; titles and authors read, nothing written): ISFDB's records are found for 1,436. For 201 the author is known and not the title, mostly titles written with their number; for 67 the author is not known, mostly French ones. All of it took 8.0 s, the longest book 1.8 s (11.8 s after the corrections below, in a build that is not optimized), where the site had a pause of 1.2 s a page.
+
+**What gives another answer than the pages did**
+
+- **A place in a whole saga can be another number.** The omnibuses were to be left out of the count, and those ISFDB numbers "1-3" were counted by mistake: 98 books for Discworld, where the file gives 59, the 39 others being omnibuses. A place written on a card before is not changed until that book is organized again and accepted.
+- The number of books in a series counts its collections and anthologies, where it counted novels alone.
+
+**Until the file is on armarius.app** (F24 of the check-list), a book's page in "To organize" says that ISFDB did not answer, as it did while the site refused.
+
+**The bench** (`connector-run.mjs bench`, twenty books and the saga's forty, the assistant played by the script), run before the correction below: as right as before, 13 books of 20 right whole for the engine alone and 19 with the assistant, 20 and 38 places of 40, none certain and wrong. Every step of `connector-run.mjs run` passes on the application as built.
+
+**What the reader found, and put right.** The first reading ended on `STOP`: "Frankenstein" by Mary Shelley was given the co-author, the year and the series of a retelling of 1993. ISFDB files the original under its long title, so the retelling, a work of its own, came first. So did Verne's, Leroux's and Carroll's. Among titles of one name, the one whose people are those of the book now wins, and what came out more than fifty years after the first is left out ("The Time Machine" is the story of 1895, not a collection of 1975). Also from that reading: a story the file does not have is no longer taken for the collection "… and Other Stories"; a series made of short volumes and their collection is no longer said to hold one book; a file made by the earlier tool is refused, and replaced. Seen on the way: "Good Omens" was not found, since its long title has translations that begin the same.
+
+After it, on the same list: no record lost (1,435 found, by a trial that counts one book less than the first), and "The Hobbit" is the novel of 1937 where an adaptation of 2018 came first.
+
+**Not tried**: the real window; a real library organized with it; the file fetched from armarius.app, where it is not yet. "You might like" checks its books without ISFDB, as before. A story never published by itself is not found: with all of them the file would be about twice as large.

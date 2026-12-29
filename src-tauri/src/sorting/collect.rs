@@ -1075,7 +1075,7 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     let index = authors_known.index(&authors);
     // a translation is found on ISFDB under its original title
     let isfdb_variants: Vec<String> = if foreign { originals.iter().chain(own.iter()).cloned().collect() } else { variants.clone() };
-    let isfdb = authors_known.records(&index, &isfdb_variants);
+    let isfdb = authors_known.records(&index, &authors, &isfdb_variants);
     // what to search the web for: the library's title, plus the canonical titles ISFDB gives
     let mut web_variants = variants.clone();
     for entry in &isfdb {

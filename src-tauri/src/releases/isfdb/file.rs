@@ -111,6 +111,8 @@ impl Isfdb {
         if version != VERSION.to_string() {
             return Err(failed(format!("a file of version {version}")));
         }
+        // (the first files made, never published, had no such table)
+        db.prepare("select author from credited").map_err(failed)?;
         Ok(Isfdb {
             db,
             #[cfg(test)]
