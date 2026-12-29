@@ -4707,6 +4707,41 @@ Session OF2 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md), decision 8), written b
 
 **Not tried**: Armarius's own window, on any system; WebKit; a book from right to left or from top to bottom; a PDF made larger; the bar of a passage in the themes other than light, dark and light oak. The Rust was not touched.
 
+### Fields of one's own, in the Rust (2026-12-28)
+
+Session OF1 of the audit, against the contract of [OWN-FIELDS.md](OWN-FIELDS.md), beside OF2, which wrote the window. What changed in the contract is there, under "Changed while built".
+
+- **The fields** (`folder/fields.rs`): `.armarius/fields.json`, read, changed and written again unless another program changed it meanwhile, as a shelf's file is. A file that cannot be read, or of a later version, is never written over.
+- **The values** (`Card.fields`): a key at the top of the card, so that an earlier Armarius keeps it. Each is dated and says where it comes from under "fields.<id>", as any field of a card; two versions of a card are put together field by field.
+- **The index** (`folder/find.rs`): a ninth column in the full-text table, for the texts; a table `own_values`, for the numbers, the days and the order; the values among the labels, for the filters. `SEARCH_VERSION` is 6: the first opening after the update reads every card again.
+- **calibre's columns** (`folder/columns.rs`): read from a copy of `metadata.db`, taken in with the library or brought later. Bringing them writes and is taken back by a way of its own (`Way::Values`): an edit by hand puts the folder and the files back under the card's names, and a calibre library taken in where it is would have had its folders renamed under calibre.
+
+**Decided alone**: a second series becomes a text, "The Watch [2]"; a text is put in order by its first 100 letters; what is longer than a field holds is cut and counted, never refused; one of Armarius's own words (`rating:`) wins over a field of the same name, which is asked with `#`; a filter of a shape not known narrows nothing; making or renaming a field is no gesture for Ctrl+Z, as for a shelf.
+
+**Measured**, a library of 10,000 made-up books with no field of its own.
+
+| On GitHub's machine (job `budgets`) | `main` and other branches, five runs of the evening | This branch, one run | Ceiling |
+|---|---|---|---|
+| Search, one word | 0.16 to 0.33 ms | 0.12 ms | 0.7 |
+| Opening with nothing to do | 0.09 to 0.25 ms | 0.08 ms | 0.5 |
+| One book changed | 1.1 to 1.5 ms | 0.89 ms | 2.3 |
+| Lists of filters | 0.60 to 0.97 ms | 0.44 ms | |
+| Wall by series, the first time | 5.1 to 7.2 ms | 3.8 ms | 14.2 |
+| Every card read, the index written | 5.2 to 7.1 s | 4.2 s | |
+| 5,000 books' tag renamed | 23.6 to 37.2 s | 18.6 s | 81.5 |
+
+This branch did not make anything faster: its run fell on a quicker machine, every line being at 0.63 of the others' median (175 lines). Beside that, one word is at 0.57 and the lists of filters at 0.66; the reading of every card and the writing of the index, and one book changed, are at 0.75, so some 20 % dearer than the rest. The 17 ceilings hold.
+
+On the maintainer's computer, other sessions building at the same time: four runs of each program one after the other gave nothing that could be believed (from 0.5 to 3 times, on code nobody touched). The two programs then ran at the same moment, each on its own copy of the library and its own cores, and again with the cores exchanged: the median of 174 lines is 1.11; the writing of the index 6.6 and 7.1 s before, 6.7 and 7.5 s after; a thousand books given a tag 16.9 and 15.7 s before, 18.1 and 16.7 s after; a search for one word took some 0.1 ms more, and the lists of filters 0.4 to 1.2 ms more, neither of which GitHub's machine shows.
+
+**Tests**: 11 on the whole path (`outside_tests/own_fields.rs`), 5 on the file, one on the watching of the folder; 844 pass, and clippy.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, four findings, all right. A number of 16 or 17 digits was not read back from the card as it was written, and Ctrl+Z then refused that book: a number is kept to fifteen digits. Of two versions of `fields.json`, the one kept lost the fields only the other had: they are added to it. A taking in taken up again with columns did not say it was stopped while it gave their values. Fields were left with no gesture when the values could not be given: they are removed (no test holds this one).
+
+**Seen, and left**: two versions of `fields.json` are put together by a function nothing calls yet (`fields::merged`, for EV1); the assistant's `books_find` does not know a field by its name; Ctrl+Z after a column whose field had been removed leaves that field, since the cards still had its values.
+
+**Not tried**: a `metadata.db` that calibre itself wrote with columns; two computers with a sync tool; the commands called by the window (OF3); the speed of a library whose 10,000 books have values; an Armarius 0.9.3 on a library with fields (a test reads the card as it would).
+
 ### Sharing, in the window (session NW2, 2026-12-28)
 
 Settings has a part more, "Sharing", after "Assistant": the library given to the house's other devices, drawn against the contract of [NETWORK.md](NETWORK.md) while NW1 writes the server. Nothing answers it yet but the stand-ins.

@@ -3726,7 +3726,7 @@ The rules, beside those of `CLAUDE.md`:
 | NW5 | A Kobo's own sync | `served/kobo.rs`, `device/kobo.rs` (its settings file), `device/shelf.rs`, `commands/served.rs`, `ReaderPage.tsx` or Settings › E-readers, `src/locales/` | NW1, NW2 |
 | NW6 | The network, joined, tried, and said | a new `scripts/served-run.mjs`, `window-run.mjs`, what the others left apart, `README.md` ("Privacy"), the documents | NW2 to NW5 |
 | NWR | The server reviewed (not Opus: the model that audits) | this page and NETWORK.md; nothing else | NW6 |
-| OF1 | Fields of one's own, in the Rust | a new `folder/fields.rs`, `commands/fields.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `calibre.rs`, `folder/adopt.rs`, `folder/create.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
+| OF1 | Fields of one's own, in the Rust (**done 2026-12-28**) | a new `folder/fields.rs`, `commands/fields.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `calibre.rs`, `folder/adopt.rs`, `folder/create.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | OF2 | Fields of one's own, in the window (**done**, 2026-12-28, on stand-ins) | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | OF3 | Fields, joined, tried, and said | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
 | RL1 | A reading life, in the Rust | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
@@ -3895,6 +3895,14 @@ OWN-FIELDS.md's contract. Nothing under `src/`.
 - **calibre**: each column's kind and values read from a copy of `metadata.db` (`custom_column_<n>`, the link tables); `calibre_columns` with `as` and `field`; `calibre_columns_bring`; `library_adopt` with `columns`.
 
 **Done when**: tests show each kind written, read, filtered and put in order; a field removed leaving its values on the cards; a card with fields written back by code that does not know them (the key kept); a calibre library with a column of each kind, one of several values and a rating, taken in and brought later, twice without doubling; Ctrl+Z of each; two versions of `fields.json` put together. The budgets' figures before and after are in the journal.
+
+**Done on 2026-12-28** (the journal, "Fields of one's own, in the Rust").
+
+- `folder/fields.rs` (the file and its fields), `folder/columns.rs` (calibre's columns), `commands/fields.rs` (the six commands). The values are `Card.fields`; the card's format stays 1.
+- Every "Done when" has its test, in `outside_tests/own_fields.rs` and in `folder/fields.rs`.
+- The search's version is 6: the first opening after the update reads the cards again.
+- Where the contract changed is in OWN-FIELDS.md, "Changed while built". OF3 is to read it: a conflict's page names a field "fields.<id>", and the assistant's `books_find` does not know a field by its name.
+- Bringing calibre's columns, and taking it back, renames no folder: an edit by hand does, and the library may still be opened by calibre.
 
 ### OF2. Fields of one's own, in the window
 

@@ -96,6 +96,46 @@ Facets gains    fields: Record<string, Count[]>      for text, list, choice and 
 
 ### Changed while built
 
+By OF1, on 2026-12-28. OF2 and OF3 read this.
+
+**The fields**
+
+- A field's name is known by its letters and digits alone, without capitals nor accents: "Bought at", "bought-at" and "Bôughtat" are one name (`fieldNameTaken`), and `boughtat:` asks it in the search box.
+- One more error: `fieldName`, an empty name. And three that a file may cause: `fieldsUnreadable` (the file is damaged: it is never written over), `newerLibrary` (written by a later version), `fieldsChanged` (another program wrote it three times in a row meanwhile).
+- `choices` holds 200 values at most. One taken out of it stays on the books that have it: `book_update` accepts a value the book has already, `books_edit` does not.
+- A conflict copy of `fields.json`, settled on the page of what does not go together: whichever version is kept, the fields only the other has are added to it, and `fields-changed` is sent. Putting the two together field by field, without asking, is written (`fields::merged`) and called by nothing yet: it waits for EV1.
+- `field_remove` is a gesture, taken back by Ctrl+Z: of the kind `fieldRemoved`, named by the field. Making or changing a field is none, as for a shelf.
+- `library_undo` and `library_redo` (`Turned`) gain `fields: boolean`: the fields are to be asked again, as `shelves` says of the shelves.
+
+**The values**
+
+- An empty text, an empty list, an empty choice and `null` all empty the field.
+- A number is kept to fifteen digits.
+- A date is typed as the publication's: "2026" is kept as "2026-01-01", "2026-11" as "2026-11-01".
+- A number shown as stars is from 0 to 5.
+- `book_update` leaves alone a field its `fields` does not name, and an edit without `fields` changes none.
+- `Book.fields` holds every value of the card, those of a field removed too: a value whose identity is not in `fields()` is not shown.
+- Where two versions of a card differ (`found_*`, and two books made one), each field of one's own is a line of its own, named "fields.<id>", and is chosen as such: the window says the field's name.
+- Where a value comes from (`Details.sources`, under "fields.<id>"): `manual`, or `calibreColumn` with the parameter `column` ("#bought"). A value taken in with the library says nothing, as calibre's other fields.
+
+**Asking**
+
+- `{ yes: false }` finds the books that say no; those that say nothing are `{ filled: false }`. In `Facets.fields`, a yes-or-no counts the values "yes" and "no".
+- `{ to: "2026" }` holds the whole year, `{ to: "2026-11" }` the whole month.
+- `library_facets` leaves a field with no value out of `fields`.
+- In the search box: a word asked of a text, a list or a choice begins a word of its value (`bought:par`), words in quotes follow each other (`bought:"rue de paris"`); a number takes `300`, `>300`, `<=300`, `300+` and `100..300`; a date takes a year, a month or a day, the same signs and `2025..2026-03`; both take `none` and `any`, as `rating` does; a yes-or-no takes `yes`, `no`, `none` and `any`. What means nothing for the field is looked for as words. `#` may stand before any field's name.
+- The books without a value come last in the order `field:<id>`, whichever the way, by title.
+
+**calibre**
+
+- A column's `kind` stays calibre's own word; `as` is what it becomes. A second series is now listed, with `kind` "series". `Report` (`library_adopt`) and the answer of `calibre_columns_bring` gain `cut: number`: the values longer than 2,000 characters, or lists of more than 50, which were cut (calibre's file still has them whole).
+- `calibre_columns_bring` also answers `stopped: boolean` and `changed: Book[]`, the books as they are now, as `books_edit` does. Its gesture is of the kind `columnsBrought`; its `name` is empty.
+- A column brought twice makes one field. The second time, its values go to the books that have none and were never changed by hand: a value typed, or emptied, stays so. A column whose field was removed says `field: null`; brought again, that field comes back.
+- Bringing the columns renames no folder and no file, unlike an edit by hand: calibre may still open the library. One Ctrl+Z empties what was given, then removes each field made that no book has a value in any more (one typed since keeps its field, and is said in `left`).
+- A column whose name another field has is named with a number ("Bought 2").
+- `calibre_columns_bring` answers `notCalibreLibrary` when the library's folder has no `metadata.db`.
+- A field removed, then brought back by its column, finds again the values the cards had kept; Ctrl+Z takes back what was given and leaves that field, said in `left`.
+
 **By OF2 (the window), on 2026-12-28.** Written against OF1's list as it stood that evening. For OF3:
 
 - The window asks `fields` again after every action undone or redone, whatever `Turned.fields` says, at the event `fields-changed`, and when another library is opened.
@@ -107,6 +147,10 @@ Facets gains    fields: Record<string, Count[]>      for text, list, choice and 
 - **Left to OF3**: `connector/layout.rs` does not know `field:<id>` (the window's description, `layoutWords.ts`, says each by its name and shows how); `window-run.mjs` has no page with fields; the names `Field`, `FieldValue`, `FieldFilter` are written by hand in `src/ownFields.ts`, to be compared with the Rust's; the README.
 
 ## Tried, and not tried
+
+**OF1, 2026-12-28.** Tried by tests, on made-up libraries: each kind written, read, filtered, searched and put in order; a field removed and brought back; a card written by code that does not know the fields; two versions of a card and of `fields.json` put together; a made-up calibre database with a column of each kind, taken in and brought later, twice, taken back and done again. Measured at 10,000 books without a field (the journal).
+
+Not tried: a `metadata.db` calibre itself wrote with columns; the speed of a library whose 10,000 books have values; two computers with a sync tool; the commands called by the window.
 
 **The window (OF2)**: tests on the stand-in `src/ownFieldsLocally.ts`, which answers as the contract says, and looked at in a browser on a made-up library of 64 books. Not tried: the Rust, Armarius's own window, a date typed in WebKit, an assistant asking for a layout with fields.
 

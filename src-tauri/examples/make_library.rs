@@ -671,6 +671,7 @@ fn card(shared: &Shared, n: usize, planned: &Planned) -> Card {
         organized,
         reading,
         renaming: Default::default(),
+        fields: Default::default(),
         extra: Default::default(),
     }
 }
