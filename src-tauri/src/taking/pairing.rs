@@ -5,8 +5,9 @@
 //! gives now; by its name only when its bytes are nobody's (it was changed here), or are not there.
 
 use super::{CardGiven, FileGiven, Record};
+use crate::bookfile;
 use crate::error::AppResult;
-use crate::folder::card::{BookFile, Card, one_file, own_file, plain_name};
+use crate::folder::card::{BookFile, COVER_FILE, Card, one_file, own_file, plain_name};
 use crate::folder::{create, names};
 use std::fs;
 use std::io::ErrorKind;
@@ -31,9 +32,8 @@ pub(super) struct Plan {
     pub does: Vec<(Does, Option<String>)>,
     /// The files here, by their place in the card, that are none of those given: this device's own…
     pub stays: Vec<usize>,
-    /// … and those that were given, and that the computer has removed since, each with the name it was
-    /// given by.
-    pub leaves: Vec<(usize, String)>,
+    /// … and those that were given, and that the computer has removed since.
+    pub leaves: Vec<usize>,
 }
 
 fn same_name(one: &str, other: &str) -> bool {
@@ -53,6 +53,34 @@ fn on_disk(dir: &Path, name: &str) -> AppResult<Option<String>> {
         Ok(_) => {}
     }
     Ok(own_file(dir, name).map(|path| create::hash_file(&path)).transpose()?.map(|(print, _)| print))
+}
+
+/// Puts in `mine`, the card of the book here, what a program ended in the middle had put in the folder
+/// and not on the card: a file no card names yet, or the bytes of one that was replaced. Nothing is
+/// written, and nothing looked at unless there was such a cut.
+pub(super) fn name_what_a_cut_left(dir: &Path, mine: &mut Card, record: &Record) -> AppResult<()> {
+    let placed = |print: &str| record.placing.get(print).is_some_and(|name| name != COVER_FILE);
+    if !record.placing.values().any(|name| name != COVER_FILE) {
+        return Ok(());
+    }
+    let size = |name: &str| fs::metadata(dir.join(name)).map(|about| about.len());
+    for file in &mut mine.files {
+        if let Some(print) = on_disk(dir, &file.name)?.filter(|print| placed(print) && file.sha256.as_ref() != Some(print)) {
+            (file.size, file.sha256) = (size(&file.name)?, Some(print));
+        }
+    }
+    let mut there: Vec<String> = fs::read_dir(dir)?.map(|entry| Ok(entry?.file_name().to_string_lossy().into_owned())).collect::<std::io::Result<_>>()?;
+    there.sort();
+    for name in there {
+        if !plain_name(&name) || mine.files.iter().any(|file| one_file(dir, &file.name, &name)) {
+            continue;
+        }
+        if let Some(print) = on_disk(dir, &name)?.filter(|print| placed(print)) {
+            let format = bookfile::format_of(Path::new(&name)).map(|(format, _)| format.to_string()).unwrap_or_default();
+            mine.files.push(BookFile { size: size(&name)?, sha256: Some(print), format, name, converted: None });
+        }
+    }
+    Ok(())
 }
 
 /// Whether the computer names this file and has it not on its disk, under this name or another.
@@ -86,7 +114,10 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
         record.given.contains(file) || (file.sha256.is_some() && file.sha256 == last_print(n))
     };
     // (a file that is only missing there was not removed)
-    let gone: Vec<&BookFile> = record.card.files.iter().filter(|file| !missing_there(given, file) && last.iter().flatten().all(|last| last.name != file.name)).collect();
+    let mut gone: Vec<BookFile> = record.card.files.iter().filter(|file| !missing_there(given, file) && last.iter().flatten().all(|last| last.name != file.name)).cloned().collect();
+    // (nor was it given to the end, what a cut left; it was all the same)
+    let left = record.placing.iter().filter(|(_, name)| *name != COVER_FILE).map(|(print, name)| BookFile { name: name.clone(), sha256: Some(print.clone()), ..Default::default() });
+    gone.extend(left.filter(|file| !missing_there(given, file) && given.files.iter().all(|other| !same_name(&other.name, &file.name) && other.sha256 != file.sha256)));
     let by_name = |name: &str| mine.files.iter().position(|file| same_name(&file.name, name));
 
     // The card alone changed there, and every file has its name here: none is read.
@@ -115,11 +146,12 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
                 let has = |said: &Option<String>| said.is_some() && said.as_ref() == print(at);
                 let named = same_name(&mine.files[at].name, &file.name);
                 let named_then = named || last[n].is_some_and(|last| same_name(&mine.files[at].name, &last.name));
+                let placed = print(at).and_then(|print| record.placing.get(print)).is_some_and(|name| same_name(name, &file.name) || last[n].is_some_and(|last| same_name(name, &last.name)));
                 match round {
                     0 => named && has(&file.sha256),
                     1 => has(&file.sha256),
-                    2 => named_then && has(&was),
-                    3 => has(&was),
+                    2 => named_then && (has(&was) || placed),
+                    3 => has(&was) || placed,
                     _ => named_then && !another(at, last[n]),
                 }
             };
@@ -131,7 +163,7 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
     }
 
     // (what a cut left: put in its place, and the card not written)
-    let known = |print: &String| record.placing.contains(print);
+    let known = |print: &String| record.placing.contains_key(print);
     let mut plan = Plan::default();
     let mut coming: Vec<String> = Vec::new();
     for (n, file) in given.files.iter().enumerate() {
@@ -149,13 +181,13 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
         } else if unchanged(n) {
             Does::Removed
         } else {
-            // (one that a cut left there, and that no card names yet. Any other that no card names was put
-            // there by the user, out of the bin perhaps: it is left, and the one that comes has another name.)
+            // (what is there, and that no card names, was put there by the user, out of the bin perhaps: it
+            // is left, and the one that comes has another name)
             let taken = |name: &str| by_name(name).is_some() || coming.iter().any(|other| same_name(other, name));
             let there = if taken(&file.name) { None } else { Some(on_disk(dir, &file.name)?) };
             match there {
                 Some(Some(print)) if file.sha256.as_ref() == Some(&print) => Does::IsHere { name: file.name.clone(), print },
-                Some(found) if found.as_ref().is_none_or(known) => Does::Comes { name: file.name.clone(), mine: None },
+                Some(None) => Does::Comes { name: file.name.clone(), mine: None },
                 _ => Does::Comes { name: free_name(dir, &file.name, |name| taken(name) || given.files.iter().any(|other| same_name(&other.name, name))), mine: None },
             }
         };
@@ -167,22 +199,23 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
 
     // What the computer removed is taken away here by what it was, whatever it is called; by its name
     // alone when it is what a cut left.
+    let mut found_gone = vec![false; gone.len()];
     for round in 0..3 {
-        for file in &gone {
+        for (n, file) in gone.iter().enumerate() {
             let has = |at: usize| file.sha256.is_some() && file.sha256.as_ref() == print(at);
             let named = |at: usize| same_name(&mine.files[at].name, &file.name);
-            let left = |at: usize| plan.leaves.iter().any(|(_, of)| *of == file.name) || !free[at];
+            let left = |at: usize| found_gone[n] || !free[at];
             let found = (0..mine.files.len()).filter(|at| !left(*at)).find(|at| match round {
                 0 => named(*at) && has(*at),
                 1 => has(*at),
                 _ => named(*at) && print(*at).is_some_and(known) && !another(*at, Some(file)),
             });
             if let Some(at) = found {
-                free[at] = false;
-                plan.leaves.push((at, file.name.clone()));
+                (free[at], found_gone[n]) = (false, true);
+                plan.leaves.push(at);
             }
         }
     }
-    plan.stays = (0..mine.files.len()).filter(|at| pairs.iter().all(|pair| pair != &Some(*at)) && plan.leaves.iter().all(|(leaves, _)| leaves != at)).collect();
+    plan.stays = (0..mine.files.len()).filter(|at| pairs.iter().all(|pair| pair != &Some(*at)) && !plan.leaves.contains(at)).collect();
     Ok(plan)
 }

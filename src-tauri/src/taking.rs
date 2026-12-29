@@ -41,7 +41,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use std::fs::{self, File};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, ToSocketAddrs};
@@ -161,12 +161,17 @@ struct Record {
     /// deleted here.
     #[serde(default)]
     cover: Option<String>,
-    /// The prints of what was about to take its place, files and cover, written before it does and
-    /// gone once all is in place: what a cut left is known by them as the computer's. With what was
+    /// The prints of what was about to take its place, each with the name the computer gives it, files
+    /// and cover, written before it does and gone once all is in place: what a cut left is known by
+    /// them as the computer's. With what was
     /// last given, they are all that is: bytes given once, and put back here by the user since (from
     /// the bin, from the covers in reserve), are this device's own.
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
-    placing: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    placing: BTreeMap<String, String>,
+    /// The card about to be followed, written before the one here is and gone once all is in place
+    /// (`found::base_of_a_cut`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    next: Option<Card>,
 }
 
 /// A name made of an identity, which may be no name of a file.
@@ -618,8 +623,9 @@ impl Coming {
         self.dir.join(format!("{n}.part"))
     }
 
-    fn prints(&self) -> BTreeSet<String> {
-        self.files.iter().filter_map(|(_, file)| file.sha256.clone()).chain(self.cover.as_deref().map(print_of_bytes)).collect()
+    fn prints(&self) -> BTreeMap<String, String> {
+        let files = self.files.iter().filter_map(|(_, file)| Some((file.sha256.clone()?, file.name.clone())));
+        files.chain(self.cover.as_deref().map(|cover| (print_of_bytes(cover), COVER_FILE.to_string()))).collect()
     }
 }
 
@@ -638,10 +644,12 @@ impl Taking<'_> {
     fn book(&mut self, listed: &Listed, done: usize, total: usize) -> OfABook<Took> {
         let place = index::by_card_id(self.data, &listed.id)?;
         let record = record_of(self.data, &listed.id)?;
-        // (taken before, and not found: it may be one of those whose card cannot be read now, which a
-        // second copy would hide)
-        if let (None, Some(record), false) = (&place, &record, self.unread.is_empty()) {
-            return Err((record.card.title.clone(), AppError::new("badCard", self.unread.join(", "))));
+        // (taken before, and not found: it may be one whose card cannot be read now, which a second
+        // copy would hide)
+        if let (None, Some(record)) = (&place, &record)
+            && let Some(folder) = self.unread.iter().find(|folder| may_be(&self.library.join(folder), &listed.id))
+        {
+            return Err((record.card.title.clone(), AppError::new("badCard", folder)));
         }
         if place.is_some() && record.as_ref().is_some_and(|record| record.stamp == listed.stamp) {
             (self.tell)(Came::Progress(Progress { done: done + 1, total, ..Default::default() }));
@@ -745,7 +753,7 @@ impl Taking<'_> {
     fn as_given(&self, given: &CardGiven, card: Card, cover: Option<String>) -> Record {
         let whole = given.missing.is_empty() && (cover.is_some() || !(given.cover || card.cover.is_some()));
         let stamp = if whole { given.stamp.clone() } else { String::new() };
-        Record { id: card.id.clone(), library: self.source.to_string(), stamp, given: given.files.clone(), card, cover, placing: BTreeSet::new() }
+        Record { id: card.id.clone(), library: self.source.to_string(), stamp, given: given.files.clone(), card, cover, placing: BTreeMap::new(), next: None }
     }
 
     /// A book that is not here: its folder is made whole apart, then takes its place.
@@ -779,6 +787,7 @@ impl Taking<'_> {
         fs::create_dir_all(self.library.join(&author)).map_err(unwritten)?;
         // (before it is in its place: a book here without what it was given as would be one of this device's)
         self.keep(&record)?;
+        cut()?;
         fs::rename(&made, self.library.join(&folder))?;
         self.waiting.push(folder);
         let _ = fs::remove_dir_all(coming.dir.parent().unwrap_or(&coming.dir));
@@ -787,10 +796,11 @@ impl Taking<'_> {
 
     /// A book that is here, and changed on the computer: whether anything changed here.
     fn change(&mut self, dir: &Path, given: &CardGiven, theirs: Card, record: Option<Record>, at: (usize, usize)) -> AppResult<bool> {
-        let mine = Card::read(dir)?;
+        let mut mine = Card::read(dir)?;
         // (without what it was given as, everything that differs is taken as changed here)
         let mut record = record.unwrap_or_else(|| Record { id: theirs.id.clone(), library: self.source.to_string(), card: Card { id: theirs.id.clone(), ..Default::default() }, ..Default::default() });
         // The files to bring: read before anything is held, since they may be long to come.
+        pairing::name_what_a_cut_left(dir, &mut mine, &record)?;
         let looked = pairing::plan(dir, &mine, given, &record)?;
         let wanted: Vec<usize> = (0..given.files.len()).filter(|n| matches!(looked.does[*n].0, Does::Comes { .. })).collect();
         let coming = self.bring(given, &theirs, &wanted, at)?;
@@ -799,18 +809,22 @@ impl Taking<'_> {
         if open.card.id != theirs.id {
             return Err(AppError::new("cardChanged", ""));
         }
-        let mine = open.card.clone();
+        let mut mine = open.card.clone();
+        pairing::name_what_a_cut_left(dir, &mut mine, &record)?;
+        if let Some(next) = record.next.take() {
+            record.card = folder::found::base_of_a_cut(&mine, &record.card, &next)?;
+        }
         let mut changed = false;
         // (looked at again, the book held: it may have been renamed or changed while the files came.
         // The cover before anything is written: one that cannot be read now is not one that is not there.)
         let plan = pairing::plan(dir, &mine, given, &record)?;
         let cover_here = cover_print(dir)?;
         // (first what is about to come: stopped in the middle, it is still known as the computer's)
-        let known = record.placing.len();
-        record.placing.extend(coming.prints());
-        if record.placing.len() > known {
+        if !coming.files.is_empty() || coming.cover.is_some() {
+            record.placing.extend(coming.prints());
             self.keep(&record)?;
         }
+        cut()?;
 
         // The files as the card here is to have them, and as they were given: with the print each came with.
         let mut files: Vec<card::BookFile> = Vec::new();
@@ -841,6 +855,7 @@ impl Taking<'_> {
                         fs::remove_file(old)?;
                     }
                     durable::rename(&coming.file(n), &dir.join(name)).map_err(unwritten)?;
+                    cut()?;
                     files.push(card::BookFile { name: name.clone(), ..came.clone() });
                     print = came.sha256.clone();
                     changed = true;
@@ -853,15 +868,16 @@ impl Taking<'_> {
         // the library's bin: it may be the last one there is. Not what is on the disk under its name if
         // the card gives that name to a file that stays: all of those are known first.)
         let staying = Card { files: files.clone(), ..mine.clone() };
-        for (at, _) in &plan.leaves {
+        for at in &plan.leaves {
             bin::file_away(self.library, dir, &staying, &mine.files[*at], &mine.title)?;
+            cut()?;
             changed = true;
         }
 
         let cover_given = coming.cover.as_deref().map(print_of_bytes);
         // (deleted here, and still the one that was given: another one comes)
         let deleted = cover_here.is_none() && mine.cover.is_none() && record.cover.is_some() && record.cover == cover_given;
-        let theirs_still = |print: &String| record.cover.as_ref() == Some(print) || record.placing.contains(print);
+        let theirs_still = |print: &String| record.cover.as_ref() == Some(print) || record.placing.contains_key(print);
         if !deleted && cover_here.as_ref().is_none_or(theirs_still) {
             match &coming.cover {
                 Some(bytes) if cover_given != cover_here => {
@@ -876,6 +892,7 @@ impl Taking<'_> {
                 _ => {}
             }
         }
+        cut()?;
         let has_cover = dir.join(COVER_FILE).is_file();
 
         let written = |card: &Card| -> AppResult<Card> {
@@ -886,11 +903,14 @@ impl Taking<'_> {
         };
         // (looked at once before the writing, which cannot fail in the middle)
         let next = written(&mine)?;
-        if next != mine {
+        if next != open.card {
+            record.next = Some(theirs.clone());
+            self.keep(&record)?;
             open.keep(self.now, false)?;
             open.write(|card| *card = written(card).unwrap_or_else(|_| next.clone()))?;
             changed = true;
         }
+        cut()?;
         // (a file missing there is still one that was given: removed here meanwhile, it does not come
         // back. One that is late is still what it was the last time.)
         let unsaid = |name: &str| as_given.iter().all(|file| names::key(&file.name) != names::key(name));
@@ -927,6 +947,30 @@ fn cover_print(dir: &Path) -> AppResult<Option<String>> {
 
 fn print_of_bytes(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Whether the book whose card could not be read in this folder may be that one. A card that is
+/// damaged for good is no reason to wait: the book comes, in a folder of its own.
+fn may_be(dir: &Path, id: &str) -> bool {
+    match fs::read(dir.join(card::CARD_FILE)) {
+        Ok(bytes) => serde_json::from_slice::<Value>(&bytes).is_ok_and(|card| card.get("id").and_then(Value::as_str) == Some(id)),
+        Err(error) => error.kind() != ErrorKind::NotFound,
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// At which of its steps a test ends the taking of a book; 0 for none.
+    static CUT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Where a program may be ended while a book is brought up to date.
+fn cut() -> AppResult<()> {
+    #[cfg(test)]
+    if CUT.with(|cut| cut.replace(cut.get().saturating_sub(1))) == 1 {
+        return Err(AppError::new("cancelled", "CUT"));
+    }
+    Ok(())
 }
 
 mod pairing;

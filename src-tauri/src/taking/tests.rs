@@ -12,6 +12,8 @@ use serde_json::json;
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 
+mod walks;
+
 const PASSWORD: &str = "un été à lire";
 
 /// The computer: a library of six books and its server; and the phone's folder, empty.
@@ -400,7 +402,7 @@ fn a_change_stopped_between_the_files_and_the_card_is_the_computer_s_still() {
     let mut record = record_of(&two.phone, &id(0)).unwrap().unwrap();
     two.take();
     fs::write(here.join("book.json"), old).unwrap();
-    record.placing = [bytes(300, 100_000), picture(200)].iter().map(|came| print_of_bytes(came)).collect();
+    record.placing = [bytes(300, 100_000), picture(200)].iter().map(|came| print_of_bytes(came)).zip(["Book 0.pdf".to_string(), COVER_FILE.to_string()]).collect();
     card::write_json(&record_path(&two.phone, &id(0)), &record).unwrap();
     two.read_again(&two.phone);
     fs::write(there.join(COVER_FILE), picture(220)).unwrap();
@@ -995,4 +997,118 @@ fn what_was_removed_here_does_not_come_back_when_its_record_cannot_be_read() {
     assert_eq!(counts(&two.take()), (0, 1, 6, 0));
     let card = Card::read(&two.here(0)).unwrap();
     assert_eq!((card.series, card.files.len(), card.rating), (None, 1, Some(3.0)));
+}
+
+/// The first book out of the way: what is cut is the second's.
+fn without_the_first(two: &Two) {
+    fs::remove_dir_all(two.library.join("Author 0")).unwrap();
+    two.read_again(&two.computer);
+}
+
+/// A taking that ends at this step of a book changed, as when the system ends the program.
+fn cut_at(two: &Two, step: usize) {
+    CUT.with(|cut| cut.set(step));
+    let report = two.take_from(&two.address, None).unwrap();
+    CUT.with(|cut| cut.set(0));
+    assert!(report.stopped.is_some_and(|why| why.detail == "CUT"), "the step {step} is not one of them");
+}
+
+#[test]
+fn a_book_whose_card_was_written_and_its_record_not_goes_on_following_the_computer() {
+    let two = two("cut-card");
+    without_the_first(&two);
+    two.take();
+    two.change(&two.phone, 1, |card| card.finished = vec!["2026-12-28".into()]);
+    two.change(&two.computer, 1, |card| (card.title, card.rating) = ("T1".into(), Some(1.0)));
+    cut_at(&two, 3);
+    assert_eq!(Card::read(&two.here(1)).unwrap().title, "T1", "the card was written before the cut");
+    for title in ["T2", "T3"] {
+        two.change(&two.computer, 1, |card| card.title = title.into());
+        two.take();
+        let card = Card::read(&two.here(1)).unwrap();
+        assert_eq!((card.title.as_str(), card.rating, card.finished.len()), (title, Some(1.0), 1));
+    }
+    // (cut before the card is written, a title changed here is still this device's)
+    two.change(&two.computer, 1, |card| card.title = "T4".into());
+    cut_at(&two, 2);
+    two.change(&two.phone, 1, |card| card.title = "Mine".into());
+    two.change(&two.computer, 1, |card| card.title = "T5".into());
+    two.take();
+    assert_eq!(Card::read(&two.here(1)).unwrap().title, "Mine");
+}
+
+#[test]
+fn a_file_that_a_cut_left_without_a_name_is_named_or_taken_away() {
+    const NEW: &str = "New.azw3";
+    for (n, after) in ["nothing", "lost", "removed", "renamed", "changed"].into_iter().enumerate() {
+        let two = two(&format!("cut-file-{n}"));
+        without_the_first(&two);
+        two.take();
+        let there = two.at(&two.computer, 1);
+        let new = file(&there, NEW, "AZW3", &bytes(21, 900));
+        two.change(&two.computer, 1, |card| card.files.push(new.clone()));
+        cut_at(&two, 2);
+        let here = two.here(1);
+        assert!(here.join(NEW).is_file() && Card::read(&here).unwrap().files.len() == 1, "in its place, and not on the card");
+        match after {
+            "lost" => fs::remove_file(there.join(NEW)).unwrap(),
+            "removed" => remove_file_of(&two, &two.computer, 1, NEW),
+            "renamed" => retitle(&two, &two.computer, 1, "Another title"),
+            "changed" => {
+                let other = file(&there, NEW, "AZW3", &bytes(22, 800));
+                two.change(&two.computer, 1, |card| card.files[1] = other.clone());
+            }
+            _ => {}
+        }
+        two.take();
+        let mut files = held(&here);
+        assert_eq!(files.remove(0).1, bytes(1, 5_000));
+        let wanted = match after {
+            "removed" => vec![],
+            "changed" => vec![(NEW.to_string(), bytes(22, 800))],
+            _ => vec![(NEW.to_string(), bytes(21, 900))],
+        };
+        assert!(files == wanted, "{after}: {:?}", names_in(&here));
+        assert_eq!((here.join(NEW).exists(), in_the_bin(&two)), if after == "removed" { (false, 1) } else { (true, 0) }, "{after}");
+        assert!(Card::read(&here).unwrap().files.iter().all(|file| !file.format.is_empty()));
+    }
+}
+
+#[test]
+fn a_file_replaced_before_a_cut_is_still_the_computer_s() {
+    let two = two("cut-replaced");
+    without_the_first(&two);
+    two.take();
+    retitle(&two, &two.phone, 1, "My own title");
+    let there = two.at(&two.computer, 1);
+    let put_there = |what: &[u8]| {
+        let new = file(&there, "Été 100% #1.epub", "EPUB", what);
+        two.change(&two.computer, 1, |card| card.files[0] = new.clone());
+    };
+    put_there(&bytes(31, 4_000));
+    cut_at(&two, 2);
+    put_there(&bytes(32, 3_000));
+    two.take();
+    assert!(held(&two.here(1)) == [("My own title - Author 1.epub".to_string(), bytes(32, 3_000))], "{:?}", names_in(&two.here(1)));
+    // and lost there after the cut, the card here says what the file is
+    put_there(&bytes(33, 2_000));
+    cut_at(&two, 2);
+    fs::remove_file(there.join("Été 100% #1.epub")).unwrap();
+    two.take();
+    let files = Card::read(&two.here(1)).unwrap().files;
+    assert_eq!((files.len(), files[0].size, files[0].sha256.clone()), (1, 2_000, Some(print_of_bytes(&bytes(33, 2_000)))));
+}
+
+#[test]
+fn a_card_damaged_for_good_holds_back_no_book() {
+    let two = two("damaged");
+    two.take();
+    let library = two.phone.join(LIBRARY_DIR);
+    fs::write(two.here(1).join("book.json"), b"{ damaged").unwrap();
+    index::forget(&two.phone, index::ids_by_uuid(&two.phone).unwrap()[&id(4)]).unwrap();
+    fs::remove_dir_all(library.join("Author 4")).unwrap();
+    assert_eq!(counts(&two.take()), (2, 0, 6, 0));
+    // (the damaged one's folder is left as it is, with its files)
+    assert_eq!(names_in(&library.join("Author 1")), ["Book 1", "Book 1 (2)"]);
+    assert_eq!(counts(&two.take()), (0, 0, 6, 0));
 }
