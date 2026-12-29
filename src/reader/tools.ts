@@ -64,5 +64,7 @@ export const TOOLS: readonly ReaderTool[] = [
     panel: { body: late(() => import("./Search")), className: "reading-search", beside: true },
     over: SearchAsked,
   },
+  // (a call to a note pressed in the page: nothing in the bar)
+  { name: "footnote", label: "reader.footnote.label", offered: ({ format }) => format !== "CBZ" && format !== "CBR", over: late(() => import("./Footnote")) },
   { name: "look", label: "reading.look", button: "end", early: true, panel: { body: late(() => import("./Display")), className: "reading-look" } },
 ];

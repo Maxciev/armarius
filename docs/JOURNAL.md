@@ -4941,3 +4941,20 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 **Tests**: 14 in `src/readerSearch.test.tsx` on the stand-in, 7 in `src/bookSearch.test.ts` on the engine itself, with EPUBs and a PDF's page made by the test. Two faults were shown by the tests that were there: a mark of 4.47 of contrast in one theme (4.5 is needed), and a size of window the stylesheet does not allow. 36 pictures looked at, at the sizes and in the themes of the rules.
 
 **Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
+
+### A note shown in its place (session RD4, 2026-12-29)
+
+A call to a note pressed in a book shows the note beside it, over the page, with "Go to the note" and a cross; Escape, a click beside, another page or another panel close it, and the focus goes back to the call. A link that calls no note goes where it went.
+
+- **What is a call**: a link the book says is one (`epub:type="noteref"`, `role="doc-noteref"`, an FB2's note), or a short one: a number, a letter, a star. The short one shows a note only when it leads to an `aside`, to a part said to be notes, or to a paragraph that begins with the same mark and that something else calls a note: a name (`fn12`, `_ftn1`, `notes.xhtml`) or a link back. Eight links that look like calls and are none have a test: a chapter named by its number, an article of a law, a page from an index, a year…
+- **Nothing of the note's markup reaches the window.** The plan was to clean it as a page is. A page is in a frame of its own; the note is in the application's window, where a style kept by that cleaning (`position: fixed`, a background) or a form would dress or imitate the application. So the note is read as a tree of words and of some thirty tags and drawn anew, with no attribute but a language and a direction. A new book, `hostileNotes` in `scripts/hostile-books.mjs`, holds scripts, frames, `on…` attributes, styles, a form, addresses elsewhere: in Chromium nothing ran and nothing was asked of the network, and only the words and one word in bold were left.
+- **The arrow back to the text goes**, and so does the link on the note's own number: closing the note does it.
+- **Measured**: the first file 539.00 kB, from 538.99; read with the reader, 9.1 kB in two files (one is shared with the search).
+
+**Chosen without asking** (the maintainer asleep): "Go to the note" is not offered when the page hides the note; a note of more than 30,000 letters (4,000 when only guessed) is no note, and the link is followed; the note takes the typeface and the size chosen for reading, a little smaller, on the window's own ground; under 150 pixels of room beside the call, it takes the whole page's height.
+
+**Seen by looking**: a note called twice showed its own number as a link, for it leads back to its first call. Put right, with its test.
+
+**Tests**: 31 in `src/footnotes.test.ts` on EPUBs and an FB2 read by the engine's own code, 7 in `src/readerFootnote.test.tsx` on the stand-in, 3 on the notes that misbehave. 18 pictures looked at.
+
+**Not tried**: Armarius's own window, on any system; WebKit (`webkit-run.mjs` does not open the new book); a note in a MOBI or an AZW3; a real book. The words of the 16 other languages were read by no native speaker.

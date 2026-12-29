@@ -243,7 +243,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 - Highlights, notes and bookmarks. foliate's module for drawing over the text is already in the repository.
 - Highlights and notes kept with the library: one file per book in its folder (`notes.json`), by place and by text, so that they survive a new file of the same book.
-- Footnotes shown in place; a dictionary; a scrolled view; justification; a typeface of one's own.
+- A dictionary; a scrolled view; justification; a typeface of one's own.
 - (CBR: read since 2026-12-24, its pictures given to the engine as a zip made in memory; see [CONVERSION.md](CONVERSION.md).) Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width. (An EPUB of pages that does not say so, a comic passed through calibre, is read one page a screen since 2026-12-07; an AZW3 of the same kind is not yet.)
 - Reading aloud.
 - The place reached is kept with the library, not on one computer.
