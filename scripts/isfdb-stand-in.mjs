@@ -51,6 +51,8 @@ export async function isfdbFile(path, { series, works }) {
   try {
     const at = join(folder, "series.db");
     const db = new DatabaseSync(at);
+    // (one write on the disk, not one a row: five seconds were not enough on a busy computer)
+    db.exec("pragma journal_mode = off; pragma synchronous = off; begin");
     db.exec(rust.match(/const SCHEMA: &str = "([^"]+)"/)[1]);
     db.prepare("insert into about values('version', ?), ('date', ?)").run(version, DAY);
     const authors = [...new Set(works.map((work) => work.author))];
@@ -60,6 +62,7 @@ export async function isfdbFile(path, { series, works }) {
       db.prepare("insert into title values(?, ?, null, ?, ?, ?, 0, 'en')").run(id, title, series, number, year * 10000);
       db.prepare("insert into wrote values(?, ?)").run(authors.indexOf(author) + 1, id);
     }
+    db.exec("commit");
     db.close();
     const bytes = zipped("series.db", readFileSync(at));
     return announced ? { json: { date: DAY, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") } } : { bytes };
