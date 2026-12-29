@@ -1091,7 +1091,7 @@ const STEPS = [
       const took = Math.round(performance.now() - from);
       t.hold(false);
       must(codes[0] === "connectorClosed" && codes.every((code) => ["done", "connectorClosed"].includes(code)), "what the calls under way were told", codes);
-      must(assistant.said.includes("closed the door"), "the relay's journal", assistant.said);
+      must(assistant.said.includes("closed the connection"), "the relay's journal", assistant.said);
       must((await assistant.ask("tools/list")).tools.length === TOOLS.length, "the relay no longer lists the tools");
       await t.nobody([assistant], filesOf(t.place.data));
       const again = performance.now();
@@ -1177,7 +1177,7 @@ const STEPS = [
       const assistant = await t.assistant();
       const refusal = await assistant.refusal("library_overview");
       const took = Math.round(performance.now() - from);
-      must(refusal.startsWith("connectorNoDoor: Armarius is open, and its connector could not be"), "what the call is told", refusal);
+      must(refusal.startsWith("connectorNoDoor: Armarius is open, but its connector could not start"), "what the call is told", refusal);
       await assistant.leave();
       must(took < 20_000 && alive(armarius.pid), "it waited, or Armarius is gone", took);
       return `said after ${took} ms`;

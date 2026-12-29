@@ -429,7 +429,7 @@ fn what_cannot_be_put_in_order_is_said() {
         ("series_lists", json!({ "name": SAGA, "cursor": "100" }), "connectorBadArgument", "`cursor` goes on"),
         ("series_lists", json!({ "name": SAGA, "url": "https://books.example" }), "connectorBadArgument", "`url` is not an argument"),
         ("series_propose", order(many.into()), "connectorTooMany", "200"),
-        ("series_propose", order(json!({})), "connectorBadArgument", "`books` is an object"),
+        ("series_propose", order(json!({})), "connectorBadArgument", "`books` must be an object"),
         // nothing to set it beside
         ("series_propose", order(first.clone()), "proposalRefused", "listedAs: no source was asked about \"The Lantern Estuary\""),
     ] {
@@ -468,7 +468,7 @@ fn what_cannot_be_put_in_order_is_said() {
     assert!(code == "proposalRefused" && detail.starts_with("books: 1 have a cycle and 1 have none"), "{detail}");
     // every book refused, no batch is made
     let none = assistant.call("series_propose", order(json!({ card(1): { "cycleIndex": 1 }, card(2): 2 }))).unwrap();
-    assert_eq!((&none["batch"], &none["taken"], &none["refused"][1]["detail"]), (&Value::Null, &json!(0), &json!("reason: one is asked for each book")), "{none}");
+    assert_eq!((&none["batch"], &none["taken"], &none["refused"][1]["detail"]), (&Value::Null, &json!(0), &json!("reason: each book needs one")), "{none}");
     assert!(review::list(&made.data).is_empty());
     // the saga under the user's own name, its lists read under another
     let mut french = order(first);
@@ -490,7 +490,7 @@ fn what_cannot_be_put_in_order_is_said() {
         }
     }
     let (code, detail) = assistant.refusal("series_propose", french.clone());
-    assert!(code == "proposalRefused" && detail.starts_with("batch: 10 orders wait"), "{detail}");
+    assert!(code == "proposalRefused" && detail.starts_with("batch: 10 orders are already waiting"), "{detail}");
     assert_eq!(review::list(&made.data).len(), 10);
     french["batch"] = id.into();
     assert_eq!(assistant.call("series_propose", french.clone()).unwrap()["batch"], id);

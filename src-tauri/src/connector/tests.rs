@@ -301,7 +301,7 @@ fn each_tool_answers_in_both_revisions() {
         for (tool, wrong, says) in [
             ("book_get", json!({}), "`book` is missing"),
             ("books_find", json!({ "title": "x" }), "`title` is not an argument"),
-            ("books_find", json!({ "organized": "yes" }), "`organized` is true or false"),
+            ("books_find", json!({ "organized": "yes" }), "`organized` must be true or false"),
             ("books_find", json!({ "cursor": "7" }), "`cursor` is not one"),
         ] {
             let (code, detail) = assistant.refusal(tool, wrong);
@@ -816,7 +816,7 @@ fn a_relay_that_finds_no_door_says_which_armarius_is_open() {
     // one on this folder, with the connector on and no door
     std::fs::write(made.data.join("impatient"), "").unwrap();
     let open = presence::here(&identifier(&made.data), &made.data).unwrap();
-    says("connectorNoDoor: Armarius is open, and its connector could not be", 25);
+    says("connectorNoDoor: Armarius is open, but its connector could not start", 25);
     drop(open);
     assert!(!started.exists(), "an Armarius was started beside the one that is open");
     // one that was closing as the assistant came: the next is started once it is gone
@@ -853,7 +853,7 @@ fn a_relay_that_finds_no_door_says_which_armarius_is_open() {
     settings_say(&made.data, everything_on());
     // one that ends as it is started
     std::fs::write(made.data.join("ends"), "").unwrap();
-    says("connectorNoDoor: Armarius was started, and ended at once", 25);
+    says("connectorNoDoor: Armarius was started, but stopped at once", 25);
     assert!(started.exists());
 }
 
@@ -957,7 +957,7 @@ fn the_relay_carries_a_call_to_the_armarius_that_is_open() {
     connector.follow(&everything_on());
     assert_eq!(relay.ask(&call(3))["result"]["structuredContent"]["books"], 60);
     let (code, said) = relay.ended();
-    assert!(code == Some(0) && said.contains("closed the door") && said.contains("connectorOff: "), "{code:?} {said}");
+    assert!(code == Some(0) && said.contains("closed the connection") && said.contains("connectorOff: "), "{code:?} {said}");
 }
 
 #[test]

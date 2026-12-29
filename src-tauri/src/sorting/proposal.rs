@@ -156,7 +156,7 @@ pub fn checked_guess(guess: &Guess, current: &Current) -> AppResult<Guess> {
         return Err(refused("cycleIndex", "a number without its cycle"));
     }
     if !guess.kind.is_empty() && !KINDS.contains(&guess.kind.as_str()) {
-        return Err(refused("kind", format!("one of {}", KINDS.join(", "))));
+        return Err(refused("kind", format!("must be one of {}", KINDS.join(", "))));
     }
     Ok(Guess {
         title: text("title", &guess.title, TITLE)?,
@@ -192,9 +192,9 @@ const FIELDS: [(&str, &str, Option<&str>); 11] = [
 fn checked_summary(field: &str, value: &Value, evidence: &Evidence) -> AppResult<Value> {
     let Some(key) = value.as_str() else {
         return match (value.is_null(), evidence.current.comments_len) {
-            (true, 0) => Err(refused(field, "the card has none")),
+            (true, 0) => Err(refused(field, "the book has none")),
             (true, _) => Ok(Value::Null),
-            _ => Err(refused(field, "null, \"none\" or a `summaryKey` is asked for")),
+            _ => Err(refused(field, "must be null, \"none\" or a `summaryKey`")),
         };
     };
     match key == NO_SUMMARY || summaries::given(evidence).iter().any(|s| s.key == key) {
@@ -205,13 +205,13 @@ fn checked_summary(field: &str, value: &Value, evidence: &Evidence) -> AppResult
 
 /// The identifiers said to be another book's: each one the card has, by its kind and its value.
 fn checked_identifiers(field: &str, value: &Value, current: &Current) -> AppResult<Value> {
-    let said = value.as_object().filter(|said| !said.is_empty()).ok_or_else(|| refused(field, "an object is asked for: a kind, then the value the card has"))?;
+    let said = value.as_object().filter(|said| !said.is_empty()).ok_or_else(|| refused(field, "must be an object: a kind, then the value the library has"))?;
     let mut out = Map::new();
     for (kind, value) in said {
         let value = plain(value.as_str().unwrap_or(""));
         // (as the assistant was given them: made plain)
         let known = current.identifiers.iter().find(|(has, is)| plain(has) == plain(kind) && plain(is) == value);
-        let (kind, value) = known.ok_or_else(|| refused(field, format!("the card has no \"{}\" that is \"{}\"", shown(kind), shown(&value))))?;
+        let (kind, value) = known.ok_or_else(|| refused(field, format!("the book has no \"{}\" that is \"{}\"", shown(kind), shown(&value))))?;
         out.insert(kind.clone(), json!(value));
     }
     Ok(out.into())
@@ -220,10 +220,10 @@ fn checked_identifiers(field: &str, value: &Value, current: &Current) -> AppResu
 /// The value of one field, checked, as the scripts' file holds it.
 fn checked_value(field: &str, value: &Value, evidence: &Evidence) -> AppResult<Value> {
     let current = &evidence.current;
-    let string = || value.as_str().ok_or_else(|| refused(field, "a text is asked for"));
+    let string = || value.as_str().ok_or_else(|| refused(field, "must be a text"));
     let list = |most: usize| -> AppResult<Vec<String>> {
         let values: Option<Vec<String>> = value.as_array().and_then(|a| a.iter().map(|v| v.as_str().map(String::from)).collect());
-        texts(field, &values.ok_or_else(|| refused(field, "a list of texts is asked for"))?, most)
+        texts(field, &values.ok_or_else(|| refused(field, "must be a list of texts"))?, most)
     };
     let filled = |values: Vec<String>| if values.is_empty() { Err(refused(field, "empty")) } else { Ok(json!(values)) };
     match field {
@@ -234,11 +234,11 @@ fn checked_value(field: &str, value: &Value, evidence: &Evidence) -> AppResult<V
         "series" if value.is_null() => Ok(Value::Null),
         // (writing a batch leaves the cycle of a book that has one: only the user takes it away)
         "cycle" if value.is_null() && none(&current.cycle) => Ok(Value::Null),
-        "cycle" if value.is_null() => Err(refused(field, "the book has one, which only the user takes away")),
+        "cycle" if value.is_null() => Err(refused(field, "the book has one, which only the user can remove")),
         "series" | "cycle" => Ok(json!(text(field, string()?, NAME)?)),
         // (no number: in the series all the same, which is not being its first)
         "seriesIndex" | "cycleIndex" if value.is_null() => Ok(Value::Null),
-        "seriesIndex" | "cycleIndex" => Ok(json!(number(field, value.as_f64().ok_or_else(|| refused(field, "a number is asked for"))?)?)),
+        "seriesIndex" | "cycleIndex" => Ok(json!(number(field, value.as_f64().ok_or_else(|| refused(field, "must be a number"))?)?)),
         "pubdate" => Ok(json!(date(field, string()?)?)),
         "tags" => Ok(json!(list(TAG)?)),
         _ => {
@@ -262,11 +262,11 @@ pub fn checked(proposal: &Proposal, evidence: &Evidence, engine: &Proposed) -> A
     let mut sources = Map::new();
     for (field, value) in &proposal.proposed {
         let Some((_, name, stand_in)) = FIELDS.iter().find(|(known, _, _)| known == field) else {
-            return Err(refused(&shown(field), "not a field an assistant proposes"));
+            return Err(refused(&shown(field), "not a field an assistant can propose"));
         };
         let kept = checked_value(field, value, evidence)?;
         let why = [Some(field.as_str()), *stand_in].into_iter().flatten().filter_map(|k| proposal.reasons.get(k)).map(|r| reason(r)).find(|r| !r.is_empty());
-        sources.insert(name.to_string(), json!(why.ok_or_else(|| refused(field, "a reason is asked for (reasons)"))?));
+        sources.insert(name.to_string(), json!(why.ok_or_else(|| refused(field, "needs a reason, in `reasons`"))?));
         proposed.insert(name.to_string(), kept);
     }
     // a number goes with a name: the one proposed, else the one the engine found, else the book's
@@ -424,7 +424,7 @@ mod tests {
             assert!(error.code == "proposalRefused" && error.detail.starts_with("summary: "), "{value}: {}", error.detail);
         }
         let silent = Proposal { reasons: HashMap::new(), ..said(json!({ "summary": null })) };
-        assert!(super::checked(&silent, &evidence(640), &engine).unwrap_err().detail.contains("a reason is asked for"));
+        assert!(super::checked(&silent, &evidence(640), &engine).unwrap_err().detail.contains("needs a reason"));
     }
 
     #[test]
