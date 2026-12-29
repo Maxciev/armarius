@@ -5836,7 +5836,7 @@ The job `macos` of the workflow "Window" failed three times that day before any 
 - **Nothing of the Mac changed** `[seen]`: the same image (macos-15, 20261215.0925.1) in the nine runs of the day whose job started. In the six that gave a session, the same Safari (27.2); a refusal does not say its version.
 - **`safaridriver` gives up after 30 seconds** `[measured]`: 30.1 s, three times on Macs where Safari was held still on purpose or kept from the processor.
 - **A first start of Safari takes a good part of that** `[measured]`: 12.5 to 25.2 s on four Macs of the trial, 22.0 s on the one kept busy by nothing. In the runs of the day, the first session came 10 to 36 s after the step began.
-- **The slow Macs are the ones that fail.** Seconds taken by the step before, which builds, beside what Safari did:
+- **The Macs that failed are among the slow ones**, but slowness alone does not say which will fail. Seconds taken by the step before, which builds, beside what Safari did:
 
 | | The step before | Safari |
 |---|--:|---|
@@ -5844,7 +5844,7 @@ The job `macos` of the workflow "Window" failed three times that day before any 
 | Gave one after 36 s | 2,000 s | ready, just |
 | Refused | 1,420, 1,565, 2,060 s | not ready |
 
-So the best explanation is a Mac so slow that the first start of Safari passes the driver's 30 seconds. What made those three Macs slow was not seen: `[thought]` other users' work on the same machine, and the system's own (its search indexes what was just built; it was the busiest in the trial).
+So the best explanation is a Mac too busy for the first start of Safari to hold in the driver's 30 seconds. What kept those three busy was not written down. On the one caught since (below), whose step before took 1,216 s, two programs of the system started within seconds of Safari and took nearly a whole processor each, of four: `simdiskimaged` (88 %) and `efilogin-helper` (89 %) `[measured]`. That they are the cause each time is `[thought]`; the log of the next refusal will say.
 
 **What was done.**
 
