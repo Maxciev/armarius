@@ -11,10 +11,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "./types";
 import { SearchLine, asking, tidy, type Correction, type Filters } from "./finding";
-import { readAsked, readGrouped, type Asked, type GroupQuestion, type Grouped, type Grouping, type Listed, type Order, type Question } from "./questions";
+import { readAsked, readGrouped, type Asked, type GroupQuestion, type Grouped, type Grouping, type BuiltInOrder, type Listed, type Order, type Question } from "./questions";
 import type { Typed } from "./typed";
 import { GROUPED, newBooks, touches, useLibraryEvents, type LibraryEvent, type LibraryEvents } from "./libraryEvents";
 import { cycleOf, type SortKey } from "./library";
+import { fieldIdOf, isFieldColumn } from "./ownFields";
 
 /** The wall's orders, as the index answers them (`sortBooks` gave the same). */
 export const WALL_ORDERS: Record<SortKey, { order: Order; descending: boolean }> = {
@@ -221,7 +222,12 @@ export function useAsked(options: AskingOptions): Answered {
 }
 
 /** What a book is put in order on, in each order: when one of these changed, its place may have. */
-export const ORDER_COLUMNS: Record<Order, (book: Book) => unknown> = {
+export function orderColumns(order: Order): (book: Book) => unknown {
+  if (!isFieldColumn(order)) return ORDER_COLUMNS[order];
+  const id = fieldIdOf(order);
+  return (b) => [b.fields?.[id] ?? null, b.authorSort, b.authors, b.series, b.seriesIndex, b.pubdate, b.sort, b.title];
+}
+const ORDER_COLUMNS: Record<BuiltInOrder, (book: Book) => unknown> = {
   added: (b) => b.added,
   title: (b) => [b.sort, b.title, b.authorSort, b.authors],
   author: (b) => [b.authorSort, b.authors, b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
@@ -234,6 +240,7 @@ export const ORDER_COLUMNS: Record<Order, (book: Book) => unknown> = {
   languages: (b) => [b.languages, b.authorSort, b.authors, b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
   tags: (b) => [b.tags, b.authorSort, b.authors, b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
   formats: (b) => [b.formats, b.authorSort, b.authors, b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
+  finished: (b) => [b.finished ?? null, b.sort, b.title, b.authorSort, b.authors],
   reading: (b) => [b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
 };
 
@@ -277,7 +284,10 @@ export function useBooksAsked(active: boolean, lib: LibraryView | null, filters:
 /** True when an event may change the books a question with no words answers, or their order. */
 function changesList(event: LibraryEvent, question: Question): boolean {
   const filtered = Object.keys(question.filters).length > 0;
-  return touches(event, (b) => [ORDER_COLUMNS[question.order](b), filtered ? [GROUPED(b), b.read ?? null, b.tags, b.languages, b.formats, b.rating, b.organized ?? false, b.pubdate] : null]);
+  return touches(event, (b) => [
+    orderColumns(question.order)(b),
+    filtered ? [GROUPED(b), b.read ?? null, b.finished ?? null, b.tags, b.languages, b.formats, b.rating, b.organized ?? false, b.pubdate, b.fields ?? null] : null,
+  ]);
 }
 
 /** How many series, authors and tags the library has (the menu's column says them). */

@@ -19,6 +19,7 @@ import { underWay } from "./underWay";
 import { bookMenu, groupMenu, shelfMenu, type BookMenuActions } from "./menus";
 import { confirmFirst } from "./dialogs";
 import { sayWhereItWent } from "./libraryBin";
+import { TO_READ } from "./readingLife";
 import { NOTHING, allOf, among, toggled, type Selection } from "./selection";
 import { typing } from "./keys";
 import { onMac } from "./mac";
@@ -108,7 +109,7 @@ export function useBookMenus({
   const { t } = useTranslation();
   const [menu, setMenu] = useState<Menu | null>(null);
   /** Puts the books on a shelf made by hand, or takes them off it, and says so. */
-  const putOnShelf = async (shelf: Shelf, books: readonly Pick<Book, "id">[], on: boolean) => {
+  const putOnShelf = async (shelf: Pick<Shelf, "id">, books: readonly Pick<Book, "id">[], on: boolean) => {
     const ids = books.map((b) => b.id);
     const done = await shelves.put(shelf.id, ids, on);
     if (done) sayPut(done, ids, on);
@@ -152,6 +153,11 @@ export function useBookMenus({
     open: openBook,
     read: readBook,
     setRead: actions.setRead,
+    toRead: {
+      on: (book) => !!shelves.list.find((shelf) => shelf.id === TO_READ)?.books.includes(book.id),
+      run: (books, on) => void putOnShelf({ id: TO_READ }, books, on),
+    },
+    aside: (book, aside) => void actions.setAside(book, aside),
     organize,
     enhance: actions.enhance,
     reveal: actions.reveal,
@@ -161,7 +167,7 @@ export function useBookMenus({
     choose: (book) => setSelection((now) => toggled(now, book.id)),
     chooseAll,
     chooseNone: () => setSelection(NOTHING),
-    takeOff: handShelf ? { name: handShelf.name, run: (books) => void putOnShelf(handShelf, books, false) } : undefined,
+    takeOff: handShelf && handShelf.id !== TO_READ ? { name: handShelf.name, run: (books) => void putOnShelf(handShelf, books, false) } : undefined,
     smartShelf: smartShelf ? { name: smartShelf.name, openSearch: () => openShelfSearch(smartShelf) } : undefined,
   };
   /** The menu of a book; of all the books chosen when it is one of them. */
@@ -281,6 +287,8 @@ export interface WindowKeys {
   /** A library is there (the palette opens only then). */
   ready: boolean;
   chooseAll: () => boolean;
+  /** Ctrl+Shift+F: the page "In the text". */
+  text: () => void;
   remove: (target: EventTarget | null) => void;
   /** E: the dialog of the books chosen, or of the book the keyboard is on (see `editBooks.ts`). */
   edit: (target: EventTarget | null) => void;
@@ -322,6 +330,11 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
       }
       // (a book being read has its own keys)
       if (live.current.reading) return;
+      if (ctrl && e.shiftKey && !e.altKey && letter === "f") {
+        e.preventDefault();
+        if (now.ready) now.text();
+        return;
+      }
       if ((ctrl && !e.altKey && letter === "f") || (e.key === "/" && !ctrl && !e.altKey && !typing(e.target))) {
         if (!searchRef.current) return;
         e.preventDefault();

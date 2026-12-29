@@ -4629,3 +4629,595 @@ What was put right, each in the narrow rules of its own block (`@media (max-widt
 - The tour lists 256 lines "a control lies over another", 153 of them at 900 by 600 too: the menu's column opened over the page, and the works under way. At 400 the opened column, 248 px, covers three quarters of the page.
 - A long path in a message is broken in the middle of a word, by the rule above: the three lines more among the words broken in two.
 
+### Six fields begun at once, and how they are cut (2026-12-28)
+
+The maintainer's word, the evening the features were set beside other libraries: Armarius is behind on too many things. Six fields are planned by the main session and built by sessions of their own, on Opus, through the night: the reader (searching in a book, highlights, notes, bookmarks, footnotes, a dictionary, a scrolled view, reading aloud, comics), the text of the whole library, the home network (OPDS, the library in a browser, KOReader's progress, a Kobo's own sync), fields of one's own, a reading life, and several computers, people and phones.
+
+- **Read first**, by four readings of the code side by side: the reader and its engine, the Rust's core (the card, the index, the writes), the e-readers and the network, the window. What they found is at the head of each field's page, under "What is there today", `[seen]`.
+- **Seven pages**: [AFTER-1.0.md](AFTER-1.0.md) (what the six share, the order), and one a field: READER.md, TEXT.md, NETWORK.md, OWN-FIELDS.md, READING-LIFE.md, EVERYWHERE.md, each with its decisions and its contract between the Rust and the window.
+- **Thirty-five sessions** in the audit ("The sessions of the six fields"), in four waves.
+- **What the plan stands on, found in the code**: a key at the top of a card is kept by an earlier version, one inside a nested part is dropped, so every new thing on a card is a key at its top and the card's format stays 1; the engine of the reader already holds a search, an overlay and what reading aloud needs, never called; the cards' index is SQLite with its own full-text table, so the text of the books takes no new engine; two versions of a card are already put together field by field, when the user asks; nothing listens on a port today.
+- **Chosen where the roadmap had left it open**: the whole text is indexed, not the first and last pages; "to read" is a shelf, not a status; when a book was finished is a list of days on its card; the time read is a journal, one file a computer, so that no sync tool ever sees two versions of it.
+- **What it does to 1.0**: in `main`, on the maintainer's word. The branch `before-the-six-fields` keeps `cdd9a5f`, the last commit before any of it; line A9 of the check-list asks which of the two 1.0 is cut from.
+- **Measured**: the window's first file is 530.16 kB at `85aa080`, for a ceiling of 600; English is in it. A session, W0, is described for the day it passes 580.
+
+**Not done here**: nothing of the program was changed. Every line of NETWORK.md about a Kobo's sync, KOReader's sync and OPDS is `[thought]`: written from what is known of those programs, read on no page of theirs yet. No session can try a real Kobo, a real account, a real phone, two computers with a sync tool, nor the house's network: each field's page lists what only hands can do.
+
+### The library given to the house: the server and the catalogue (2026-12-28)
+
+Session NW1 (the audit, "The sessions of the six fields"; [NETWORK.md](NETWORK.md)). The first time Armarius listens on a port: off until turned on, never without a password, on this computer only unless the user chooses the house's network. The window's part is NW2's.
+
+**Read before building.**
+- `tiny_http` (0.12.0 and 0.12.2, their source) `[seen]`: left out. A caller has no time limit, and its connection cannot be reached to set one; a question has no limit of size, and is read before any password; connections have no ceiling, and those open go on after the server is stopped. Two faults of 2026 are in every version before 0.12.2, published this same day after years without one. HTTP is written on `std::net` (`served/http.rs`): **no crate is added**, `Cargo.toml` and `LICENCES.txt` are as they were.
+- OPDS 1.2's specification, the sources of KOReader and of Librera, Readest's notes `[seen]`. What they changed: a KEPUB is given as `application/epub+zip` (KOReader takes a file by its kind and knows no other for it); a call without a password is not a wrong one (Librera asks so first); a file's name is in `Content-Disposition`, also for `HEAD`; the search is said twice; a book's `updated` is its card's and its cover's; a call is refused by its `Host`, never by its `Origin`.
+
+**Done.**
+- **The server** (`src-tauri/src/served/`): opened and closed as its setting says. A thread a connection, 128 at once and 64 from one address; a question of 16 KB and ten seconds at most; an answer nobody takes given up after twenty seconds. Turned off, the port is closed and every connection cut, a download included.
+- **Who is answered**: the house's addresses only (a public one is hung up on), a call made to a name of this computer (else 421), with the password (else 401); ten wrong ones and that address waits a minute (429).
+- **The catalogue** (`/opds`): new books, authors (by letter past a hundred), series, tags, shelves, the search of the window's box; fifty a page. The files, whole or by parts, the covers and thumbnails.
+- **What is never said**: a path of the disk, in no answer and no refusal. A file is found by its card, and a card that names one outside its book's folder gives nothing.
+- `set_served`, `served_state`, the event `served-state`; the password in the system's secure store, under a name of its own.
+
+**Decided alone**, all in NETWORK.md under "Changed while built": the public addresses never answered; IPv4 only; one question a connection; the names taken for this computer's (with `.local`, `.lan`, `.home`, `.home.arpa`); `ARMARIUS_SERVE_AT` says where, not whether; a second file of a format at `<format>-2`; a book without a file has no line.
+
+**Tests**: 27 of the server, one of the settings. Each point of "Done when" has its own, with a client on `127.0.0.1` and a port the system gives, on made-up libraries of 1 to 120 books. The whole Rust: 855 pass.
+
+**A fault found by the whole suite.** Alone, the server's tests passed every time; among the 855, three to five of them had their connection cut (error 10054), three runs out of three `[measured]`. The server closed a connection as soon as its answer was written. It now says it has finished and waits a second at most for the caller to be done, as it already did after a refusal. The program before and the one after, run side by side: three tests cut, none. Why it showed only among the other tests is not known: frozen for 22 seconds, the server's tests alone have no connection cut, and neither has a small program that closes at once 8,000 times.
+
+**Seen on Linux once merged**: one test failed there alone. A book whose only file is a link that leads elsewhere is refused, as it should be, and has no line; the test's reading of a feed wanted as many lines as the feed counts. A feed may count more books than it gives, by those with no file to give; the test has such a book on every system now. On the Mac a second test failed, that asked for a time limit of a connection already cut, which macOS refuses; it asks before.
+
+**Not tried**: a real reading application, on a phone or on a reader; the house's network, since nothing listened anywhere but on `127.0.0.1`; the firewall's question on any system; the real window, which has no page for it yet; a library of 10,000 books or more: no time is given for a feed, since none was measured.
+
+### In the text, in the window (2026-12-28)
+
+Session TX2 of the audit: words looked for inside every book, as the user sees it. Written against the contract of TEXT.md while TX1 writes the Rust, on stand-ins (`src/madeUpText.ts`, for the browser and for the tests).
+
+- **The page "In the text"**, after Tags in the menu, by Ctrl+Shift+F and in the palette. While the index is off it says what it is, how many books have a text, what the index would weigh and how long it would take, and nothing else is asked of the text. Turned on, it says how many books are read, stops and goes on; a search answers meanwhile with the books read. Then the books found, 25 at a time, three places each with the part's name, how far in the book it is and the words around; "3 more places in this book" gives the others.
+- **The Library's line**, "Also in the text of 12 books", under the count, once the index is whole. Its line is kept from the words typed on, so that the wall does not move when the answer comes 400 ms later: drawn beside the count at first, it pushed the count down, seen in the first pictures.
+- **Settings › My library**: the index's size and "Remove the index", asked first.
+- **A place opens the reader at its part**, by RD0's `readBook(book, at)`, merged just before: at the part's address, else as far in the book as the part starts. Tried on the real engine both ways, four places out of four. Its words are TX3's, with the reader's own search.
+- **Tests**: 19 new ones. `readable.test.ts` refused the first ground of a place under the pointer (1.01 to 1 in light birch) and of the word found (4.47 in one ebony theme): both changed.
+- **The window's first file**: 530.49 → 530.90 kB, for a ceiling of 600. All that is read at the start: 813.20 → 819.63 kB, of which 2.5 are the English words. The page (7.7 kB), the index's panels (2.8) and the Library's line (0.8) are read when asked for.
+- **Chosen alone**: the page follows the library's filters rather than having its own; three letters at least; the Library's line only when the index is whole.
+
+**Not tried**: anything with the real index (TX1's), in the application's window, or on a real library; what the page shows until TX1 is merged is that the index's state cannot be read. The words in 15 languages were read by no speaker. TEXT.md says the rest.
+
+### The window's English, read again (2026-12-28)
+
+The website's English was read again the same day (its lot D): "action" for "gesture", "details", "page" or "record" for a book's "card". The window kept the old words. `src/locales/en.json` was read whole, and **276 of its 1,780 values** changed; no key, no `{{variable}}`, no plural form, and none of the 16 other languages.
+
+- **A book's "card"** is its details (the page, the messages), or the file with its details. **"Taken in"** is added, or carried over (calibre's columns). "Gesture" was in the names of keys only.
+- **"Validate" is "Accept"**, the word of "Accept the 41 certain books" beside it: "Accept this book", "Write 1 accepted book". **"Take 1 book back" is "Undo for 1 book"**; "it can be taken back", "this can be undone".
+- **Books are selected**, no longer "chosen": "Select all", "Select none", "5 books selected". Two books or two tags are merged, no longer "made one". The "journal of faults" is the error log; "pictures of pages" are page images; "compose your bookcase" is "design"; a wallpaper's "motif" is its pattern or its repeat; "mark as not read" is "mark as unread"; "books of your library" are in it; "recognised" is written as "organize" is, with a z.
+- **"The library's own bin" stays**, where the site says "recycle bin": `systemWords.ts` turns "recycle bin" into "Trash" on a Mac and on Linux, and the library's is neither.
+- **"By mail", "mail address" and "Try it" stay** until Google has answered: the reason sent to it quotes "Send by mail to my Kindle" and "Try it", and its video shows them. Line K8 of the check-list.
+- **The tests** look for the English words: 27 files follow. Eight of their checks said that a sentence is *not* there: they would have passed for ever with the old words, and look for the new ones. The scripts of the runs find a button by its key, not by its words; four of their messages and comments followed.
+- **The website** quotes three of these labels in its guide, and ten of its English pictures show others. Nothing was changed there: 0.9.3 has the old words. Line K7 says what, and when.
+
+**Checked**: the window's tests (1,170), types, lint, formats, licences; no Rust was touched. On screen, `window-run.mjs words` in English, a browser on a made-up library: 285 states, at 1,280 by 820 and 900 by 600, no text cut and none over another; one state was not reached, and 618 of the strings were not met on the way (errors, mostly), so they were read in the file only. Looked at by eye in the light theme: the wall with a book selected, "To organize", Settings, the e-reader, and "To organize" at 400 by 600. Not looked at: the dark theme, the light oak bookcase. "Draws the list of a reader of 5,000 books in under 200 ms" (`readerBooks.test.tsx`) took 210 ms once, while the run above was using the computer; alone it passed three times out of three.
+
+**Not done**: the other languages, which are not translated from the new English but say the same things; what the connector says to an assistant (`src-tauri/src/connector/`: "Read a book's card", "Where a batch is"), written in the Rust; "What is new" of the versions already published. **Not tried** in Armarius's own window. No native speaker of English has read the new sentences.
+
+### Fields of one's own, in the window (2026-12-28)
+
+Session OF2 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md), decision 8), written beside OF1, which wrote the Rust. **Nothing here has met it**: the window talks to a stand-in.
+
+- **The table**: its columns were a closed list, with a `Record` of it for the labels, the widths, the orders and the cells. They are now `BuiltInColumn`, still closed and still checked by the compiler, or `field:<id>`, whose label, width and cell come from the field and its kind (`libraryTable(fields)`, `table.ts`). What 0.9.3 left in the window's storage is read as before: the tests of `windowSettings.test.ts` were not touched.
+- **The order**: each field, under the built-in ones, with a way by its kind ("Largest first", "Yes first").
+- **The filters**: a part for each field: values to tick for a text, a list or a choice, from and to for a number or a date, yes or no, and "Filled in" or "Empty" for all.
+- **A book**: its fields under its tags, where they come from, and a part of the form; the form of several books, "Several" where they differ and "None" to empty.
+- **Settings › My library**: "Fields of your own" (add, change, move, remove, with how many books lose sight of a value), and "Bring in calibre's columns". The same columns are ticked when a calibre library is taken in.
+- **Two cards that differ, and two books merged**: a field is a line by its name.
+- **Words**: a block `fields` in the 17 languages.
+
+**The window's first file**: 530.49 kB before, 537.63 after (+7.14), for a ceiling of 600. The parts of Settings, of the filters and of the forms are files of their own.
+
+**Decided alone**, the maintainer asleep:
+- A removed field's column and order stay kept unseen, so that Ctrl+Z gives back the table as it was.
+- A field is moved by two arrows, not by dragging: they work with the keyboard and at 400 wide.
+- Calibre's columns that hold something are ticked at first; the empty ones and the computed ones are not.
+- The fields come after the built-in details everywhere, in the user's order; none can be put between two built-in ones in a form.
+
+**Tests**: 21 new ones (`ownFields.test.ts`, `ownFields.test.tsx`, one in `FolderFound.test.tsx`): a field made and shown as a column, a value typed in each kind, each filter, several books given a value, a field removed and brought back, calibre's columns ticked and brought. **Checked**: the window's tests (1,191), types, lint, formats, licences.
+
+**Looked at** in a browser, on 64 made-up books: the table at 1,280 by 820 in light (English), dark (German) and light oak, and at 900 by 600 and 400 by 600; the order's menu; the filters and Settings at 1,280 by 820 and, in German, at 400 by 600; a book and its form in light at 1,280 by 820, in dark at 900 by 600, on the oak at 400 by 600; the form of several books at 1,280 by 820 and, in dark, at 400 by 600. Three faults seen there and put right: the names in Settings broken letter by letter at 400, a date over the field beside it in the form at 400, and the filters' panel wider than its frame at 400 (the publication years had it too).
+
+**Not tried**: OF1's Rust; Armarius's own window, on any system; WebKit, whose date field is drawn otherwise; a language written from right to left; a library with fifty fields; a real calibre library (line D5 of the check-list). The words of the 16 other languages were read by no native speaker. The roadmap keeps the line of the fields until OF3 has joined the two.
+
+**Seen once**: "measures each wood's boards" (`grain.test.ts`) ran past its five seconds during a whole run on the busy computer; alone it passed.
+
+### The reader cut into parts (session RD0, 2026-12-28)
+
+`BookReader.tsx` held everything a book being read has, in 652 lines; seven sessions to come (search, notes, footnotes, dictionary, reading aloud, "Display", comics) would each have changed the same ones. It has 160 lines now: the bar, the foot, the panel, the keys, the wheel, the clicks, the full screen, the passage and the engine are each a file of `src/reader/`, the longest 274 lines (`useEngine.ts`). "Contents" and "Display" are the first two lines of `src/reader/tools.ts`. How to add a tool: [READER.md](READER.md), "How the reader is put together".
+
+- **Nothing changed in the reader** `[measured]`: 24 pictures before and after, in a browser on the stand-in with a made-up EPUB and CBZ (the page, "Contents", "Display"; light and night; 1,280 by 820 and 900 by 600), the transitions stopped: 20 of the 24 have every point the same; the 4 others differ by 6 or 7 points of a million, by 1 level of 255 on the edge of a field and by 8 on the window's corner. Two series of the same code differ by as much.
+- **The first file**: 531.13 kB, from 530.49 on the same `main` (ceiling 600); the reader's own files, loaded when a book is opened, 23.66 kB from 17.23.
+- **One thing shows**, asked for by the plan: Settings, "About", lists the keys of a book being read, in the 17 languages. Page Up and Page Down turn the page too and are not listed.
+- **A passage selected has its bar**, near it, that no tool uses yet: with no tool offering anything it is not drawn. Looked at with a tool made for the trial, taken away since. **Seen by looking**: a passage begun on the page before had its bar placed by the part not shown; it is placed by what the page shows now, with a test.
+
+**Chosen without asking** (the maintainer asleep):
+- A tool may also draw over the page as long as the book is open (`over`) and keep things in the reader (`keep`): footnotes and highlights listen to the engine with no panel open.
+- The books a tool is for are said by a function, not by "flows" or "does not": a search is for a PDF and not for a comic, and neither flows.
+- `readBook(book, at?)` takes the format in the same object as the place. `find` is accepted and does nothing, for RD2.
+
+**Tests**: 14 in `src/readerTools.test.tsx`; one stand-in of the engine, `src/testing/foliate.ts`, for the files that need one. No assertion on the reader changed; the list of every shortcut in `mac.test.tsx` gained its four lines. The window's 1,184 tests, types, lint, formats and licences pass on the branch with `main` taken in.
+
+**Tried on the real engine**, in the browser: the keys, the wheel, Ctrl and the wheel, the strips at the sides, the contents and "Back to where I was", the place kept from one opening to the next; the trial's bar in a PDF.
+
+**Not tried**: Armarius's own window, on any system; WebKit; a book from right to left or from top to bottom; a PDF made larger; the bar of a passage in the themes other than light, dark and light oak. The Rust was not touched.
+
+### Fields of one's own, in the Rust (2026-12-28)
+
+Session OF1 of the audit, against the contract of [OWN-FIELDS.md](OWN-FIELDS.md), beside OF2, which wrote the window. What changed in the contract is there, under "Changed while built".
+
+- **The fields** (`folder/fields.rs`): `.armarius/fields.json`, read, changed and written again unless another program changed it meanwhile, as a shelf's file is. A file that cannot be read, or of a later version, is never written over.
+- **The values** (`Card.fields`): a key at the top of the card, so that an earlier Armarius keeps it. Each is dated and says where it comes from under "fields.<id>", as any field of a card; two versions of a card are put together field by field.
+- **The index** (`folder/find.rs`): a ninth column in the full-text table, for the texts; a table `own_values`, for the numbers, the days and the order; the values among the labels, for the filters. `SEARCH_VERSION` is 6: the first opening after the update reads every card again.
+- **calibre's columns** (`folder/columns.rs`): read from a copy of `metadata.db`, taken in with the library or brought later. Bringing them writes and is taken back by a way of its own (`Way::Values`): an edit by hand puts the folder and the files back under the card's names, and a calibre library taken in where it is would have had its folders renamed under calibre.
+
+**Decided alone**: a second series becomes a text, "The Watch [2]"; a text is put in order by its first 100 letters; what is longer than a field holds is cut and counted, never refused; one of Armarius's own words (`rating:`) wins over a field of the same name, which is asked with `#`; a filter of a shape not known narrows nothing; making or renaming a field is no gesture for Ctrl+Z, as for a shelf.
+
+**Measured**, a library of 10,000 made-up books with no field of its own.
+
+| On GitHub's machine (job `budgets`) | `main` and other branches, five runs of the evening | This branch, one run | Ceiling |
+|---|---|---|---|
+| Search, one word | 0.16 to 0.33 ms | 0.12 ms | 0.7 |
+| Opening with nothing to do | 0.09 to 0.25 ms | 0.08 ms | 0.5 |
+| One book changed | 1.1 to 1.5 ms | 0.89 ms | 2.3 |
+| Lists of filters | 0.60 to 0.97 ms | 0.44 ms | |
+| Wall by series, the first time | 5.1 to 7.2 ms | 3.8 ms | 14.2 |
+| Every card read, the index written | 5.2 to 7.1 s | 4.2 s | |
+| 5,000 books' tag renamed | 23.6 to 37.2 s | 18.6 s | 81.5 |
+
+This branch did not make anything faster: its run fell on a quicker machine, every line being at 0.63 of the others' median (175 lines). Beside that, one word is at 0.57 and the lists of filters at 0.66; the reading of every card and the writing of the index, and one book changed, are at 0.75, so some 20 % dearer than the rest. The 17 ceilings hold.
+
+On the maintainer's computer, other sessions building at the same time: four runs of each program one after the other gave nothing that could be believed (from 0.5 to 3 times, on code nobody touched). The two programs then ran at the same moment, each on its own copy of the library and its own cores, and again with the cores exchanged: the median of 174 lines is 1.11; the writing of the index 6.6 and 7.1 s before, 6.7 and 7.5 s after; a thousand books given a tag 16.9 and 15.7 s before, 18.1 and 16.7 s after; a search for one word took some 0.1 ms more, and the lists of filters 0.4 to 1.2 ms more, neither of which GitHub's machine shows.
+
+**Tests**: 11 on the whole path (`outside_tests/own_fields.rs`), 5 on the file, one on the watching of the folder; 844 pass, and clippy.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, four findings, all right. A number of 16 or 17 digits was not read back from the card as it was written, and Ctrl+Z then refused that book: a number is kept to fifteen digits. Of two versions of `fields.json`, the one kept lost the fields only the other had: they are added to it. A taking in taken up again with columns did not say it was stopped while it gave their values. Fields were left with no gesture when the values could not be given: they are removed (no test holds this one).
+
+**Seen, and left**: two versions of `fields.json` are put together by a function nothing calls yet (`fields::merged`, for EV1); the assistant's `books_find` does not know a field by its name; Ctrl+Z after a column whose field had been removed leaves that field, since the cards still had its values.
+
+**Not tried**: a `metadata.db` that calibre itself wrote with columns; two computers with a sync tool; the commands called by the window (OF3); the speed of a library whose 10,000 books have values; an Armarius 0.9.3 on a library with fields (a test reads the card as it would).
+
+### Sharing, in the window (session NW2, 2026-12-28)
+
+Settings has a part more, "Sharing", after "Assistant": the library given to the house's other devices, drawn against the contract of [NETWORK.md](NETWORK.md) while NW1 writes the server. Nothing answers it yet but the stand-ins.
+
+- **What it says first**: copies are taken and nothing there can add, change or remove a book; off until turned on, and there only while Armarius is open; for the house, never the Internet, not encrypted, the password too.
+- **The password first.** The switch cannot be pressed until one is saved. It is sent once, never shown back; under the field, "Saved. Leave empty to keep it." and not in it, where German was cut at 400 px wide.
+- **What the system may ask** (its firewall) stands under "The devices on my home network", read before that choice is made. "This computer only" is what is chosen at first.
+- **The addresses** are whole, one for each thing given (`/opds`, `/`, `/kosync`), each with "Copy"; the computer's other addresses under them.
+- **Who called today**: the hour, the name a device gives itself, its address, what it came for, how many requests. The list stays once the sharing is turned off.
+- **When nothing listens**, a banner says why; not before the server has answered, so that turning it on does not flash a fault.
+- The state is asked and listened to by the part itself, while it is open: nothing of it is in the first file but the English words and the names of the settings.
+- **Shared with "Assistant"**: a line to type and its "Copy" are now `CopyField.tsx`.
+
+**Decided alone**: the part's place, after "Assistant"; the reach at first; ports from 1024; no least length for the password, since the contract names none; a caller of the kind "kobo" said "Kobo", nothing else of a Kobo's sync being drawn (NW5's).
+
+**Measured**: the first file 530.49 kB before, 531.22 after (ceiling 600); what is read at the start, 813.20 kB before, 816.71 after, of which 2.78 are the English words; Settings, loaded late, 77.79 kB before, 84.26 after. 16 tests in `sharing.test.tsx`. The words' run (`window-run words`) looked at the part in four states, in the 17 languages, at 1,280 by 820, 900 by 600 and 400 by 600: nothing cut, nothing over another, nothing left in English. Looked at in light, dark and light oak at 1,280 by 820, in English and in German in light at 900 by 600 and 400 by 600.
+
+**Not tried**: a real server (NW1's), Armarius's own window, a device that calls, the system's question about its firewall; dark and light oak at 900 by 600 and 400 by 600. The words of the sixteen other languages were read by no speaker. The English follows "The window's English, read again" (no "card"); the others were written from the sentences before that, which say the same things.
+
+### The text of every book, in an index of its own (session TX1, 2026-12-29)
+
+The Rust's half of [TEXT.md](TEXT.md): the index, what follows the library, the search and its five commands. Nothing of it shows yet: its page is TX2's, and it is off until the user turns it on.
+
+- **A book cut in its parts** (`bookfile/parts.rs`): the chapters of an EPUB, a Kindle file and a FictionBook, some 20,000 characters of the others, whole pages for a PDF. Each has its name, where it starts as the reader counts, and how to read it again alone.
+- **The index** (`folder/text_index.rs`, `<data>/text.db`): one line a part, no text kept. Made in the background by one to four threads that give way to the window's, kept every five seconds, stopped and taken up; a book is read again when the date or the size of its files changes, not when a new title renames them.
+- **The search**: words, a "phrase", a -word, the word being typed; the cards' filters crossed; a word found nowhere read as its neighbours; 25 books a page.
+- **Measured** (the table is in TEXT.md): 10,000 books of 60,000 words, 4.7 GB of text, read in 3 min 24 s into 1.71 GB. A word 26 ms, two 8 ms, a phrase of three words 6 ms, the two most common words as a phrase 393 ms. The computer was building other sessions' work at the same time: a run an hour before, with more of it, took 6 min 21 s for the same books.
+
+**Decided here**, the maintainer asleep: all the words in one chapter, not only in one book; only the word being typed is looked for by its beginning; a word in more than 20,000 parts is not ranked by relevance but by how many parts hold it; a file kept away in a cloud folder is not fetched; the guess shown before is about twice what was measured for the time.
+
+**Found by the tests**: SQLite's own idea of a letter is that of an old Unicode, and an emoji of today stuck to a word hid it, so the index is given its words already cut; a number of a removed book was given to the next one, which could mix two answers; a book given a new title was read again for nothing.
+
+**Read by someone else** (`risk-reviewer`, since `folder/mod.rs` and then `folder/lock.rs` are among what writes the user's books), three times: `PASS` each time, seven findings, six of them put right. The first four: a PDF being read, or a search, kept a book's file open without its lock, so that a rename at that moment left the folder under its old name; a file held a moment by another program was written down as having no text, for good; PDFs took every core; a cloud folder would have been downloaded whole. Then two on what answered them: a book with a second format could lose its text while its first file was away; the lock was held through four readings of a file without text. The seventh is left: a file deleted by hand, which its card still names, is taken for one that is away, so the index stays on it and does not go to the book's other format; nothing tells the two apart.
+
+**Tests**: 23 in Rust (850 pass). **Checked** too: clippy, the examples, the window's 1,205 tests, types, lint, formats, licences.
+
+**Not tried**: a real library, real books (heavier files, PDFs, whose time nothing here says), a share, a real cloud folder, the window while the index is made, the Mac and Linux beyond their builds. The made-up libraries are kept in `D:/Armarius/work/tx1/` (1,000 and 10,000 books) for TX3.
+
+### The right list of a series, and the books that hold several volumes (2026-12-28)
+
+What the maintainer saw in "Missing books": the twelfth volume of The Chronicles of the Black Company, "They Cry", was told missing, then no longer ("Nothing is missing"), though Hardcover lists it; and three series owned as omnibus volumes had all their volumes told missing (Darkblade, Knights of Bretonnia, The Long Price Quartet).
+
+**The list chosen was another one** `[seen]`, in `releases.json`: the series was compared with Hardcover's "Les Annales de la Compagnie Noire", the French edition cut into thirteen volumes, not with "The Chronicles of the Black Company". Of its thirteen volumes the last six have French titles and one to three readers: left out as little-known editions. Seven were left, all owned. The series had been organized that day and had a new name: it was looked for again as a series never seen.
+
+**Why that list won** `[measured]`, with what the search answered that evening (`hardcover_lists`, a check tool added here): the search names five titles a list, whatever its length, and the list was chosen by how many of the books owned those five name. The French list's five named five books, those of the list of the name asked four: the omnibus "Chronicles of the Black Company" is among the five of both, and counts as "The Black Company" (one title ends with the other).
+
+- **Now** the three likeliest lists are read whole, and the one that names the most of the books owned is kept (`hardcover::find`, `best`). A list that names nearly as many (all but one in ten) under the name asked wins over one of another name: the world around a series names its books and one more. Reading stops at a list of the name asked that names every book owned: one list read, as before, for most series.
+
+**Why an omnibus owned nothing** `[seen]`: a book was known to hold several volumes by its title alone ("Omnibus", "Books 1-3", "[1, 2]"), and only when filed in the series itself. "Knights of Bretonnia: The Omnibus" and "The Chronicles of Malus Darkblade: Volume One" are filed under their publisher's series of omnibus volumes, "Warhammer Chronicles"; "Shadow and Betrayal" says nothing, and numbered 1 it was taken for the first volume alone.
+
+**Hardcover says what such a book holds** `[measured]`: each row of a list has `details`, "1-3", "1,2,3", "3.5-5", "Omnibus". The request left those rows out (`compilation: false`), and with them a volume wrongly flagged: "An Autumn War", third of The Long Price Quartet, was in no result.
+
+- **Now** every row is read (`hardcover::read`). A row whose `details` names several numbers, or whose title or `details` says "omnibus", is a book holding those volumes, or the series (`Bundle`, kept with the results so that matching them again needs no source). A row flagged `compilation` is a volume when `details` is its own number and no more; an anthology holding one story of the series ("1.2 - Tides Elba") is left out as before.
+- Such a book is looked for by its whole title in the series, among its authors' other books, and anywhere in the library under an author the source names (`holdings`). Among the authors' other books, a title that says "omnibus" after the list's name counts too, when the source does not list it.
+- **A stricter comparison of titles for these books** (`titles::same_book`): `same_work` calls "…Darkblade: Volume Two" the work of "…Volume One", and "The Black Company" that of "Chronicles of the Black Company". Right for a volume under two titles; for an omnibus it would give volumes to a book that does not hold them. A book whose title is that of a volume of the list is that volume, never more.
+
+**Tried on a copy of the maintainer's index** `[measured]` (38 of the 306 series the library follows through Hardcover, one in nine and the four above; a data folder of its own; a build of 25 December against this one, the same hour). Ten series change, 28 do not:
+
+| Series | Before | After |
+|---|---|---|
+| The Chronicles of the Black Company | the French list, 7 owned, nothing missing | its own list, 12 owned, "They Cry" missing |
+| The Demon Cycle | the list "[Dramatized Adaptation]", 3 owned | its own list, 9 owned |
+| Darkblade | 1 owned, 3 missing | 4 owned (volumes 1 to 3 in "Volume One") |
+| Knights of Bretonnia | 0 owned, 2 missing | 2 owned |
+| Le Secret de Ji | 0 owned, 4 missing | 4 owned (two books of two volumes each) |
+| The Long Price Quartet | 1 owned, volume 2 missing, volume 3 not listed | 2 owned, volumes 3 and 4 missing |
+| Forgotten Realms: Anthologies | 10 owned | 12 owned (two flagged `compilation`) |
+| Ciaphas Cain | 8 owned | 9 owned (one flagged `compilation`) |
+
+Two more were found by this trial and put right. "Le Secret de Ji, volume 2" is Hardcover's "Le Secret de Ji : II": a title ending with a number is compared without the word before it, the number as digits. The Hunger Games showed a missing volume more, a translation listed by itself at 0.5 ("Sunrise on the Reaping - Fajar di Hari Pemungutan", one reader, 2025, so not left out as little read): which edition comes first among those read as little depends on the order Hardcover answers in, and the new request changed it. A volume whose title is another's followed by a dash, the same year, is that one listed twice (`listed_twice`).
+
+**What it costs** `[measured]`:
+
+- A check of the 38 series, forced, three times each way, alternated: 85, 108 and 92 s with one list read; 96, 112 and 96 s with three at most. Between 4 and 11 s more, less than what the network changes from one run to the next. `[thought]` For the 306 series, half a minute to a minute and a half more on a forced check of some thirteen minutes.
+- The results matched again against the library when the page opens (`refresh`), the 386 results of the real library, 124 books holding several volumes in 38 of them, ten runs each way, alternated, debug builds: 2,945 to 3,848 ms before (median 3,320), 3,213 to 4,608 ms after (median 3,560). The titles of a list are made ready once for a list (`BookTitle`). Not timed in a release build.
+
+**Tests**: eleven (837 in Rust where there were 827). The search's answer and the two lists as Hardcover gave them: the five titles put the French list first, the whole lists keep the right one (`hardcover.rs`); the choice between lists; the numbers a row names; the rows of The Long Price Quartet and of Knights of Bretonnia; an omnibus the source lists, filed in the series or in another, with numbers or without; one the source does not list; a volume that is not the omnibus its title ends; results matched again; the translation listed twice (`mod.rs`); the stricter comparison (`titles.rs`). They are tests of what did not exist: on `main` they do not compile. What fails on `main` is the trial above.
+
+**Checked**: the Rust tests, clippy, the formats.
+
+**Not tried**: Armarius's own window (line F13 of the check-list); ISFDB and Wikidata, whose lists are read as before (ISFDB's omnibus volumes, "[O/1-3]", are not read yet); a library in another language than English and French; the other 268 series.
+
+**Seen and left**:
+
+- A series checked before this version keeps its results until its next check (a week at most with the weekly watch) or "Check this series": The Chronicles of the Black Company shows "Nothing is missing" until then.
+- "Seasons of War" (The Long Price Quartet, volumes 3 and 4): Hardcover knows that book as "The Price of War" only. Volumes 3 and 4 are told missing. A second source would know it: on the roadmap.
+- Darkblade: Hardcover's list stops at volume 3. Nothing says that volumes 4 and 5 exist, nor that "Volume Two" holds them.
+- Hardcover's list of "Le Secret de Ji" mixes languages: a French book's volumes are shown under English, Dutch and German titles.
+- Which edition is shown at a number, among editions read as little, is the first Hardcover answers.
+
+### Two faults of the connector's run that came now and then (2026-12-28)
+
+The two "seen, not put right" of "A Window run on main goes to its end too". Neither comes from a change merged that day: the first is in the code since `series_lists` was written, the second since the wait of 2026-12-25.
+
+**`flood`: `alreadyRunning`, a fault of the program** `[seen, then made to happen]`.
+
+- `series_lists` looked whether the lists were being asked, then began the asking, and nothing held the two together. Of one assistant's calls two run at a time: when both looked before either had begun, both began, and the second was refused by the turn the first had just taken. An assistant that asks the same saga twice at once met it too, not the run alone. In the logs of 90 runs of the job `linux` since 2026-12-25: two.
+- **Now** one call at a time looks and begins (`lists_begin`, `connector/series.rs`). The call also looks at the asking before it looks at what is missing: in the other order, an asking that ended in between would have been begun again for nothing `[seen, never met]`.
+- **The test** `two_calls_at_once_begin_one_asking` holds two calls at that very place: on `main` one is refused, `alreadyRunning`, every time; now each is told where the asking is, and ISFDB is asked once.
+
+**`first-window`: `connectorNoWindow`, a wait too short on a slow computer** `[measured]`. No question was lost.
+
+- **How it was looked for**: the first call of a tool, on a new data folder and a new profile, again and again on ten of GitHub's Windows computers at once, each step of the start written with its time. Branch `claude/first-window-diagnosis`, not to be merged; runs [52386115292](https://github.com/Maxciev/armarius/actions/runs/52386115292) and [52392937208](https://github.com/Maxciev/armarius/actions/runs/52392937208).
+
+| Of 2,336 first calls, on 18 computers | |
+|---|---|
+| Answered in (the median, by computer) | 1.3 to 2.1 s |
+| Over 5 s, the first call of each computer apart | 32 |
+| Refused, `connectorNoWindow` | 8 |
+| Of these 8, the page already listened when it was asked | 0 |
+| When the page did listen, after the question | 15.1 to 20.7 s for seven; not seen for one (the bound was 15 s) |
+
+- **Where the time goes**: WebView2 asks for the page at once, and in the refused calls had its first byte 14 to 22 s later. In the second run a beat was put on the window's own thread every 0.2 s: it was never more than 0.7 s late meanwhile, so it is not Armarius that keeps the page. Meanwhile the program that uses the processor most is Windows' storage service (`StorSvc`, named in the second run), and the disk is often at its limit.
+- **When**: between the sixth and the ninth minute of the computer's life, for one to three calls in a row. The 34 runs of the job on Windows since 2026-12-25 say the same: none whose step was over before 6.5 minutes had a call of more than 10.5 s, and the six with a slower one, the failure among them, were over between 6.9 and 8.0 minutes. Whether the step meets it depends on how long the build took.
+- **Why that service holds WebView2 back** is not known.
+- **Now** a question waits 22 s for a page, where it waited 15, and 24 in all, under the 25 a call may last. Seven of the eight would have been answered. A test asks with the true times and has the page listen after 16 s: refused on `main`, answered now.
+- **An assistant that is refused all the same** is told that the window may still be on its way, and to call again; it was told to have the user bring the window to the front. The journal of faults now says which it was: no page listened, or one did and was silent.
+- **The run does as it is told**: refused because no page listened yet, the step asks once more, for two tools of the nine at most, and says it. A page that listened and gave no answer, which is what a question lost looks like, fails it as before. When the step fails, it prints how long the others took and the journal of that Armarius.
+
+**Checked**:
+
+- The Rust tests (`--lib --bins`), clippy, the tests of the run and of the assistant's part of the window (100), types, lint and formats, on the branch.
+- **The whole step, three times in a row on each of two computers a system** (run [52398603096](https://github.com/Maxciev/armarius/actions/runs/52398603096)): six of six on Linux, six of six on Windows. `first-window`'s slowest call: 2.6 s on Linux, 15.6 on Windows. "Window" on the branch (run [52398190596](https://github.com/Maxciev/armarius/actions/runs/52398190596)): the step passes on Linux, Windows and the Mac. Its job `macos` failed on something else: Safari did not start in time.
+- **The first call again and again, with the remedy**, on five Windows computers: 453 calls, one refused. Its page listened 23.7 s after the question, 1.7 s after the refusal: a second asking finds it, a wait of 22 s does not. None was answered between 15 and 22 s in that series, so what the longer wait saves is known from the first two runs and from the test.
+- **The second asking**, with the wait cut to 0.7, 0.9 and 1.1 s so that pages come late at will (run [52403017961](https://github.com/Maxciev/armarius/actions/runs/52403017961)): each time two tools were refused, asked again and answered, and the third refused failed the step, as it should.
+
+**Not tried**: a user's own computer held back by that service; a real assistant told to call again; a page that listens and is silent, in the run (that it fails the step was read, not made to happen); the lists' asking that ends between the two looks. Three of the twenty Windows computers of the first two runs never came back and their logs are lost: why is not known. `flood`'s remedy is shown by its test: a fault met twice in 90 runs proves nothing by six that pass. The branches `claude/first-window-diagnosis` and `claude/first-window-diagnosis-late` stay for who looks again; they are not to be merged.
+
+### A third fault of the connector's run, seen once: PowerShell answered nothing (2026-12-29)
+
+`without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two of "Two faults of the connector's run that came now and then": a fault of the run, not of Armarius, and no slowness. **Not put right.**
+
+- **What happened** `[thought, and made to happen the same]`: the step before, `few`, asks PowerShell which program the relay started, to close it afterwards, and does not look at the answer. Answered nothing, it closes nothing: its Armarius stays open, the next step's relay finds it and rightly starts none.
+- **What shows it** `[measured]`: the step failed 1.05 s after the one before. With that answer emptied on purpose, the same step fails with the same words after 0.96 s, its first call answered in 3 ms by the Armarius left open. With the answer emptied in the step itself, it takes 1.95 s, for an Armarius is closed and another opened (run [52411516569](https://github.com/Maxciev/armarius/actions/runs/52411516569), branch `claude/started-empty-diagnosis`, not to be merged).
+- **Why PowerShell answered nothing** is not known: asked 490 times in a row on one computer, it always answered. The run throws away what PowerShell says of its own failure, so the log of that day cannot tell.
+- **What would put it right**: `startedBy` (`scripts/connector-run.mjs`) fails with PowerShell's own words when it could not ask, and `few` holds that one program was started, as the other steps do.
+
+**Not tried**: that remedy; the 490 askings on a computer as busy as the one of that day.
+
+### The library in a browser (session NW3, 2026-12-29)
+
+Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "Changed while built".
+
+- **The pages** (`served/pages.rs`): the covers, sixty a page, by date, title or author; the search; a book's page, with its files and their sizes. No script. Light or dark as the browser is, from a phone to a large screen, right to left in Arabic and Hebrew.
+- **Their words** are taken from the 17 locale files at the build (`build.rs`): 33 names, 32 KB. A test holds that each word a page says is there in each language.
+- **Reading** (`/read/<card>`): the engine the window reads with, given as it is, and 200 lines that turn pages, list the contents, change the size and the paper, and keep the place in that browser.
+- **Why not a second page built by Vite**, which was the first thought: its files would share pieces with the window's first file, whose size is watched, and would not be there when the Rust is tested alone. Given as they are, they need no build.
+- **The cleaning of a book's pages** left `src/reading.ts` for `src/bookGuard.js`, plain JavaScript with no import, so that the window and the browser use one and the same.
+- **A password of 8 characters at least**, asked when it is chosen.
+- **What it adds to the program** `[measured]`: 321,007 bytes, of which 259,887 are the engine's.
+
+**Checked**: the tests of the server read every page as XML and follow its links; the page a book is read on asks for no file that is not given. In Chromium, on a made-up library of 125 books: the pages at 1,280 by 820, 900 by 600 and 400 by 600, light and dark, in English, German and Arabic. The books made to misbehave (`scripts/hostile-books.mjs`), as EPUB, MOBI, AZW3 and laid out in advance: no script ran, and a server standing where they ask heard nothing. Then with the frame open to scripts, as the engine opens it for Safari, and a script, a picture and a style put in the page by hand, past the cleaning: each was refused by the page's policy.
+
+**Not tried**: Safari, Firefox, a real phone, the house's network, a PDF in a browser's own reader, a large book over Wi-Fi (the file is fetched whole before its first page). A browser that keeps no "localStorage" forgets the place.
+
+### Searching in the book being read (session RD2, 2026-12-29)
+
+"Search" in the reader's bar, or Ctrl+F: the words, the places found by chapter with the words around each, the place gone to marked on the page in orange and the others in yellow, the next and the one before, a progress and "Stop". For what flows and for a PDF; not for a comic, which has no text. How it stands: [READER.md](READER.md).
+
+- **The engine's search was there and had never been called.** Used as it was, it missed things a reader would look for, each with its test now: "l'été" typed did not find "l’été" printed; whole words did not find "été" in "l’été"; the words around a place stopped at the first italics; the places of a file of three chapters all had the name of the first. Changed in `src/vendor/foliate-js/`, marked `Armarius:`, listed in its README.
+- **A PDF's text** is asked of pdf.js page by page and laid as the page shown lays it, so that a place found in one is the same place in the other. A phrase over two lines is found. A page that does not flow has no drawing layer in the engine: its words are marked by the web view (`CSS.highlights`).
+- **Measured** in a browser on this computer, busy with other sessions, on a made-up novel of 1.2 million characters in 40 chapters: a rare word in 1.9 s, a word that is not there in 1.8 to 1.9 s; the window held 0.13 s at the longest (it is given back every 30 ms, and a chapter is read whole). A word met more than 500 times stops there: 0.3 to 1.0 s.
+- **The first file**: 538.99 kB before and after. The reader's own file 20.22 kB, from 19.29; the search, read when it is opened, 17.33 kB in three files, of which 5.17 were in the engine's file and 3.06 were its own search (2.32 before).
+
+**Chosen without asking** (the maintainer asleep):
+
+- The search is made on Enter or "Find", not while one types; the same words and Enter again go to the next place, Shift and Enter to the one before.
+- 500 places at most, and the panel says there are more. Opened at words, it lists those around the place asked for.
+- The panel stays beside the page, with no shade. In a narrow window it takes the page and the bar's place, and is one row once a place is gone to.
+- Accents never count, even with "Match capitals". The notes the page hides and the readings over Japanese characters are not looked in.
+- Escape closes a panel from its text box.
+- Opened at words with none after the place asked for, it goes to the last before.
+
+**Tests**: 14 in `src/readerSearch.test.tsx` on the stand-in, 7 in `src/bookSearch.test.ts` on the engine itself, with EPUBs and a PDF's page made by the test. Two faults were shown by the tests that were there: a mark of 4.47 of contrast in one theme (4.5 is needed), and a size of window the stylesheet does not allow. 36 pictures looked at, at the sizes and in the themes of the rules.
+
+**Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
+
+### The text of every book, joined to the reader (session TX3, 2026-12-29)
+
+The page "In the text" on the real index, and a place found opened in the reader on its very word. How it stands: [TEXT.md](TEXT.md), "The two joined".
+
+- **The window's types were the Rust's**: nothing to bring together there. Three things were: the box is sent with its last space; the words handed to the reader are those of the book (`match`), not those typed; an address is asked only of the format it was found in.
+- **Opening a place found replaced the page where the reader had stopped**, as session TX2 had seen. A place asked for is now looked at: the page left stays the one kept until ten pages in a row have been turned forward, or the reader comes back to it. Six tests, which fail with the reader as it was. RD6's scrolled chapter, merged meanwhile, says each turn of the wheel: ten of them, less than a window's height, would have ended the look. Its heights gone by are counted instead, with a test.
+- **The whole road in the real window** (`window-run pages --only "text-*"`, on 1,000 made-up books of 60,000 words): the index made from its page in 12 to 14 s, 176 MB; "feauront" in 296 books, as many as their files hold; the place at 30 % opened at 30 %, the same words around; the page left kept; the Library's line; the index removed, its file gone. Light, dark and light oak, 1,280 by 820, 900 by 600 and 400 by 600, English and German: the pictures looked at.
+- **The guess is generous**: 40 s announced for 12 to 14, and 157 MB for 176. Left as it is.
+
+**The ceilings**, by the rule of `ci.yml`: ten runs on ten of GitHub's Windows computers, 10,000 books of 6,000 words (471 MB of text). The medians of the slowest of three words: 19.7, 19.4, 15.9, 19.6, 18.4, 19.3, 21.2, 15.1, 15.3, 21.3 ms; of a word being typed: 9.50, 9.76, 8.05, 9.51, 8.22, 8.58, 9.53, 7.13, 7.29, 10.2 ms. So 42.6 and 20.4 ms. The index weighs 43.6 to 43.8 MB for 100 MB of text at every run: 48 lets a tenth more in, and no more. The library of 6,000 words a book and not 60,000, so that the job `budgets` is two minutes longer and not ten.
+
+**In the window** (`window-run time --text`, other sessions building on the same computer): from the last key of a word to its books drawn, 57.6 ms at 1,000 books (12 starts, 52.5 to 79.1) and 242 ms at 10,000 (5 starts, 107 to 275); the slowest key to its letter shown, 13.9 and 11.5 ms. The rest of the table is as it was, the index being there.
+
+**A fault of the run, met on the way**: about one start in six failed, "not drawn in time", and was made again. The run pressed an entry of the bar's "⋯" 35 ms after opening the menu, which was still taking its place: "Edit…" was pressed instead of "Mark as unread" `[measured]`. The index was suspected first, a 5 s wait looking like a lock: it had no part in it. The run now lets the menu settle, and a wait that fails says where the last clicks fell.
+
+**Chosen without asking** (the maintainer asleep): ten pages, the number that already counts as reading; the ceiling's short books; the Library's line still asks a whole search for its total (26 ms).
+
+**Not tried**: a real library or a real book; a place in a PDF or an AZW3 in the window; the window while an index is made on a laptop on its battery; the Mac and Linux.
+
+### A chapter scrolled, the text justified or not, a typeface of one's own (session RD6, 2026-12-29)
+
+Three settings of the panel "Display", for the books whose pages flow.
+
+- **Scrolled**, a third choice beside one page and two: a chapter in one piece. The web view scrolls it; at its end, the wheel leads to the next chapter by another gesture (200 ms without a turn), so that no chapter is run past. The arrows scroll 80 pixels, the page keys and the space bar 88 % of the window; an arrow kept down stops at the end. The strips at the sides and the click by an edge are off. A height of the window gone by counts as a page turned, for "reading" on the card. A text written from top to bottom goes sideways, by the wheel too.
+- **Not justified**: neither what Armarius justifies nor what the book does. The book's `text-align: justify` becomes a value the page can change (`justifyByChoice`), so its centred titles stay where they are; forcing the whole page would have moved them. No word is cut at a line's end then: a word is cut to fill a justified line.
+- **A typeface of the computer**, typed by its name, used at Enter or when the box is left. One that is not there is said, and the book's own is shown.
+
+**What was thought and is wrong** `[measured]`: `document.fonts.check`, named by the audit, answers yes for "No Such Face", in Edge 159 and in WebKit alike. Letters are measured in that typeface with another behind it: as wide as the other alone, it is not there. Eleven names tried in each engine, all right.
+
+**Four faults of the engine, met only when scrolled**, put right and marked: going on after the last chapter failed and no page could be turned any more; the last chapter's end was not the end of the book, so a book was never "read"; the first scroll at the top of a chapter was not said, so its place not kept; a picture could be higher than the window.
+
+**The figures**: the first file, 538.99 kB before and after; with the files read beside it (the words are there), 840.08 kB to 840.82. The reader's own, read with a book: `BookReader` 19.29 to 20.85, `Display` 3.78 to 5.45.
+
+**Decided alone**: the choice "Scrolled" put with one page and two rather than in a group of its own; no word cut when not justified; the words under `reading.display` and not `reader.display`, `reader` being the e-reader's page.
+
+**Checked**: 13 tests, and the 1,254 of the interface; the real engine in Edge 159 and in Playwright's WebKit, on two made-up EPUBs (READER.md, "Tried, and not tried"); the window of a development build (WebView2 159) on a made-up library of 30 books: the wheel, the page keys, the next chapter; ten pictures looked at, light, dark and light oak, 1,280 by 820 to 400 by 600 and 480 by 300, English and German. The place is the same after three openings, and after going from pages to scrolled and back.
+
+**Not tried**: a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.
+
+### A book read aloud (session RD7, 2026-12-29)
+
+A tool of the reader, "Read aloud" (Ctrl+Shift+U), for the books whose pages flow. It opens a strip under the page: the sentence before, play and pause, the sentence after, the voice, the speed (0.75 to 2.5), a cross. The sentence said is marked in blue, the page turns with it, the chapters follow each other.
+
+**Tried first**, for the plan rested on a thought `[measured]`:
+
+- **Windows**, WebView2 159: 3 voices, all French, all on the computer. The list is empty when first asked and comes 45 ms later. A sentence starts 125 to 620 ms after it is asked.
+- **macOS 26.7**, a WKWebView on GitHub's machine: 68 voices, all on the computer; the start in 64 ms. Each one says it is the default voice, so that word chooses nothing there.
+- **Linux**, WebKitGTK 2.52.6 on Ubuntu 26.04: `speechSynthesis` does not exist, with speech-dispatcher, espeak-ng and flite installed. The plan thought "only when built with a speech engine". There is no button there, and a line in "Display" says so.
+
+**The engine's own cutter was not used.** `tts.js` fails on a book that gives no language, says the furigana after the word it is written over, and the numbers of the notes. `sentences.ts` cuts with `Intl.Segmenter`, puts "Mr." back with what follows, leaves out calls to notes and what the page hides, and joins the large first letter to its word.
+
+**Seen by trying, and put right**: two chapters passed at once left the page behind the voice for the rest of the book; a part with a picture alone stopped the reading; the engine sometimes never says that a chapter was reached, so it is waited for 10 seconds at most; the look laid the page out again when only the voice was changed.
+
+**Put right on the way, from RD4**: the page showed a moment before the calls to notes were listened to. A call pressed then was followed as any link, and two of its tests failed now and then on a busy computer (3 runs of 12; none of 12 since).
+
+**The figures**: the first file, 539.00 kB to 539.30. `BookReader`, read with a book, 30.77 to 33.65; the strip, 9.74, read when it is asked for.
+
+**Decided alone**: only the voices that speak on the computer, never one that sends the text to a server; a pause ends the sentence, which is said again; a page turned by hand is read from; the voice stops when the book's tab is left; one voice kept for each language, one speed for all; the first voice offered is one of the user's own languages, then of the country where the language is most spoken; in the smallest window (under 700 by 600) the strip takes the bar's place, for two lines of the book were left; not for a PDF or a comic.
+
+**Checked**: 14 tests on a stand-in of `speechSynthesis`, 7 on the sentences, and the interface's; what the real engine and the real voices did is in READER.md, "Tried, and not tried"; ten pictures looked at, light, dark and light oak, 1,280 by 820 to 480 by 300, in English and in German.
+
+**Not tried**: **nobody heard it**, the sound was off for the night, and only the events were followed; Armarius itself on a Mac; a real book; Japanese, Chinese, Arabic or Hebrew said by a voice; an AZW3 or a MOBI. The words of the 16 other languages were read by no native speaker.
+
+### A note shown in its place (session RD4, 2026-12-29)
+
+A call to a note pressed in a book shows the note beside it, over the page, with "Go to the note" and a cross; Escape, a click beside, another page or another panel close it, and the focus goes back to the call. A link that calls no note goes where it went.
+
+- **What is a call**: a link the book says is one (`epub:type="noteref"`, `role="doc-noteref"`, an FB2's note), or a short one: a number, a letter, a star. The short one shows a note only when it leads to an `aside`, to a part said to be notes, or to a paragraph that begins with the same mark and that something else calls a note: a name (`fn12`, `_ftn1`, `notes.xhtml`) or a link back. Eight links that look like calls and are none have a test: a chapter named by its number, an article of a law, a page from an index, a year…
+- **Nothing of the note's markup reaches the window.** The plan was to clean it as a page is. A page is in a frame of its own; the note is in the application's window, where a style kept by that cleaning (`position: fixed`, a background) or a form would dress or imitate the application. So the note is read as a tree of words and of some thirty tags and drawn anew, with no attribute but a language and a direction. A new book, `hostileNotes` in `scripts/hostile-books.mjs`, holds scripts, frames, `on…` attributes, styles, a form, addresses elsewhere: in Chromium nothing ran and nothing was asked of the network, and only the words and one word in bold were left.
+- **The arrow back to the text goes**, and so does the link on the note's own number: closing the note does it.
+- **Measured**: the first file 539.00 kB, from 538.99; the reader's own file, read when a book is opened, 29.21 kB from 20.22.
+
+**Chosen without asking** (the maintainer asleep): "Go to the note" is not offered when the page hides the note; a note of more than 30,000 letters (4,000 when only guessed) is no note, and the link is followed; the note takes the typeface and the size chosen for reading, a little smaller, on the window's own ground; under 150 pixels of room beside the call, it takes the whole page's height.
+
+**Seen on GitHub's machine, not here**: what listens to the calls was read late, as the panels are. A call pressed before it was there was followed as any link. It is in the reader's own file now, and listens from the moment the book is open.
+
+**Seen by looking**: a note called twice showed its own number as a link, for it leads back to its first call. Put right, with its test.
+
+**Tests**: 31 in `src/footnotes.test.ts` on EPUBs and an FB2 read by the engine's own code, 7 in `src/readerFootnote.test.tsx` on the stand-in, 3 on the notes that misbehave. 18 pictures looked at.
+
+**Not tried**: Armarius's own window, on any system; WebKit (`webkit-run.mjs` does not open the new book); a note in a MOBI or an AZW3; a real book. The words of the 16 other languages were read by no native speaker.
+
+### Fields, joined and tried in the window (session OF3, 2026-12-29)
+
+Session OF3 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md)). OF1's Rust and OF2's window, written apart, met here for the first time.
+
+- **Nothing had to change for the two to meet.** Their types, written by hand on each side, were compared one by one; then the real program called every command, on Windows.
+- **`window-run.mjs pages` has nine steps more**, `fields-*` (`scripts/fields-steps.mjs`), each checked in the index or in the files: a field of each kind made; one book's filled in; five books' at once, taken back and given again; the columns and the order; a filter and a word of the search; one removed and back; calibre's columns brought in and taken back; two versions of `fields.json` settled; an assistant told of them. `first` takes in a calibre library with a column of each kind, and checks that each came with as many books.
+- **A library calibre wrote itself** `[seen]`: made by its own `calibredb` from 12 made-up books, with a column of each kind, and taken in by Armarius at the first opening (`first --calibre`). Every value arrived as calibre lists it: a comma in a person's name, a rating of three stars and a half, a comment's paragraphs, and a day that calibre keeps as 23:00 the evening before. calibre then opened the library again: its 12 books and their columns as they were. In that library the one column of the kind "series" is the cycle, as before the fields; a second one would be a field.
+- **An assistant**: `layout_get` gives the fields apart (`fields: [{ column, name, kind }]`), and the `schema` no longer holds their names. A name may come from a library somebody else made: in the schema, an instruction written as a field's name would have been read as Armarius's own. `books_find` asks a field by its name. A trial with a field's column shows it empty: the books of the trial's page are made up and have no fields.
+- **Seen on the pictures and put right**: the boxes of calibre's columns on the first screen were blue, the system's, and not the theme's; a French sentence said "Réglages" where the menu says "Paramètres"; the colon after a field's name had no space before it in French.
+- **What a sync tool leaves of `fields.json`** says what it is ("Two versions of the list of your fields") and that no field is lost whichever is kept.
+- **A whole number of more than fifteen digits** is refused by the form ("too long"). It was accepted, and kept changed.
+- **A fault of the run itself**: the whole run could not pass since the steps of "You might like" were added after the mail's (2026-12-26): `discover-added` read a file that `mail-convert` had already moved into the library. Put right.
+- **A test that failed now and then** (`readerFootnote.test.tsx`, about one run in three here, and once on GitHub): the book's page was drawn a moment before the reader listened to its calls to notes, and a call pressed in between was followed as a link. It listens from the drawing on: no failure in 30 runs.
+
+**Decided alone, for the maintainer to say otherwise**: `book_get` does not give an assistant what the fields hold (line F16 of the check-list).
+
+**Figures**: the window's first file 539.02 kB, from 538.99 on the same `main`. The whole run of the real program, `main` taken in: its 57 steps passed, no error in the page, 135 pictures.
+
+**Not tried**: a real library of a user's; two computers with a sync tool; the Mac and Linux windows, whose date box is drawn otherwise; a real assistant (the run's own client stood for one); Armarius 0.9.3 on a library with fields; the speed when 10,000 books have values.
+
+### A reading life, in the Rust (2026-12-29)
+
+Session RL1 of the audit, against the contract of [READING-LIFE.md](READING-LIFE.md). Nothing of it shows yet: the window is RL2's. What changed in the contract is there, under "Changed while built".
+
+**First, what 0.9.3 does of a status it does not know** `[seen]`, in the code of the tag. Not what the contract thought: a book with `reading.status: "aside"` is shown as not read, and an e-reader that has the book begun writes "reading" over it each time it is plugged in. What it does not know at the top of a card, it keeps. So "set aside" is a key of its own (`aside`, the moment it was), and `reading` goes on saying how far the book was read.
+
+- **The marks** (`folder/marks.rs`): read, on a day when one is given; set aside and taken up again; the days finished; the stars alone. Each is one gesture of Ctrl+Z, and none renames a folder. A book marked read by hand has no day unless one is given; read to its end in Armarius, it has that day; on an e-reader, the day the reader says, unless that is after today.
+- **"To read"** (`folder/shelves.rs`): a shelf whose identity is `to-read`, made by the first book put on it. A book that becomes read leaves it; Ctrl+Z puts it back at its place.
+- **KOReader's "abandoned"** is set aside, when it is later than the library's own word: a book taken up again here stays so though the reader goes on saying "abandoned".
+- **The journal** (`folder/journal.rs`): a line a stretch, in this computer's file of the year. A line cut by a loss of power costs that line alone. **The year** is made of the days on the cards, which the index has, and of every computer's files.
+- **The goals** (`folder/goals.rs`): `goals.json`, never written over when it cannot be read or is a later version's.
+- **The index** (`folder/find.rs`): a table of the days finished, the order `finished`, books set aside among the filters and the counts. `SEARCH_VERSION` is 7: the first opening after the update reads every card again.
+
+**Decided alone**: a book read is never "set aside"; "not read" takes the days off too, and the card with them is kept in `history/`; a book read again to its end does not get its second day by itself (the window asks); two books made one keep the days of both; a day, a week and a month are those of the computer that asks, the time zone being asked of SQLite rather than of one library more; `shelf_order` is no gesture of Ctrl+Z, as a shelf's name; the computer's identity is a small file of its own (`folder/this_computer.rs`), which goes once RD1 is in.
+
+**Measured**, a library of 10,000 made-up books.
+
+| On GitHub's machines (job `budgets`) | `main` and three other branches, seven runs of the same night | This branch, three runs | Ceiling |
+|---|---|---|---|
+| Search, one word | 0.21 to 0.34 ms | 0.13 to 0.21 ms | 0.7 |
+| Opening with nothing to do | 0.14 to 0.26 ms | 0.09 to 0.12 ms | 0.5 |
+| One book changed | 1.1 to 1.5 ms | 1.0 to 1.3 ms | 2.3 |
+| Wall by series, the first time | 5.4 to 7.5 ms | 4.6 to 6.2 ms | 14.2 |
+| Every card read, the index written | 5.5 to 7.1 s | 4.5 to 6.1 s | |
+| 5,000 books' tag renamed | 24.3 to 39.3 s | 21.3 to 27.7 s | 81.5 |
+
+On the maintainer's computer, the two programs at the same moment, each on its own copy of the library and its own cores, then the cores exchanged; other sessions were building.
+
+| Here, before and after | First pair | Cores exchanged |
+|---|---|---|
+| Every card read, the index written | 17.8 s, 18.1 s | 12.8 s, 13.2 s |
+| A thousand books given a tag | 22.5 s, 22.5 s | 21.4 s, 20.3 s |
+| Wall by series, the first time | 12.1 ms, 12.4 ms | 8.8 ms, 10.6 ms |
+| Search, one word | 0.62 ms, 0.40 ms | 0.60 ms, 1.1 ms |
+| The median of 175 lines, after over before | 0.97 | 1.19 |
+
+The lines under 5 ms go from half to three times, both ways, on code nobody touched: they say nothing here.
+
+The index's writing is some 2 to 3 % dearer; this branch made nothing faster, its runs fell on quicker machines. The 17 ceilings hold. No book of this library has a day finished: a library where many do was not measured.
+
+**Tests**: 22 new, beside the code; 929 pass, and clippy.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, three findings, all right. Days typed by hand were nowhere once a book was marked "not read" and its card written again since (Ctrl+Z then refuses): a change that takes days off keeps the earlier card in `history/`. A card whose `finished` or `aside` had another shape than expected made the book unreadable: any shape is read, and kept as text. The contract said that Ctrl+Z puts a book back on "To read" whoever marked it read: what the reader and an e-reader mark was never a gesture, and it says so now. What was put right was read once more: `PASS`, one finding, right too. With a day written since, "Undo" on the book's page removed the entry that held the days without giving them back; it puts them beside the later day now. That last correction, with its test, was not read again.
+
+**Not tried**: the window; a real e-reader; a sync tool between two computers; 0.9.3 itself on a card of today (code that reads and writes a card as it does was); a journal of several years, whose time to read is not measured.
+
+**Seen, and left**: a card marked read by an earlier version from an e-reader has the date of its last reading, which could give the day it was finished: nothing is made of it, a date of last reading being no more than that. Two books made one leave "To read" as it was.
+
+### KOReader's progress (session NW4, 2026-12-29)
+
+- **What it does**: a KOReader pointed at `http://<address>:<port>/kosync`, with any name and the library's password, says where a book was left and is told where another device left it. When the book was taken from Armarius, the part read is written on its card. `served/kosync.rs`; the calls, the limits and what is kept are in [NETWORK.md](NETWORK.md).
+- **Read first**: KOReader's sync server and KOReader's plugin, in their sources. The print of a file reads in the source as beginning at byte 256; it begins at 0, for the shift counts in 32 bits. Seven published figures, made with KOReader's own code, are in the tests.
+- **Decided**: a place for each user name, as KOReader's server does; a book is never marked read from there, only its part written; the key KOReader sends opens its own calls and nothing else; a wrong one counts with the wrong passwords.
+- **The road to the card** is the one a reader's takes: what the loop of `sync_reading` did for one book is now `take_reading`, and its tests pass unchanged. The reading of the change by an agent that did not write it found two faults that were there before, which matter more now that a card can be written at any moment: "read stays read" was decided on the card first read, not on the one written; and the book was let go of before the index had its card. Both are put right for the cable too. Read a second time once RL1's rules had come in (set aside, the day finished, "To read"): nothing lost; what a place said late does to a book set aside, and what it does to Ctrl+Z, is written in NETWORK.md. It keeps no entry in a book's `history/`, so a KOReader that speaks at each closing does not push the kept versions out.
+- **One crate added**: `md-5`, of the same family as `sha2`, for the print and the key. Nothing is protected by it here: it is what KOReader speaks.
+- **The window's words**: the line under "Your reading position" says to use the same user name on each device and to take the books from Armarius, in the 17 languages.
+- **Not tried**: KOReader itself, on a reader or a computer; the house's network; how the last page of a real book is said.
+
+### Books found in others, named (session TX4, 2026-12-29)
+
+"Books found in others" says what two books share by its name, and two books that are the same text are listed in "Duplicates", where they are merged as the others. What it follows: [TEXT.md](TEXT.md), decision 11.
+
+- **The names** are those of the larger book's contents: the book is read again, part by part, and a part is found in the other when half of its sentences kept are there. Chapters that only have numbers say nothing and are not named.
+- **"The same text" was too wide for a merge.** It was four sentences in five shared both ways: a novel, and the same novel with a novella more. It now asks that neither holds a passage the other lacks.
+- **Measured** on 420 made-up books (300 of 60,000 words, 100 volumes that hold three each, 20 books twice), other sessions building: 3.5 s, then 2.8 to 3.0 s; 320 pairs named, 20 the same text, as they were made. On the 300 books that share nothing the second comparison takes 0.1 s: naming costs nearly all of the rest.
+- **In the real window**: the comparison (3.0 then 2.3 s), the names, the 20 cases, one merged (420 folders to 419) and taken back by Ctrl+Z (420).
+
+**Read by someone else** (the text of `risk-reviewer`): `STOP`, on two faults followed to their end. The novella above, which a merge sent to the bin. And a book with the wrong file, which put two different novels in one case with one button for the three: a pair is now a case of its own. Read again: `PASS`, with three findings, all put right: two albums alike by their publisher's pages alone; the longer book said to be in the shorter; the lock of a book waited for on threads the whole application shares. Read a third time: `PASS`.
+
+**Tests**: 7 in the Rust, 1 in the window; 958 and all of the window's pass. Pictures in light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and German. A list of six names ended in "und" in German, as if it were whole: the names are parted by dots.
+
+**Chosen without asking** (the maintainer asleep): the thresholds above; a pair is not listed when the cards say two volumes or a translation; a caution of its own for one text under two titles.
+
+**Not tried**: a real library, a real collection; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
+
+**Seen, and left**: `reader.search` is written twice in each language's file, a line of the e-reader's page and the reader's search. The second hides the first, which nothing uses any more.
+
+### Highlights, notes and bookmarks in the reader (session RD3, 2026-12-29)
+
+The window's part: a passage selected takes one of five colours, words of one's own, or is copied; Ctrl+B marks the page; Ctrl+Shift+N lists all of the book's, by kind; a book's page counts them. **Nothing of it shows yet.** What keeps the notes is the Rust of session RD1, which is not merged: while the program does not know `notes_get`, the reader has no button of it, Settings no key and a book's page no word. A test holds that. How it stands: [READER.md](READER.md).
+
+- **Written on stand-ins** of RD1's commands (`src/notesLocally.ts`, for the tests and for the dev server with `?notes`), after its contract as its branch has it on this day.
+- **A passage is found again by its letters and digits** (`findNote.ts`), not by the engine's `search`, as the audit asked: that one clears the marks of the search in the book, and does not find a passage that runs over two paragraphs, or whose spaces, quotes or hyphens another file writes otherwise. First the whole passage, then its two ends; between two places, the one with the same words around it, then the nearest to its part of the book. The parts of the book are read from the nearest on.
+- **The place a note was given is checked by its text** before it is drawn: a file replaced by a better one keeps its name and its format, and a place in the old one leads elsewhere in the new.
+- **The five colours** are one set for the two light papers and one for the night. `readable.test.ts` holds the text at 4.5 of contrast at least on each colour and each paper, and the colours apart from one another.
+- **The first file**: 539.98 kB, from 539.00: the names of the parts read late. All that is read at the start: 840.30 kB, from 837.80: that, the English words, the two keys. Met with session NW3, it was first 847.14 kB in 44 files in place of 29: `reading.ts`, read at the start, handed on the cleaning of a book's pages (`bookGuard.js`), which the reader now imports itself. Read with the reader: 18.78 kB; with the panel, 3.07 more.
+- **The bar in a low window** (under 600 high) is one row that scrolls, its edge faded. Two tools more made it two or three rows, and at 480 by 300 no line of the page was left.
+
+**Chosen without asking** (the maintainer asleep):
+
+- The same passage coloured again changes the note there is; it does not make a second one.
+- Words are kept one second after the last letter, and at closing. A save that fails keeps the box open with the words in it. A note on a page left without a word is removed.
+- A passage coloured with "Note" is yellow, unless another colour is chosen.
+- A click on a highlight opens it, near the edge of the page too, where a click would turn it.
+- Ctrl+B on a page that has several bookmarks (the window was larger when they were made) removes them all; "Undo" brings back a removal.
+- A note found in another file of the book is not written again with its new place.
+- One that is not found stays in the list, says so, and leads to its part of the book.
+- A page of a PDF, which has no chapter, is told by its number.
+
+**Met with the footnotes** (RD4, merged the same day): a call to a note pressed inside a highlight opened both the book's note and the highlight's box. The press is the link's now, with its test. And a call pressed just as the book is drawn was not heard yet: a race of a few milliseconds that the parts of the notes, drawn at the same moment, made longer. Two tests of the footnotes failed of it on GitHub's machine, and 4 runs in 14 here. It is listened to from the drawing itself: none in 25. (Session RD6 had found and put right the same the same night.)
+
+**Met with the scrolled view** (RD6): tried in a browser once merged. A highlight, its box, a bookmark and a note gone to do as on pages; the box closes once the text has moved.
+
+**Tests**: 23 in `src/notes.test.tsx` (each gesture to its command, a highlight drawn again when its section is shown again, a note of another format found, one not found kept, a removal undone, a save refused), 11 in `src/findNote.test.ts`, one more in `readable.test.ts`. In a browser (Edge), on the real engine and made-up books, some 60 pictures looked at: the three papers, light, dark and light oak, at the sizes of the rules, in English and in German, a PDF, and the smallest window there is, 400 by 300. They showed four faults, put right: two paragraphs joined without a space in a bookmark's words, no colour shown as chosen in a new note's box, the bar of three rows, "Close" out of sight at 480 by 300.
+
+**Not tried**: the real commands and a real `notes.json`; Armarius's own window, on any system; WebKit; a real book, a long one, a real AZW3 beside its EPUB; a book from right to left or from top to bottom; a touch screen; two computers. The words of the 16 other languages were read by no native speaker.
+
+### The Rust built for a phone (session EV4, 2026-12-29)
+
+The Rust compiles and links for Android. What a phone does not have is out of it by `cfg(desktop)`, and nothing changes on a computer. What it follows: [EVERYWHERE.md](EVERYWHERE.md), decisions 11 and 12; the rule for the sessions to come is there, under "What a phone does not have".
+
+- **The entry point**: `tauri::mobile_entry_point` was above a `use`, where it did nothing; it is above `run`.
+- **Left out**: 39 commands of 187 and what they need. Decision 12 named six things; the home server, a folder chosen as the library, the system's bin, its secure store and the window's place went with them.
+- **Found by compiling**: of all the crates, `mtp-rs` alone does not compile for Android; a stand-in with nothing in it takes its place, so that `device/` is not cut in two. `trash` and `keyring` have nothing for Android in their sources and were taken out before the first try.
+- **`phone.yml`**: on `main` and by hand, never on a pull request, as the Mac. clippy without a warning, then the library linked for release: 31.7 MB. Nine minutes with nothing kept from an earlier run.
+- **On a computer**, compared with `main`: the list of the commands is the same, name by name; so are the crates and their features on Windows, the Mac and Linux; 962 tests of the Rust pass.
+
+**Chosen without asking**: what decision 12 did not name (above); a command left out is not there at all rather than refused with a word of its own; a phone's keys stay in the settings file until EV6; dead code is an error for a phone, so that a command half gated is found.
+
+**Read by someone else** (the text of `risk-reviewer`, for the bin, the secure store, the e-readers and what the window may ask): `PASS`, nothing found. It adds that no test would fail if the window lost the leave to ask for the update; the leaves Tauri writes at the build give it on the three systems.
+
+**Not tried**: running it. "It compiles for Android" is not "it runs on a phone": no application was put together nor started, on a phone nor on an emulator. iOS; another processor. No Android tool was put on the maintainer's computer: every build for Android was made by GitHub.
+
+### A reading life, in the window (session RL2, 2026-12-29)
+
+READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
+
+- **A book finished asks for its rating**, by a card: five stars and the day. In the reader it comes at the last page, over the foot of the page, and proposes today; where a book is marked read by hand it proposes no day, for that book was often read years ago. "Not now", Escape, and a line in Settings that turns the card off.
+- **"To read"**: a shelf kept in the reader's own order, from "Read next" in the menus. **"Set aside"**: in the menus, on the covers, among the filters and in the search. **The days a book was finished**: on its page, each added or taken off.
+- **The reader tells its stretches** (time, pages, where from and where to). A stretch ends after two minutes without a page turned, when another tab is shown, and when the window is minimised, unless the book is read aloud.
+- **"My reading"**: a year month by month (books, pages, time, one at a time), the same figures as a table, the covers in the order they were finished, the authors, tags and languages read the most, the ratings. Drawn in CSS, no library of charts. **The goals**: set there, one line each on the home page, one sentence when one is reached and nothing when it is not.
+
+**Found by the real window, an older fault**: three gestures on one book, taken back one after the other, could not be done again. Ctrl+Shift+Z took the newest of those taken back, when each had changed the card the one before left: "changed since", and that gesture was lost. It does again the last one taken back now, whatever the order they were taken back in (`backAs` in the gesture's file); one taken back in another library no longer stands in the way. Four tests in `folder/undo.rs`, one of the window in `readingLife.test.tsx`. It was there for any two changes of one book; "Mark as read", the day and the stars made it common.
+
+**Decided alone, for the maintainer to say otherwise**: "To read" is put in order by two arrows a line, which a keyboard has too, and is not dragged; no row for it on the home page; the rating and the day are two presses of Ctrl+Z; a book read once more counts after ten pages turned, and with the card turned off its second day is not written; the kind sentence is said once a year, or a week, on each computer.
+
+**The first file**: 539.02 kB before, 539.86 kB after, measured on the same tree (540.45 kB once "Read aloud" had come in from `main`). Read late: "My reading" 7.7 kB, the card 2.6 kB, the days 1.5 kB, the end of a book 1.1 kB.
+
+**Tests**: 31 new: 27 of the window, four of the Rust. 1,412 pass in the window once `main` was taken in; 955 in the Rust before that.
+
+**In the real program**, on a made-up library of 1,000 books (Windows; `window-run.mjs pages`, five steps more, `life-*`): a book marked read, rated and dated, all taken back and done again; three books on "To read", moved, one read and gone from it, then back; a book set aside; a book read to its end, its 29 seconds and its five pages in the journal's file; the year; the goals. With them, 53 other steps, in two runs, the mail, the assistant and "You might like" included, but `connector-trials`, `connector-stopped` and those of the text, which this library has not. The run did not do that before this session: OF3's step on the table left the library in another order, and `attach` no longer found its book; a library made without text stopped it whole. Both put right in the scripts. The program was built before the reader's notes (session RD3) came in from `main`: the two together were run in the tests only.
+
+**Looked at**: "My reading", "To read", the home page, a book's page with its card, the card in the reader; light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German, on made-up books in the browser mode.
+
+**Read by someone else** (`risk-reviewer`): `STOP`, then `PASS`. The first correction of Ctrl+Shift+Z took the oldest gesture taken back: after "Undo" pressed on the older message of a removal, then Ctrl+Z on a later edit, it would have sent the book to the bin again instead of doing the edit again. The last one taken back is noted now, with the two tests asked for, which fail on that first correction. Two older faults it found are left as they were, for a session of their own: a removal whose undo was stopped halfway can still be done again after a new gesture; "Redo" on an older message can lose that redo.
+
+**Not tried**: a real reading of more than a minute; a PDF or a comic to its end in the real window; a library with years of reading; the windows of the Mac and of Linux; two computers. The maintainer's eyes on it: line F18 of the check-list.
+
+**Seen, and left**: "Continue reading" on the home page shows the tabs open, a book just finished among them until its tab is closed.
+
+### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
+
+Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026-12-28, with a list sent by a machine: ten parts to read oneself against, and the review goes on only once the mail is answered. It is not a refusal and names no fault. The maintainer gave the mail to a session, which read it against the site, the source and three pictures of the console; `docs/MAIL.md` has the whole of it ("Google's checklist").
+
+**One thing did not hold.** The mail wants a scope to serve a feature that is ready, and the privacy page of the site said "a coming version will", "are being prepared" and that version 0.9.3 has no sign-in with Google. In `armarius-site` (pull request 15, merged), the four privacy pages say now that Armarius can send books by mail from version 1.0, that this version waits for Google to verify the sign-in before it is published, and that 0.9.3, the one to download today, does not have it. Four lines a language; `node tools/seo-check.mjs`: "Nothing to put right."
+
+**The answer to Google** is written (in `docs/MAIL.md`), part by part, with the way to the sign-in in the window and what the connector cannot reach. It says that the version one can download has no sign-in yet, that 1.0 is held until the review has passed so that nobody meets the screen "Google hasn't verified this app", and that a build is sent on request.
+
+**Looked at**: the English privacy page in the browser at the width of its pane, the French one at 400 wide; the four pages read as built, the link of the second paragraph leading to its part in each.
+
+**Not done by a session, and left to the maintainer** (line K5 of the check-list): the site sent to its host, then the answer sent, in that order, since the answer says the page was reworded. **Not seen**: "Audience" and Search Console in Google's console, said in order by the maintainer; the video on YouTube. **Not read by anyone who speaks them**: the German and the Spanish of the four lines. If Google asks for a build, none that has the button can be downloaded: giving one is a publication.

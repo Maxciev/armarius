@@ -93,7 +93,7 @@ describe("what is remembered from one opening to the next", () => {
     expect(memory.places.b.fraction).toBe(1);
     expect(Object.keys(memory.places)).toEqual(["a", "b"]);
     // (a choice made before the seven typefaces: the plain one is now Atkinson Hyperlegible)
-    expect(memory.look).toEqual({ paper: "night", size: 130, font: "atkinson", pages: 2, numbers: "book", margins: "usual", spacing: "usual" });
+    expect(memory.look).toEqual({ paper: "night", size: 130, font: "atkinson", justify: true, flow: "pages", pages: 2, numbers: "book", margins: "usual", spacing: "usual" });
   });
 
   it("shows the library when the tab shown is no longer open", () => {
@@ -101,7 +101,17 @@ describe("what is remembered from one opening to the next", () => {
   });
 
   it("brings an odd look back to something readable", () => {
-    expect(readLook({ paper: "pink", size: 9000, font: "comic", pages: 3 })).toEqual({ paper: "eink", size: 220, font: "book", pages: 1, numbers: "book", margins: "usual", spacing: "usual" });
+    expect(readLook({ paper: "pink", size: 9000, font: "comic", pages: 3 })).toEqual({
+      paper: "eink",
+      size: 220,
+      font: "book",
+      justify: true,
+      flow: "pages",
+      pages: 1,
+      numbers: "book",
+      margins: "usual",
+      spacing: "usual",
+    });
     expect(readLook({ margins: "wide", spacing: "loose" })).toMatchObject({ margins: "wide", spacing: "loose" });
     expect(readLook({ margins: "huge", spacing: 2 })).toMatchObject({ margins: "usual", spacing: "usual" });
     expect(readLook({ numbers: "chapter" }).numbers).toBe("chapter");

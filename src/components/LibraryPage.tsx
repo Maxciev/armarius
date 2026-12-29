@@ -4,11 +4,13 @@
 // author's or a cycle's books, a shelf the user made), and
 // the bar of the books chosen. What they show is held by `useLibraryPage.ts`; which page is drawn is `App.tsx`'s routing.
 
-import { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { Fragment, Suspense, lazy, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { asking, asksIndexOnly, filterCount, type Facets, type Shelf, type Shelves } from "../finding";
-import { GROUPINGS, type Grouped, type Grouping, type Order } from "../questions";
+import type { TFunction } from "i18next";
+import { columnOfField, fieldOfColumn, useFields } from "../ownFields";
+import { GROUPINGS, type BuiltInOrder, type Grouped, type Grouping, type Order } from "../questions";
 import { OVER, useDismiss } from "../popover";
 import type { Lines } from "../lines";
 import type { BookListProps, Point } from "../bookList";
@@ -26,10 +28,11 @@ import { BareCase, CoverGrid, EmptyWall } from "./CoverGrid";
 
 import { BookTable } from "./BookTable";
 import { OpeningLine } from "./UnderWay";
-import { GroupedWall, WithWords } from "./Pages";
+import { AlsoInText, GroupedWall, WithWords } from "./Pages";
 import { Beginning } from "./Beginning";
 import { editBooks } from "../editBooks";
 import { headLayout, type HeadLayout } from "../headLine";
+import { asksField, useTextState, worthAsking } from "../textSearch";
 
 /** What the lists of books take to let books be chosen and their menu opened. */
 export type ListProps = Omit<BookListProps, "awaited">;
@@ -58,11 +61,10 @@ function ViewChips({ library: { asTable, showAs } }: { library: LibraryPageState
   );
 }
 
-/** The orders the menu offers, the same for the wall and the table: the wall's four, then a series' and a rating's. */
-const ORDER_CHOICES: Order[] = ["added", "title", "author", "published", "series", "rating"];
+/** The orders the menu offers, the same for the wall and the table: the wall's four, then a series' and a rating's; the library's own fields come after them. */
+const ORDER_CHOICES: Order[] = ["added", "title", "author", "published", "series", "rating", "finished"];
 
-/** An order's name, as the menu and the table say it. */
-export const ORDER_LABELS: Record<Exclude<Order, "reading">, string> = {
+const ORDER_LABELS: Record<Exclude<BuiltInOrder, "reading">, string> = {
   added: "library.sort.added",
   title: "library.sort.title",
   author: "library.sort.author",
@@ -75,15 +77,24 @@ export const ORDER_LABELS: Record<Exclude<Order, "reading">, string> = {
   languages: "sort.fields.languages",
   tags: "sort.fields.tags",
   formats: "table.formats",
+  finished: "readingLife.sortFinished",
 };
+/** An order's name, as the menu and the table say it: a field's, as the user named it. */
+export function orderName(t: TFunction, order: Order): string {
+  return fieldOfColumn(order)?.name ?? t(ORDER_LABELS[order as Exclude<BuiltInOrder, "reading">] ?? ORDER_LABELS.added);
+}
 
 /**
  * How each order's two ways are said (the newest first for a date, the highest for a number, A to
  * Z for a name), and which is its usual one, offered first: the newest added, the oldest
- * published, the best rated, A to Z.
+ * published, the best rated, A to Z. A field of the library's goes by its kind.
  */
 export function waysOf(order: Order): { down: string; up: string; usualDown: boolean } {
-  if (order === "added" || order === "published") return { down: "library.way.newest", up: "library.way.oldest", usualDown: order === "added" };
+  const kind = fieldOfColumn(order)?.kind;
+  if (kind === "date") return { down: "library.way.newest", up: "library.way.oldest", usualDown: true };
+  if (kind === "yesNo") return { down: "fields.yesFirst", up: "fields.noFirst", usualDown: true };
+  if (kind === "number") return { down: "fields.highest", up: "fields.lowest", usualDown: true };
+  if (order === "added" || order === "published" || order === "finished") return { down: "library.way.newest", up: "library.way.oldest", usualDown: order !== "published" };
   if (order === "rating") return { down: "library.way.highest", up: "library.way.lowest", usualDown: true };
   return { down: "library.way.za", up: "library.way.az", usualDown: false };
 }
@@ -152,8 +163,9 @@ function OrderMenu({ library: { relevance, sort, setOrder, setByRelevance }, wit
   const current = sort.order === "reading" ? "added" : sort.order;
   const ways = waysOf(current);
   const way = sort.descending ? ways.down : ways.up;
-  const choices = ORDER_CHOICES.includes(current) ? ORDER_CHOICES : [...ORDER_CHOICES, current];
-  const shown = byRelevance ? t("library.sort.relevance") : t(ORDER_LABELS[current]);
+  const own: Order[] = useFields().map(columnOfField);
+  const choices = ORDER_CHOICES.includes(current) || own.includes(current) ? ORDER_CHOICES : [...ORDER_CHOICES, current];
+  const shown = byRelevance ? t("library.sort.relevance") : orderName(t, current);
   // an order chosen over words: asked in that order, not by relevance (whether or not the last
   // answer was ranked: a plain search's was not, the next may be)
   const ordered = (next: { order: Order; descending: boolean }) => {
@@ -185,18 +197,25 @@ function OrderMenu({ library: { relevance, sort, setOrder, setByRelevance }, wit
               }}
             />
           ) : null}
-          {choices.map((order) => (
-            <MenuChoice
-              key={order}
-              checked={!byRelevance && current === order}
-              label={t(ORDER_LABELS[order as Exclude<Order, "reading">])}
-              onChoose={() => {
-                // (another order, in its usual way: the newest first, A to Z)
-                ordered({ order, descending: current === order ? sort.descending : waysOf(order).usualDown });
-                close();
-              }}
-            />
-          ))}
+          {[choices, own].map((some, at) =>
+            some.length ? (
+              <Fragment key={at}>
+                {at ? <hr /> : null}
+                {some.map((order) => (
+                  <MenuChoice
+                    key={order}
+                    checked={!byRelevance && current === order}
+                    label={orderName(t, order)}
+                    onChoose={() => {
+                      // (another order, in its usual way: the newest first, A to Z)
+                      ordered({ order, descending: current === order ? sort.descending : waysOf(order).usualDown });
+                      close();
+                    }}
+                  />
+                ))}
+              </Fragment>
+            ) : null,
+          )}
           {byRelevance ? null : (
             <>
               <hr />
@@ -322,15 +341,19 @@ interface LibraryProps extends Omit<Books, "lib"> {
   groupCounts: { series: number | null; authors: number | null };
   addBooks: () => void;
   canAdd: boolean;
+  /** Opens "In the text" on these words. */
+  openText: (words: string) => void;
 }
 
 /** The Library page: its head, then the wall or the table of the books the question answers. */
-export function LibraryPage({ library, lib, loading, facets, readers, shelves, bookCount, groupCounts, addBooks, canAdd, ...books }: LibraryProps) {
+export function LibraryPage({ library, lib, loading, facets, readers, shelves, bookCount, groupCounts, addBooks, canAdd, openText, ...books }: LibraryProps) {
   const { t } = useTranslation();
   const { asTable, answer, query, filters, setFilters, shownIds, languageGroups, fromShelf } = library;
   const head = useRef<HTMLElement>(null);
   const actions = useRef<HTMLDivElement>(null);
   const { folded, wrapped } = useHeadLayout(head, actions, !loading && !!lib);
+  // the words typed looked for in the books' text too, while its index is ready
+  const inText = useTextState().index?.state === "ready" && worthAsking(query) && !asksField(query);
   // an empty library says what comes there, with its button "Add books…" (not twice on the page)
   const bare = bookCount === 0 && !!lib && !lib.takingIn;
   if (loading || !lib)
@@ -369,6 +392,16 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
                     t("library.shown", { count: shownIds?.length ?? 0, total: bookCount })
                   : [t("count.books", { count: bookCount }), t("count.authors", { count: groupCounts.authors ?? 0 }), t("count.series", { count: groupCounts.series ?? 0 })].join(" · ")}
           </p>
+          {/* (its line is kept from the words typed on: the wall does not move when the answer comes) */}
+          {inText ? (
+            <p className="also-in-text small">
+              {answer.pending ? null : (
+                <Suspense fallback={null}>
+                  <AlsoInText query={query.trim()} filters={filters} onOpen={openText} />
+                </Suspense>
+              )}
+            </p>
+          ) : null}
           <Corrections corrected={answer.corrected} />
           {answer.plain && asksIndexOnly(query, filters) ? <p className="muted small">{t("search.indexOnly")}</p> : null}
           <ActiveFilters filters={filters} onChange={setFilters} readers={readers} />
@@ -485,37 +518,53 @@ interface UserShelfProps extends Books {
   setView: (view: View) => void;
   openShelfSearch: (shelf: Shelf) => void;
   onMenu: (shelf: Shelf, at: Point) => void;
+  /** Opens a book in the reader. */
+  onRead: (book: Book) => void;
 }
 
+// ("To read", the one shelf whose order is made by hand: read ahead with the pages, see `readAhead`)
+export const loadToReadList = () => import("./ToReadList");
+const ToReadList = lazy(() => loadToReadList().then((m) => ({ default: m.ToReadList })));
+
 /** A shelf the user made, by hand or as a search kept. */
-export function UserShelfPage({ shelf, shelves, readers, view, setView, openShelfSearch, onMenu, ...books }: UserShelfProps) {
+export function UserShelfPage({ shelf, shelves, readers, view, setView, openShelfSearch, onMenu, onRead, ...books }: UserShelfProps) {
   const { t } = useTranslation();
   const { library } = books;
   const { renameShelf, setRenameShelf, userShelfIds } = library;
+  const toRead = shelf.kind === "toRead";
   return (
     <ShelfPage
       shelf={shelf}
       shelves={shelves}
       readers={readers}
-      count={userShelfIds?.length ?? shelf.books.length}
+      count={toRead ? shelf.books.length : (userShelfIds?.length ?? shelf.books.length)}
       controls={
-        <>
-          <ViewChips library={library} />
-          <OrderMenu library={library} withRelevance={false} />
-        </>
+        toRead ? null : (
+          <>
+            <ViewChips library={library} />
+            <OrderMenu library={library} withRelevance={false} />
+          </>
+        )
       }
+      empty={toRead ? t("readingLife.toReadEmpty") : undefined}
       onBack={() => setView({ kind: "shelves" })}
       onOpenSearch={() => openShelfSearch(shelf)}
       renaming={renameShelf?.id === shelf.id && renameShelf.view === view}
       onRenaming={(on) => setRenameShelf(on ? { id: shelf.id, view } : null)}
       onMenu={onMenu}
-      bare={library.asTable ? null : <BareCase />}
+      bare={library.asTable || toRead ? null : <BareCase />}
       onRemoved={(name) => {
         say(t("shelves.removed", { name }));
         setView({ kind: "shelves" });
       }}
     >
-      {!userShelfIds ? null : <WallOrTable ids={userShelfIds} {...books} />}
+      {toRead ? (
+        <Suspense fallback={null}>
+          <ToReadList shelf={shelf} shelves={shelves} lib={books.lib} lines={books.lines} onOpen={books.listProps.onOpen} onRead={onRead} onMenu={books.listProps.onMenu} />
+        </Suspense>
+      ) : !userShelfIds ? null : (
+        <WallOrTable ids={userShelfIds} {...books} />
+      )}
     </ShelfPage>
   );
 }

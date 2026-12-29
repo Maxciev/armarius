@@ -26,6 +26,7 @@
 
 use super::add::{card_from_file, group};
 use super::card::{self, BookFile, CARD_FILE, COVER_FILE, Card};
+use super::columns::{self, WithBooks};
 use super::create::{Problem, Snapshot, card_from_calibre, hash_file, is_empty_folder, read_calibre};
 use super::{Marker, ensure_marker, index, names, read_marker};
 use crate::bookfile;
@@ -161,7 +162,8 @@ pub struct Found {
     pub bytes: u64,
     /// For "books": the books that will be moved into a folder of their own.
     pub to_move: usize,
-    /// For "calibre": its custom columns that are not taken in (`calibre::columns_left`).
+    /// For "calibre": its custom columns that are not the cycle (`calibre::columns_left`), taken in
+    /// when asked.
     pub columns: Vec<calibre::Column>,
 }
 
@@ -191,6 +193,8 @@ pub struct Report {
     pub failed: Vec<Problem>,
     /// Files that are the copy of another book file: left where they were.
     pub duplicates: Vec<Problem>,
+    /// Values of calibre's columns longer than a field holds, and cut.
+    pub cut: usize,
     pub cancelled: bool,
     pub seconds: f64,
     /// The library, read from the folder. Absent when the work was stopped.
@@ -260,7 +264,7 @@ fn loose_books(target: &Path) -> Vec<Loose> {
 /// What calibre's database in the folder says (`read`), or `none` without one. It is read from a
 /// copy put aside: opening the original, even to read, can make the database engine write files
 /// next to it.
-fn on_a_copy<T>(target: &Path, none: T, read: impl FnOnce(&rusqlite::Connection) -> T) -> T {
+pub(super) fn on_a_copy<T>(target: &Path, none: T, read: impl FnOnce(&rusqlite::Connection) -> T) -> T {
     let copy = std::env::temp_dir().join(format!("armarius-look-{}-{}.db", std::process::id(), uuid::Uuid::new_v4()));
     let wal = PathBuf::from(format!("{}-wal", copy.display()));
     if fs::copy(target.join("metadata.db"), &copy).is_err() {
@@ -280,14 +284,9 @@ fn on_a_copy<T>(target: &Path, none: T, read: impl FnOnce(&rusqlite::Connection)
 }
 
 /// How many books and files calibre lists.
+#[cfg(desktop)]
 pub(crate) fn calibre_counts(target: &Path) -> (usize, usize, u64) {
     on_a_copy(target, (0, 0, 0), read_counts)
-}
-
-/// The custom columns of the calibre library in the folder that are not taken in
-/// (`calibre::columns_left`); none when the folder holds no calibre database.
-pub fn calibre_columns(target: &Path) -> Vec<calibre::Column> {
-    on_a_copy(target, Vec::new(), calibre::columns_left)
 }
 
 fn read_counts(conn: &rusqlite::Connection) -> (usize, usize, u64) {
@@ -325,7 +324,8 @@ pub fn inspect(target: &Path) -> AppResult<Found> {
     match kind_of(target) {
         "armarius" => return Ok(found("armarius", index::book_folders(target)?.len(), 0, 0, 0)),
         "calibre" => {
-            let ((books, files, bytes), columns) = on_a_copy(target, ((0, 0, 0), Vec::new()), |conn| (read_counts(conn), calibre::columns_left(conn)));
+            let ((books, files, bytes), mut columns) = on_a_copy(target, ((0, 0, 0), Vec::new()), |conn| (read_counts(conn), calibre::columns_left(conn)));
+            columns::already(target, &mut columns);
             return Ok(Found { columns, ..found("calibre", books, files, bytes, 0) });
         }
         "empty" => return Ok(found("empty", 0, 0, 0, 0)),
@@ -465,7 +465,7 @@ enum Outcome {
 }
 
 /// Writes the card of one calibre book next to its files.
-fn card_calibre_book(target: &Path, book: &calibre::Book, details: &Details, library_id: &Option<String>) -> Outcome {
+fn card_calibre_book(target: &Path, book: &calibre::Book, details: &Details, library_id: &Option<String>, own: &WithBooks) -> Outcome {
     let dir = target.join(&book.path);
     if dir.join(CARD_FILE).is_file() {
         return Outcome::Kept;
@@ -474,6 +474,7 @@ fn card_calibre_book(target: &Path, book: &calibre::Book, details: &Details, lib
         return Outcome::Failed(format!("{}: the book's folder is missing", dir.display()));
     }
     let mut card = card_from_calibre(book, details, library_id);
+    card.fields = own.of(book.id);
     let mut missing = Vec::new();
     for file in &details.files {
         let name = file.file_name();
@@ -496,11 +497,13 @@ fn card_calibre_book(target: &Path, book: &calibre::Book, details: &Details, lib
     }
 }
 
-fn adopt_calibre<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cancel: &AtomicBool, progress: &F, came: &(dyn Fn(Came) + Sync)) -> AppResult<Report> {
+fn adopt_calibre<F: Fn(Progress) + Sync>(data: &Path, target: &Path, labels: &[String], now: i64, cancel: &AtomicBool, progress: &F, came: &(dyn Fn(Came) + Sync)) -> AppResult<Report> {
     progress(Progress { step: "read", done: 0, total: 0 });
     // calibre's database is read from a copy, as always: the original is never opened for writing
     library::copy_database(target, data)?;
     let Snapshot { books, details, library_id } = read_calibre(data)?;
+    // (the columns asked made fields first: one too many stops it before anything is taken in)
+    let own = if labels.is_empty() { WithBooks::default() } else { WithBooks::read(target, &calibre::open_read_only(&library::snapshot_path(data))?, labels, now)? };
     ensure_marker(target, now)?;
     begin(data, target, now, "calibre", came)?;
 
@@ -517,7 +520,7 @@ fn adopt_calibre<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, c
                 if cancel.load(Ordering::Relaxed) {
                     return;
                 }
-                match card_calibre_book(target, book, details.get(&book.id).unwrap_or(&empty), &library_id) {
+                match card_calibre_book(target, book, details.get(&book.id).unwrap_or(&empty), &library_id, &own) {
                     Outcome::Kept => {
                         kept.fetch_add(1, Ordering::Relaxed);
                     }
@@ -536,17 +539,31 @@ fn adopt_calibre<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, c
             });
         })
     });
-    let cancelled = cancel.load(Ordering::Relaxed);
+    let mut cancelled = cancel.load(Ordering::Relaxed);
     let (mut missing_files, mut failed) = problems.into_inner().expect("problems");
     missing_files.sort_by_key(|p| p.book);
     failed.sort_by_key(|p| p.book);
+    let uncarded = failed.len();
     // (stopped: what was taken in is the library, until the folder is taken again. A book that
     // failed has its folder still, with no card: the folder's page names it, and adds it)
-    let view = finish(data, target, now, cancelled, &[], progress)?;
+    let mut view = finish(data, target, now, cancelled, &[], progress)?;
+    // (a book that had its card already, from a taking in stopped before: the columns asked now)
+    let kept = kept.into_inner();
+    if kept > 0 && !cancelled && !own.is_empty() {
+        // (the library is taken in by now: values that cannot be given do not say it is not)
+        match own.give(target, data, library_id.as_deref(), now, cancel) {
+            Ok(given) => {
+                cancelled = given.stopped;
+                failed.extend(given.failed.into_iter().map(|f| Problem { book: f.id, title: String::new(), detail: f.error.to_string() }));
+            }
+            Err(e) => failed.push(Problem { book: 0, title: String::new(), detail: e.to_string() }),
+        }
+        view = library::load(data)?;
+    }
     // (the books gone through, not every book calibre lists: stopped half way, it says what it
     // took in; session 75a of the audit)
-    let books = done.into_inner().saturating_sub(failed.len());
-    Ok(Report { kind: "calibre", books, kept: kept.into_inner(), missing_files, failed, cancelled, view, ..Default::default() })
+    let books = done.into_inner().saturating_sub(uncarded);
+    Ok(Report { kind: "calibre", books, kept, missing_files, failed, cut: own.cut(), cancelled, view, ..Default::default() })
 }
 
 /// Takes in one book found among the files of the folder. Returns whether it was moved, and its
@@ -904,6 +921,12 @@ fn loose_of(target: &Path, groups: Vec<Vec<PathBuf>>) -> Vec<Loose> {
 /// (`Came::Library`), and its books as they are taken in (`Came::Books`). Stopped, the library
 /// holds what was taken in, and the report says so (`cancelled`).
 pub fn adopt<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cancel: &AtomicBool, progress: F, came: impl Fn(Came) + Sync) -> AppResult<Report> {
+    adopt_with(data, target, &[], now, cancel, progress, came)
+}
+
+/// `adopt`, bringing in with a calibre library's books its custom columns of these labels, as
+/// fields of one's own (`columns.rs`); the labels are not looked at for another folder.
+pub fn adopt_with<F: Fn(Progress) + Sync>(data: &Path, target: &Path, columns: &[String], now: i64, cancel: &AtomicBool, progress: F, came: impl Fn(Came) + Sync) -> AppResult<Report> {
     let started = Instant::now();
     let _taking = Taking::wait(target);
     // (what the folder is, said without counting: its files are listed once, by the taking in)
@@ -921,7 +944,7 @@ pub fn adopt<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cance
         }
     }
     let mut report = match kind {
-        "calibre" => adopt_calibre(data, target, now, cancel, &progress, &came)?,
+        "calibre" => adopt_calibre(data, target, columns, now, cancel, &progress, &came)?,
         "books" => adopt_books(data, target, now, cancel, &progress, &came, loose, folders)?,
         "nothing" => return Err(AppError::new("targetNotEmpty", target.display())),
         kind => {

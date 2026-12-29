@@ -55,4 +55,4 @@ export function touches(event: LibraryEvent, fields: (book: Book) => unknown): b
 export const GROUPED = (b: Book) => [b.series, b.authors, b.authorSort, cycleOf(b)?.value ?? null];
 
 /** What the filters' lists count. */
-export const COUNTED = (b: Book) => [b.read ?? null, b.rating, b.tags, b.languages, b.formats, b.organized ?? false, b.pubdate];
+export const COUNTED = (b: Book) => [b.read ?? null, b.finished ?? null, b.rating, b.tags, b.languages, b.formats, b.organized ?? false, b.pubdate, b.fields ?? null];

@@ -1,10 +1,11 @@
 // How the pages of a book are drawn in the reader: the typefaces' rules and the styles given to
-// every page. A file of its own, read with the reader only (see `components/BookReader.tsx`): the
+// every page. A file of its own, read with the reader only (see `reader/useEngine.ts`): the
 // list of the typefaces' files it holds (readingFonts.ts) is long, and the window's first file
 // does without it.
 
 import { FONT_FACES, type Margins, type Paper, type ReadingLook, type Spacing } from "./reading";
 import { READING_FONT_FACES } from "./readingFonts";
+import { hasTypeface } from "./typefaces";
 
 /** The typefaces' @font-face rules (or those of some families only), with addresses that hold inside a book's own pages too. */
 export function fontFaces(base = typeof location === "undefined" ? "http://localhost/" : location.href, families?: string[]): string {
@@ -42,6 +43,13 @@ export const PAPER_INK: Record<Paper, { ink: string; link: string; scheme: "ligh
 
 const SERIF = `"Literata", "Bookerly", "Sitka Text", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif`;
 
+/** The typeface to impose, as a style names it; none for the book's own, which is also what is shown for one the computer does not have. */
+export function faceOf({ font, ownFont }: ReadingLook): string | null {
+  if (font === "book") return null;
+  if (font !== "own") return FONT_FACES[font].stack;
+  return ownFont && hasTypeface(ownFont) ? `"${ownFont}", ${SERIF}` : null;
+}
+
 /**
  * The styles given to every page of a book. One ink for all the text and no background of the
  * book's own (the paper is Armarius's, behind the page, and shows through it: see `.reading-stage`
@@ -49,7 +57,8 @@ const SERIF = `"Literata", "Bookerly", "Sitka Text", "Iowan Old Style", "Palatin
  */
 export function pageStyles(look: ReadingLook): string {
   const { ink, link, scheme } = PAPER_INK[look.paper];
-  const forced = look.font === "book" ? "" : `body, body *:not(pre, code, kbd, samp, tt, math, math *) { font-family: ${FONT_FACES[look.font].stack} !important; }`;
+  const face = faceOf(look);
+  const forced = face ? `body, body *:not(pre, code, kbd, samp, tt, math, math *) { font-family: ${face} !important; }` : "";
   return `
     @namespace epub "http://www.idpf.org/2007/ops";
     ${fontFaces()}
@@ -63,6 +72,8 @@ export function pageStyles(look: ReadingLook): string {
       -webkit-font-smoothing: antialiased;
       font-kerning: normal;
       font-variant-ligatures: common-ligatures;
+      overflow-wrap: break-word;
+      ${look.justify ? "" : "--armarius-justify: start;"}
     }
     body { background: none !important; }
     body, body *:not(svg, svg *, img) { color: inherit !important; background-color: transparent !important; text-shadow: none !important; }
@@ -71,9 +82,9 @@ export function pageStyles(look: ReadingLook): string {
     ${forced}
     p, li, blockquote, dd {
       line-height: ${LINE_HEIGHT[look.spacing]};
-      text-align: justify;
-      -webkit-hyphens: auto;
-      hyphens: auto;
+      text-align: ${look.justify ? "justify" : "start"};
+      -webkit-hyphens: ${look.justify ? "auto" : "manual"};
+      hyphens: ${look.justify ? "auto" : "manual"};
       hyphenate-limit-chars: 6 3 3;
       widows: 2;
       orphans: 2;
@@ -81,7 +92,7 @@ export function pageStyles(look: ReadingLook): string {
     [align="left"] { text-align: left; }
     [align="right"] { text-align: right; }
     [align="center"] { text-align: center; }
-    [align="justify"] { text-align: justify; }
+    [align="justify"] { text-align: ${look.justify ? "justify" : "start"}; }
     pre { white-space: pre-wrap !important; }
     ${look.paper === "night" ? "img, svg, video { filter: brightness(0.82); }" : ""}
     ::selection { background: ${look.paper === "night" ? "rgba(185, 181, 171, 0.3)" : "rgba(34, 33, 31, 0.18)"}; }

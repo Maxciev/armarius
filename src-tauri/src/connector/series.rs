@@ -130,9 +130,13 @@ fn lists(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let mut missing = Vec::new();
     if cursor.is_none() {
         let (hardcover, _) = keys(data);
-        missing = series_search::to_ask(data, &name, &language, hardcover.is_some(), true, crate::now_secs(), REST.as_secs() as i64);
         let asking = asking_of(&name, &language);
+        // (one call at a time from here until what it begins is there to be seen: two that looked at
+        // once would both begin, and one be refused by the other's turn)
+        let begins = lock(&shared.lists_begin);
+        // (looked at before what was kept: an asking that ends in between has kept all it found)
         let last = shared.searches.of(&asking);
+        missing = series_search::to_ask(data, &name, &language, hardcover.is_some(), true, crate::now_secs(), REST.as_secs() as i64);
         let stopped = last.as_ref().is_some_and(|last| last.failed.is_some() && last.ended.is_some_and(|ended| ended.elapsed() < REST));
         if !missing.is_empty() && !stopped {
             if last.is_none_or(|last| last.finished) {
@@ -140,6 +144,7 @@ fn lists(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
                 ask(shared, &asking, &name, &language, &missing)?;
                 shared.words_asked.named();
             }
+            drop(begins);
             if let Some(search) = shared.searches.of(&asking).filter(|search| !search.finished) {
                 shared.come_back(&asking);
                 let value = json!({ "finished": false, "done": search.done, "total": search.total, "asking": tidy(&search.title, 60), "lists": [], "failed": [] });

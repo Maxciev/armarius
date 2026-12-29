@@ -53,6 +53,8 @@ export type Work =
   | { kind: "renaming"; done: number; total: number }
   /** The BnF asked for the original titles of a file's books (see `components/Readings.tsx`). */
   | { kind: "readings"; done: number; total: number }
+  /** The text of the books read for its index (see `textSearch.ts`); its Stop is a pause, taken up again from the page "In the text". */
+  | { kind: "text"; done: number; total: number }
   /** A gesture of several books taken back (`back`), or done again (see `undo.ts`). */
   | { kind: "undoing"; back: boolean; done: number; total: number };
 

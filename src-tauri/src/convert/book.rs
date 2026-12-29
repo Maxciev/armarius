@@ -612,7 +612,7 @@ pub fn strip_doctype(text: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
-fn read_ncx(text: &str, path: &str, root: &str) -> Vec<Toc> {
+pub(crate) fn read_ncx(text: &str, path: &str, root: &str) -> Vec<Toc> {
     fn points(node: roxmltree::Node, path: &str, root: &str) -> Vec<Toc> {
         node.children()
             .filter(|n| n.tag_name().name() == "navPoint")
@@ -630,13 +630,13 @@ fn read_ncx(text: &str, path: &str, root: &str) -> Vec<Toc> {
     doc.descendants().find(|n| n.tag_name().name() == "navMap").map(|m| points(m, path, root)).unwrap_or_default()
 }
 
-fn read_nav(text: &str, path: &str, root: &str) -> Vec<Toc> {
+pub(crate) fn read_nav(text: &str, path: &str, root: &str) -> Vec<Toc> {
     fn list(ol: roxmltree::Node, path: &str, root: &str) -> Vec<Toc> {
         ol.children()
             .filter(|n| n.tag_name().name() == "li")
             .filter_map(|li| {
                 let a = li.children().find(|n| n.tag_name().name() == "a" || n.tag_name().name() == "span")?;
-                let title = a.descendants().filter_map(|n| n.text()).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ");
+                let title = a.descendants().filter(|n| n.is_text()).filter_map(|n| n.text()).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ");
                 let children = li.children().find(|n| n.tag_name().name() == "ol").map(|o| list(o, path, root)).unwrap_or_default();
                 let href = a.attribute("href").and_then(|h| resolve(path, h)).and_then(|(t, f)| t.strip_prefix(root).map(|h| f.map_or(h.to_string(), |f| format!("{h}#{f}"))));
                 match href {
@@ -667,6 +667,12 @@ mod tests {
         assert_eq!(relative("text/ch1.xhtml", "images/a b.png"), "../images/a%20b.png");
         assert_eq!(relative("toc.ncx", "text/ch1.xhtml"), "text/ch1.xhtml");
         assert_eq!(relative("text/a.xhtml", "text/b.xhtml"), "b.xhtml");
+    }
+
+    #[test]
+    fn a_name_of_the_contents_partly_in_italics_is_read_once() {
+        let nav = r#"<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol><li><a href="a.xhtml">The <i>Lamp</i> again</a></li></ol></nav></body></html>"#;
+        assert_eq!(read_nav(nav, "nav.xhtml", "")[0].title, "The Lamp again");
     }
 
     #[test]

@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useLatest } from "../latest";
-import type { Book, LibraryView } from "../types";
+import type { Book, DuplicateGroup, LibraryView } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { Duplicates } from "./Duplicates";
 import { Overlaps } from "./Overlaps";
@@ -96,8 +96,11 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
   const [batch, setBatch] = useState<ReviewBatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  // how many books seem to be in the library twice (the cases `Duplicates` found)
-  const [twice, setTwice] = useState(0);
+  // the books that seem to be in the library twice (the cases `Duplicates` found), and how many
+  // times their texts were compared since the page opened: those that are the same are cases too
+  const [duplicates, setDuplicates] = useState<DuplicateGroup[]>([]);
+  const twice = duplicates.length;
+  const [compared, setCompared] = useState(0);
   const small = useSmallCovers(lib);
   // choosing books of the library to ask the sources about
   const [collecting, setCollecting] = useState(!!preset);
@@ -368,8 +371,10 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
           </ul>
         </section>
       ) : null}
-      {lib ? <Duplicates lib={lib} events={events} onLibraryChanged={onLibraryChanged} onRead={onRead} onFound={setTwice} /> : null}
-      {lib ? <Overlaps lib={lib} events={events} onRead={onRead} onOpenBook={onOpenBook} onRemoved={onBookRemoved} /> : null}
+      {lib ? <Duplicates lib={lib} events={events} onLibraryChanged={onLibraryChanged} onRead={onRead} onFound={setDuplicates} compared={compared} /> : null}
+      {lib ? (
+        <Overlaps lib={lib} events={events} onRead={onRead} onOpenBook={onOpenBook} onRemoved={onBookRemoved} duplicates={duplicates} onCompared={() => setCompared((times) => times + 1)} />
+      ) : null}
     </>
   );
 }

@@ -33,10 +33,12 @@ interface Doers {
   startWatch: (force: boolean) => void;
   /** "Open a batch folder…" (a batch prepared by the reference scripts): in the palette alone. */
   openBatchFolder: () => void;
+  /** "In the text", its box ready to be typed in. */
+  openText: () => void;
 }
 
 /** The palette: every page and every action, by its name. */
-function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, searchRef, travel, rescan, startWatch, openBatchFolder }: Doers): Command[] {
+function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, searchRef, travel, rescan, startWatch, openBatchFolder, openText }: Doers): Command[] {
   const { editable, listed, listAwaited, chooseAll, showAs, setSort, setByRelevance } = library;
   const go = (kind: "home" | "library" | "series" | "authors" | "tags" | "shelves" | "missing" | "sort" | "reader" | "settings", label: string): Command => ({
     key: kind,
@@ -49,6 +51,7 @@ function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, 
     go("series", t("nav.series")),
     go("authors", t("nav.authors")),
     go("tags", t("nav.tags")),
+    { key: "text", label: t("text.title"), keys: chord(t, "ctrl", "shift", "F"), run: openText },
     go("shelves", t("shelves.title")),
     go("missing", t("nav.missing")),
     go("sort", t("nav.toSort")),

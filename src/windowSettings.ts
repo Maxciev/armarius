@@ -15,7 +15,8 @@
 import { useSyncExternalStore } from "react";
 import { customThemesText, storedCustomThemes } from "./customThemes";
 import { desktopTheme } from "./host";
-import { GROUPINGS, ORDERS, type Grouping, type Order } from "./questions";
+import { columnOfField, fieldOfColumn, isFieldColumn, knownFields, type Field, type FieldColumn, type FieldKind } from "./ownFields";
+import { GROUPINGS, ORDERS, type BuiltInOrder, type Grouping, type Order } from "./questions";
 import type { ReaderColumn } from "./readers";
 import { READY_MADE_ORDER } from "./readyMade";
 import type { Theme } from "./theme";
@@ -28,9 +29,9 @@ export const ACCENTS = ["theme", "blue", "burgundy", "amber", "violet", "teal", 
 export const EVENING_MODES = ["off", "scheduled", "always"] as const;
 export const UI_SIZES = [100, 115, 130] as const;
 export const VIEWS = ["wall", "table"] as const;
-/** The orders the library is shown in ("reading" is an author's page's alone). */
-export const LIBRARY_ORDERS = ORDERS.filter((order) => order !== "reading") as readonly Order[];
-/** Every column of the library's table, in the order they are shown. */
+/** The orders the library is shown in ("reading" is an author's page's alone); a field of the library's is another. */
+export const LIBRARY_ORDERS = ORDERS.filter((order) => order !== "reading") as readonly BuiltInOrder[];
+/** Every column of the library's table, in the order they are shown; the library's own fields come after them (`ownFields.ts`). */
 export const TABLE_COLUMNS = ["title", "authors", "series", "seriesIndex", "cycle", "cycleIndex", "published", "added", "languages", "tags", "formats", "rating"] as const;
 /** Every column of the table of an e-reader's books. */
 export const READER_COLUMNS: readonly ReaderColumn[] = ["title", "authors", "series", "format", "size", "library"];
@@ -40,7 +41,10 @@ export const LIST_ORDERS = ["size", "name"] as const;
 export const OPENINGS = ["reading", "home", "library"] as const;
 
 type One<T extends readonly unknown[]> = T[number];
-export type TableColumn = One<typeof TABLE_COLUMNS>;
+/** Armarius's own columns: what a column needs (a label, a width, an order, a cell) is a `Record` of them, which the compiler holds whole. */
+export type BuiltInColumn = One<typeof TABLE_COLUMNS>;
+/** A column of the library's table: one of Armarius's own, or a field of the library's. */
+export type TableColumn = BuiltInColumn | FieldColumn;
 
 /** The settings, by name. Flat: an assistant that arranges the window gives a name and a value. */
 export interface WindowSettings {
@@ -66,19 +70,21 @@ export interface WindowSettings {
   authorsOrder: One<typeof LIST_ORDERS>;
   tagsOrder: One<typeof LIST_ORDERS>;
   opening: One<typeof OPENINGS>;
+  askRating: boolean;
 }
 export type SettingName = keyof WindowSettings;
 
+/** `fields`: or a field of the library's, "field:f-3a9c01de" (`ownFields.ts`). */
 type Kind =
   /** One of these. */
-  | { kind: "one"; of: readonly (string | number)[] }
+  | { kind: "one"; of: readonly (string | number)[]; fields?: true }
   | { kind: "yesNo" }
   /** An hour of the day, "HH:MM". */
   | { kind: "time" }
   /** Some of these, one at least, always in this order. */
-  | { kind: "some"; of: readonly string[] }
+  | { kind: "some"; of: readonly string[]; fields?: true }
   /** A share (a number above 0) for any of these; none given: the usual ones. */
-  | { kind: "shares"; of: readonly string[] }
+  | { kind: "shares"; of: readonly string[]; fields?: true }
   | { kind: "theme" };
 
 /** A setting as it is described. */
@@ -123,17 +129,26 @@ export const SETTINGS: { [N in SettingName]: Described<WindowSettings[N]> } = {
   highContrast: { kind: "yesNo", usual: false, key: "armarius.design", at: "highContrast", says: "Stronger text and lines." },
 
   view: { kind: "one", of: VIEWS, usual: "wall", key: "armarius.library.view", as: "text", says: "The library as a wall of covers or as a table." },
-  order: { kind: "one", of: LIBRARY_ORDERS, usual: "added", key: "armarius.library.order", at: "order", says: "What the library's books are ordered by, on the wall and in the table." },
+  order: { kind: "one", of: LIBRARY_ORDERS, fields: true, usual: "added", key: "armarius.library.order", at: "order", says: "What the library's books are ordered by, on the wall and in the table." },
   descending: { kind: "yesNo", usual: true, key: "armarius.library.order", at: "descending", says: "That order the other way round: the latest, the last or the highest first." },
   group: { kind: "one", of: ["none", ...GROUPINGS], usual: "none", key: "armarius.library.group", as: "text", unkept: true, says: "What the wall is grouped by; the table is never grouped." },
   columns: {
     kind: "some",
     of: TABLE_COLUMNS,
+    fields: true,
     usual: ["title", "authors", "series", "seriesIndex", "cycle", "cycleIndex", "published", "formats"],
     key: "armarius.table.columns",
     says: "The columns of the library's table; a window too narrow for them shows fewer.",
   },
-  widths: { kind: "shares", of: TABLE_COLUMNS, usual: {}, key: "armarius.table.widths", unkept: true, says: "The widths of those columns, as shares of the table's width; empty: the usual widths." },
+  widths: {
+    kind: "shares",
+    of: TABLE_COLUMNS,
+    fields: true,
+    usual: {},
+    key: "armarius.table.widths",
+    unkept: true,
+    says: "The widths of those columns, as shares of the table's width; empty: the usual widths.",
+  },
   readerColumns: { kind: "some", of: READER_COLUMNS, usual: [...READER_COLUMNS], key: "armarius.readerTable.columns", says: "The columns of the table of an e-reader's books." },
   readerWidths: {
     kind: "shares",
@@ -155,6 +170,7 @@ export const SETTINGS: { [N in SettingName]: Described<WindowSettings[N]> } = {
     unkept: true,
     says: "The page Armarius opens on: home while a book is being read and else the library (reading), or one of the two always.",
   },
+  askRating: { kind: "yesNo", usual: true, key: "armarius.askRating", unkept: true, says: "A small card asks the rating and the day when a book is finished." },
 };
 export const SETTING_NAMES = Object.keys(SETTINGS) as SettingName[];
 
@@ -172,25 +188,28 @@ function isTheme(value: unknown): value is Theme {
 
 /**
  * A value as this version understands it, whoever wrote it: a column it does not know is left
- * out, the others kept. Nothing when there is nothing to keep of it.
+ * out, the others kept. Nothing when there is nothing to keep of it. A field's column is kept
+ * whichever library is open: another library's, or one not asked yet, is not shown, and comes back
+ * with its library.
  */
 export function understood<N extends SettingName>(name: N, raw: unknown): WindowSettings[N] | undefined {
   const read = (is: Kind): unknown => {
     switch (is.kind) {
       case "one":
-        return is.of.includes(raw as string) ? raw : undefined;
+        return is.of.includes(raw as string) || (is.fields && isFieldColumn(raw)) ? raw : undefined;
       case "yesNo":
         return typeof raw === "boolean" ? raw : undefined;
       case "time":
         return typeof raw === "string" && TIME.test(raw) ? raw : undefined;
       case "some": {
-        const known = Array.isArray(raw) ? is.of.filter((one) => raw.includes(one)) : [];
+        if (!Array.isArray(raw)) return undefined;
+        const known = [...is.of.filter((one) => raw.includes(one)), ...(is.fields ? new Set(raw.filter(isFieldColumn)) : [])];
         return known.length ? known : undefined;
       }
       case "shares": {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
         const given = raw as Record<string, unknown>;
-        return Object.fromEntries(is.of.flatMap((one) => (isShare(given[one]) ? [[one, given[one]]] : [])));
+        return Object.fromEntries([...is.of, ...(is.fields ? Object.keys(given).filter(isFieldColumn) : [])].flatMap((one) => (isShare(given[one]) ? [[one, given[one]]] : [])));
       }
       case "theme":
         return isTheme(raw) ? raw : undefined;
@@ -327,26 +346,32 @@ export function useWindowSetting<N extends SettingName>(name: N): WindowSettings
 /** The settings an assistant arranges as the layout: all but the theme's own (session C14). */
 export const LAYOUT_NAMES = SETTING_NAMES.filter((name) => !SETTINGS[name].themes);
 
-/** What a setting may be, as JSON Schema says it. */
-export function schemaOf(name: SettingName): Record<string, unknown> {
+/**
+ * What a setting may be, as JSON Schema says it: with the fields of the library open, by their
+ * columns. No name of a field's is in it: a name is the user's word, or the word of whoever made the
+ * library, and an assistant is given it apart (`layoutFields`), never among Armarius's own.
+ */
+export function schemaOf(name: SettingName, own: readonly Field[] = knownFields()): Record<string, unknown> {
   const is = SETTINGS[name] as Described<unknown>;
+  const fields = "fields" in is && is.fields ? own : [];
+  const columns = fields.map(columnOfField);
   const bounds = (): Record<string, unknown> => {
     switch (is.kind) {
       case "one":
-        return { enum: [...is.of] };
+        return { enum: [...is.of, ...columns] };
       case "yesNo":
         return { type: "boolean" };
       case "time":
         return { type: "string", pattern: TIME.source };
       case "some":
-        return { type: "array", items: { enum: [...is.of] }, minItems: 1, uniqueItems: true };
+        return { type: "array", items: { enum: [...is.of, ...columns] }, minItems: 1, uniqueItems: true };
       case "shares":
-        return { type: "object", properties: Object.fromEntries(is.of.map((one) => [one, { type: "number", exclusiveMinimum: 0 }])), additionalProperties: false };
+        return { type: "object", properties: Object.fromEntries([...is.of, ...columns].map((one) => [one, { type: "number", exclusiveMinimum: 0 }])), additionalProperties: false };
       case "theme":
         return { type: "string" };
     }
   };
-  return { ...bounds(), description: is.says, default: is.usual };
+  return { ...bounds(), description: fields.length ? `${is.says} The user's own fields too, each by its column: ` + "`fields` says their names." : is.says, default: is.usual };
 }
 
 /** The layout's settings, as JSON Schema: every one may be left out. */
@@ -354,10 +379,29 @@ export function layoutSchema(): Record<string, unknown> {
   return { type: "object", properties: Object.fromEntries(LAYOUT_NAMES.map((name) => [name, schemaOf(name)])), additionalProperties: false };
 }
 
+/** The fields of the library open, each by the column that shows it, with the name the user gave it. */
+export function layoutFields(): { column: FieldColumn; name: string; kind: FieldKind }[] {
+  return knownFields().map((field) => ({ column: columnOfField(field), name: field.name, kind: field.kind }));
+}
+
+/** The field of a column or an order the library open does not have. */
+const isStranger = (one: unknown) => isFieldColumn(one) && !fieldOfColumn(one);
+
+/** What the library open shows of a setting: a column or an order by a field it does not have is not said, nor taken from an assistant. */
+function ofThisLibrary(name: SettingName, value: unknown): unknown {
+  if (name === "order") return isStranger(value) ? SETTINGS.order.usual : value;
+  if (name === "columns") {
+    const known = (value as TableColumn[]).filter((column) => !isStranger(column));
+    return known.length ? known : SETTINGS.columns.usual;
+  }
+  if (name === "widths") return Object.fromEntries(Object.entries(value as object).filter(([column]) => !isStranger(column)));
+  return value;
+}
+
 /** The layout as it is now. */
 export function layoutValues(): Partial<WindowSettings> {
   const all = windowSettings();
-  return Object.fromEntries(LAYOUT_NAMES.map((name) => [name, all[name]]));
+  return Object.fromEntries(LAYOUT_NAMES.map((name) => [name, ofThisLibrary(name, all[name])]));
 }
 
 /** What is wrong with a value given: the setting, what it may be (nothing for a name that is not a setting), and what was given. */
@@ -380,7 +424,10 @@ export function layoutGiven(raw: unknown): { values: Partial<WindowSettings>; pr
     const name = key as SettingName;
     const value = understood(name, got);
     // (nothing of it left out: as many columns, as many widths as were given)
-    const whole = value !== undefined && (typeof got !== "object" || Object.keys(got as object).length === Object.keys(value as object).length);
+    const whole =
+      value !== undefined &&
+      (typeof got !== "object" || Object.keys(got as object).length === Object.keys(value as object).length) &&
+      JSON.stringify(ofThisLibrary(name, value)) === JSON.stringify(value);
     if (whole) values[name] = value;
     else problems.push({ key, wanted: schemaOf(name), got });
   }

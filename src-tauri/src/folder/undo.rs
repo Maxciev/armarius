@@ -33,7 +33,7 @@
 
 use super::apply::{tidy_back, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry, history};
-use super::{bin, edit, index, names, shelves};
+use super::{bin, edit, fields, find, index, names, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -74,6 +74,8 @@ pub enum Way {
     /// A mark of reading put back (no entry of `history/` is kept for one), and the stars when
     /// the gesture gave some with it (`rated`: a rating brought from another service, which has its
     /// entry). The card is not put back whole, as `Card` does: that may rename the folder and files.
+    /// `marks` is what a card says beside it: absent in a gesture of an earlier version, which wrote
+    /// none of it.
     #[serde(rename_all = "camelCase")]
     Reading {
         id: i64,
@@ -84,6 +86,8 @@ pub enum Way {
         seen: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         rated: Option<Rated>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        marks: Option<Box<Marks>>,
     },
     /// A book removed: in the library's bin (`entry`), or the system's (None), from `folder`.
     #[serde(rename_all = "camelCase")]
@@ -107,6 +111,16 @@ pub enum Way {
     /// where it was; done again, it goes to the bin again.
     #[serde(rename_all = "camelCase")]
     Spare { id: i64, book: String, title: String, name: String, entry: Option<String> },
+    /// Values of fields of one's own given to a book (`edit::give_each`): each field as it was, and
+    /// the entry of `history/` that holds the card before. The card is not put back whole, as
+    /// `Card` does: a value of the user's own renames neither the folder nor the files.
+    #[serde(rename_all = "camelCase")]
+    Values { id: i64, book: String, title: String, back: Vec<OwnValue>, seen: String, kept: String },
+    /// A field of one's own the gesture made or brought back (`on`), or removed. Its values are on
+    /// the books' cards, each with its own way. One made goes only once no book has a value in it:
+    /// a value typed since keeps it.
+    #[serde(rename_all = "camelCase")]
+    Field { field: String, name: String, on: bool },
 }
 
 /// The stars a card had, when it said they changed, and the entry of `history/` that holds it.
@@ -116,6 +130,60 @@ pub struct Rated {
     back: Option<f64>,
     back_changed: Option<String>,
     kept: String,
+    /// Where they came from (nothing: not said); None in a gesture that did not change it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sources: Option<Vec<crate::sorting::Message>>,
+}
+
+/// What a card said of its reading beside the mark itself (`marks.rs`): set aside or not, and the
+/// days it was finished.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Marks {
+    aside: Option<String>,
+    aside_changed: Option<String>,
+    finished: Vec<String>,
+    finished_changed: Option<String>,
+    /// The place the book had on the shelf "To read", which the gesture took it off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    to_read: Option<usize>,
+    /// The gesture took days off the card: the entry of `history/` that holds them, while they are
+    /// off. (Ctrl+Z is refused once the card changed again: they would be nowhere.)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kept: Option<String>,
+    /// It keeps such an entry each time it is done.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    keeps: bool,
+}
+
+/// What a card said of one field of one's own: its value, when it changed and where it came from.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnValue {
+    field: String,
+    value: Option<serde_json::Value>,
+    changed: Option<String>,
+    sources: Option<Vec<crate::sorting::Message>>,
+}
+
+impl OwnValue {
+    fn on(card: &Card, field: &str) -> OwnValue {
+        let name = fields::on_card(field);
+        OwnValue { field: field.into(), value: card.fields.get(field).cloned(), changed: card.changed.get(&name).cloned(), sources: card.sources.get(&name).cloned() }
+    }
+
+    fn put_back(&self, card: &mut Card) {
+        let name = fields::on_card(&self.field);
+        match &self.value {
+            Some(value) => card.fields.insert(self.field.clone(), value.clone()),
+            None => card.fields.remove(&self.field),
+        };
+        match &self.sources {
+            Some(sources) => card.sources.insert(name.clone(), sources.clone()),
+            None => card.sources.remove(&name),
+        };
+        changed_back(card, &name, &self.changed);
+    }
 }
 
 /// Puts back when the card said the field changed.
@@ -141,7 +209,33 @@ impl Way {
 
     /// A mark of reading changed, from the card `before` to the card `after`.
     pub fn reading(id: i64, before: &Card, after: &Card) -> Way {
-        Way::Reading { id, book: after.id.clone(), title: after.title.clone(), back: before.reading.clone(), back_changed: before.changed.get("reading").cloned(), seen: seen(after), rated: None }
+        let when = |field: &str| before.changed.get(field).cloned();
+        let marks = Marks { aside: before.aside.clone(), aside_changed: when("aside"), finished: before.finished.clone(), finished_changed: when("finished"), ..Default::default() };
+        Way::Reading {
+            id,
+            book: after.id.clone(),
+            title: after.title.clone(),
+            back: before.reading.clone(),
+            back_changed: when("reading"),
+            seen: seen(after),
+            rated: None,
+            marks: Some(Box::new(marks)),
+        }
+    }
+
+    /// The gesture took days off the card, which this entry of `history/` holds.
+    pub fn kept_days(&mut self, entry: Option<String>) {
+        if let Way::Reading { marks: Some(marks), .. } = self {
+            marks.keeps |= entry.is_some();
+            marks.kept = entry;
+        }
+    }
+
+    /// The gesture took the book off the shelf "To read", where it had this place.
+    pub fn left_to_read(&mut self, place: Option<usize>) {
+        if let Way::Reading { marks: Some(marks), .. } = self {
+            marks.to_read = place;
+        }
     }
 
     /// A rating brought in, with a mark of reading or without, from the card `before`, which the
@@ -149,15 +243,23 @@ impl Way {
     pub fn rated(id: i64, before: &Card, after: &Card, kept: String) -> Way {
         let mut way = Way::reading(id, before, after);
         if let Way::Reading { rated, .. } = &mut way {
-            *rated = Some(Rated { back: before.rating, back_changed: before.changed.get("rating").cloned(), kept });
+            let sources = Some(before.sources.get("rating").cloned().unwrap_or_default());
+            *rated = Some(Rated { back: before.rating, back_changed: before.changed.get("rating").cloned(), kept, sources });
         }
         way
     }
 
+    /// Values given to these fields of one's own, from the card `before`, which the entry `kept` of
+    /// `history/` holds, to the card `after`.
+    pub fn values<'a>(id: i64, before: &Card, after: &Card, kept: String, of: impl Iterator<Item = &'a str>) -> Way {
+        Way::Values { id, book: after.id.clone(), title: after.title.clone(), back: of.map(|field| OwnValue::on(before, field)).collect(), seen: seen(after), kept }
+    }
+
     /// How many books it touches.
-    fn books(&self) -> usize {
+    pub fn books(&self) -> usize {
         match self {
             Way::Shelf { books, .. } => books.len(),
+            Way::Field { .. } => 0,
             _ => 1,
         }
     }
@@ -190,6 +292,13 @@ pub enum Kind {
     CoverDeleted,
     Read,
     Unread,
+    /// A book set aside, and one taken up again (`marks.rs`).
+    Aside,
+    NotAside,
+    /// The days a book was finished, written by hand.
+    Finished,
+    /// The stars alone.
+    Rated,
     Remove,
     ShelfOn,
     ShelfOff,
@@ -207,6 +316,10 @@ pub enum Kind {
     Rename,
     /// What was read, brought from the file of another service (`readings.rs`).
     Readings,
+    /// calibre's columns made fields of one's own, with their values (`columns.rs`).
+    ColumnsBrought,
+    /// A field of one's own removed.
+    FieldRemoved,
 }
 
 impl Kind {
@@ -256,6 +369,10 @@ struct Entry {
     /// A gesture that cannot be taken back, which Ctrl+Z already said and passed.
     #[serde(default)]
     passed: bool,
+    /// Its turn among those taken back: the highest is the last one. 0 when it was not, or was by
+    /// a version that did not note it.
+    #[serde(default)]
+    back_as: u64,
 }
 
 impl Entry {
@@ -350,7 +467,7 @@ pub fn record(data: &Path, library: &Path, what: What, ways: Vec<Way>, now: i64)
         }
         !gone
     });
-    let entry = Entry { library: library_key(library), at: card::iso(now), what, steps: ways.into_iter().map(|way| Step { way, state: State::Done }).collect(), passed: false };
+    let entry = Entry { library: library_key(library), at: card::iso(now), what, steps: ways.into_iter().map(|way| Step { way, state: State::Done }).collect(), passed: false, back_as: 0 };
     write_entry(data, number, &entry, None)?;
     for old in all.iter().take((all.len() + 1).saturating_sub(KEPT)) {
         let _ = fs::remove_file(&old.path);
@@ -366,10 +483,24 @@ pub struct Last {
     pub what: What,
 }
 
+/// The gesture that comes next: the newest still done, to take one back; the last one taken back,
+/// to do one again. Not the newest of those: several gestures on one book are each a change of the
+/// card the one before left, and taken back one by one, the oldest is the first done again. Nor the
+/// oldest: "Undo" on an earlier message takes a gesture back before those made since.
+/// (Taken back in another library, a gesture waits for that library.)
+fn next(all: Vec<Named>, library: &Path, back: bool) -> Option<Named> {
+    if back {
+        return all.into_iter().rev().find(|n| n.done);
+    }
+    let library = library_key(library);
+    let undone = all.into_iter().filter(|n| n.undone).filter_map(|n| Some((read_entry(&n.path)?, n)));
+    undone.filter(|(entry, _)| entry.library == library).max_by_key(|(entry, n)| (entry.back_as, n.number)).map(|(_, n)| n)
+}
+
 /// The gesture Ctrl+Z would take back now (`back`), or Ctrl+Shift+Z do again; None when there is
 /// none in this library.
 pub fn last(data: &Path, library: &Path, back: bool) -> AppResult<Option<Last>> {
-    let Some(found) = named(data).into_iter().rev().find(|n| if back { n.done } else { n.undone }) else { return Ok(None) };
+    let Some(found) = next(named(data), library, back) else { return Ok(None) };
     let Some(entry) = read_entry(&found.path) else { return Ok(None) };
     Ok((entry.library == library_key(library)).then_some(Last { number: found.number, what: entry.what }))
 }
@@ -397,6 +528,8 @@ pub struct Turned {
     pub gone: Vec<i64>,
     /// A shelf changed: the window asks for the shelves again.
     pub shelves: bool,
+    /// The library's fields changed: the window asks for them again.
+    pub fields: bool,
     /// The books left alone, changed since the gesture (or gone).
     pub left: Vec<LeftAlone>,
     /// A gesture that cannot be taken back: said, and passed.
@@ -410,6 +543,7 @@ enum Effect {
     Changed(Box<Book>),
     Gone(i64),
     Shelf,
+    Field,
 }
 
 /// What the system's recycle bin is asked to do: put back the folder that was at a path, or take
@@ -423,7 +557,7 @@ pub struct Bins<'a> {
 pub const SYSTEM: Bins<'static> = Bins { take: &bin::system, restore: &from_system_bin };
 
 /// Takes back the gesture `number` (the newest one still done when None), `back`; or does again
-/// the gesture `number` (the newest one taken back when None). `cancel` stops it between two
+/// the gesture `number` (the last one taken back when None: see `next`). `cancel` stops it between two
 /// books; `progress` is told after each (books done, books in all).
 #[allow(clippy::too_many_arguments)]
 pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i64, cancel: &AtomicBool, progress: &dyn Fn(usize, usize), bins: &Bins) -> AppResult<Turned> {
@@ -432,7 +566,7 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         let all = named(data);
         let found = match number {
             Some(number) => all.into_iter().find(|n| n.number == number && if back { n.done } else { n.undone }),
-            None => all.into_iter().rev().find(|n| if back { n.done } else { n.undone }),
+            None => next(all, library, back),
         };
         let Some(found) = found else { return Ok(Turned::default()) };
         let Some(entry) = read_entry(&found.path) else { return Ok(Turned::default()) };
@@ -469,13 +603,14 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         match turn_way(library, data, &way, back, now, bins) {
             Ok((next, effects, left)) => {
                 entry.steps[at] = Step { way: next, state: if back { State::Undone } else { State::Done } };
-                turned.count += way.books() - left.len();
+                turned.count += way.books().saturating_sub(left.len());
                 turned.left.extend(left);
                 for effect in effects {
                     match effect {
                         Effect::Changed(book) => turned.changed.push(*book),
                         Effect::Gone(id) => turned.gone.push(id),
                         Effect::Shelf => turned.shelves = true,
+                        Effect::Field => turned.fields = true,
                     }
                 }
             }
@@ -489,6 +624,10 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
     let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     // (the journal may have lost this file meanwhile: a gesture noted dropped it as too old)
     if path.exists() {
+        if back {
+            let taken = named(data).into_iter().filter(|n| n.undone).filter_map(|n| read_entry(&n.path));
+            entry.back_as = 1 + taken.map(|e| e.back_as).max().unwrap_or(0);
+        }
         write_entry(data, number, &entry, Some(&path))?;
     }
     Ok(turned)
@@ -496,8 +635,10 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
 
 fn title_of(way: &Way) -> String {
     match way {
-        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } | Way::Spare { title, .. } => title.clone(),
-        Way::Shelf { name, .. } => name.clone(),
+        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } | Way::Spare { title, .. } | Way::Values { title, .. } => {
+            title.clone()
+        }
+        Way::Shelf { name, .. } | Way::Field { name, .. } => name.clone(),
     }
 }
 
@@ -509,11 +650,21 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), now)?;
             Ok((next, vec![Effect::Changed(Box::new(book))], vec![]))
         }
-        Way::Reading { id, book, title: _, back: mark, back_changed, seen, rated } => {
+        Way::Reading { id, book, title: _, back: mark, back_changed, seen, rated, marks } => {
             let (location, mut open) = held(library, data, *id, book, seen)?;
-            let next = mark_back(&mut open, *id, mark, back_changed, rated.as_ref(), now)?;
+            let mut next = mark_back(&mut open, *id, mark, back_changed, marks.as_deref(), rated.as_ref(), now)?;
             drop(open);
-            Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
+            let mut effects = Vec::new();
+            if let Some(place) = marks.as_ref().and_then(|marks| marks.to_read) {
+                // (the shelf gone since, or changed at that moment: the mark is taken back all the same)
+                let again = if back { shelves::back_to_read(library, book, place, now).then_some(place) } else { shelves::leave_to_read(library, book, now) };
+                if again.is_some() {
+                    effects.push(Effect::Shelf);
+                }
+                next.left_to_read(Some(again.unwrap_or(place)));
+            }
+            effects.push(Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?)));
+            Ok((next, effects, vec![]))
         }
         Way::Bin { id, book, title, folder, entry } if back => {
             let changed = match entry {
@@ -556,6 +707,22 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
                 shelves::put(library, data, shelf, &moved, target, now)?;
             }
             Ok((way.clone(), vec![Effect::Shelf], left))
+        }
+        Way::Values { id, book, title: _, back: were, seen, kept } => {
+            let (location, mut open) = held(library, data, *id, book, seen)?;
+            let next = values_back(&mut open, *id, were, kept, now)?;
+            drop(open);
+            Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
+        }
+        Way::Field { field, name, on } => {
+            let present = if back { !on } else { *on };
+            // (the books are taken back before it: a value still there was typed since)
+            if *on && !present && find::field_books(data, field)? > 0 {
+                return Err(AppError::new("changedSince", name));
+            }
+            fields::turn(library, field, present, now)?;
+            index::fields_changed(library, data)?;
+            Ok((way.clone(), vec![Effect::Field], vec![]))
         }
         Way::Files { id, book, title, files, on, entries, back_changed } => {
             let (location, mut open) = Open::book(library, data, *id)?;
@@ -659,8 +826,10 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
 /// Puts back the mark of reading of the card held, and its stars when the gesture gave some.
 /// What another program wrote in their place while the card was held is left. Returns the way to
 /// turn it the other way.
-fn mark_back(open: &mut Open, id: i64, mark: &Option<Reading>, back_changed: &Option<String>, rated: Option<&Rated>, now: i64) -> AppResult<Way> {
+fn mark_back(open: &mut Open, id: i64, mark: &Option<Reading>, back_changed: &Option<String>, marks: Option<&Marks>, rated: Option<&Rated>, now: i64) -> AppResult<Way> {
     let again = rated.map(|_| open.keep(now, false)).transpose()?;
+    let days_off = marks.is_some_and(|marks| marks.keeps && open.card.finished.iter().any(|day| !marks.finished.contains(day)));
+    let days_kept = days_off.then(|| open.keep(now, false)).transpose()?;
     let left = open.card.clone();
     let before = std::cell::RefCell::new(left.clone());
     open.write(|card| {
@@ -669,19 +838,57 @@ fn mark_back(open: &mut Open, id: i64, mark: &Option<Reading>, back_changed: &Op
             card.reading = mark.clone();
             changed_back(card, "reading", back_changed);
         }
+        if let Some(marks) = marks {
+            if card.aside == left.aside {
+                card.aside = marks.aside.clone();
+                changed_back(card, "aside", &marks.aside_changed);
+            }
+            if card.finished == left.finished {
+                card.finished = marks.finished.clone();
+                changed_back(card, "finished", &marks.finished_changed);
+            }
+        }
         if let Some(rated) = rated.filter(|_| card.rating == left.rating) {
             card.rating = rated.back;
             changed_back(card, "rating", &rated.back_changed);
+            match rated.sources.as_deref() {
+                Some([]) => drop(card.sources.remove("rating")),
+                Some(sources) => drop(card.sources.insert("rating".into(), sources.to_vec())),
+                None => {}
+            }
         }
     })?;
     if let Some(rated) = rated {
         forget_entry(&open.dir, &rated.kept);
     }
+    if let Some(kept) = marks.and_then(|marks| marks.kept.as_ref()) {
+        forget_entry(&open.dir, kept);
+    }
     let before = before.into_inner();
-    Ok(match again {
+    let mut next = match again {
         Some(again) => Way::rated(id, &before, &open.card, again),
         None => Way::reading(id, &before, &open.card),
-    })
+    };
+    next.kept_days(days_kept);
+    if let (Way::Reading { marks: Some(next), .. }, Some(marks)) = (&mut next, marks) {
+        next.keeps = marks.keeps;
+    }
+    Ok(next)
+}
+
+/// Puts back these fields of one's own on the card held, as `mark_back` does a mark of reading.
+fn values_back(open: &mut Open, id: i64, were: &[OwnValue], kept: &str, now: i64) -> AppResult<Way> {
+    let again = open.keep(now, false)?;
+    let left = open.card.clone();
+    let before = std::cell::RefCell::new(left.clone());
+    open.write(|card| {
+        before.replace(card.clone());
+        for was in were.iter().filter(|was| card.fields.get(&was.field) == left.fields.get(&was.field)).cloned().collect::<Vec<_>>() {
+            was.put_back(card);
+        }
+    })?;
+    forget_entry(&open.dir, kept);
+    Ok(Way::values(id, &before.into_inner(), &open.card, again, were.iter().map(|was| was.field.as_str())))
 }
 
 /// Two entries of a card's files that are one file: the same content, else the same name.
@@ -1002,6 +1209,103 @@ mod tests {
         // and back once more: the way back is the same each time
         back(&place);
         assert_eq!(edit::details(&place.library, &place.data, id).unwrap().book.title, "Mort 0");
+    }
+
+    #[test]
+    fn several_gestures_on_one_book_come_back_in_their_order() {
+        use folder::marks;
+        let (place, ids) = library("in-order", 1);
+        let id = ids[0];
+        let day = "2026-11-20".to_string();
+        let note = |kind, now, write: &dyn Fn(&mut Vec<Way>)| {
+            let mut ways = Vec::new();
+            write(&mut ways);
+            record(&place.data, &place.library, what(kind, 1), ways, now).unwrap();
+        };
+        note(Kind::Read, 1_795_429_800, &|ways| drop(marks::set_read(&place.library, &place.data, id, true, None, 1_795_429_800, ways).unwrap()));
+        note(Kind::Finished, 1_795_429_810, &|ways| drop(marks::set_finished(&place.library, &place.data, id, std::slice::from_ref(&day), 1_795_429_810, ways).unwrap()));
+        note(Kind::Rated, 1_795_429_820, &|ways| drop(marks::rate(&place.library, &place.data, id, Some(4.0), 1_795_429_820, ways).unwrap()));
+        let now = || {
+            let card = Card::read(&place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder)).unwrap();
+            (card.reading.is_some_and(|r| r.status == "read"), card.finished, card.rating)
+        };
+        let made = [(false, vec![], None), (true, vec![], None), (true, vec![day.clone()], None), (true, vec![day.clone()], Some(4.0))];
+        assert_eq!(now(), made[3]);
+        // (twice: each way back is written again by the one before)
+        for _ in 0..2 {
+            for was in made[..3].iter().rev() {
+                assert_eq!(back(&place).left.len(), 0);
+                assert_eq!(&now(), was);
+            }
+            for is in &made[1..] {
+                assert_eq!(again(&place).left.len(), 0);
+                assert_eq!(&now(), is);
+            }
+        }
+        assert!(last(&place.data, &place.library, false).unwrap().is_none());
+    }
+
+    /// Book `id` removed, as a gesture of its own (into the library's bin).
+    fn removed(place: &Place, id: i64) -> u64 {
+        let (cancel, progress) = quiet();
+        let done = edit::to_each(&place.library, &place.data, &chosen(place, &[id]), ToEach::Remove, 1_795_429_800, &cancel, &progress, &|_| Err("no bin".into()));
+        record(&place.data, &place.library, what(Kind::Remove, 1), done.ways, 1_795_429_800).unwrap().unwrap()
+    }
+
+    fn renamed(place: &Place, id: i64, title: &str) {
+        let mut ways = Vec::new();
+        edit::update_noted(&place.library, &place.data, id, &edit::Edit { title: title.into(), ..form(place, id) }, 1_795_429_900, &mut ways).unwrap();
+        record(&place.data, &place.library, what(Kind::Edit, 1), ways, 1_795_429_900).unwrap();
+    }
+
+    #[test]
+    fn a_removal_taken_back_by_its_message_is_not_what_is_done_again() {
+        let (place, ids) = library("by-its-message", 2);
+        let gone = removed(&place, ids[0]);
+        renamed(&place, ids[1], "Mortality");
+        // "Undo" on the message of the removal, then Ctrl+Z on the edit
+        let (cancel, progress) = quiet();
+        let turned = turn(&place.library, &place.data, Some(gone), true, 2_000_000_000, &cancel, &progress, &refusing()).unwrap();
+        assert_eq!(turned.count, 1);
+        assert_eq!(back(&place).what.unwrap().kind, Kind::Edit);
+        assert_eq!(last(&place.data, &place.library, false).unwrap().unwrap().what.kind, Kind::Edit);
+        assert_eq!(again(&place).what.unwrap().kind, Kind::Edit);
+        assert_eq!(edit::details(&place.library, &place.data, ids[1]).unwrap().book.title, "Mortality");
+        assert!(bin::list(&place.library).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_removal_half_taken_back_is_not_what_is_done_again() {
+        let (place, ids) = library("half-back", 3);
+        let (cancel, progress) = quiet();
+        let done = edit::to_each(&place.library, &place.data, &chosen(&place, &ids[..2]), ToEach::Remove, 1_795_429_800, &cancel, &progress, &|_| Err("no bin".into()));
+        record(&place.data, &place.library, what(Kind::Remove, 2), done.ways, 1_795_429_800).unwrap();
+        let stop = |_: usize, _: usize| cancel.store(true, Ordering::SeqCst);
+        assert!(turn(&place.library, &place.data, None, true, 2_000_000_000, &cancel, &stop, &refusing()).unwrap().stopped);
+        assert_eq!(bin::list(&place.library).unwrap().len(), 1);
+        renamed(&place, ids[2], "Mortality");
+        assert_eq!(back(&place).what.unwrap().kind, Kind::Edit);
+        assert_eq!(again(&place).what.unwrap().kind, Kind::Edit);
+        assert_eq!(bin::list(&place.library).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_gesture_taken_back_in_another_library_does_not_stand_in_the_way() {
+        let (place, ids) = library("two-libraries", 1);
+        let id = ids[0];
+        let mut ways = Vec::new();
+        edit::update_noted(&place.library, &place.data, id, &edit::Edit { title: "Mortality".into(), ..form(&place, id) }, 1_795_429_800, &mut ways).unwrap();
+        record(&place.data, &place.library, what(Kind::Edit, 1), ways, 1_795_429_800).unwrap();
+        back(&place);
+        // another, taken back since, of a library somewhere else
+        let mine = named(&place.data).remove(0);
+        let mut other = read_entry(&mine.path).unwrap();
+        other.library = library_key(&place.tmp.join("elsewhere"));
+        other.back_as += 1;
+        write_entry(&place.data, mine.number - 1, &other, None).unwrap();
+        assert_eq!(last(&place.data, &place.library, false).unwrap().unwrap().number, mine.number);
+        assert_eq!(again(&place).count, 1);
+        assert_eq!(edit::details(&place.library, &place.data, id).unwrap().book.title, "Mortality");
     }
 
     #[test]
@@ -1439,11 +1743,11 @@ mod tests {
         let (place, ids) = library("readings-back-meanwhile", 1);
         let (_, mut open) = Open::book(&place.library, &place.data, ids[0]).unwrap();
         let brought = edit::Brought { status: Some("read"), rating: Some(4.5) };
-        let Some(Way::Reading { back, back_changed, rated, .. }) = edit::bring(&mut open, ids[0], brought, "Babelio", 1_795_429_800).unwrap() else { panic!("a mark") };
+        let Some(Way::Reading { back, back_changed, rated, marks, .. }) = edit::bring(&mut open, ids[0], brought, "Babelio", 1_795_429_800).unwrap() else { panic!("a mark") };
         let mut other = open.card.clone();
         other.rating = Some(1.0);
         other.write(&open.dir).unwrap();
-        mark_back(&mut open, ids[0], &back, &back_changed, rated.as_ref(), 1_795_429_900).unwrap();
+        mark_back(&mut open, ids[0], &back, &back_changed, marks.as_deref(), rated.as_ref(), 1_795_429_900).unwrap();
         assert_eq!((open.card.reading.clone(), open.card.rating), (None, Some(1.0)));
     }
 

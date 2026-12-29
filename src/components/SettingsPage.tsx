@@ -44,6 +44,7 @@ import { CONTACT, reportProblem } from "../report";
 import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design } from "../design";
 import { READER_COLORS, addedByHand, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
 import { AssistantPart } from "./Assistant";
+import { SharingPart } from "./Sharing";
 import { MySetup } from "./MySetup";
 import { AddReader, AddressField, KindleNote, MailAccountPart } from "./ByMail";
 import { Shortcuts } from "./Shortcuts";
@@ -62,7 +63,7 @@ interface Props {
   lib: LibraryView | null;
   updates: Updates;
   adoption: Adoption;
-  onAdopt: (target: string) => void;
+  onAdopt: (target: string, columns: string[]) => void;
   rescan: () => Promise<ScanReport | null>;
   /** What the window shows of the library changed, from "My library". */
   onLibraryChanged: (changed: LibraryChanged) => void;
@@ -126,6 +127,9 @@ export function SettingsPage({
       break;
     case "assistant":
       shown = <AssistantPart settings={settings} onChange={onChange} />;
+      break;
+    case "sharing":
+      shown = <SharingPart settings={settings} onChange={onChange} />;
       break;
     case "about":
       shown = <AboutPart updates={updates} openMs={lib ? openMs : null} />;
@@ -883,6 +887,7 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
 function LanguagePart() {
   const { t, i18n } = useTranslation();
   const opening = useWindowSetting("opening");
+  const askRating = useWindowSetting("askRating");
   return (
     <>
       <section className="panel settings" aria-labelledby="t-language">
@@ -909,6 +914,14 @@ function LanguagePart() {
             </button>
           ))}
         </div>
+      </section>
+      {/* a book finished: its rating and its day asked on a small card, or never */}
+      <section className="panel settings" aria-labelledby="t-ask-rating">
+        <h2 id="t-ask-rating">{t("readingLife.title")}</h2>
+        <label className="check">
+          <input type="checkbox" checked={askRating} onChange={(e) => keepSettings({ askRating: e.currentTarget.checked })} /> {t("readingLife.ask")}
+        </label>
+        <p className="muted small">{t("readingLife.askHint")}</p>
       </section>
     </>
   );

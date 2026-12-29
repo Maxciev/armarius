@@ -21,26 +21,38 @@ pub mod adopt;
 pub mod apply;
 pub mod bin;
 pub mod card;
+pub mod columns;
 pub mod create;
+pub mod days;
 pub mod duplicates;
 pub mod edit;
+#[cfg(desktop)]
 pub mod enhance;
+#[cfg(desktop)]
 pub mod enhance_queue;
+pub mod fields;
 pub mod find;
 pub mod found;
 pub mod gather;
+pub mod goals;
 pub mod index;
+pub mod journal;
 pub mod lock;
 pub mod margins;
+pub mod marks;
 pub mod merge;
 pub mod names;
+#[cfg(desktop)]
 pub mod ncnn;
 pub mod order;
 pub mod overlap;
+#[cfg(desktop)]
 pub mod proposed;
 pub mod readings;
 pub mod rules;
 pub mod shelves;
+pub mod text_index;
+pub mod this_computer;
 pub mod undo;
 pub mod watch;
 

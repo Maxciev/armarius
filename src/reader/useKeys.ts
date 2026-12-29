@@ -1,0 +1,77 @@
+import { useEffect } from "react";
+import { useLatest } from "../latest";
+import { onMac } from "../mac";
+import type { ReaderTool, ToolKey } from "./tools";
+import type { Hear } from "./useEngine";
+
+const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+/** The key pressed is that one, held with those keys and no other. */
+function pressed(e: KeyboardEvent, { key, ctrl, shift }: ToolKey): boolean {
+  const held = onMac() ? e.metaKey : e.ctrlKey;
+  const other = onMac() ? e.ctrlKey : e.metaKey;
+  return e.key.toLowerCase() === key.toLowerCase() && held === !!ctrl && !other && !e.altKey && e.shiftKey === !!shift;
+}
+
+interface Options {
+  hear: Hear;
+  /** The book's tab is the one shown. A book kept open behind the library hears nothing. */
+  showing: boolean;
+  /** The tools this book is offered now: each hears its key. */
+  tools: readonly ReaderTool[];
+  onTool: (tool: ReaderTool) => void;
+  onFull: () => void;
+  /** Escape: closes what is open, the last first; false when nothing was. */
+  onEscape: () => boolean;
+  side: (to: "left" | "right") => void;
+  turn: (by: 1 | -1) => void;
+  /** The arrows up and down (`Engine.line`). */
+  line: (by: 1 | -1, held: boolean) => void;
+}
+
+/** The keys of the reader, wherever the pointer is: in the window, and in the book's own pages. */
+export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, side, turn, line }: Options) {
+  const onKey = (e: KeyboardEvent) => {
+    if (!showing) return;
+    if (e.key === "F11" && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      onFull();
+      return;
+    }
+    // (a key held with Ctrl is a tool's even where one types; a letter alone is a letter there)
+    const tool = tools.find(({ key }) => key && pressed(e, key) && (key.ctrl || !typing(e.target)));
+    if (tool) {
+      e.preventDefault();
+      onTool(tool);
+      return;
+    }
+    // (Escape leaves a panel from its box too; the one that ends a Japanese word being typed is the keyboard's)
+    if (e.ctrlKey || e.altKey || e.metaKey || (typing(e.target) && (e.key !== "Escape" || e.isComposing))) return;
+    // (the space bar presses the button it is on)
+    if (e.key === " " && e.target instanceof HTMLElement && e.target.closest("button, a")) return;
+    if (e.key === "Escape") {
+      if (!onEscape()) return;
+    } else if (e.target instanceof Element && e.target.closest(".reading-panel")) {
+      // (in a panel the arrows, the page keys and the space bar scroll it, as anywhere else)
+      return;
+    } else if (e.key === "ArrowLeft") side("left");
+    else if (e.key === "ArrowRight") side("right");
+    else if (e.key === "ArrowDown") line(1, e.repeat);
+    else if (e.key === "ArrowUp") line(-1, e.repeat);
+    else if (e.key === "PageDown" || (e.key === " " && !e.shiftKey)) turn(1);
+    else if (e.key === "PageUp" || (e.key === " " && e.shiftKey)) turn(-1);
+    else return;
+    e.preventDefault();
+  };
+  // (what is set up once, on the window and on the book's pages, calls the handler of the last drawing)
+  const latest = useLatest(onKey);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => latest.current(e);
+    window.addEventListener("keydown", key);
+    const deaf = hear((doc) => doc.addEventListener("keydown", key));
+    return () => {
+      window.removeEventListener("keydown", key);
+      deaf();
+    };
+  }, [hear, latest]);
+}

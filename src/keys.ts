@@ -81,6 +81,8 @@ export function chord(t: TFunction, ...keys: string[]): string {
 export interface Shortcut {
   keys: string[][];
   does: string;
+  /** Listed only once the program keeps a book's notes (`notesKnown`). */
+  ofNotes?: true;
 }
 
 export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
@@ -89,6 +91,7 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
     list: [
       { keys: [["ctrl", "K"]], does: "shortcuts.palette" },
       { keys: [["ctrl", "F"], ["/"]], does: "shortcuts.search" },
+      { keys: [["ctrl", "shift", "F"]], does: "text.shortcut" },
       { keys: [["Alt", "←"]], does: "shortcuts.back" },
       { keys: [["Alt", "→"]], does: "shortcuts.forward" },
       { keys: [["esc"]], does: "shortcuts.escape" },
@@ -109,10 +112,27 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
       { keys: [["delete"]], does: "shortcuts.remove" },
     ],
   },
+  // the reader's own: a tool of `reader/tools.ts` that has a key has its line here
+  {
+    group: "shortcuts.groups.reader",
+    list: [
+      { keys: [["← →"]], does: "shortcuts.pageSide" },
+      { keys: [["↓"], ["space"]], does: "reading.nextPage" },
+      { keys: [["↑"], ["shift", "space"]], does: "reading.previousPage" },
+      { keys: [["ctrl", "F"]], does: "reader.search.shortcut" },
+      { keys: [["ctrl", "shift", "U"]], does: "reading.aloud.name" },
+      { keys: [["F11"]], does: "reading.fullScreen" },
+      { keys: [["ctrl", "shift", "N"]], does: "reader.notes.keyList", ofNotes: true },
+      { keys: [["ctrl", "B"]], does: "reader.notes.keyMark", ofNotes: true },
+    ],
+  },
 ];
 
-/** The shortcuts of this system: Shift+F10 opens no menu on a Mac. */
+/** The shortcuts a Mac has not: Shift+F10 opens no menu there, and F11 is the system's own. */
+const NOT_ON_MAC = ["shortcuts.menu", "reading.fullScreen"];
+
+/** The shortcuts of this system. */
 export function shortcutsHere(): typeof SHORTCUTS {
   if (!onMac()) return SHORTCUTS;
-  return SHORTCUTS.map(({ group, list }) => ({ group, list: list.filter((shortcut) => shortcut.does !== "shortcuts.menu") }));
+  return SHORTCUTS.map(({ group, list }) => ({ group, list: list.filter((shortcut) => !NOT_ON_MAC.includes(shortcut.does)) }));
 }

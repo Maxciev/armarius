@@ -203,6 +203,11 @@ fn fb2(bytes: &[u8]) -> Option<String> {
 
 /// The words of a FictionBook's XML; `cut`: it may stop anywhere.
 fn fb2_words(bytes: &[u8], cut: bool) -> String {
+    fb2_plain(fb2_xml(bytes, cut))
+}
+
+/// A FictionBook's XML without its pictures nor its record.
+fn fb2_xml(bytes: &[u8], cut: bool) -> String {
     static DECLARED: std::sync::LazyLock<regex::bytes::Regex> = std::sync::LazyLock::new(|| regex::bytes::Regex::new(r#"(?i)^[^>]{0,200}encoding\s*=\s*["']([A-Za-z0-9._-]+)["']"#).expect("regex"));
     static PICTURES: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?is)<binary\b.*?</binary>|<description\b.*?</description>").expect("regex"));
     let declared = DECLARED.captures(bytes).and_then(|found| std::str::from_utf8(found.get(1)?.as_bytes()).ok().map(str::to_string));
@@ -217,10 +222,35 @@ fn fb2_words(bytes: &[u8], cut: bool) -> String {
     if let Some(open) = text.find("<binary").filter(|_| cut) {
         text.truncate(open);
     }
+    text
+}
+
+/// The words of that XML, or of a piece of it.
+fn fb2_plain(mut text: String) -> String {
     for end in ["</v>", "</subtitle>", "</text-author>", "</stanza>"] {
         text = text.replace(end, "\n");
     }
     plain(&text)
+}
+
+/// A piece of a book: where it starts in the whole (0 to 1), its title, its words.
+pub(super) type Piece = (f64, Option<String>, String);
+
+/// A FictionBook cut where a section with a title begins, whatever sections it is in.
+pub(super) fn fb2_parts(path: &Path) -> Option<Vec<Piece>> {
+    static TITLED: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?is)<section\b[^>]*>\s*<title\b[^>]*>(.*?)</title>").expect("regex"));
+    let bytes = read_file(path)?;
+    let bytes = if bytes.starts_with(b"PK") { zipped(Cursor::new(&bytes), MAX_TEXT * 4, is_fb2)? } else { bytes };
+    let xml = fb2_xml(&bytes, false);
+    let mut cuts: Vec<(usize, Option<String>)> = vec![(0, None)];
+    cuts.extend(TITLED.captures_iter(&xml).map(|found| (found.get(0).map_or(0, |whole| whole.start()), super::parts::name_of(&fb2_plain(found[1].to_string())))));
+    Some(pieces(&xml, &cuts, |piece| fb2_plain(piece.to_string())))
+}
+
+/// What stands between each cut and the next, made into words by `words`.
+fn pieces(whole: &str, cuts: &[(usize, Option<String>)], words: impl Fn(&str) -> String) -> Vec<Piece> {
+    let ends = cuts.iter().skip(1).map(|(at, _)| *at).chain([whole.len()]);
+    cuts.iter().zip(ends).map(|((at, name), end)| (*at as f64 / whole.len().max(1) as f64, name.clone(), words(&whole[*at..end]))).collect()
 }
 
 // ---------------------------------------------------------------- RTF
@@ -367,6 +397,29 @@ fn mobi(bytes: &[u8]) -> Option<String> {
     Some(book.words(&raw))
 }
 
+/// A Kindle file cut as the book cuts itself, which is as the reader does: a book of the new format
+/// (KF8, AZW3) holds a page of HTML for each part, one of the old format marks where a page breaks.
+/// A book that is not cut gives one piece.
+pub(super) fn mobi_parts(path: &Path) -> Option<Vec<Piece>> {
+    static PAGE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)<html\b").expect("regex"));
+    static BREAK: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)<mbp:pagebreak\b").expect("regex"));
+    let bytes = read_file(path)?;
+    let mut book = Kindle::open(Cursor::new(&bytes[..]))?;
+    let mut raw = book.unpacked(1, book.records, MAX_TEXT * 2)?.0;
+    let length = book.length.max(1).min(book.pages_end().unwrap_or(usize::MAX));
+    raw.truncate(length.min(raw.len()));
+    let html = book.html(&raw);
+    let found = |mark: &regex::Regex| mark.find_iter(&html).map(|found| found.start()).collect::<Vec<_>>();
+    let mut starts = Some(found(&PAGE)).filter(|pages| pages.len() > 1).unwrap_or_else(|| found(&BREAK));
+    // (what comes before the first cut is a piece as well)
+    if starts.first().is_none_or(|first| *first > 0) {
+        starts.insert(0, 0);
+    }
+    let ends = starts.iter().skip(1).copied().chain([html.len()]);
+    let cuts: Vec<(usize, Option<String>)> = starts.iter().zip(ends).map(|(at, end)| (*at, super::parts::heading(&html[*at..end]))).collect();
+    Some(pieces(&html, &cuts, plain))
+}
+
 /// A Kindle file: a Palm database holding the book as compressed HTML, its records read one by
 /// one.
 struct Kindle<R> {
@@ -452,9 +505,26 @@ impl<R: Read + Seek> Kindle<R> {
         Some((raw, last))
     }
 
+    fn html(&self, raw: &[u8]) -> String {
+        if self.utf8 { String::from_utf8_lossy(raw).into_owned() } else { encoding_rs::WINDOWS_1252.decode_without_bom_handling(raw).0.into_owned() }
+    }
+
     fn words(&self, raw: &[u8]) -> String {
-        let html = if self.utf8 { String::from_utf8_lossy(raw).into_owned() } else { encoding_rs::WINDOWS_1252.decode_without_bom_handling(raw).0.into_owned() };
-        plain(&html)
+        plain(&self.html(raw))
+    }
+
+    /// Where the pages of a book of the new format end: its styles and drawings follow them, in the
+    /// same text. The record that says so ("FDST") is named by the headers.
+    fn pages_end(&mut self) -> Option<usize> {
+        if be32(&self.first, 0x24)? != 8 {
+            return None;
+        }
+        let table = self.record(be32(&self.first, 0xC0)?)?;
+        // (its first pair: where the pages start, where they end)
+        if table.get(..4) != Some(b"FDST") {
+            return None;
+        }
+        be32(&table, 16).filter(|end| *end > 0)
     }
 
     /// The first words, and those of the last records (some 4 KB each).

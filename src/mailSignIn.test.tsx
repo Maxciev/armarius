@@ -229,7 +229,7 @@ describe("while the user is in their browser", () => {
   it.each([
     ["mailSignInRefused", "", /was not given permission to send\. Sign in again, and accept it on your mail provider’s page\. At Google, it is a box to tick, which is not ticked for you\./],
     ["mailSignInTimeout", "", /took too long\. Try again\./],
-    ["mailSignInUnavailable", "", /cannot sign in at this mail provider: use a password, or an account elsewhere\./],
+    ["mailSignInUnavailable", "", /cannot sign in to this mail provider: use a password, or an account elsewhere\./],
     ["mailSignInFailed", "invalid_client", /Try again in a moment\. \(invalid_client\)/],
   ])("%s is said in plain words, and the button is there again", async (code, detail, words) => {
     const backend = able();
@@ -259,7 +259,7 @@ describe("an account signed in to", () => {
     expect(part().querySelector("input")).toBeNull();
     expect(button("Change")).toBeNull();
     await user.click(button("Try it")!);
-    await saying(new RegExp(`It works: a message left ${address.replace(".", "\\.")} for itself`));
+    await saying(new RegExp(`It works: ${address.replace(".", "\\.")} sent a message to itself`));
     expect(backend.asked("check_mail_account")).toHaveLength(1);
     await user.click(button("Sign out")!);
     await waitFor(() => expect(backend.asked("set_mail_account")).toEqual([{ account: null, password: null }]));
@@ -275,7 +275,7 @@ describe("an account signed in to", () => {
     expect(part().textContent).toContain("Signed in with Microsoft.");
     expect(within(part()).getByRole("note").textContent).toMatch(/has its address at another provider\. Messages leave from Microsoft’s servers under that address/);
     await user.click(button("Try it")!);
-    await saying(/A message left someone@gmail\.com for itself, through Microsoft’s servers: look for it in the junk folder too/);
+    await saying(/someone@gmail\.com sent a message to itself, through Microsoft’s servers: look for it in the junk folder too/);
     expect(said().join(" ")).not.toMatch(/It works/);
   });
 
@@ -289,7 +289,7 @@ describe("an account signed in to", () => {
     expect(await within(part()).findByText(address)).toBeTruthy();
     expect(within(part()).queryByRole("note")).toBeNull();
     await user.click(button("Try it")!);
-    await saying(/It works: a message left/);
+    await saying(/It works: .+ sent a message to itself/);
   });
 
   it("signing out says so for as long as the provider is waited for, and is asked once", async () => {

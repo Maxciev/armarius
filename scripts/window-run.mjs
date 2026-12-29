@@ -13,16 +13,18 @@
 //       --identifier gives another (a second run beside the first, from another worktree).
 //       The program is src-tauri/target/release/Armarius.exe; the next ordinary build replaces it.
 //
-//   node scripts/window-run.mjs prepare --work <folder> [--books 1000,10000,100000] [--small-covers]
+//   node scripts/window-run.mjs prepare --work <folder> [--books 1000,10000,100000] [--small-covers] [--words N]
 //       For each size, a made-up library (examples/make_library.rs, covers of the size and weight
 //       of real ones unless --small-covers), and its data folder made by examples/measure.rs, whose
 //       table is kept beside it (measure-<books>.md): the index, the thumbnails, the library named.
 //       The series are not checked on the internet (Settings › watch "off"): the first opening of
 //       a library checks every series due, and a made-up one has thousands.
+//       With --words, every book holds an EPUB of about N words (60000: a novel's), for the search
+//       in the text (docs/TEXT.md).
 //       <work> is a folder made for it, nested (never a new folder at a disk's root): at 100,000
 //       books it holds some 80 GB with real covers.
 //
-//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5] [--trace <folder>] [--group series|author|tag|year] [--theme <t>]
+//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5] [--trace <folder>] [--group series|author|tag|year] [--theme <t>] [--text]
 //       Starts the application <runs> times on each library and times, each time:
 //       - from the start of the program to the page's head drawn, to the first cover, and to every
 //         cover of the first screen drawn; when the page itself began to load;
@@ -59,6 +61,10 @@
 //       the data folder's reading.json is put back as it was at the end): Armarius opens on its
 //       home page, and only the start is timed, to the home page's covers (written to
 //       <work>/window-home-<date>.md).
+//       With --text, on libraries made with --words: the index of the text is made during the first
+//       start, not timed (it stays in the data folder), then a word is typed key by key in "In the
+//       text" at each start, from its last key to the books found drawn. Compare the other figures
+//       only with a run that had --text too: the index is open.
 //
 //   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>] [--only <step,…>] [--theme <t>] [--size <w>x<h>]
 //       What a person does at each release, in the application built for release (session 40).
@@ -76,6 +82,15 @@
 //       - the first tag of the page of tags renamed from its card's menu, then Ctrl+Z (its books
 //         asked of the index by the tag, before and after);
 //       - the wall grouped by series, by author, by tag, by year, then not grouped; home;
+//       - fields of one's own (docs/OWN-FIELDS.md), the steps `fields-*` (scripts/fields-steps.mjs): one of
+//         each kind made in Settings; a book's filled in its form, five books' at once and taken back; as
+//         columns of the table, its order, a filter, a word of the search; one removed, then back by Ctrl+Z;
+//         calibre's columns brought in from a `metadata.db` the run puts beside the copy, one of each
+//         kind, and taken back; two versions of fields.json settled; an assistant told of them by name;
+//       - a reading life (docs/READING-LIFE.md), the steps `life-*` (scripts/life-steps.mjs), once the book
+//         added is read: a book marked read, rated and given its day, taken back and done again; "To
+//         read" ordered; a book set aside; the book added read to its end, its time noted; "My reading"
+//         and its goals;
 //       - a shelf made and a book put on it, through the cover's menu; then, with the mouse, a
 //         cover dragged onto it, then three books chosen (Ctrl, Shift and a click) dragged onto it:
 //         the picture under the pointer and the shelf marked are checked before the button is let
@@ -120,6 +135,11 @@
 //         their order (none is opened), still open once the last book is found; "Because you have"
 //         opening the library's book; a book proposed then added to the library, "Not for me",
 //         "Forget these", each then refused or not when it is proposed again.
+//       - the search in the text (docs/TEXT.md), the steps `text-*`, only on a library made with
+//         --words: the index made from its page; a word typed there, the books found counted against
+//         the files on the disk, read by the run; a place found opened in the reader, the page where
+//         that book was left kept, and gone back to; the Library's line, which leads to the same
+//         words; the index removed in Settings, its file gone.
 //       What the program asks of the sources goes to that server for the whole run; the check for
 //       an update (the updater plugin, its own client) still asks armarius.app.
 //       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
@@ -136,7 +156,7 @@
 //       at the first opening, <runs> times: from the click on "Use this folder", the time to the
 //       first book drawn and to the end (session N3 of the audit). See `adopt` below.
 //
-//   node scripts/window-run.mjs first --work <folder> [--from <libraries>] [--books 200] [--out <folder>]
+//   node scripts/window-run.mjs first --work <folder> [--from <libraries>] [--books 200] [--calibre <library>] [--out <folder>]
 //       The first minute (session 52 of the audit), as on a computer that never had Armarius: an
 //       empty data folder each time, three starts. From the made-up library <from>/1000/library
 //       (only read), a calibre library and a folder of loose book files of <books> books are made
@@ -145,7 +165,9 @@
 //       run's), then the loose files and an empty folder, chosen in the system's dialog (answered
 //       in the page). Each time: the clicks from the first screen to the wall (the folder, “Use
 //       this folder”, a theme chosen while the books come), the first book drawn and the end
-//       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
+//       after “Use this folder”, a picture at each step; <out>/first.md. The calibre library has a
+//       column of each kind: those that can come in are ticked, and each must be a field after, with as
+//       many books. --calibre <library>: a calibre library made otherwise (by calibre itself), copied. More than three clicks,
 //       or a step that never comes, ends the run with the code 1.
 //
 //   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--size 1440x860] [--themes] [--no-sharp] [--gc] [--theme <t>]
@@ -240,7 +262,9 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Assistant, theme } from "./connector-run.mjs";
+import { CAN_COME, calibreBeside, columnsInto, fieldSteps, fieldsToAssistant } from "./fields-steps.mjs";
 import { guide } from "./guide.mjs";
+import { lifeSteps } from "./life-steps.mjs";
 import { lookInWebView2 } from "./look.mjs";
 import { providersStandIn } from "./mail-providers-stand-in.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
@@ -264,7 +288,7 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || (key === "themes" && (rest[i + 1] ?? "--").startsWith("--"))) options[key] = true;
+    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || key === "text" || (key === "themes" && (rest[i + 1] ?? "--").startsWith("--"))) options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
   }
@@ -323,7 +347,21 @@ function prepare(options) {
       console.log(`${books} books: the library is there already (${place.library})`);
     } else {
       mkdirSync(place.base, { recursive: true });
-      run("cargo", ["run", "--release", "--example", "make_library", "--", place.library, String(books), ...(options["small-covers"] ? [] : ["--real-covers"])], { cwd: TAURI });
+      run(
+        "cargo",
+        [
+          "run",
+          "--release",
+          "--example",
+          "make_library",
+          "--",
+          place.library,
+          String(books),
+          ...(options["small-covers"] ? [] : ["--real-covers"]),
+          ...(options.words ? ["--words", options.words] : []),
+        ],
+        { cwd: TAURI },
+      );
     }
     const table = run("cargo", ["run", "--release", "--example", "measure", "--", place.library, place.measure, "--only", "fast", "--runs", "5"], { cwd: TAURI, capture: true });
     writeFileSync(join(place.base, `measure-${books}.md`), table);
@@ -508,6 +546,22 @@ function probe(group, theme, lang, version, noSharp) {
       channel.port1.onmessage = () => done(performance.now());
       channel.port2.postMessage(0);
     });
+  // (what a wait that fails says: where the last clicks fell, whether the window lost the keyboard
+  // since, which closes a menu, and what is written)
+  const did = [];
+  const noted = (what) => did.push(`${Math.round(performance.now())} ${what}`) > 12 && did.shift();
+  const short = (e) => `${e?.tagName?.toLowerCase()}.${e?.className?.baseVal ?? e?.className} "${(e?.textContent ?? "").trim().slice(0, 40)}"`;
+  window.addEventListener("click", (e) => noted(`click on ${short(e.target)}`), true);
+  window.addEventListener("blur", (e) => e.target === window && noted("the window lost the keyboard"), true);
+  window.addEventListener("focus", (e) => e.target === window && noted("the window has the keyboard"), true);
+  W.lately = () =>
+    `now ${Math.round(performance.now())}; ${did.join("; ")}; open: ${[...document.querySelectorAll('[role="dialog"], [role="menu"], main h1')].map((e) => short(e)).join(", ")}; written: ${[
+      ...document.querySelectorAll('[role="alert"], [role="status"]'),
+    ]
+      .map((e) => e.textContent.trim())
+      .filter(Boolean)
+      .join(" | ")
+      .slice(0, 300)}`;
   /** Waits for `test` to hold in a frame, and gives the moment that frame was drawn. */
   W.drawnWhen = (test, timeout = 120_000) =>
     new Promise((done, failed) => {
@@ -520,7 +574,7 @@ function probe(group, theme, lang, version, noSharp) {
           held = false;
         }
         if (held) drawnNow().then(done);
-        else if (performance.now() - started > timeout) failed(new Error("not drawn in time"));
+        else if (performance.now() - started > timeout) failed(new Error(`not drawn in time: ${String(test).slice(0, 200)}; ${W.lately()}`));
         else requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
@@ -777,6 +831,39 @@ const W = "window.__windowRun";
 /** The text under the page's title, which says what the list shows. */
 const HEAD_TEXT = `document.querySelector("header.page-head p[aria-live]")?.textContent ?? ""`;
 
+/** The line under a page's title, once the text of the books was searched for `query`: how many hold it. */
+const TEXT_SAID = (query) => `!document.querySelector(".text-books[data-awaited]") && (${HEAD_TEXT}).includes(${JSON.stringify(query)}) && document.querySelector(".text-books .text-place")`;
+
+/**
+ * A word of six letters or more, all of them a to z, from the middle of a book's text: the files of
+ * the library are read by the run, not asked of the program. Null when the library has no text.
+ */
+function wordOfTheText(library) {
+  for (const file of epubsOf(library)) {
+    // (a library made without text has files of a few bytes, which are no EPUB)
+    if (statSync(file).size < 1000) continue;
+    const words = textOf(file).split(/[^\p{L}\p{M}\p{N}]+/u);
+    const word = words.slice(words.length >> 1).find((w) => /^[a-z]{6,}$/.test(w));
+    if (words.length > 5000 && word) return word;
+  }
+  return null;
+}
+
+/** Every EPUB of a library's folder, one after the other. */
+function* epubsOf(folder) {
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    if (entry.isDirectory() && !entry.name.startsWith(".")) yield* epubsOf(join(folder, entry.name));
+    else if (/(?<!\.kepub)\.epub$/i.test(entry.name)) yield join(folder, entry.name);
+  }
+}
+
+/** The text of an EPUB's chapters, tags left out, in its files' order. */
+function textOf(file) {
+  let text = "";
+  for (const [name, bytes] of unzipped(readFileSync(file))) if (/\.x?html?$/i.test(name)) text += ` ${bytes.toString("utf8").replace(/<head[\s\S]*?<\/head>|<[^>]*>/g, " ")}`;
+  return text;
+}
+
 async function typeAndWait(page, query, before, gap) {
   await page.eval(`(${W}.keys = [], ${W}.echoes = [], 0)`);
   // (session 43: watched from before the first key, so that the wait after the last key is not counted)
@@ -909,8 +996,25 @@ async function openThreeBooks(page) {
   if (opened !== 3) throw new Error(`three books could not be opened in the reader (${opened})`);
 }
 
-/** `trace`: { folder, name }, to trace the wall's scroll. `home`: the start opens on the home page, and only it is timed. */
-async function timedStart(app, place, port, trace = null, home = false) {
+/** The index of the library's text made whole, as the button of its page asks it. */
+async function indexTheText(page) {
+  const made = await page.eval(`(async () => {
+    const invoke = window.__TAURI_INTERNALS__.invoke;
+    if (!(await invoke("text_index")).on) await invoke("set_text_index", { on: true });
+    for (;;) {
+      const index = await invoke("text_index");
+      if (index.state === "ready") return index;
+      await new Promise((done) => setTimeout(done, 500));
+    }
+  })()`);
+  console.log(`  the text's index: ${made.done} books, ${(made.bytes / 1e6).toFixed(1)} MB`);
+}
+
+/**
+ * `trace`: { folder, name }, to trace the wall's scroll. `home`: the start opens on the home page,
+ * and only it is timed. `inText`: a word of the books' text, looked for on the page "In the text".
+ */
+async function timedStart(app, place, port, trace = null, home = false, inText = null) {
   const s = await start(app, place, port);
   const { page } = s;
   await untilLoaded(page);
@@ -1008,7 +1112,7 @@ async function timedStart(app, place, port, trace = null, home = false) {
   const marked = async (read) => {
     const long = await page.eval(`${W}.longTasks.length`);
     // "Mark as read": the bar's first plain button with no title ("Edit…", first since session 34,
-    // and "⋯" have one); "Mark as not read", in the bar's "⋯" since session 38
+    // and "⋯" have one); "Mark as unread", in the bar's "⋯" since session 38
     if (read) {
       await page.eval(
         `(() => { const plain = [...document.querySelectorAll(".selection-bar button.secondary:not(.danger)")].filter((b) => !b.title); document.querySelector("[data-run-read]")?.removeAttribute("data-run-read"); plain[0].dataset.runRead = ""; return 0; })()`,
@@ -1017,6 +1121,9 @@ async function timedStart(app, place, port, trace = null, home = false) {
     } else {
       await page.clickOn(".selection-bar button[aria-haspopup='menu'][title]");
       await page.eval(`${W}.drawnWhen(() => document.querySelector('.context-menu [data-key="markUnread"]'))`);
+      // (the menu finds its place once it is drawn: clicked 35 ms after it was asked, its entry was no
+      // longer where it had been read, and "Edit…" was pressed instead)
+      await sleep(400);
       await page.clickOn('.context-menu [data-key="markUnread"]');
     }
     const drawn = await page.eval(`${W}.drawnWhen(() => ${read ? "" : "!"}document.querySelector('[data-book="${id}"] .read-mark'))`);
@@ -1065,6 +1172,20 @@ async function timedStart(app, place, port, trace = null, home = false) {
   const shown = await page.eval(`document.querySelector(".cover-grid .book-card")?.dataset.book`);
   out.bookPage = await opened(() => page.clickOn(`[data-book="${shown}"] .cover`), `document.querySelector(".book-layer h1")`);
   out.bookLeft = await opened(() => page.key("Escape"), `!document.querySelector(".book-layer") && document.querySelector('.cover-grid [data-book="${shown}"]')`);
+  if (inText) {
+    // (typed as a hand does, 150 ms between keys: what is timed is what is waited for after the last)
+    await page.eval(`(document.activeElement?.blur?.(), 0)`);
+    await page.key("F", { modifiers: 2 | 8 });
+    await page.eval(`${W}.drawnWhen(() => document.querySelector("#text-box") === document.activeElement)`);
+    await page.eval(`(${W}.keys = [], ${W}.echoes = [], ${W}.inText = ${W}.drawnWhen(() => ${TEXT_SAID(inText)}), 0)`);
+    for (const letter of inText) {
+      await page.key(letter);
+      await sleep(150);
+    }
+    const drawn = await page.eval(`${W}.inText`);
+    const { keys, echoes } = await page.eval(`({ keys: ${W}.keys, echoes: ${W}.echoes })`);
+    out.text = { word: inText, drawn: drawn - keys[keys.length - 1], echoWorst: Math.max(...echoes), said: await page.eval(HEAD_TEXT) };
+  }
   out.errors = s.errors;
   out.hidden = await page.eval(`${W}.hidden`);
   await stop(s);
@@ -1115,6 +1236,8 @@ const LINES = [
   ["The Library opened from the menu, to a cover drawn", (r) => r.pageLibrary, ms],
   ["A book's page, from the click on its cover to its title drawn", (r) => r.bookPage, ms],
   ["… left by Escape, to the wall drawn", (r) => r.bookLeft, ms],
+  ["In the text: a word typed key by key, from its last key to the books found drawn", (r) => r.text.drawn, ms],
+  ["… the slowest key to its letter shown in the box", (r) => r.text.echoWorst, ms],
   ["Table scrolled the same way: frames longer than 16.7 ms", (r) => r.tableScroll.over16, count],
   ["… frames that missed the screen's refresh", (r) => r.tableScroll.long, count],
   ["… the longest frame", (r) => r.tableScroll.longest, ms],
@@ -1183,6 +1306,9 @@ async function time(options) {
     await untilLoaded(first.page);
     await first.page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
     if (home) await openThreeBooks(first.page);
+    const inText = options.text ? wordOfTheText(place.library) : null;
+    if (options.text && !inText) usage(`the library of ${books} books holds no text: run "prepare" with --words`);
+    if (inText) await indexTheText(first.page);
     await sleep(2000);
     await stop(first);
     results[books] = [];
@@ -1191,7 +1317,7 @@ async function time(options) {
       let result = null;
       for (let attempt = 1; !result && attempt <= 3; attempt++) {
         try {
-          result = await timedStart(app, place, port, options.trace ? { folder: resolve(options.trace), name: `wall-${books}-${i}-${attempt}` } : null, home);
+          result = await timedStart(app, place, port, options.trace ? { folder: resolve(options.trace), name: `wall-${books}-${i}-${attempt}` } : null, home, inText);
           if (result.hidden) throw new Error("the window was hidden or minimized during the start");
         } catch (error) {
           result = null;
@@ -1224,6 +1350,13 @@ async function time(options) {
     `Words searched: ${Object.entries(results)
       .map(([n, rs]) => `${n}: ${[...new Set(rs.map((r) => r.word))].join(", ")}`)
       .join("; ")}.`,
+    ...(options.text
+      ? [
+          `In the text: ${Object.entries(results)
+            .map(([n, rs]) => `${n}: ${[...new Set(rs.map((r) => r.text.said))].join(" / ")}`)
+            .join("; ")}.`,
+        ]
+      : []),
   ];
   const text = [...head, "", table, "", ...notes].join("\n");
   console.log(`\n${text}`);
@@ -1383,6 +1516,20 @@ async function pages(options) {
     renameSync(join(copy.library, author.name, title), join(copy.library, author.name, `${title} (${number})`));
     numbered.push({ author: author.name, title, numbered: `${title} (${number})` });
   }
+  // calibre's own database beside the books, as in a library that came from it, with a column of
+  // each kind (session OF3): forty of the books whose card says a number of calibre's have a value
+  const theirs = [];
+  let calibreId = null;
+  for (const author of readdirSync(copy.library, { withFileTypes: true })) {
+    if (!author.isDirectory() || theirs.length >= 40) continue;
+    for (const title of readdirSync(join(copy.library, author.name))) {
+      const card = join(copy.library, author.name, title, "book.json");
+      const origin = existsSync(card) && theirs.length < 40 ? JSON.parse(readFileSync(card, "utf8")).origin?.calibre : null;
+      if (origin) theirs.push(origin.id);
+      calibreId ??= origin?.library ?? null;
+    }
+  }
+  if (theirs.length) await calibreBeside(copy.library, calibreId, theirs);
   const numberedNow = () => numbered.filter((n) => existsSync(join(copy.library, n.author, n.numbered))).length;
 
   // the sources stood in for by a server of the run, and a folder standing for an e-reader (a
@@ -1751,6 +1898,9 @@ ConvertTo-Json -Compress @($out)`;
 
   const SHELF = "Run of session 40";
   let dragged = null;
+  // ---- Fields of one's own (docs/OWN-FIELDS.md; scripts/fields-steps.mjs)
+  await fieldSteps({ W, page, step, press, until, picture, typeText, undoKey, toLibrary, words, copy, calibre: theirs.length, ctrl, shift });
+
   await step("shelf", "a shelf made, in the menu", async () => {
     await nav("shelves.title");
     await press(`input`, "shelves.name");
@@ -1889,7 +2039,7 @@ ConvertTo-Json -Compress @($out)`;
   await step("convert", "the book added converted, from its page", async () => {
     const has = await page.eval(`${W}.lines([${added.id}]).then((l) => l[0].formats)`);
     // (since session 49 a format is converted from its file's "⋯" on the book's page: its menu
-    // offers "Convert into …", one entry a format)
+    // offers "Convert to …", one entry a format)
     const from = has.includes("EPUB") ? "EPUB" : has[0];
     const more = await page.eval(
       `(() => { const row = [...document.querySelectorAll(".book-page .book-file")].find((r) => r.querySelector(".book-file-format")?.textContent.trim() === ${JSON.stringify(from)}); const b = row?.querySelector(".book-more"); return b ? ${W}.at(b) : null; })()`,
@@ -1925,6 +2075,10 @@ ConvertTo-Json -Compress @($out)`;
     if (!turned) throw new Error("the page shown did not change after turning it");
     await picture("gesture-read-page-turned");
   });
+
+  // ---- A reading life (docs/READING-LIFE.md; scripts/life-steps.mjs)
+  await page.key("Escape");
+  await lifeSteps({ W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: () => added.id });
 
   await step("rename", "every folder renamed Author/Title (Settings, My library), then taken back by Ctrl+Z", async () => {
     await page.key("Escape");
@@ -2008,9 +2162,9 @@ ConvertTo-Json -Compress @($out)`;
     await picture("gesture-organize-review");
     const certain = await page.eval(`!!${W}.find("main.content button", ${JSON.stringify(words.like("sort.acceptCertain_one"))})`);
     await press("main.content button", certain ? "sort.acceptCertain_one" : "sort.validate");
-    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.apply_one"))})`))) throw new Error("no “Write 1 validated book” once the book was validated");
+    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.apply_one"))})`))) throw new Error("no “Write 1 accepted book” once the book was accepted");
     await press("main.content button", "sort.apply_one");
-    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.takeBack_one"))})`, 60_000))) throw new Error("no “Take 1 book back” once the book was written");
+    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.takeBack_one"))})`, 60_000))) throw new Error("no “Undo for 1 book” once the book was written");
     const written = fieldsOf(await page.eval(`${W}.lines([${book.id}]).then((l) => l[0])`));
     const changed = differences(before, written);
     if (written.pubdate !== "1901-01-01")
@@ -2228,10 +2382,9 @@ ConvertTo-Json -Compress @($out)`;
   // A book of the run's own, that has nothing a Kindle takes by mail (its card comes from its name)
   const LETTERS = "The Lamp by the Harbour";
   const fb2 = join(inbox, `${LETTERS} - Ada Example.fb2`);
-  writeFileSync(
-    fb2,
-    `<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><genre>prose</genre><author><first-name>Ada</first-name><last-name>Example</last-name></author><book-title>${LETTERS}</book-title><lang>en</lang></title-info></description><body>${[1, 2, 3].map((n) => `<section><title><p>Chapter ${n}</p></title>${"<p>The lamp was lit every evening, and the boats came in one after the other.</p>".repeat(40)}</section>`).join("")}</body></FictionBook>`,
-  );
+  // (kept here too: a book added leaves the inbox, and `discover-added` makes its own from this one)
+  const lampText = `<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><genre>prose</genre><author><first-name>Ada</first-name><last-name>Example</last-name></author><book-title>${LETTERS}</book-title><lang>en</lang></title-info></description><body>${[1, 2, 3].map((n) => `<section><title><p>Chapter ${n}</p></title>${"<p>The lamp was lit every evening, and the boats came in one after the other.</p>".repeat(40)}</section>`).join("")}</body></FictionBook>`;
+  writeFileSync(fb2, lampText);
   let lamp = null;
   await step("mail-convert", "a book that has only an FB2 sent by mail: converted first, once asked", async () => {
     await toLibrary();
@@ -2605,6 +2758,11 @@ ConvertTo-Json -Compress @($out)`;
     return shown.reverse().join("; ");
   });
 
+  await step("fields-assistant", "the assistant told of the user's own fields by their names, and a column of one tried", async () => {
+    if (!(await page.eval(`${W}.invoke("fields").then((all) => all.some((f) => f.name === "Page count"))`))) return "no field made in this run (fields-made): nothing to say";
+    return fieldsToAssistant({ W, page, tick, until, picture, assistant: assistants[0] ?? (await assistant("The run's assistant")) });
+  });
+
   await step("connector-saga", "a saga's order proposed by an assistant on two lists that differ, seen in the window, kept but for one book, then taken back", async () => {
     await page.eval(`(document.querySelector("main.content").scrollTop = 0, 0)`);
     await tick("organize");
@@ -2848,10 +3006,7 @@ ConvertTo-Json -Compress @($out)`;
 
   await step("discover-added", "a book proposed, then added to the library, leaves the list", async () => {
     const file = join(inbox, `${FAR} - ${WRITER}.fb2`);
-    writeFileSync(
-      file,
-      readFileSync(fb2, "utf8").replaceAll(LETTERS, FAR).replace("<first-name>Ada</first-name><last-name>Example</last-name>", "<first-name>Mira</first-name><last-name>Sol</last-name>"),
-    );
+    writeFileSync(file, lampText.replaceAll(LETTERS, FAR).replace("<first-name>Ada</first-name><last-name>Example</last-name>", "<first-name>Mira</first-name><last-name>Sol</last-name>"));
     if (!(await boxed()).includes(FAR)) throw new Error("it is not proposed before it is added");
     await dropped(file);
     // (a book added is shown on the wall)
@@ -2959,6 +3114,169 @@ ConvertTo-Json -Compress @($out)`;
     return next.said;
   });
   for (const one of assistants) one.child.kill();
+
+  // ---- In the text (docs/TEXT.md), on a library whose books hold some
+  const inText = wordOfTheText(copy.library);
+  const textStep = (name, what, run) => (inText ? step(name, what, run) : undefined);
+  const textNow = () => page.eval(`${W}.invoke("text_index")`);
+  /** How many books hold a word that begins so, from their files: accents and capitals left out, as the index does. */
+  const holding = (word) => {
+    const begun = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${word}`, "u");
+    const books = new Set();
+    for (const file of epubsOf(copy.library)) if (!books.has(dirname(file)) && begun.test(textOf(file).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase())) books.add(dirname(file));
+    return books.size;
+  };
+  const totalSaid = async () => Number((await page.eval(HEAD_TEXT)).replace(/[\s,.\u202f]/g, "").match(/\d+/)?.[0]);
+  const readBar = `.reading-layer:not([data-away])`;
+  const percentRead = async () => Number((await page.eval(`document.querySelector("${readBar} .reading-percent")?.textContent ?? ""`)).match(/(\d+)\s?%/)?.[1]);
+  /** A book opened in the reader and laid out: its percentage shown. */
+  const untilRead = async () => {
+    if (!(await until(`/\\d/.test(document.querySelector("${readBar} .reading-percent")?.textContent ?? "")`, 30_000))) throw new Error("the reader did not open the book");
+    await sleep(1500);
+  };
+  const toText = async () => {
+    // (no Escape: it would empty the page's own box)
+    await nav("text.title");
+    if (!(await until(`document.querySelector("#text-box")`))) throw new Error('the box of "In the text" was not drawn');
+  };
+
+  await textStep("text-made", "the index of the books' text made, from its page", async () => {
+    await toLibrary();
+    await nav("text.title");
+    if (!(await until(`document.querySelector(".text-offer button.primary")`))) throw new Error("the index was not offered");
+    const offered = await textNow();
+    if (offered.on || !offered.books || !offered.guessBytes) throw new Error(`before it is made: ${JSON.stringify(offered)}`);
+    await picture("text-offered");
+    const began = Date.now();
+    await press(".text-offer button.primary", "text.make");
+    if (!(await until(`document.querySelector(".text-making progress")`, 5000))) throw new Error("its making is not shown");
+    if (await until(`document.querySelector(".text-making progress").value > 0`, 60_000)) await picture("text-making");
+    if (!(await until(`${W}.invoke("text_index").then((i) => i.state === "ready")`, 600_000))) throw new Error(`not made after ten minutes: ${JSON.stringify(await textNow())}`);
+    const seconds = (Date.now() - began) / 1000;
+    if (!(await until(`!document.querySelector(".text-making")`, 5000))) throw new Error("made, it is still shown being made");
+    const made = await textNow();
+    // (a book whose only text is a format the run made up a few bytes of can fail: said, not hidden)
+    if (made.done !== made.books || !made.bytes) throw new Error(`made: ${JSON.stringify(made)}`);
+    return `${made.done} books, ${made.failed} not read, ${(made.bytes / 1e6).toFixed(1)} MB in ${seconds.toFixed(1)} s; ${(offered.guessBytes / 1e6).toFixed(1)} MB and ${offered.guessSeconds} s were announced`;
+  });
+
+  await textStep("text-found", "a word typed, the books that hold it counted from their files", async () => {
+    await toText();
+    await page.clickOn("#text-box");
+    for (const letter of inText) await page.key(letter);
+    if (!(await until(TEXT_SAID(inText)))) throw new Error(`"${inText}" was not found: ${await page.eval(HEAD_TEXT)}`);
+    const [said, held] = [await totalSaid(), holding(inText)];
+    if (said !== held) throw new Error(`"${inText}": the page says ${said} books, their files ${held}`);
+    const marks = await page.eval(`[...document.querySelectorAll(".text-place mark")].map((m) => m.textContent)`);
+    const wrong = marks.filter((m) => !m.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().startsWith(inText));
+    if (wrong.length) throw new Error(`marked, and not what was looked for: ${wrong.join(", ")}`);
+    await sleep(800);
+    await picture("text-found");
+    return `"${inText}": ${said} books, ${marks.length} places shown`;
+  });
+
+  await textStep("text-opened", "a place found opened in the reader, the page where the book was left kept", async () => {
+    await toText();
+    if (!(await until(`document.querySelector(".text-books .text-place")`))) throw new Error("what was found is not there any more");
+    // the first book found is read some pages from its own page, then left
+    const id = Number(await page.eval(`document.querySelector(".text-book:has(button.text-place) [data-book]").dataset.book`));
+    const { uuid, title } = (await page.eval(`${W}.lines([${id}])`))[0];
+    const keptNow = () => page.eval(`${W}.invoke("reading_memory").then((m) => m.places[${JSON.stringify(uuid)}] ?? null)`);
+    await page.clickOn(`.text-book [data-book="${id}"]`);
+    if (!(await until(`document.querySelector(".book-page .book-read button")`))) throw new Error("the book's page was not drawn");
+    await press(".book-page .book-read button");
+    await untilRead();
+    for (let i = 0; i < 4; i++) {
+      await press(`${readBar} .reading-turn-right`);
+      await sleep(700);
+    }
+    const left = await keptNow();
+    if (!left?.cfi) throw new Error(`the page reached is not kept: ${JSON.stringify(left)}`);
+    // the place found farthest in the book, among those shown
+    await press(`[role="tab"]`, null, { words: `^${words.text("nav.library")}` });
+    await toText();
+    const chosen = await page.eval(`(() => {
+      const all = [...document.querySelectorAll('.text-book:has([data-book="${id}"]) button.text-place')].map((b) => ({ b, far: Number(b.querySelector(".text-place-where .muted").textContent.match(/\\d+/)[0]) }));
+      const one = all.sort((x, y) => y.far - x.far)[0];
+      document.querySelectorAll("[data-run-place]").forEach((e) => e.removeAttribute("data-run-place"));
+      one.b.dataset.runPlace = "";
+      return { far: one.far, name: one.b.querySelector("bdi")?.textContent ?? null, words: one.b.querySelector("mark").textContent, around: one.b.querySelector(".text-place-words").textContent };
+    })()`);
+    await page.clickOn("[data-run-place]");
+    await untilRead();
+    // the reader's own search opens with the words, at the first of them from there on
+    const here = `${readBar} .reading-search-place[aria-current]`;
+    if (!(await until(`document.querySelector("${here}")`, 30_000)))
+      throw new Error(`“${chosen.words}” was not found in the reader: ${await page.eval(`document.querySelector("${readBar} .reading-search-state")?.textContent ?? "no search"`)}`);
+    await sleep(800);
+    await picture("text-opened");
+    const plain = (text) => text.replace(/[\s…]+/g, " ").trim();
+    const [at, seen] = [
+      await percentRead(),
+      await page.eval(
+        `(() => { const e = document.querySelector("${here}"); return { chapter: e.closest("section").querySelector("h3").textContent, words: e.querySelector("mark").textContent, line: e.textContent }; })()`,
+      ),
+    ];
+    if (seen.words !== chosen.words) throw new Error(`opened at “${seen.words}”, not at “${chosen.words}”`);
+    if (chosen.name && seen.chapter !== chosen.name) throw new Error(`opened in "${seen.chapter}", not in "${chosen.name}"`);
+    // (the same place: the few letters before the word are those the page "In the text" showed)
+    const before = plain(chosen.around.slice(0, chosen.around.indexOf(chosen.words))).slice(-12);
+    if (!plain(seen.line).includes(before)) throw new Error(`opened at “${plain(seen.line)}”, not where “${plain(chosen.around)}” was shown`);
+    if (at < chosen.far - 1) throw new Error(`the place at ${chosen.far} % was opened at ${at} %`);
+    await press(`${readBar} .reading-search-close`);
+    // some pages around it: the page where the book was left is still the one kept, and leads back
+    for (let i = 0; i < 2; i++) {
+      await press(`${readBar} .reading-turn-right`);
+      await sleep(700);
+    }
+    const after = await keptNow();
+    if (JSON.stringify(after) !== JSON.stringify(left)) throw new Error(`the page where the book was left was replaced: ${JSON.stringify(left)}, then ${JSON.stringify(after)}`);
+    const back = `${W}.find("${readBar} button", ${JSON.stringify(words.like("reading.back"))})`;
+    for (let i = 0; i < 6 && (await percentRead()) !== Math.round(left.fraction * 100); i++) {
+      if (!(await page.eval(`!!(${back})`))) break;
+      await press(`${readBar} button`, "reading.back");
+      await sleep(900);
+    }
+    if ((await percentRead()) !== Math.round(left.fraction * 100)) throw new Error(`"${words.text("reading.back")}" led to ${await percentRead()} %, not to ${Math.round(left.fraction * 100)} %`);
+    await picture("text-back-where-left");
+    return `“${title}”: “${chosen.words}” in ${chosen.name ?? "a part with no name"}, ${chosen.far} %, shown at ${at} %; left at ${Math.round(left.fraction * 100)} %`;
+  });
+
+  await textStep("text-line", "the Library's line, which leads to the same words", async () => {
+    await press(`[role="tab"]`, null, { words: `^${words.text("nav.library")}` }).catch(() => {});
+    await toLibrary();
+    await page.clickOn(".search input");
+    await page.key("a", { modifiers: ctrl, commands: ["selectAll"] });
+    for (const letter of inText) await page.key(letter);
+    if (!(await until(`${W}.find("header.page-head button.link", ${JSON.stringify(words.like("text.also"))})`))) throw new Error("the Library does not say how many books hold the word in their text");
+    // (a narrow window: the column opened for its search is over the line, its head closes it)
+    if (await page.eval(`!!document.querySelector('.brand-button[aria-expanded="true"]')`)) {
+      await press(".brand-button");
+      await sleep(400);
+    }
+    await picture("text-line");
+    await press("header.page-head button.link", "text.also");
+    if (!(await until(`document.querySelector("#text-box")?.value === ${JSON.stringify(inText)} && ${TEXT_SAID(inText)}`))) throw new Error("the line did not lead to the same words");
+    return `${await totalSaid()} books`;
+  });
+
+  await textStep("text-removed", "the index removed (Settings, My library): its file gone, the page offers it again", async () => {
+    const files = () => ["text.db", "text.db-wal", "text.db-shm"].filter((name) => existsSync(join(copy.data, name)));
+    if (!files().includes("text.db")) throw new Error("no file of the index in the data folder");
+    await page.clickOn(".sidebar .settings-entry");
+    if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
+    await press(".settings-parts button", "settings.parts.library");
+    if (!(await until(`document.querySelector('section[aria-labelledby="t-text-index"] button.danger')`))) throw new Error("the index is not in Settings");
+    await page.eval(`(document.querySelector('section[aria-labelledby="t-text-index"]').scrollIntoView({ block: "center" }), 0)`);
+    await picture("text-settings");
+    await press('section[aria-labelledby="t-text-index"] button.danger', "text.remove");
+    if (!(await until(`${W}.invoke("text_index").then((i) => !i.on)`))) throw new Error("the index is still on");
+    for (let i = 0; i < 50 && files().length; i++) await sleep(100);
+    if (files().length) throw new Error(`still in the data folder: ${files().join(", ")}`);
+    await nav("text.title");
+    if (!(await until(`document.querySelector(".text-offer button.primary")`))) throw new Error("the page does not offer it again");
+  });
+
   // (whatever failed before: the made-up password does not stay in the system's store)
   await page.eval(`${W}.invoke("set_mail_account", { account: null, password: null }).then(() => 0)`).catch(() => {});
 
@@ -3116,7 +3434,6 @@ async function calibreFrom(made, to, count) {
     CREATE TABLE publishers (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE books_publishers_link (id INTEGER PRIMARY KEY, book INTEGER, publisher INTEGER);
     CREATE TABLE identifiers (id INTEGER PRIMARY KEY, book INTEGER, type TEXT, val TEXT);
-    CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT, name TEXT, datatype TEXT);
     CREATE TABLE library_id (id INTEGER PRIMARY KEY, uuid TEXT);
     INSERT INTO library_id (uuid) VALUES ('window-run-first');`);
   const authors = new Map();
@@ -3171,6 +3488,11 @@ async function calibreFrom(made, to, count) {
       db.prepare("INSERT INTO data (book, format, uncompressed_size, name) VALUES (?, ?, ?, ?)").run(id, extname(book).slice(1).toUpperCase(), readFileSync(join(from, book)).length, name);
     }
   }
+  // (a column of each kind calibre has: those that can come are ticked at first, and become fields)
+  columnsInto(
+    db,
+    Array.from({ length: Math.min(40, id) }, (_, n) => n + 1),
+  );
   db.close();
   return id;
 }
@@ -3218,7 +3540,8 @@ async function first(options) {
   mkdirSync(out, { recursive: true });
   const sources = { calibre: join(out, "sources", "Calibre Library"), loose: join(out, "sources", "loose"), empty: join(out, "sources", "empty") };
   console.log(`making a calibre library and a folder of loose files from ${made}…`);
-  const counted = { calibre: await calibreFrom(made, sources.calibre, count), loose: looseFrom(made, sources.loose, count), empty: 0 };
+  if (options.calibre) cpSync(resolve(options.calibre), sources.calibre, { recursive: true });
+  const counted = { calibre: options.calibre ? "its own" : await calibreFrom(made, sources.calibre, count), loose: looseFrom(made, sources.loose, count), empty: 0 };
   mkdirSync(sources.empty, { recursive: true });
 
   const lines = [
@@ -3229,6 +3552,7 @@ async function first(options) {
     "| Folder | Clicks to the wall | Proposed | First book drawn after “Use this folder” | The end | What the wall shows |",
     "|---|--:|---|--:|--:|---|",
   ];
+  const said = [];
   let failed = false;
   for (const kind of ["calibre", "loose", "empty"]) {
     // each run on its own copy: the folder taken in is written to
@@ -3326,6 +3650,15 @@ async function first(options) {
         `document.querySelector(".beginning") ? "“" + document.querySelector(".beginning p").textContent + "”" : document.querySelectorAll(".cover-grid .book-card[data-book]").length + " covers in sight"`,
       );
       const seconds = (ms) => (ms === null ? "—" : `${(ms / 1000).toFixed(2)} s`);
+      if (kind === "calibre") {
+        // calibre's columns, ticked at first, came in with the books: each that can is a field, and as many books have a value
+        const columns = await page.eval(`window.__TAURI_INTERNALS__.invoke("calibre_columns")`);
+        const can = columns.filter((c) => c.as);
+        const books = await page.eval(`Promise.all(${JSON.stringify(can.map((c) => c.field ?? ""))}.map((id) => window.__TAURI_INTERNALS__.invoke("field_books", { id })))`);
+        const short = can.flatMap((c, i) => (c.field && books[i] === c.books ? [] : [`${c.name} (${c.as}): ${books[i]} of ${c.books}`]));
+        if (short.length || (!options.calibre && can.length !== CAN_COME)) throw new Error(`calibre's columns that did not come in whole: ${short.join(", ") || `${can.length} of ${CAN_COME}`}`);
+        said.push("", `calibre's columns become fields, books with a value: ${can.map((c, i) => `${c.name} (${c.as}) ${books[i]}`).join(", ")}.`);
+      }
       lines.push(
         `| ${kind} (${counted[kind]} books) | ${clicks} | ${proposed.length ? proposed.map((p) => (p === folder ? `**${basename(p)}**` : basename(p))).join(", ") : "nothing"} | ${seconds(t.first)} | ${seconds(t.end)} | ${wall} |`,
       );
@@ -3341,7 +3674,7 @@ async function first(options) {
     if (pictures.length) lines.push("", ...pictures.map((p) => `- ${p}`), "");
     await stop(s);
   }
-  lines.push("", "Clicks counted from the first screen: the folder (proposed, or the system's dialog), “Use this folder”, a theme. The dialog itself is answered in the page.");
+  lines.push(...said, "", "Clicks counted from the first screen: the folder (proposed, or the system's dialog), “Use this folder”, a theme. The dialog itself is answered in the page.");
   writeFileSync(join(out, "first.md"), `${lines.join("\n")}\n`);
   console.log(`written: ${join(out, "first.md")}`);
   if (failed) process.exit(1);

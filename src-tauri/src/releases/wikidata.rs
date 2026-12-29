@@ -96,7 +96,7 @@ pub fn find(http: &Http, query: &str, language: &str, owned: &[OwnedBook]) -> Ap
         let volumes = parts(http, &qid, language)?;
         let shared = volumes.iter().filter(|v| owned.iter().any(|o| same_work(&v.title, &o.title))).count();
         if shared > 0 {
-            return Ok(Some(Catalog { source: "wikidata", name: query.to_string(), url: format!("https://www.wikidata.org/wiki/{qid}"), volumes, min_readers: None }));
+            return Ok(Some(Catalog { source: "wikidata", name: query.to_string(), url: format!("https://www.wikidata.org/wiki/{qid}"), volumes, min_readers: None, bundles: Vec::new() }));
         }
     }
     Ok(None)

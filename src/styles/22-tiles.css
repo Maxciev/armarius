@@ -284,7 +284,7 @@
   }
 
   /* ---- what opens over the page: a window that floats, looked at ---- */
-  :root[data-panels-frame="box"] :is(.context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .palette, .selection-bar, .whats-new, .reading-look, .veil > .panel) {
+  :root[data-panels-frame="box"] :is(.context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .palette, .selection-bar, .whats-new, .reading-look, .reading-passage, .veil > .panel) {
     border: calc(var(--weight) + 1px) solid var(--accent);
     border-image: var(--tile-active) 1;
   }

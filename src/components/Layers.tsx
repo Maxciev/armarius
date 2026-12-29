@@ -5,7 +5,7 @@ import { Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import type { Shelves } from "../finding";
-import { lookKept, lookUnder, readableFormat, readingKey, type Paper, type ReadingMemory } from "../reading";
+import { lookKept, lookUnder, readableFormat, readingKey, type Paper, type ReadingMemory, type ReadingStart } from "../reading";
 import { sayDone } from "../undo";
 import type { useLibrary } from "../useLibrary";
 import type { useReadingTabs } from "../useReadingTabs";
@@ -32,7 +32,7 @@ interface BookLayerProps {
   dropBooks: Held["dropBooks"];
   /** "Organize": the book in "To organize". */
   startSort: (ids: number[], name: string) => void;
-  readBook: (book: Book, format?: string) => void;
+  readBook: (book: Book, at?: ReadingStart) => void;
   shelves: Shelves;
   /** Where the book was left in its reading. */
   readAt: number | undefined;
@@ -108,7 +108,7 @@ export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, 
 
 type Tabs = ReturnType<typeof useReadingTabs>;
 
-interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePlace" | "bookChanged" | "readingWide" | "setReadingWide"> {
+interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePlace" | "arrived" | "lookedAt" | "bookChanged" | "readingWide" | "setReadingWide"> {
   book: Book;
   reading: ReadingMemory;
   /** The paper the theme worn brings (`ThemeFile.paper`), if it brings one. */
@@ -117,6 +117,8 @@ interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePl
   shown: boolean;
   /** The format chosen on the book's page, if one was (`askedFormats`). */
   asked?: string;
+  /** The place it was asked to be opened at, until the reader has gone there (`askedStarts`). */
+  start?: ReadingStart;
 }
 
 /**
@@ -124,7 +126,7 @@ interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePl
  * for the library stays laid out where it was, unseen and out of reach of the pointer and the
  * keyboard (`inert`): shown again, it is there at once.
  */
-export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePlace, bookChanged, readingWide, setReadingWide, shown, asked }: ReadingLayerProps) {
+export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePlace, arrived, lookedAt, bookChanged, readingWide, setReadingWide, shown, asked, start }: ReadingLayerProps) {
   const { t } = useTranslation();
   // (the format chosen on its page, else the one it was left in, if it still has it; the same as
   // long as its tab is open, unless another is chosen)
@@ -154,9 +156,12 @@ export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePla
             book={book}
             format={format}
             place={reading.places[readingKey(book)] ?? null}
+            start={start ?? null}
+            onArrived={() => arrived(readingKey(book))}
             look={look}
             onLook={(chosen) => saveLook(lookKept(reading.look, chosen, paper, format))}
             onPlace={(place) => savePlace(readingKey(book), place)}
+            onAway={(place) => lookedAt(readingKey(book), place)}
             onBookChanged={bookChanged}
             wide={readingWide}
             onWide={setReadingWide}

@@ -317,7 +317,7 @@ fn conflict(library: &Path, path: &str) -> Option<Conflict> {
 fn card_fields(bytes: &[u8]) -> Option<Map<String, Value>> {
     let fields: Map<String, Value> = serde_json::from_slice(bytes).ok()?;
     serde_json::from_value::<Card>(Value::Object(fields.clone())).ok().filter(|card| !card.id.is_empty())?;
-    Some(fields)
+    Some(super::fields::apart(fields))
 }
 
 /// The fields of a card that say how the others came to be, and are not shown: when each was
@@ -358,9 +358,9 @@ fn base_of(dir: &Path, mine: &Map<String, Value>, theirs: &Map<String, Value>) -
 }
 
 /// The order the page shows a card's fields in, as a book's page does; the others after, by name.
-const ORDER: [&str; 19] = [
-    "title", "sortTitle", "authors", "authorSort", "series", "cycle", "tags", "languages", "published", "publisher", "identifiers", "description", "rating", "reading", "cover", "files", "organized",
-    "added", "origin",
+const ORDER: [&str; 21] = [
+    "title", "sortTitle", "authors", "authorSort", "series", "cycle", "tags", "languages", "published", "publisher", "identifiers", "description", "rating", "reading", "aside", "finished", "cover",
+    "files", "organized", "added", "origin",
 ];
 
 /// The fields where the two cards differ, in the order a book's page has them, and how many are
@@ -478,6 +478,12 @@ pub fn settle(library: &Path, data: &Path, copy: &str, keep: Keep, picks: &BTree
     let found = conflict(library, copy).ok_or_else(|| AppError::new("notAStray", copy))?;
     let original = found.original.as_ref().map(|o| o.path.clone());
     let to_bin = |path: &Path, what: &str| bin::away(library, path, Kind::File, what, system).map_err(|why| trash_failed(path, why));
+    // the library's fields: whichever version is kept, those only the other has are added to it
+    let of_fields = original.as_ref().map(|o| library.join(o)).filter(|path| *path == super::fields::path(library));
+    let other_fields = of_fields.as_ref().map(|path| fs::read(if keep == Keep::Copy { path } else { &copy_path })).transpose()?;
+    if let (Some(other), Keep::Original) = (&other_fields, keep) {
+        super::fields::add_missing(library, other)?;
+    }
     let gone = match (found.of, keep) {
         (_, Keep::Original) => to_bin(&copy_path, &name)?,
         (Of::Card, Keep::Copy | Keep::Both) => {
@@ -485,11 +491,11 @@ pub fn settle(library: &Path, data: &Path, copy: &str, keep: Keep, picks: &BTree
             let theirs_bytes = fs::read(&copy_path)?;
             let theirs = card_fields(&theirs_bytes).ok_or_else(|| AppError::new("badCard", copy))?;
             let card: Card = match keep {
-                Keep::Copy => serde_json::from_value(Value::Object(theirs)).map_err(|e| AppError::new("badCard", e))?,
+                Keep::Copy => serde_json::from_value(Value::Object(super::fields::together(theirs))).map_err(|e| AppError::new("badCard", e))?,
                 _ => {
                     let mine = card_fields(&fs::read(dir.join(CARD_FILE))?).ok_or_else(|| AppError::new("badCard", dir.join(CARD_FILE).display()))?;
                     let base = base_of(&dir, &mine, &theirs);
-                    serde_json::from_value(Value::Object(merged(&mine, &theirs, base.as_ref(), picks)?)).map_err(|e| AppError::new("badCard", e))?
+                    serde_json::from_value(Value::Object(super::fields::together(merged(&mine, &theirs, base.as_ref(), picks)?))).map_err(|e| AppError::new("badCard", e))?
                 }
             };
             match Open::at(&dir) {
@@ -534,6 +540,9 @@ pub fn settle(library: &Path, data: &Path, copy: &str, keep: Keep, picks: &BTree
             gone
         }
     };
+    if let (Some(other), Keep::Copy) = (&other_fields, keep) {
+        super::fields::add_missing(library, other)?;
+    }
     let changed = match &found.book {
         Some(book) => index::read_places(library, data, std::slice::from_ref(book), &[])?,
         None => index::Changed::default(),

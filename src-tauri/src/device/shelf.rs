@@ -26,10 +26,11 @@ use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::folder::add::{self, AddReport};
 use crate::folder::card::{self, Card, Open, Reading, write_json};
-use crate::folder::index;
+use crate::folder::{days, index, marks, shelves};
 use crate::titles;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -41,7 +42,7 @@ const KOBO_PREFIX: &str = "file:///mnt/onboard/";
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadState {
-    /// "reading" or "read".
+    /// "reading", "read", or "aside" (KOReader's "abandoned").
     pub status: &'static str,
     /// Part read, 0 to 100.
     pub percent: Option<u8>,
@@ -555,51 +556,109 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
 /// Writes into the library what the reader says was read: a book finished on the reader is
 /// marked read, a book begun is marked as being read. Nothing is ever unmarked from here. Stars
 /// given on the reader are taken by a book that has none in the library (never over the user's).
+/// The day a book was finished is the reader's, when it says one. A book set aside there is set
+/// aside here, unless the library's own word came after; one set aside here is being read again once
+/// it was read on there since.
 /// Returns the books newly marked read.
 pub fn sync_reading(library: &Path, data: &Path, device: &Device, books: &[ReaderBook], now: i64) -> AppResult<Vec<i64>> {
     let mut marked = Vec::new();
     for entry in books {
         let Some(id) = entry.book else { continue };
-        if entry.read.is_none() && entry.rating.is_none() {
-            continue;
-        }
-        if index::by_id(data, id)?.is_none() {
-            continue;
-        }
-        // (the book is held while its card is read and written: see `folder::lock`)
-        let Ok((location, mut open)) = Open::book(library, data, id) else { continue };
-        let card = &open.card;
-        let already = card.reading.as_ref().map(|r| r.status.as_str()).unwrap_or("");
-        // read stays read; a book being read only moves forward
-        let news = entry.read.as_ref().filter(|read| match (already, read.status) {
-            ("read", _) => false,
-            (_, "read") => true,
-            ("reading", _) => card.reading.as_ref().and_then(|r| r.percent) != read.percent,
-            _ => true,
-        });
-        let stars = entry.rating.filter(|_| card.rating.is_none());
-        if news.is_none() && stars.is_none() {
-            continue;
-        }
-        let written = open.write(|card| {
-            if let Some(read) = news {
-                card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(device.name.clone()) });
-                card.changed.insert("reading".into(), card::iso(now));
-            }
-            if let Some(stars) = stars.filter(|_| card.rating.is_none()) {
-                card.rating = Some(f64::from(stars));
-                card.changed.insert("rating".into(), card::iso(now));
-            }
-        });
-        drop(open);
-        if written.is_ok() {
-            index::refresh(library, data, id, &location.folder)?;
-            if news.is_some_and(|read| read.status == "read") {
-                marked.push(id);
-            }
+        // (a card that cannot be written is passed over: the others are not kept waiting for it)
+        if let Taken::Written { read: true } = take_reading(library, data, &device.name, id, entry.read.as_ref(), entry.rating, now)? {
+            marked.push(id);
         }
     }
     Ok(marked)
+}
+
+/// What became of what a reader said of a book.
+#[derive(Debug)]
+pub enum Taken {
+    /// The card had it already, or the book is no longer there.
+    Nothing,
+    /// It is on the card; `read`: the book is newly marked read.
+    Written { read: bool },
+    /// The card could not be read, or written.
+    Refused(AppError),
+}
+
+/// Writes on one book's card what the reader named `from` says of it, by the rules of
+/// `sync_reading`.
+pub fn take_reading(library: &Path, data: &Path, from: &str, id: i64, read: Option<&ReadState>, rating: Option<u8>, now: i64) -> AppResult<Taken> {
+    if (read.is_none() && rating.is_none()) || index::by_id(data, id)?.is_none() {
+        return Ok(Taken::Nothing);
+    }
+    // (the book is held until the index has its card: see `folder::lock`)
+    let (location, mut open) = match Open::book(library, data, id) {
+        Ok(found) => found,
+        Err(error) => return Ok(Taken::Refused(error)),
+    };
+    // (`write` makes the change again on the card another program left: the last is the one written over)
+    let earlier = RefCell::new(open.card.clone());
+    let written = open.write(|card| {
+        earlier.replace(card.clone());
+        note_reading(card, from, read, rating, now);
+    });
+    match written {
+        Ok(false) => return Ok(Taken::Nothing),
+        Ok(true) => {}
+        Err(error) => return Ok(Taken::Refused(error)),
+    }
+    let indexed = index::refresh(library, data, id, &location.folder);
+    let (was, card) = (earlier.into_inner(), open.card.clone());
+    drop(open);
+    if marks::was_finished(&was, &card) {
+        shelves::leave_to_read(library, &card.id, now);
+    }
+    indexed?;
+    Ok(Taken::Written { read: marks::is_read(&card) && !marks::is_read(&was) })
+}
+
+/// What a reader says of a book, put on its card by the rules of `sync_reading`. It looks at the
+/// card it is given, which may not be the one first read (see `Open::write`).
+fn note_reading(card: &mut Card, from: &str, read: Option<&ReadState>, rating: Option<u8>, now: i64) {
+    let part = card.reading.as_ref().and_then(|r| r.percent);
+    // whether the reader's word came after this moment of the card's (after none, when it has none)
+    let since = |read: &ReadState, when: Option<&String>| {
+        let secs = |date: Option<&String>| date.and_then(|date| card::secs_of(date));
+        when.is_none() || secs(read.date.as_ref()).is_some_and(|said| secs(when).is_none_or(|when| said > when))
+    };
+    // read stays read; a book being read follows the reader
+    let news = read.filter(|read| match (marks::state(card), read.status) {
+        (Some("read"), _) => false,
+        (_, "read") => true,
+        (Some("aside"), "aside") => false,
+        (_, "aside") => since(read, card.changed.get("aside")) && since(read, card.reading.as_ref().and_then(|r| r.date.as_ref())),
+        (Some("aside"), _) => part != read.percent && since(read, card.aside.as_ref()),
+        (Some("reading"), _) => part != read.percent,
+        _ => true,
+    });
+    if let Some(read) = news {
+        let said = |status: &str| Reading { status: status.into(), percent: read.percent, date: read.date.clone(), source: Some(from.to_string()) };
+        match read.status {
+            "read" => marks::finish(card, said("read"), days::said(read.date.as_deref(), now), now),
+            "aside" => {
+                // (a reader whose clock is ahead does not date it after today)
+                card.aside = Some(read.date.clone().filter(|date| card::secs_of(date).is_some_and(|said| said <= now)).unwrap_or_else(|| card::iso(now)));
+                card.changed.insert("aside".into(), card::iso(now));
+                // (how far it was read there, for the day it is taken up again)
+                if read.percent.is_some_and(|percent| percent > 0) {
+                    card.reading = Some(said("reading"));
+                    card.changed.insert("reading".into(), card::iso(now));
+                }
+            }
+            status => {
+                card.reading = Some(said(status));
+                card.changed.insert("reading".into(), card::iso(now));
+                marks::no_longer_aside(card, now);
+            }
+        }
+    }
+    if let Some(stars) = rating.filter(|_| card.rating.is_none()) {
+        card.rating = Some(f64::from(stars));
+        card.changed.insert("rating".into(), card::iso(now));
+    }
 }
 
 // ---------------------------------------------------------------- what the library remembers
@@ -846,6 +905,25 @@ fn newer_version(url: Option<&str>, current: &str) -> String {
 mod tests {
     use super::*;
 
+    /// "Read stays read" holds for the card that is written, not for the one first read: a sync tool
+    /// may have brought another computer's "read" between the two.
+    #[test]
+    fn a_book_marked_read_meanwhile_stays_read() {
+        let dir = std::env::temp_dir().join(format!("armarius-read-meanwhile-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(card::CARD_FILE);
+        fs::write(&path, r#"{"format": 1, "id": "read-meanwhile", "title": "Mort"}"#).unwrap();
+        let mut open = Open::at(&dir).unwrap();
+        let theirs = r#"{"format": 1, "id": "read-meanwhile", "title": "Mort", "reading": {"status": "read"}}"#;
+        fs::write(&path, theirs).unwrap();
+        let said = ReadState { status: "reading", percent: Some(42), date: None };
+        assert!(!open.write(|card| note_reading(card, "Kobo", Some(&said), None, 0)).unwrap());
+        assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+        drop(open);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn asks_kobo_within_a_limit() {
         let server = crate::net::testing::serve(|_| (200, "{\"UpgradeURL\": \"https://ereaderfiles.kobo.com/kobo-update-4.38.23852.zip\"}"));
@@ -912,7 +990,9 @@ mod tests {
             uuid: None,
             thumb: None,
             read: None,
+            finished: None,
             organized: false,
+            fields: Default::default(),
         };
         let asimov = vec!["Isaac Asimov".to_string()];
         assert!(differences(&book, "Robot Dreams", &asimov, &Some(("Robots".into(), Some(4.0))), false).is_empty());

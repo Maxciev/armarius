@@ -37,7 +37,7 @@ const found = (backend: Backend, id: number, more: Partial<ReadingFound> = {}): 
 };
 const nothing: ReadingsLook = { lines: 4, found: [], same: 0, missing: [], askable: 0, unanswered: false, stopped: false };
 const ticked = () =>
-  within(screen.getByRole("region", { name: "Readings kept on Babelio" }))
+  within(screen.getByRole("region", { name: "Reading history from Babelio" }))
     .getAllByRole<HTMLInputElement>("checkbox")
     .map((box) => box.checked);
 
@@ -65,8 +65,8 @@ describe("the readings kept on Babelio", () => {
     expect(ticked()).toEqual([true, false, true]);
     expect(screen.queryByRole("button", { name: "Search by original title" })).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Bring in 2 books" }));
-    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent?.includes("Readings brought from Babelio: 2 books"))).toBe(true));
+    await user.click(screen.getByRole("button", { name: "Import 2 books" }));
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent?.includes("Reading history imported from Babelio: 2 books"))).toBe(true));
     expect((backend.asked("readings_bring")[0] as { books: unknown[] }).books).toEqual([
       { id: 1, uuid: backend.books[0].uuid, status: "read", rating: 4.5 },
       { id: 3, uuid: backend.books[2].uuid, status: "reading", rating: null },
@@ -101,6 +101,6 @@ describe("the readings kept on Babelio", () => {
     wrong = false;
     await user.click(screen.getByRole("button", { name: "Choose the exported file…" }));
     await screen.findByText("The file says nothing new about your library.");
-    expect(screen.queryByRole("button", { name: /^Bring in/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Import/ })).toBeNull();
   });
 });

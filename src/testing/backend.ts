@@ -16,11 +16,18 @@
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
-import type { Book, ConnectorSettings, ConnectorState, Discovered, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
+import type { Book, BookEdit, ConnectorSettings, ConnectorState, Discovered, LibraryView, MailAccount, MailSignIn, ReaderDevice, OrganizeRules, RuleWaiting } from "../types";
 import { CONNECTOR_OFF } from "../connector";
 import type { KnownReader } from "../readers";
+import { TextStandIn } from "../madeUpText";
+import { SERVED_OFF, type Served, type ServedState } from "../served";
 import { revisionOf, type BookChoice, type Decision, type ReviewBatch } from "../sorting";
 import { applied, unchanged, type Change } from "../editBooks";
+import type { Field } from "../ownFields";
+import { FieldsStandIn } from "../ownFieldsLocally";
+import { TO_READ } from "../readingLife";
+import { LifeStandIn } from "../readingLifeLocally";
+import { NotesStandIn } from "../notesLocally";
 import {
   askedBytes,
   askLocally,
@@ -186,6 +193,8 @@ export function madeUpOrder(books: Book[]): ReviewBatch {
 interface Snapshot {
   books: Book[];
   shelves: Shelf[];
+  fields: Field[];
+  life: ReturnType<LifeStandIn["kept"]>;
 }
 
 /** A gesture of the journal, as this stand-in keeps it. */
@@ -196,6 +205,8 @@ export interface Gesture {
   before: Snapshot;
   after: Snapshot;
   done: boolean;
+  /** Its turn among those taken back: the highest is the last one. */
+  backAs: number;
 }
 
 export class Backend {
@@ -217,8 +228,16 @@ export class Backend {
   connector: ConnectorSettings = CONNECTOR_OFF;
   /** Who is connected to it and what was asked today: nobody and nothing unless a test gives some. */
   connected: Pick<ConnectorState, "hosts" | "calls"> = { hosts: [], calls: [] };
+  /** The library given to the house (docs/NETWORK.md): off and without a password, as it is until turned on. */
+  served: Served = SERVED_OFF;
+  hasServedPassword = false;
+  /** Why the server does not listen though it is on, and who called today: no reason and nobody unless a test says so. */
+  servedFailed: string | null = null;
+  servedToday: ServedState["today"] = [];
   /** "You might like": what an assistant proposed; nothing unless a test gives some. */
   discovered: Discovered = { checking: 0, suggestions: [] };
+  /** The text's index (docs/TEXT.md): off, as it is until turned on; a test says how far it is (`read`). */
+  readonly text = new TextStandIn((index) => void this.emit("text-index", index));
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
   /** The covers each book keeps in reserve (their names), none unless a test gives some. */
@@ -230,6 +249,17 @@ export class Backend {
   rulesWaiting: RuleWaiting[] = [];
   /** The covers of the library that are not in high definition (`enhance_small_covers`): none unless a test gives some. */
   smallCovers: number[] = [];
+  /** The library's own fields and calibre's columns: none unless a test gives some. */
+  readonly own = new FieldsStandIn();
+  readonly life = new LifeStandIn({
+    books: () => this.books,
+    put: (book) => {
+      this.books = this.books.map((b) => (b.id === book.id ? book : b));
+    },
+    shelves: () => this.shelves,
+  });
+  /** The highlights, notes and bookmarks (docs/READER.md): not known to the program until `notes.on`. */
+  readonly notes = new NotesStandIn();
   readonly calls: Call[] = [];
   /** The commands asked that would send every book (`WHOLE_LIBRARY`): none, in a window that works. */
   readonly wholeAsked: string[] = [];
@@ -297,7 +327,7 @@ export class Backend {
   }
 
   private shelfShown(shelf: Shelf): Shelf {
-    return shelf.search ? { ...shelf, books: findLocally(this.books, shelf.search.query, shelf.search.filters) } : { ...shelf, books: [...shelf.books] };
+    return shelf.search ? { ...shelf, books: findLocally(this.books, shelf.search.query, shelf.search.filters, [], Date.now(), this.own.answers()) } : { ...shelf, books: [...shelf.books] };
   }
 
   private book(id: unknown): Book {
@@ -328,6 +358,15 @@ export class Backend {
   }
 
   private ownAnswer(cmd: string, args: Record<string, unknown>): unknown {
+    if (this.text.answers(cmd)) return structuredClone(this.text.answer(cmd, args, this.books));
+    if (this.notes.answers(cmd)) return this.notes.answer(cmd, args, this.books);
+    // (the library's own fields, docs/OWN-FIELDS.md)
+    const ofFields = this.own.answer(cmd, args, this.books);
+    if (ofFields) {
+      const changed = new Map(ofFields.changed?.map((b) => [b.id, b]));
+      if (changed.size) this.books = this.books.map((b) => changed.get(b.id) ?? b);
+      return ofFields.said;
+    }
     switch (cmd) {
       case "get_library":
         return this.view();
@@ -355,6 +394,8 @@ export class Backend {
           hasMailSession: this.hasMailSession,
           mailSignIns: [...this.mailSignIns],
           connector: this.connector,
+          served: this.served,
+          hasServedPassword: this.hasServedPassword,
         };
       // the connector for an assistant (docs/CONNECTOR.md, "Between the Rust and the window")
       case "set_connector":
@@ -385,6 +426,25 @@ export class Backend {
         return [];
       case "connector_answer":
         return null;
+      // the library given to the house (docs/NETWORK.md, "The contract"): the password is kept, never given back
+      case "set_served": {
+        const { served, password } = args as { served: Served; password: string | null };
+        if (served.on && !password && !this.hasServedPassword) throw { code: "servedNoPassword", detail: "" };
+        if (password && [...password.trim()].length < 8) throw { code: "servedPasswordShort", detail: "8" };
+        this.served = served;
+        this.hasServedPassword ||= !!password;
+        return this.ownAnswer("get_settings", {});
+      }
+      case "served_state": {
+        const listening = this.served.on && !this.servedFailed;
+        const hosts = this.served.reach === "network" ? ["192.168.1.20", "10.0.0.7"] : ["127.0.0.1"];
+        return {
+          listening,
+          failed: this.served.on ? this.servedFailed : null,
+          addresses: listening ? hosts.map((host) => `http://${host}:${this.served.port}`) : [],
+          today: structuredClone(this.servedToday),
+        } satisfies ServedState;
+      }
       // books sent by mail (docs/MAIL.md): the password is kept, never given back
       case "set_mail_account":
         // (an account saved this way is one with a password, whatever `signIn` it is given with)
@@ -478,11 +538,11 @@ export class Backend {
         return this.books.flatMap((b) => (b.uuid && wanted.has(b.uuid) ? [[b.uuid, b.id]] : []));
       }
       case "library_facets":
-        return facetsLocally(this.books);
+        return facetsLocally(this.books, this.own.answers());
       case "library_ask":
-        return askedBytes(askLocally(this.books, this.readers, args.question as Question));
+        return askedBytes(askLocally(this.books, this.readers, args.question as Question, Date.now(), this.own.answers()));
       case "library_groups":
-        return groupedBytes(groupsLocally(this.books, this.readers, args.question as Question, args.by as Grouping));
+        return groupedBytes(groupsLocally(this.books, this.readers, args.question as Question, args.by as Grouping, Date.now(), this.own.answers()));
       case "library_lines":
         return linesLocally(this.books, this.readers, (args.ids as number[]) ?? []);
       case "library_series":
@@ -506,7 +566,7 @@ export class Backend {
         return this.shelfShown(shelf);
       }
       case "shelf_put": {
-        const shelf = this.shelves.find((s) => s.id === args.id);
+        const shelf = args.id === TO_READ && args.on ? this.life.toRead() : this.shelves.find((s) => s.id === args.id);
         if (!shelf) throw { code: "shelfMissing", detail: "" };
         const books = (args.books as number[]) ?? [];
         shelf.books = args.on ? [...shelf.books, ...books.filter((id) => !shelf.books.includes(id))] : shelf.books.filter((id) => !books.includes(id));
@@ -522,12 +582,14 @@ export class Backend {
       case "book_details": {
         const book = this.book(args.id);
         return {
+          ...this.notes.details(book.id),
           book,
           description: null,
           publisher: null,
           identifiers: {},
           files: [{ name: `${book.title}.epub`, format: "EPUB", size: 1e6 }],
           sources: {},
+          finished: this.life.finished(book.id),
           history: 0,
           folder: `D:/Books/${book.path}`,
         };
@@ -629,10 +691,12 @@ export class Backend {
         return new ArrayBuffer(0);
       case "book_enhance_status":
         return { supported: false, installed: false, downloadBytes: 0, cover: { w: 600, h: 900 }, small: false, blurry: false, margins: false, engine: false };
-      case "book_set_read": {
-        const book = this.book(args.id);
-        const changed: Book = { ...book, read: args.read ? "read" : undefined };
-        this.books = this.books.map((b) => (b.id === book.id ? changed : b));
+      case "book_set_read":
+        return this.life.read(args.id, !!args.read, (args.on as string | null) ?? null);
+      // (of the form of one book, what it writes in the library's own fields is kept here)
+      case "book_update": {
+        const changed = this.own.written(this.book(args.id), (args.edit as BookEdit | undefined)?.fields);
+        this.books = this.books.map((b) => (b.id === changed.id ? changed : b));
         return changed;
       }
       case "books_to_each": {
@@ -645,10 +709,10 @@ export class Backend {
             removed.push(book.id);
             return [];
           }
-          const now: Book = { ...book, read: args.what === "read" ? "read" : undefined };
-          changed.push(now);
-          return [now];
+          changed.push(book);
+          return [book];
         });
+        for (const [i, { id }] of changed.entries()) changed[i] = this.life.read(id, args.what === "read", null);
         return { changed, removed, libraryBin: this.noRecycleBin ? removed : [], failed: [], stopped: false };
       }
       case "books_edit": {
@@ -658,6 +722,7 @@ export class Backend {
         this.books = this.books.map((book) => {
           const at = order.get(book.id);
           if (at === undefined || unchanged(book, args.change as Change, at)) return book;
+          this.own.written(book, (args.change as Change).fields);
           const now = applied(book, args.change as Change, at);
           changed.push(now);
           return now;
@@ -752,7 +817,7 @@ export class Backend {
       case "cancel_gesture_turn":
         return null;
     }
-    return null;
+    return this.life.answer(cmd, args) ?? null;
   }
 
   // ---- The journal of gestures (`folder/undo.rs`), kept here as what the books and the shelves
@@ -762,10 +827,12 @@ export class Backend {
   readonly gestures: Gesture[] = [];
 
   private snapshot(): Snapshot {
-    return { books: this.books.map((b) => ({ ...b })), shelves: this.shelves.map((s) => ({ ...s, books: [...s.books] })) };
+    return { books: this.books.map((b) => ({ ...b })), shelves: this.shelves.map((s) => ({ ...s, books: [...s.books] })), fields: this.own.kept(), life: this.life.kept() };
   }
 
   private gestureOf(cmd: string, args: Record<string, unknown>): { kind: string; ids: number[]; shelf?: string; name?: string } | null {
+    const life = this.life.gesture(cmd, args);
+    if (life) return { kind: life, ids: [Number(args.id)] };
     switch (cmd) {
       case "book_update":
         return { kind: "edit", ids: [Number(args.id)] };
@@ -793,6 +860,10 @@ export class Backend {
         return { kind: "attach", ids: [Number(args.id)] };
       case "readings_bring":
         return { kind: "readings", ids: (args.books as { id: number }[]).map((b) => b.id) };
+      case "calibre_columns_bring":
+        return { kind: "columnsBrought", ids: [] };
+      case "field_remove":
+        return { kind: "fieldRemoved", ids: [], name: this.own.fields().find((field) => field.id === args.id)?.name };
       case "folders_rename":
         return { kind: "rename", ids: this.books.map((b) => b.id) };
     }
@@ -808,16 +879,18 @@ export class Backend {
     this.gestures.splice(0, this.gestures.length, ...kept);
     this.gestures.push({
       number: (this.gestures[this.gestures.length - 1]?.number ?? 0) + 1,
-      what: { kind: gesture.kind, count: gesture.ids.length, name: gesture.name ?? shelf?.name ?? one?.title ?? "" },
+      what: { kind: gesture.kind, count: gesture.kind === "fieldRemoved" ? 1 : gesture.ids.length, name: gesture.name ?? shelf?.name ?? one?.title ?? "" },
       ids: gesture.ids,
       before,
       after: this.snapshot(),
       done: true,
+      backAs: 0,
     });
   }
 
   private lastGesture(back: boolean, number: number | null = null): Gesture | undefined {
-    return [...this.gestures].reverse().find((g) => (back ? g.done && (number === null || g.number === number) : !g.done));
+    const order = back ? [...this.gestures].reverse() : [...this.gestures].sort((a, b) => b.backAs - a.backAs);
+    return order.find((g) => g.done === back && (number === null || g.number === number));
   }
 
   private turnGesture(back: boolean, number: number | null) {
@@ -827,10 +900,23 @@ export class Backend {
     const to = back ? found.before : found.after;
     this.books = to.books.map((b) => ({ ...b }));
     this.shelves = to.shelves.map((s) => ({ ...s, books: [...s.books] }));
+    this.own.all = to.fields.map((f) => ({ ...f }));
+    this.life.restore(to.life);
     found.done = !back;
+    if (back) found.backAs = 1 + Math.max(...this.gestures.map((g) => g.backAs));
     const changed = this.books.filter((b) => found.ids.includes(b.id));
     const gone = found.ids.filter((id) => !this.books.some((b) => b.id === id));
-    return { ...none, number: found.number, what: found.what, count: found.ids.length, changed, gone, shelves: found.what.kind.startsWith("shelf") };
+    return {
+      ...none,
+      number: found.number,
+      what: found.what,
+      count: found.ids.length,
+      changed,
+      gone,
+      // (a book become read left "To read")
+      shelves: found.what.kind.startsWith("shelf") || found.what.kind === "read",
+      fields: ["columnsBrought", "fieldRemoved"].includes(found.what.kind),
+    };
   }
 
   /** Puts this stand-in in place of Tauri, for the test that runs. */
@@ -849,11 +935,13 @@ export class Backend {
         const gesture = this.gestureOf(cmd, args);
         if (!gesture) return own ? own(args) : this.ownAnswer(cmd, args);
         const before = this.snapshot();
+        const were = new Map(this.books.map((b) => [b.id, b]));
         const answered = own ? own(args) : this.ownAnswer(cmd, args);
         const note = <T>(result: T) => {
           // (an edit of several books notes the books it changed, as the Rust side does)
           if (cmd === "books_edit" || cmd === "tag_rename") gesture.ids = (result as { changed: Book[] }).changed.map((b) => b.id);
-          if (gesture.ids.length) this.note(gesture, before);
+          if (cmd === "calibre_columns_bring") gesture.ids = this.books.filter((b) => were.get(b.id) !== b).map((b) => b.id);
+          if (gesture.ids.length || cmd === "field_remove") this.note(gesture, before);
           return result;
         };
         return answered instanceof Promise ? answered.then(note) : note(answered);

@@ -182,6 +182,9 @@
 .reading-stage {
   --paper: #e3e1d9;
   --paper-ink: #22211f;
+  /* the sentence read aloud */
+  --reading-said: #cfe1ef;
+  --reading-said-blend: multiply;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -197,6 +200,8 @@
 .reading-stage[data-paper="night"] {
   --paper: #1a1917;
   --paper-ink: #b9b5ab;
+  --reading-said: #1a3144;
+  --reading-said-blend: screen;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.1 0 0 0 -0.02'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 /*
@@ -252,6 +257,57 @@
 .reading-note p {
   margin: 0;
   max-width: 560px;
+}
+/* what reads aloud: a strip under the page, which is laid out above it; the sentence said, marked */
+.reading-stage:has(> .reading-aloud) :is(.reading-page, .reading-turn) {
+  bottom: 52px;
+}
+.reading-aloud {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-5);
+  background: var(--surface);
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.reading-aloud .secondary {
+  flex: none;
+  margin-top: 0;
+  min-width: 36px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+}
+/* (the search beside the page has its own side of the window) */
+@media (min-width: 900px) {
+  .reading-stage:has(> .reading-search) .reading-aloud {
+    inset-inline-start: min(340px, 40%);
+  }
+}
+/* (as wide with either word) */
+.reading-aloud .reading-aloud-play {
+  min-width: 92px;
+}
+.reading-aloud select {
+  flex: none;
+  min-height: 36px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-3) var(--space-4);
+}
+.reading-aloud .reading-aloud-voice {
+  flex: 0 1 auto;
+  min-width: 48px;
+  max-width: 260px;
+  text-overflow: ellipsis;
 }
 /* a thin strip on each side turns the page; it only shows under the pointer */
 .reading-turn {
@@ -316,9 +372,199 @@
   align-content: start;
   gap: var(--space-7);
 }
+/* "Search" (`Search.tsx`): a panel that stays open beside the page. The page makes room for it; in a
+   window too narrow for the two, it is over the page, and once a place is gone to it is one row */
+.reading-search {
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: min(340px, 40%);
+  border-width: 0;
+  border-inline-end-width: 1px;
+}
+.reading-search-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.reading-search-box,
+.reading-search-how,
+.reading-search-state {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.reading-search-box .search {
+  flex: 1 1 140px;
+  min-width: 0;
+  background: var(--bg);
+  border-color: var(--line-strong);
+}
+.reading-search-box .search:focus-within {
+  border-color: var(--accent);
+}
+.reading-search .secondary {
+  margin-top: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-m);
+}
+.reading-search-state p {
+  flex: 1 1 120px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+.reading-search-state p:empty {
+  min-height: 1lh;
+}
+.reading-search-state progress {
+  width: 72px;
+}
+.reading-search-at {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.reading-search-list-again {
+  display: none;
+}
+.reading-search-places {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.reading-search-places h3 {
+  margin: var(--space-5) 0 var(--space-2);
+  padding-inline: var(--space-5);
+  font-size: var(--text-m);
+}
+.reading-search-place {
+  overflow-wrap: anywhere;
+  font-size: var(--text-m);
+  line-height: 1.45;
+}
+/* (not in bold: its lines would be cut elsewhere, and the list move) */
+.reading-toc-item.reading-search-place[aria-current] {
+  font-weight: inherit;
+}
+.reading-search-place mark {
+  padding: 0 1px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: inherit;
+  font-weight: 600;
+}
+.reading-stage:has(> .reading-search) .reading-page {
+  inset-inline-start: min(340px, 40%);
+}
+:root:not([dir="rtl"]) .reading-stage:has(> .reading-search) .reading-turn-left {
+  left: min(340px, 40%);
+}
+:root[dir="rtl"] .reading-stage:has(> .reading-search) .reading-turn-right {
+  right: min(340px, 40%);
+}
+/* a note of the book, beside its call (`Footnote.tsx` gives its place and its height) */
+.reading-footnote-beside {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+.reading-footnote {
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100% - 16px);
+  border-radius: var(--radius-m);
+}
+.reading-footnote-text {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: var(--space-5) var(--space-6) var(--space-2);
+  line-height: 1.5;
+}
+.reading-footnote-text :is(p, div, blockquote, ul, ol, dl, pre, table) {
+  margin: 0 0 var(--space-3);
+}
+.reading-footnote-text :is(blockquote, ul, ol, dd) {
+  margin-inline-start: 0;
+  padding-inline-start: var(--space-12);
+}
+.reading-footnote-text pre {
+  white-space: pre-wrap;
+}
+.reading-footnote-text img {
+  max-width: 100%;
+  height: auto;
+}
+.reading-footnote-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.reading-footnote-end {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+}
+.reading-footnote-end .secondary {
+  margin-top: 0;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-m);
+}
+/* beside a passage selected, what the tools offer for it (`PassageBar.tsx` places it); under the
+   shade of a panel */
+.reading-passage {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: var(--space-3);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+}
+.reading-passage .secondary {
+  margin-top: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-m);
+}
 .reading-choice {
   display: grid;
   gap: var(--space-3);
+}
+/* the name of a typeface of the computer, under those offered */
+.reading-own-font {
+  display: grid;
+  gap: var(--space-3);
+}
+.reading-own-font input {
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-4) var(--space-5);
 }
 .reading-size {
   display: flex;
@@ -404,8 +650,63 @@
   .tab:not(:first-child) {
     min-width: 156px;
   }
+  /* (the page keeps its width: the search is over it, then a row above it. It takes the bar's place,
+     whose three rows would leave the page some 120 pixels in the smallest window) */
+  .reading:has(.reading-search) .reading-bar {
+    display: none;
+  }
+  .reading-search {
+    width: 100%;
+    border-inline-end-width: 0;
+  }
+  .reading-search:has(> [data-folded]) {
+    bottom: auto;
+    border-bottom-width: 1px;
+  }
+  .reading-search-body[data-folded] {
+    height: 48px;
+    padding-block: 0;
+    justify-content: center;
+  }
+  .reading-search-body[data-folded] :is(.reading-search-box, .reading-search-how, .reading-search-places, .reading-search-state p) {
+    display: none;
+  }
+  .reading-search-body[data-folded] .reading-search-state {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+  .reading-search-body[data-folded] .reading-search-list-again {
+    display: block;
+    margin-inline-end: auto;
+  }
+  .reading-stage:has(> .reading-search) .reading-page {
+    inset-inline-start: 0;
+  }
+  .reading-stage:has(> .reading-search > [data-folded]) .reading-page {
+    top: 48px;
+  }
+  :root:not([dir="rtl"]) .reading-stage:has(> .reading-search) .reading-turn-left {
+    left: 0;
+  }
+  :root[dir="rtl"] .reading-stage:has(> .reading-search) .reading-turn-right {
+    right: 0;
+  }
 }
 @media (max-width: 699.98px) {
+  .reading-aloud {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+  .reading-aloud .secondary {
+    min-width: 32px;
+    padding-inline: var(--space-3);
+  }
+  .reading-aloud .reading-aloud-play {
+    min-width: 80px;
+  }
+  .reading-aloud select {
+    padding-inline: var(--space-2);
+  }
   .reading-bar {
     flex-wrap: wrap;
     gap: var(--space-2);
@@ -436,5 +737,24 @@
     width: 1px;
     height: 1px;
     clip: rect(0 0 0 0);
+  }
+}
+/* in the smallest tile the strip that reads aloud takes the bar's place: the page would have two lines */
+@media (max-width: 699.98px) and (max-height: 599.98px) {
+  .reading:has(.reading-aloud) .reading-bar {
+    display: none;
+  }
+}
+/* in a low tile the search scrolls whole: its list alone would have two lines */
+@media (max-height: 599.98px) {
+  .reading-search {
+    overflow-y: auto;
+  }
+  .reading-search-body:not([data-folded]) {
+    height: auto;
+  }
+  .reading-search-body:not([data-folded]) .reading-search-places {
+    flex: none;
+    overflow: visible;
   }
 }

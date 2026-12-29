@@ -169,12 +169,25 @@ pub struct Card {
     /// Whether the book is being read or was read, and how that is known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reading: Option<Reading>,
+    /// When the user set the book aside (ISO), not to read on; absent for the others. A key of its
+    /// own and no status of `reading`: Armarius 0.9.3, which shows a status it does not know as
+    /// "not read", writes over it at each e-reader that has the book begun (READING-LIFE.md).
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "a_moment")]
+    pub aside: Option<String>,
+    /// The days the book was read to its end (`YYYY-MM-DD`), the oldest first: one for each time.
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "some_days")]
+    pub finished: Vec<String>,
     /// Files being given another name: the new name → the name the file has until then, as a
     /// path from the book's folder. The card is written with both names before a file changes
     /// name, and without the old one afterwards: a cut in between leaves a card that still finds
     /// its file (see `Card::parse`). Empty the rest of the time.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub renaming: BTreeMap<String, String>,
+    /// The values of the fields of one's own (`fields.rs`), by the field's identity: a text, a
+    /// number, a day, yes or no, a list of texts. `changed` and `sources` name each
+    /// "fields.<identity>". An Armarius from before them keeps the key as one it does not know.
+    #[serde(skip_serializing_if = "Map::is_empty")]
+    pub fields: Map<String, Value>,
     /// Anything else found in the file.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -574,6 +587,50 @@ pub fn iso(secs: i64) -> String {
     let (y, m, d) = civil(secs.div_euclid(86_400));
     let t = secs.rem_euclid(86_400);
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", t / 3600, t % 3600 / 60, t % 60)
+}
+
+/// What another program wrote in a key of the card, whatever its shape, as text: a shape not
+/// expected there does not make the book unreadable, and is not lost when the card is written.
+fn as_text(value: Value) -> Option<String> {
+    match value {
+        Value::Null | Value::Bool(false) => None,
+        Value::String(text) => Some(text),
+        other => Some(other.to_string()),
+    }
+}
+
+fn a_moment<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Option<String>, D::Error> {
+    Value::deserialize(from).map(as_text)
+}
+
+fn some_days<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Vec<String>, D::Error> {
+    Ok(match Value::deserialize(from)? {
+        Value::Array(days) => days.into_iter().filter_map(as_text).collect(),
+        one => as_text(one).into_iter().collect(),
+    })
+}
+
+/// `2026-11-23T10:15:00Z` → seconds since 1970; also with a fraction of a second, which is let go,
+/// and with an offset (`+01:00`), as another program may write it (RFC 3339).
+pub fn secs_of(date: &str) -> Option<i64> {
+    let number = |range: std::ops::Range<usize>| date.get(range).filter(|t| t.bytes().all(|b| b.is_ascii_digit())).and_then(|t| t.parse::<i64>().ok());
+    let (y, m, d) = (number(0..4)?, number(5..7)?, number(8..10)?);
+    let (hour, minute, second) = (number(11..13)?, number(14..16)?, number(17..19)?);
+    let marks = |at: usize, of: &[u8]| date.as_bytes().get(at).is_some_and(|b| of.contains(b));
+    if !(marks(4, b"-") && marks(7, b"-") && marks(10, b"Tt ") && marks(13, b":") && marks(16, b":")) || !(1..=12).contains(&m) || !(1..=31).contains(&d) || hour > 23 || minute > 59 || second > 60 {
+        return None;
+    }
+    let rest = date.get(19..)?;
+    let zone = rest.strip_prefix('.').map_or(rest, |fraction| fraction.trim_start_matches(|c: char| c.is_ascii_digit()));
+    let offset = match zone.as_bytes() {
+        b"Z" | b"z" => 0,
+        [sign @ (b'+' | b'-'), h1 @ b'0'..=b'9', h2 @ b'0'..=b'9', b':', m1 @ b'0'..=b'9', m2 @ b'0'..=b'9'] => {
+            let two = |a: &u8, b: &u8| i64::from(a - b'0') * 10 + i64::from(b - b'0');
+            (two(h1, h2) * 3600 + two(m1, m2) * 60) * if *sign == b'-' { -1 } else { 1 }
+        }
+        _ => return None,
+    };
+    Some(days(y, m, d) * 86_400 + hour * 3600 + minute * 60 + second - offset)
 }
 
 /// Seconds since 1970 → `20261123T101500Z`, for file names.

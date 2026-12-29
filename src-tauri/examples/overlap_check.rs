@@ -36,6 +36,9 @@ fn main() {
                 if part.same_text { " [same text]" } else { "" },
                 part.of_whole * 100.0
             );
+            if !part.names.is_empty() {
+                println!("          named: {}", part.names.join(" | "));
+            }
         }
     }
 }

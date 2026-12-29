@@ -16,6 +16,7 @@ import { conversionsAsked, sendBooks } from "../sending";
 import { drawnSaid } from "../useConvert";
 import { BOXES, useTicking } from "../useTicking";
 import { Beginning } from "./Beginning";
+import { READ_MARKS } from "./BookCard";
 import { ReaderBooks } from "./ReaderBooks";
 
 /** The orders the books to send can be listed in. */
@@ -576,7 +577,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
         <div key={book.id} className="compare-tile" title={book.title}>
           <span className="compare-cover">
             {image}
-            {side === "reader" && state ? <span className="read-mark">{state === "read" ? "✓" : "…"}</span> : null}
+            {side === "reader" && state ? <span className="read-mark">{READ_MARKS[state]}</span> : null}
           </span>
           {caption}
         </div>
