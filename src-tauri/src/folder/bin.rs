@@ -25,7 +25,7 @@
 //! user's own bin, and could not put it back from there. A folder of another computer has none
 //! either: the desktops do not show what is in it.
 
-use super::card::{BookFile, own_file};
+use super::card::{BookFile, Card, one_file, own_file};
 use super::create::hash_file;
 use super::{card, index};
 use crate::error::{AppError, AppResult};
@@ -244,9 +244,11 @@ pub(crate) fn away_noted(library: &Path, path: &Path, from: Option<&str>, kind: 
 
 /// Takes a file of the book in `dir` to the library's own bin, from which a gesture taken back
 /// brings it (`undo::Way::Files`): the entry's name; empty when the file is not there, or is not
-/// the book's (`card::own_file`), and nothing moved.
-pub(crate) fn file_away(library: &Path, dir: &Path, file: &BookFile, title: &str) -> AppResult<String> {
-    let Some(path) = own_file(dir, &file.name) else { return Ok(String::new()) };
+/// the book's (`card::own_file`), and nothing moved. `card` no longer names it: what is under its
+/// name, if the card gives that name to another file, is that other one.
+pub(crate) fn file_away(library: &Path, dir: &Path, card: &Card, file: &BookFile, title: &str) -> AppResult<String> {
+    let another = || card.files.iter().any(|f| one_file(dir, &f.name, &file.name));
+    let Some(path) = own_file(dir, &file.name).filter(|_| !another()) else { return Ok(String::new()) };
     let keep_here = |_: &Path| Err("kept in the library, to be put back".to_string());
     let (_, entry) = away_noted(library, &path, None, Kind::File, title, &keep_here).map_err(|e| AppError::new("trashFailed", e))?;
     Ok(entry.unwrap_or_default())
