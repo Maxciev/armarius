@@ -184,7 +184,7 @@
    tab above has the title, and a screen reader still finds it here) */
 @container reading-title (width < 88px) {
   .reading-title > * {
-    font-size: 0;
+    opacity: 0;
   }
 }
 .reading-back-arrow {
