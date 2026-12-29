@@ -177,7 +177,7 @@ function App() {
   );
   const organizeAdded = useCallback((ids: number[]) => startSort(ids, ""), [startSort]);
   // books coming into the library (see `useAdding.ts`)
-  const { adoption, adopted, setAdopted, added, setAdded, dropping, startAdopt, addBooks, canAdd } = useAdding({
+  const { adoption, adopted, setAdopted, added, setAdded, dropping, startAdopt, intoLibrary, addBooks, canAdd } = useAdding({
     lib,
     askLibrary,
     showLibrary,
@@ -405,6 +405,7 @@ function App() {
                             lib={lib}
                             adoption={adoption}
                             onAdopt={startAdopt}
+                            onLibrary={intoLibrary}
                             rescan={rescan}
                             onLibraryChanged={libraryChanged}
                             onShelvesChanged={reloadShelves}
@@ -451,6 +452,11 @@ function App() {
                       ) : !lib ? (
                         <Welcome
                           adoption={adoption}
+                          phone={!!updates.info?.phone}
+                          onLibrary={(view) => {
+                            setFirstLook(true);
+                            intoLibrary(view);
+                          }}
                           onAdopt={(target, columns) => {
                             setFirstLook(true);
                             void startAdopt(target, columns);

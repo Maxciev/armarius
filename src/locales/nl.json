@@ -271,7 +271,21 @@
     "noteNotFound": "Deze notitie staat niet meer in de bibliotheek.",
     "noteTooLong": "Dit is te lang voor een notitie: een passage kan 2.000 tekens hebben, en wat je schrijft 20.000.",
     "badNotes": "Het bestand met de notities van dit boek (notes.json, in de map van het boek) is niet leesbaar. Armarius heeft het gelaten zoals het is.",
-    "notesChanged": "Een ander programma wijzigt de notities van dit boek. Probeer het zo meteen opnieuw."
+    "notesChanged": "Een ander programma wijzigt de notities van dit boek. Probeer het zo meteen opnieuw.",
+    "takingBadAddress": "Dit adres kan Armarius niet gebruiken: {{detail}}. Het lijkt op 192.168.1.20:8380.",
+    "takingNotFound": "Er antwoordt geen computer op dit adres. Controleer of Armarius op de computer open is, of delen aanstaat en of beide apparaten op hetzelfde thuisnetwerk zitten.",
+    "takingNotHouse": "Dit adres hoort niet bij je thuisnetwerk: {{detail}}. Je wachtwoord is niet verstuurd.",
+    "takingLost": "De computer antwoordt niet meer.",
+    "takingPassword": "Dit is niet het wachtwoord dat op de computer is gekozen, in Instellingen › Delen.",
+    "takingWait": "Te veel verkeerde wachtwoorden: wacht een minuut en probeer het opnieuw.",
+    "takingNotGiven": "Deze computer deelt zijn boeken niet met Armarius op andere apparaten. Werk Armarius daar bij en kijk dan in Instellingen › Delen.",
+    "takingNoLibrary": "Er is geen bibliotheek open op de computer, of ze wordt nog ingelezen.",
+    "takingRefused": "De computer gaf iets wat niet te gebruiken is ({{detail}}).",
+    "takingNotArmarius": "Wat op dit adres antwoordt, is niet Armarius.",
+    "takingNewer": "Op de computer draait een nieuwere versie van Armarius. Werk Armarius op dit apparaat bij.",
+    "takingFull": "Er is niet genoeg ruimte meer op dit apparaat.",
+    "takingOther": "Er is hier een andere bibliotheek open. Boeken worden alleen in een eigen bibliotheek opgehaald.",
+    "takingChanged": "Een bestand is op de computer gewijzigd terwijl het werd opgehaald. Bij de volgende keer bijwerken wordt het opnieuw gehaald."
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -1223,19 +1237,22 @@
     "things": {
       "catalogue": "De catalogus, voor leesapps",
       "pages": "De bibliotheek in een browser",
-      "koreader": "De bereikte plek, tussen KOReader-apparaten"
+      "koreader": "De bereikte plek, tussen KOReader-apparaten",
+      "armarius": "Je boeken, voor Armarius op een telefoon"
     },
     "thingHints": {
       "catalogue": "Veel leesapps kunnen zo’n catalogus (OPDS) openen en er boeken uit halen.",
       "pages": "De omslagen, het zoeken en de pagina van elk boek met zijn bestanden.",
-      "koreader": "Elk apparaat vindt de plek die op de andere is bereikt, en wat gelezen is, wordt op de kaart van het boek genoteerd. Gebruik hiervoor op elk apparaat dezelfde gebruikersnaam en download je boeken uit Armarius."
+      "koreader": "Elk apparaat vindt de plek die op de andere is bereikt, en wat gelezen is, wordt op de kaart van het boek genoteerd. Gebruik hiervoor op elk apparaat dezelfde gebruikersnaam en download je boeken uit Armarius.",
+      "armarius": "Armarius op een telefoon kopieert de boeken die je daar kiest, met hun omslag en gegevens, zodat je ze buitenshuis kunt lezen."
     },
     "addresses": "Adressen om te typen",
     "signIn": "Typ op het andere apparaat het adres, daarna een willekeurige gebruikersnaam en je wachtwoord.",
     "typeIn": {
       "catalogue": "In een leesapp (OPDS)",
       "pages": "In een browser",
-      "koreader": "In KOReader, als synchronisatieserver"
+      "koreader": "In KOReader, als synchronisatieserver",
+      "armarius": "In Armarius op een telefoon"
     },
     "others": "De andere adressen van deze computer, als dat ene niet antwoordt:",
     "mayChange": "Het adres kan ooit veranderen: vindt een apparaat je bibliotheek niet meer, kijk dan hier.",
@@ -1995,7 +2012,8 @@
     "renaming": "Mappen hernoemen",
     "readings": "Oorspronkelijke titels opvragen bij de BnF",
     "hardcoverShelves": "Uw Hardcover-planken lezen",
-    "hardcoverSend": "Naar Hardcover sturen"
+    "hardcoverSend": "Naar Hardcover sturen",
+    "taking": "Boeken worden van de computer gehaald"
   },
   "said": {
     "title": "Meldingen",
@@ -2045,7 +2063,8 @@
     "coverNotRead": "De omslag van dit boek kon niet worden gelezen.",
     "notCopied": "Kopiëren is niet gelukt.",
     "settingNotSaved": "Deze instelling is niet bewaard.",
-    "signInFailed": "Aanmelden bij Hardcover is niet gelukt."
+    "signInFailed": "Aanmelden bij Hardcover is niet gelukt.",
+    "takingNotStopped": "Het ophalen van de boeken kon niet worden gestopt."
   },
   "gesture": {
     "columns": "Kolommen van calibre overgenomen: {{books}}",
@@ -2372,5 +2391,32 @@
     "sortFinished": "Dag van uitlezen",
     "notRead": "Wat je hebt gelezen, kon niet worden geteld.",
     "notKept": "Je leestijd is niet bewaard."
+  },
+  "taking": {
+    "title": "Boeken van je computer halen",
+    "intro": "Je bibliotheek staat op een computer met Armarius. Kies wat je ervan wilt halen: dit apparaat kopieert die boeken via je thuisnetwerk, en daarna kun je ze overal lezen. Op de computer verandert er niets.",
+    "where": "Waar je dit vindt: open op de computer Armarius en ga naar Instellingen › Delen. Kies daar een wachtwoord, zet delen aan en deel met de apparaten op je thuisnetwerk. Het adres staat op dezelfde pagina.",
+    "address": "Adres van de computer",
+    "look": "Verbinden",
+    "looking": "Bezig met verbinden…",
+    "books": "Boeken: {{n}}",
+    "which": "Wat je haalt",
+    "whole": "De hele bibliotheek",
+    "some": "Alleen deze planken",
+    "start": "Deze boeken halen",
+    "here": "Wat je hier wijzigt, blijft op dit apparaat: er gaat niets terug naar de computer.",
+    "from": "De boeken komen van:",
+    "last": "Laatst bijgewerkt: {{date}}",
+    "again": "Nu bijwerken",
+    "others": "Andere boeken kiezen…",
+    "forget": "Deze computer vergeten",
+    "forgotten": "De computer is vergeten. De boeken die ervan komen, staan hier nog.",
+    "notBegun": "Er is geen boek opgehaald.",
+    "done": "Nieuwe boeken: {{taken}}. Bijgewerkte boeken: {{changed}}.",
+    "upToDate": "Alles is bijgewerkt.",
+    "left": "Boeken die je niet meer haalt en die op dit apparaat blijven: {{n}}.",
+    "stopped": "Gestopt. De boeken die al zijn opgehaald, staan hier; begin opnieuw om de rest te halen.",
+    "cut": "Er komen geen boeken meer binnen. De boeken die al zijn opgehaald, staan hier; begin opnieuw om de rest te halen.",
+    "notAll": "Boeken die niet konden worden opgehaald: {{n}}."
   }
 }

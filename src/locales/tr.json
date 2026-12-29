@@ -271,7 +271,21 @@
     "noteNotFound": "Bu not artık kitaplıkta değil.",
     "noteTooLong": "Bu, bir not için çok uzun: seçilen bölüm 2.000, yazdığınız metin 20.000 karakter olabilir.",
     "badNotes": "Bu kitabın not dosyası (klasöründeki notes.json) okunamıyor. Armarius dosyayı olduğu gibi bıraktı.",
-    "notesChanged": "Başka bir program bu kitabın notlarını değiştiriyor. Birazdan yeniden deneyin."
+    "notesChanged": "Başka bir program bu kitabın notlarını değiştiriyor. Birazdan yeniden deneyin.",
+    "takingBadAddress": "Armarius bu adresi kullanamaz: {{detail}}. Adres şuna benzer: 192.168.1.20:8380.",
+    "takingNotFound": "Bu adreste hiçbir bilgisayar yanıt vermiyor. Bilgisayarda Armarius’un açık, paylaşımın etkin ve iki cihazın da aynı ev ağında olduğunu denetleyin.",
+    "takingNotHouse": "Bu adres ev ağınızda değil: {{detail}}. Parolanız gönderilmedi.",
+    "takingLost": "Bilgisayar artık yanıt vermiyor.",
+    "takingPassword": "Parola, bilgisayarda Ayarlar › Paylaşım bölümünde seçilen parola değil.",
+    "takingWait": "Çok fazla yanlış parola: bir dakika bekleyip yeniden deneyin.",
+    "takingNotGiven": "Bu bilgisayar kitaplarını başka cihazlardaki Armarius ile paylaşmıyor. Orada Armarius’u güncelleyin, sonra Ayarlar › Paylaşım bölümüne bakın.",
+    "takingNoLibrary": "Bilgisayarda açık bir kitaplık yok ya da kitaplık hâlâ okunuyor.",
+    "takingRefused": "Bilgisayar kullanılamayan bir şey verdi ({{detail}}).",
+    "takingNotArmarius": "Bu adreste yanıt veren Armarius değil.",
+    "takingNewer": "Bilgisayarda Armarius’un daha yeni bir sürümü var. Bu cihazdaki Armarius’u güncelleyin.",
+    "takingFull": "Bu cihazda yeterli yer kalmadı.",
+    "takingOther": "Burada başka bir kitaplık açık. Kitaplar yalnızca kendilerine ait bir kitaplığa alınır.",
+    "takingChanged": "Bir dosya alınırken bilgisayarda değişti. Sonraki güncelleme onu yeniden alır."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -1223,19 +1237,22 @@
     "things": {
       "catalogue": "Okuma uygulamaları için katalog",
       "pages": "Tarayıcıda kitaplık",
-      "koreader": "KOReader cihazları arasında kalınan yer"
+      "koreader": "KOReader cihazları arasında kalınan yer",
+      "armarius": "Telefondaki Armarius için kitaplarınız"
     },
     "thingHints": {
       "catalogue": "Birçok okuma uygulaması böyle bir kataloğu (OPDS) açıp ondan kitap alabilir.",
       "pages": "Kapaklar, arama ve dosyalarıyla birlikte her kitabın sayfası.",
-      "koreader": "Her cihaz diğerlerinde kalınan yeri bulur ve okunanlar kitabın kartına not edilir. Bunun için her cihazda aynı kullanıcı adını kullanın ve kitaplarınızı Armarius’tan indirin."
+      "koreader": "Her cihaz diğerlerinde kalınan yeri bulur ve okunanlar kitabın kartına not edilir. Bunun için her cihazda aynı kullanıcı adını kullanın ve kitaplarınızı Armarius’tan indirin.",
+      "armarius": "Telefondaki Armarius, orada seçtiğiniz kitapları kapakları ve kartlarıyla birlikte kopyalar; böylece onları ev dışında okuyabilirsiniz."
     },
     "addresses": "Yazılacak adresler",
     "signIn": "Diğer cihazda adresi, ardından herhangi bir kullanıcı adını ve parolanızı yazın.",
     "typeIn": {
       "catalogue": "Bir okuma uygulamasında (OPDS)",
       "pages": "Bir tarayıcıda",
-      "koreader": "KOReader’da, eşitleme sunucusu olarak"
+      "koreader": "KOReader’da, eşitleme sunucusu olarak",
+      "armarius": "Telefondaki Armarius’ta"
     },
     "others": "O adres yanıt vermezse bu bilgisayarın diğer adresleri:",
     "mayChange": "Adres bir gün değişebilir: bir cihaz kitaplığınızı artık bulamazsa yeniden buraya bakın.",
@@ -1995,7 +2012,8 @@
     "renaming": "Klasörler yeniden adlandırılıyor",
     "readings": "Özgün adlar BnF’ye soruluyor",
     "hardcoverShelves": "Hardcover raflarınız okunuyor",
-    "hardcoverSend": "Hardcover’a gönderiliyor"
+    "hardcoverSend": "Hardcover’a gönderiliyor",
+    "taking": "Kitaplar bilgisayardan alınıyor"
   },
   "said": {
     "title": "İletiler",
@@ -2045,7 +2063,8 @@
     "coverNotRead": "Bu kitabın kapağı okunamadı.",
     "notCopied": "Kopyalanamadı.",
     "settingNotSaved": "Bu ayar kaydedilmedi.",
-    "signInFailed": "Hardcover’a giriş işe yaramadı."
+    "signInFailed": "Hardcover’a giriş işe yaramadı.",
+    "takingNotStopped": "Kitapların alınması durdurulamadı."
   },
   "gesture": {
     "columns": "calibre’ın sütunları aktarıldı: {{books}}",
@@ -2372,5 +2391,32 @@
     "sortFinished": "Bitirildiği gün",
     "notRead": "Okuduklarınız sayılamadı.",
     "notKept": "Okuma süreniz kaydedilmedi."
+  },
+  "taking": {
+    "title": "Kitapları bilgisayarınızdan alın",
+    "intro": "Kitaplığınız, Armarius’un çalıştığı bir bilgisayarda. Neyi almak istediğinizi seçin: bu cihaz kitapları ev ağınız üzerinden kopyalar, sonra onları her yerde okuyabilirsiniz. Bilgisayarda hiçbir şey değişmez.",
+    "where": "Bunları nerede bulursunuz: bilgisayarda Armarius’u, ardından Ayarlar › Paylaşım bölümünü açın. Orada bir parola seçin, paylaşımı açın ve ev ağınızdaki cihazlarla paylaşın. Adres aynı sayfada görünür.",
+    "address": "Bilgisayarın adresi",
+    "look": "Bağlan",
+    "looking": "Bağlanıyor…",
+    "books": "Kitaplar: {{n}}",
+    "which": "Ne alınsın",
+    "whole": "Bütün kitaplık",
+    "some": "Yalnızca bu raflar",
+    "start": "Bu kitapları al",
+    "here": "Burada değiştirdikleriniz bu cihazda kalır: bilgisayara hiçbir şey geri gönderilmez.",
+    "from": "Kitapların geldiği yer:",
+    "last": "Son güncelleme: {{date}}",
+    "again": "Şimdi güncelle",
+    "others": "Başka kitaplar seç…",
+    "forget": "Bu bilgisayarı unut",
+    "forgotten": "Bilgisayar unutuldu. Ondan alınan kitaplar hâlâ burada.",
+    "notBegun": "Hiçbir kitap alınmadı.",
+    "done": "Yeni kitaplar: {{taken}}. Güncellenen kitaplar: {{changed}}.",
+    "upToDate": "Her şey güncel.",
+    "left": "Artık almadığınız, bu cihazda kalan kitaplar: {{n}}.",
+    "stopped": "Durduruldu. Alınmış kitaplar burada; kalanları almak için yeniden başlatın.",
+    "cut": "Kitaplar gelmez oldu. Alınmış olanlar burada; kalanları almak için yeniden başlatın.",
+    "notAll": "Alınamayan kitaplar: {{n}}."
   }
 }

@@ -11,6 +11,7 @@ import { useSyncExternalStore } from "react";
 import i18n from "i18next";
 import type { AdoptProgress, ReadingProgress } from "./types";
 import { sayFailed } from "./messages";
+import type { TakingProgress } from "./taking";
 
 /** One thing being done, with what the window knows of how far it is. */
 export type Work =
@@ -22,6 +23,8 @@ export type Work =
   | { kind: "adding"; done: number; total: number }
   /** A folder taken as the library. */
   | { kind: "adopting"; progress: AdoptProgress | null }
+  /** Books taken from another Armarius (see `taking.ts`; no progress until the first one). */
+  | { kind: "taking"; progress: TakingProgress | null }
   /** The release watch: series checked, and the one being checked. */
   | { kind: "releases"; done: number; total: number; current: string }
   /** Books sent to an e-reader (`refresh`: the copies already there brought up to date). */

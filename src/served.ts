@@ -8,7 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 /** What is given, each its own switch, in the order they are shown. */
-export const SERVED_THINGS = ["catalogue", "pages", "koreader"] as const;
+export const SERVED_THINGS = ["catalogue", "pages", "koreader", "armarius"] as const;
 export type ServedThing = (typeof SERVED_THINGS)[number];
 
 /** Who can reach the server: this computer alone, or the devices of the house. */
@@ -40,10 +40,10 @@ export interface ServedState {
 }
 
 /** The server as it is until the user turns it on (and for a Rust side that does not say). */
-export const SERVED_OFF: Served = { on: false, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true };
+export const SERVED_OFF: Served = { on: false, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true, armarius: true };
 
 /** Where each thing is, under the server's address (docs/NETWORK.md, "The addresses"). */
-export const SERVED_AT: Record<ServedThing, string> = { catalogue: "/opds", pages: "/", koreader: "/kosync" };
+export const SERVED_AT: Record<ServedThing, string> = { catalogue: "/opds", pages: "/", koreader: "/kosync", armarius: "" };
 
 /** The ports the user may name: those below ask for an administrator on some systems. */
 export const PORTS = { least: 1024, most: 65535 };
