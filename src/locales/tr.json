@@ -258,7 +258,7 @@
     "servedFailed": "Paylaşım başlatılamadı. {{detail}}",
     "proposalRefused": "Bu kabul edilmedi: {{detail}}",
     "batchChanged": "Asistan bu arada bu kitap için önerileni değiştirdi. Bakın, sonra yeniden deneyin.",
-    "notReadings": "Bu dosya bir Babelio dışa aktarımı değil: {{detail}}",
+    "notReadings": "Bu dosya bir Babelio, Goodreads ya da The StoryGraph dışa aktarımı değil: {{detail}}",
     "textOff": "Kitapların metninin dizini yok: “Metinde” sayfasından oluşturun.",
     "goalsUnreadable": "Hedeflerinizin dosyası okunamadı. Üzerine hiçbir şey yazılmaz. ({{detail}})",
     "goalsChanged": "Armarius hedeflerinizin dosyasını yazarken başka bir program dosyayı sürekli değiştirdi; hiçbir şeyin üzerine yazılmadı. Biraz sonra yeniden deneyin.",
@@ -2047,7 +2047,7 @@
     "merge": "Tek kitap yapıldı: “{{name}}”",
     "attach": "Dosya eklendi: “{{name}}”",
     "rename": "Yeniden adlandırıldı: {{folders}}",
-    "readings": "Babelio’dan aktarılan okumalar: {{books}}"
+    "readings": "Aktarılan okumalar: {{books}}"
   },
   "editMany": {
     "open": "Düzenle…",
@@ -2099,14 +2099,18 @@
     "notStopped": "Yeniden adlandırma durdurulamadı"
   },
   "readings": {
-    "title": "Babelio’da tutulan okumalar",
-    "hint": "Babelio üyelerine kitaplarının bir dosyasını verir. Armarius bununla kitaplarınızı okundu ya da okunuyor olarak, puanlarınızla birlikte işaretler. Babelio’ya hiçbir şey gönderilmez.",
+    "title": "Okuduklarınızı aktarın",
+    "hint": "Babelio, Goodreads ve The StoryGraph üyelerine kitaplarının bir dosyasını verir. Armarius sizinkileri bu dosyada bulur ve neyi işaretleyeceğini gösterir: okundu ve hangi gün, okunuyor, okunacak ya da kenara konuldu, puanlarınızla birlikte. Bu sitelere hiçbir şey gönderilmez.",
+    "where": "Dosyanın her sitede isteneceği yer:",
     "open": "Dışa aktarılan dosyayı seç…",
     "would": "Dosyada: {{books}}. Kitaplığınız için yeni: {{found}}.",
     "nothing": "Dosya kitaplığınız hakkında yeni bir şey söylemiyor.",
     "same": "Yeni bir şey yok: {{books}}",
     "original": "özgün adıyla bulundu",
     "unsure": "kontrol edin: adın yalnızca bir bölümü aynı",
+    "begun": "kontrol edin: onu şu anda burada okuyorsunuz",
+    "rounded": "Yarım yıldıza yuvarlanan puanlar: {{books}}",
+    "left": "Aktarılmayanlar: incelemeler ({{reviews}}), raflar ve etiketler ({{shelves}}).",
     "missing": "Kitaplığınızda bulunamadı: {{books}}",
     "ask": "Özgün adla ara",
     "askHint": "Çeviriler için: ISBN’ler, özgün adları bilen Bibliothèque nationale de France’a (BnF) gönderilir.",

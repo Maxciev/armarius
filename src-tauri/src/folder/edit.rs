@@ -839,24 +839,37 @@ pub fn give_each(
     })
 }
 
-/// What another service says of one book's reading (`readings.rs`).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// What another service says of one book's reading (`readings/`).
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Brought {
     /// "reading" or "read".
     pub status: Option<&'static str>,
     /// Stars, for a book that has none.
     pub rating: Option<f64>,
+    /// The days it was finished, for a book that is read, or that `status` says is, or that is being
+    /// read again.
+    pub finished: Vec<String>,
+    /// To be put on the shelf "To read", when it is not begun (`bring_each`; the card says nothing).
+    pub to_read: bool,
+    pub aside: bool,
 }
 
 /// Puts into the card what is new in `brought`: a book read stays read, one rated keeps its stars.
-/// The service does not say when the book was read, so no date is written.
-fn brought_into(card: &mut Card, brought: Brought, source: &str, now: i64) -> Vec<&'static str> {
+/// Read, it was last read the last day the service says it was finished; it may say none.
+fn brought_into(card: &mut Card, brought: &Brought, source: &str, now: i64) -> Vec<&'static str> {
     let mut changed = Vec::new();
     let known = marks::state(card);
+    let days = marks::more_days(&marks::days(card), &brought.finished, now);
     if let Some(status) = brought.status.filter(|status| if *status == "read" { known != Some("read") } else { known.is_none() }) {
-        card.reading = Some(Reading { status: status.into(), percent: None, date: None, source: Some(source.into()) });
+        let last = days.last().filter(|_| status == "read").map(|day| format!("{day}T12:00:00Z"));
+        card.reading = Some(Reading { status: status.into(), percent: None, date: last, source: Some(source.into()) });
         changed.push("reading");
         marks::no_longer_aside(card, now);
+    } else if brought.aside {
+        marks::put_aside(card, now);
+    }
+    if matches!(marks::state(card), Some("read" | "reading")) {
+        marks::add_days(card, days, now);
     }
     if let Some(rating) = stars(brought.rating).filter(|_| card.rating.is_none()) {
         card.rating = Some(rating);
@@ -871,27 +884,58 @@ fn brought_into(card: &mut Card, brought: Brought, source: &str, now: i64) -> Ve
 /// Writes into each book chosen what `source` (a service's name) says of its reading, as
 /// `edit_each` does; the card is looked at again as it is written. A mark alone is written as
 /// `set_read_noted` writes one; a rating has its entry in `history/`, as an edit by hand, and
-/// changes no name.
+/// changes no name. The books to read are put on their shelf once the cards are written, in the
+/// order given: one begun since is not, and one that is there already stays where it is.
 pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], source: &str, now: i64, cancel: &std::sync::atomic::AtomicBool, progress: &dyn Fn(usize, usize)) -> EachDone {
     let chosen: Vec<Chosen> = books.iter().map(|(book, _)| book.clone()).collect();
-    each(library, data, &chosen, cancel, progress, |at, book, ways| {
+    let mut wanted: Vec<(i64, String)> = Vec::new();
+    let mut done = each(library, data, &chosen, cancel, progress, |at, book, ways| {
         let (location, mut open) = Open::book(library, data, book.id)?;
         let was = open.card.clone();
-        let mut way = bring(&mut open, book.id, books[at].1, source, now)?;
-        if let Some(way) = way.as_mut().filter(|_| marks::was_finished(&was, &open.card)) {
+        let mut way = bring(&mut open, book.id, &books[at].1, source, now)?;
+        // (a book read already keeps its place on "To read": the day given is of a reading of before,
+        // and it is there to be read again)
+        if let Some(way) = way.as_mut().filter(|_| marks::is_read(&open.card) && !marks::is_read(&was)) {
             way.left_to_read(shelves::leave_to_read(library, &open.card.id, now));
         }
         let wrote = way.is_some();
         ways.extend(way);
         let now = index::refresh(library, data, book.id, &location.folder)?;
+        if books[at].1.to_read && marks::state(&open.card).is_none() {
+            wanted.push((book.id, open.card.id.clone()));
+        }
         Ok(if wrote { Did::Changed(Box::new(now)) } else { Did::Left })
-    })
+    });
+    if !wanted.is_empty()
+        && let Err(error) = to_read(library, data, &wanted, now, &mut done)
+    {
+        done.failed.extend(wanted.iter().map(|(id, _)| EachFailed { id: *id, error: AppError::new(error.code, &error.detail) }));
+    }
+    done
+}
+
+/// Puts these books (their numbers, their cards' ids) on the shelf "To read", and says which were
+/// not there, and how they are taken off again.
+fn to_read(library: &Path, data: &Path, wanted: &[(i64, String)], now: i64, done: &mut EachDone) -> AppResult<()> {
+    let there = shelves::hand_books(library, shelves::TO_READ)?;
+    // (looked at again: the import can be long, and the book begun meanwhile)
+    let begun = |id: i64| index::by_id(data, id).ok().flatten().and_then(|at| Card::read(&library.join(at.folder)).ok()).is_none_or(|card| marks::state(&card).is_some());
+    let new: Vec<&(i64, String)> = wanted.iter().filter(|(id, uuid)| !there.contains(uuid) && !begun(*id)).collect();
+    if new.is_empty() {
+        return Ok(());
+    }
+    let shelf = shelves::put(library, data, shelves::TO_READ, &new.iter().map(|(id, _)| *id).collect::<Vec<_>>(), true, now)?;
+    done.ways.push(Way::Shelf { shelf: shelf.id, name: shelf.name, books: new.iter().map(|(_, uuid)| uuid.clone()).collect(), on: true });
+    // (a book whose card had nothing new changed by this alone)
+    let only: Vec<i64> = new.iter().map(|(id, _)| *id).filter(|id| !done.changed.iter().any(|book| book.id == *id)).collect();
+    done.changed.extend(index::books(data, &only)?);
+    Ok(())
 }
 
 /// Writes what is new in `brought` into the card held, and says how it is taken back; None when
 /// nothing was written. Taken back, the card is as it was just before this was written, what
 /// another computer wrote since it was read included.
-pub(crate) fn bring(open: &mut Open, id: i64, brought: Brought, source: &str, now: i64) -> AppResult<Option<Way>> {
+pub(crate) fn bring(open: &mut Open, id: i64, brought: &Brought, source: &str, now: i64) -> AppResult<Option<Way>> {
     // (`write` makes the change again on the card another program left: the last is the one written over)
     let kept = brought_into(&mut open.card.clone(), brought, source, now).contains(&"rating").then(|| open.keep(now, false)).transpose()?;
     let earlier = std::cell::RefCell::new(open.card.clone());

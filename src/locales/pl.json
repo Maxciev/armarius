@@ -278,7 +278,7 @@
     "servedFailed": "Nie udało się uruchomić udostępniania. {{detail}}",
     "proposalRefused": "To nie zostało przyjęte: {{detail}}",
     "batchChanged": "Asystent zmienił w międzyczasie propozycję dla tej książki. Obejrzyj ją i spróbuj ponownie.",
-    "notReadings": "Ten plik nie jest eksportem z Babelio: {{detail}}",
+    "notReadings": "Ten plik nie jest eksportem z Babelio, Goodreads ani The StoryGraph: {{detail}}",
     "textOff": "Tekst książek nie ma indeksu: utwórz go na stronie „W tekście”.",
     "goalsUnreadable": "Nie udało się odczytać pliku Twoich celów. Nic nie jest w nim nadpisywane. ({{detail}})",
     "goalsChanged": "Inny program wciąż zmieniał plik Twoich celów, gdy Armarius go zapisywał; niczego nie nadpisano. Spróbuj ponownie za chwilę.",
@@ -2231,7 +2231,7 @@
     "merge": "Połączono w jedną: „{{name}}”",
     "attach": "Dołączono plik: „{{name}}”",
     "rename": "Zmieniono nazwy: {{folders}}",
-    "readings": "Lektury przeniesione z Babelio: {{books}}"
+    "readings": "Przeniesione lektury: {{books}}"
   },
   "editMany": {
     "open": "Edytuj…",
@@ -2283,14 +2283,18 @@
     "notStopped": "Nie udało się zatrzymać zmiany nazw"
   },
   "readings": {
-    "title": "Lektury zapisane w Babelio",
-    "hint": "Babelio daje swoim członkom plik z ich książkami. Armarius oznacza na jego podstawie książki jako przeczytane lub czytane, wraz z ocenami. Nic nie jest wysyłane do Babelio.",
+    "title": "Przenieś swoje lektury",
+    "hint": "Babelio, Goodreads i The StoryGraph dają swoim członkom plik z ich książkami. Armarius odnajduje w nim książki z biblioteki i pokazuje, co by oznaczył: przeczytane i którego dnia, czytane, do przeczytania lub odłożone, wraz z ocenami. Nic nie jest wysyłane do tych serwisów.",
+    "where": "Gdzie poprosić o plik w każdym serwisie:",
     "open": "Wybierz wyeksportowany plik…",
     "would": "W pliku: {{books}}. Nowe dla biblioteki: {{found}}.",
     "nothing": "Plik nie mówi nic nowego o bibliotece.",
     "same": "Nic nowego: {{books}}",
     "original": "znaleziono po tytule oryginalnym",
     "unsure": "do sprawdzenia: zgadza się tylko część tytułu",
+    "begun": "do sprawdzenia: ta książka jest teraz czytana tutaj",
+    "rounded": "Oceny zaokrąglone do pół gwiazdki: {{books}}",
+    "left": "Nieprzeniesione: recenzje ({{reviews}}), półki i etykiety ({{shelves}}).",
     "missing": "Nie znaleziono w bibliotece: {{books}}",
     "ask": "Szukaj po tytule oryginalnym",
     "askHint": "Dla przekładów: numery ISBN są wysyłane do Bibliothèque nationale de France (BnF), która zna tytuły oryginalne.",

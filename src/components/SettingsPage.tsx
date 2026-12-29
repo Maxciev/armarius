@@ -67,6 +67,8 @@ interface Props {
   rescan: () => Promise<ScanReport | null>;
   /** What the window shows of the library changed, from "My library". */
   onLibraryChanged: (changed: LibraryChanged) => void;
+  /** A shelf came back from the bin, or was given books, from "My library". */
+  onShelvesChanged: () => void;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   design: Design;
@@ -94,6 +96,7 @@ export function SettingsPage({
   onAdopt,
   rescan,
   onLibraryChanged,
+  onShelvesChanged,
   theme,
   onTheme,
   design,
@@ -109,7 +112,7 @@ export function SettingsPage({
       shown = <LookPart theme={theme} onTheme={onTheme} design={design} onDesign={onDesign} />;
       break;
     case "library":
-      shown = <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} />;
+      shown = <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} />;
       break;
     case "readers":
       shown = (
