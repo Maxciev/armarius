@@ -81,6 +81,14 @@ describe("the menu of a window in a hand", () => {
     expect(high?.decls["min-height"]).toBe("44px");
   });
 
+  it("gives the count of the books chosen and its cross a line of their own", async () => {
+    const rules = rulesOf(stylesheet()).filter((rule) => rule.selector.includes("data-finger"));
+    const line = rules.find((rule) => rule.selector.includes(".selection-bar"));
+    expect(line?.selector).toMatch(/selection-count.*toast-close/);
+    expect(line?.decls.order).toBe("-1");
+    expect(rules.find((rule) => rule.selector.endsWith(" .selection-count"))?.decls.flex).toMatch(/^1 1 calc\(100% /);
+  });
+
   it("keeps the strips that turn the page off its text", async () => {
     const strip = rulesOf(stylesheet()).find((rule) => rule.selector.includes(".reading-turn") && rule.selector.includes("data-finger"));
     expect(strip?.decls.width).toBe(MARGIN_LAYOUT.narrow.gap);
