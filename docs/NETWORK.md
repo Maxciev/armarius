@@ -178,7 +178,7 @@ By NW5, on 2026-12-29. The contract's types, command and errors are as written a
 
 ### Left unsaid, and what the window supposes (NW2, 2026-12-28)
 
-The Rust is right where it answers otherwise; NW6 brings the window to it.
+The Rust is right where it answers otherwise. **Joined by NW6 on 2026-12-29**: read against the Rust and tried in the application's own window, points 1 to 6, 8 and 9 are as supposed. Point 7 is not any more: a password has eight characters at least (`servedPasswordShort`), and the window says so before one is typed; its accents are read however a program sends them (UTF-8 or Latin-1, composed or not).
 
 1. Before anything is turned on: `{ on: false, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true }` (`SERVED_OFF`).
 2. **Any user name** is taken, by the catalogue and the pages as by KOReader's sync: the window says "any user name and your password".
@@ -197,6 +197,8 @@ The Rust is right where it answers otherwise; NW6 brings the window to it.
 - **The window (NW2)**, on stand-ins only: no server answered it, nothing was typed on another device, and the system's question about its firewall was not seen. It says what decisions 3 and 5 ask it to say.
 - **NW5, 2026-12-29**: a Kobo played by the tests, on `127.0.0.1`, with a settings file in a made-up folder: every call as those who answer a Kobo describe them. **Not tried**: a Kobo. That it takes the line, asks in this order, keeps its highlights and finds the shop again afterwards is concluded from what others wrote, not seen.
 - **NW4, 2026-12-29**: the four calls as KOReader's source makes them, said by the tests on `127.0.0.1`; the print checked against seven published figures made with KOReader's own code. **Not tried**: KOReader itself, on a reader or on a computer.
+
+- **NW6, 2026-12-29**: the application built for release, its window and its server together, on `127.0.0.1` and a made-up library of 1,000 books: `node scripts/window-run.mjs pages`, the steps `served-*`. The password chosen in Settings (with accents), sharing turned on, then the players of `scripts/served-run.mjs`: a reading application that follows the catalogue's links, a browser, two KOReaders, and a Kobo made from a folder, its settings file changed by one line and put back byte for byte. **Not tried**: any of the real ones; any network; `scripts/served-run.mjs` on a Mac or on Linux.
 
 ### What only hands can do
 
