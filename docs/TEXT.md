@@ -89,7 +89,7 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 
 ### Changed while built
 
-By TX1, on 2026-12-28. No name and no type of the contract changed; this is what it left open.
+**The index (TX1, 2026-12-29).** No name and no type of the contract changed; this is what it left open.
 
 - **All the words wanted are in one part** (a chapter), not only in one book; `-word` sets aside the parts that hold it, not the whole book. A question of excluded words alone finds nothing.
 - **Only the word being typed is looked for by its beginning**: the last one, with no space after it, outside quotes, from three letters. A word followed by a space is that word. So the window sends the box as it is, its last space included.
@@ -105,6 +105,20 @@ By TX1, on 2026-12-28. No name and no type of the contract changed; this is what
 - **`cursor`** goes on with the answer of the first page, whatever was written meanwhile.
 - **A file that is not on this computer is not fetched** (a cloud folder that frees the room): a book of which only that is left is in neither `done` nor `failed`, and is read once its file is back; one already in the index stays in it, found without the words around.
 - **A book being written by another part of Armarius** (a conversion) is waited for half a second by a search, then its places come without their words.
+
+**The window (TX2, 2026-12-28).** The contract is followed as written. What it left unsaid, and what the window does:
+
+- The library's filters are the page's too: one set, changed from either. The books of a shelf are not one of the `Filters`, so a search in the text does not keep to a shelf.
+- A word is asked from three letters on, or from one sign in Chinese, Japanese, Korean and Thai. A query that only leaves words out is not asked.
+- The Library's line shows only while `state` is `"ready"`, and not for a query with a field (`author:`), which the text does not know.
+- An answer given while the index is made is asked again once, when it is whole; not at each book read, which would move the answer under the eyes.
+- An event `text-index` that comes before the answer to `set_text_index(true)` is kept: it is newer than that answer.
+
+**For TX3 to settle**:
+
+- The words of a place. A place opens the book by the reader's `readBook(book, { format, href, fraction })` (session RD0): at the part's address, or at `fraction` when the address is not in the file. `find` is not given: nothing uses it before RD2. The reader writes the page it shows as the place reached, so the place where the user had stopped reading is lost by opening another: it should perhaps not write until a page is turned.
+- The Library's line asks a whole `text_find` for its `total` alone, 400 ms after the library's own answer. The Rust reads the words around the places of 25 books for it: a question that only counts would spare that, if the figures ask for it.
+- If a quiet reading again after `library-changed` passes through `"making"`, the Library's line goes and comes back, and "under way" shows for a moment. (TX1: it does from the twenty-first book on; below, the state stays "ready".)
 
 ## Measured
 
@@ -133,9 +147,16 @@ By TX1, on 2026-12-29: `measure --text new`, in release, on libraries of `make_l
 
 ## Tried, and not tried
 
+**The index (TX1, 2026-12-29)**
+
 - **Tried**, by tests on made-up libraries: what "Done when" asks of TX1, one by one; a damaged file and one of another version, made again; the library taken away and given back; a file held by another program; a file marked as a cloud folder marks what it keeps away.
 - **Not tried**: a real library; real books, whose files are heavier for the same text and among which are PDFs, slower to read (nothing here says how long a library of PDFs takes); a disk that turns, or a share; a real cloud folder; the window while the index is made; the Mac and Linux beyond their builds.
 - **Known and left**: a file whose reading breaks in the middle, on a share, may be indexed without the chapters that failed. A PDF in which no paragraph is told from the next is one part, however long.
+
+**The window (TX2, 2026-12-28)**, on stand-ins only (`src/madeUpText.ts`: made-up texts, its own ranking).
+
+- Tried: 19 tests; every state looked at in light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and German; a place opened by the real reading engine on a made-up EPUB of four chapters, its parts at the addresses given and then at others: the four places opened the four right chapters both times, the book being open already for three of them.
+- Not tried: the real index, so no figure of time or size (the guesses shown in the pictures are the stand-in's); the window of the application; a book whose parts are of unequal length and whose place has no address, where `fraction` could fall at the end of the part before; a place in a PDF or an AZW3; Arabic and Hebrew looked at on the page.
 
 ### What only hands can do
 

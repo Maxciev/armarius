@@ -10,6 +10,7 @@ import { OrganizeRules } from "./OrganizeRules";
 import { OwnFields } from "./OwnFields";
 import { Readings } from "./Readings";
 import { RenameFolders } from "./RenameFolders";
+import { TextIndexKept } from "./TextIndex";
 
 interface Props {
   lib: LibraryView | null;
@@ -26,7 +27,7 @@ interface Props {
  * "My library" in Settings: where the library is, reading it again, what the last reading found
  * that is no book and what to do with it, the library's own bin, the fields the user adds to the
  * books, calibre's columns brought in as such, the rules for "To organize",
- * what was read brought from Babelio, how
+ * what was read brought from Babelio, the index of the books' text, how
  * many earlier versions each book keeps, every folder renamed Author/Title, choosing another folder.
  */
 export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShelvesChanged }: Props) {
@@ -78,6 +79,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
           <CalibreColumnsKept folder={lib.folder} onChanged={onChanged} />
           <OrganizeRules />
           <Readings onChanged={onChanged} />
+          <TextIndexKept />
           <HistoryKept />
           <RenameFolders onChanged={onChanged} />
         </>

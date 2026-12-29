@@ -28,10 +28,11 @@ import { BareCase, CoverGrid, EmptyWall } from "./CoverGrid";
 
 import { BookTable } from "./BookTable";
 import { OpeningLine } from "./UnderWay";
-import { GroupedWall, WithWords } from "./Pages";
+import { AlsoInText, GroupedWall, WithWords } from "./Pages";
 import { Beginning } from "./Beginning";
 import { editBooks } from "../editBooks";
 import { headLayout, type HeadLayout } from "../headLine";
+import { asksField, useTextState, worthAsking } from "../textSearch";
 
 /** What the lists of books take to let books be chosen and their menu opened. */
 export type ListProps = Omit<BookListProps, "awaited">;
@@ -339,15 +340,19 @@ interface LibraryProps extends Omit<Books, "lib"> {
   groupCounts: { series: number | null; authors: number | null };
   addBooks: () => void;
   canAdd: boolean;
+  /** Opens "In the text" on these words. */
+  openText: (words: string) => void;
 }
 
 /** The Library page: its head, then the wall or the table of the books the question answers. */
-export function LibraryPage({ library, lib, loading, facets, readers, shelves, bookCount, groupCounts, addBooks, canAdd, ...books }: LibraryProps) {
+export function LibraryPage({ library, lib, loading, facets, readers, shelves, bookCount, groupCounts, addBooks, canAdd, openText, ...books }: LibraryProps) {
   const { t } = useTranslation();
   const { asTable, answer, query, filters, setFilters, shownIds, languageGroups, fromShelf } = library;
   const head = useRef<HTMLElement>(null);
   const actions = useRef<HTMLDivElement>(null);
   const { folded, wrapped } = useHeadLayout(head, actions, !loading && !!lib);
+  // the words typed looked for in the books' text too, while its index is ready
+  const inText = useTextState().index?.state === "ready" && worthAsking(query) && !asksField(query);
   // an empty library says what comes there, with its button "Add books…" (not twice on the page)
   const bare = bookCount === 0 && !!lib && !lib.takingIn;
   if (loading || !lib)
@@ -386,6 +391,16 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
                     t("library.shown", { count: shownIds?.length ?? 0, total: bookCount })
                   : [t("count.books", { count: bookCount }), t("count.authors", { count: groupCounts.authors ?? 0 }), t("count.series", { count: groupCounts.series ?? 0 })].join(" · ")}
           </p>
+          {/* (its line is kept from the words typed on: the wall does not move when the answer comes) */}
+          {inText ? (
+            <p className="also-in-text small">
+              {answer.pending ? null : (
+                <Suspense fallback={null}>
+                  <AlsoInText query={query.trim()} filters={filters} onOpen={openText} />
+                </Suspense>
+              )}
+            </p>
+          ) : null}
           <Corrections corrected={answer.corrected} />
           {answer.plain && asksIndexOnly(query, filters) ? <p className="muted small">{t("search.indexOnly")}</p> : null}
           <ActiveFilters filters={filters} onChange={setFilters} readers={readers} />

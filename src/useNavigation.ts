@@ -169,7 +169,7 @@ export function useNavigation({ view, setViewOnly, page, typed, library, scrollR
     typedNow.current = (value: string) => {
       if (!value.trim()) setByRelevance(true);
       const shown = live.current.view;
-      if (shown.kind === "serie" || shown.kind === "book" || shown.kind === "shelf" || shown.kind === "shelves" || shown.kind === "userShelf")
+      if (shown.kind === "serie" || shown.kind === "book" || shown.kind === "shelf" || shown.kind === "shelves" || shown.kind === "userShelf" || shown.kind === "text")
         setView({ kind: shown.kind === "shelf" && shown.by === "author" ? "authors" : "library" });
     };
   }, [setView, setByRelevance]);

@@ -207,7 +207,8 @@ impl ResultsKept {
 struct FolderWatch(std::sync::Mutex<Option<folder::watch::Watching>>);
 
 /// Watches the library folder, if it is not watched already: what comes, changes or goes in it
-/// from outside reaches the window as "library-changed" events, and the watching's state as
+/// from outside reaches the window as "library-changed" events (the fields of one's own as
+/// "fields-changed"), and the watching's state as
 /// "library-watch" events each time it changes (a reading failed, the folder went). Another
 /// library stops the watching of the one before; a folder that cannot be watched is tried again
 /// at the next opening of the library. Says whether the folder is watched, and if not why.
@@ -227,6 +228,7 @@ fn watch_folder(app: &AppHandle, data: &Path) -> folder::watch::WatchState {
     let started = folder::watch::watch(&folder, data, folder::watch::Timing::default(), move |told| {
         let _ = match told {
             Told::Changed(changed) => emitter.emit("library-changed", changed),
+            Told::Fields => emitter.emit("fields-changed", ()),
             Told::State(state) => {
                 for fault in [&state.not_watched, &state.reading_failed].into_iter().flatten() {
                     faults::note_error("watch", fault);
@@ -368,12 +370,13 @@ async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
     tauri::async_runtime::spawn_blocking(move || folder::adopt::inspect(Path::new(&target))).await.map_err(join_error)?
 }
 
-/// The custom columns of calibre's that the library does not take in, for as long as calibre's
-/// database is in its folder (Settings › My library); none otherwise. Nothing is changed.
+/// The custom columns of calibre's that are not the cycle, each with the field it becomes or became,
+/// for as long as calibre's database is in the library's folder (Settings › My library); none
+/// otherwise. Nothing is changed.
 #[tauri::command]
 async fn calibre_columns(app: AppHandle) -> AppResult<Vec<calibre::Column>> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || Ok(folder::adopt::calibre_columns(&library_folder(&data)?))).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || Ok(folder::columns::list(&library_folder(&data)?))).await.map_err(join_error)?
 }
 
 /// The folders likely to hold a library, proposed at the first opening: calibre's first, then
@@ -389,9 +392,10 @@ async fn library_proposed(app: AppHandle) -> AppResult<Vec<folder::proposed::Pro
 /// a calibre library, loose book files get a folder of their own. Nothing is copied or deleted.
 /// Progress arrives as "library-adopt" events; the library, before its first card is written, as
 /// a "library-adopt-view" event, and its books as they are taken in as "library-changed" events,
-/// as changes from outside do (session N3 of the audit).
+/// as changes from outside do (session N3 of the audit). `columns`: the labels of calibre's custom
+/// columns to bring in with the books, as fields of one's own; none when absent.
 #[tauri::command]
-async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: String) -> AppResult<folder::adopt::Report> {
+async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: String, columns: Option<Vec<String>>) -> AppResult<folder::adopt::Report> {
     let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
     };
@@ -404,9 +408,10 @@ async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: Str
         let _running = running;
         // (what this writes in the folder is not read again by the watcher meanwhile)
         let _held = folder::watch::hold();
-        folder::adopt::adopt(
+        folder::adopt::adopt_with(
             &data,
             Path::new(&target),
+            &columns.unwrap_or_default(),
             now_secs(),
             &cancel,
             |p| {
@@ -831,7 +836,7 @@ async fn several_books(
             let mut done = run(&library, &data, &cancel, &progress)?;
             let title = done.changed.first().map(|b| b.title.clone()).unwrap_or_default();
             let ways = std::mem::take(&mut done.ways);
-            let count = ways.len();
+            let count = ways.iter().map(folder::undo::Way::books).sum();
             let named = name.unwrap_or_else(|| if count == 1 { title } else { String::new() });
             note_gesture(&data, &library, kind, count, &named, ways);
             Ok(done)
@@ -2851,6 +2856,13 @@ pub fn run() {
             book_remove,
             books_to_each,
             books_edit,
+            // the fields of one's own (`commands/fields.rs`)
+            commands::fields::fields,
+            commands::fields::field_create,
+            commands::fields::field_change,
+            commands::fields::field_remove,
+            commands::fields::field_books,
+            commands::fields::calibre_columns_bring,
             tag_renaming,
             tag_rename,
             cancel_books_to_each,

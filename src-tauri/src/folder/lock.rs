@@ -1,5 +1,5 @@
-//! One writer at a time for each book, for each shelf, for each batch of "To organize" and for the
-//! library's rules, inside Armarius.
+//! One writer at a time for each book, for each shelf, for each batch of "To organize", for the
+//! library's rules and for its fields, inside Armarius.
 //!
 //! A card is read, changed and written back by many hands: the window's edits, a batch of "To
 //! organize", the covers being enlarged in the background, a reader being read, a merge of
@@ -48,6 +48,11 @@ pub fn batch(data: &Path, batch_id: &str) -> String {
 /// The name of the lock of a library's rules.
 pub fn rules(library: &Path) -> String {
     format!("rules:{}", library.display())
+}
+
+/// The name of the lock of a library's fields of one's own.
+pub fn fields(library: &Path) -> String {
+    format!("fields:{}", library.display())
 }
 
 /// Locks held; they are let go when this is dropped.

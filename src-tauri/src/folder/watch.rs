@@ -32,6 +32,7 @@
 
 use super::MARKER_FILE;
 use super::card::{CARD_FILE, COVER_FILE};
+use super::fields::{self, FIELDS_FILE};
 use super::index::{self, Changed};
 use crate::durable::PART;
 use crate::error::{AppError, AppResult};
@@ -64,6 +65,8 @@ pub enum Place {
     Book(String),
     /// An author's folder, come or gone whole (or a file at the library's root).
     Author(String),
+    /// The library's fields of one's own (`fields.rs`).
+    Fields,
 }
 
 /// The place of the index a changed path touches, or None when it touches none. `library` is the
@@ -83,6 +86,9 @@ pub fn place(library: &Path, data: &Path, path: &Path) -> Option<Place> {
         .collect::<Option<_>>()?;
     let first = parts.first()?;
     let last = parts.last()?;
+    if parts == [".armarius", FIELDS_FILE] {
+        return Some(Place::Fields);
+    }
     if first.starts_with('.') || first == MARKER_FILE || last.ends_with(PART) {
         return None;
     }
@@ -105,11 +111,13 @@ pub struct Places {
     pub authors: BTreeSet<String>,
     /// The whole folder is to be read: the system lost track of what changed.
     pub whole: bool,
+    /// The library's fields are to be read.
+    pub fields: bool,
 }
 
 impl Places {
     fn is_empty(&self) -> bool {
-        self.books.is_empty() && self.authors.is_empty() && !self.whole
+        self.books.is_empty() && self.authors.is_empty() && !self.whole && !self.fields
     }
 
     /// Adds the places of another reading to these.
@@ -117,6 +125,7 @@ impl Places {
         self.books.extend(other.books);
         self.authors.extend(other.authors);
         self.whole |= other.whole;
+        self.fields |= other.fields;
     }
 }
 
@@ -174,6 +183,7 @@ impl Settle {
         match place {
             Place::Book(folder) => self.places.books.insert(folder),
             Place::Author(author) => self.places.authors.insert(author),
+            Place::Fields => !std::mem::replace(&mut self.places.fields, true),
         };
         self.touched(now);
     }
@@ -328,6 +338,9 @@ pub enum Told {
     Changed(Changed),
     /// The watching's state changed: a reading failed, one succeeded after, the folder went.
     State(WatchState),
+    /// The library's fields of one's own changed otherwise than by this Armarius
+    /// ("fields-changed").
+    Fields,
 }
 
 /// A library folder being watched; the watching stops when this is dropped.
@@ -380,6 +393,16 @@ fn read(library: &Path, data: &Path, places: &Places) -> AppResult<Changed> {
     let books: Vec<String> = places.books.iter().cloned().collect();
     let authors: Vec<String> = places.authors.iter().cloned().collect();
     index::read_places(library, data, &books, &authors)
+}
+
+/// Brings the index in line with the library's fields when their file changed; true when what
+/// changed it is another than this Armarius. (A file being written, or damaged, changes nothing
+/// of the index: the window asks for the fields, and is told why it has none.)
+fn read_fields(library: &Path, data: &Path) -> AppResult<bool> {
+    match index::fields_changed(library, data) {
+        Err(error) if error.code != "fieldsUnreadable" => Err(error),
+        _ => Ok(fields::news(library)),
+    }
 }
 
 /// What the system is asked to tell: what changes, and not what is opened or read.
@@ -451,7 +474,14 @@ fn follow(library: &Path, data: &Path, events: mpsc::Receiver<notify::Result<Eve
                 let Some(places) = settle.take(now, (timing.held)()) else {
                     continue;
                 };
-                let read = read(&folder, &data_dir, &places);
+                // (the fields first: the books that come may have values in one that comes with them)
+                let of_fields = if places.fields { read_fields(&folder, &data_dir) } else { Ok(false) };
+                let read = of_fields.and_then(|news| {
+                    if news {
+                        tell(Told::Fields);
+                    }
+                    read(&folder, &data_dir, &places)
+                });
                 settle.read(places, read.is_err(), Instant::now());
                 let changed = match read {
                     Ok(changed) => changed,
@@ -513,6 +543,8 @@ mod tests {
         ] {
             assert_eq!(p(own), None, "{own}");
         }
+        assert_eq!(p(".armarius/fields.json"), Some(Place::Fields));
+        assert_eq!(p(".armarius/fields.json.part"), None);
         assert_eq!(place(lib, data, Path::new("/elsewhere/A/B")), None);
         assert_eq!(place(lib, Path::new("/books/Data"), Path::new("/books/Data/index.db-wal")), None, "a data folder kept in the library");
         assert_eq!(p(""), None, "the library itself");
@@ -787,6 +819,41 @@ mod tests {
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
+    #[test]
+    fn the_fields_changed_from_outside_are_told_once() {
+        let tmp = std::env::temp_dir().join(format!("armarius-watch-fields-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        super::super::ensure_marker(&library, 0).unwrap();
+        write_book(&library, "Ursula K. Le Guin/Rocannon", "r", "Rocannon's World");
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        fields::create(&library, "Bought", fields::Kind::Text, None, 100).unwrap();
+        let (send, heard) = mpsc::channel();
+        let timing = Timing {
+            quiet: Duration::from_millis(300),
+            longest: Duration::from_secs(3),
+            pause: Pause { first: Duration::from_millis(500), most: Duration::from_secs(2), calm: Duration::from_secs(60) },
+            held: || false,
+        };
+        let watching = watch(&library, &data, timing, move |told| {
+            let _ = send.send(matches!(told, Told::Fields));
+        })
+        .unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        while heard.try_recv().is_ok() {}
+        // this Armarius's own change is no news
+        fields::create(&library, "Lent", fields::Kind::YesNo, None, 100).unwrap();
+        assert!(heard.recv_timeout(Duration::from_secs(2)).is_err());
+        // another computer's is
+        let text = std::fs::read_to_string(fields::path(&library)).unwrap();
+        std::fs::write(fields::path(&library), text.replace("Bought", "Bought at")).unwrap();
+        assert_eq!(heard.recv_timeout(Duration::from_secs(10)), Ok(true));
+        assert!(heard.recv_timeout(Duration::from_secs(2)).is_err(), "and once");
+        drop(watching);
+        index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
     /// What the watching tells of the index, sent on.
     fn changes_to(send: mpsc::Sender<Changed>) -> impl Fn(Told) + Send + 'static {
         move |told| {
@@ -838,6 +905,7 @@ mod tests {
             match heard.recv_timeout(Duration::from_millis(200)) {
                 Ok(Told::Changed(changed)) => came.extend(changed.books.into_iter().map(|b| b.title)),
                 Ok(Told::State(state)) => recovered = state.reading_failed.is_none(),
+                Ok(Told::Fields) => {}
                 Err(_) => {}
             }
         }

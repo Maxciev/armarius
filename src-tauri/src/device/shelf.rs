@@ -913,6 +913,7 @@ mod tests {
             thumb: None,
             read: None,
             organized: false,
+            fields: Default::default(),
         };
         let asimov = vec!["Isaac Asimov".to_string()];
         assert!(differences(&book, "Robot Dreams", &asimov, &Some(("Robots".into(), Some(4.0))), false).is_empty());

@@ -125,7 +125,7 @@ fn a_calibre_library_taken_in_keeps_its_authors_and_series_of_its_own() {
 #[test]
 fn the_columns_calibre_keeps_and_armarius_does_not_take_in_are_named_and_counted() {
     // session 63: the first opening's plan, and Settings › My library, name the columns of the
-    // user's own that stay in calibre's file (`calibre::columns_left`, `adopt::calibre_columns`)
+    // user's own that stay in calibre's file (`calibre::columns_left`, `columns::list`)
     let root = scratch("calibre-columns");
     let library = root.join("Calibre Library");
     calibre_library(&library);
@@ -180,7 +180,7 @@ fn the_columns_calibre_keeps_and_armarius_does_not_take_in_are_named_and_counted
     let found = crate::folder::adopt::inspect(&library).unwrap();
     assert_eq!((found.kind, found.books), ("calibre", 3));
     assert_eq!(said(found.columns), expected);
-    assert_eq!(said(crate::folder::adopt::calibre_columns(&library)), expected);
+    assert_eq!(said(crate::folder::columns::list(&library)), expected);
     // calibre's database is only read
     assert_eq!(fs::read(&db).unwrap(), before);
 
@@ -189,7 +189,7 @@ fn the_columns_calibre_keeps_and_armarius_does_not_take_in_are_named_and_counted
     let plain = root.join("Plain");
     calibre_library(&plain);
     assert!(crate::folder::adopt::inspect(&plain).unwrap().columns.is_empty());
-    assert!(crate::folder::adopt::calibre_columns(&plain).is_empty());
-    assert!(crate::folder::adopt::calibre_columns(&root.join("data")).is_empty());
+    assert!(crate::folder::columns::list(&plain).is_empty());
+    assert!(crate::folder::columns::list(&root.join("data")).is_empty());
     let _ = fs::remove_dir_all(&root);
 }
