@@ -57,7 +57,8 @@ Each is marked `Armarius:` in the code.
    holds nothing is no page.
 10. `pdf.js`: a page is drawn again only at another size, the last asked alone, on 32 million points
     at most; the one there is stretched meanwhile.
-11. Line endings normalised.
+11. `comic-book.js`: a picture whose name ends in capitals (`.JPG`) is a page too.
+12. Line endings normalised.
 
 `view.d.ts`, `epubcfi.d.ts` and `overlayer.d.ts` are Armarius's own: the types of the part it uses.
 

@@ -72,7 +72,7 @@ fn parts(http: &Http, qid: &str, language: &str) -> AppResult<Vec<RawVolume>> {
                 list.push(author);
             }
         }
-        let volume = RawVolume { position, title, date, year, readers: None, url, publisher, isbn: None, authors: Vec::new() };
+        let volume = RawVolume { position, title, date, year, readers: None, url, publisher, isbn: None, authors: Vec::new(), other_titles: Vec::new(), added_by: None };
         let key = (position * 1000.0).round() as i64;
         match by_position.get(&key) {
             Some(existing) if existing.date <= volume.date || volume.date.is_none() => {}

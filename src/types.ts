@@ -139,6 +139,8 @@ export interface Volume {
   isbn: string | null;
   /** Who wrote it, when the source says (older results may lack it). */
   authors?: string[];
+  /** The second source that lists it, when the one whose list is followed does not. */
+  addedBy?: string | null;
 }
 
 export interface UnitResult {

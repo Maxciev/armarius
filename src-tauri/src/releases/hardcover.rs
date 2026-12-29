@@ -231,7 +231,7 @@ fn read(s: &Value) -> Listing {
         });
         if let Some(positions) = held {
             titles.push(title.clone());
-            bundles.push(Bundle { title, positions, authors: writers(&book["contributions"]) });
+            bundles.push(Bundle { title, positions, authors: writers(&book["contributions"]), added_by: None });
             continue;
         }
         let own_number = position.is_some_and(|p| details.parse::<f64>().is_ok_and(|n| (n - p).abs() < 1e-6));
@@ -258,6 +258,8 @@ fn read(s: &Value) -> Listing {
             publisher: book["default_ebook_edition"]["publisher"]["name"].as_str().or_else(|| book["default_physical_edition"]["publisher"]["name"].as_str()).map(str::to_string),
             isbn: book["default_ebook_edition"]["isbn_13"].as_str().map(str::to_string),
             authors: writers(&book["contributions"]),
+            other_titles: Vec::new(),
+            added_by: None,
         };
         let key = (position * 1000.0).round() as i64;
         match most_read.get(&key) {
@@ -461,7 +463,7 @@ mod tests {
             ],
         ));
         assert_eq!(knights.catalog.volumes.iter().map(|v| v.position).collect::<Vec<_>>(), vec![1.0, 2.0]);
-        assert_eq!(knights.catalog.bundles, vec![Bundle { title: "Knights Of Bretonnia: The Omnibus".into(), positions: vec![], authors: vec![] }]);
+        assert_eq!(knights.catalog.bundles, vec![Bundle { title: "Knights Of Bretonnia: The Omnibus".into(), positions: vec![], authors: vec![], added_by: None }]);
         // an anthology holding a story of the series is neither
         let english = read(&english_list());
         assert!(!english.titles.iter().any(|t| t == "Subterranean"));
