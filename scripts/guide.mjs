@@ -169,6 +169,8 @@ export async function guide(options, tools) {
           return { x: Math.floor(l), y: Math.floor(t), width: Math.ceil(r - l), height: Math.ceil(b - t), dpr: devicePixelRatio };
         })()`);
         must(box, `nothing to picture for ${name}: ${selectors}`);
+        // (WebView2 never answers when asked for a picture of a box with no height)
+        must(box.width > 0 && box.height > 0, `out of the window, scroll to it first: ${name}`);
         const { dpr, ...clip } = box;
         for (const [suffix, by] of [
           ["", 1],
@@ -241,7 +243,7 @@ export async function guide(options, tools) {
       `document.querySelectorAll(".proposed li").forEach((li) => { if (!li.textContent.includes(${JSON.stringify(`${drive}\\`)})) li.remove(); }), document.querySelectorAll(".proposed").forEach((ul) => { if (!ul.children.length) ul.remove(); }), 0`,
     );
 
-  const folderName = { en: "Books", fr: "Livres" }[lang];
+  const folderName = { en: "Books", fr: "Livres", de: "Bücher", es: "Libros" }[lang];
   const library = join(shown, folderName);
   const seen = `${drive}\\${folderName}`;
   const data = join(here, "data-first");
@@ -319,7 +321,7 @@ export async function guide(options, tools) {
 
         // a book looked for
         await page.clickOn(".sidebar .search input, .search input");
-        await page.send("Input.insertText", { text: lang === "fr" ? "allumeurs" : "lamplighters" });
+        await page.send("Input.insertText", { text: { en: "lamplighters", fr: "allumeurs", de: "Laternenanzünder", es: "faroleros" }[lang] });
         await until(`${W}.wall().length === 5`, "the search did not find the five volumes");
         await picture("first-search", "body", { pad: 0, tall: 520 });
         await page.key("Escape");
@@ -398,17 +400,22 @@ export async function guide(options, tools) {
         return done.stdout;
       };
       db("add", ...mine.map((b) => b.file));
-      const columns = lang === "fr" ? ["Étagères", "Lu le", "Sur papier", "Cycle"] : ["Shelves", "Read on", "Owned on paper", "Cycle"];
+      const columns = {
+        en: ["Shelves", "Read on", "Owned on paper", "Cycle"],
+        fr: ["Étagères", "Lu le", "Sur papier", "Cycle"],
+        de: ["Regale", "Gelesen am", "Auf Papier", "Zyklus"],
+        es: ["Estantes", "Leído el", "En papel", "Ciclo"],
+      }[lang];
       db("add_custom_column", "--is-multiple", "shelf", columns[0], "text");
       db("add_custom_column", "readon", columns[1], "datetime");
       db("add_custom_column", "paper", columns[2], "bool");
       db("add_custom_column", "cycle", columns[3], "series");
       const ids = JSON.parse(db("list", "--for-machine", "--fields", "title"));
       const idOf = (b) => ids.find((x) => x.title === b.title).id;
-      db("set_custom", "shelf", String(idOf(mine[0])), lang === "fr" ? "Salon" : "Living room");
+      db("set_custom", "shelf", String(idOf(mine[0])), { en: "Living room", fr: "Salon", de: "Wohnzimmer", es: "Salón" }[lang]);
       db("set_custom", "readon", String(idOf(mine[1])), "2025-08-14");
       db("set_custom", "paper", String(idOf(mine[5])), "true");
-      db("set_custom", "cycle", String(idOf(mine[0])), lang === "fr" ? "Le Port [1]" : "The Harbour [1]");
+      db("set_custom", "cycle", String(idOf(mine[0])), { en: "The Harbour [1]", fr: "Le Port [1]", de: "Der Hafen [1]", es: "El puerto [1]" }[lang]);
       db("set_metadata", String(idOf(mine[0])), "--field", "rating:4");
       // (the library's place, as calibre writes it in its settings)
       const global = join(settings, "global.py.json");
@@ -473,7 +480,7 @@ export async function guide(options, tools) {
         const book = await w.named(mine[14].title);
         await page.clickOn(`[data-book="${book.id}"] .cover`);
         await edit();
-        const to = lang === "fr" ? "L’Observatoire muet" : "The Silent Observatory";
+        const to = { en: "The Silent Observatory", fr: "L’Observatoire muet", de: "Die stumme Sternwarte", es: "El observatorio mudo" }[lang];
         await page.eval(`(() => { const i = [...document.querySelectorAll(".book-form input")].find((i) => i.value === ${JSON.stringify(book.title)}); i.focus(); i.select(); })()`);
         await page.send("Input.insertText", { text: to });
         await press(".book-form button", "book.save");
@@ -638,7 +645,7 @@ export async function guide(options, tools) {
         await page.clickOn(`[data-book="${orchard.id}"] .cover`);
         await edit();
         await page.eval(`(() => { const i = [...document.querySelectorAll(".book-form input")].find((i) => i.value === ${JSON.stringify(mine[12].tags.join(", "))}); i.focus(); i.select(); })()`);
-        await page.send("Input.insertText", { text: `${mine[12].tags.join(", ")}, ${lang === "fr" ? "Automne" : "Autumn"}` });
+        await page.send("Input.insertText", { text: `${mine[12].tags.join(", ")}, ${{ en: "Autumn", fr: "Automne", de: "Herbst", es: "Otoño" }[lang]}` });
         await press(".book-form button", "book.save");
         await until(`${W}.lines([${orchard.id}]).then((l) => l[0].tags.length === 2)`, "the tag was not saved");
         await sleep(500);
@@ -667,17 +674,19 @@ export async function guide(options, tools) {
       });
       // Armarius closed, opened again: Ctrl+Z still knows it
       await session(data, {}, async (w) => {
-        const { until, picture } = w;
+        const { page, until, picture } = w;
         await until(`document.querySelector(".sidebar .settings-entry")`, "no menu");
         await w.nav("nav.library");
         await until(`document.querySelector(".cover-grid .book-card")`, "no wall");
         await w.quiet();
         await w.undo();
-        for (let i = 0; i < 100 && !existsSync(join(folder, "book.json")); i++) await sleep(100);
+        for (let i = 0; i < 600 && !existsSync(join(folder, "book.json")); i++) await sleep(100);
         must(existsSync(join(folder, "book.json")), "Ctrl+Z did not bring the book back");
         note(`closed, opened again, brought back by Ctrl+Z: ${filesOf(folder).join(", ")}`);
         await w.part("library");
         await w.quiet();
+        await until(`document.querySelector(".history-kept")`, "no earlier versions in Settings");
+        await page.eval(`(document.querySelector(".history-kept").scrollIntoView({ block: "center" }), 0)`);
         await picture("folder-history", ".found:has(.history-kept)");
       });
       writeFileSync(join(work, `tree-${lang}.txt`), `${filesOf(library).join("\n")}\n`);
@@ -712,7 +721,7 @@ export async function guide(options, tools) {
         await until(`document.querySelector(".bin-item")`, "the bin's list is empty");
         await page.eval(`(document.querySelector(".bin-item").scrollIntoView({ block: "center" }), 0)`);
         await picture("folder-bin", ".found:has(.bin-item)");
-        await press(".bin-item button", "bin.putBack");
+        await press(".bin-item button", "bin.putBackNamed", { values: { name: mine[21].title } });
         await until(`!document.querySelector(".bin-item")`, "not put back");
         note(`put back: ${(await page.eval(`${W}.toasts()`)).join(" / ")}`);
         must(!filesOf(bin).some((f) => f.endsWith("book.json")), "the book is still in the bin");

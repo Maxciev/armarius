@@ -5296,6 +5296,18 @@ READER.md, decision 9. One to three words selected in a book: "Define" beside th
 
 **Not tried**: Armarius itself asking the real Wiktionary (its own way of asking was tried on the made-up one only, the real pages were fetched by the script); the application's own window, on any system; WebKit; a book from right to left; the words of the 16 other languages were read by no native speaker. Wiktionary may change how an edition lays its pages out: a word is then "not known" there, and the English one is asked.
 
+### The guide's made-up books in German and Spanish (2026-12-29)
+
+The website's guide has its pictures in German and Spanish since its lot D. They were taken with the scripts of this repository changed by hand, and the change was kept in `armarius-site` (`tools/guide-de-es.patch`, made on 0.9.3). It is here now.
+
+- **`window-run guide --lang` takes `en|fr|de|es`**: the 24 books of `scripts/guide-books.mjs` have their title, series, tags, publisher, summary and text in the four languages, and `scripts/guide.mjs` types its words (a search, a title corrected, a tag, calibre's columns) in each. One book has no tag in German and Spanish: Armarius knows that genre by its English and French names, and would propose to take the other away.
+- **From the same change**: Ctrl+Z after a new start is waited for 60 s instead of 10, and the bin's button is looked for by its whole name ("Put back “…”"), which it has had since 0.9.3.
+- **A fault of the run, put right.** The part `folder` never ended, twice at the same place `[seen]`: "Earlier versions" is at 1,199 px in Settings, in a window 800 px high, and the run did not scroll to it. The box of its picture had a height under zero, and WebView2 never answers when asked for such a picture. The run scrolls to it now; a box with no height ends the run and says which.
+
+**Checked**: `first` and `folder` in French, German and Spanish, whole, in a window built from `main` at `cdd9a5f`; French again on `main` at `0ef56e6f`; two pictures looked at (Spanish wall in dark, German "Frühere Versionen").
+
+**Not tried**: the parts `calibre` and `reader` with this change here (the website's session ran them in both languages on 0.9.3); English; a real e-reader (none was plugged in). The German and the Spanish were read by nobody who speaks them.
+
 ### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
 
 Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026-12-28, with a list sent by a machine: ten parts to read oneself against, and the review goes on only once the mail is answered. It is not a refusal and names no fault. The maintainer gave the mail to a session, which read it against the site, the source and three pictures of the console; `docs/MAIL.md` has the whole of it ("Google's checklist").
