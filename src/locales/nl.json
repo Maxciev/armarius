@@ -142,6 +142,8 @@
     "io": "Bestandsfout: {{detail}}",
     "internal": "Onverwachte fout: {{detail}}",
     "panic": "Armarius struikelde over een eigen fout: {{detail}}. Die staat in het foutenlogboek (Meldingen).",
+    "dictionaryOff": "Het woordenboek staat uit. Het raadpleegt WikiWoordenboek, op internet: zet het aan in de Instellingen, onder Bronnen.",
+    "dictionaryNothing": "WikiWoordenboek kent dit woord niet.",
     "network": "Netwerkfout: {{detail}}",
     "source": "Een bron antwoordde met een fout: {{detail}}",
     "hardcoverToken": "Hardcover weigerde de sleutel; controleer hem in Instellingen. ({{detail}})",
@@ -1014,6 +1016,15 @@
       },
       "keyList": "De markeringen, notities en bladwijzers van het boek",
       "keyMark": "Een bladwijzer op de pagina zetten, of weghalen"
+    },
+    "define": {
+      "label": "Betekenis",
+      "action": "Opzoeken",
+      "asking": "‘{{word}}’ wordt opgezocht…",
+      "again": "Opnieuw vragen",
+      "title": "Woordenboek",
+      "hint": "‘Opzoeken’, naast een woord dat in een boek is geselecteerd, vraagt WikiWoordenboek, het vrije woordenboek, naar de betekenis. Alleen het woord en de taal van het boek worden verstuurd. Kent het WikiWoordenboek van die taal het woord niet, dan wordt het Engelse gevraagd.",
+      "on": "Woorden opzoeken in WikiWoordenboek"
     }
   },
   "mail": {

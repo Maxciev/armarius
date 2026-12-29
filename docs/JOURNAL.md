@@ -5260,6 +5260,27 @@ READING-LIFE.md, decision 10. "Bring in what you read" (Settings › My library)
 
 **Not tried**: a file just exported by a member of either site (line F19 of the check-list); a library of 10,000 books with a file as long; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
 
+### A word looked up (session RD5, 2026-12-29)
+
+READER.md, decision 9. One to three words selected in a book: "Define" beside them, and a small panel with the meanings, the page they come from and its licence. Off until it is turned on in Settings › Sources; while it is off the button is there, and the panel says so and leads to the setting.
+
+**What Wiktionary gives**, read before a line was written. The plan said "Wiktionary's own API, in the book's language". There is one that gives meanings apart, and only the English Wiktionary has it. Every edition gives the text of a page, titles and lists, and each lays its pages out in its own way: numbered lists in French, Dutch or Turkish, `[1]` under "Bedeutungen:" in German, `(1.1)` under "znaczenia:" in Polish, a list inside the first line for some Italian words. `dictionary.rs` has a table of fourteen editions. What it reads was looked at on some fifty real pages, three or four a language, fetched by a script that gave no name (429 at first: 10 requests a minute for such a one; then one every seven seconds). The tests are on made-up pages of the same shape, for the licence of the real ones.
+
+- **The book's Wiktionary first, then the English one** when it does not know the word. The meanings are in English then: the address under them says so.
+- **The word as written, then in small letters** ("Lampe" at the head of a sentence): both are shown when both exist, but in German, where a capital says something. Then without what an apostrophe joins ("l’ampoule").
+- **The language**: that of the words when the page says one for them (a phrase in Latin), else the book's card, else the page, else the window.
+- **Sent**: the word. Not the book, not the sentence. What is no word, or longer than three, is not asked. No error says the word, for errors are written in the journal of faults; it was one of the tests.
+
+**Decided alone, for the maintainer to say otherwise**: the English one as a second source, without asking; "Define" shown while the dictionary is off, rather than hidden, for nobody would find it otherwise; the panel leads to the setting and does not turn it on itself; a form of a word is not followed to the word ("went" says "past of go", and stops there), but in Japanese, where a page may give nothing else than the reading.
+
+**The first file**: 541.42 kB before, 542.26 kB after, on the same tree. The panel is read late: 2.85 kB.
+
+**Tests**: eight in the Rust (`dictionary.rs`, `commands/reader.rs`) on a made-up Wiktionary that notes what it is asked: a word defined, unknown, the source busy, silent, or answering something else, nothing asked while it is off. Ten in the window (`readerDictionary.test.tsx`).
+
+**Looked at**, in a browser on made-up books and a made-up dictionary: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German. The pictures moved the address of the source and its licence out of the text, where a long answer hid them, to the foot of the panel.
+
+**Not tried**: Armarius itself asking the real Wiktionary (its own way of asking was tried on the made-up one only, the real pages were fetched by the script); the application's own window, on any system; WebKit; a book from right to left; the words of the 16 other languages were read by no native speaker. Wiktionary may change how an edition lays its pages out: a word is then "not known" there, and the English one is asked.
+
 ### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
 
 Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026-12-28, with a list sent by a machine: ten parts to read oneself against, and the review goes on only once the mail is answered. It is not a refusal and names no fault. The maintainer gave the mail to a session, which read it against the site, the source and three pictures of the console; `docs/MAIL.md` has the whole of it ("Google's checklist").

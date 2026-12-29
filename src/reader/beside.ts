@@ -1,4 +1,9 @@
-import type { Passage } from "./reader";
+import { FONT_FACES } from "../reading";
+import { faceOf } from "../readingPage";
+import type { Passage, Reader } from "./reader";
+
+/** The typeface and the size of what is written over the page: the page's own, a little smaller. */
+export const noteType = (look: Reader["look"]) => ({ fontFamily: faceOf(look) ?? FONT_FACES.literata.stack, fontSize: `${Math.min(24, Math.round(look.size * 0.145))}px` });
 
 /** The space between what is put there and the passage, and between it and the edges of the stage. */
 const GAP = 8;

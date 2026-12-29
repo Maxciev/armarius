@@ -132,6 +132,8 @@
     "io": "檔案錯誤：{{detail}}",
     "internal": "非預期的錯誤：{{detail}}",
     "panic": "Armarius 本身出了故障：{{detail}}。已寫入故障日誌（訊息）。",
+    "dictionaryOff": "詞典已關閉。它會在網際網路上詢問維基詞典：請在設定的「來源」中開啟。",
+    "dictionaryNothing": "維基詞典沒有這個詞。",
     "network": "網路錯誤：{{detail}}",
     "source": "資料來源傳回錯誤：{{detail}}",
     "hardcoverToken": "Hardcover 拒絕了金鑰，請在設定中檢查。（{{detail}}）",
@@ -960,6 +962,15 @@
       },
       "keyList": "本書的螢光標示、筆記和書籤",
       "keyMark": "為本頁加上或移除書籤"
+    },
+    "define": {
+      "label": "釋義",
+      "action": "查詞",
+      "asking": "正在查找「{{word}}」…",
+      "again": "重新詢問",
+      "title": "詞典",
+      "hint": "在書中選取一個詞後，旁邊的「查詞」會向自由詞典維基詞典詢問它的意思。只傳送該詞和書的語言。如果該語言的維基詞典沒有這個詞，則詢問英文版。",
+      "on": "在維基詞典中查詞"
     }
   },
   "mail": {
