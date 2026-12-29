@@ -5222,6 +5222,23 @@ The Rust compiles and links for Android. What a phone does not have is out of it
 
 **Not tried**: running it. "It compiles for Android" is not "it runs on a phone": no application was put together nor started, on a phone nor on an emulator. iOS; another processor. No Android tool was put on the maintainer's computer: every build for Android was made by GitHub.
 
+### What is done again, and what is given up (2026-12-29)
+
+The two older faults of `folder/undo.rs` that the reader of RL2's change had found.
+
+- **A removal half taken back was done again after a later gesture.** 300 books removed, Ctrl+Z stopped after 100, a title edited: once the edit was done again or passed, Ctrl+Shift+Z sent the 100 books to the bin again. A gesture noted (`record`) dropped only those wholly taken back. It now also gives up the part taken back of a gesture stopped halfway; the rest stays, for Ctrl+Z.
+- **"Redo" on an older message lost that redo.** Two gestures on one book taken back, "Redo" pressed on the message of the later one: refused, rightly ("changed since"), but given up for good. A gesture asked for by its message, when it is not the next one, now keeps its turn when it is refused. Refused in its turn, it is given up as before, so that a book another program changed does not hold back the others.
+- **The same with "Undo" on an older message**, which was not asked for: the same line, the same loss, the same correction.
+- **Two things at once.** A book can be edited while a long removal is taken back. The journal's file may now change its name meanwhile: the end of the taking back finds it by its number. Nothing of that removal is done again then, the books that came back after the edit included.
+
+**Tests**: in `folder/undo.rs`, `a_removal_half_taken_back_is_not_what_is_done_again` goes further, and four are new (Redo and Undo on an older message, a gesture noted while another is taken back, a book changed by another program). In the window, one in `undo.test.tsx`. The two stand-ins refuse as the Rust does (`src/gesturesLocally.ts`), but the whole gesture where the Rust refuses the one book; neither knows a gesture half taken back.
+
+**Left as it is**: a gesture on several books, "Redo" pressed on its message before its turn, some books done again and one refused; Ctrl+Z then Ctrl+Shift+Z at once: the book refused is given up, for the gesture is the last one taken back.
+
+**Read by someone else** (`risk-reviewer`): `PASS`. Of its four findings, one was put right: books back before the edit, in the taking back under way, could still go to the bin again. Three are older, and left: "Undo" on the older message of an attached file takes the file that replaced it (to the library's bin); a gesture made while a removal is being done again leaves that removal without its Ctrl+Z (the books are in the bin); a merge taken back in part, then done again after another gesture, puts the other book in the bin without bringing its formats. All three were found by reading, and not tried.
+
+**Not tried**: the application's window; a real library. Tests on made-up books only.
+
 ### A reading life, in the window (session RL2, 2026-12-29)
 
 READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
@@ -5296,22 +5313,17 @@ READER.md, decision 9. One to three words selected in a book: "Define" beside th
 
 **Not tried**: Armarius itself asking the real Wiktionary (its own way of asking was tried on the made-up one only, the real pages were fetched by the script); the application's own window, on any system; WebKit; a book from right to left; the words of the 16 other languages were read by no native speaker. Wiktionary may change how an edition lays its pages out: a word is then "not known" there, and the English one is asked.
 
-### What is done again, and what is given up (2026-12-29)
+### The guide's made-up books in German and Spanish (2026-12-29)
 
-The two older faults of `folder/undo.rs` that the reader of RL2's change had found.
+The website's guide has its pictures in German and Spanish since its lot D. They were taken with the scripts of this repository changed by hand, and the change was kept in `armarius-site` (`tools/guide-de-es.patch`, made on 0.9.3). It is here now.
 
-- **A removal half taken back was done again after a later gesture.** 300 books removed, Ctrl+Z stopped after 100, a title edited: once the edit was done again or passed, Ctrl+Shift+Z sent the 100 books to the bin again. A gesture noted (`record`) dropped only those wholly taken back. It now also gives up the part taken back of a gesture stopped halfway; the rest stays, for Ctrl+Z.
-- **"Redo" on an older message lost that redo.** Two gestures on one book taken back, "Redo" pressed on the message of the later one: refused, rightly ("changed since"), but given up for good. A gesture asked for by its message, when it is not the next one, now keeps its turn when it is refused. Refused in its turn, it is given up as before, so that a book another program changed does not hold back the others.
-- **The same with "Undo" on an older message**, which was not asked for: the same line, the same loss, the same correction.
-- **Two things at once.** A book can be edited while a long removal is taken back. The journal's file may now change its name meanwhile: the end of the taking back finds it by its number. Nothing of that removal is done again then, the books that came back after the edit included.
+- **`window-run guide --lang` takes `en|fr|de|es`**: the 24 books of `scripts/guide-books.mjs` have their title, series, tags, publisher, summary and text in the four languages, and `scripts/guide.mjs` types its words (a search, a title corrected, a tag, calibre's columns) in each. One book has no tag in German and Spanish: Armarius knows that genre by its English and French names, and would propose to take the other away.
+- **From the same change**: Ctrl+Z after a new start is waited for 60 s instead of 10, and the bin's button is looked for by its whole name ("Put back “…”"), which it has had since 0.9.3.
+- **A fault of the run, put right.** The part `folder` never ended, twice at the same place `[seen]`: "Earlier versions" is at 1,199 px in Settings, in a window 800 px high, and the run did not scroll to it. The box of its picture had a height under zero, and WebView2 never answers when asked for such a picture. The run scrolls to it now; a box with no height ends the run and says which.
 
-**Tests**: in `folder/undo.rs`, `a_removal_half_taken_back_is_not_what_is_done_again` goes further, and four are new (Redo and Undo on an older message, a gesture noted while another is taken back, a book changed by another program). In the window, one in `undo.test.tsx`. The two stand-ins refuse as the Rust does (`src/gesturesLocally.ts`), but the whole gesture where the Rust refuses the one book; neither knows a gesture half taken back.
+**Checked**: `first` and `folder` in French, German and Spanish, whole, in a window built from `main` at `cdd9a5f`; French again on `main` at `0ef56e6f`; two pictures looked at (Spanish wall in dark, German "Frühere Versionen").
 
-**Left as it is**: a gesture on several books, "Redo" pressed on its message before its turn, some books done again and one refused; Ctrl+Z then Ctrl+Shift+Z at once: the book refused is given up, for the gesture is the last one taken back.
-
-**Read by someone else** (`risk-reviewer`): `PASS`. Of its four findings, one was put right: books back before the edit, in the taking back under way, could still go to the bin again. Three are older, and left: "Undo" on the older message of an attached file takes the file that replaced it (to the library's bin); a gesture made while a removal is being done again leaves that removal without its Ctrl+Z (the books are in the bin); a merge taken back in part, then done again after another gesture, puts the other book in the bin without bringing its formats. All three were found by reading, and not tried.
-
-**Not tried**: the application's window; a real library. Tests on made-up books only.
+**Not tried**: the parts `calibre` and `reader` with this change here (the website's session ran them in both languages on 0.9.3); English; a real e-reader (none was plugged in). The German and the Spanish were read by nobody who speaks them.
 
 ### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
 
