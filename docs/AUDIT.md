@@ -3714,7 +3714,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD6 | A scrolled view, justification, a typeface of one's own (**done**, 2026-12-29) | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
 | RD7 | Reading aloud (**done**, 2026-12-29) | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
 | RD8 | Comics: pages, direction, size (**done**, 2026-12-29) | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
-| RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
+| RD9 | The reader, joined, tried in the window, and said (**done**, 2026-12-29) | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
 | TX1 | The text's index, in the Rust (**done**, 2026-12-29) | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
 | TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | TX3 | The text, joined, measured, and said (**done**, 2026-12-29) | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
@@ -3893,6 +3893,16 @@ READER.md, decision 13. "Display", for a book whose pages do not flow: one page,
 ### RD9. The reader, joined, tried in the window, and said
 
 After RD2 to RD8. The types beside the Rust's; `window-run pages` gains the reader's steps (a search, a highlight and its note, a bookmark, a footnote, the scrolled view, a comic on two pages from right to left), each with its picture, looked at; `window-run words` on the new panels; the README ("What works today"); the roadmap loses its lines; READER.md's "Tried, and not tried" whole; the check-list gains what only hands can do.
+
+**Done on 2026-12-29** (the journal, "The reader joined, and tried in its window").
+
+- The notes are on. `src/notes.ts` and the Rust say the same fields and the same errors; `book_details` gives `notes`.
+- What nobody had built: the page another computer reached is said, with a step back; the computer's typefaces are listed.
+- `window-run pages`: 13 steps `reader-*` (`scripts/reader-steps.mjs`) on the final program and a real `notes.json`, in six looks, every picture looked at. `words`: the reader's panels in the 17 languages.
+- Found by it and put right: buttons of the bar out of a window 900 wide in German; "Settings › Sources" that stopped above the dictionary; a scroll bar in a note one line long; a white band beside a chapter scrolled; the title cut to one letter.
+- `webkit-run.mjs book` opens the book whose notes misbehave (WebKitGTK, by the workflow "Window").
+- The first file: 543.36 kB to 543.65 (ceiling 600).
+- Left: a name of one's own for a computer, in Settings (`set_computer_name`), for EV3. What only hands can do: lines F17, F27, M-RD5 to M-RD8 of the check-list.
 
 ### TX1. The text's index, in the Rust
 

@@ -241,7 +241,6 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 - The dictionary asks Wiktionary (2026-12-29, session RD5). Left for later: a dictionary kept on the computer (StarDict files); a form of a word followed to the word ("went" says "past of go", and stops there).
 - (CBR: read since 2026-12-24, its pictures given to the engine as a zip made in memory; see [CONVERSION.md](CONVERSION.md).) Comics: the files a Mac leaves beside the pictures (`__MACOSX`), which the engine counts as pages; a wide picture that already holds two pages, shown alone.
-- The place another computer reached, said when a book opens there, with "Back to where I was here". (The place is kept with the library since 2026-12-28.)
 - A picture a book keeps elsewhere on the internet, fetched on the reader's word, for that book. Never in 1.0: such a picture is not fetched, so a few books show one picture less (the review of 2026-12-21, question 6; the journal, "What a book asks").
 
 ### From readers, and out to notes

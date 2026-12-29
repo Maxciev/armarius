@@ -186,7 +186,12 @@ By RD1 (2026-12-29), in the Rust:
 - **`reading_save_book`** with nothing chosen (`{}`) gives the book the display of the others. A `fit` that is a number is above 0; its meaning is the window's.
 - **Two books made one**: a note keeps its `cfi` when the book kept has the very file it was taken in, else it becomes `null` and the note is found by its text. Ctrl+Z removes the notes brought that the other book, back, shows again, but those changed since; Ctrl+Shift+Z brings them back, and leaves the other book where it is if it cannot. A merge never removes nor changes a note the book kept shows: when the other's version of that note has other words, or a colour given later, both are there after it, the other's under an identity of its own and with a key `twinOf`, the identity of the note it is a version of. The window need not look at it.
 
-Until a session of the window shows `from` and `here`, a book opens at the place another computer reached without saying so.
+By RD9 (2026-12-29), once all of it was together:
+
+- **The page another computer reached is said** when a book opens there, with the computer's name and "Back to where I was", which leads to this computer's page (`here`; also a step back in the reader's history). `places-changed` is listened to: the places are asked again, but a book that is open keeps its page. Giving a name of one's own to a computer (`set_computer_name`) has no place in Settings yet.
+- **The typefaces of the computer are listed** under the box where a name is typed (`system_fonts`, asked once), each written in itself, those whose name has what is typed.
+- **The bar holds in the window with every button in it.** Each session had added its own; together, in German, "Full screen" went out of a window 900 wide once "Back to where I was" was there, and "Hide the menu" with it while a book was read aloud. That step back is an arrow where the bar is under 1,080 wide, the title goes when it has the room of a letter or two, and the second group goes under the first when nothing shorter holds.
+- **The notes no longer depend on what the program knows**: the stand-ins know them from the start. `notesKnown` stays: a window whose program is older says nothing of notes.
 
 ## Tried, and not tried
 
@@ -201,6 +206,12 @@ Until a session of the window shows `from` and `here`, a book opens at the place
 - **RD8**, in Edge 159 and in Playwright's WebKit, both on Windows, on the real engine and made-up files (two comics, one of them from right to left, a PDF of eight pages, an EPUB of pictures): one page and two, the window made higher than wide and back, both directions, the full width, seven sizes, the wheel, the arrows, Ctrl+0, a comic closed and opened again, a place found in a PDF made larger; the size of a PDF changed four times in a row, 25 times over: always one picture, sharp, with its text once. In the window of a development build (WebView2 159) on a library made for the trial: a CBZ from right to left by its own `ComicInfo.xml`, another made as wide as the window, moved, turned, made larger, its choices there after a reload; a PDF twice as large; an AZW3 of pictures made by Armarius's own converter; a comic ended on its last two pages, marked read on its card. Not tried: a trackpad's pinch, a touch screen, a real comic or manga, a real AZW3 of pictures from a shop, a comic of several hundred pages, a Mac's or a Linux's own window.
 
 By RD1: all of it on made-up libraries, by tests. Two computers are two data folders on one disk; the other program that writes `notes.json` is the test. **Not tried**: a real sync tool, a library on a share, the commands asked from Armarius's own window, `system_fonts` compared with what the system's own list shows.
+
+### Tried by RD9, in the application's own window
+
+The final program (WebView2 on Windows, a release build), on a copy of a made-up library of 1,000 books, with the mouse and the keyboard, by the steps `reader-*` of `node scripts/window-run.mjs pages`: a word searched and gone to; a footnote, in an EPUB and in the AZW3 Armarius makes of it; a word defined, nothing being asked while the dictionary is off; a highlight, its note, its removal and "Undo", each looked for in the real `notes.json`; a bookmark; the panel; the count on the book's page; `notes.json` changed by another program while the book is open; the notes found again in the AZW3; a typeface chosen among the 186 of the computer; chapters scrolled with the wheel; the page read aloud, highlights on it; the page of another computer (its two files written by the run), said, and the step back; a comic on two pages from right to left. In light, dark and light oak, at the laptop's size and at 900 by 600, in English and in German.
+
+Still not tried by anyone: Wiktionary itself; a voice heard; a real book, comic or manga; two computers and a sync tool; a trackpad, a touch screen; a book from right to left or from top to bottom in that window; Armarius's own window on a Mac. On Linux, the book whose notes misbehave is opened by the workflow "Window" (`webkit-run.mjs book`), and no other of these steps.
 
 ### What only hands can do
 
