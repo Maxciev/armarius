@@ -3737,7 +3737,7 @@ The rules, beside those of `CLAUDE.md`:
 | EV2 | People, in the Rust | a new `folder/people.rs`, `commands/people.rs`; `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `settings.rs` | RL1, EV1 |
 | EV3 | People, in the window | the foot of the menu, Settings › E-readers, a new `People.tsx`, `src/locales/` | EV2, RL2 |
 | EV4 | The Rust built for a phone (**done**, 2026-12-29) | `lib.rs` (`cfg(desktop)`, the entry point), `Cargo.toml` (what a phone has not), a new workflow `phone.yml` | wave 3 merged |
-| EV5 | The window in a hand | `src/styles/` (under 480), `narrow.ts`, the menu as a bar, the reader's gestures | RD9 |
+| EV5 | The window in a hand (**done**, 2026-12-29, in a browser) | `src/styles/` (under 480), `narrow.ts`, the menu as a bar, the reader's gestures | RD9 |
 | EV6 | A phone takes its books from a computer | `served/sync.rs`, a new `src-tauri/src/taking.rs`, the first minute on a phone | NW6, EV4 |
 | W0 | English read as the other languages are | `i18n.ts`, `main.tsx`, their tests | when the first file passes 580 kB |
 
@@ -4151,6 +4151,7 @@ READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read ne
 - **EV4. The Rust built for a phone**: decisions 11 and 12; a workflow that builds it for Android, not asked of a pull request.
   **Done on 2026-12-29**, before the end of wave 3, EV1 waiting for RD1. The Rust compiles without a warning and links for Android; 39 commands of 187 are a computer's alone. The rule for the next sessions is in EVERYWHERE.md, "What a phone does not have". On a computer: the same commands, the same crates. Not tried: anything that runs. For EV5: the window does not know it is on a phone. For EV6: no command opens a library on one, and a password would be kept in the settings file.
 - **EV5. The window in a hand**: under 480 points, by a finger.
+  **Done on 2026-12-29**, tried in a browser with an emulated touch screen: nobody has a phone. Under 480 points the menu is a bar at the bottom (Home, Library, Search, Series, Menu), and two covers stand side by side where there was one. A finger drawn across the page turns it, a tap in the middle shows the bars; on a phone the book has the whole window. What is pressed is about 44 points high. The window knows it is on a phone (`src/phone.ts`) and hides what a phone does not have; a test reads the list in `lib.rs`. A computer's window of 900 points and more is the same to the pixel, on 120 pictures. Left: Android's "Back", an iPhone's long press, a real phone (EVERYWHERE.md, "Tried, and not tried").
 - **EV6. A phone takes its books from a computer**: decision 13.
 
 ### W0. English read as the other languages are

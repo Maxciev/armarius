@@ -11,6 +11,7 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { engine, layPage, resetEngine, viewOf } from "./testing/foliate";
+import { MARGIN_LAYOUT } from "./readingPage";
 import { AGENTS, onAgent, swipe, tap, windowOf } from "./testing/phone";
 import { rulesOf, stylesheet } from "./testing/stylesheet";
 
@@ -78,6 +79,11 @@ describe("the menu of a window in a hand", () => {
     expect(document.documentElement.hasAttribute("data-phone")).toBe(false);
     const high = rulesOf(stylesheet()).find((rule) => rule.selector.includes(".primary") && rule.selector.includes("data-finger"));
     expect(high?.decls["min-height"]).toBe("44px");
+  });
+
+  it("keeps the strips that turn the page off its text", async () => {
+    const strip = rulesOf(stylesheet()).find((rule) => rule.selector.includes(".reading-turn") && rule.selector.includes("data-finger"));
+    expect(strip?.decls.width).toBe(MARGIN_LAYOUT.narrow.gap);
   });
 });
 

@@ -250,6 +250,14 @@
 :root[data-finger] .toast-close {
   margin: -8px -8px 0 0;
 }
+/* (the books chosen: how many and the cross on a line of their own, the buttons under them) */
+:root[data-finger] .selection-bar > :is(.selection-count, .toast-close) {
+  order: -1;
+  margin-block: 0;
+}
+:root[data-finger] .selection-count {
+  flex: 1 1 calc(100% - 60px);
+}
 :root[data-finger] .book-star {
   min-width: 40px;
   min-height: 44px;
@@ -269,6 +277,10 @@
 /* (on a computer the reader's buttons are in two rows there: a row that scrolls would hide the last from a mouse) */
 :root[data-finger]:not([data-phone]) .reading-bar .secondary {
   min-height: 40px;
+}
+/* the strips that turn the page keep off the text (a click in a quarter of the page turns it too: over the first letter of a line, they kept it from being selected; 3 % is the narrowest margin, MARGIN_LAYOUT) */
+:root[data-finger] .reading-turn {
+  width: 3%;
 }
 /* the passage's own bar: five colours and three words in one row of a phone */
 :root[data-finger] .reading-passage-docked {
