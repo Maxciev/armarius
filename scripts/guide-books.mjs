@@ -15,51 +15,172 @@ const QUELL = "Tomas Quell";
 const FERRANDIER = "Lucie Ferrandier";
 const THORNEBURY = "Silas Thornebury";
 
-const LAMPS = { en: "The Lamplighters of Harrow Quay", fr: "Les Allumeurs de Harrow Quay" };
-const MAPS = { en: "The Paper Meridian", fr: "Le Méridien de papier" };
-const BELLAMY = { en: "Inspector Bellamy", fr: "Les Enquêtes de Bellamy" };
+const LAMPS = { en: "The Lamplighters of Harrow Quay", fr: "Les Allumeurs de Harrow Quay", de: "Die Laternenanzünder von Harrow Quay", es: "Los faroleros de Harrow Quay" };
+const MAPS = { en: "The Paper Meridian", fr: "Le Méridien de papier", de: "Der papierne Meridian", es: "El meridiano de papel" };
+const BELLAMY = { en: "Inspector Bellamy", fr: "Les Enquêtes de Bellamy", de: "Inspektor Bellamy ermittelt", es: "Los casos de Bellamy" };
 
-const FANTASY = { en: "Fantasy", fr: "Fantastique" };
-const CRIME = { en: "Crime", fr: "Policier" };
-const SEA = { en: "Sea", fr: "Mer" };
-const NOVEL = { en: "Novel", fr: "Roman" };
-const TRAVEL = { en: "Travel", fr: "Voyage" };
-const STORIES = { en: "Short stories", fr: "Nouvelles" };
+const FANTASY = { en: "Fantasy", fr: "Fantastique", de: "Fantasy", es: "Fantasía" };
+const CRIME = { en: "Crime", fr: "Policier", de: "Krimi", es: "Novela policíaca" };
+const SEA = { en: "Sea", fr: "Mer", de: "Meer", es: "Mar" };
+const NOVEL = { en: "Novel", fr: "Roman", de: "Roman", es: "Novela" };
+const TRAVEL = { en: "Travel", fr: "Voyage", de: "Reise", es: "Viajes" };
+const STORIES = { en: "Short stories", fr: "Nouvelles", de: "Erzählungen", es: "Relatos" };
 
 /** title, author, series and number, year, tags, the cover's drawing and its three colours. */
 const BOOKS = [
-  [{ en: "The Last Lamp on the Quay", fr: "La Dernière Lampe du quai" }, PERRIGAN, [LAMPS, 1], 2011, [FANTASY, SEA], ["lamp", "#15293b", "#f2b84b", "#f6ead2"]],
-  [{ en: "Salt and Paraffin", fr: "Le Sel et le Pétrole" }, PERRIGAN, [LAMPS, 2], 2012, [FANTASY, SEA], ["waves", "#1f4a4f", "#e9d8a6", "#fbf5e4"]],
-  [{ en: "A Winter Without Ships", fr: "Un hiver sans navires" }, PERRIGAN, [LAMPS, 3], 2014, [FANTASY, SEA], ["moon", "#2c3654", "#dfe6ee", "#ffffff"]],
-  [{ en: "The Harbour Ledger", fr: "Le Registre du port" }, PERRIGAN, [LAMPS, 4], 2016, [FANTASY], ["stripes", "#7a2e2a", "#e8c39e", "#fff4e6"]],
-  [{ en: "What the Tide Keeps", fr: "Ce que garde la marée" }, PERRIGAN, [LAMPS, 5], 2019, [FANTASY, SEA], ["waves", "#3a2f4d", "#c9a7c7", "#f6edf6"]],
-  [{ en: "The Unfinished Map", fr: "La Carte inachevée" }, VARNHOLM, [MAPS, 1], 2006, [TRAVEL, NOVEL], ["contours", "#e9dfc8", "#a4552f", "#3a2a1c"]],
-  [{ en: "North of the Paper", fr: "Au nord du papier" }, VARNHOLM, [MAPS, 2], 2008, [TRAVEL, NOVEL], ["hills", "#cfdcd8", "#3d6b66", "#17302e"]],
-  [{ en: "The Ink Passage", fr: "Le Passage de l’encre" }, VARNHOLM, [MAPS, 3], 2010, [TRAVEL, NOVEL], ["contours", "#22384a", "#8fb6c9", "#eef5f8"]],
-  [{ en: "Murder at the Weighbridge", fr: "Meurtre au pont-bascule" }, HALLOWAY, [BELLAMY, 1], 1998, [CRIME], ["window", "#e2b33c", "#1d1d1b", "#1d1d1b"]],
-  [{ en: "The Clockmender’s Alibi", fr: "L’Alibi du rhabilleur" }, HALLOWAY, [BELLAMY, 2], 1999, [CRIME], ["clock", "#b23a2e", "#f3e3c8", "#fff7ea"]],
-  [{ en: "Seven Wet Umbrellas", fr: "Sept parapluies mouillés" }, HALLOWAY, [BELLAMY, 3], 2001, [CRIME], ["umbrellas", "#2f5d73", "#f0a35e", "#fdf3e7"]],
   [
-    { en: "The Beekeeper of Low Street", fr: "L’Apicultrice de la rue Basse" },
+    { en: "The Last Lamp on the Quay", fr: "La Dernière Lampe du quai", de: "Die letzte Lampe am Kai", es: "La última lámpara del muelle" },
+    PERRIGAN,
+    [LAMPS, 1],
+    2011,
+    [FANTASY, SEA],
+    ["lamp", "#15293b", "#f2b84b", "#f6ead2"],
+  ],
+  [{ en: "Salt and Paraffin", fr: "Le Sel et le Pétrole", de: "Salz und Petroleum", es: "Sal y queroseno" }, PERRIGAN, [LAMPS, 2], 2012, [FANTASY, SEA], ["waves", "#1f4a4f", "#e9d8a6", "#fbf5e4"]],
+  [
+    { en: "A Winter Without Ships", fr: "Un hiver sans navires", de: "Ein Winter ohne Schiffe", es: "Un invierno sin barcos" },
+    PERRIGAN,
+    [LAMPS, 3],
+    2014,
+    [FANTASY, SEA],
+    ["moon", "#2c3654", "#dfe6ee", "#ffffff"],
+  ],
+  [{ en: "The Harbour Ledger", fr: "Le Registre du port", de: "Das Hafenregister", es: "El registro del puerto" }, PERRIGAN, [LAMPS, 4], 2016, [FANTASY], ["stripes", "#7a2e2a", "#e8c39e", "#fff4e6"]],
+  [
+    { en: "What the Tide Keeps", fr: "Ce que garde la marée", de: "Was die Flut behält", es: "Lo que guarda la marea" },
+    PERRIGAN,
+    [LAMPS, 5],
+    2019,
+    [FANTASY, SEA],
+    ["waves", "#3a2f4d", "#c9a7c7", "#f6edf6"],
+  ],
+  [
+    { en: "The Unfinished Map", fr: "La Carte inachevée", de: "Die unvollendete Karte", es: "El mapa inacabado" },
+    VARNHOLM,
+    [MAPS, 1],
+    2006,
+    [TRAVEL, NOVEL],
+    ["contours", "#e9dfc8", "#a4552f", "#3a2a1c"],
+  ],
+  [{ en: "North of the Paper", fr: "Au nord du papier", de: "Nördlich des Papiers", es: "Al norte del papel" }, VARNHOLM, [MAPS, 2], 2008, [TRAVEL, NOVEL], ["hills", "#cfdcd8", "#3d6b66", "#17302e"]],
+  [
+    { en: "The Ink Passage", fr: "Le Passage de l’encre", de: "Die Tintenpassage", es: "El paso de la tinta" },
+    VARNHOLM,
+    [MAPS, 3],
+    2010,
+    [TRAVEL, NOVEL],
+    ["contours", "#22384a", "#8fb6c9", "#eef5f8"],
+  ],
+  [
+    { en: "Murder at the Weighbridge", fr: "Meurtre au pont-bascule", de: "Mord an der Brückenwaage", es: "Asesinato en la báscula" },
+    HALLOWAY,
+    [BELLAMY, 1],
+    1998,
+    [CRIME],
+    ["window", "#e2b33c", "#1d1d1b", "#1d1d1b"],
+  ],
+  [
+    { en: "The Clockmender’s Alibi", fr: "L’Alibi du rhabilleur", de: "Das Alibi des Uhrenflickers", es: "La coartada del relojero" },
+    HALLOWAY,
+    [BELLAMY, 2],
+    1999,
+    [CRIME],
+    ["clock", "#b23a2e", "#f3e3c8", "#fff7ea"],
+  ],
+  [
+    { en: "Seven Wet Umbrellas", fr: "Sept parapluies mouillés", de: "Sieben nasse Regenschirme", es: "Siete paraguas mojados" },
+    HALLOWAY,
+    [BELLAMY, 3],
+    2001,
+    [CRIME],
+    ["umbrellas", "#2f5d73", "#f0a35e", "#fdf3e7"],
+  ],
+  [
+    { en: "The Beekeeper of Low Street", fr: "L’Apicultrice de la rue Basse", de: "Die Imkerin der Unteren Gasse", es: "La apicultora de la calle Baja" },
     MARCHETTI,
     null,
     2015,
+    // (none in German and Spanish: Armarius knows the genres by their English and French names, and
+    // would propose to take the others away, in the table where only the date is to change)
     [{ en: "Historical Fiction", fr: "Roman historique" }],
     ["hexagons", "#f3c34d", "#6b3f12", "#3b2208"],
   ],
-  [{ en: "An Orchard in the Fog", fr: "Un verger dans la brume" }, MARCHETTI, null, 2018, [NOVEL], ["trees", "#d8ddd2", "#55704f", "#22331f"]],
-  [{ en: "Bread, Smoke and Violins", fr: "Pain, fumée et violons" }, MARCHETTI, null, 2021, [STORIES], ["stripes", "#40312b", "#d98e4a", "#fbeedd"]],
-  [{ en: "The Quiet Observatory", fr: "L’Observatoire silencieux" }, QUELL, null, 2003, [NOVEL], ["moon", "#101a2e", "#f0d58a", "#f8f0da"]],
-  [{ en: "Forty Stations to the Sea", fr: "Quarante gares avant la mer" }, QUELL, null, 2007, [TRAVEL], ["rails", "#e6e0d2", "#1f5c57", "#1c2b2a"]],
-  [{ en: "The Glass Orchardist", fr: "Le Jardinier de verre" }, QUELL, null, 2013, [STORIES], ["window", "#4d7c6b", "#e8f1e4", "#f8fcf5"]],
-  [{ en: "A Field Guide to Attics", fr: "Petit guide des greniers" }, FERRANDIER, null, 2017, [TRAVEL, STORIES], ["roofs", "#c96f4a", "#f7e6cf", "#fff8ee"]],
-  [{ en: "Letters from a Closed Station", fr: "Lettres d’une gare fermée" }, FERRANDIER, null, 2020, [NOVEL], ["rails", "#53354a", "#e7b9a4", "#fdeee7"]],
-  [{ en: "The Snow Tuner", fr: "L’Accordeur de neige" }, FERRANDIER, null, 2022, [NOVEL], ["hills", "#e8eef4", "#4a6c94", "#1b2e45"]],
-  [{ en: "The House with Two Weathers", fr: "La Maison aux deux saisons" }, THORNEBURY, null, 1994, [FANTASY], ["roofs", "#22453a", "#e6c65a", "#f9f3dc"]],
-  [{ en: "A Bell Under the Lake", fr: "Une cloche sous le lac" }, THORNEBURY, null, 1996, [FANTASY], ["waves", "#0f3b57", "#7fc1c9", "#eefafb"]],
+  [
+    { en: "An Orchard in the Fog", fr: "Un verger dans la brume", de: "Ein Obstgarten im Nebel", es: "Un huerto en la niebla" },
+    MARCHETTI,
+    null,
+    2018,
+    [NOVEL],
+    ["trees", "#d8ddd2", "#55704f", "#22331f"],
+  ],
+  [
+    { en: "Bread, Smoke and Violins", fr: "Pain, fumée et violons", de: "Brot, Rauch und Geigen", es: "Pan, humo y violines" },
+    MARCHETTI,
+    null,
+    2021,
+    [STORIES],
+    ["stripes", "#40312b", "#d98e4a", "#fbeedd"],
+  ],
+  [{ en: "The Quiet Observatory", fr: "L’Observatoire silencieux", de: "Die stille Sternwarte", es: "El observatorio callado" }, QUELL, null, 2003, [NOVEL], ["moon", "#101a2e", "#f0d58a", "#f8f0da"]],
+  [
+    { en: "Forty Stations to the Sea", fr: "Quarante gares avant la mer", de: "Vierzig Bahnhöfe bis zum Meer", es: "Cuarenta estaciones hasta el mar" },
+    QUELL,
+    null,
+    2007,
+    [TRAVEL],
+    ["rails", "#e6e0d2", "#1f5c57", "#1c2b2a"],
+  ],
+  [{ en: "The Glass Orchardist", fr: "Le Jardinier de verre", de: "Der Gärtner aus Glas", es: "El jardinero de vidrio" }, QUELL, null, 2013, [STORIES], ["window", "#4d7c6b", "#e8f1e4", "#f8fcf5"]],
+  [
+    { en: "A Field Guide to Attics", fr: "Petit guide des greniers", de: "Kleiner Führer der Dachböden", es: "Pequeña guía de desvanes" },
+    FERRANDIER,
+    null,
+    2017,
+    [TRAVEL, STORIES],
+    ["roofs", "#c96f4a", "#f7e6cf", "#fff8ee"],
+  ],
+  [
+    { en: "Letters from a Closed Station", fr: "Lettres d’une gare fermée", de: "Briefe aus einem stillgelegten Bahnhof", es: "Cartas desde una estación cerrada" },
+    FERRANDIER,
+    null,
+    2020,
+    [NOVEL],
+    ["rails", "#53354a", "#e7b9a4", "#fdeee7"],
+  ],
+  [{ en: "The Snow Tuner", fr: "L’Accordeur de neige", de: "Der Schneestimmer", es: "El afinador de nieve" }, FERRANDIER, null, 2022, [NOVEL], ["hills", "#e8eef4", "#4a6c94", "#1b2e45"]],
+  [
+    { en: "The House with Two Weathers", fr: "La Maison aux deux saisons", de: "Das Haus mit zwei Wettern", es: "La casa de los dos climas" },
+    THORNEBURY,
+    null,
+    1994,
+    [FANTASY],
+    ["roofs", "#22453a", "#e6c65a", "#f9f3dc"],
+  ],
+  [
+    { en: "A Bell Under the Lake", fr: "Une cloche sous le lac", de: "Eine Glocke unter dem See", es: "Una campana bajo el lago" },
+    THORNEBURY,
+    null,
+    1996,
+    [FANTASY],
+    ["waves", "#0f3b57", "#7fc1c9", "#eefafb"],
+  ],
   // (the two last are the ones added by hand, and found on the e-reader only)
-  [{ en: "The Umbrella Orchestra", fr: "L’Orchestre des parapluies" }, MARCHETTI, null, 2023, [STORIES], ["umbrellas", "#f2e4d0", "#a33b55", "#40131f"]],
-  [{ en: "The Night Ferry to Sorrel", fr: "Le Bac de nuit pour Sorrel" }, QUELL, null, 2009, [TRAVEL], ["lamp", "#33254a", "#f39a6b", "#fdeee4"]],
+  [
+    { en: "The Umbrella Orchestra", fr: "L’Orchestre des parapluies", de: "Das Orchester der Schirme", es: "La orquesta de los paraguas" },
+    MARCHETTI,
+    null,
+    2023,
+    [STORIES],
+    ["umbrellas", "#f2e4d0", "#a33b55", "#40131f"],
+  ],
+  [
+    { en: "The Night Ferry to Sorrel", fr: "Le Bac de nuit pour Sorrel", de: "Die Nachtfähre nach Sorrel", es: "El transbordador nocturno a Sorrel" },
+    QUELL,
+    null,
+    2009,
+    [TRAVEL],
+    ["lamp", "#33254a", "#f39a6b", "#fdeee4"],
+  ],
 ];
 
 const SUMMARY = {
@@ -67,11 +188,17 @@ const SUMMARY = {
     `<p>In “${title}”, ${author} follows a handful of stubborn people through one long season, a house that will not stay shut, and a promise made too quickly.</p><p>A made-up book, written for the pictures of Armarius’s guide.</p>`,
   fr: (title, author) =>
     `<p>Dans « ${title} », ${author} suit une poignée d’obstinés le temps d’une longue saison, une maison qui refuse de rester fermée et une promesse faite trop vite.</p><p>Un livre inventé, écrit pour les images du guide d’Armarius.</p>`,
+  de: (title, author) =>
+    `<p>In „${title}“ begleitet ${author} eine Handvoll eigensinniger Menschen durch eine lange Jahreszeit, dazu ein Haus, das nicht geschlossen bleiben will, und ein zu schnell gegebenes Versprechen.</p><p>Ein erfundenes Buch, geschrieben für die Bilder der Anleitung von Armarius.</p>`,
+  es: (title, author) =>
+    `<p>En «${title}», ${author} sigue a un puñado de personas obstinadas durante una larga temporada, una casa que no quiere quedarse cerrada y una promesa hecha demasiado deprisa.</p><p>Un libro inventado, escrito para las imágenes de la guía de Armarius.</p>`,
 };
-const PUBLISHER = { en: "Tern & Anchor", fr: "Éditions de la Sterne" };
+const PUBLISHER = { en: "Tern & Anchor", fr: "Éditions de la Sterne", de: "Verlag Seeschwalbe", es: "Ediciones del Charrán" };
 const TEXT = {
   en: "The lamp was still burning when she came down to the water. Nobody had asked for it to be lit, and nobody, that evening, thought of putting it out. She sat on the lowest step, opened the book on her knees, and waited for the first boat to say which way the wind had turned.",
   fr: "La lampe brûlait encore quand elle descendit vers l’eau. Personne n’avait demandé qu’on l’allume, et personne, ce soir-là, ne songeait à l’éteindre. Elle s’assit sur la dernière marche, ouvrit le livre sur ses genoux et attendit que le premier bateau dise de quel côté le vent avait tourné.",
+  de: "Die Lampe brannte noch, als sie zum Wasser hinunterkam. Niemand hatte darum gebeten, sie anzuzünden, und niemand dachte an diesem Abend daran, sie zu löschen. Sie setzte sich auf die unterste Stufe, schlug das Buch auf ihren Knien auf und wartete, bis das erste Boot verriet, wohin der Wind gedreht hatte.",
+  es: "La lámpara seguía encendida cuando ella bajó hasta el agua. Nadie había pedido que la encendieran y nadie, aquella noche, pensó en apagarla. Se sentó en el último peldaño, abrió el libro sobre las rodillas y esperó a que el primer barco dijera hacia dónde había girado el viento.",
 };
 
 const escape = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -84,7 +211,7 @@ export function books(lang) {
     authorSort: author.replace(/^(.*) (\S+)$/, "$2, $1"),
     series: series ? { name: series[0][lang], index: series[1] } : null,
     year,
-    tags: tags.map((t) => t[lang]),
+    tags: tags.map((t) => t[lang]).filter(Boolean),
     publisher: PUBLISHER[lang],
     language: lang,
     summary: SUMMARY[lang](title[lang], author),
