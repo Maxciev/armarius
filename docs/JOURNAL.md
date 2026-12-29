@@ -4941,3 +4941,22 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 **Tests**: 14 in `src/readerSearch.test.tsx` on the stand-in, 7 in `src/bookSearch.test.ts` on the engine itself, with EPUBs and a PDF's page made by the test. Two faults were shown by the tests that were there: a mark of 4.47 of contrast in one theme (4.5 is needed), and a size of window the stylesheet does not allow. 36 pictures looked at, at the sizes and in the themes of the rules.
 
 **Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
+
+### Fields, joined and tried in the window (session OF3, 2026-12-29)
+
+Session OF3 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md)). OF1's Rust and OF2's window, written apart, met here for the first time.
+
+- **Nothing had to change for the two to meet.** Their types, written by hand on each side, were compared one by one; then the real program called every command, on Windows.
+- **`window-run.mjs pages` has nine steps more**, `fields-*` (`scripts/fields-steps.mjs`), each checked in the index or in the files: a field of each kind made; one book's filled in; five books' at once, taken back and given again; the columns and the order; a filter and a word of the search; one removed and back; calibre's columns brought in and taken back; two versions of `fields.json` settled; an assistant told of them. `first` takes in a calibre library with a column of each kind, and checks that each came with as many books.
+- **A library calibre wrote itself** `[seen]`: made by its own `calibredb` from 12 made-up books, with a column of each kind, and taken in by Armarius at the first opening (`first --calibre`). Every value arrived as calibre lists it: a comma in a person's name, a rating of three stars and a half, a comment's paragraphs, and a day that calibre keeps as 23:00 the evening before. calibre then opened the library again: its 12 books and their columns as they were. In that library the one column of the kind "series" is the cycle, as before the fields; a second one would be a field.
+- **An assistant**: `layout_get` gives the fields apart (`fields: [{ column, name, kind }]`), and the `schema` no longer holds their names. A name may come from a library somebody else made: in the schema, an instruction written as a field's name would have been read as Armarius's own. `books_find` asks a field by its name. A trial with a field's column shows it empty: the books of the trial's page are made up and have no fields.
+- **Seen on the pictures and put right**: the boxes of calibre's columns on the first screen were blue, the system's, and not the theme's; a French sentence said "Réglages" where the menu says "Paramètres"; the colon after a field's name had no space before it in French.
+- **What a sync tool leaves of `fields.json`** says what it is ("Two versions of the list of your fields") and that no field is lost whichever is kept.
+- **A whole number of more than fifteen digits** is refused by the form ("too long"). It was accepted, and kept changed.
+- **A fault of the run itself**: the whole run could not pass since the steps of "You might like" were added after the mail's (2026-12-26): `discover-added` read a file that `mail-convert` had already moved into the library. Put right.
+
+**Decided alone, for the maintainer to say otherwise**: `book_get` does not give an assistant what the fields hold (line F15 of the check-list).
+
+**Figures**: the window's first file 539.02 kB, from 538.99 on the same `main`. WHOLE
+
+**Not tried**: a real library of a user's; two computers with a sync tool; the Mac and Linux windows, whose date box is drawn otherwise; a real assistant (the run's own client stood for one); Armarius 0.9.3 on a library with fields; the speed when 10,000 books have values.

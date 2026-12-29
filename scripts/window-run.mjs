@@ -2253,10 +2253,9 @@ ConvertTo-Json -Compress @($out)`;
   // A book of the run's own, that has nothing a Kindle takes by mail (its card comes from its name)
   const LETTERS = "The Lamp by the Harbour";
   const fb2 = join(inbox, `${LETTERS} - Ada Example.fb2`);
-  writeFileSync(
-    fb2,
-    `<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><genre>prose</genre><author><first-name>Ada</first-name><last-name>Example</last-name></author><book-title>${LETTERS}</book-title><lang>en</lang></title-info></description><body>${[1, 2, 3].map((n) => `<section><title><p>Chapter ${n}</p></title>${"<p>The lamp was lit every evening, and the boats came in one after the other.</p>".repeat(40)}</section>`).join("")}</body></FictionBook>`,
-  );
+  // (kept here too: a book added leaves the inbox, and `discover-added` makes its own from this one)
+  const lampText = `<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><genre>prose</genre><author><first-name>Ada</first-name><last-name>Example</last-name></author><book-title>${LETTERS}</book-title><lang>en</lang></title-info></description><body>${[1, 2, 3].map((n) => `<section><title><p>Chapter ${n}</p></title>${"<p>The lamp was lit every evening, and the boats came in one after the other.</p>".repeat(40)}</section>`).join("")}</body></FictionBook>`;
+  writeFileSync(fb2, lampText);
   let lamp = null;
   await step("mail-convert", "a book that has only an FB2 sent by mail: converted first, once asked", async () => {
     await toLibrary();
@@ -2878,10 +2877,7 @@ ConvertTo-Json -Compress @($out)`;
 
   await step("discover-added", "a book proposed, then added to the library, leaves the list", async () => {
     const file = join(inbox, `${FAR} - ${WRITER}.fb2`);
-    writeFileSync(
-      file,
-      readFileSync(fb2, "utf8").replaceAll(LETTERS, FAR).replace("<first-name>Ada</first-name><last-name>Example</last-name>", "<first-name>Mira</first-name><last-name>Sol</last-name>"),
-    );
+    writeFileSync(file, lampText.replaceAll(LETTERS, FAR).replace("<first-name>Ada</first-name><last-name>Example</last-name>", "<first-name>Mira</first-name><last-name>Sol</last-name>"));
     if (!(await boxed()).includes(FAR)) throw new Error("it is not proposed before it is added");
     await dropped(file);
     // (a book added is shown on the wall)
