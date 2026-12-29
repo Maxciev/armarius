@@ -33,18 +33,19 @@ Since session RD0. `src/components/BookReader.tsx` (160 lines) holds the stage a
 | `useKeys.ts`, `usePointer.ts`, `usePassage.ts`, `useFullScreen.ts` | the keys; the wheel and the clicks; the passage selected; the whole screen |
 | `Bar.tsx`, `Foot.tsx`, `Panel.tsx`, `PassageBar.tsx` | the bar, the foot, a tool's panel, the small bar beside a passage |
 | `Contents.tsx`, `Display.tsx` | the first two tools' panels |
+| `Search.tsx`, `SearchAsked.tsx`, `searchBook.ts`, `marks.ts` | the search: its panel; a book opened at words; the places gathered from the engine; their marks on the page |
 
 **To add a tool**: its files here, and its entry in `TOOLS`. The entry says, each if it has one:
 
 - `button` ("start" or "end" of the bar) and `key`, which open its `panel`; or, without a panel, `act`, what they do, and `on`, whether it is on;
-- `panel`: its body, read late (`late(() => import("./Search"))`), and a class for its place on the stage. The frame, the focus, Escape and the shade are given;
+- `panel`: its body, read late (`late(() => import("./Search"))`), and a class for its place on the stage. The frame, the focus, Escape and the shade are given. With `beside`, it stays open beside the page: no shade, and a click on the page does not close it;
 - `over`: a part drawn over the page as long as the book is open. It is where a tool listens to the engine (`reader.view.addEventListener("link", …)`, "create-overlay", "draw-annotation") and shows what opens by itself (a footnote, a mark at the corner);
 - `passage`: what it offers for a passage selected, a button each. A colour has a `className` of its own, and its name is then said, not written;
 - `offered(reader)`: the books it is for (`reader.fixed`, `reader.format`); `early`: it works before the book is open.
 
 What its button, its panel and what it draws share is kept in the reader: `reader.keep("notes", …)`, `reader.kept.notes`. The place of a passage is `reader.view.getCFI(passage.index, passage.range)`. Its key is also written in `SHORTCUTS` (`keys.ts`, the group "reader"): a test says when it is not.
 
-**To open a book at a place**: `readBook(book, { format?, href?, fraction?, find? })`. `href` is an address of the book or a CFI, and goes before `fraction`; what is not in the file is skipped, and the book opens where it was left. `find` is in `reader.start`, a new object each time it is asked; no tool reads it yet.
+**To open a book at a place**: `readBook(book, { format?, href?, fraction?, find? })`. `href` is an address of the book or a CFI, and goes before `fraction`; what is not in the file is skipped, and the book opens where it was left. `find` is in `reader.start`, a new object each time it is asked, given to the tools once the place is reached: the search opens with these words, as one phrase, and goes to the first place at or after the one given, else to the last before it.
 
 **In a test**: `src/testing/foliate.ts` stands for the engine; `layPage` lays a page in a frame. `readerTools.test.tsx` has a tool made for the test, with one of each thing above.
 
@@ -150,10 +151,12 @@ Everything crosses in camelCase. An error is an `AppError`: `{ code, detail }`.
 ### Changed while built
 
 - **RD0**: a tool has two things decision 1 did not name: `over`, a part drawn over the page as long as the book is open (footnotes and highlights listen to the engine, with no panel open), and what it keeps in the reader (`keep`). The books a tool is for are said by a function, not by "flows" or "does not": a search is for a PDF and not for a comic, and neither flows. `readBook` takes the format in the same object as the place.
+- **RD2**: a panel may stay beside the page (`beside`); Escape closes a panel from a text box too, but not while a word is being composed (Japanese, Chinese). `reader.start` is given once its place was gone to, not before. The engine's search was changed (the vendor's README lists it): the shape of quotes and apostrophes, whole words after an apostrophe, the words around a place taken past the italics, a chapter's own name for each place, the text of a PDF's page. A page that does not flow has no overlay: its marks are the web view's (`CSS.highlights`).
 
 ## Tried, and not tried
 
 - **RD0**, in a browser (Chromium), on the real engine and a made-up EPUB and CBZ: 24 pictures before and after; the keys, the wheel, Ctrl and the wheel, the strips at the sides, the contents and "Back to where I was"; the bar of a passage with a tool made for the trial, at 1,280 by 820, 900 by 600 and 480 by 300, for a passage that begins on the page before, and in a PDF of three pages at 1,280 by 820. Not tried: the application's own window, a PDF made larger, a book written from top to bottom or read from right to left, WebKit.
+- **RD2**, in a browser (Chromium), on the real engine, a made-up EPUB, one of 1.2 million characters and a made-up PDF of three pages: places listed, gone to one after the other, marked; in the PDF, a phrase over two lines; the panel closed; light, dark and light oak at 1,280 by 820, 900 by 600, 400 by 600 and 480 by 300, in English and in German, and one series in Arabic. Not tried: the application's own window; WebKit, where a web view without `CSS.highlights` goes to a PDF's place and does not mark it; a scanned PDF with its text beneath; a real book; `find` given by a page of the application, which is TX3's (tests on the stand-in only).
 
 ### What only hands can do
 
