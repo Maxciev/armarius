@@ -5967,6 +5967,26 @@ The second reading ended on `PASS`, with three remarks. One is put right: a book
 
 **The publication broke two tests**, the same evening: they asked the real armarius.app, without a word, and had been living on its "404". A batch asks its sources on threads of its own, where the server a test puts in place of the internet does not stand. Once the file was there, each such test fetched 25 MB, and on GitHub's machines two of them ran out of time. In a test, a client that has no such server now refuses any address but this computer's (`net.rs`): over the whole suite only armarius.app had been asked, nine times. A third test that leaned on it keeps an empty file of its own.
 
+### The boxes typed by hand complete themselves (2026-12-29)
+
+Asked by the maintainer, after calibre: a name typed by hand is filled in from those the library knows.
+
+**What was done.** In a book's form, in the dialog of several books and in "My choice" of "To organize", the boxes of the authors, the series, the cycle, the tags and the publisher (in the first two), and of the library's own fields that hold a text or a list, write the rest of the name ahead, chosen, and list up to eight names with their number of books. The names come from the index (`library_names`), read when the box is entered.
+
+- **What is written ahead is not typed yet.** Enter, Tab, End or the arrow that goes on take it, and it is then written as the library writes it; a click in the list too. Escape, Backspace, a click elsewhere leave what was typed. A key that types goes over it: "war" shows "Warhammer", and "War and Peace" can still be typed.
+- **Which name comes first**: the one the most books carry, but a shorter known name at its beginning comes before it. "War" gives "Warhammer"; taken, and a space after it, "Warhammer 40,000".
+- A name is found by its words further on as well ("black com" lists "The Black Company"), and then only listed.
+- Nothing is written ahead of a name known already, whatever its capitals: a name being put right by hand is not put back.
+- In a box that holds several (tags, authors), the one being typed is completed, and those already there are not offered.
+
+**Two faults found on the way**, both of which lost a letter. The last letter of a name typed over the same letter written ahead was lost (a test of the own fields saw it). And in a true browser nothing could be typed at all, while every test passed: React drew the old text over the new one between the two phases of the event, which jsdom does not show. The box now listens in the other phase.
+
+**[measured]**, the matching alone, on 60,000 made-up names, on a busy computer: 404 ms once, when the names come; then 7 to 24 ms a key.
+
+**Seen** in a browser, on the interface's stand-in and a made-up library: light and the light oak bookcase at 1,280 by 820 in English, dark at 900 by 600 and light at 400 by 600 in German, and the dialog of several books. The list is wider than its box where the box is narrow.
+
+**Not tried**: Armarius's own window; WebKit (Mac, Linux); a real library; "My choice" of "To organize" drawn in a browser; a method that composes letters (Japanese, Chinese), but for a test that plays its events; a language read from right to left; a screen reader; how long the index takes to give the names at 100,000 books.
+
 ### The Kobo of the Linux run had no number yet (2026-12-29)
 
 `a_reader_is_told_from_the_other_disks` failed on `main` (run 52614031651, commit `231bb87`, job `linux`, "Rust, on a real Linux, the disks"): the key of the made-up Kobo was `KOBO eReader-KOBO eReader@…` where it begins by `70A0-0070-`, the number its disk is made with. Once in the 132 runs of the CI that ended on `main` since 2026-12-21; no change merged since the last green run touches `device.rs`.
