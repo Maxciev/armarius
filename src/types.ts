@@ -31,7 +31,9 @@ export interface Book {
   path: string;
   uuid: string | null;
   /** Absent for a book not begun. */
-  read?: "reading" | "read";
+  read?: "reading" | "read" | "aside";
+  /** The last day it was finished, when one is known. */
+  finished?: string;
   /** The user validated this book's details in "To organize". */
   organized?: boolean;
   /** What it holds in the library's own fields (`ownFields.ts`); absent when none is filled. */
@@ -592,6 +594,8 @@ export interface BookDetails {
   files: BookFile[];
   /** Field → where its value comes from. */
   sources: Record<string, { code: string; params?: Record<string, unknown> }[]>;
+  /** The days it was finished, in order. */
+  finished?: string[];
   /** How many changes can be undone. */
   history: number;
   folder: string;

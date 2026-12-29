@@ -57,6 +57,7 @@ export function layoutSaid(t: TFunction, language: string, tried: Values): strin
     seriesOrder: () => listed("nav.series", after.seriesOrder),
     authorsOrder: () => listed("nav.authors", after.authorsOrder),
     tagsOrder: () => listed("nav.tags", after.tagsOrder),
+    askRating: () => `${t("readingLife.ask")}: ${yesNo(after.askRating)}`,
     opening: () => `${t("settings.opening")}: ${t(`settings.openingWays.${after.opening}`)}`,
   };
   // (two settings said in one line are one line)

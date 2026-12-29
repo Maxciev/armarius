@@ -13,7 +13,10 @@ import type { ReadingMemory } from "../reading";
 import type { View } from "../view";
 import { fmtIndex, thumbUrl } from "../library";
 import { COVER_WIDTH, DesignContext } from "../design";
+import { useGoals } from "../readingLife";
+import { useLibraryEvents } from "../libraryEvents";
 import { BookCard } from "./BookCard";
+import { GoalLines } from "./GoalLines";
 import { shelfStyle } from "./CoverGrid";
 import { useHomePage, type AskedRow } from "../useHomePage";
 
@@ -106,6 +109,10 @@ export function HomePage({ lib, lines, events, reading, readingBooks, releases, 
   const { t, i18n } = useTranslation();
   const { design } = useContext(DesignContext);
   const home = useHomePage({ lib, lines, events, language: i18n.language, reading, readingBooks, releases });
+  // (asked again when the library changes: a book finished counts at once)
+  const [stamp, setStamp] = useState(0);
+  useLibraryEvents(events, () => setStamp((n) => n + 1));
+  const goals = useGoals(stamp);
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
   const style = { ["--home-card" as string]: `${COVER_WIDTH[design.density]}px` } as CSSProperties;
 
@@ -135,6 +142,7 @@ export function HomePage({ lib, lines, events, reading, readingBooks, releases, 
           <h1>{t("nav.home")}</h1>
         </div>
       </header>
+      {goals ? <GoalLines goals={goals.goals} now={goals.now} /> : null}
       <div className={design.shelves ? "cover-grid shelves home-shelves" : "cover-grid home-shelves"} style={style}>
         {home.beingRead.length ? (
           <Row id="reading" title={t("home.reading")}>

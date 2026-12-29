@@ -56,7 +56,7 @@ import { MergeBooks } from "./components/MergeBooks";
 import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
 import { useConnectorBridge } from "./connector";
-import { HomePage, MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, TagsPage, TextPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
+import { HomePage, MissingPage, MyReading, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, TagsPage, TextPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
 import { FirstLook } from "./components/FirstLook";
 import { Beginning } from "./components/Beginning";
 import { useOpening } from "./useHomePage";
@@ -503,6 +503,10 @@ function App() {
                         <Suspense fallback={<PageFrame title={t("text.title")} />}>
                           <TextPage {...{ lib, lines, events, library, facets, readers }} onOpenBook={openBook} onRead={readBook} />
                         </Suspense>
+                      ) : page.kind === "myReading" ? (
+                        <Suspense fallback={<PageFrame title={t("readingLife.title")} />}>
+                          <MyReading {...{ lib, lines, events }} onOpen={openBook} onMenu={(book, at) => void openBookMenu(book, at, false)} />
+                        </Suspense>
                       ) : page.kind === "serie" && current ? (
                         <SeriesPage
                           lib={lib}
@@ -536,6 +540,7 @@ function App() {
                           setView={setView}
                           openShelfSearch={openShelfSearch}
                           onMenu={openShelfMenu}
+                          onRead={readBook}
                           lib={lib}
                           {...books}
                         />

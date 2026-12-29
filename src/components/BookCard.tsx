@@ -28,6 +28,10 @@ interface Props {
   pickable?: boolean;
 }
 
+/** What is said of a book read, being read or set aside, and its mark on the cover. */
+const READ_WORDS = { read: "book.read", reading: "book.reading", aside: "readingLife.aside" } as const;
+export const READ_MARKS = { read: "✓", reading: "…", aside: "–" } as const;
+
 export function defaultSubtitle(book: Book): string {
   if (book.series) return [book.series, fmtIndex(book.seriesIndex)].filter(Boolean).join(" ");
   return [book.authors[0], year(book)].filter(Boolean).join(" · ");
@@ -69,13 +73,7 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
       {...item}
       // (on the wall: dragged onto a shelf or the e-reader, in the menu's column, see `dragging.ts`)
       onPointerDown={item ? (e) => pressBook(e, book.id) : undefined}
-      title={[
-        book.title,
-        book.authors.join(" & "),
-        cycle ? `${cycle.value} ${fmtIndex(cycle.index)}` : "",
-        book.read ? t(book.read === "read" ? "book.read" : "book.reading") : "",
-        ...(dots ?? []).map((d) => readerLabel(d)),
-      ]
+      title={[book.title, book.authors.join(" & "), cycle ? `${cycle.value} ${fmtIndex(cycle.index)}` : "", book.read ? t(READ_WORDS[book.read]) : "", ...(dots ?? []).map((d) => readerLabel(d))]
         .filter(Boolean)
         .join("\n")}
     >
@@ -92,8 +90,8 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
           </span>
         ) : null}
         {book.read ? (
-          <span className="read-mark" aria-label={t(book.read === "read" ? "book.read" : "book.reading")}>
-            {book.read === "read" ? "✓" : "…"}
+          <span className="read-mark" aria-label={t(READ_WORDS[book.read])}>
+            {READ_MARKS[book.read]}
           </span>
         ) : null}
         {dots ? (

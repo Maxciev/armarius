@@ -220,7 +220,7 @@ it("every setting of the layout is said in words", async () => {
   const other: { [N in Exclude<SettingName, "theme" | "darkColumn">]: WindowSettings[N] } = {
     ...{ density: "small", accent: "teal", evening: "scheduled", eveningFrom: "20:00", eveningTo: "06:00", shelves: true, size: 115, highContrast: true },
     ...{ view: "table", order: "title", descending: false, group: "tag", columns: ["title", "rating"], widths: { title: 2 }, readerColumns: ["title"] },
-    ...{ readerWidths: { title: 2 }, seriesOrder: "name", authorsOrder: "size", tagsOrder: "name", opening: "home" },
+    ...{ readerWidths: { title: 2 }, seriesOrder: "name", authorsOrder: "size", tagsOrder: "name", opening: "home", askRating: false },
   };
   expect(Object.keys(other)).toEqual(Object.keys(layoutValues()));
   const said = layoutSaid(i18n.getFixedT("en"), "en", other);

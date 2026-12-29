@@ -17,3 +17,8 @@ import "../reader/Search";
 import "../reader/AskVoices";
 import "../reader/Aloud";
 import "../components/EditDialog";
+import "../components/MyReading";
+import "../components/ToReadList";
+import "../components/FinishedDays";
+import "../components/RatingCard";
+import "../reader/Ended";

@@ -25,6 +25,8 @@ import { revisionOf, type BookChoice, type Decision, type ReviewBatch } from "..
 import { applied, unchanged, type Change } from "../editBooks";
 import type { Field } from "../ownFields";
 import { FieldsStandIn } from "../ownFieldsLocally";
+import { TO_READ } from "../readingLife";
+import { LifeStandIn } from "../readingLifeLocally";
 import {
   askedBytes,
   askLocally,
@@ -191,6 +193,7 @@ interface Snapshot {
   books: Book[];
   shelves: Shelf[];
   fields: Field[];
+  life: ReturnType<LifeStandIn["kept"]>;
 }
 
 /** A gesture of the journal, as this stand-in keeps it. */
@@ -245,6 +248,13 @@ export class Backend {
   smallCovers: number[] = [];
   /** The library's own fields and calibre's columns: none unless a test gives some. */
   readonly own = new FieldsStandIn();
+  readonly life = new LifeStandIn({
+    books: () => this.books,
+    put: (book) => {
+      this.books = this.books.map((b) => (b.id === book.id ? book : b));
+    },
+    shelves: () => this.shelves,
+  });
   readonly calls: Call[] = [];
   /** The commands asked that would send every book (`WHOLE_LIBRARY`): none, in a window that works. */
   readonly wholeAsked: string[] = [];
@@ -550,7 +560,7 @@ export class Backend {
         return this.shelfShown(shelf);
       }
       case "shelf_put": {
-        const shelf = this.shelves.find((s) => s.id === args.id);
+        const shelf = args.id === TO_READ && args.on ? this.life.toRead() : this.shelves.find((s) => s.id === args.id);
         if (!shelf) throw { code: "shelfMissing", detail: "" };
         const books = (args.books as number[]) ?? [];
         shelf.books = args.on ? [...shelf.books, ...books.filter((id) => !shelf.books.includes(id))] : shelf.books.filter((id) => !books.includes(id));
@@ -572,6 +582,7 @@ export class Backend {
           identifiers: {},
           files: [{ name: `${book.title}.epub`, format: "EPUB", size: 1e6 }],
           sources: {},
+          finished: this.life.finished(book.id),
           history: 0,
           folder: `D:/Books/${book.path}`,
         };
@@ -673,12 +684,8 @@ export class Backend {
         return new ArrayBuffer(0);
       case "book_enhance_status":
         return { supported: false, installed: false, downloadBytes: 0, cover: { w: 600, h: 900 }, small: false, blurry: false, margins: false, engine: false };
-      case "book_set_read": {
-        const book = this.book(args.id);
-        const changed: Book = { ...book, read: args.read ? "read" : undefined };
-        this.books = this.books.map((b) => (b.id === book.id ? changed : b));
-        return changed;
-      }
+      case "book_set_read":
+        return this.life.read(args.id, !!args.read, (args.on as string | null) ?? null);
       // (of the form of one book, what it writes in the library's own fields is kept here)
       case "book_update": {
         const changed = this.own.written(this.book(args.id), (args.edit as BookEdit | undefined)?.fields);
@@ -695,10 +702,10 @@ export class Backend {
             removed.push(book.id);
             return [];
           }
-          const now: Book = { ...book, read: args.what === "read" ? "read" : undefined };
-          changed.push(now);
-          return [now];
+          changed.push(book);
+          return [book];
         });
+        for (const [i, { id }] of changed.entries()) changed[i] = this.life.read(id, args.what === "read", null);
         return { changed, removed, libraryBin: this.noRecycleBin ? removed : [], failed: [], stopped: false };
       }
       case "books_edit": {
@@ -803,7 +810,7 @@ export class Backend {
       case "cancel_gesture_turn":
         return null;
     }
-    return null;
+    return this.life.answer(cmd, args) ?? null;
   }
 
   // ---- The journal of gestures (`folder/undo.rs`), kept here as what the books and the shelves
@@ -813,10 +820,12 @@ export class Backend {
   readonly gestures: Gesture[] = [];
 
   private snapshot(): Snapshot {
-    return { books: this.books.map((b) => ({ ...b })), shelves: this.shelves.map((s) => ({ ...s, books: [...s.books] })), fields: this.own.kept() };
+    return { books: this.books.map((b) => ({ ...b })), shelves: this.shelves.map((s) => ({ ...s, books: [...s.books] })), fields: this.own.kept(), life: this.life.kept() };
   }
 
   private gestureOf(cmd: string, args: Record<string, unknown>): { kind: string; ids: number[]; shelf?: string; name?: string } | null {
+    const life = this.life.gesture(cmd, args);
+    if (life) return { kind: life, ids: [Number(args.id)] };
     switch (cmd) {
       case "book_update":
         return { kind: "edit", ids: [Number(args.id)] };
@@ -872,7 +881,7 @@ export class Backend {
   }
 
   private lastGesture(back: boolean, number: number | null = null): Gesture | undefined {
-    return [...this.gestures].reverse().find((g) => (back ? g.done && (number === null || g.number === number) : !g.done));
+    return (back ? [...this.gestures].reverse() : this.gestures).find((g) => g.done === back && (number === null || g.number === number));
   }
 
   private turnGesture(back: boolean, number: number | null) {
@@ -883,6 +892,7 @@ export class Backend {
     this.books = to.books.map((b) => ({ ...b }));
     this.shelves = to.shelves.map((s) => ({ ...s, books: [...s.books] }));
     this.own.all = to.fields.map((f) => ({ ...f }));
+    this.life.restore(to.life);
     found.done = !back;
     const changed = this.books.filter((b) => found.ids.includes(b.id));
     const gone = found.ids.filter((id) => !this.books.some((b) => b.id === id));
@@ -893,7 +903,8 @@ export class Backend {
       count: found.ids.length,
       changed,
       gone,
-      shelves: found.what.kind.startsWith("shelf"),
+      // (a book become read left "To read")
+      shelves: found.what.kind.startsWith("shelf") || found.what.kind === "read",
       fields: ["columnsBrought", "fieldRemoved"].includes(found.what.kind),
     };
   }

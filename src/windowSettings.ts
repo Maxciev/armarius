@@ -70,6 +70,7 @@ export interface WindowSettings {
   authorsOrder: One<typeof LIST_ORDERS>;
   tagsOrder: One<typeof LIST_ORDERS>;
   opening: One<typeof OPENINGS>;
+  askRating: boolean;
 }
 export type SettingName = keyof WindowSettings;
 
@@ -169,6 +170,7 @@ export const SETTINGS: { [N in SettingName]: Described<WindowSettings[N]> } = {
     unkept: true,
     says: "The page Armarius opens on: home while a book is being read and else the library (reading), or one of the two always.",
   },
+  askRating: { kind: "yesNo", usual: true, key: "armarius.askRating", unkept: true, says: "A small card asks the rating and the day when a book is finished." },
 };
 export const SETTING_NAMES = Object.keys(SETTINGS) as SettingName[];
 

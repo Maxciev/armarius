@@ -37,7 +37,7 @@ export interface ReaderBook {
   book: number | null;
   /** Who put it there. */
   source: "armarius" | "calibre" | "other";
-  read: { status: "reading" | "read"; percent: number | null; date: string | null } | null;
+  read: { status: "reading" | "read" | "aside"; percent: number | null; date: string | null } | null;
   /** Stars given on the reader (KOReader), 1 to 5. */
   rating?: number;
   /** What the library changed since this copy was made. */

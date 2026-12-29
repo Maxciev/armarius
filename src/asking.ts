@@ -240,6 +240,7 @@ const ORDER_COLUMNS: Record<BuiltInOrder, (book: Book) => unknown> = {
   languages: (b) => [b.languages, b.authorSort, b.authors, b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
   tags: (b) => [b.tags, b.authorSort, b.authors, b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
   formats: (b) => [b.formats, b.authorSort, b.authors, b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
+  finished: (b) => [b.finished ?? null, b.sort, b.title, b.authorSort, b.authors],
   reading: (b) => [b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
 };
 
@@ -285,7 +286,7 @@ function changesList(event: LibraryEvent, question: Question): boolean {
   const filtered = Object.keys(question.filters).length > 0;
   return touches(event, (b) => [
     orderColumns(question.order)(b),
-    filtered ? [GROUPED(b), b.read ?? null, b.tags, b.languages, b.formats, b.rating, b.organized ?? false, b.pubdate, b.fields ?? null] : null,
+    filtered ? [GROUPED(b), b.read ?? null, b.finished ?? null, b.tags, b.languages, b.formats, b.rating, b.organized ?? false, b.pubdate, b.fields ?? null] : null,
   ]);
 }
 

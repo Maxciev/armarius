@@ -67,6 +67,8 @@ const AS_CHOSEN: WindowSettings = {
   authorsOrder: "size",
   tagsOrder: "name",
   opening: "library",
+  // (session RL2: an earlier version kept none)
+  askRating: true,
 };
 const USUAL = Object.fromEntries(SETTING_NAMES.map((name) => [name, SETTINGS[name].usual]));
 

@@ -87,6 +87,10 @@
 //         columns of the table, its order, a filter, a word of the search; one removed, then back by Ctrl+Z;
 //         calibre's columns brought in from a `metadata.db` the run puts beside the copy, one of each
 //         kind, and taken back; two versions of fields.json settled; an assistant told of them by name;
+//       - a reading life (docs/READING-LIFE.md), the steps `life-*` (scripts/life-steps.mjs), once the book
+//         added is read: a book marked read, rated and given its day, taken back and done again; "To
+//         read" ordered; a book set aside; the book added read to its end, its time noted; "My reading"
+//         and its goals;
 //       - a shelf made and a book put on it, through the cover's menu; then, with the mouse, a
 //         cover dragged onto it, then three books chosen (Ctrl, Shift and a click) dragged onto it:
 //         the picture under the pointer and the shelf marked are checked before the button is let
@@ -260,6 +264,7 @@ import { fileURLToPath } from "node:url";
 import { Assistant, theme } from "./connector-run.mjs";
 import { CAN_COME, calibreBeside, columnsInto, fieldSteps, fieldsToAssistant } from "./fields-steps.mjs";
 import { guide } from "./guide.mjs";
+import { lifeSteps } from "./life-steps.mjs";
 import { lookInWebView2 } from "./look.mjs";
 import { providersStandIn } from "./mail-providers-stand-in.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
@@ -2068,6 +2073,10 @@ ConvertTo-Json -Compress @($out)`;
     if (!turned) throw new Error("the page shown did not change after turning it");
     await picture("gesture-read-page-turned");
   });
+
+  // ---- A reading life (docs/READING-LIFE.md; scripts/life-steps.mjs)
+  await page.key("Escape");
+  await lifeSteps({ W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: () => added.id });
 
   await step("rename", "every folder renamed Author/Title (Settings, My library), then taken back by Ctrl+Z", async () => {
     await page.key("Escape");

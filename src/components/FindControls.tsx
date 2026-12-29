@@ -31,7 +31,7 @@ const ADDED = [7, 30, 365];
 const LIST_SHOWN = 60;
 
 /** The marks of reading the panel offers, in their order. */
-const READING = ["unread", "reading", "read"] as const;
+const READING = ["unread", "reading", "aside", "read"] as const;
 
 /** How many languages are shown as buttons; more are a list found by typing. */
 const LANGUAGES_AS_CHIPS = 8;
@@ -135,7 +135,11 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable, l
           <section>
             <h3>{t("book.readingLabel")}</h3>
             <div className="chips">
-              {READING.map((mark) => chip(mark, filters.read === mark, mark === "reading" ? t("book.reading") : t(`library.${mark}`), () => set({ read: filters.read === mark ? undefined : mark })))}
+              {READING.map((mark) =>
+                chip(mark, filters.read === mark, t(mark === "reading" ? "book.reading" : mark === "aside" ? "readingLife.aside" : `library.${mark}`), () =>
+                  set({ read: filters.read === mark ? undefined : mark }),
+                ),
+              )}
             </div>
           </section>
           {languages.length > 1 || filters.languages?.length ? (
@@ -297,7 +301,7 @@ export function ActiveFilters({ filters, onChange, readers, skip = [] }: ActiveP
   const add = (key: keyof Filters, label: string, change: Partial<Filters>, id = "") => {
     if (!skip.includes(key)) items.push({ key: `${key}:${id}`, label, next: tidy({ ...set, ...change }) });
   };
-  if (set.read) add("read", t(set.read === "read" ? "library.read" : set.read === "unread" ? "library.unread" : "book.reading"), { read: undefined });
+  if (set.read) add("read", t(set.read === "read" ? "library.read" : set.read === "unread" ? "library.unread" : set.read === "aside" ? "readingLife.aside" : "book.reading"), { read: undefined });
   for (const code of set.languages ?? []) add("languages", languageLabel(code, t, i18n.language), { languages: set.languages!.filter((l) => l !== code) }, code);
   for (const tag of set.tags ?? []) add("tags", tag, { tags: set.tags!.filter((x) => x !== tag) }, tag);
   for (const format of set.formats ?? []) add("formats", format, { formats: set.formats!.filter((f) => f !== format) }, format);

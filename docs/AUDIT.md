@@ -3730,7 +3730,7 @@ The rules, beside those of `CLAUDE.md`:
 | OF2 | Fields of one's own, in the window (**done**, 2026-12-28, on stand-ins) | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | OF3 | Fields, joined, tried, and said (**done 2026-12-29**) | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
 | RL1 | A reading life, in the Rust (**done 2026-12-29**) | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
-| RL2 | A reading life, in the window | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
+| RL2 | A reading life, in the window (**done 2026-12-29**) | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
 | RL3 | Goodreads and StoryGraph | `folder/readings.rs` cut into `folder/readings/`, `Readings.tsx`, `types.ts`, `examples/readings_check.rs`, `src/locales/` | RL1 |
 | RL4 | Hardcover, both ways | `releases/hardcover.rs`, `hardcover_auth.rs`, `folder/readings/`, `Readings.tsx`, `scripts/sources-stand-in.mjs`, `README.md` ("Privacy") | RL3 |
 | EV1 | Two versions put together without asking | `folder/found.rs`, `folder/index.rs`, `folder/watch.rs`, `folder/shelves.rs`, `folder/notes.rs`, `folder/undo.rs`, `src/undo.ts`, `src/locales/` | RD1, OF1, RL1 |
@@ -4001,6 +4001,14 @@ READING-LIFE.md's contract but what is read elsewhere (RL3, RL4). **First**: wha
 ### RL2. A reading life, in the window
 
 READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read next" and the shelf "To read", ordered by hand; "Set aside"; the days finished on a book's page; the reader telling its stretches; "My reading"; the goals, their line on the home page, the one kind sentence.
+
+**Done on 2026-12-29** (the journal, "A reading life, in the window"), joined to RL1's Rust: `window-run.mjs pages` has five steps more, `life-*`.
+
+- `src/readingLife.ts` (the calls, the stretches counted, the goals), `MyReading.tsx`, `RatingCard.tsx`, `ToReadList.tsx`, `FinishedDays.tsx`, `GoalLines.tsx`; in the reader, two tools without a button, `Stretches.tsx` and `Ended.tsx`; `src/readingLifeLocally.ts` answers in the Rust's place, for the tests and the browser mode alike.
+- "To read" is put in order by two arrows a line, not by dragging.
+- For RL3: `Readings.tsx` was not touched; a book it brings as "aside" is shown everywhere else. For EV1: two cards that differ name `aside` and `finished` in the user's words.
+- Found by the real window, and put right in the Rust: several gestures on one book, taken back, could not be done again (`folder/undo.rs`).
+- What the window decided is in READING-LIFE.md, "By RL2".
 
 ### RL3, RL4
 

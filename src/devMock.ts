@@ -30,6 +30,8 @@ import type { KnownReader } from "./readers";
 import type { ReviewBatch } from "./sorting";
 import { applied, unchanged, type Change } from "./editBooks";
 import type { Field } from "./ownFields";
+import { TO_READ, today } from "./readingLife";
+import { LifeStandIn } from "./readingLifeLocally";
 
 type Internals = {
   invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -169,8 +171,11 @@ export function installDevMock() {
     return null;
   };
   // the e-reader: what it "holds" (the books of a few authors), what was read on it
-  const readBooks = new Set<number>();
-  const unreadBooks = new Set<number>();
+  /** What was made here of the books' reading: read, set aside, their days and their ratings. */
+  const lifeEdits = new Map<number, Pick<Book, "read" | "finished" | "rating">>();
+  /** The books as last given: what a reading life answers from. */
+  let heldBooks: Book[] = [];
+  let madeUpLife = new URLSearchParams(location.search).has("life");
   // books "removed" from the library (until the page is loaded again)
   const removedBooks = new Set<number>();
   // the books being marked or removed were told to stop
@@ -221,7 +226,7 @@ export function installDevMock() {
     }).filter((b) => !strangersRemoved.has(b.path));
     return [...mine, ...strangers];
   };
-  const libraryView = async () => {
+  const libraryView = async (): Promise<{ folder: string; books: { id: number; thumb?: string }[]; [more: string]: unknown } | null> => {
     const raw = (await readJson("/dev/library.json")) as { id: number; authors?: string[] }[] | null;
     if (!raw || noLibrary || !libraryFolder) return null;
     const books = raw
@@ -230,8 +235,14 @@ export function installDevMock() {
       .map((b) => (b.authors ? { ...b, authors: splitAuthors(b.authors) } : b))
       // (the test library's thumbnails are named by number, as 0.4.0 named them)
       .map((b): { id: number; thumb?: string } => ({ thumb: `${b.id}.jpg`, ...b }))
-      .map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b))
-      .map((b) => ({ ...own.line(b), ...manyEdits.get(b.id) }));
+      .map((b) => ({ ...own.line(b), ...manyEdits.get(b.id), ...lifeEdits.get(b.id) }));
+    heldBooks = books as unknown as Book[];
+    // ?life in the address: two years of reading, goals, and four books to read
+    if (madeUpLife && heldBooks.length > 40) {
+      madeUpLife = false;
+      life.madeUp(heldBooks);
+      return libraryView();
+    }
     // ?notwatched in the address: the system would not watch the folder
     const watch = new URLSearchParams(location.search).has("notwatched") ? { watched: false, notWatched: { code: "watchRefused", detail: "too many folders for inotify" } } : { watched: true };
     return {
@@ -302,6 +313,14 @@ export function installDevMock() {
   };
   // the shelves made in this page; a smart one holds what its search finds now
   const keptShelves: Shelf[] = [];
+  const life = new LifeStandIn({
+    books: () => heldBooks,
+    put: (book) => {
+      lifeEdits.set(book.id, { read: book.read, finished: book.finished, rating: book.rating });
+      heldBooks = heldBooks.map((b) => (b.id === book.id ? book : b));
+    },
+    shelves: () => keptShelves,
+  });
   let shelfCount = 0;
   const shownShelf = async (shelf: Shelf): Promise<Shelf> => {
     if (!shelf.search) return { ...shelf };
@@ -541,6 +560,7 @@ export function installDevMock() {
           if (!book) throw { code: "bookNotInLibrary", detail: String(args?.id) };
           const edited = bookEdits.get(book.id) ?? {};
           return {
+            finished: life.finished(book.id),
             // (with what was made of it since: a CBZ made of a CBR is one the window can read)
             book: { ...book, ...edited, formats: formatsOf(book) },
             description: book.hasComments
@@ -681,8 +701,7 @@ export function installDevMock() {
               removedBooks.add(book.id);
               removed.push(book.id);
             } else {
-              (what === "read" ? readBooks : unreadBooks).add(book.id);
-              (what === "read" ? unreadBooks : readBooks).delete(book.id);
+              life.read(book.id, what === "read", null);
               changed.push(book.id);
             }
             emit("books-each", [at + 1, books.length]);
@@ -755,8 +774,8 @@ export function installDevMock() {
         case "device_shelf": {
           await new Promise((done) => setTimeout(done, 900));
           const books = await readerShelf();
-          const finished = books.flatMap((b) => (b.book !== null && b.read?.status === "read" && !readBooks.has(b.book) ? [b.book] : []));
-          for (const id of finished) readBooks.add(id);
+          const finished = books.flatMap((b) => (b.book !== null && b.read?.status === "read" && heldBooks.find((held) => held.id === b.book)?.read !== "read" ? [b.book] : []));
+          for (const id of finished) life.read(id, true, null);
           const marked = finished.length ? linesLocally(((await libraryView())?.books ?? []) as unknown as Book[], await knownReaders(), finished) : [];
           // ?readonly in the address: a reader whose disk refuses to be written to
           return { books, markedRead: finished, latestFirmware: "4.38.23648", marked, writable: !new URLSearchParams(location.search).has("readonly") };
@@ -879,16 +898,8 @@ export function installDevMock() {
           readerGone = true;
           return null;
         case "book_set_read": {
-          if (args?.read) {
-            readBooks.add(Number(args?.id));
-            unreadBooks.delete(Number(args?.id));
-          } else {
-            readBooks.delete(Number(args?.id));
-            unreadBooks.add(Number(args?.id));
-          }
-          // (the book as it is now, as the command gives it back)
-          const view = await libraryView();
-          return (view?.books as { id: number }[] | undefined)?.find((b) => b.id === Number(args?.id)) ?? null;
+          await libraryView();
+          return life.read(args?.id, !!args?.read, (args?.on as string | null) ?? null);
         }
         case "devices":
           return readerGone || new URLSearchParams(location.search).has("noreader")
@@ -1249,7 +1260,7 @@ export function installDevMock() {
           return shownShelf(shelf);
         }
         case "shelf_put": {
-          const shelf = keptShelves.find((s) => s.id === args?.id);
+          const shelf = args?.id === TO_READ && args?.on ? life.toRead() : keptShelves.find((s) => s.id === args?.id);
           if (!shelf) throw { code: "shelfMissing", detail: "" };
           if (shelf.search) throw { code: "shelfSmart", detail: "" };
           const books = (args?.books as number[]) ?? [];
@@ -1287,8 +1298,9 @@ export function installDevMock() {
           const view = await libraryView();
           const book = (view?.books as { id: number }[] | undefined)?.find((b) => b.id === args?.id);
           if (!book) throw { code: "bookNotInLibrary", detail: String(args?.id) };
-          if (Number(args?.percent) >= 99) readBooks.add(book.id);
-          return { ...book, read: Number(args?.percent) >= 99 ? "read" : "reading" };
+          // (a book read already stays so; one that becomes read is given today)
+          if ((book as unknown as Book).read === "read") return book;
+          return Number(args?.percent) >= 99 ? life.read(book.id, true, today()) : { ...book, read: "reading" };
         }
         case "overlaps_find": {
           const view = await libraryView();
@@ -1647,6 +1659,10 @@ export function installDevMock() {
         return null;
       }
       if (cmd.startsWith("plugin:event|")) return next++;
+      // (what was made of the books, held for the answer)
+      if (!cmd.startsWith("plugin:")) await libraryView();
+      const ofLife = life.answer(cmd, args);
+      if (ofLife !== undefined) return ofLife;
       throw { code: "internal", detail: `command not available outside the app: ${cmd}` };
     },
     convertFileSrc: (path) => `/dev/thumbs/${path.split(/[\\/]/).pop()}`,
@@ -1662,8 +1678,8 @@ export function installDevMock() {
   // books, the bin and the shelves were before it and after it, and Ctrl+Z puts the first back
   // (one book every 40 ms when there are several, to see it under "under way" and stop it).
   type Snapshot = {
-    read: Set<number>;
-    unread: Set<number>;
+    reading: typeof lifeEdits;
+    life: ReturnType<LifeStandIn["kept"]>;
     removed: Set<number>;
     edits: Map<number, { title: string; authors: string[] }>;
     many: Map<number, Record<string, unknown>>;
@@ -1671,8 +1687,8 @@ export function installDevMock() {
     shelves: Shelf[];
   };
   const snapshot = (): Snapshot => ({
-    read: new Set(readBooks),
-    unread: new Set(unreadBooks),
+    reading: new Map(lifeEdits),
+    life: life.kept(),
     removed: new Set(removedBooks),
     edits: new Map(bookEdits),
     many: new Map(manyEdits),
@@ -1680,14 +1696,11 @@ export function installDevMock() {
     shelves: keptShelves.map((s) => ({ ...s, books: [...s.books] })),
   });
   const restore = (s: Snapshot) => {
-    for (const [kept, now] of [
-      [s.read, readBooks],
-      [s.unread, unreadBooks],
-      [s.removed, removedBooks],
-    ] as const) {
-      now.clear();
-      for (const id of kept) now.add(id);
-    }
+    removedBooks.clear();
+    for (const id of s.removed) removedBooks.add(id);
+    lifeEdits.clear();
+    for (const [id, edit] of s.reading) lifeEdits.set(id, edit);
+    life.restore(s.life);
     bookEdits.clear();
     for (const [id, edit] of s.edits) bookEdits.set(id, edit);
     manyEdits.clear();
@@ -1702,6 +1715,8 @@ export function installDevMock() {
   const gestureOf = async (cmd: string, args: Record<string, unknown> = {}): Promise<{ kind: string; ids: number[]; name: string } | null> => {
     const titleOf = async (id: number) => (((await libraryView())?.books ?? []) as { id: number; title: string }[]).find((b) => b.id === id)?.title ?? "";
     const id = Number(args.id);
+    const ofLife = life.gesture(cmd, args);
+    if (ofLife) return { kind: ofLife, ids: [id], name: await titleOf(id) };
     switch (cmd) {
       case "book_update":
         return { kind: "edit", ids: [id], name: (args.edit as { title: string }).title };
@@ -1740,7 +1755,7 @@ export function installDevMock() {
   const answer = w.__TAURI_INTERNALS__.invoke;
   w.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
     if (cmd === "gesture_last") {
-      const found = args?.back ? [...gestures].reverse().find((g) => g.done) : [...gestures].reverse().find((g) => !g.done);
+      const found = args?.back ? [...gestures].reverse().find((g) => g.done) : gestures.find((g) => !g.done);
       return found ? { number: found.number, what: found.what } : null;
     }
     if (cmd === "cancel_gesture_turn") {
@@ -1750,7 +1765,7 @@ export function installDevMock() {
     if (cmd === "gesture_turn") {
       const back = !!args?.back;
       const number = args?.number as number | null;
-      const found = back ? [...gestures].reverse().find((g) => g.done && (number === null || g.number === number)) : [...gestures].reverse().find((g) => !g.done);
+      const found = (back ? [...gestures].reverse() : gestures).find((g) => g.done === back && (number === null || g.number === number));
       const none = { number: null, what: null, count: 0, changed: [], gone: [], shelves: false, left: [], kept: false, stopped: false };
       if (!found) return none;
       turnStopped = false;
@@ -1772,7 +1787,8 @@ export function installDevMock() {
         count: found.ids.length,
         changed,
         gone,
-        shelves: found.what.kind.startsWith("shelf"),
+        // (a book become read left "To read")
+        shelves: found.what.kind.startsWith("shelf") || found.what.kind === "read",
         fields: ["columnsBrought", "fieldRemoved"].includes(found.what.kind),
       };
     }
