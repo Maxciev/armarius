@@ -1,0 +1,453 @@
+/* The library in a browser, and the page a book is read on: from a phone to a large screen, on a
+   light or a dark one. The colours are the window's plain themes'. */
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fffdf9, #1b1a17);
+  --tint: light-dark(#f5f0e8, #26241f);
+  --ink: light-dark(#1f1c17, #ece7dd);
+  --muted: light-dark(#5f584d, #aaa294);
+  --line: light-dark(#d6cdbe, #423e36);
+  --accent: light-dark(#1c5b45, #8fd0b5);
+  --accent-ink: light-dark(#ffffff, #14211b);
+  --ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --book: Literata, "Iowan Old Style", "Palatino Linotype", "Noto Serif", Georgia, "Segoe UI", system-ui, sans-serif;
+}
+/* (a browser that does not know light-dark() has the light colours) */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    color-scheme: light;
+    --bg: #fffdf9;
+    --tint: #f5f0e8;
+    --ink: #1f1c17;
+    --muted: #5f584d;
+    --line: #d6cdbe;
+    --accent: #1c5b45;
+    --accent-ink: #ffffff;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 var(--ui);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+a {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+h1,
+h2 {
+  font-family: var(--book);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+h1 {
+  margin: 0;
+  font-size: 28px;
+}
+h2 {
+  margin: 28px 0 8px;
+  font-size: 19px;
+}
+input,
+button,
+select {
+  font: inherit;
+  color: var(--ink);
+}
+
+/* ---------- The library ---------- */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 12px max(16px, calc((100% - 1200px) / 2));
+  background: var(--tint);
+}
+.home {
+  color: var(--ink);
+  font: 600 19px var(--book);
+  text-decoration: none;
+  padding: 8px 0;
+}
+.top form {
+  flex: 1 1 260px;
+  display: flex;
+  gap: 8px;
+  max-width: 560px;
+}
+.top input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.top button,
+.act {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+main {
+  max-width: 1232px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+.orders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 8px 0 20px;
+}
+.orders a {
+  padding: 10px 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+.orders a[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px var(--accent);
+}
+.says {
+  margin: 32px 0;
+  font-size: 18px;
+}
+.books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 28px 20px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.books a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.cover {
+  display: block;
+  aspect-ratio: 2 / 3;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--tint);
+  box-shadow: 0 1px 2px rgb(50 35 15 / 0.25), 0 8px 18px -8px rgb(50 35 15 / 0.45);
+}
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bare {
+  display: flex;
+  height: 100%;
+  align-items: safe center;
+  justify-content: center;
+  padding: 12px;
+  font: 600 16px/1.3 var(--book);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.title,
+.by {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.title {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.books .by {
+  color: var(--muted);
+  font-size: 14px;
+}
+.books a:hover .title {
+  text-decoration: underline;
+}
+.turns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 24px;
+  margin-top: 40px;
+}
+.turns a {
+  padding: 10px 0;
+}
+
+/* ---------- A book ---------- */
+article {
+  display: grid;
+  gap: 32px;
+}
+.whole {
+  width: min(60vw, 300px);
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgb(50 35 15 / 0.25), 0 8px 18px -8px rgb(50 35 15 / 0.45);
+}
+.authors {
+  margin: 8px 0 0;
+  font-size: 18px;
+}
+article .by {
+  margin: 4px 0 0;
+}
+.act {
+  margin-top: 12px;
+}
+.files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.files a {
+  display: inline-block;
+  min-width: 72px;
+  padding: 10px 0;
+  font-weight: 600;
+}
+.files span {
+  color: var(--muted);
+}
+.summary {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 20px;
+  margin: 28px 0 0;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 720px) {
+  article {
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+  }
+  article > div:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Reading ---------- */
+.reads {
+  --bg: #e3e1d9;
+  --tint: #d6d4cb;
+  --ink: #22211f;
+  --muted: #55534d;
+  --line: #a9a69b;
+  --accent: #1c5b45;
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.reads[data-paper="cream"] {
+  --bg: #eee4cf;
+  --tint: #e2d6bc;
+  --ink: #33291b;
+  --muted: #64573f;
+}
+.reads[data-paper="night"] {
+  --bg: #1a1917;
+  --tint: #272521;
+  --ink: #b9b5ab;
+  --muted: #98948a;
+  --line: #4b4841;
+  --accent: #8fd0b5;
+  color-scheme: dark;
+}
+.reads > header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+}
+.reads h1 {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reads > header :is(a, button, select) {
+  flex: none;
+  min-width: 40px;
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  line-height: 44px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.reads > header select {
+  max-width: 7.5em;
+  background: var(--bg);
+}
+.reads > header :is(a, button:enabled, select):hover {
+  background: var(--tint);
+}
+.reads button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#back:disabled {
+  display: none;
+}
+.reads main {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+#page {
+  position: absolute;
+  inset: 0;
+}
+#page foliate-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.reads:not([data-paper="night"], [data-fixed]) #page foliate-view::part(filter) {
+  mix-blend-mode: multiply;
+}
+.note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+}
+.note p {
+  margin: 0 0 12px;
+  max-width: 34em;
+}
+/* the strips that turn the page: on a phone, a touch near an edge does */
+#left,
+#right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 48px;
+  border: 0;
+  background: none;
+  font-size: 32px;
+  color: var(--muted);
+  cursor: pointer;
+}
+#left {
+  left: 0;
+}
+#right {
+  right: 0;
+}
+@media (max-width: 719px) {
+  :is(#left, #right):not(:focus-visible) {
+    width: 12px;
+    color: transparent;
+  }
+}
+#toc {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(100%, 380px);
+  padding: 16px;
+  background: var(--tint);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#toc h2 {
+  margin: 0 0 8px;
+}
+#toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#toc ul ul {
+  padding-inline-start: 16px;
+}
+#toc button {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+#toc button:hover {
+  background: var(--bg);
+}
+#toc [aria-current] {
+  font-weight: 700;
+}
+.reads > footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 16px max(8px, env(safe-area-inset-bottom));
+  color: var(--muted);
+  font-size: 13px;
+}
+#chapter {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

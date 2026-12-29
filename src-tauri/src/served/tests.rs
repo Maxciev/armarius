@@ -298,9 +298,214 @@ fn every_feed_is_whole_and_read_to_its_end() {
 
     // past the end is an empty page, what is no page is not there, nor a shelf that is not
     assert!(feed(&house, "/opds/new?page=9").lines.is_empty());
-    for nowhere in ["/opds/new?page=0", "/opds/new?page=-1", "/opds/new?page=x", "/opds/shelves/none", "/opds/shelves/..%2F..%2Farmarius", "/opds/other", "/", "/etc/passwd", "/file", "/cover"] {
+    for nowhere in ["/opds/new?page=0", "/opds/new?page=-1", "/opds/new?page=x", "/opds/shelves/none", "/opds/shelves/..%2F..%2Farmarius", "/opds/other", "/etc/passwd", "/file", "/cover"] {
         assert_eq!(house.get(nowhere).status, 404, "{nowhere}");
     }
+}
+
+/// A page of the library in a browser, read as the XML it also is: what holds is what is said here.
+fn web(house: &House, address: &str, more: &str) -> (Answered, String) {
+    let answered = house.ask("GET", address, more);
+    assert!(answered.header("Content-Type").starts_with("text/html"), "{address}: {} {}", answered.status, answered.text());
+    let text = answered.text();
+    let read = parsed(&text);
+    for node in read.descendants().filter(roxmltree::Node::is_element) {
+        let name = node.tag_name().name();
+        // (a page a book is read on has the one script; nothing of a card's makes an element)
+        assert!(!["style", "iframe", "b", "i", "object"].contains(&name) && (name != "script" || address.starts_with("/read/")), "{address}: <{name}>");
+        for attribute in node.attributes() {
+            assert!(!attribute.name().starts_with("on") && attribute.name() != "style", "{address}: {}", attribute.name());
+            assert!(!["href", "src", "action"].contains(&attribute.name()) || attribute.value().starts_with('/'), "{address}: {}", attribute.value());
+        }
+    }
+    let policy = answered.header("Content-Security-Policy").to_string();
+    assert!(policy.starts_with("default-src 'none';") && !policy.contains("http") && !policy.contains('*'), "{policy}");
+    assert_eq!(policy.contains("script-src 'self';"), address.starts_with("/read/") && answered.status == 200);
+    assert!(!policy.contains("script-src 'self' "), "no script but this server's: {policy}");
+    assert_eq!(answered.header("X-Frame-Options"), "DENY");
+    (answered, text)
+}
+
+fn parsed(text: &str) -> roxmltree::Document<'_> {
+    let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
+    roxmltree::Document::parse_with_options(text, options).unwrap_or_else(|error| panic!("{error}\n{text}"))
+}
+
+/// The links of a page: where each leads, its words.
+fn links(text: &str) -> Vec<(String, String)> {
+    let said = |node: roxmltree::Node| node.descendants().filter(roxmltree::Node::is_text).filter_map(|text| text.text()).collect::<Vec<_>>().join("|");
+    parsed(text).descendants().filter(|node| node.has_tag_name("a")).map(|link| (link.attribute("href").unwrap().to_string(), said(link))).collect()
+}
+
+/// The books of a page and of those after it, by "next", with no script: address, words.
+fn all_covers(house: &House, address: &str) -> Vec<(String, String)> {
+    let (mut books, mut next) = (Vec::new(), Some(address.to_string()));
+    while let Some(address) = next {
+        let (answered, text) = web(house, &address, "");
+        assert_eq!(answered.status, 200, "{address}");
+        books.extend(links(&text).into_iter().filter(|(href, _)| href.starts_with("/book/")));
+        next = parsed(&text).descendants().find(|node| node.attribute("rel") == Some("next")).map(|link| link.attribute("href").unwrap().to_string());
+    }
+    books
+}
+
+#[test]
+fn the_library_is_browsed_without_a_script() {
+    let house = house("web", 130);
+    let first = |books: &[(String, String)], n: usize| books[n].1.split('|').next().unwrap().to_string();
+    // all the books, sixty a page, the last added first; by title; by author
+    let new = all_covers(&house, "/");
+    assert_eq!((new.len(), first(&new, 0), new[0].0.clone()), (130, "Book 129".into(), format!("/book/{}", id(129))));
+    assert_eq!(new.iter().collect::<HashSet<_>>().len(), 130);
+    let by_title = all_covers(&house, "/?by=title");
+    assert_eq!((by_title.len(), first(&by_title, 0), first(&by_title, 129)), (130, "Book 001".into(), "Tom & \"Jerry\" <b>'s".into()));
+    assert_eq!(first(&all_covers(&house, "/?by=author"), 0), "Tom & \"Jerry\" <b>'s");
+    // each leads to the two others and to the search
+    let (_, text) = web(&house, "/", "");
+    let there: Vec<_> = links(&text).into_iter().map(|(href, _)| href).filter(|href| !href.starts_with("/book/")).collect();
+    assert_eq!(there, ["/", "/?by=added", "/?by=title", "/?by=author", "/?by=added&page=2"]);
+    let form = parsed(&text).descendants().find(|node| node.has_tag_name("form")).map(|form| (form.attribute("action").unwrap().to_string(), form.attribute("method").is_none())).unwrap();
+    assert_eq!(form, ("/search".into(), true));
+    // a book without a cover has its title in its place; one with a cover, its picture
+    assert!(new[1].1.starts_with("Book 128|Book 128|Jane "));
+    let (_, last) = web(&house, "/?page=3", "");
+    assert!(last.contains(&format!("<img src=\"/thumb/{}\"", id(0))) && last.contains("Page 3 of 3"));
+
+    // the search, as the window's box; what was asked stays in the box
+    let found = all_covers(&house, "/search?q=Book+007");
+    assert_eq!((found.len(), found[0].0.clone()), (1, format!("/book/{}", id(7))));
+    assert_eq!(all_covers(&house, "/search?q=tag%3A%22space+opera%22").len(), 130);
+    let (_, none) = web(&house, "/search?q=%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E", "");
+    assert!(none.contains("No book matches.") && none.contains("value=\"&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;\""), "{none}");
+
+    // past the end there is nothing more, and what is no page is said so
+    assert_eq!(all_covers(&house, "/?page=9").len(), 0);
+    for nowhere in ["/?page=0", "/?by=path", "/book", "/book/none", "/book/..%2F..", "/read/none", "/web", "/web/pages.rs", "/web/engine/pdf.js", "/web/..%2Fread.js", "/search/x"] {
+        let (answered, text) = web(&house, nowhere, "");
+        assert!(answered.status == 404 && text.contains("There is nothing at this address."), "{nowhere}");
+    }
+}
+
+#[test]
+fn a_book_s_page_says_its_card_as_text() {
+    let house = house("web-book", 2);
+    let (answered, text) = web(&house, &format!("/book/{}", id(0)), "");
+    assert_eq!(answered.status, 200);
+    let read = parsed(&text);
+    let of = |name: &str| read.descendants().filter(|node| node.has_tag_name(name)).filter_map(|node| node.text()).map(str::to_string).collect::<Vec<_>>();
+    assert_eq!(of("h1"), ["Tom & \"Jerry\" <b>'s"]);
+    // (its summary: tags taken out, its script too, and what it writes as text is text)
+    let summary: Vec<_> =
+        read.descendants().find(|node| node.attribute("class") == Some("summary")).unwrap().children().filter_map(|line| line.text()).filter(|line| !line.trim().is_empty()).collect();
+    assert_eq!(summary, ["Bold & small", "Two <b>"]);
+    assert!(!text.contains("alert"));
+    assert_eq!(of("dd").last().map(String::as_str), Some("1969"));
+    // each file that is there, to take; the most comfortable one, to read
+    let card = id(0);
+    let links = links(&text);
+    let files: Vec<_> = links.iter().filter(|(href, _)| href.starts_with("/file/")).map(|(href, said)| (href.as_str(), said.as_str())).collect();
+    assert_eq!(files, [(format!("/file/{card}/epub").as_str(), "EPUB"), (&format!("/file/{card}/kepub"), "KEPUB"), (&format!("/file/{card}/epub-2"), "EPUB")]);
+    for (address, _) in files {
+        assert_eq!(house.get(address).status, 200);
+    }
+    assert!(links.contains(&(format!("/read/{card}/epub"), "Read".into())));
+    // its author, its series and its tags lead to what the search finds of them
+    for (named, books) in [("Jane Adams000", 1), ("A/B & <C>? 100% #1.5", 1), ("space opera", 2), ("Contes & légendes", 1)] {
+        let (href, _) = links.iter().find(|(_, said)| said == named).unwrap_or_else(|| panic!("{named}: {links:?}"));
+        assert_eq!(all_covers(&house, href).len(), books, "{named}: {href}");
+    }
+}
+
+#[test]
+fn a_page_is_in_the_browser_s_language() {
+    let house = house("web-words", 61);
+    let card = id(0);
+    for (asked, language, direction, word) in
+        [("fr-FR,fr;q=0.9,en;q=0.8", "fr", "ltr", "Bibliothèque"), ("de", "de", "ltr", "Bibliothek"), ("ar-EG", "ar", "rtl", "المكتبة"), ("sv", "en", "ltr", "Library")]
+    {
+        for address in ["/", "/?page=2", "/search?q=none-of-these", "/nothing-here", &format!("/book/{card}"), &format!("/read/{card}")] {
+            if address == "/nothing-here" {
+                continue;
+            }
+            let (answered, text) = web(&house, address, &format!("Accept-Language: {asked}\r\n"));
+            let read = parsed(&text);
+            let root = read.root_element();
+            assert_eq!((root.attribute("lang"), root.attribute("dir"), answered.header("Vary")), (Some(language), Some(direction), "Accept-Language"), "{address}");
+            assert!(!text.contains("{{") && !text.contains("served.web") && (address.starts_with("/read/") || text.contains(word)), "{address} in {language}");
+        }
+    }
+}
+
+#[test]
+fn a_book_is_read_with_the_window_s_engine() {
+    let (root, library, data) = made("web-read", 1);
+    let files = [("own.pdf", b"%PDF-1.7".to_vec()), ("own.cbr", b"Rar!".to_vec()), ("own.azw", b"x".to_vec()), ("own.fb2.zip", b"PK".to_vec())];
+    let card = |n: usize, names: &[(&str, &str)]| Card {
+        format: CARD_FORMAT,
+        id: id(n),
+        title: format!("Read {n}"),
+        files: names.iter().map(|(name, format)| file(name, format)).collect(),
+        ..Default::default()
+    };
+    put(&library, "Author/Several", &card(5, &[("own.pdf", "PDF"), ("own.cbr", "CBR"), ("own.azw", "AZW"), ("own.fb2.zip", "FBZ")]), &files);
+    put(&library, "Author/Pages", &card(6, &[("own.pdf", "PDF")]), &files[..1]);
+    put(&library, "Author/Rar", &card(7, &[("own.cbr", "CBR")]), &files[1..2]);
+    index::scan(&library, &data, |_, _| {}).unwrap();
+    index::wait_for_thumbs(&data);
+    let server = Server::new(&data, Some("127.0.0.1:0".into()), |_| {});
+    server.follow(&on(), Some(PASSWORD));
+    let house = House { root, library, data, server, told: Arc::default() };
+
+    // the page names the file and what the engine calls it, and holds nothing else of the book
+    let reads = |address: &str| {
+        let (answered, text) = web(&house, address, "");
+        assert_eq!(answered.status, 200, "{address}");
+        let read = parsed(&text);
+        let body = read.descendants().find(|node| node.has_tag_name("body")).unwrap();
+        (body.attribute("data-file").unwrap().to_string(), body.attribute("data-name").unwrap().to_string())
+    };
+    assert_eq!(reads(&format!("/read/{}", id(0))), (format!("/file/{}/epub", id(0)), "book.epub".into()));
+    assert_eq!(reads(&format!("/read/{}/kepub", id(0))), (format!("/file/{}/kepub", id(0)), "book.kepub.epub".into()));
+    assert_eq!(reads(&format!("/read/{}", id(5))), (format!("/file/{}/azw", id(5)), "book.mobi".into()));
+    assert_eq!(reads(&format!("/read/{}/fbz", id(5))).1, "book.fb2.zip");
+    // a PDF is the browser's to show, by parts too; a CBR is only taken
+    for address in [format!("/read/{}", id(6)), format!("/read/{}/pdf", id(5))] {
+        let given = house.get(&address);
+        assert_eq!((given.status, given.header("Content-Type"), given.header("Content-Disposition").split(';').next()), (200, "application/pdf", Some("inline")));
+        assert_eq!(house.ask("GET", &address, "Range: bytes=0-3\r\n").text(), "%PDF");
+    }
+    assert!(!web(&house, &format!("/book/{}", id(7)), "").1.contains("/read/"));
+    assert_eq!((web(&house, &format!("/read/{}", id(7)), "").0.status, web(&house, &format!("/read/{}/cbr", id(5)), "").0.status), (404, 404));
+
+    // every script asked for is there, and what each asks for in its turn, but what is never used
+    let asks = regex::Regex::new(r#"(?:from|import)\s*\(?\s*['"](\.{1,2}/[^'"]+)['"]"#).unwrap();
+    let (mut wanted, mut seen) = (vec!["/web/read.js".to_string()], HashSet::new());
+    while let Some(address) = wanted.pop() {
+        if !seen.insert(address.clone()) {
+            continue;
+        }
+        let given = house.get(&address);
+        assert_eq!((given.status, given.header("Content-Type")), (200, "text/javascript; charset=utf-8"), "{address}");
+        let folder = address.rsplit_once('/').unwrap().0;
+        for asked in asks.captures_iter(&given.text()).map(|found| found[1].to_string()) {
+            if !["./pdf.js", "./search.js", "./tts.js"].contains(&asked.as_str()) {
+                wanted.push(format!("{folder}/{}", asked.trim_start_matches("./")));
+            }
+        }
+    }
+    assert_eq!(seen.len(), 15, "{seen:?}");
+    // known already, a file is not given again
+    let style = house.get("/web/style.css");
+    assert_eq!((style.status, style.header("Content-Type")), (200, "text/css; charset=utf-8"));
+    assert_eq!(house.ask("GET", "/web/style.css", &format!("If-None-Match: {}\r\n", style.header("ETag"))).status, 304);
+}
+
+#[test]
+fn a_library_that_cannot_be_read_is_said() {
+    let house = house("web-none", 1);
+    crate::library::write_config(&house.data, &crate::library::Config { calibre_library: String::new(), imported_at: 0, library_folder: None }).unwrap();
+    let (answered, text) = web(&house, &format!("/book/{}", id(0)), "Accept-Language: fr\r\n");
+    assert!(answered.status == 503 && text.contains("Aucune bibliothèque n’est ouverte."), "{} {text}", answered.status);
 }
 
 #[test]
@@ -573,11 +778,12 @@ fn no_call_writes_anything() {
     let before = (all_of(&house.library), all_of(&house.data));
     assert!(before.0.len() > 100 && before.1.len() > 1);
 
-    let mut addresses: Vec<String> = ["/opds", "/opds/opensearch.xml", "/opds/search?q=book", "/opds/search?q=", "/nothing"].map(String::from).to_vec();
+    let mut addresses: Vec<String> =
+        ["/", "/?by=title", "/search?q=book", "/web/read.js", "/opds", "/opds/opensearch.xml", "/opds/search?q=book", "/opds/search?q=", "/nothing"].map(String::from).to_vec();
     for start in ["/opds/new", "/opds/authors", "/opds/series", "/opds/tags", "/opds/shelves"] {
         addresses.extend(to_the_end(&house, start).into_iter().take(3).flat_map(|line| line.links).map(|(_, href, _)| href));
     }
-    addresses.extend([format!("/thumb/{}", id(1)), format!("/cover/{}", id(0))]);
+    addresses.extend([format!("/book/{}", id(0)), format!("/read/{}", id(0)), format!("/thumb/{}", id(1)), format!("/cover/{}", id(0))]);
     for address in &addresses {
         for method in ["GET", "HEAD", "PUT", "POST", "DELETE", "MKCOL", "MOVE"] {
             house.ask(method, address, "Content-Length: 2\r\n\r\n{}");
@@ -632,14 +838,17 @@ fn what_keeps_it_from_listening_is_said() {
 #[test]
 fn what_is_turned_off_is_not_there() {
     let house = house("switches", 1);
-    let statuses = || ["/opds".to_string(), format!("/file/{}/epub", id(0)), format!("/thumb/{}", id(0))].map(|address| house.get(&address).status);
-    assert_eq!(statuses(), [200, 200, 200]);
+    let statuses =
+        || ["/opds".to_string(), format!("/file/{}/epub", id(0)), format!("/thumb/{}", id(0)), "/".into(), format!("/read/{}", id(0)), "/web/read.js".into()].map(|address| house.get(&address).status);
+    assert_eq!(statuses(), [200; 6]);
     // (from the next call on, the port staying the same)
     let at = house.at();
     house.server.follow(&Served { catalogue: false, ..on() }, Some(PASSWORD));
-    assert_eq!((statuses(), house.at()), ([404, 200, 200], at));
+    assert_eq!((statuses(), house.at()), ([404, 200, 200, 200, 200, 200], at));
+    house.server.follow(&Served { pages: false, ..on() }, Some(PASSWORD));
+    assert_eq!(statuses(), [200, 200, 200, 404, 404, 404]);
     house.server.follow(&Served { catalogue: false, pages: false, ..on() }, Some(PASSWORD));
-    assert_eq!(statuses(), [404, 404, 404]);
+    assert_eq!(statuses(), [404; 6]);
 }
 
 #[test]
@@ -651,10 +860,14 @@ fn the_window_is_told_who_called() {
         house.get("/opds");
     }
     house.say(&format!("GET /opds HTTP/1.1\r\nHost: {}\r\nUser-Agent: Mozilla/5.0 (X11)\r\n{}\r\n", house.at(), basic(PASSWORD)));
+    // (a browser: its pictures are the pages' too, not the catalogue's)
+    for address in ["/".to_string(), format!("/thumb/{}", id(0))] {
+        house.say(&format!("GET {address} HTTP/1.1\r\nHost: {}\r\nUser-Agent: Mozilla/5.0 (X11)\r\n{}\r\n", house.at(), basic(PASSWORD)));
+    }
     house.get("/nothing");
     let today = house.server.state().today;
     let said: Vec<_> = today.iter().map(|caller| (caller.address.as_str(), caller.what, caller.name.as_deref(), caller.calls)).collect();
-    assert_eq!(said, [("127.0.0.1", What::Catalogue, None, 1), ("127.0.0.1", What::Catalogue, Some("KOReader"), 10)]);
+    assert_eq!(said, [("127.0.0.1", What::Pages, None, 2), ("127.0.0.1", What::Catalogue, None, 1), ("127.0.0.1", What::Catalogue, Some("KOReader"), 10)]);
     // told five seconds apart at most, and the last call is told too
     let all = || lock(&house.told).last().is_some_and(|state| state.today == today);
     while !all() && begun.elapsed() < Duration::from_secs(30) {
@@ -668,7 +881,7 @@ fn the_window_is_told_who_called() {
     let state = serde_json::to_value(house.server.state()).unwrap();
     assert_eq!(state["addresses"][0], format!("http://{}", house.at()));
     assert_eq!((&state["listening"], &state["failed"]), (&serde_json::json!(true), &serde_json::Value::Null));
-    let mut caller = state["today"][1].clone();
+    let mut caller = state["today"][2].clone();
     assert!(caller["last"].as_str().is_some_and(|last| last.ends_with('Z') && last.len() == 20));
     caller["last"] = "".into();
     assert_eq!(caller, serde_json::json!({ "address": "127.0.0.1", "what": "catalogue", "name": "KOReader", "calls": 10, "last": "" }));

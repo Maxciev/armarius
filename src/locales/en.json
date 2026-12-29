@@ -252,6 +252,7 @@
     "connectorEnough": "The assistant has reached a limit: {{detail}}",
     "servedPortTaken": "Another program on this computer already uses this port. Choose another one in Settings › Sharing.",
     "servedNoPassword": "Sharing needs a password: choose one in Settings › Sharing.",
+    "servedPasswordShort": "This password is too short: choose one of at least {{detail}} characters.",
     "servedFailed": "Sharing could not start. {{detail}}",
     "proposalRefused": "This was not accepted: {{detail}}",
     "batchChanged": "The assistant changed what is proposed for this book in the meantime. Look at it, then try again.",
@@ -1155,7 +1156,16 @@
     "today": "Who connected today",
     "calls_one": "{{count, number}} request",
     "calls_other": "{{count, number}} requests",
-    "nobody": "Nobody yet."
+    "nobody": "Nobody yet.",
+    "web": {
+      "empty": "This library has no books yet.",
+      "gone": "There is nothing at this address.",
+      "failed": "Armarius could not read this. Try again in a moment.",
+      "noFile": "This book has no file to download.",
+      "back": "Back to the book",
+      "needsScript": "Reading here needs JavaScript, which this browser does not run. You can still download the book.",
+      "size": "{{size}} MB"
+    }
   },
   "readerBooks": {
     "title": "On the e-reader",

@@ -4919,3 +4919,19 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 - **What would put it right**: `startedBy` (`scripts/connector-run.mjs`) fails with PowerShell's own words when it could not ask, and `few` holds that one program was started, as the other steps do.
 
 **Not tried**: that remedy; the 490 askings on a computer as busy as the one of that day.
+
+### The library in a browser (session NW3, 2026-12-29)
+
+Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "Changed while built".
+
+- **The pages** (`served/pages.rs`): the covers, sixty a page, by date, title or author; the search; a book's page, with its files and their sizes. No script. Light or dark as the browser is, from a phone to a large screen, right to left in Arabic and Hebrew.
+- **Their words** are taken from the 17 locale files at the build (`build.rs`): 33 names, 32 KB. A test holds that each word a page says is there in each language.
+- **Reading** (`/read/<card>`): the engine the window reads with, given as it is, and 200 lines that turn pages, list the contents, change the size and the paper, and keep the place in that browser.
+- **Why not a second page built by Vite**, which was the first thought: its files would share pieces with the window's first file, whose size is watched, and would not be there when the Rust is tested alone. Given as they are, they need no build.
+- **The cleaning of a book's pages** left `src/reading.ts` for `src/bookGuard.js`, plain JavaScript with no import, so that the window and the browser use one and the same.
+- **A password of 8 characters at least**, asked when it is chosen.
+- **What it adds to the program** `[measured]`: 319,985 bytes, of which 258,865 are the engine's.
+
+**Checked**: the tests of the server read every page as XML and follow its links; the page a book is read on asks for no file that is not given. In Chromium, on a made-up library of 125 books: the pages at 1,280 by 820, 900 by 600 and 400 by 600, light and dark, in English, German and Arabic. The books made to misbehave (`scripts/hostile-books.mjs`), as EPUB, MOBI, AZW3 and laid out in advance: no script ran, and a server standing where they ask heard nothing. Then with the frame open to scripts, as the engine opens it for Safari, and a script, a picture and a style put in the page by hand, past the cleaning: each was refused by the page's policy.
+
+**Not tried**: Safari, Firefox, a real phone, the house's network, a PDF in a browser's own reader, a large book over Wi-Fi (the file is fetched whole before its first page). A browser that keeps no "localStorage" forgets the place.

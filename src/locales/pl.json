@@ -272,6 +272,7 @@
     "connectorEnough": "Asystent osiągnął limit: {{detail}}",
     "servedPortTaken": "Inny program na tym komputerze już używa tego portu. Wybierz inny w Ustawienia › Udostępnianie.",
     "servedNoPassword": "Udostępnianie wymaga hasła: wybierz je w Ustawienia › Udostępnianie.",
+    "servedPasswordShort": "To hasło jest za krótkie: wybierz takie, które ma co najmniej {{detail}} znaków.",
     "servedFailed": "Nie udało się uruchomić udostępniania. {{detail}}",
     "proposalRefused": "To nie zostało przyjęte: {{detail}}",
     "batchChanged": "Asystent zmienił w międzyczasie propozycję dla tej książki. Obejrzyj ją i spróbuj ponownie.",
@@ -1267,7 +1268,16 @@
     "calls_few": "{{count, number}} zapytania",
     "calls_many": "{{count, number}} zapytań",
     "calls_other": "{{count, number}} zapytania",
-    "nobody": "Na razie nikt."
+    "nobody": "Na razie nikt.",
+    "web": {
+      "empty": "W tej bibliotece nie ma jeszcze książek.",
+      "gone": "Pod tym adresem nic nie ma.",
+      "failed": "Armarius nie mógł tego odczytać. Spróbuj ponownie za chwilę.",
+      "noFile": "Ta książka nie ma pliku do pobrania.",
+      "back": "Wróć do książki",
+      "needsScript": "Do czytania tutaj potrzebny jest JavaScript, którego ta przeglądarka nie uruchamia. Książkę nadal można pobrać.",
+      "size": "{{size}} MB"
+    }
   },
   "readerBooks": {
     "title": "Na czytniku",

@@ -242,6 +242,7 @@
     "connectorEnough": "助手已达到上限：{{detail}}",
     "servedPortTaken": "这台电脑上的另一个程序已占用此端口。请在“设置 › 共享”中选择其他端口。",
     "servedNoPassword": "共享需要密码：请在“设置 › 共享”中设置。",
+    "servedPasswordShort": "这个密码太短：请选择至少 {{detail}} 个字符的密码。",
     "servedFailed": "无法启动共享。{{detail}}",
     "proposalRefused": "未被接受：{{detail}}",
     "batchChanged": "助手在此期间更改了对此书的建议。请查看后重试。",
@@ -1099,7 +1100,16 @@
     "nothingGiven": "没有提供任何内容：请在上方至少开启一项。",
     "today": "今天的连接",
     "calls_other": "{{count, number}} 次请求",
-    "nobody": "暂无。"
+    "nobody": "暂无。",
+    "web": {
+      "empty": "这个书库里还没有书。",
+      "gone": "这个地址没有任何内容。",
+      "failed": "Armarius 无法读取此内容。请稍后再试。",
+      "noFile": "这本书没有可下载的文件。",
+      "back": "返回这本书",
+      "needsScript": "在这里阅读需要 JavaScript，而此浏览器没有运行它。您仍然可以下载这本书。",
+      "size": "{{size}} MB"
+    }
   },
   "readerBooks": {
     "title": "电子书阅读器上的书",

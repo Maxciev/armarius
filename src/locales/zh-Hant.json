@@ -242,6 +242,7 @@
     "connectorEnough": "助理已達到上限：{{detail}}",
     "servedPortTaken": "這台電腦上的另一個程式已占用此連接埠。請在「設定 › 共享」中選擇其他連接埠。",
     "servedNoPassword": "共享需要密碼：請在「設定 › 共享」中設定。",
+    "servedPasswordShort": "這個密碼太短：請選擇至少 {{detail}} 個字元的密碼。",
     "servedFailed": "無法啟動共享。{{detail}}",
     "proposalRefused": "未被接受：{{detail}}",
     "batchChanged": "助理在此期間變更了對此書的建議。請查看後再試一次。",
@@ -1099,7 +1100,16 @@
     "nothingGiven": "沒有提供任何內容：請在上方至少開啟一項。",
     "today": "今天的連線",
     "calls_other": "{{count, number}} 次請求",
-    "nobody": "尚無。"
+    "nobody": "尚無。",
+    "web": {
+      "empty": "這個書庫裡還沒有書。",
+      "gone": "這個網址沒有任何內容。",
+      "failed": "Armarius 無法讀取此內容。請稍後再試。",
+      "noFile": "這本書沒有可下載的檔案。",
+      "back": "返回這本書",
+      "needsScript": "在這裡閱讀需要 JavaScript，而此瀏覽器沒有執行它。您仍然可以下載這本書。",
+      "size": "{{size}} MB"
+    }
   },
   "readerBooks": {
     "title": "電子書閱讀器上的書",

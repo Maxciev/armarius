@@ -252,6 +252,7 @@
     "connectorEnough": "Asistan bir sınıra ulaştı: {{detail}}",
     "servedPortTaken": "Bu bilgisayardaki başka bir program bu bağlantı noktasını zaten kullanıyor. Ayarlar › Paylaşım bölümünde başka bir tane seçin.",
     "servedNoPassword": "Paylaşım için bir parola gerekir: Ayarlar › Paylaşım bölümünde seçin.",
+    "servedPasswordShort": "Bu parola çok kısa: en az {{detail}} karakterlik bir parola seçin.",
     "servedFailed": "Paylaşım başlatılamadı. {{detail}}",
     "proposalRefused": "Bu kabul edilmedi: {{detail}}",
     "batchChanged": "Asistan bu arada bu kitap için önerileni değiştirdi. Bakın, sonra yeniden deneyin.",
@@ -1155,7 +1156,16 @@
     "today": "Bugün bağlananlar",
     "calls_one": "{{count, number}} istek",
     "calls_other": "{{count, number}} istek",
-    "nobody": "Henüz kimse yok."
+    "nobody": "Henüz kimse yok.",
+    "web": {
+      "empty": "Bu kitaplıkta henüz kitap yok.",
+      "gone": "Bu adreste bir şey yok.",
+      "failed": "Armarius bunu okuyamadı. Birazdan yeniden deneyin.",
+      "noFile": "Bu kitabın indirilecek dosyası yok.",
+      "back": "Kitaba dön",
+      "needsScript": "Burada okumak için JavaScript gerekir, ancak bu tarayıcı onu çalıştırmıyor. Kitabı yine de indirebilirsiniz.",
+      "size": "{{size}} MB"
+    }
   },
   "readerBooks": {
     "title": "E-kitap okuyucuda",
