@@ -154,9 +154,9 @@ class Driver {
   }
 }
 
-/** Waits until the server started answers at this address. */
+/** Waits until the server started answers at this address: a minute at most (on a busy Mac, 10 seconds were too few). */
 async function answers(url, what, child) {
-  for (let i = 0; i < 100; i++) {
+  for (const from = Date.now(); Date.now() - from < 60_000; ) {
     if (child.exitCode !== null) throw new Error(`${what} stopped at once (${child.exitCode})`);
     const there = await fetch(url).then(
       () => true,

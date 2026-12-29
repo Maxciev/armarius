@@ -5,47 +5,25 @@ on:
     branches: [claude/brave-snyder-4e1b5d]
 permissions:
   contents: read
+  actions: read
 jobs:
-  site:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - run: |
-          sudo rm -f /etc/apt/sources.list.d/*microsoft*
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - run: pnpm install --frozen-lockfile
-      - run: |
-          (cd src-tauri && cargo run --example make_library -- "$RUNNER_TEMP/libraries/1000/library" 1000 --real-covers)
-          node scripts/webkit-run.mjs stand-in --from "$RUNNER_TEMP/libraries"
-          NODE_ENV=development pnpm exec vite build --mode development --outDir "$RUNNER_TEMP/site"
-          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/site.tgz" site
-      - uses: actions/upload-artifact@v7
-        with:
-          name: probe-site
-          path: ${{ runner.temp }}/site.tgz
-          retention-days: 2
   mac:
-    needs: site
     strategy:
       fail-fast: false
       matrix:
-        # how many programs keep the Mac busy for the first 70 seconds
-        busy: [0, 1, 12, 40, 120]
+        include:
+          # Safari held still as it starts, for so many seconds: refused once, then given
+          - { name: held 40 s, held: 40 }
+          # held for longer than two attempts: the job must fail
+          - { name: held 150 s, held: 150 }
+          # held, and a page that is truly wrong: the job must fail, for that page
+          - { name: held 40 s and a page broken, held: 40, broken: true }
+          # programs that keep the Mac busy from the time safaridriver answers
+          - { name: busy 60, busy: 60 }
+          - { name: busy 300, busy: 300 }
+    name: ${{ matrix.name }}
     runs-on: macos-15-intel
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -55,17 +33,21 @@ jobs:
         with:
           name: probe-site
           path: ${{ runner.temp }}
-      - name: The same pages in Safari, busy ${{ matrix.busy }}
+          run-id: 52585462677
+          github-token: ${{ github.token }}
+      - name: The same pages in Safari
+        env:
+          HELD: ${{ matrix.held }}
+          BUSY: ${{ matrix.busy }}
+          BROKEN: ${{ matrix.broken }}
         run: |
           tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/site.tgz"
-          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          if [ -n "$BROKEN" ]; then grep -rl reading-footnote "$RUNNER_TEMP/site/assets" | xargs perl -pi -e 's/reading-footnote/reading-footnut/g'; fi
           sudo safaridriver --enable
-          sudo purge
-          for i in $(seq ${{ matrix.busy }}); do (perl -e 'alarm 70; while (1) { $x++ }' &) ; done
-          node scripts/webkit-run.mjs page --site "$RUNNER_TEMP/site" --out "$RUNNER_TEMP/window"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: probe-window-${{ matrix.busy }}
-          path: ${{ runner.temp }}/window/book
-          retention-days: 2
+          if [ -n "$HELD" ]; then
+            (until pgrep -x Safari > /dev/null; do sleep 0.05; done; pkill -STOP -x Safari; echo "held: $(date +%T)"; sleep "$HELD"; pkill -CONT -x Safari; echo "let go: $(date +%T)") &
+          fi
+          if [ -n "$BUSY" ]; then
+            (until curl -s http://127.0.0.1:4460/status > /dev/null; do sleep 0.05; done; echo "busy: $(date +%T)"; for i in $(seq "$BUSY"); do (perl -e 'alarm 60; while (1) { $x++ }' &); done) &
+          fi
+          node scripts/webkit-run.mjs page --site "$RUNNER_TEMP/site" --out "$RUNNER_TEMP/window" --themes light --sizes 1280x820
