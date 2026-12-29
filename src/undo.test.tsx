@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
+import { turnGesture } from "./undo";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 
 afterEach(() => {
@@ -66,6 +67,29 @@ describe("Ctrl+Z", () => {
       { back: false, number: null },
     ]);
     expect(said().textContent).toContain("Redone");
+  });
+
+  it("refuses Redo on an older message while an earlier gesture waits, and does it again in its turn", async () => {
+    const { user, backend } = await open();
+    const read = () => backend.books.find((b) => b.title === "Book 005")?.read;
+    await markRead(user, "Book 005");
+    await user.pointer({ keys: "[MouseRight]", target: cover("Book 005") });
+    await user.click(await screen.findByRole("menuitem", { name: "Mark as unread" }));
+    await waitFor(() => expect(backend.gestures).toHaveLength(2));
+    await user.keyboard("{Control>}z{/Control}");
+    await waitFor(() => expect(said().textContent).toContain("Undone — Marked as unread"));
+    await user.keyboard("{Control>}z{/Control}");
+    await waitFor(() => expect(said().textContent).toContain("Undone — Marked as read"));
+    expect(read()).toBeUndefined();
+    // (what the button "Redo" of the first message runs: the message stays in "Messages")
+    await act(() => turnGesture(false, 2));
+    expect((await screen.findByRole("alert")).textContent).toContain("Some books were left as they are");
+    expect(read()).toBeUndefined();
+    await act(() => turnGesture(false));
+    expect(read()).toBe("read");
+    await act(() => turnGesture(false));
+    expect(backend.gestures.map((g) => g.done)).toEqual([true, true]);
+    expect(read()).not.toBe("read");
   });
 
   it("is a letter while text is typed", async () => {

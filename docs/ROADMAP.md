@@ -190,7 +190,6 @@ Set after version 1.0 on 2026-12-06: none of this is needed for its four promise
 Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a session before 1.0.
 
 - A notification when a new volume appears; more sources for the watch.
-- Two sources compared for a series, work by work and not number by number (2026-12-28; the journal, "The right list of a series, and the books that hold several volumes"): Hardcover alone decides when a key is there, and it flags a volume as a compilation, stops a list at volume 3 of 5, knows an omnibus under one of its two titles. ISFDB's omnibus volumes ("[O/1-3]") are not read yet.
 - A book that holds several volumes and that no source knows under the title owned: said by the user, in "Organize this series".
 - Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
 - "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings (with the connector: sessions C4 and C6), a whole cycle renumbered at once (with the connector: sessions C15 and C16).
@@ -243,7 +242,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - Highlights, notes and bookmarks: the window's part is written (2026-12-29, session RD3) and shows nothing until the program keeps them (session RD1, not merged).
 - Highlights and notes kept with the library: one file per book in its folder (`notes.json`), by place and by text, so that they survive a new file of the same book.
 - The dictionary asks Wiktionary (2026-12-29, session RD5). Left for later: a dictionary kept on the computer (StarDict files); a form of a word followed to the word ("went" says "past of go", and stops there).
-- (CBR: read since 2026-12-24, its pictures given to the engine as a zip made in memory; see [CONVERSION.md](CONVERSION.md).) Comics: pictures whose names end in capitals (`.JPG`) or that a Mac left beside the others (`__MACOSX`), which the engine does not read as it should; a wide picture that already holds two pages, shown alone.
+- (CBR: read since 2026-12-24, its pictures given to the engine as a zip made in memory; see [CONVERSION.md](CONVERSION.md).) Comics: the files a Mac leaves beside the pictures (`__MACOSX`), which the engine counts as pages; a wide picture that already holds two pages, shown alone.
 - The place reached is kept with the library, not on one computer.
 - A picture a book keeps elsewhere on the internet, fetched on the reader's word, for that book. Never in 1.0: such a picture is not fetched, so a few books show one picture less (the review of 2026-12-21, question 6; the journal, "What a book asks").
 
