@@ -5922,6 +5922,18 @@ The second reading said `PASS`, with two points put right: a file taken away for
 
 **Decided alone**: a mark that could go to the wrong person is refused rather than guessed; no `history/` for another person's marks (Ctrl+Z has them); two people cannot have one first name, accents and capitals apart; one removed keeps their file, and comes back with the same name.
 
-**Then stopped.** The two points put right after the `PASS` were read a third time: `STOP`, five findings, at the top of pull request 323. The worst: the e-reader of someone removed can become another's, who had that first name before, and a synced Kobo then loses its books. A second `STOP` ends a session's tries: the pull request is a draft and none of the five is put right. `main`, with EV1, was brought in since, to keep the branch free of conflicts; nothing else moved.
+**Then stopped.** The two points put right after the `PASS` were read a third time: `STOP`, five findings, at the top of pull request 323. The worst: the e-reader of someone removed can become another's, who had that first name before, and a synced Kobo then loses its books. A second `STOP` ends a session's tries: the pull request became a draft.
+
+**Begun again, at the maintainer's word**: the five put right, and one more reading. Each was first shown by a test that failed (four tests, 1,169 in all pass). A first name is of who had it last; `people.json` says who has a file of marks, so that one that is away is awaited, also by an Armarius just opened; a person whose file is lost for good is removed, then added again, and begins anew.
+
+**The fourth reading: `STOP`**, five findings, each tried by the reader on a made-up library or followed in the code, and checked here. None is put right:
+
+- `people.json` away for a moment: another person's Kobo is the first person's (`shelf::owner` asks `were_any`, which reads a missing list as "nobody else"). At its next sync by the network it is told to let go of that person's books. The rule was written for the names (`known`), and this way in was missed.
+- The e-reader's own record away: the same, and it lasts once the reader is plugged in.
+- Two versions of a reader's record that name two people are put together (EV1's `put_version` does not know `person`), and the wrong one can win.
+- A person added while `people.json` is away begins the list again without the others.
+- A first name typed for a reader that is someone's changes the name shown, not whose it is.
+
+Four of the five are one fault, a file that is away read as one that never was, found in a new place at each reading **[seen]**. Whoever takes this up should first list every place that reads one of these files, and give each a test with the file away, before correcting any.
 
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
