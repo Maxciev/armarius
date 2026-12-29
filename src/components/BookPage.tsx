@@ -25,6 +25,8 @@ import { PAGE_FORMATS, useConvert } from "../useConvert";
 import { useBooksAsked } from "../asking";
 import { useLinesOf, type LineSource } from "../lines";
 import { StarsChoice } from "./StarsChoice";
+import { NameBox } from "./NameBox";
+import { COMMAS, type NameKind } from "../completing";
 import { TO_READ, rateBook, setAside, setFinished } from "../readingLife";
 import { useWindowSetting } from "../windowSettings";
 import { draftedChanges, draftsOf, fieldOfCard, fieldText, useFields, type Drafts, type Field, type FieldWords } from "../ownFields";
@@ -169,7 +171,7 @@ function toEdit(form: Form, d: BookDetails, fields: readonly Field[]): BookEdit 
     series: form.series.trim() ? { name: form.series, index: number(form.seriesIndex) } : null,
     cycle: form.cycle.trim() ? { name: form.cycle, index: number(form.cycleIndex) } : null,
     // commas of every script: Latin, Chinese and Japanese, Arabic
-    tags: lines(form.tags, /[,\n、，،]/),
+    tags: lines(form.tags, COMMAS),
     languages,
     // a date left as it was is sent back as the card holds it (it may know the exact day)
     published: form.published.trim() === initial.published ? (d.book.pubdate?.slice(0, 10) ?? null) : form.published.trim() || null,
@@ -617,22 +619,24 @@ export function BookPage({
     return items;
   };
 
-  const field = (key: Exclude<keyof Form, "own">, label: string, hint?: string, wide?: boolean) => (
-    <label className={wide ? "book-field book-field-wide" : "book-field"}>
-      <span>{label}</span>
-      <input
-        type="text"
-        dir="auto"
-        value={String(form?.[key] ?? "")}
-        onChange={(e) => {
-          // read now: the event no longer knows its field once the handler has returned
-          const value = e.currentTarget.value;
-          setForm((f) => (f ? { ...f, [key]: value } : f));
-        }}
-      />
-      {hint ? <span className="muted small">{hint}</span> : null}
-    </label>
-  );
+  /** One box of the form; with `names`, it completes itself with those the library knows. */
+  const field = (key: Exclude<keyof Form, "own">, label: string, { hint, wide, names, separator }: { hint?: string; wide?: boolean; names?: NameKind; separator?: RegExp } = {}) => {
+    const value = String(form?.[key] ?? "");
+    const type = (text: string) => setForm((f) => (f ? { ...f, [key]: text } : f));
+    return (
+      <label className={wide ? "book-field book-field-wide" : "book-field"}>
+        <span>{label}</span>
+        {names ? (
+          <NameBox kind={names} label={label} separator={separator} value={value} onText={type}>
+            {(box, onText) => <input type="text" dir="auto" {...box} onChange={(e) => onText(e.currentTarget.value)} />}
+          </NameBox>
+        ) : (
+          <input type="text" dir="auto" value={value} onChange={(e) => type(e.currentTarget.value)} />
+        )}
+        {hint ? <span className="muted small">{hint}</span> : null}
+      </label>
+    );
+  };
 
   const labelOf = (name: string) => (FIELD_LABELS[name] ? t(FIELD_LABELS[name]) : fieldOfCard(name, fields)?.name);
   const sources = Object.entries(details.sources).filter(([name]) => labelOf(name));
@@ -883,18 +887,20 @@ export function BookPage({
               save();
             }}
           >
-            {field("title", t("book.formTitle"), undefined, true)}
+            {field("title", t("book.formTitle"), { wide: true })}
             <label className="book-field book-field-wide">
               <span>{t("book.formAuthors")}</span>
-              <textarea dir="auto" rows={Math.max(2, form.authors.split("\n").length)} value={form.authors} onChange={(e) => setForm({ ...form, authors: e.currentTarget.value })} />
+              <NameBox kind="authors" label={t("book.formAuthors")} separator={/\n/} value={form.authors} onText={(authors) => setForm((f) => (f ? { ...f, authors } : f))}>
+                {(box, onText) => <textarea dir="auto" rows={Math.max(2, form.authors.split("\n").length)} {...box} onChange={(e) => onText(e.currentTarget.value)} />}
+              </NameBox>
               <span className="muted small">{t("book.formAuthorsHint")}</span>
             </label>
-            {field("series", t("book.formSeries"))}
+            {field("series", t("book.formSeries"), { names: "series" })}
             {field("seriesIndex", t("book.formNumber"))}
-            {field("cycle", t("book.formCycle"), t("book.formCycleHint"))}
+            {field("cycle", t("book.formCycle"), { hint: t("book.formCycleHint"), names: "cycles" })}
             {field("cycleIndex", t("book.formNumber"))}
-            {field("published", t("book.formPublished"), t("book.formPublishedHint"))}
-            {field("publisher", t("book.publisher"))}
+            {field("published", t("book.formPublished"), { hint: t("book.formPublishedHint") })}
+            {field("publisher", t("book.publisher"), { names: "publishers" })}
             <label className="book-field">
               <span>{t("book.formLanguage")}</span>
               <select value={form.language} onChange={(e) => setForm({ ...form, language: e.currentTarget.value })}>
@@ -910,7 +916,7 @@ export function BookPage({
               <span id="t-rating">{t("book.rating")}</span>
               <StarsChoice value={Math.round(form.rating)} onChange={(n) => setForm({ ...form, rating: n ?? 0 })} labelledBy="t-rating" />
             </div>
-            {field("tags", t("book.formTags"), t("book.formTagsHint"), true)}
+            {field("tags", t("book.formTags"), { hint: t("book.formTagsHint"), wide: true, names: "tags", separator: COMMAS })}
             {fields.length ? (
               <Suspense fallback={null}>
                 <FieldInputs fields={fields} books={[b]} drafts={form.own} onDraft={(own, typed) => setForm((f) => (f ? { ...f, own: { ...f.own, [own]: typed ?? "" } } : f))} />
