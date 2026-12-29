@@ -100,13 +100,25 @@ pub enum Way {
     /// Files of a book that the gesture brought into it (`on`: a format attached, those a merge
     /// brought) or took out of it (a format replaced). Out, a file is in the library's bin
     /// (`entries`, one for each file of `files`, in that order; back in, the entries they came out
-    /// of, empty for one that came back to the card alone); in, it is in the book's folder
+    /// of, empty for one that came back to the card alone), and `at` is the place each had among the
+    /// card's files, which it takes again (empty when a version before noted the gesture: it comes last); in, it
+    /// is in the book's folder
     /// and on its card (known there by its SHA-256, whatever its name). `back_changed` is when
     /// the card said its files changed before the last turn. The rest of the card is not looked
     /// at: a file brought in leaves (but not another that has taken its place, and its name), and
     /// one taken out comes back, whatever was changed since.
     #[serde(rename_all = "camelCase")]
-    Files { id: i64, book: String, title: String, files: Vec<BookFile>, on: bool, entries: Vec<String>, back_changed: Option<String> },
+    Files {
+        id: i64,
+        book: String,
+        title: String,
+        files: Vec<BookFile>,
+        on: bool,
+        entries: Vec<String>,
+        #[serde(default)]
+        at: Vec<usize>,
+        back_changed: Option<String>,
+    },
     /// A book's folder renamed (`from` → `to`, paths in the library).
     #[serde(rename_all = "camelCase")]
     Folder { id: i64, book: String, title: String, from: String, to: String },
@@ -1038,7 +1050,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
             index::fields_changed(library, data)?;
             Ok((way.clone(), vec![Effect::Field], vec![]))
         }
-        Way::Files { id, book, title, files, on, entries, back_changed } => {
+        Way::Files { id, book, title, files, on, entries, at, back_changed } => {
             let (location, mut open) = Open::book(library, data, *id)?;
             if open.card.id != *book {
                 return Err(AppError::new("bookNotInLibrary", id));
@@ -1057,6 +1069,9 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                 return Err(AppError::new("changedSince", title));
             }
             let mut next_entries = Vec::new();
+            // the place of each among the card's files (as noted, for one a killed turn took off it)
+            let place = |(n, file): (usize, &BookFile)| open.card.files.iter().position(|f| same_file(f, file)).or(at.get(n).copied()).unwrap_or(usize::MAX);
+            let places: Vec<usize> = files.iter().enumerate().map(place).collect();
             // the files as the card names them now (a renaming since may have changed their names)
             let mut named: Vec<BookFile> = files.iter().map(|file| open.card.files.iter().find(|f| same_file(f, file)).cloned().unwrap_or_else(|| file.clone())).collect();
             if present {
@@ -1089,10 +1104,12 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                 }
                 bin::take_out_all(library, &out).map_err(|e| AppError::new("notInBin", e))?;
                 next_entries.clone_from(entries);
+                let mut in_order: Vec<(usize, &BookFile)> = places.iter().copied().zip(&named).collect();
+                in_order.sort_by_key(|(place, _)| *place);
                 open.write(|card| {
-                    for file in &named {
+                    for (place, file) in &in_order {
                         if !card.files.iter().any(|f| same_file(f, file)) {
-                            card.files.push(file.clone());
+                            card.files.insert((*place).min(card.files.len()), (*file).clone());
                         }
                     }
                     changed_back(card, "files", back_changed);
@@ -1156,7 +1173,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                     }
                 }
             }
-            let next = Way::Files { id: *id, book: book.clone(), title: title.clone(), files: named, on: *on, entries: next_entries, back_changed: changed_now };
+            let next = Way::Files { id: *id, book: book.clone(), title: title.clone(), files: named, on: *on, entries: next_entries, at: places, back_changed: changed_now };
             drop(open);
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
