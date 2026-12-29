@@ -112,8 +112,12 @@ export class BookNotes {
     const overlay = () => {
       // (another page is laid out: nothing is drawn on it yet)
       this.drawn.clear();
-      this.checkShown();
-      this.draw();
+      // (the engine says so just before it holds the page)
+      void Promise.resolve().then(() => {
+        if (this.stopped) return;
+        this.checkShown();
+        this.draw();
+      });
     };
     const load = ({ detail }: { detail: { doc: Document } }) => this.hear(detail.doc);
     const turned = () => this.look();
@@ -207,7 +211,7 @@ export class BookNotes {
   }
 
   private put(note: NoteDraft): Promise<Note | null> {
-    return this.change("note_put", { note: drafted(note) }, "reading.notes.notSaved");
+    return this.change("note_put", { note: drafted(note) }, "reader.notes.notSaved");
   }
 
   /** Takes a note away; said with "Undo". */
@@ -221,20 +225,20 @@ export class BookNotes {
       try {
         await invoke("note_remove", { id: book.id, note: note.id });
       } catch (e) {
-        sayFailed(i18n.t("reading.notes.notRemoved"), e, { about: book.title });
+        sayFailed(i18n.t("reader.notes.notRemoved"), e, { about: book.title });
         // (as it is kept now: another computer may have removed it)
         void this.read();
         return;
       }
       this.set(this.list.filter(({ id }) => id !== note.id));
       tellNotes(book.id);
-      say(i18n.t(`reading.notes.removed.${note.kind}`), { about: book.title, next: { label: i18n.t("gesture.undo"), run: () => void this.restore(note.id) } });
+      say(i18n.t(`reader.notes.removed.${note.kind}`), { about: book.title, next: { label: i18n.t("gesture.undo"), run: () => void this.restore(note.id) } });
     });
   }
 
   restore(note: string): Promise<void> {
     return this.line(async () => {
-      if (await this.change("note_restore", { note }, "reading.notes.notRestored")) putAway();
+      if (await this.change("note_restore", { note }, "reader.notes.notRestored")) putAway();
     });
   }
 
@@ -334,7 +338,7 @@ export class BookNotes {
       this.set(this.list.filter(({ id }) => id !== note));
       tellNotes(book.id);
     } catch (e) {
-      sayFailed(i18n.t("reading.notes.notRemoved"), e, { about: book.title });
+      sayFailed(i18n.t("reader.notes.notRemoved"), e, { about: book.title });
     }
   }
 

@@ -938,7 +938,28 @@
     "searchAgain": "Szukaj ponownie",
     "free": "Wolne {{free}} z {{total}}",
     "pick": "Książki do wysłania",
-    "search": "Tytuł, autor, seria…",
+    "search": {
+      "label": "Szukaj",
+      "words": "Słowa do znalezienia w tej książce",
+      "go": "Znajdź",
+      "whole": "Całe słowa",
+      "capitals": "Uwzględnij wielkość liter",
+      "running": "Wyszukiwanie…",
+      "stop": "Zatrzymaj",
+      "found": "Znalezione miejsca: {{n}}",
+      "stopped": "Zatrzymano. Miejsca znalezione do tej pory: {{n}}",
+      "more": "Pokazane miejsca: {{n}}, a jest ich więcej. Dodaj słowo, aby zawęzić wyszukiwanie.",
+      "nothing": "Nic nie znaleziono.",
+      "failed": "Nie udało się przeszukać całej książki.",
+      "at": "{{n}} z {{total}}",
+      "previous": "Poprzednie miejsce",
+      "next": "Następne miejsce",
+      "list": "Lista miejsc",
+      "close": "Zamknij wyszukiwanie",
+      "page": "Strona {{n}}",
+      "part": "Część {{n}}",
+      "shortcut": "Szukaj w książce"
+    },
     "filterMissing": "Brak na czytniku",
     "filterAll": "Wszystkie",
     "onReader": "Na czytniku",
@@ -1056,7 +1077,44 @@
     "pdfConvert": "Przekonwertuj do {{formats}}",
     "pdfKeep": "Wyślij PDF",
     "pdfComics": "PDF zawierający tylko obrazy stron (komiks, skan) nie ma tekstu, który mógłby się przelewać: zamiast tego staje się plikiem CBZ, ze stronami takimi, jakie są, po jednej na ekran.",
-    "ofOwner": "{{device}} – {{owner}}"
+    "ofOwner": "{{device}} – {{owner}}",
+    "notes": {
+      "title": "Notatki",
+      "write": "Notatka",
+      "writeHere": "Notatka do tej strony",
+      "bookmark": "Zakładka",
+      "highlight": {
+        "yellow": "Zaznacz na żółto",
+        "green": "Zaznacz na zielono",
+        "blue": "Zaznacz na niebiesko",
+        "pink": "Zaznacz na różowo",
+        "violet": "Zaznacz na fioletowo"
+      },
+      "colour": "Kolor zaznaczenia",
+      "words": "Twoja notatka",
+      "count": "Notatki ({{n}})",
+      "kinds": {
+        "all": "Wszystko",
+        "highlight": "Zaznaczenia",
+        "note": "Notatki",
+        "bookmark": "Zakładki"
+      },
+      "none": "W tej książce nic jeszcze nie zanotowano. Zaznacz fragment na stronie, aby go wyróżnić kolorem lub coś o nim napisać.",
+      "noneOnPages": "W tej książce nic jeszcze nie zanotowano.",
+      "fixed": "Tekst tej książki ma stały układ: notatka dotyczy strony, a żadnego fragmentu nie można wyróżnić kolorem.",
+      "notFound": "Nie znaleziono w tym pliku",
+      "notRead": "Nie udało się odczytać notatek tej książki.",
+      "notSaved": "Notatka nie została zapisana.",
+      "notRemoved": "Notatka nie została usunięta.",
+      "notRestored": "Notatka nie została przywrócona.",
+      "removed": {
+        "highlight": "Usunięto zaznaczenie.",
+        "note": "Usunięto notatkę.",
+        "bookmark": "Usunięto zakładkę."
+      },
+      "keyList": "Zaznaczenia, notatki i zakładki książki",
+      "keyMark": "Dodaj zakładkę do strony lub ją usuń"
+    }
   },
   "mail": {
     "title": "Pocztą e-mail",
@@ -1691,43 +1749,6 @@
       "tight": "Ciasna",
       "usual": "Zwykła",
       "loose": "Luźna"
-    },
-    "notes": {
-      "title": "Notatki",
-      "write": "Notatka",
-      "writeHere": "Notatka do tej strony",
-      "bookmark": "Zakładka",
-      "highlight": {
-        "yellow": "Zaznacz na żółto",
-        "green": "Zaznacz na zielono",
-        "blue": "Zaznacz na niebiesko",
-        "pink": "Zaznacz na różowo",
-        "violet": "Zaznacz na fioletowo"
-      },
-      "colour": "Kolor zaznaczenia",
-      "words": "Twoja notatka",
-      "count": "Notatki ({{n}})",
-      "kinds": {
-        "all": "Wszystko",
-        "highlight": "Zaznaczenia",
-        "note": "Notatki",
-        "bookmark": "Zakładki"
-      },
-      "none": "W tej książce nic jeszcze nie zanotowano. Zaznacz fragment na stronie, aby go wyróżnić kolorem lub coś o nim napisać.",
-      "noneOnPages": "W tej książce nic jeszcze nie zanotowano.",
-      "fixed": "Tekst tej książki ma stały układ: notatka dotyczy strony, a żadnego fragmentu nie można wyróżnić kolorem.",
-      "notFound": "Nie znaleziono w tym pliku",
-      "notRead": "Nie udało się odczytać notatek tej książki.",
-      "notSaved": "Notatka nie została zapisana.",
-      "notRemoved": "Notatka nie została usunięta.",
-      "notRestored": "Notatka nie została przywrócona.",
-      "removed": {
-        "highlight": "Usunięto zaznaczenie.",
-        "note": "Usunięto notatkę.",
-        "bookmark": "Usunięto zakładkę."
-      },
-      "keyList": "Zaznaczenia, notatki i zakładki książki",
-      "keyMark": "Dodaj zakładkę do strony lub ją usuń"
     }
   },
   "enhance": {

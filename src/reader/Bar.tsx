@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { chord } from "../keys";
 import { onMac } from "../mac";
+import { useMoreAcross } from "../narrow";
 import type { Reader } from "./reader";
 import type { ReaderTool, ToolKey } from "./tools";
 
@@ -26,6 +28,9 @@ const said = ({ key, ctrl, shift }: ToolKey) => [...(ctrl ? [onMac() ? "Meta" : 
 export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull }: Props) {
   const { t } = useTranslation();
   const { book } = reader;
+  // (in a low window its buttons are one row, which scrolls)
+  const bar = useRef<HTMLElement>(null);
+  useMoreAcross(bar);
   const buttons = (side: ReaderTool["button"]) =>
     tools
       .filter((tool) => tool.button === side)
@@ -44,7 +49,7 @@ export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull 
         </button>
       ));
   return (
-    <header className="reading-bar">
+    <header className="reading-bar" ref={bar}>
       <div className="reading-tools">
         {buttons("start")}
         {canBack ? (

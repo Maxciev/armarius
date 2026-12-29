@@ -7,6 +7,7 @@ import { NOTE_COLOURS } from "../notes";
 import { late } from "./late";
 import type { NotesKept } from "./notesKept";
 import type { Passage, Reader, ReaderPart } from "./reader";
+import { SearchAsked } from "./SearchAsked";
 
 /** A key held with others. On a Mac, `ctrl` is ⌘. */
 export interface ToolKey {
@@ -40,8 +41,12 @@ export interface ReaderTool {
   button?: "start" | "end";
   /** Its key. It is also written in the list Settings shows (`SHORTCUTS` in `keys.ts`). */
   key?: ToolKey;
-  /** Its panel, opened by its button and its key. `nav`: a list of places, for a screen reader. */
-  panel?: { body: ReaderPart; className: string; nav?: boolean };
+  /**
+   * Its panel, opened by its button and its key. `nav`: a list of places, for a screen reader.
+   * `beside`: it stays open while one reads, with no shade over the page, and the page keeps its
+   * wheel and its clicks; it takes the focus where it wants, and has its own way to be closed.
+   */
+  panel?: { body: ReaderPart; className: string; nav?: boolean; beside?: boolean };
   /** What its button and its key do, for a tool with no panel; and whether it is on. */
   act?: (reader: Reader) => void;
   on?: (reader: Reader) => boolean;
@@ -61,13 +66,23 @@ const notes = (reader: Reader) => reader.kept.notes as NotesKept | undefined;
 
 export const TOOLS: readonly ReaderTool[] = [
   { name: "contents", label: "reading.contents", button: "start", panel: { body: late(() => import("./Contents")), className: "reading-contents", nav: true } },
+  {
+    name: "search",
+    label: "reader.search.label",
+    button: "start",
+    key: { key: "F", ctrl: true },
+    // (a comic has no words)
+    offered: ({ format }) => format !== "CBZ" && format !== "CBR",
+    panel: { body: late(() => import("./Search")), className: "reading-search", beside: true },
+    over: SearchAsked,
+  },
   { name: "look", label: "reading.look", button: "end", early: true, panel: { body: late(() => import("./Display")), className: "reading-look" } },
   // the book's highlights, notes and bookmarks: what reads them and draws them over the page, always
   // there; what is offered once the program is known to keep them
-  { name: "notesOver", label: "reading.notes.title", over: late(() => import("./NotesOver")) },
+  { name: "notesOver", label: "reader.notes.title", over: late(() => import("./NotesOver")) },
   {
     name: "notes",
-    label: "reading.notes.title",
+    label: "reader.notes.title",
     button: "start",
     key: { key: "N", ctrl: true, shift: true },
     offered: (reader) => !!notes(reader),
@@ -75,20 +90,20 @@ export const TOOLS: readonly ReaderTool[] = [
     passage: [
       ...NOTE_COLOURS.map((colour) => ({
         name: colour,
-        label: `reading.notes.highlight.${colour}`,
+        label: `reader.notes.highlight.${colour}`,
         className: `reading-swatch reading-swatch-${colour}`,
         offered: (reader: Reader) => !reader.fixed,
         does: (reader: Reader, passage: Passage) => void notes(reader)?.of.highlight(passage, colour),
       })),
-      { name: "write", label: "reading.notes.write", offered: (reader) => !reader.fixed, does: (reader, passage) => void notes(reader)?.of.write(passage) },
-      { name: "writeHere", label: "reading.notes.writeHere", offered: (reader) => reader.fixed, does: (reader) => void notes(reader)?.of.writeHere() },
+      { name: "write", label: "reader.notes.write", offered: (reader) => !reader.fixed, does: (reader, passage) => void notes(reader)?.of.write(passage) },
+      { name: "writeHere", label: "reader.notes.writeHere", offered: (reader) => reader.fixed, does: (reader) => void notes(reader)?.of.writeHere() },
       { name: "copy", label: "connector.copy", does: (reader, passage) => void notes(reader)?.of.copy(passage) },
     ],
-    passageSaid: (reader) => (reader.fixed ? "reading.notes.fixed" : null),
+    passageSaid: (reader) => (reader.fixed ? "reader.notes.fixed" : null),
   },
   {
     name: "bookmark",
-    label: "reading.notes.bookmark",
+    label: "reader.notes.bookmark",
     button: "start",
     key: { key: "B", ctrl: true },
     offered: (reader) => !!notes(reader),

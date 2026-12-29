@@ -899,7 +899,28 @@
     "searchAgain": "Chercher à nouveau",
     "free": "{{free}} libres sur {{total}}",
     "pick": "Livres à envoyer",
-    "search": "Titre, auteur, série…",
+    "search": {
+      "label": "Rechercher",
+      "words": "Mots à trouver dans ce livre",
+      "go": "Trouver",
+      "whole": "Mots entiers",
+      "capitals": "Respecter les majuscules",
+      "running": "Recherche en cours…",
+      "stop": "Arrêter",
+      "found": "Passages trouvés : {{n}}",
+      "stopped": "Arrêtée. Passages trouvés jusque-là : {{n}}",
+      "more": "{{n}} passages affichés, et il y en a d’autres : ajoutez un mot pour préciser la recherche.",
+      "nothing": "Rien trouvé.",
+      "failed": "La recherche n’a pas pu parcourir tout le livre.",
+      "at": "{{n}} sur {{total}}",
+      "previous": "Passage précédent",
+      "next": "Passage suivant",
+      "list": "Liste des passages",
+      "close": "Fermer la recherche",
+      "page": "Page {{n}}",
+      "part": "Partie {{n}}",
+      "shortcut": "Rechercher dans le livre"
+    },
     "filterMissing": "Pas sur la liseuse",
     "filterAll": "Tous",
     "onReader": "Sur la liseuse",
@@ -1002,7 +1023,44 @@
     "pdfConvert": "Convertir en {{formats}}",
     "pdfKeep": "Envoyer le PDF",
     "pdfComics": "Un PDF qui ne contient que des images de pages (une BD, un scan) n’a pas de texte à faire couler : il devient un CBZ à la place, ses pages telles qu’elles sont, une par écran.",
-    "ofOwner": "{{device}} de {{owner}}"
+    "ofOwner": "{{device}} de {{owner}}",
+    "notes": {
+      "title": "Notes",
+      "write": "Note",
+      "writeHere": "Note sur cette page",
+      "bookmark": "Marque-page",
+      "highlight": {
+        "yellow": "Surligner en jaune",
+        "green": "Surligner en vert",
+        "blue": "Surligner en bleu",
+        "pink": "Surligner en rose",
+        "violet": "Surligner en violet"
+      },
+      "colour": "Couleur du surlignage",
+      "words": "Votre note",
+      "count": "Notes ({{n}})",
+      "kinds": {
+        "all": "Tout",
+        "highlight": "Surlignages",
+        "note": "Notes",
+        "bookmark": "Marque-pages"
+      },
+      "none": "Rien n’est encore noté dans ce livre. Sélectionnez un passage dans la page pour le surligner ou écrire à son sujet.",
+      "noneOnPages": "Rien n’est encore noté dans ce livre.",
+      "fixed": "Le texte de ce livre a une mise en page fixe : une note va avec une page, et aucun passage ne peut être surligné.",
+      "notFound": "Introuvable dans ce fichier",
+      "notRead": "Les notes de ce livre n’ont pas pu être lues.",
+      "notSaved": "La note n’a pas été enregistrée.",
+      "notRemoved": "La note n’a pas été retirée.",
+      "notRestored": "La note n’a pas été remise.",
+      "removed": {
+        "highlight": "Surlignage retiré.",
+        "note": "Note retirée.",
+        "bookmark": "Marque-page retiré."
+      },
+      "keyList": "Les surlignages, notes et marque-pages du livre",
+      "keyMark": "Mettre un marque-page à la page, ou l’enlever"
+    }
   },
   "mail": {
     "title": "Par e-mail",
@@ -1610,43 +1668,6 @@
       "tight": "Serré",
       "usual": "Normal",
       "loose": "Aéré"
-    },
-    "notes": {
-      "title": "Notes",
-      "write": "Note",
-      "writeHere": "Note sur cette page",
-      "bookmark": "Marque-page",
-      "highlight": {
-        "yellow": "Surligner en jaune",
-        "green": "Surligner en vert",
-        "blue": "Surligner en bleu",
-        "pink": "Surligner en rose",
-        "violet": "Surligner en violet"
-      },
-      "colour": "Couleur du surlignage",
-      "words": "Votre note",
-      "count": "Notes ({{n}})",
-      "kinds": {
-        "all": "Tout",
-        "highlight": "Surlignages",
-        "note": "Notes",
-        "bookmark": "Marque-pages"
-      },
-      "none": "Rien n’est encore noté dans ce livre. Sélectionnez un passage dans la page pour le surligner ou écrire à son sujet.",
-      "noneOnPages": "Rien n’est encore noté dans ce livre.",
-      "fixed": "Le texte de ce livre a une mise en page fixe : une note va avec une page, et aucun passage ne peut être surligné.",
-      "notFound": "Introuvable dans ce fichier",
-      "notRead": "Les notes de ce livre n’ont pas pu être lues.",
-      "notSaved": "La note n’a pas été enregistrée.",
-      "notRemoved": "La note n’a pas été retirée.",
-      "notRestored": "La note n’a pas été remise.",
-      "removed": {
-        "highlight": "Surlignage retiré.",
-        "note": "Note retirée.",
-        "bookmark": "Marque-page retiré."
-      },
-      "keyList": "Les surlignages, notes et marque-pages du livre",
-      "keyMark": "Mettre un marque-page à la page, ou l’enlever"
     }
   },
   "enhance": {

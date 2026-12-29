@@ -19,7 +19,7 @@ export default function BookNotes({ book, count, onOpen, onChanged }: Props) {
   // (by a sync tool, by a merge, or in the reader, open over this page)
   useEffect(() => onNotes((ids) => (!ids || ids.includes(book)) && changed.current(), { ours: true }), [book, changed]);
   if (!count) return null;
-  const said = t("reading.notes.count", { n: new Intl.NumberFormat(i18n.language).format(count) });
+  const said = t("reader.notes.count", { n: new Intl.NumberFormat(i18n.language).format(count) });
   return onOpen ? (
     <button type="button" className="secondary" onClick={onOpen}>
       {said}

@@ -12,6 +12,9 @@ function Row({ note, kept, reader }: { note: Note; kept: NotesKept; reader: Read
   const { t, i18n } = useTranslation();
   const id = useId();
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent" }).format(note.fraction);
+  // (a page of a PDF has no chapter to be told by)
+  const place = kept.places.get(note.id);
+  const name = note.chapter ?? (reader.fixed && place ? t("reader.search.page", { n: new Intl.NumberFormat(i18n.language).format(place.index + 1) }) : null);
   const leave = (then: () => Promise<void>) => () => {
     reader.open(null);
     void then();
@@ -25,10 +28,10 @@ function Row({ note, kept, reader }: { note: Note; kept: NotesKept; reader: Read
     <li className="reading-noted">
       <button type="button" className="reading-toc-item" onClick={leave(() => kept.of.goTo(note))}>
         <span className="muted small" id={id}>
-          {note.kind === "bookmark" ? `${t("reading.notes.bookmark")} · ` : null}
-          {note.chapter ? (
+          {note.kind === "bookmark" ? `${t("reader.notes.bookmark")} · ` : null}
+          {name ? (
             <>
-              <bdi>{note.chapter}</bdi> ·{" "}
+              <bdi>{name}</bdi> ·{" "}
             </>
           ) : null}
           {percent}
@@ -43,7 +46,7 @@ function Row({ note, kept, reader }: { note: Note; kept: NotesKept; reader: Read
             {note.words}
           </span>
         ) : null}
-        {kept.places.get(note.id) === null ? <span className="muted small">{t("reading.notes.notFound")}</span> : null}
+        {place === null ? <span className="muted small">{t("reader.notes.notFound")}</span> : null}
       </button>
       <span className="reading-noted-do">
         {note.kind === "bookmark" ? null : (
@@ -71,8 +74,8 @@ export default function NotesPanel({ reader }: { reader: Reader }) {
   // (the last of a kind removed: all are shown again)
   const only = chosen && kinds.includes(chosen) ? chosen : null;
   const choices: [NoteKind | null, string, number][] = [
-    [null, t("reading.notes.kinds.all"), kept.list.length],
-    ...kinds.map((kind): [NoteKind, string, number] => [kind, t(`reading.notes.kinds.${kind}`), count(kind)]),
+    [null, t("reader.notes.kinds.all"), kept.list.length],
+    ...kinds.map((kind): [NoteKind, string, number] => [kind, t(`reader.notes.kinds.${kind}`), count(kind)]),
   ];
   return (
     <>
@@ -85,16 +88,16 @@ export default function NotesPanel({ reader }: { reader: Reader }) {
             void kept.of.writeHere();
           }}
         >
-          {t("reading.notes.writeHere")}
+          {t("reader.notes.writeHere")}
         </button>
-        {reader.fixed ? <p className="muted small">{t("reading.notes.fixed")}</p> : null}
+        {reader.fixed ? <p className="muted small">{t("reader.notes.fixed")}</p> : null}
         {kept.failed ? (
           <p className="banner banner-error" role="alert">
-            {t("reading.notes.notRead")} {errorMessage(kept.failed)}
+            {t("reader.notes.notRead")} {errorMessage(kept.failed)}
           </p>
         ) : null}
         {kinds.length > 1 ? (
-          <div className="chips" role="radiogroup" aria-label={t("reading.notes.title")}>
+          <div className="chips" role="radiogroup" aria-label={t("reader.notes.title")}>
             {choices.map(([kind, name, n]) => (
               <button key={kind ?? "all"} type="button" role="radio" className="chip" aria-checked={only === kind} onClick={() => setChosen(kind)}>
                 {name} ({nf.format(n)})
@@ -106,7 +109,7 @@ export default function NotesPanel({ reader }: { reader: Reader }) {
       {kept.list.length ? (
         <ul className="reading-toc">{kept.list.map((note) => (only && note.kind !== only ? null : <Row key={note.id} note={note} kept={kept} reader={reader} />))}</ul>
       ) : kept.failed ? null : (
-        <p className="muted">{t(reader.fixed ? "reading.notes.noneOnPages" : "reading.notes.none")}</p>
+        <p className="muted">{t(reader.fixed ? "reader.notes.noneOnPages" : "reader.notes.none")}</p>
       )}
     </>
   );

@@ -70,7 +70,7 @@ export class FakeView extends HTMLElement {
     this.isFixedLayout = engine.fixed;
   }
   private at(fraction: number) {
-    this.lastLocation = { fraction };
+    this.lastLocation = { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})` };
     this.dispatchEvent(new CustomEvent("relocate", { detail: { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})`, tocItem: { label: "One", href: "one.xhtml" } } }));
   }
   async init({ lastLocation }: { lastLocation?: string | null }) {
@@ -156,12 +156,14 @@ export function layDrawnPage(view: FakeView, html: string, index = 0): { doc: Do
   const { Range } = doc.defaultView as unknown as typeof globalThis;
   Range.prototype.getClientRects = () => [new DOMRect(40, 300, 200, 20)] as unknown as DOMRectList;
   const overlayer = new Overlayer();
-  view.renderer.getContents = () => [{ index, doc, overlayer }];
+  // (the engine says the page can be drawn over just before it holds it)
+  view.renderer.getContents = () => [];
   doc.addEventListener("click", (e) => {
     const [value, range] = overlayer.hitTest(e);
     if (value) view.dispatchEvent(new CustomEvent("show-annotation", { detail: { value, index, range } }));
   });
   view.dispatchEvent(new CustomEvent("create-overlay", { detail: { index } }));
+  view.renderer.getContents = () => [{ index, doc, overlayer }];
   return { doc, drawn: overlayer.element as SVGElement };
 }
 

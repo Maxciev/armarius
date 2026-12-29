@@ -38,7 +38,7 @@ export default function NotesOver({ reader }: { reader: Reader }) {
             key={note.id}
             type="button"
             className="reading-corner-note"
-            aria-label={`${t("reading.notes.write")} · ${note.words.slice(0, 80)}`}
+            aria-label={`${t("reader.notes.write")} · ${note.words.slice(0, 80)}`}
             title={note.words.slice(0, 400)}
             onClick={() => void kept.of.open(note, null)}
           >

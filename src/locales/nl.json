@@ -860,7 +860,28 @@
     "searchAgain": "Opnieuw zoeken",
     "free": "{{free}} vrij van {{total}}",
     "pick": "Te versturen boeken",
-    "search": "Titel, auteur, reeks…",
+    "search": {
+      "label": "Zoeken",
+      "words": "Woorden om in dit boek te vinden",
+      "go": "Vinden",
+      "whole": "Hele woorden",
+      "capitals": "Hoofdlettergevoelig",
+      "running": "Bezig met zoeken…",
+      "stop": "Stoppen",
+      "found": "Gevonden plaatsen: {{n}}",
+      "stopped": "Gestopt. Tot nu toe gevonden plaatsen: {{n}}",
+      "more": "{{n}} plaatsen getoond, en er zijn er meer: voeg een woord toe om gerichter te zoeken.",
+      "nothing": "Niets gevonden.",
+      "failed": "Het boek kon niet helemaal worden doorzocht.",
+      "at": "{{n}} van {{total}}",
+      "previous": "Vorige plaats",
+      "next": "Volgende plaats",
+      "list": "Lijst met plaatsen",
+      "close": "Zoeken sluiten",
+      "page": "Pagina {{n}}",
+      "part": "Deel {{n}}",
+      "shortcut": "Zoeken in het boek"
+    },
     "filterMissing": "Niet op de e-reader",
     "filterAll": "Alle",
     "onReader": "Op de e-reader",
@@ -948,7 +969,44 @@
     "pdfConvert": "Omzetten naar {{formats}}",
     "pdfKeep": "De pdf versturen",
     "pdfComics": "Een pdf met alleen afbeeldingen van pagina's (een strip, een scan) heeft geen tekst om te laten doorlopen: die wordt in plaats daarvan een CBZ, met de pagina's zoals ze zijn, één per scherm.",
-    "ofOwner": "{{device}} van {{owner}}"
+    "ofOwner": "{{device}} van {{owner}}",
+    "notes": {
+      "title": "Notities",
+      "write": "Notitie",
+      "writeHere": "Notitie bij deze pagina",
+      "bookmark": "Bladwijzer",
+      "highlight": {
+        "yellow": "Geel markeren",
+        "green": "Groen markeren",
+        "blue": "Blauw markeren",
+        "pink": "Roze markeren",
+        "violet": "Paars markeren"
+      },
+      "colour": "Kleur van de markering",
+      "words": "Je notitie",
+      "count": "Notities ({{n}})",
+      "kinds": {
+        "all": "Alles",
+        "highlight": "Markeringen",
+        "note": "Notities",
+        "bookmark": "Bladwijzers"
+      },
+      "none": "Er is nog niets genoteerd in dit boek. Selecteer een passage op de pagina om die te markeren of er iets bij te schrijven.",
+      "noneOnPages": "Er is nog niets genoteerd in dit boek.",
+      "fixed": "De tekst van dit boek heeft een vaste opmaak: een notitie hoort bij een pagina en er kan geen passage worden gemarkeerd.",
+      "notFound": "Niet gevonden in dit bestand",
+      "notRead": "De notities van dit boek konden niet worden gelezen.",
+      "notSaved": "De notitie is niet opgeslagen.",
+      "notRemoved": "De notitie is niet verwijderd.",
+      "notRestored": "De notitie is niet teruggezet.",
+      "removed": {
+        "highlight": "Markering verwijderd.",
+        "note": "Notitie verwijderd.",
+        "bookmark": "Bladwijzer verwijderd."
+      },
+      "keyList": "De markeringen, notities en bladwijzers van het boek",
+      "keyMark": "Een bladwijzer op de pagina zetten, of weghalen"
+    }
   },
   "mail": {
     "title": "Per e-mail",
@@ -1529,43 +1587,6 @@
       "tight": "Krap",
       "usual": "Normaal",
       "loose": "Ruim"
-    },
-    "notes": {
-      "title": "Notities",
-      "write": "Notitie",
-      "writeHere": "Notitie bij deze pagina",
-      "bookmark": "Bladwijzer",
-      "highlight": {
-        "yellow": "Geel markeren",
-        "green": "Groen markeren",
-        "blue": "Blauw markeren",
-        "pink": "Roze markeren",
-        "violet": "Paars markeren"
-      },
-      "colour": "Kleur van de markering",
-      "words": "Je notitie",
-      "count": "Notities ({{n}})",
-      "kinds": {
-        "all": "Alles",
-        "highlight": "Markeringen",
-        "note": "Notities",
-        "bookmark": "Bladwijzers"
-      },
-      "none": "Er is nog niets genoteerd in dit boek. Selecteer een passage op de pagina om die te markeren of er iets bij te schrijven.",
-      "noneOnPages": "Er is nog niets genoteerd in dit boek.",
-      "fixed": "De tekst van dit boek heeft een vaste opmaak: een notitie hoort bij een pagina en er kan geen passage worden gemarkeerd.",
-      "notFound": "Niet gevonden in dit bestand",
-      "notRead": "De notities van dit boek konden niet worden gelezen.",
-      "notSaved": "De notitie is niet opgeslagen.",
-      "notRemoved": "De notitie is niet verwijderd.",
-      "notRestored": "De notitie is niet teruggezet.",
-      "removed": {
-        "highlight": "Markering verwijderd.",
-        "note": "Notitie verwijderd.",
-        "bookmark": "Bladwijzer verwijderd."
-      },
-      "keyList": "De markeringen, notities en bladwijzers van het boek",
-      "keyMark": "Een bladwijzer op de pagina zetten, of weghalen"
     }
   },
   "enhance": {

@@ -202,3 +202,24 @@
   gap: var(--space-6);
   padding: 0 var(--space-5);
 }
+
+/* ---- In a low tile, the buttons of the bar stay in one row, which scrolls: a second and a third
+   would leave no line of the page ---- */
+@media (max-height: 599.98px) {
+  .reading-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .reading-bar .secondary {
+    flex: none;
+  }
+  .reading-note-box {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+  .reading-note-box textarea.reading-note-words {
+    height: min(4.2em, 15vh);
+    min-height: 0;
+  }
+}

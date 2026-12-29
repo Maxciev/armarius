@@ -61,14 +61,14 @@ export function NoteBox({ opened, of }: { opened: Opened; of: BookNotes }) {
 
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape closes it, wherever the focus is in it
-    <div className="reading-passage reading-note-box" role="dialog" aria-label={t("reading.notes.write")} tabIndex={-1} ref={box} onKeyDown={onKeyDown}>
+    <div className="reading-passage reading-note-box" role="dialog" aria-label={t("reader.notes.write")} tabIndex={-1} ref={box} onKeyDown={onKeyDown}>
       {note.text && !(note.id && opened.box) ? (
         <p className="reading-noted-text small" dir="auto">
           {note.text}
         </p>
       ) : null}
       {note.text ? (
-        <div className="reading-swatches" role="radiogroup" aria-label={t("reading.notes.colour")}>
+        <div className="reading-swatches" role="radiogroup" aria-label={t("reader.notes.colour")}>
           {NOTE_COLOURS.map((name) => (
             <button
               key={name}
@@ -76,8 +76,8 @@ export function NoteBox({ opened, of }: { opened: Opened; of: BookNotes }) {
               role="radio"
               className={`reading-swatch reading-swatch-${name}`}
               aria-checked={colour === name}
-              aria-label={t(`reading.notes.highlight.${name}`)}
-              title={t(`reading.notes.highlight.${name}`)}
+              aria-label={t(`reader.notes.highlight.${name}`)}
+              title={t(`reader.notes.highlight.${name}`)}
               onClick={() => choose(name)}
             />
           ))}
@@ -85,12 +85,13 @@ export function NoteBox({ opened, of }: { opened: Opened; of: BookNotes }) {
       ) : null}
       <textarea
         ref={area}
+        className="reading-note-words"
         dir="auto"
         rows={3}
         maxLength={WORDS_MOST}
         value={words}
-        aria-label={t("reading.notes.words")}
-        placeholder={t("reading.notes.words")}
+        aria-label={t("reader.notes.words")}
+        placeholder={t("reader.notes.words")}
         onChange={(e) => {
           setWords(e.currentTarget.value);
           of.type(key, { words: e.currentTarget.value });

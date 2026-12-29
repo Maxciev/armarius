@@ -4919,3 +4919,51 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 - **What would put it right**: `startedBy` (`scripts/connector-run.mjs`) fails with PowerShell's own words when it could not ask, and `few` holds that one program was started, as the other steps do.
 
 **Not tried**: that remedy; the 490 askings on a computer as busy as the one of that day.
+
+### Searching in the book being read (session RD2, 2026-12-29)
+
+"Search" in the reader's bar, or Ctrl+F: the words, the places found by chapter with the words around each, the place gone to marked on the page in orange and the others in yellow, the next and the one before, a progress and "Stop". For what flows and for a PDF; not for a comic, which has no text. How it stands: [READER.md](READER.md).
+
+- **The engine's search was there and had never been called.** Used as it was, it missed things a reader would look for, each with its test now: "l'été" typed did not find "l’été" printed; whole words did not find "été" in "l’été"; the words around a place stopped at the first italics; the places of a file of three chapters all had the name of the first. Changed in `src/vendor/foliate-js/`, marked `Armarius:`, listed in its README.
+- **A PDF's text** is asked of pdf.js page by page and laid as the page shown lays it, so that a place found in one is the same place in the other. A phrase over two lines is found. A page that does not flow has no drawing layer in the engine: its words are marked by the web view (`CSS.highlights`).
+- **Measured** in a browser on this computer, busy with other sessions, on a made-up novel of 1.2 million characters in 40 chapters: a rare word in 1.9 s, a word that is not there in 1.8 to 1.9 s; the window held 0.13 s at the longest (it is given back every 30 ms, and a chapter is read whole). A word met more than 500 times stops there: 0.3 to 1.0 s.
+- **The first file**: 538.99 kB before and after. The reader's own file 20.22 kB, from 19.29; the search, read when it is opened, 17.33 kB in three files, of which 5.17 were in the engine's file and 3.06 were its own search (2.32 before).
+
+**Chosen without asking** (the maintainer asleep):
+
+- The search is made on Enter or "Find", not while one types; the same words and Enter again go to the next place, Shift and Enter to the one before.
+- 500 places at most, and the panel says there are more. Opened at words, it lists those around the place asked for.
+- The panel stays beside the page, with no shade. In a narrow window it takes the page and the bar's place, and is one row once a place is gone to.
+- Accents never count, even with "Match capitals". The notes the page hides and the readings over Japanese characters are not looked in.
+- Escape closes a panel from its text box.
+- Opened at words with none after the place asked for, it goes to the last before.
+
+**Tests**: 14 in `src/readerSearch.test.tsx` on the stand-in, 7 in `src/bookSearch.test.ts` on the engine itself, with EPUBs and a PDF's page made by the test. Two faults were shown by the tests that were there: a mark of 4.47 of contrast in one theme (4.5 is needed), and a size of window the stylesheet does not allow. 36 pictures looked at, at the sizes and in the themes of the rules.
+
+**Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
+
+### Highlights, notes and bookmarks in the reader (session RD3, 2026-12-29)
+
+The window's part: a passage selected takes one of five colours, words of one's own, or is copied; Ctrl+B marks the page; Ctrl+Shift+N lists all of the book's, by kind; a book's page counts them. **Nothing of it shows yet.** What keeps the notes is the Rust of session RD1, which is not merged: while the program does not know `notes_get`, the reader has no button of it, Settings no key and a book's page no word. A test holds that. How it stands: [READER.md](READER.md).
+
+- **Written on stand-ins** of RD1's commands (`src/notesLocally.ts`, for the tests and for the dev server with `?notes`), after its contract as its branch has it on this day.
+- **A passage is found again by its letters and digits** (`findNote.ts`), not by the engine's `search`, as the audit asked: that one clears the marks of the search in the book, and does not find a passage that runs over two paragraphs, or whose spaces, quotes or hyphens another file writes otherwise. First the whole passage, then its two ends; between two places, the one with the same words around it, then the nearest to its part of the book. The parts of the book are read from the nearest on.
+- **The place a note was given is checked by its text** before it is drawn: a file replaced by a better one keeps its name and its format, and a place in the old one leads elsewhere in the new.
+- **The five colours** are one set for the two light papers and one for the night. `readable.test.ts` holds the text at 4.5 of contrast at least on each colour and each paper, and the colours apart from one another.
+- **The first file**: 539.98 kB, from 538.99: the names of the parts read late. Read with the reader: 18.73 kB; with the panel, 3.07 more.
+- **The bar in a low window** (under 600 high) is one row that scrolls, its edge faded. Two tools more made it two or three rows, and at 480 by 300 no line of the page was left.
+
+**Chosen without asking** (the maintainer asleep):
+
+- The same passage coloured again changes the note there is; it does not make a second one.
+- Words are kept one second after the last letter, and at closing. A save that fails keeps the box open with the words in it. A note on a page left without a word is removed.
+- A passage coloured with "Note" is yellow, unless another colour is chosen.
+- A click on a highlight opens it, near the edge of the page too, where a click would turn it.
+- Ctrl+B on a page that has several bookmarks (the window was larger when they were made) removes them all; "Undo" brings back a removal.
+- A note found in another file of the book is not written again with its new place.
+- One that is not found stays in the list, says so, and leads to its part of the book.
+- A page of a PDF, which has no chapter, is told by its number.
+
+**Tests**: 22 in `src/notes.test.tsx` (each gesture to its command, a highlight drawn again when its section is shown again, a note of another format found, one not found kept, a removal undone, a save refused), 11 in `src/findNote.test.ts`, one more in `readable.test.ts`. In a browser (Edge), on the real engine and made-up books, some 60 pictures looked at: the three papers, light, dark and light oak, at the sizes of the rules, in English and in German, a PDF, and the smallest window there is, 400 by 300. They showed four faults, put right: two paragraphs joined without a space in a bookmark's words, no colour shown as chosen in a new note's box, the bar of three rows, "Close" out of sight at 480 by 300.
+
+**Not tried**: the real commands and a real `notes.json`; Armarius's own window, on any system; WebKit; a real book, a long one, a real AZW3 beside its EPUB; a book from right to left or from top to bottom; a touch screen; two computers. The words of the 16 other languages were read by no native speaker.

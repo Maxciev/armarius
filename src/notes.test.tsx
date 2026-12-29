@@ -461,7 +461,10 @@ describe("a note made in another file of the book", () => {
 describe("a book whose pages do not flow", () => {
   it("has bookmarks and notes on a page, and says why nothing is highlighted", async () => {
     engine.fixed = true;
-    const { user, view, backend, container } = await reading({ format: "PDF" });
+    const { user, view, backend, container } = await reading({
+      format: "PDF",
+      notes: [{ kind: "note", format: "PDF", cfi: "epubcfi(/6/6)", fraction: 0.9, text: "", words: "Blue ink", chapter: null }],
+    });
     await act(async () => {
       const at = { fraction: 0.5, cfi: "epubcfi(/6/4)", section: { current: 1, total: 3 } };
       view.lastLocation = at;
@@ -474,6 +477,8 @@ describe("a book whose pages do not flow", () => {
     const panel = await screen.findByRole("group", { name: "Notes" });
     expect(within(panel).getByText(/no passage can be highlighted/)).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "Note on this page" })).toBeTruthy();
+    // (without a chapter, a place is told by its page)
+    expect(within(panel).getByRole("button", { name: /^Page 3 · 90%Blue ink/ })).toBeTruthy();
   });
 });
 

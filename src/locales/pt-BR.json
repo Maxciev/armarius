@@ -899,7 +899,28 @@
     "searchAgain": "Buscar de novo",
     "free": "{{free}} livres de {{total}}",
     "pick": "Livros para enviar",
-    "search": "Título, autor, série…",
+    "search": {
+      "label": "Buscar",
+      "words": "Palavras a encontrar neste livro",
+      "go": "Encontrar",
+      "whole": "Palavras inteiras",
+      "capitals": "Diferenciar maiúsculas",
+      "running": "Buscando…",
+      "stop": "Parar",
+      "found": "Trechos encontrados: {{n}}",
+      "stopped": "Interrompida. Trechos encontrados até agora: {{n}}",
+      "more": "{{n}} trechos mostrados, e há mais: acrescente uma palavra para refinar a busca.",
+      "nothing": "Nada encontrado.",
+      "failed": "A busca não conseguiu percorrer o livro todo.",
+      "at": "{{n}} de {{total}}",
+      "previous": "Trecho anterior",
+      "next": "Próximo trecho",
+      "list": "Lista de trechos",
+      "close": "Fechar a busca",
+      "page": "Página {{n}}",
+      "part": "Parte {{n}}",
+      "shortcut": "Buscar no livro"
+    },
     "filterMissing": "Não estão no e-reader",
     "filterAll": "Todos",
     "onReader": "No e-reader",
@@ -1002,7 +1023,44 @@
     "pdfConvert": "Converter para {{formats}}",
     "pdfKeep": "Enviar o PDF",
     "pdfComics": "Um PDF que contém só imagens de páginas (um quadrinho, um escaneamento) não tem texto para fluir: ele vira um CBZ no lugar, com as páginas como são, uma por tela.",
-    "ofOwner": "{{device}} de {{owner}}"
+    "ofOwner": "{{device}} de {{owner}}",
+    "notes": {
+      "title": "Notas",
+      "write": "Nota",
+      "writeHere": "Nota nesta página",
+      "bookmark": "Marcador",
+      "highlight": {
+        "yellow": "Destacar em amarelo",
+        "green": "Destacar em verde",
+        "blue": "Destacar em azul",
+        "pink": "Destacar em rosa",
+        "violet": "Destacar em violeta"
+      },
+      "colour": "Cor do destaque",
+      "words": "Sua nota",
+      "count": "Notas ({{n}})",
+      "kinds": {
+        "all": "Tudo",
+        "highlight": "Destaques",
+        "note": "Notas",
+        "bookmark": "Marcadores"
+      },
+      "none": "Ainda não há nada anotado neste livro. Selecione um trecho na página para destacá-lo ou escrever sobre ele.",
+      "noneOnPages": "Ainda não há nada anotado neste livro.",
+      "fixed": "O texto deste livro tem layout fixo: uma nota fica com uma página, e nenhum trecho pode ser destacado.",
+      "notFound": "Não encontrado neste arquivo",
+      "notRead": "Não foi possível ler as notas deste livro.",
+      "notSaved": "A nota não foi salva.",
+      "notRemoved": "A nota não foi removida.",
+      "notRestored": "A nota não foi restaurada.",
+      "removed": {
+        "highlight": "Destaque removido.",
+        "note": "Nota removida.",
+        "bookmark": "Marcador removido."
+      },
+      "keyList": "Os destaques, notas e marcadores do livro",
+      "keyMark": "Pôr um marcador na página, ou tirá-lo"
+    }
   },
   "mail": {
     "title": "Por e-mail",
@@ -1610,43 +1668,6 @@
       "tight": "Apertado",
       "usual": "Normal",
       "loose": "Espaçado"
-    },
-    "notes": {
-      "title": "Notas",
-      "write": "Nota",
-      "writeHere": "Nota nesta página",
-      "bookmark": "Marcador",
-      "highlight": {
-        "yellow": "Destacar em amarelo",
-        "green": "Destacar em verde",
-        "blue": "Destacar em azul",
-        "pink": "Destacar em rosa",
-        "violet": "Destacar em violeta"
-      },
-      "colour": "Cor do destaque",
-      "words": "Sua nota",
-      "count": "Notas ({{n}})",
-      "kinds": {
-        "all": "Tudo",
-        "highlight": "Destaques",
-        "note": "Notas",
-        "bookmark": "Marcadores"
-      },
-      "none": "Ainda não há nada anotado neste livro. Selecione um trecho na página para destacá-lo ou escrever sobre ele.",
-      "noneOnPages": "Ainda não há nada anotado neste livro.",
-      "fixed": "O texto deste livro tem layout fixo: uma nota fica com uma página, e nenhum trecho pode ser destacado.",
-      "notFound": "Não encontrado neste arquivo",
-      "notRead": "Não foi possível ler as notas deste livro.",
-      "notSaved": "A nota não foi salva.",
-      "notRemoved": "A nota não foi removida.",
-      "notRestored": "A nota não foi restaurada.",
-      "removed": {
-        "highlight": "Destaque removido.",
-        "note": "Nota removida.",
-        "bookmark": "Marcador removido."
-      },
-      "keyList": "Os destaques, notas e marcadores do livro",
-      "keyMark": "Pôr um marcador na página, ou tirá-lo"
     }
   },
   "enhance": {

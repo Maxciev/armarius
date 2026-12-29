@@ -899,7 +899,28 @@
     "searchAgain": "Buscar de nuevo",
     "free": "{{free}} libres de {{total}}",
     "pick": "Libros para enviar",
-    "search": "Título, autor, serie…",
+    "search": {
+      "label": "Buscar",
+      "words": "Palabras que buscar en este libro",
+      "go": "Encontrar",
+      "whole": "Palabras completas",
+      "capitals": "Distinguir mayúsculas",
+      "running": "Buscando…",
+      "stop": "Detener",
+      "found": "Pasajes encontrados: {{n}}",
+      "stopped": "Detenida. Pasajes encontrados hasta ahora: {{n}}",
+      "more": "Se muestran {{n}} pasajes y hay más: añade una palabra para precisar la búsqueda.",
+      "nothing": "No se ha encontrado nada.",
+      "failed": "La búsqueda no ha podido recorrer todo el libro.",
+      "at": "{{n}} de {{total}}",
+      "previous": "Pasaje anterior",
+      "next": "Pasaje siguiente",
+      "list": "Lista de pasajes",
+      "close": "Cerrar la búsqueda",
+      "page": "Página {{n}}",
+      "part": "Parte {{n}}",
+      "shortcut": "Buscar en el libro"
+    },
     "filterMissing": "No están en el lector electrónico",
     "filterAll": "Todos",
     "onReader": "En el lector electrónico",
@@ -1002,7 +1023,44 @@
     "pdfConvert": "Convertir a {{formats}}",
     "pdfKeep": "Enviar el PDF",
     "pdfComics": "Un PDF que solo contiene imágenes de páginas (un cómic, un escaneo) no tiene texto que adaptar: se convierte en un CBZ en su lugar, con las páginas tal como son, una por pantalla.",
-    "ofOwner": "{{device}} de {{owner}}"
+    "ofOwner": "{{device}} de {{owner}}",
+    "notes": {
+      "title": "Notas",
+      "write": "Nota",
+      "writeHere": "Nota en esta página",
+      "bookmark": "Marcador",
+      "highlight": {
+        "yellow": "Resaltar en amarillo",
+        "green": "Resaltar en verde",
+        "blue": "Resaltar en azul",
+        "pink": "Resaltar en rosa",
+        "violet": "Resaltar en violeta"
+      },
+      "colour": "Color del resaltado",
+      "words": "Su nota",
+      "count": "Notas ({{n}})",
+      "kinds": {
+        "all": "Todo",
+        "highlight": "Resaltados",
+        "note": "Notas",
+        "bookmark": "Marcadores"
+      },
+      "none": "Todavía no hay nada anotado en este libro. Seleccione un pasaje de la página para resaltarlo o escribir sobre él.",
+      "noneOnPages": "Todavía no hay nada anotado en este libro.",
+      "fixed": "El texto de este libro tiene un diseño fijo: una nota va con una página y no se puede resaltar ningún pasaje.",
+      "notFound": "No se encuentra en este archivo",
+      "notRead": "No se pudieron leer las notas de este libro.",
+      "notSaved": "La nota no se guardó.",
+      "notRemoved": "La nota no se quitó.",
+      "notRestored": "La nota no se recuperó.",
+      "removed": {
+        "highlight": "Resaltado quitado.",
+        "note": "Nota quitada.",
+        "bookmark": "Marcador quitado."
+      },
+      "keyList": "Los resaltados, notas y marcadores del libro",
+      "keyMark": "Poner un marcador en la página, o quitarlo"
+    }
   },
   "mail": {
     "title": "Por correo",
@@ -1610,43 +1668,6 @@
       "tight": "Reducido",
       "usual": "Normal",
       "loose": "Amplio"
-    },
-    "notes": {
-      "title": "Notas",
-      "write": "Nota",
-      "writeHere": "Nota en esta página",
-      "bookmark": "Marcador",
-      "highlight": {
-        "yellow": "Resaltar en amarillo",
-        "green": "Resaltar en verde",
-        "blue": "Resaltar en azul",
-        "pink": "Resaltar en rosa",
-        "violet": "Resaltar en violeta"
-      },
-      "colour": "Color del resaltado",
-      "words": "Su nota",
-      "count": "Notas ({{n}})",
-      "kinds": {
-        "all": "Todo",
-        "highlight": "Resaltados",
-        "note": "Notas",
-        "bookmark": "Marcadores"
-      },
-      "none": "Todavía no hay nada anotado en este libro. Seleccione un pasaje de la página para resaltarlo o escribir sobre él.",
-      "noneOnPages": "Todavía no hay nada anotado en este libro.",
-      "fixed": "El texto de este libro tiene un diseño fijo: una nota va con una página y no se puede resaltar ningún pasaje.",
-      "notFound": "No se encuentra en este archivo",
-      "notRead": "No se pudieron leer las notas de este libro.",
-      "notSaved": "La nota no se guardó.",
-      "notRemoved": "La nota no se quitó.",
-      "notRestored": "La nota no se recuperó.",
-      "removed": {
-        "highlight": "Resaltado quitado.",
-        "note": "Nota quitada.",
-        "bookmark": "Marcador quitado."
-      },
-      "keyList": "Los resaltados, notas y marcadores del libro",
-      "keyMark": "Poner un marcador en la página, o quitarlo"
     }
   },
   "enhance": {

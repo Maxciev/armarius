@@ -42,6 +42,14 @@ export interface Resolved {
   anchor?: (doc: Document) => Range | Element | number;
 }
 
+/** What is drawn over a page that flows, each thing by its name. */
+export interface Overlayer {
+  add(name: string, range: Range, draw: Draw, options?: Record<string, unknown>): void;
+  remove(name: string): void;
+  /** What covers a point of the page, the last drawn first. */
+  hitTest(point: { x: number; y: number }): [name: string, range: Range] | [];
+}
+
 /** Draws what covers those boxes (`overlayer.js` has the usual ones: `Overlayer.highlight`, `underline`…). */
 export type Draw = (rects: DOMRect[] | DOMRectList, options?: Record<string, unknown>) => SVGElement;
 
@@ -55,10 +63,14 @@ export interface SearchOptions {
   /** How the places found are marked on the page; an outline when it says nothing. */
   draw?: Draw;
   drawOptions?: Record<string, unknown>;
+  /** Which nodes of a page are looked in (a `NodeFilter`'s answer), in place of all but scripts and styles. */
+  acceptNode?: (node: Node) => number;
 }
 
 export interface Found {
   cfi: string;
+  /** Its chapter, as the contents say it: in a search of the whole book. */
+  label?: string;
   excerpt: { pre: string; match: string; post: string };
 }
 
@@ -66,7 +78,7 @@ export interface Found {
  * What a search answers, one after the other: how far it is (the whole book), what a chapter holds
  * (the whole book), a place (one part of the book), and at the end "done".
  */
-export type SearchAnswer = { progress: number } | { label: string; subitems: Found[] } | Found | "done";
+export type SearchAnswer = { progress: number } | { index: number; label: string; subitems: Found[] } | Found | "done";
 
 /** The text of the page cut into what is said aloud (`tts.js`): each call answers SSML, or nothing at the end. */
 export interface Speech {
@@ -115,7 +127,7 @@ export interface FoliateRenderer extends HTMLElement {
   sideProp?: "width" | "height";
   scrolled?: boolean;
   /** The pages laid out now. `overlayer`: what is drawn over one that flows. */
-  getContents: () => { index?: number; doc: Document; overlayer?: { hitTest: (point: { x: number; y: number }) => [value: string, range: Range] | [] } }[];
+  getContents: () => { index?: number; doc: Document; overlayer?: Overlayer }[];
   /** A book of pages: the two (or the one) shown together that hold this part of the book. */
   getSpreadOf?: (section: FoliateBook["sections"][number]) => { index: number } | undefined;
   /** Turns to the page that holds this. */
