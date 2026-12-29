@@ -193,6 +193,8 @@ pub struct Response {
     pub status: u16,
     headers: Vec<(&'static str, String)>,
     body: Body,
+    /// The book whose card the call wrote (its number in the index): for the window, never for the caller.
+    pub wrote: Option<i64>,
 }
 
 impl std::fmt::Debug for Response {
@@ -203,7 +205,7 @@ impl std::fmt::Debug for Response {
 
 impl Response {
     pub fn new(kind: &str, bytes: Vec<u8>) -> Response {
-        Response { status: 200, headers: vec![("Content-Type", kind.into())], body: Body::Bytes(bytes) }
+        Response { status: 200, headers: vec![("Content-Type", kind.into())], body: Body::Bytes(bytes), wrote: None }
     }
 
     /// A sentence, for whoever reads what a program was refused. Never what an error says of itself:
@@ -224,7 +226,7 @@ impl Response {
         let size = about.len();
         let time = about.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |since| since.as_millis());
         let tag = format!("\"{time:x}-{size:x}\"");
-        let answer = |status, body| Response { status, headers: vec![("Content-Type", kind.to_string()), ("ETag", tag.clone()), ("Accept-Ranges", "bytes".into())], body };
+        let answer = |status, body| Response { status, headers: vec![("Content-Type", kind.to_string()), ("ETag", tag.clone()), ("Accept-Ranges", "bytes".into())], body, wrote: None };
         if request.header("if-none-match").is_some_and(|known| known.split(',').any(|one| one.trim().trim_start_matches("W/") == tag)) {
             return Ok(answer(304, Body::Bytes(Vec::new())));
         }

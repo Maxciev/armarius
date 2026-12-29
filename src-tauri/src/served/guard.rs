@@ -16,6 +16,9 @@ const WAITS: Duration = Duration::from_secs(60);
 /// The addresses remembered at most, and for how long one that gave a wrong password is.
 const REMEMBERED: usize = 1000;
 const FORGOTTEN: Duration = Duration::from_secs(3600);
+/// Of those made to wait, how many the window is told of, and for how long (in seconds).
+const SAID: usize = 10;
+const SAID_FOR: i64 = 24 * 3600;
 
 /// Whether this address is this computer's own, or of the kind a house's network gives (RFC 1918),
 /// two computers without a box (169.254), or a private network laid over the Web's (100.64, what
@@ -109,9 +112,16 @@ fn given(request: &Request) -> Given {
     Given::Password(String::from_utf8_lossy(password).into_owned(), latin)
 }
 
-/// The wrong passwords each address gave.
+/// The wrong passwords each address gave. (The wrong addresses of a Kobo are counted in another of
+/// these: what opens the one says nothing of who asks for the other.)
 #[derive(Default)]
-pub struct Waits(HashMap<IpAddr, (u32, Instant)>);
+pub struct Waits {
+    wrong: HashMap<IpAddr, (u32, Instant)>,
+    /// The addresses made to wait, the last first, and when that was.
+    waited: Vec<(IpAddr, i64)>,
+    /// One was since `is_news` was last asked.
+    news: bool,
+}
 
 impl Waits {
     /// None when the caller gave the password; else what it is answered. An address that waits is
@@ -136,11 +146,11 @@ impl Waits {
 
     /// The answer to an address that has to wait.
     pub fn waits(&mut self, from: IpAddr, now: Instant) -> Option<Response> {
-        self.0.retain(|_, (_, last)| now.duration_since(*last) < FORGOTTEN);
-        let (wrong, last) = self.0.get(&from).copied().filter(|(wrong, _)| *wrong >= WRONG)?;
+        self.wrong.retain(|_, (_, last)| now.duration_since(*last) < FORGOTTEN);
+        let (wrong, last) = self.wrong.get(&from).copied().filter(|(wrong, _)| *wrong >= WRONG)?;
         let left = WAITS.saturating_sub(now.duration_since(last));
         if left.is_zero() {
-            self.0.insert(from, (wrong - WRONG, last));
+            self.wrong.insert(from, (wrong - WRONG, last));
             return None;
         }
         Some(Response::says(429, "Too many wrong passwords: wait a minute.").with("Retry-After", (left.as_secs() + 1).to_string()))
@@ -149,21 +159,38 @@ impl Waits {
     /// Counts what an address gave: a right one forgets the wrong ones before it. Gives `right` back.
     pub fn counts(&mut self, from: IpAddr, right: bool, now: Instant) -> bool {
         if right {
-            self.0.remove(&from);
+            self.wrong.remove(&from);
             return true;
         }
         // (past so many addresses at once, the oldest is let go of)
-        if self.0.len() >= REMEMBERED && !self.0.contains_key(&from) {
-            let oldest = self.0.iter().min_by_key(|(_, (_, last))| *last).map(|(address, _)| *address);
-            oldest.map(|address| self.0.remove(&address));
+        if self.wrong.len() >= REMEMBERED && !self.wrong.contains_key(&from) {
+            let oldest = self.wrong.iter().min_by_key(|(_, (_, last))| *last).map(|(address, _)| *address);
+            oldest.map(|address| self.wrong.remove(&address));
         }
-        let wrong = self.0.entry(from).or_insert((0, now));
+        let wrong = self.wrong.entry(from).or_insert((0, now));
         *wrong = (wrong.0 + 1, now);
+        if wrong.0 == WRONG {
+            self.waited.retain(|(address, _)| *address != from);
+            self.waited.insert(0, (from, crate::now_secs()));
+            self.waited.truncate(SAID);
+            self.news = true;
+        }
         false
     }
 
+    /// The addresses made to wait in the last day, the last first.
+    pub fn waited(&mut self, now: i64) -> Vec<String> {
+        self.waited.retain(|(_, at)| *at >= now - SAID_FOR);
+        self.waited.iter().map(|(address, _)| address.to_string()).collect()
+    }
+
+    /// Whether an address was made to wait since this was last asked.
+    pub fn is_news(&mut self) -> bool {
+        std::mem::take(&mut self.news)
+    }
+
     pub fn forget(&mut self) {
-        self.0.clear();
+        *self = Waits::default();
     }
 }
 
@@ -282,8 +309,8 @@ mod tests {
         for n in 0..(REMEMBERED as u32 + 50) {
             waits.refuse(IpAddr::V4(Ipv4Addr::from(0x0A00_0000 + n)), &wrong, Some("sesame"), now + Duration::from_millis(u64::from(n)));
         }
-        assert_eq!(waits.0.len(), REMEMBERED);
+        assert_eq!(waits.wrong.len(), REMEMBERED);
         waits.refuse("10.9.9.9".parse().unwrap(), &wrong, Some("sesame"), now + FORGOTTEN * 2);
-        assert_eq!(waits.0.len(), 1);
+        assert_eq!(waits.wrong.len(), 1);
     }
 }
