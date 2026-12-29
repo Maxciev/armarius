@@ -35,7 +35,7 @@ use super::ncnn;
 use crate::calibre::Book;
 use crate::convert::bounds;
 use crate::error::{AppError, AppResult};
-use crate::net::{self, Client, Failure, Reply, Retry, USER_AGENT};
+use crate::net::fetch_to;
 use crate::sorting::evidence::CoverSize;
 use crate::sorting::{Cover, Message};
 use image::codecs::jpeg::JpegEncoder;
@@ -43,7 +43,7 @@ use image::imageops::{self, FilterType};
 use image::{DynamicImage, ImageFormat, RgbImage};
 use serde::Serialize;
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -151,43 +151,6 @@ fn cancelled() -> AppError {
 /// Downloads the engine's archive from its authors' release page.
 pub fn download(release: &Release, target: &Path, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> AppResult<()> {
     fetch_to(release.url, release.bytes, target, "enhanceDownloadFailed", cancel, progress)
-}
-
-/// Downloads `url`, which weighs `bytes`, to `target`; `failed` is the error's code.
-pub fn fetch_to(url: &str, bytes: u64, target: &Path, failed: &'static str, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> AppResult<()> {
-    let failed = |e: &dyn std::fmt::Display| AppError::new(failed, e);
-    let client = Client::<&'static str>::with_timeouts(Duration::from_secs(30), Duration::from_secs(60), Duration::from_secs(45 * 60), None);
-    let asked = client.ask("engine", Duration::ZERO, &Retry::ONCE, |agent| agent.get(url).header("User-Agent", USER_AGENT).call().map(Reply::of));
-    let mut response = match asked {
-        Ok(reply) if (200..=299).contains(&reply.status) => reply.body,
-        Ok(reply) => return Err(failed(&format!("HTTP {}", reply.status))),
-        Err(Failure::Stopped) => return Err(cancelled()),
-        Err(Failure::Failed(e)) => return Err(failed(&e)),
-    };
-    // never more than the archive is known to weigh: anything longer is not the engine
-    let mut body = net::body_reader(&mut response, bytes);
-    let mut file = File::create(target)?;
-    let mut buffer = vec![0u8; 1 << 16];
-    let (mut done, mut told) = (0u64, 0u64);
-    progress(0, bytes);
-    loop {
-        if cancel.load(Ordering::Relaxed) {
-            return Err(cancelled());
-        }
-        let n = body.read(&mut buffer).map_err(|e| failed(&net::unread(e)))?;
-        if n == 0 {
-            break;
-        }
-        file.write_all(&buffer[..n])?;
-        done += n as u64;
-        if done - told >= 1 << 18 {
-            told = done;
-            progress(done, bytes);
-        }
-    }
-    file.flush()?;
-    progress(done, bytes);
-    Ok(())
 }
 
 /// Takes out of the archive what the engine needs, and nothing else.
@@ -834,6 +797,7 @@ mod tests {
     use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::{self, add, edit};
     use std::cell::RefCell;
+    use std::io::Write;
 
     fn library(name: &str) -> (PathBuf, PathBuf, PathBuf, i64) {
         let tmp = std::env::temp_dir().join(format!("armarius-enhance-{name}-{}", std::process::id()));

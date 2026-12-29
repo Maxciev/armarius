@@ -5792,6 +5792,8 @@ The 37 of the first series took 94.4 s without the file and 91.2 s with it, once
 
 **Left**: "Organizing" still asks ISFDB's site, and gets nothing from it (the roadmap).
 
+**Broken by it, and put right the same evening**: the runs from outside (the connector's, the window's, the bench) stood in for ISFDB by a page of its site, which nothing reads any more for the lists of a series; the connector's step "saga" failed on `main`. They now stand in for armarius.app, with a file made for the run (`scripts/isfdb-stand-in.mjs`). Run on Windows on the application as built, every step of `connector-run.mjs` passes: there the program itself fetched the file, checked it and read it. The window's step `connector-saga` and the bench were changed and not run. A second thing broke on `main` alone: the file was fetched by a function of the cover engine, which a phone's build leaves out, so the Rust no longer compiled for Android. The function is now in `net.rs`.
+
 ### This computer named (from session EV3, 2026-12-29)
 
 Settings › My library has a last part, "This computer": one field, its name. It is the system's until another is given, kept with Enter or when the field is left; left empty, it is the system's again. The library's other computers say it when a book opens at the page reached here ("This is the page reached on “{{name}}”"). RD1 had made the Rust (`set_computer_name`) and RD9 had left its place in the window to EV3; it needs nothing of the people, so it is done apart, while EV2 waits for the maintainer.

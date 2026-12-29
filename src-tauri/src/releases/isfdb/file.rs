@@ -8,8 +8,7 @@
 use super::{Entry, Node, When, author_name, letters, name_key};
 use crate::error::{AppError, AppResult};
 use crate::faults;
-use crate::folder::enhance::fetch_to;
-use crate::net::Client;
+use crate::net::{Client, fetch_to};
 use rusqlite::{Connection, OpenFlags, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
