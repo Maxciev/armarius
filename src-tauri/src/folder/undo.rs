@@ -101,7 +101,8 @@ pub enum Way {
     /// (`entries`, one for each file of `files`, in that order); in, it is in the book's folder
     /// and on its card (known there by its SHA-256, whatever its name). `back_changed` is when
     /// the card said its files changed before the last turn. The rest of the card is not looked
-    /// at: a file brought in leaves, and one taken out comes back, whatever was changed since.
+    /// at: a file brought in leaves (but not another that has taken its place, and its name), and
+    /// one taken out comes back, whatever was changed since.
     #[serde(rename_all = "camelCase")]
     Files { id: i64, book: String, title: String, files: Vec<BookFile>, on: bool, entries: Vec<String>, back_changed: Option<String> },
     /// A book's folder renamed (`from` → `to`, paths in the library).
@@ -655,8 +656,13 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         done += way.books();
         // (a book a merge sends away is held, with the one kept, from that last look at its notes)
         let turned_way = match &way {
-            Way::Bin { book, .. } if merge && !back => notes_are_kept(library, data, &entry.steps, book).and_then(|_held| turn_way(library, data, &way, back, now, bins)),
-            _ => turn_way(library, data, &way, back, now, bins),
+            Way::Bin { book, .. } if merge && !back => notes_are_kept(library, data, &entry.steps, book).and_then(|_held| {
+                if !formats_are_kept(library, data, &entry.steps[..at]) {
+                    return Err(AppError::new("changedSince", title_of(&way)));
+                }
+                turn_way(library, data, &way, back, in_turn, now, bins)
+            }),
+            _ => turn_way(library, data, &way, back, in_turn, now, bins),
         };
         match turned_way {
             Ok((next, effects, left)) => {
@@ -695,12 +701,19 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
     if all.last().is_some_and(|n| n.number > newest) {
         give_up(&mut entry);
     }
-    if let Some(Named { path, .. }) = all.into_iter().find(|n| n.number == number) {
+    let path = all.iter().find(|n| n.number == number).map(|n| n.path.clone());
+    // One wholly taken back, dropped while it was being done again, is noted again under its number:
+    // its Ctrl+Z is the only one those books have. (Not one too old: fifty were noted since.)
+    let again = path.is_none() && entry.done() && all.iter().filter(|n| n.number > number).count() < KEPT;
+    if path.is_some() || again {
         if back {
             let taken = named(data).into_iter().filter(|n| n.undone).filter_map(|n| read_entry(&n.path));
             entry.back_as = 1 + taken.map(|e| e.back_as).max().unwrap_or(0);
         }
-        write_entry(data, number, &entry, Some(&path))?;
+        write_entry(data, number, &entry, path.as_deref())?;
+    }
+    if again && all.len() >= KEPT {
+        let _ = fs::remove_file(&all[0].path);
     }
     Ok(turned)
 }
@@ -781,9 +794,23 @@ fn notes_are_kept(library: &Path, data: &Path, steps: &[Step], other: &str) -> A
     }
 }
 
+/// Whether the book kept by a merge has all the formats brought from the other book, before that one
+/// goes to the bin again: they would be in the bin alone. `before`: the steps of the merge before
+/// that book's own; those of the books merged earlier end at their own going.
+///
+/// The book is asked, not the state of the steps: one given up may have been done, or not.
+fn formats_are_kept(library: &Path, data: &Path, before: &[Step]) -> bool {
+    before.iter().rev().map(|step| &step.way).take_while(|way| !matches!(way, Way::Bin { .. })).all(|way| {
+        let Way::Files { book, files, on: true, .. } = way else { return true };
+        let Ok(Some(at)) = index::by_card_id(data, book) else { return false };
+        let dir = library.join(at.folder);
+        Card::read(&dir).is_ok_and(|card| card.id == *book && files.iter().all(|file| card.files.iter().any(|f| same_file(f, file) && card::own_file(&dir, &f.name).is_some())))
+    })
+}
+
 /// Takes one book back (`back`), or does it again. The way to turn it the other way next time,
 /// what changed, and (for a shelf) the books left alone.
-fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
     match way {
         Way::Card { id, book, title: _, kept, seen, folder } => {
             let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), now)?;
@@ -871,6 +898,14 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             let dir = open.dir.clone();
             let changed_now = open.card.changed.get("files").cloned();
             let present = if back { !on } else { *on };
+            // Another file of the format may have taken its place, and its name, since: that one does
+            // not leave. Nor is it given a second beside it, when the gesture is asked for before its
+            // turn: it keeps it. In its turn it comes back all the same, for it has no other way back.
+            let other = |file: &BookFile| open.card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&file.format) && !files.iter().any(|own| same_file(f, own)));
+            let named_now = |file: &BookFile| open.card.files.iter().any(|f| same_file(f, file));
+            if files.iter().any(|file| if present { !in_turn && other(file) } else { !named_now(file) && other(file) }) {
+                return Err(AppError::new("changedSince", title));
+            }
             let mut next_entries = Vec::new();
             // the files as the card names them now (a renaming since may have changed their names)
             let named: Vec<BookFile> = files.iter().map(|file| open.card.files.iter().find(|f| same_file(f, file)).cloned().unwrap_or_else(|| file.clone())).collect();
@@ -1475,6 +1510,53 @@ mod tests {
         assert_eq!(again(&place).what.unwrap().kind, Kind::Edit);
         assert_eq!(again(&place).number, None);
         assert!(bin::list(&place.library).unwrap().is_empty());
+    }
+
+    /// Found by the reader of #308: a gesture noted while a removal is done again dropped the
+    /// removal, wholly taken back until then, and its books were in the bin with no Ctrl+Z.
+    #[test]
+    fn a_gesture_noted_while_a_removal_is_done_again_leaves_it_its_ctrl_z() {
+        let (place, ids) = library("noted-while-again", 3);
+        let (cancel, progress) = quiet();
+        let done = edit::to_each(&place.library, &place.data, &chosen(&place, &ids[..2]), ToEach::Remove, 1_795_429_800, &cancel, &progress, &|_| Err("no bin".into()));
+        record(&place.data, &place.library, what(Kind::Remove, 2), done.ways, 1_795_429_800).unwrap();
+        assert_eq!(back(&place).count, 2);
+        // Ctrl+Shift+Z; a title is edited once the first of the two is in the bin again
+        let edited = |done: usize, _: usize| {
+            if done == 1 {
+                renamed(&place, ids[2], "Mortality");
+            }
+        };
+        let turned = turn(&place.library, &place.data, None, false, 2_000_000_100, &cancel, &edited, &refusing()).unwrap();
+        assert_eq!((turned.count, turned.left.len()), (2, 0));
+        assert_eq!(bin::list(&place.library).unwrap().len(), 2);
+        // Ctrl+Z: the edit, made last, then the removal
+        assert_eq!(back(&place).what.unwrap().kind, Kind::Edit);
+        let turned = back(&place);
+        assert_eq!((turned.what.map(|w| w.kind), turned.count, turned.left.len()), (Some(Kind::Remove), 2, 0));
+        assert!(bin::list(&place.library).unwrap().is_empty());
+        // and both are done again, the removal first
+        assert_eq!(again(&place).what.unwrap().kind, Kind::Remove);
+        assert_eq!(again(&place).what.unwrap().kind, Kind::Edit);
+    }
+
+    /// The journal keeps its last fifty all the same: a removal done again meanwhile takes the place
+    /// of the oldest, and does not come back once fifty others were noted after it.
+    #[test]
+    fn a_removal_done_again_while_others_are_noted_stays_among_the_last_fifty() {
+        for (before, meanwhile, stays) in [(KEPT - 1, 1, true), (0, KEPT - 1, true), (0, KEPT, false)] {
+            let (place, ids) = library(&format!("again-among-{before}-{meanwhile}"), 1);
+            let sent = || _ = record(&place.data, &place.library, what(Kind::Sent, 1), vec![], 1_795_429_700).unwrap();
+            (0..before).for_each(|_| sent());
+            let removal = removed(&place, ids[0]);
+            assert_eq!(back(&place).count, 1);
+            let cancel = AtomicBool::new(false);
+            let turned = turn(&place.library, &place.data, None, false, 2_000_000_100, &cancel, &|_, _| (0..meanwhile).for_each(|_| sent()), &refusing()).unwrap();
+            assert_eq!(turned.count, 1);
+            let kept = named(&place.data);
+            assert_eq!(kept.len(), KEPT, "{before} before, {meanwhile} meanwhile");
+            assert_eq!(kept.iter().any(|n| n.number == removal && n.done), stays, "{before} before, {meanwhile} meanwhile");
+        }
     }
 
     /// A library of one book, its title changed three times ("One", "Two", "Three"), and the
