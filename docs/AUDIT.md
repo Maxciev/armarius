@@ -4051,8 +4051,8 @@ READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read ne
   **Done on 2026-12-29** (the journal, "What you read, from Goodreads and The StoryGraph"): `folder/readings/` has a file for each service, one for the table and one for the comparison. Brought: read, being read, to read, set aside, the days, the stars; counted and said: reviews, shelves, tags. In the real window: `life-brought`.
   Not done: neither site's own page could be read, and no real file was at hand (line F19 of the check-list).
 - **RL4. Hardcover, both ways**: decisions 10 to 12. **First, read** Hardcover's schema and its leaves. On a stand-in only; what waits for the maintainer is the registration.
-  **Done on 2026-12-29** (the journal, "Hardcover, both ways"): `releases/hardcover_shelf.rs` reads and writes there, `folder/readings/hardcover.rs` compares. The shelves come in as a file does; "Send to Hardcover" shows, then writes what is ticked. A personal key opens them; the sign-in will once the registration has `read:library` and `write:library` (line F23 of the check-list). `risk.mjs` names the two files. In the real window: `life-hardcover`, on a stand-in.
-  Not done: nothing was read from a real account nor written on one (line F24).
+  **Done on 2026-12-29** (the journal, "Hardcover, both ways"): `releases/hardcover_shelf.rs` reads and writes there, `folder/readings/hardcover.rs` compares. The shelves come in as a file does; "Send to Hardcover" shows, then writes what is ticked. A personal key opens them; the sign-in will once the registration has `read:library` and `write:library` (line F25 of the check-list). `risk.mjs` names the two files. In the real window: `life-hardcover`, on a stand-in.
+  Not done: nothing was read from a real account nor written on one (line F26).
 
 ### EV1 to EV6
 

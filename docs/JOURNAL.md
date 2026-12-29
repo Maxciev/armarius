@@ -5289,7 +5289,7 @@ READING-LIFE.md, decisions 10 to 12. In Settings › My library, "Read my Hardco
 
 **Tests**: @@TESTS@@
 
-**Not tried**: a real account, in either direction (lines F23 and F24 of the check-list); which day Hardcover writes by itself; shelves of thousands of books; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
+**Not tried**: a real account, in either direction (lines F25 and F26 of the check-list); which day Hardcover writes by itself; shelves of thousands of books; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
 
 ### A word looked up (session RD5, 2026-12-29)
 
