@@ -17,7 +17,8 @@
 //!   and its card are in it. A book changed gets its files, then its cover, then its card.
 //! - What was changed here stays: a card changed on both sides takes each field from the side that
 //!   changed it, and this device's where both did; a file, or a cover, changed here is not replaced.
-//!   What is on the disk says it, by its print: only bytes the computer gave are replaced or taken away.
+//!   What is on the disk says it, by its print: only the bytes the computer gave last are replaced or
+//!   taken away.
 //! - A file is known by its bytes before its name (`pairing`): a title changed renames a book's files,
 //!   here as there. One renamed is still the one it was, and keeps the name it has here.
 //! - What is there and cannot be read is not taken for nothing: the book waits for the next time.
@@ -160,9 +161,12 @@ struct Record {
     /// deleted here.
     #[serde(default)]
     cover: Option<String>,
-    /// The prints of all the computer ever gave of this book, files and covers, written before they
-    /// take their place: bytes of another print are this device's own.
-    prints: BTreeSet<String>,
+    /// The prints of what was about to take its place, files and cover, written before it does and
+    /// gone once all is in place: what a cut left is known by them as the computer's. With what was
+    /// last given, they are all that is: bytes given once, and put back here by the user since (from
+    /// the bin, from the covers in reserve), are this device's own.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    placing: BTreeSet<String>,
 }
 
 /// A name made of an identity, which may be no name of a file.
@@ -174,8 +178,14 @@ fn record_path(data: &Path, id: &str) -> PathBuf {
     data.join(RECORDS_DIR).join(format!("{}.json", print_of(id)))
 }
 
-fn record_of(data: &Path, id: &str) -> Option<Record> {
-    serde_json::from_slice::<Record>(&fs::read(record_path(data, id)).ok()?).ok().filter(|record| record.id == id)
+/// None for a book never taken. A record that cannot be read now is an error: without it, what was
+/// removed here would come back.
+fn record_of(data: &Path, id: &str) -> AppResult<Option<Record>> {
+    match fs::read(record_path(data, id)) {
+        Ok(bytes) => Ok(serde_json::from_slice::<Record>(&bytes).ok().filter(|record| record.id == id)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
+    }
 }
 
 // ---------------------------------------------------------------- The computer asked
@@ -485,19 +495,21 @@ pub fn look(address: &str, password: &str) -> AppResult<Offer> {
 // ---------------------------------------------------------------- Taking
 
 /// The library books are taken into, open: the one of this folder's application, made if it is not
-/// there. `takingOther` when the library open here is another, which is not written in.
-fn own_library(data: &Path, now: i64) -> AppResult<PathBuf> {
+/// there; and the folders of the books whose card cannot be read now. `takingOther` when the library
+/// open here is another, which is not written in.
+fn own_library(data: &Path, now: i64) -> AppResult<(PathBuf, Vec<String>)> {
     let own = data.join(LIBRARY_DIR);
     match library::read_config(data).and_then(|config| config.library_folder) {
         Some(open) if Path::new(&open) != own => return Err(AppError::new("takingOther", "")),
-        // (what a cut left is read: a book in its place and not in the index would come twice)
-        Some(_) if folder::read_marker(&own).is_some() => drop(index::scan(&own, data, |_, _| {})?),
+        Some(_) if folder::read_marker(&own).is_some() => {}
         _ => {
             fs::create_dir_all(&own).map_err(unwritten)?;
             folder::open(data, &own, now)?;
         }
     }
-    Ok(own)
+    // (what a cut left is read: a book in its place and not in the index would come twice)
+    let unread = index::scan(&own, data, |_, _| {})?.unreadable;
+    Ok((own, unread))
 }
 
 /// Whether books can be taken here: no library is open, or the one made by taking.
@@ -514,7 +526,7 @@ pub fn take(data: &Path, address: &str, password: &str, shelves: Option<&[String
     let computer = Computer::at(address, password, cancel)?;
     let given = computer.library()?;
     let books = computer.books(shelves)?;
-    let own = own_library(data, now)?;
+    let (own, unread) = own_library(data, now)?;
     let (host, port) = tidied(address)?;
     let earlier = kept(data).filter(|kept| kept.library == given.library).and_then(|kept| kept.last);
     let mut kept = Kept { address: format!("http://{host}:{port}"), name: given.name, library: given.library, shelves: shelves.map(<[_]>::to_vec), last: earlier };
@@ -523,7 +535,7 @@ pub fn take(data: &Path, address: &str, password: &str, shelves: Option<&[String
         tell(Came::Library(view));
     }
 
-    let mut taking = Taking { data, library: &own, source: &kept.library, computer: &computer, now, tell, waiting: Vec::new(), told: Instant::now() };
+    let mut taking = Taking { data, library: &own, source: &kept.library, computer: &computer, now, tell, unread, waiting: Vec::new(), told: Instant::now() };
     let mut report = Report { total: books.len(), ..Default::default() };
     for (done, book) in books.iter().enumerate() {
         let outcome = computer.go_on().map_err(Into::into).and_then(|()| taking.book(book, done, books.len()));
@@ -561,7 +573,7 @@ pub fn take(data: &Path, address: &str, password: &str, shelves: Option<&[String
 fn no_longer(data: &Path, source: &str, books: &[Listed]) -> AppResult<usize> {
     let given: HashSet<&str> = books.iter().map(|book| book.id.as_str()).collect();
     let here = index::ids_by_uuid(data)?;
-    Ok(here.keys().filter(|id| !given.contains(id.as_str()) && record_of(data, id).is_some_and(|record| record.library == source)).count())
+    Ok(here.keys().filter(|id| !given.contains(id.as_str()) && record_of(data, id).ok().flatten().is_some_and(|record| record.library == source)).count())
 }
 
 enum Took {
@@ -586,6 +598,8 @@ struct Taking<'a> {
     computer: &'a Computer<'a>,
     now: i64,
     tell: &'a dyn Fn(Came),
+    /// The folders whose card could not be read when it began.
+    unread: Vec<String>,
     /// The folders of books that came and that the window was not told of.
     waiting: Vec<String>,
     told: Instant,
@@ -623,7 +637,12 @@ impl Taking<'_> {
 
     fn book(&mut self, listed: &Listed, done: usize, total: usize) -> OfABook<Took> {
         let place = index::by_card_id(self.data, &listed.id)?;
-        let record = record_of(self.data, &listed.id);
+        let record = record_of(self.data, &listed.id)?;
+        // (taken before, and not found: it may be one of those whose card cannot be read now, which a
+        // second copy would hide)
+        if let (None, Some(record), false) = (&place, &record, self.unread.is_empty()) {
+            return Err((record.card.title.clone(), AppError::new("badCard", self.unread.join(", "))));
+        }
         if place.is_some() && record.as_ref().is_some_and(|record| record.stamp == listed.stamp) {
             (self.tell)(Came::Progress(Progress { done: done + 1, total, ..Default::default() }));
             return Ok(Took::Same);
@@ -723,10 +742,10 @@ impl Taking<'_> {
 
     /// The book as given now, to be kept: with nothing of it missing, its stamp says so. `card` has
     /// its files with the prints they came with.
-    fn as_given(&self, given: &CardGiven, card: Card, cover: Option<String>, prints: BTreeSet<String>) -> Record {
+    fn as_given(&self, given: &CardGiven, card: Card, cover: Option<String>) -> Record {
         let whole = given.missing.is_empty() && (cover.is_some() || !(given.cover || card.cover.is_some()));
         let stamp = if whole { given.stamp.clone() } else { String::new() };
-        Record { id: card.id.clone(), library: self.source.to_string(), stamp, given: given.files.clone(), card, cover, prints }
+        Record { id: card.id.clone(), library: self.source.to_string(), stamp, given: given.files.clone(), card, cover, placing: BTreeSet::new() }
     }
 
     /// A book that is not here: its folder is made whole apart, then takes its place.
@@ -741,7 +760,7 @@ impl Taking<'_> {
         }
         card.files = coming.files.iter().map(|(_, file)| file.clone()).collect();
         // (before the cover is said to be the one that came: a cover said and not given is missing)
-        let record = self.as_given(given, card.clone(), coming.cover.as_deref().map(print_of_bytes), coming.prints());
+        let record = self.as_given(given, card.clone(), coming.cover.as_deref().map(print_of_bytes));
         card.cover = coming.cover.as_ref().map(|_| COVER_FILE.to_string());
         if let Some(cover) = &coming.cover {
             durable::write(&made.join(COVER_FILE), cover).map_err(unwritten)?;
@@ -787,10 +806,9 @@ impl Taking<'_> {
         let plan = pairing::plan(dir, &mine, given, &record)?;
         let cover_here = cover_print(dir)?;
         // (first what is about to come: stopped in the middle, it is still known as the computer's)
-        let known = record.prints.len();
-        record.prints.extend(coming.prints());
-        record.prints.extend(plan.does.iter().filter_map(|(does, _)| if let Does::IsHere { print, .. } = does { Some(print.clone()) } else { None }));
-        if record.prints.len() > known {
+        let known = record.placing.len();
+        record.placing.extend(coming.prints());
+        if record.placing.len() > known {
             self.keep(&record)?;
         }
 
@@ -843,7 +861,8 @@ impl Taking<'_> {
         let cover_given = coming.cover.as_deref().map(print_of_bytes);
         // (deleted here, and still the one that was given: another one comes)
         let deleted = cover_here.is_none() && mine.cover.is_none() && record.cover.is_some() && record.cover == cover_given;
-        if !deleted && cover_here.as_ref().is_none_or(|print| record.prints.contains(print)) {
+        let theirs_still = |print: &String| record.cover.as_ref() == Some(print) || record.placing.contains(print);
+        if !deleted && cover_here.as_ref().is_none_or(theirs_still) {
             match &coming.cover {
                 Some(bytes) if cover_given != cover_here => {
                     durable::write(&dir.join(COVER_FILE), bytes).map_err(unwritten)?;
@@ -877,7 +896,7 @@ impl Taking<'_> {
         let unsaid = |name: &str| as_given.iter().all(|file| names::key(&file.name) != names::key(name));
         let still: Vec<card::BookFile> = record.card.files.iter().filter(|file| unsaid(&file.name) && (late.contains(&*file.name) || pairing::missing_there(given, file))).cloned().collect();
         let (no_cover, last_cover) = (!given.cover && theirs.cover.is_none(), record.cover);
-        let mut now = self.as_given(given, theirs, cover_given, record.prints);
+        let mut now = self.as_given(given, theirs, cover_given);
         now.given.retain(|file| !late.contains(&*file.name));
         now.given.extend(record.given.into_iter().filter(|file| still.iter().any(|still| still.name == file.name)));
         now.card.files = as_given.into_iter().chain(still).collect();

@@ -130,7 +130,8 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
         }
     }
 
-    let known = |print: &String| record.prints.contains(print);
+    // (what a cut left: put in its place, and the card not written)
+    let known = |print: &String| record.placing.contains(print);
     let mut plan = Plan::default();
     let mut coming: Vec<String> = Vec::new();
     for (n, file) in given.files.iter().enumerate() {
@@ -138,7 +139,7 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
             let name = &mine.files[at].name;
             match &disk[at] {
                 Some(print) if file.sha256.as_ref() == Some(print) => Does::IsHere { name: name.clone(), print: print.clone() },
-                Some(print) if unchanged(n) || !known(print) => Does::Stays { mine: at },
+                Some(print) if unchanged(n) || !(known(print) || last_print(n).as_ref() == Some(print)) => Does::Stays { mine: at },
                 _ => {
                     // (the computer's capitals, unless they are those of another file)
                     let theirs = same_name(name, &file.name) && (one_file(dir, name, &file.name) || fs::symlink_metadata(dir.join(&file.name)).is_err());
@@ -148,7 +149,8 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
         } else if unchanged(n) {
             Does::Removed
         } else {
-            // (one that a cut left there, and that no card names yet)
+            // (one that a cut left there, and that no card names yet. Any other that no card names was put
+            // there by the user, out of the bin perhaps: it is left, and the one that comes has another name.)
             let taken = |name: &str| by_name(name).is_some() || coming.iter().any(|other| same_name(other, name));
             let there = if taken(&file.name) { None } else { Some(on_disk(dir, &file.name)?) };
             match there {
@@ -164,7 +166,7 @@ pub(super) fn plan(dir: &Path, mine: &Card, given: &CardGiven, record: &Record) 
     }
 
     // What the computer removed is taken away here by what it was, whatever it is called; by its name
-    // alone when it is the computer's still, of an earlier time.
+    // alone when it is what a cut left.
     for round in 0..3 {
         for file in &gone {
             let has = |at: usize| file.sha256.is_some() && file.sha256.as_ref() == print(at);

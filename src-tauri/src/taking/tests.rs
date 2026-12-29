@@ -394,20 +394,21 @@ fn a_change_stopped_between_the_files_and_the_card_is_the_computer_s_still() {
     put(&two, &two.computer, &bytes(300, 100_000));
     fs::write(there.join(COVER_FILE), picture(200)).unwrap();
     two.change(&two.computer, 0, |card| card.rating = Some(3.0));
-    // (as a program ended there leaves it: what came is in its place, the card and the record are the old ones)
+    // (as a program ended there leaves it: what came is in its place, the card and the record are the old
+    // ones, and the record says what was about to come)
     let old = fs::read(here.join("book.json")).unwrap();
+    let mut record = record_of(&two.phone, &id(0)).unwrap().unwrap();
     two.take();
     fs::write(here.join("book.json"), old).unwrap();
-    let path = record_path(&two.phone, &id(0));
-    let mut record = record_of(&two.phone, &id(0)).unwrap();
-    (record.stamp, record.given) = ("before".into(), Vec::new());
-    card::write_json(&path, &record).unwrap();
+    record.placing = [bytes(300, 100_000), picture(200)].iter().map(|came| print_of_bytes(came)).collect();
+    card::write_json(&record_path(&two.phone, &id(0)), &record).unwrap();
     two.read_again(&two.phone);
     fs::write(there.join(COVER_FILE), picture(220)).unwrap();
     put(&two, &two.computer, &bytes(301, 90_000));
     two.take();
     assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(220));
     assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(301, 90_000));
+    assert!(record_of(&two.phone, &id(0)).unwrap().unwrap().placing.is_empty() && in_the_bin(&two) == 0);
 }
 
 #[test]
@@ -901,4 +902,97 @@ fn a_book_changed_here_while_its_files_come_is_looked_at_again() {
     assert_eq!(counts(&two.take()), (0, 1, 6, 0));
     assert!(held(&here) == [("Été 100% #1.epub".to_string(), bytes(0, 5_000)), ("Renamed.pdf".to_string(), bytes(300, 100_000))]);
     assert_eq!((counts(&two.take()), in_the_bin(&two)), ((0, 0, 6, 0), 0));
+}
+
+#[test]
+fn a_file_put_back_from_the_bin_is_this_device_s_own() {
+    let two = two("put-back");
+    two.take();
+    let library = two.phone.join(LIBRARY_DIR);
+    remove_file_of(&two, &two.computer, 0, "Book 0.pdf");
+    two.take();
+    let entry = bin::list(&library).unwrap().remove(0).entry;
+    bin::put_back(&library, &two.phone, &entry).unwrap();
+    // another one there, under the same name: it comes beside it
+    put(&two, &two.computer, &bytes(300, 100_000));
+    two.take();
+    let here = two.here(0);
+    assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(100, 400_000), "{:?}", names_in(&here));
+    assert!(held(&here).contains(&("Book 0 (2).pdf".to_string(), bytes(300, 100_000))));
+}
+
+#[test]
+fn a_file_of_an_earlier_time_put_back_here_stays() {
+    let two = two("earlier");
+    two.take();
+    put(&two, &two.computer, &bytes(300, 100_000));
+    two.take();
+    // (the first one, from a copy the user had)
+    put(&two, &two.phone, &bytes(100, 400_000));
+    put(&two, &two.computer, &bytes(301, 90_000));
+    two.take();
+    assert!(fs::read(two.here(0).join("Book 0.pdf")).unwrap() == bytes(100, 400_000));
+}
+
+#[test]
+fn a_cover_put_back_from_the_reserve_stays() {
+    let two = two("cover-reserve");
+    two.take();
+    let library = two.phone.join(LIBRARY_DIR);
+    let book = index::ids_by_uuid(&two.phone).unwrap()[&id(1)];
+    let first = fs::read(two.here(1).join(COVER_FILE)).unwrap();
+    let own = two.root.join("own.jpg");
+    fs::write(&own, picture(10)).unwrap();
+    edit::set_cover(&library, &two.phone, book, &own, 1_795_000_100).unwrap();
+    fs::write(two.at(&two.computer, 1).join(COVER_FILE), picture(200)).unwrap();
+    two.change(&two.computer, 1, |card| card.rating = Some(3.0));
+    two.take();
+    // the one the computer gave first, chosen again here
+    let spare = edit::spares(&library, &two.phone, book).unwrap().into_iter().find(|spare| fs::read(two.here(1).join(&spare.name)).unwrap() == first).unwrap();
+    edit::use_spare(&library, &two.phone, book, &spare.name, 1_795_000_200).unwrap();
+    two.change(&two.computer, 1, |card| card.rating = Some(4.0));
+    two.take();
+    assert_eq!((fs::read(two.here(1).join(COVER_FILE)).unwrap(), Card::read(&two.here(1)).unwrap().rating), (first, Some(4.0)));
+}
+
+#[test]
+fn a_book_whose_card_cannot_be_read_for_a_moment_is_not_taken_twice() {
+    let two = two("card-held");
+    two.take();
+    two.change(&two.phone, 1, |card| (card.title, card.rating) = ("Mine".into(), Some(5.0)));
+    // (its time moved: the card is to be read again)
+    let card = two.here(1).join("book.json");
+    let text = fs::read(&card).unwrap();
+    std::thread::sleep(Duration::from_millis(20));
+    fs::write(&card, text).unwrap();
+    let unreadable = Unreadable::make(&card);
+    if fs::read(&card).is_ok() {
+        return;
+    }
+    let report = two.take_from(&two.address, None).unwrap();
+    assert_eq!((report.taken, report.failed.len(), report.failed[0].code), (0, 1, "badCard"), "{report:?}");
+    drop(unreadable);
+    assert_eq!(counts(&two.take()), (0, 0, 6, 0));
+    assert_eq!(names_in(&two.phone.join(LIBRARY_DIR).join("Author 1")), ["Book 1"]);
+    assert_eq!(Card::read(&two.here(1)).unwrap().title, "Mine");
+}
+
+#[test]
+fn what_was_removed_here_does_not_come_back_when_its_record_cannot_be_read() {
+    let two = two("record-held");
+    two.take();
+    remove_file_of(&two, &two.phone, 0, "Book 0.pdf");
+    two.change(&two.phone, 0, |card| card.series = None);
+    two.change(&two.computer, 0, |card| card.rating = Some(3.0));
+    let record = record_path(&two.phone, &id(0));
+    let unreadable = Unreadable::make(&record);
+    if fs::read(&record).is_ok() {
+        return;
+    }
+    let report = two.take_from(&two.address, None).unwrap();
+    assert_eq!((report.changed, report.failed.len()), (0, 1), "{report:?}");
+    drop(unreadable);
+    assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+    let card = Card::read(&two.here(0)).unwrap();
+    assert_eq!((card.series, card.files.len(), card.rating), (None, 1, Some(3.0)));
 }
