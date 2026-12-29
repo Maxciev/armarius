@@ -90,7 +90,8 @@
 //       - a reading life (docs/READING-LIFE.md), the steps `life-*` (scripts/life-steps.mjs), once the book
 //         added is read: a book marked read, rated and given its day, taken back and done again; "To
 //         read" ordered; a book set aside; the book added read to its end, its time noted; "My reading"
-//         and its goals; a made-up Goodreads export brought in, then taken back;
+//         and its goals; a made-up Goodreads export brought in, then taken back; the shelves of a
+//         stand-in for Hardcover brought in, then told what is read here (scripts/hardcover-stand-in.mjs);
 //       - the reader (docs/READER.md), the steps `reader-*` (scripts/reader-steps.mjs), on two books the run
 //         makes: a word looked for and gone to; a note beside its call; a word defined by the stand-in,
 //         asked only once the dictionary is on; a passage highlighted with the mouse, its note, its
@@ -286,6 +287,7 @@ import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { readerSteps } from "./reader-steps.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
+import { hardcoverStandIn } from "./hardcover-stand-in.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -1570,7 +1572,11 @@ async function pages(options) {
   const [GMAIL, OUTLOOK] = ["someone@gmail.com", "someone@outlook.com"];
   const ids = { google: "window-run-google", microsoft: "window-run-microsoft" };
   const providers = providersStandIn(ids, { google: GMAIL, microsoft: OUTLOOK });
-  sources.takes = providers.takes;
+  // and a member's shelves at Hardcover, opened by a key of the run's
+  const HARDCOVER_KEY = "window-run-key";
+  const hardcover = hardcoverStandIn(HARDCOVER_KEY);
+  const takes = (...asked) => providers.takes(...asked) || hardcover.takes(...asked);
+  sources.takes = takes;
   // and a port of this computer alone for the library given to the house (docs/NETWORK.md)
   const servedAt = `127.0.0.1:${await freePort()}`;
   const env = {
@@ -2114,7 +2120,7 @@ ConvertTo-Json -Compress @($out)`;
 
   // ---- A reading life (docs/READING-LIFE.md; scripts/life-steps.mjs)
   await page.key("Escape");
-  await lifeSteps({ W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: () => added.id });
+  await lifeSteps({ W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: () => added.id, hardcover, key: HARDCOVER_KEY });
 
   // ---- The reader (docs/READER.md; scripts/reader-steps.mjs)
   await readerSteps({ W, page, step, press, until, picture, typeText, toLibrary, words, copy, sources, out, sleep });
@@ -3085,7 +3091,7 @@ ConvertTo-Json -Compress @($out)`;
     return `proposed again: ${codes.join(", ")}`;
   });
   sources.knows = null;
-  sources.takes = providers.takes;
+  sources.takes = takes;
 
   await step("connector-trials", "themes tried one after the other, a thousand at once: another assistant is answered, and the bar's button turns everything off", async () => {
     await tick("themes");

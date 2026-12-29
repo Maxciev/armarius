@@ -21,16 +21,18 @@ interface Props {
   onChanged: (changed: LibraryChanged) => void;
   /** A shelf came back from the library's bin. */
   onShelvesChanged: () => void;
+  /** The user's shelves at Hardcover can be asked for. */
+  hardcover: boolean;
 }
 
 /**
  * "My library" in Settings: where the library is, reading it again, what the last reading found
  * that is no book and what to do with it, the library's own bin, the fields the user adds to the
  * books, calibre's columns brought in as such, the rules for "To organize",
- * what was read brought from Babelio, the index of the books' text, how
+ * what was read brought from elsewhere, the index of the books' text, how
  * many earlier versions each book keeps, every folder renamed Author/Title, choosing another folder.
  */
-export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShelvesChanged }: Props) {
+export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShelvesChanged, hardcover }: Props) {
   const { t } = useTranslation();
   const [scanning, setScanning] = useState(false);
   // (each reading, and each thing sent to the library's bin, asks what is shown again)
@@ -78,7 +80,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
           <OwnFields />
           <CalibreColumnsKept folder={lib.folder} onChanged={onChanged} />
           <OrganizeRules />
-          <Readings onChanged={onChanged} onShelvesChanged={onShelvesChanged} />
+          <Readings onChanged={onChanged} onShelvesChanged={onShelvesChanged} hardcover={hardcover} />
           <TextIndexKept />
           <HistoryKept />
           <RenameFolders onChanged={onChanged} />

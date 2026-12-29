@@ -11,6 +11,7 @@
 mod calibre_database;
 mod cut_while_writing;
 mod finding;
+mod hardcover;
 mod hostile_cards;
 mod hostile_files;
 mod library_opening;

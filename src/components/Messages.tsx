@@ -7,6 +7,7 @@ import { putAway, seen, forgetAll, useSaid, type Next, type Said } from "../mess
 import { OVER, useDismiss } from "../popover";
 import { NavIcon } from "./NavIcon";
 import { useInRail } from "../narrow";
+import { onPageFeet, pageFeet } from "../pageFoot";
 
 /**
  * How long a message stays at the bottom of the page: longer for a failure. It stays in the list,
@@ -20,26 +21,53 @@ const FAILURE_SHOWN_FOR = 45_000;
 const AT_THE_BOTTOM = ":scope > .selection-bar, :scope > .reading-layer:not([data-away]) .reading-foot";
 
 /**
- * How far above the bottom of the page a message must stand to clear what sits there (the bar of
- * the books chosen, the reader's foot), followed as they come, go and change size; null when
- * nothing is there. Measured, as the bar of the books chosen takes two lines in a narrow window.
+ * How far above the page's end a message stands where nothing lifts it (`.said-place`), and how
+ * far above what lifts it.
  */
-function useLift(place: RefObject<HTMLElement | null>, on: boolean): number | null {
+const AT_REST = 14;
+const CLEAR = 10;
+
+/**
+ * How far above the bottom of the page a message must stand to clear what sits there (the bar of
+ * the books chosen, the reader's foot, the bar of a book to organize), followed as they come, go,
+ * move and change size; null when nothing is there. Measured, as the bar of the books chosen takes
+ * two lines in a narrow window. `which` is the message said: another one is measured again.
+ */
+function useLift(place: RefObject<HTMLElement | null>, on: boolean, which: number | undefined): number | null {
   const [lift, setLift] = useState<number | null>(null);
   useLayoutEffect(() => {
-    const page = place.current?.parentElement;
-    if (!on || !page) return;
+    const said = place.current;
+    const page = said?.parentElement;
+    if (!on || !said || !page) return;
+    /** The bars inside the page (`pageFoot.ts`), but those under a book's page or a reader. */
+    const feet = () => pageFeet().filter((foot) => page.contains(foot) && !foot.closest("[inert]"));
+    /**
+     * How tall what is said is. Not the place's own height, which a low window stretches down
+     * from the page's top: it would change with the lift, and the lift with it, without end.
+     */
+    const tall = () => {
+      const [first, last] = [said.firstElementChild, said.lastElementChild];
+      return first && last ? last.getBoundingClientRect().bottom - first.getBoundingClientRect().top : 0;
+    };
     const sized = new ResizeObserver(() => measure());
     const measure = () => {
       const bottom = page.getBoundingClientRect().bottom;
       let top = bottom;
       for (const there of page.querySelectorAll<HTMLElement>(AT_THE_BOTTOM)) top = Math.min(top, there.getBoundingClientRect().top);
+      // (a bar inside the page ends with what it is about: in a tall window, higher than the page.
+      // It is cleared where a message would stand on it, not where the message is under it)
+      const reach = bottom - AT_REST - CLEAR - tall();
+      for (const foot of feet()) {
+        const box = foot.getBoundingClientRect();
+        if (box.bottom > reach && box.top < bottom) top = Math.min(top, box.top);
+      }
       setLift(top < bottom ? bottom - top : null);
     };
     const follow = () => {
       sized.disconnect();
       sized.observe(page);
       page.querySelectorAll<HTMLElement>(AT_THE_BOTTOM).forEach((there) => sized.observe(there));
+      feet().forEach((foot) => sized.observe(foot));
       measure();
     };
     // (what comes and goes is a child of the page: the bar, the reader; and inside a reader, its
@@ -53,13 +81,21 @@ function useLift(place: RefObject<HTMLElement | null>, on: boolean): number | nu
     });
     came.observe(page, { childList: true });
     layers();
+    // (a bar inside the page says when it comes and goes, and moves as the page is scrolled to its end)
+    const forget = onPageFeet(follow);
+    const scrolled = () => {
+      if (feet().length) measure();
+    };
+    page.addEventListener("scroll", scrolled, { capture: true, passive: true });
     follow();
     return () => {
       came.disconnect();
       inside.disconnect();
       sized.disconnect();
+      forget();
+      page.removeEventListener("scroll", scrolled, { capture: true });
     };
-  }, [place, on]);
+  }, [place, on, which]);
   return lift;
 }
 
@@ -102,7 +138,7 @@ function Body({ said, onNext }: { said: Said; onNext?: () => void }) {
 
 /**
  * The newest message, at the bottom of the page, clear of its title and its buttons, of the bar of
- * the books chosen and of the reader's foot (`useLift`): read out as it comes (`role="status"`, and
+ * the books chosen, of the reader's foot and of the bar of a book to organize (`useLift`): read out as it comes (`role="status"`, and
  * `role="alert"` for a failure), and closed with its button. `first`, when there is one, stands
  * above it in the same place, until it is closed (what a version brings: `WhatIsNew.tsx`).
  */
@@ -111,7 +147,7 @@ export function SaidNow({ first }: { first?: ReactNode }) {
   const { list, shown } = useSaid();
   const said = shown === null ? undefined : list.find((m) => m.id === shown);
   const place = useRef<HTMLDivElement>(null);
-  const lift = useLift(place, !!said || !!first);
+  const lift = useLift(place, !!said || !!first, said?.id);
   useEffect(() => {
     if (!said) return;
     const timer = window.setTimeout(() => putAway(said.id), said.failed ? FAILURE_SHOWN_FOR : SHOWN_FOR);
@@ -119,7 +155,7 @@ export function SaidNow({ first }: { first?: ReactNode }) {
   }, [said]);
   // (the place is always there, so that what comes into it is read out)
   return (
-    <div ref={place} className="said-place" aria-live="polite" style={(said || first) && lift !== null ? { bottom: lift + 10 } : undefined}>
+    <div ref={place} className="said-place" aria-live="polite" style={(said || first) && lift !== null ? { bottom: lift + CLEAR } : undefined}>
       {first}
       {said ? (
         <div key={said.id} className={said.failed ? "toast toast-failed" : "toast"} role={said.failed ? "alert" : "status"}>

@@ -8,6 +8,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorMessage, IMAGE_EXTENSIONS } from "../library";
 import { onTurned, sayDone, sayWhat } from "../undo";
+import { atPageFoot } from "../pageFoot";
 import type { BookDetails, OwnCovers, SpareCover } from "../types";
 import {
   canTypeOwn,
@@ -770,7 +771,7 @@ export function SortBook({
       ) : null}
 
       {choice.status === "applied" ? (
-        <div className="sort-actions">
+        <div className="sort-actions" ref={atPageFoot}>
           <span className="small">{t("sort.written")}</span>
           <div>
             <button type="button" className="secondary" onClick={onRevert}>
@@ -779,7 +780,7 @@ export function SortBook({
           </div>
         </div>
       ) : (
-        <div className="sort-actions">
+        <div className="sort-actions" ref={atPageFoot}>
           <span className={refused || revision > seen ? "small sort-changed" : "small"} role="status">
             {refused ? t("sort.changedRefused") : blocked ? t("sort.ownToFix") : revision > seen ? t("sort.changedNow") : saved ? t("sort.choiceSaved") : t("sort.safety")}
           </span>

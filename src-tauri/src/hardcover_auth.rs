@@ -29,7 +29,24 @@ const CLIENT_ID: &str = "653f06ac-2b9f-4c88-b9d2-a3a6af69670c";
 /// What Armarius asks for: the public catalogue (series, books, editions, search), the reader's
 /// public profile (their name, to show who is signed in), and renewing the access in the
 /// background, for the check of new releases at startup.
+///
+/// The member's own shelves ([`READ_SHELVES`], [`WRITE_SHELVES`]) are not among them: Hardcover lets
+/// an application ask no more than it was registered for, and refuses the whole sign-in otherwise.
+/// Once the maintainer has added the two to the registration, they are added here, and those who are
+/// signed in sign in once more. Until then the shelves are for who gives a personal key.
 pub const SCOPE: &str = "read:catalog read:me:content offline_access";
+
+/// The leave to read the member's shelves, and the one to write there.
+pub const READ_SHELVES: &str = "read:library";
+pub const WRITE_SHELVES: &str = "write:library";
+
+/// What is asked for: the ARMARIUS_HARDCOVER_SCOPE variable (trying a registration before it is
+/// built in, as [`client_id`]), then what is built in.
+pub fn scope() -> &'static str {
+    static ASKED: std::sync::LazyLock<Option<String>> =
+        std::sync::LazyLock::new(|| std::env::var("ARMARIUS_HARDCOVER_SCOPE").ok().map(|scope| scope.trim().to_string()).filter(|scope| !scope.is_empty()));
+    ASKED.as_deref().unwrap_or(SCOPE)
+}
 
 const CALLBACK_PATH: &str = "/callback";
 
@@ -58,7 +75,7 @@ fn provider(endpoints: &Endpoints, client_id: &str) -> Provider {
         endpoints: endpoints.clone(),
         client_id: client_id.to_string(),
         client_secret: None,
-        scope: SCOPE,
+        scope: scope(),
         host: "127.0.0.1",
         path: CALLBACK_PATH,
         also: &[],
@@ -259,6 +276,9 @@ mod tests {
         assert_eq!((session.access_token.as_str(), session.refresh_token.as_deref(), session.expires_at, session.ended), ("hc_at_1", Some("hc_rt_1"), 4_600, false));
         // the tab says so, in the words given, safely
         assert!(tab.contains("Signed in &lt;ok&gt;") && !tab.contains("<ok>"));
+        // what they allowed is kept, renewed or not
+        assert!(session.allows("read:catalog") && !session.allows(READ_SHELVES) && !session.allows("read"));
+        assert!(!Session { scope: None, ..session.clone() }.allows("read:catalog"));
         // the local address is the one Hardcover is told to register, whatever the port
         let redirect = seen.lock().unwrap().redirect_uri.clone();
         assert!(redirect.starts_with("http://127.0.0.1:") && redirect.ends_with("/callback"));
@@ -269,6 +289,7 @@ mod tests {
         let named = Session { username: Some("maxime".into()), ..session.clone() };
         let renewed = renew(&endpoints, "armarius-test", &named, 5_000).unwrap();
         assert_eq!((renewed.access_token.as_str(), renewed.refresh_token.as_deref(), renewed.expires_at, renewed.username.as_deref()), ("hc_at_2", Some("hc_rt_2"), 8_600, Some("maxime")));
+        assert_eq!(renewed.scope.as_deref(), Some(SCOPE));
         // a refresh token Hardcover no longer knows is refused, which is not a network failure
         assert_eq!(renew(&endpoints, "armarius-test", &renewed, 5_000), Err(TokenError::Refused("That grant is not valid".into())));
         assert_eq!(renew(&endpoints, "armarius-test", &Session { refresh_token: None, ..session.clone() }, 5_000), Err(TokenError::Refused("no refresh token".into())));

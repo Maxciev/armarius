@@ -473,6 +473,11 @@ export async function readerSteps(kit) {
     await must("the strip", `document.querySelector("${LAYER} .reading-aloud")`, 5000);
     if (!(await until(`window.__silent.length`, 2000))) await page.clickOn(`${LAYER} .reading-aloud-play`);
     await must("sentences are spoken, one after the other", `window.__silent.length > 1`, 40_000);
+    // (the bar has every button it can have: none is out of the window)
+    const out = await page.eval(
+      `(() => { const bar = document.querySelector("${LAYER} .reading-bar"); const { left, right } = bar.getBoundingClientRect(); return [...bar.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().right > right + 1 || b.getBoundingClientRect().left < left - 1).map((b) => b.textContent); })()`,
+    );
+    if (out.length) throw new Error(`out of the window: ${out.join(", ")}`);
     await picture("reader-aloud");
     if (!(await page.eval(`${R}.drawn().length`))) throw new Error("the highlight is no longer drawn while the page is read");
     await press(`${LAYER} .reading-aloud button:last-child`);
