@@ -5414,12 +5414,26 @@ What the entry above had left, and more than it said. A test kills the program a
 
 **Found by the same reading, tried on `main` too, and left**:
 
-- **Without any kill**: edit a book, attach a PDF in place of another, Ctrl+Z, Ctrl+Z: the second says "changed since", and the edit stays. The date the files changed, put back by the first, is the one of the new file (`merge.rs`, `attach_noted`, `back_changed`).
+- **Without any kill** (put right in the next entry): edit a book, attach a PDF in place of another, Ctrl+Z, Ctrl+Z: the second says "changed since", and the edit stays. The date the files changed, put back by the first, is the one of the new file (`merge.rs`, `attach_noted`, `back_changed`).
 - After a kill made good, an edit made after the attachment cannot be done again: the same date.
 - **A merge killed after a book has moved is not made good**: taken back, the next Ctrl+Z says that the bin has no such entry though the book is back; done again, the other book stays in the library's bin and Ctrl+Z does not bring it back. Every book and format was in the library or in its bin.
 - Killed between the writing of the journal's new file and the removal of the old one, the gesture is offered once more and does nothing.
 
 **Not tried**: the application's window; a real library; a cut of the power (the program is killed, the computer is not); a Mac.
+
+### An edit made before a file was replaced, taken back after it (2026-12-29)
+
+Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: the second said "changed since" and the edit stayed, without any accident. An edit is taken back when the card is to the letter the one it left (`undo.rs`, `held`), and the replacement taken back left another card, for two causes. The first was found by the reader of the entry above.
+
+- **The date the files changed** was read once the card had the new one: Ctrl+Z put back the date of the replacement. It is read before.
+- **The place of the file on the card**: the file replaced came back last. A book with an EPUB and a PDF whose EPUB is replaced had this fault too. The journal keeps the place of each file (`at`), and the file takes it again.
+- A gesture noted by a version before this one has neither: its Ctrl+Z does as before.
+
+**Tests**: one new in `folder/merge.rs`: an edit, a replacement, an edit, taken back and done again twice, the card compared to the letter at each turn, with the file replaced first, second or last on the card. With the date alone read too late 40 turns of 60 are wrong, with the place alone not kept 24, with both put right none. 1,157 pass in the Rust; one of them (`waiting_for_the_sources_holds_nobody`, which waits five seconds for made-up sources) failed while another session compiled, and passed six times of six run alone.
+
+**Read by someone else** (`risk-reviewer`): READING
+
+**Not tried**: the application's window; a real library.
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 
