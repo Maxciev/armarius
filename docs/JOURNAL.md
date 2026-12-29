@@ -5633,3 +5633,31 @@ The review NETWORK.md's decision 15 asks for before any version holds the server
 **How it was run.** The review built nothing. The program was the `serve_library` built for release at 10:58 that day in NW1's worktree, copied aside; that worktree's `served/*.rs`, `device/` and `settings.rs` were `main`'s byte for byte when compared, and the build's date is 39 minutes after the last commit that touched them. A made-up library of 300 books (`make_library`, seed 7), a data folder of its own, port 18391 on `127.0.0.1`; a Kobo's sync written by hand in that data folder. All of it was under the review's worktree and removed after. `H:` was absent.
 
 **Not tried**: a real reading application, browser, KOReader or Kobo; any network, so nothing from a second address, nothing of the firewall, no call from a public address; the window ("Who connected today" was read in the code); the reading page with a book written to do harm (NW3 tried it in Chromium); the engine that makes a KEPUB given a file written to do harm; the Mac and Linux. No test was run. 5,000 places were not written (it would have written some 50 GB): the 21 MB a call is worked out from 300. What a Kobo sends besides what Armarius reads is thought, not seen.
+
+### People, in the Rust (session EV2, 2026-12-29)
+
+A library can hold several people, each with their own reading. Nothing shows yet: the window is EV3's. How it is built: [EVERYWHERE.md](EVERYWHERE.md), decisions 6 to 10 and "Changed while built".
+
+**What is kept.** `.armarius/people.json` (who they are) and `.armarius/people/<person>/marks.json` (what one of them says of each book). The first person's reading stays on the cards, where 0.9.3 reads it. The index shows one person at a time, the one this computer's settings name; changing them writes only the books whose marks differ.
+
+**What follows the person at the window**: read, set aside, the part read, the days, the stars; the filters, the orders and the smart shelves made of these; "To read"; "My reading" and the goals; the name on a note; Ctrl+Z, which takes a mark back where it was written. The title, the tags, the shelves made by hand, the covers are everyone's.
+
+**An e-reader is a person's.** What is read on it is written to that person, by the cable, by a Kobo's own sync, by KOReader (whose user name says who). A reader of someone removed, or whose record is damaged, is nobody's: what it says is written nowhere.
+
+**With one person, nothing changes.** The 1,083 tests there were pass without an assertion changed. The speeds at 10,000 books, before and after, one after the other on the same library:
+
+@@FIGURES@@
+
+**Read by someone else.** The first reading said `STOP`, and was right on its five points, each now with its test:
+
+- A person's file held for a moment by a sync tool read as "nothing said", and a Kobo that follows a smart shelf would have lost its books. A question asked for a reader now reads the file itself, or fails.
+- A person removed on another computer while at the window here: the next marks were written as the first person's. They are refused, and the window says so.
+- An e-reader's record lost made it the first person's. It is nobody's until someone says whose.
+- Two books made one stopped halfway when one person's file was a later version's. Every file is looked at first.
+- A person added with the first name an e-reader has takes it, and a synced Kobo's shelf changes at once. That is decision 9; EV3's window has to say it before.
+
+The second reading said `PASS`, with two points put right: a file taken away for a moment is an error too, not "nothing said"; a person given another name is still known by the former, which their KOReader signs in with.
+
+**Decided alone**: a mark that could go to the wrong person is refused rather than guessed; no `history/` for another person's marks (Ctrl+Z has them); two people cannot have one first name, accents and capitals apart; one removed keeps their file, and comes back with the same name.
+
+**Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.

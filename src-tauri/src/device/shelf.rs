@@ -792,6 +792,7 @@ pub struct KnownReader {
     pub color: Option<String>,
     pub owner: Option<String>,
     /// Whose it is, as `Remembered` has it.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub person: Option<String>,
     pub address: Option<String>,
     /// What it takes by mail, best first; nothing while it has no address.

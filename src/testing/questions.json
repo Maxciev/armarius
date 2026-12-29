@@ -6301,7 +6301,6 @@
       ],
       "name": "kindle",
       "owner": null,
-      "person": null,
       "profile": "kindle",
       "seenAt": "",
       "sync": null
@@ -6317,7 +6316,6 @@
       "mailFormats": [],
       "name": "kobo",
       "owner": null,
-      "person": null,
       "profile": "",
       "seenAt": "",
       "sync": null
