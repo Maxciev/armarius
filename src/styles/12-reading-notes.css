@@ -1,0 +1,204 @@
+/* Reading: the book's highlights, notes and bookmarks. */
+
+/*
+ * The five colours, and how strongly they are laid over the page: the paper's, so that the words
+ * under them stay readable (`readable.test.ts`), whether the colour is mixed with the ink as
+ * a marker's is, or only laid over it. What is drawn over the page takes them from the stage.
+ */
+.reading-stage[data-paper] {
+  --note-yellow: #f5c400;
+  --note-green: #4fc24a;
+  --note-blue: #3f9df0;
+  --note-pink: #f0559a;
+  --note-violet: #8a5cf0;
+  --note-strength: 0.32;
+  --note-blend: multiply;
+}
+.reading-stage[data-paper="night"] {
+  --note-yellow: #9a7800;
+  --note-green: #1f8a2c;
+  --note-blue: #1c6fd0;
+  --note-pink: #c02a6a;
+  --note-violet: #7a3fe0;
+  --note-strength: 0.3;
+  --note-blend: screen;
+}
+
+/* a colour to choose, beside a passage and in a note's box */
+.reading-swatch {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--muted);
+  border-radius: var(--radius-round);
+  cursor: pointer;
+}
+.reading-swatch:hover {
+  border-color: var(--ink);
+}
+.reading-swatch[aria-checked="true"] {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.reading-swatch-yellow {
+  background: var(--note-yellow);
+}
+.reading-swatch-green {
+  background: var(--note-green);
+}
+.reading-swatch-blue {
+  background: var(--note-blue);
+}
+.reading-swatch-pink {
+  background: var(--note-pink);
+}
+.reading-swatch-violet {
+  background: var(--note-violet);
+}
+.reading-swatches {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-2);
+}
+/* (what is said under what is offered for a passage) */
+.reading-passage > p {
+  flex: 1 1 100%;
+  width: 0;
+  margin: 0;
+  padding: 0 var(--space-3);
+}
+
+/* ---------- A note's box, beside its passage ---------- */
+.reading-note-box {
+  z-index: 3;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  width: min(340px, calc(100% - 16px));
+  /* (in a low window its foot is reached by scrolling inside it) */
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.reading-note-box > * {
+  flex: none;
+}
+.reading-note-box > p {
+  width: auto;
+  padding: 0;
+}
+.reading-passage textarea {
+  width: 100%;
+  min-height: 4.2em;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.reading-note-do {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* ---------- At the page's corner: a bookmark, a note written on the page ---------- */
+.reading-corner {
+  position: absolute;
+  top: 0;
+  inset-inline-end: clamp(32px, 5%, 72px);
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--paper-ink);
+  pointer-events: none;
+}
+.reading-corner[hidden] {
+  display: none;
+}
+.reading-corner-mark {
+  width: 16px;
+  height: 26px;
+  background: var(--paper-ink);
+  opacity: 0.72;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+.reading-corner-note {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--paper-ink);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* ---------- The panel "Notes" ---------- */
+.reading-notes-head {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}
+.reading-notes-head > * {
+  margin: 0;
+}
+.reading-noted {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.reading-noted:last-child {
+  border-bottom: 0;
+}
+.reading-noted .reading-toc-item {
+  display: grid;
+  gap: var(--space-2);
+}
+.reading-noted-text,
+.reading-noted-words {
+  margin: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow-wrap: anywhere;
+}
+.reading-noted-text {
+  font-family: var(--font-title);
+}
+.reading-noted-words {
+  white-space: pre-line;
+}
+:is(.reading-noted-yellow, .reading-noted-green, .reading-noted-blue, .reading-noted-pink, .reading-noted-violet, .reading-noted-plain) {
+  padding-inline-start: var(--space-4);
+  border-inline-start: 4px solid var(--noted, var(--line-strong));
+}
+.reading-noted-yellow {
+  --noted: var(--note-yellow);
+}
+.reading-noted-green {
+  --noted: var(--note-green);
+}
+.reading-noted-blue {
+  --noted: var(--note-blue);
+}
+.reading-noted-pink {
+  --noted: var(--note-pink);
+}
+.reading-noted-violet {
+  --noted: var(--note-violet);
+}
+.reading-noted-do {
+  display: flex;
+  gap: var(--space-6);
+  padding: 0 var(--space-5);
+}

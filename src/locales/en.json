@@ -256,7 +256,11 @@
     "proposalRefused": "This was not accepted: {{detail}}",
     "batchChanged": "The assistant changed what is proposed for this book in the meantime. Look at it, then try again.",
     "notReadings": "This file is not an export from Babelio: {{detail}}",
-    "textOff": "The text of the books is not indexed: create the index on the page “In the text”."
+    "textOff": "The text of the books is not indexed: create the index on the page “In the text”.",
+    "noteNotFound": "This note is no longer in the library.",
+    "noteTooLong": "This is too long for a note: a passage can have 2,000 characters, and what you write 20,000.",
+    "badNotes": "The file of this book’s notes (notes.json, in its folder) cannot be read. Armarius left it as it is.",
+    "notesChanged": "Another program is changing this book’s notes. Try again in a moment."
   },
   "missing": {
     "title": "Missing books",
@@ -1525,6 +1529,43 @@
       "tight": "Tight",
       "usual": "Usual",
       "loose": "Loose"
+    },
+    "notes": {
+      "title": "Notes",
+      "write": "Note",
+      "writeHere": "Note on this page",
+      "bookmark": "Bookmark",
+      "highlight": {
+        "yellow": "Yellow highlight",
+        "green": "Green highlight",
+        "blue": "Blue highlight",
+        "pink": "Pink highlight",
+        "violet": "Violet highlight"
+      },
+      "colour": "Colour of the highlight",
+      "words": "Your note",
+      "count": "Notes ({{n}})",
+      "kinds": {
+        "all": "All",
+        "highlight": "Highlights",
+        "note": "Notes",
+        "bookmark": "Bookmarks"
+      },
+      "none": "Nothing noted in this book yet. Select a passage on the page to highlight it or to write about it.",
+      "noneOnPages": "Nothing noted in this book yet.",
+      "fixed": "The text of this book does not flow: a note goes with a page, and no passage can be highlighted.",
+      "notFound": "Not found in this file",
+      "notRead": "The notes of this book could not be read.",
+      "notSaved": "The note was not saved.",
+      "notRemoved": "The note was not removed.",
+      "notRestored": "The note was not put back.",
+      "removed": {
+        "highlight": "Highlight removed.",
+        "note": "Note removed.",
+        "bookmark": "Bookmark removed."
+      },
+      "keyList": "The book’s highlights, notes and bookmarks",
+      "keyMark": "Put a bookmark on the page, or take it off"
     }
   },
   "enhance": {

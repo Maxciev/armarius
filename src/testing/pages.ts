@@ -13,4 +13,7 @@ import "../components/AlsoInText";
 import "../components/BookReader";
 import "../reader/Contents";
 import "../reader/Display";
+import "../reader/NotesOver";
+import "../reader/NotesPanel";
+import "../components/BookNotes";
 import "../components/EditDialog";

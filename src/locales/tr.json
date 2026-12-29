@@ -256,7 +256,11 @@
     "proposalRefused": "Bu kabul edilmedi: {{detail}}",
     "batchChanged": "Asistan bu arada bu kitap için önerileni değiştirdi. Bakın, sonra yeniden deneyin.",
     "notReadings": "Bu dosya bir Babelio dışa aktarımı değil: {{detail}}",
-    "textOff": "Kitapların metninin dizini yok: “Metinde” sayfasından oluşturun."
+    "textOff": "Kitapların metninin dizini yok: “Metinde” sayfasından oluşturun.",
+    "noteNotFound": "Bu not artık kitaplıkta değil.",
+    "noteTooLong": "Bu, bir not için çok uzun: seçilen bölüm 2.000, yazdığınız metin 20.000 karakter olabilir.",
+    "badNotes": "Bu kitabın not dosyası (klasöründeki notes.json) okunamıyor. Armarius dosyayı olduğu gibi bıraktı.",
+    "notesChanged": "Başka bir program bu kitabın notlarını değiştiriyor. Birazdan yeniden deneyin."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -1525,6 +1529,43 @@
       "tight": "Sık",
       "usual": "Normal",
       "loose": "Geniş"
+    },
+    "notes": {
+      "title": "Notlar",
+      "write": "Not",
+      "writeHere": "Bu sayfaya not",
+      "bookmark": "Yer imi",
+      "highlight": {
+        "yellow": "Sarıyla vurgula",
+        "green": "Yeşille vurgula",
+        "blue": "Maviyle vurgula",
+        "pink": "Pembeyle vurgula",
+        "violet": "Morla vurgula"
+      },
+      "colour": "Vurgunun rengi",
+      "words": "Notunuz",
+      "count": "Notlar ({{n}})",
+      "kinds": {
+        "all": "Tümü",
+        "highlight": "Vurgular",
+        "note": "Notlar",
+        "bookmark": "Yer imleri"
+      },
+      "none": "Bu kitapta henüz not alınmamış. Vurgulamak ya da hakkında yazmak için sayfada bir bölüm seçin.",
+      "noneOnPages": "Bu kitapta henüz not alınmamış.",
+      "fixed": "Bu kitabın metni sabit düzenli: not bir sayfaya aittir ve hiçbir bölüm vurgulanamaz.",
+      "notFound": "Bu dosyada bulunamadı",
+      "notRead": "Bu kitabın notları okunamadı.",
+      "notSaved": "Not kaydedilmedi.",
+      "notRemoved": "Not kaldırılmadı.",
+      "notRestored": "Not geri getirilmedi.",
+      "removed": {
+        "highlight": "Vurgu kaldırıldı.",
+        "note": "Not kaldırıldı.",
+        "bookmark": "Yer imi kaldırıldı."
+      },
+      "keyList": "Kitabın vurguları, notları ve yer imleri",
+      "keyMark": "Sayfaya yer imi koy ya da kaldır"
     }
   },
   "enhance": {

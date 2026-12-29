@@ -157,7 +157,7 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
     const format = typeof at?.format === "string" ? at.format.toUpperCase() : null;
     const chosen = format && readableFormat(book, format) === format ? format : null;
     if (chosen) setAskedFormats((asked) => (asked[key] === chosen ? asked : { ...asked, [key]: chosen }));
-    if (at && (typeof at.fraction === "number" || typeof at.href === "string" || typeof at.find === "string")) setAskedStarts((asked) => ({ ...asked, [key]: { ...at } }));
+    if (at && (typeof at.fraction === "number" || typeof at.href === "string" || typeof at.find === "string" || at.notes)) setAskedStarts((asked) => ({ ...asked, [key]: { ...at } }));
     setReading((memory) => (memory ? { ...memory, tabs: memory.tabs.includes(key) ? memory.tabs : [...memory.tabs, key], active: key } : memory));
   }, []);
   /** The reader took the place asked for: a book opened again later is where it was left. */

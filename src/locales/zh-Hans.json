@@ -246,7 +246,11 @@
     "proposalRefused": "未被接受：{{detail}}",
     "batchChanged": "助手在此期间更改了对此书的建议。请查看后重试。",
     "notReadings": "此文件不是从 Babelio 导出的：{{detail}}",
-    "textOff": "书籍正文没有索引：请在“正文中”页面创建。"
+    "textOff": "书籍正文没有索引：请在“正文中”页面创建。",
+    "noteNotFound": "这条笔记已不在书库中。",
+    "noteTooLong": "对笔记来说太长了：选中的文字最多 2,000 个字符，您写的内容最多 20,000 个字符。",
+    "badNotes": "无法读取这本书的笔记文件（其文件夹中的 notes.json）。Armarius 未改动该文件。",
+    "notesChanged": "另一个程序正在更改这本书的笔记。请稍后重试。"
   },
   "missing": {
     "title": "缺失的书",
@@ -1444,6 +1448,43 @@
       "tight": "紧凑",
       "usual": "标准",
       "loose": "宽松"
+    },
+    "notes": {
+      "title": "笔记",
+      "write": "笔记",
+      "writeHere": "为本页写笔记",
+      "bookmark": "书签",
+      "highlight": {
+        "yellow": "黄色高亮",
+        "green": "绿色高亮",
+        "blue": "蓝色高亮",
+        "pink": "粉色高亮",
+        "violet": "紫色高亮"
+      },
+      "colour": "高亮颜色",
+      "words": "您的笔记",
+      "count": "笔记（{{n}}）",
+      "kinds": {
+        "all": "全部",
+        "highlight": "高亮",
+        "note": "笔记",
+        "bookmark": "书签"
+      },
+      "none": "这本书还没有任何笔记。在页面上选中一段文字，即可高亮或写下笔记。",
+      "noneOnPages": "这本书还没有任何笔记。",
+      "fixed": "这本书的文字是固定版式：笔记只能写在页面上，无法高亮文字。",
+      "notFound": "在此文件中未找到",
+      "notRead": "无法读取这本书的笔记。",
+      "notSaved": "笔记未保存。",
+      "notRemoved": "笔记未移除。",
+      "notRestored": "笔记未恢复。",
+      "removed": {
+        "highlight": "已移除高亮。",
+        "note": "已移除笔记。",
+        "bookmark": "已移除书签。"
+      },
+      "keyList": "本书的高亮、笔记和书签",
+      "keyMark": "给本页添加或移除书签"
     }
   },
   "enhance": {

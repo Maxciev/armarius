@@ -42,7 +42,8 @@ export function usePointer({ hear, stage, look, onLook, fixed, panel, side, turn
   const onPageClick = (e: MouseEvent, doc: Document) => {
     const target = e.target as Element | null;
     const frame = doc.defaultView?.frameElement;
-    if (!stage.current || !frame || target?.closest?.("a[href]") || !(doc.getSelection()?.isCollapsed ?? true)) return;
+    // (a click a tool took for itself, on a highlight, turns nothing)
+    if (e.defaultPrevented || !stage.current || !frame || target?.closest?.("a[href]") || !(doc.getSelection()?.isCollapsed ?? true)) return;
     const box = stage.current.getBoundingClientRect();
     const share = (frame.getBoundingClientRect().left + e.clientX - box.left) / Math.max(1, box.width);
     if (share < 0.25) side("left");

@@ -256,7 +256,11 @@
     "proposalRefused": "Dies wurde nicht angenommen: {{detail}}",
     "batchChanged": "Der Assistent hat inzwischen geändert, was für dieses Buch vorgeschlagen wird. Sehen Sie es sich an und versuchen Sie es erneut.",
     "notReadings": "Diese Datei ist kein Export von Babelio: {{detail}}",
-    "textOff": "Für den Text der Bücher gibt es keinen Index: Erstellen Sie ihn auf der Seite „Im Text“."
+    "textOff": "Für den Text der Bücher gibt es keinen Index: Erstellen Sie ihn auf der Seite „Im Text“.",
+    "noteNotFound": "Diese Notiz ist nicht mehr in der Bibliothek.",
+    "noteTooLong": "Das ist zu lang für eine Notiz: Eine Stelle kann 2.000 Zeichen haben, Ihr eigener Text 20.000.",
+    "badNotes": "Die Datei mit den Notizen dieses Buches (notes.json, in seinem Ordner) ist nicht lesbar. Armarius hat sie unverändert gelassen.",
+    "notesChanged": "Ein anderes Programm ändert gerade die Notizen dieses Buches. Versuchen Sie es gleich noch einmal."
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -1525,6 +1529,43 @@
       "tight": "Eng",
       "usual": "Normal",
       "loose": "Weit"
+    },
+    "notes": {
+      "title": "Notizen",
+      "write": "Notiz",
+      "writeHere": "Notiz zu dieser Seite",
+      "bookmark": "Lesezeichen",
+      "highlight": {
+        "yellow": "Gelb markieren",
+        "green": "Grün markieren",
+        "blue": "Blau markieren",
+        "pink": "Rosa markieren",
+        "violet": "Violett markieren"
+      },
+      "colour": "Farbe der Markierung",
+      "words": "Ihre Notiz",
+      "count": "Notizen ({{n}})",
+      "kinds": {
+        "all": "Alles",
+        "highlight": "Markierungen",
+        "note": "Notizen",
+        "bookmark": "Lesezeichen"
+      },
+      "none": "In diesem Buch ist noch nichts notiert. Wählen Sie auf der Seite eine Stelle aus, um sie zu markieren oder etwas dazu zu schreiben.",
+      "noneOnPages": "In diesem Buch ist noch nichts notiert.",
+      "fixed": "Der Text dieses Buches hat ein festes Layout: Eine Notiz gehört zu einer Seite, und keine Stelle kann markiert werden.",
+      "notFound": "In dieser Datei nicht gefunden",
+      "notRead": "Die Notizen dieses Buches konnten nicht gelesen werden.",
+      "notSaved": "Die Notiz wurde nicht gespeichert.",
+      "notRemoved": "Die Notiz wurde nicht entfernt.",
+      "notRestored": "Die Notiz wurde nicht wiederhergestellt.",
+      "removed": {
+        "highlight": "Markierung entfernt.",
+        "note": "Notiz entfernt.",
+        "bookmark": "Lesezeichen entfernt."
+      },
+      "keyList": "Markierungen, Notizen und Lesezeichen des Buches",
+      "keyMark": "Ein Lesezeichen auf die Seite setzen oder es entfernen"
     }
   },
   "enhance": {

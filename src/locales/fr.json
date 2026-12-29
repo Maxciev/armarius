@@ -266,7 +266,11 @@
     "proposalRefused": "Ceci n’a pas été accepté : {{detail}}",
     "batchChanged": "L’assistant a changé entre-temps ce qui est proposé pour ce livre. Regardez-le, puis recommencez.",
     "notReadings": "Ce fichier n’est pas un export de Babelio : {{detail}}",
-    "textOff": "Le texte des livres n’a pas d’index : faites-le depuis la page « Dans le texte »."
+    "textOff": "Le texte des livres n’a pas d’index : faites-le depuis la page « Dans le texte ».",
+    "noteNotFound": "Cette note n’est plus dans la bibliothèque.",
+    "noteTooLong": "C’est trop long pour une note : un passage peut avoir 2 000 caractères, et ce que vous écrivez 20 000.",
+    "badNotes": "Le fichier des notes de ce livre (notes.json, dans son dossier) est illisible. Armarius l’a laissé tel quel.",
+    "notesChanged": "Un autre programme modifie les notes de ce livre. Réessayez dans un instant."
   },
   "missing": {
     "title": "Livres manquants",
@@ -1606,6 +1610,43 @@
       "tight": "Serré",
       "usual": "Normal",
       "loose": "Aéré"
+    },
+    "notes": {
+      "title": "Notes",
+      "write": "Note",
+      "writeHere": "Note sur cette page",
+      "bookmark": "Marque-page",
+      "highlight": {
+        "yellow": "Surligner en jaune",
+        "green": "Surligner en vert",
+        "blue": "Surligner en bleu",
+        "pink": "Surligner en rose",
+        "violet": "Surligner en violet"
+      },
+      "colour": "Couleur du surlignage",
+      "words": "Votre note",
+      "count": "Notes ({{n}})",
+      "kinds": {
+        "all": "Tout",
+        "highlight": "Surlignages",
+        "note": "Notes",
+        "bookmark": "Marque-pages"
+      },
+      "none": "Rien n’est encore noté dans ce livre. Sélectionnez un passage dans la page pour le surligner ou écrire à son sujet.",
+      "noneOnPages": "Rien n’est encore noté dans ce livre.",
+      "fixed": "Le texte de ce livre a une mise en page fixe : une note va avec une page, et aucun passage ne peut être surligné.",
+      "notFound": "Introuvable dans ce fichier",
+      "notRead": "Les notes de ce livre n’ont pas pu être lues.",
+      "notSaved": "La note n’a pas été enregistrée.",
+      "notRemoved": "La note n’a pas été retirée.",
+      "notRestored": "La note n’a pas été remise.",
+      "removed": {
+        "highlight": "Surlignage retiré.",
+        "note": "Note retirée.",
+        "bookmark": "Marque-page retiré."
+      },
+      "keyList": "Les surlignages, notes et marque-pages du livre",
+      "keyMark": "Mettre un marque-page à la page, ou l’enlever"
     }
   },
   "enhance": {

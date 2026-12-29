@@ -6,6 +6,7 @@ import { discoverStandIn } from "./devDiscover";
 import { DevFields } from "./devFields";
 import { foundStandIn } from "./devFound";
 import { TextStandIn } from "./madeUpText";
+import { NotesStandIn } from "./notesLocally";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
 import { CONNECTOR_OFF } from "./connector";
@@ -423,8 +424,12 @@ export function installDevMock() {
   window.setInterval(() => {
     if (text.on && !text.paused) void textBooks().then((books) => text.state(books).state === "making" && text.read(books, Math.ceil(books.length / 30)));
   }, 500);
+  // a book's highlights, notes and bookmarks: not known to the program, unless ?notes is in the address
+  const notes = new NotesStandIn();
+  notes.on = new URLSearchParams(location.search).has("notes");
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
+      if (notes.answers(cmd)) return notes.answer(cmd, args, await textBooks());
       if (text.answers(cmd)) return text.answer(cmd, args, await textBooks());
       if (found.answers(cmd)) return found.answer(cmd, args);
       if (discover.answers(cmd)) return discover.answer(cmd, args);
@@ -541,6 +546,7 @@ export function installDevMock() {
           if (!book) throw { code: "bookNotInLibrary", detail: String(args?.id) };
           const edited = bookEdits.get(book.id) ?? {};
           return {
+            ...notes.details(book.id),
             // (with what was made of it since: a CBZ made of a CBR is one the window can read)
             book: { ...book, ...edited, formats: formatsOf(book) },
             description: book.hasComments

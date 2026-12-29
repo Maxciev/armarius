@@ -3,7 +3,9 @@
 // (`Bar.tsx`, `useKeys.ts`, `Panel.tsx`, `PassageBar.tsx`): `components/BookReader.tsx` knows none
 // of them by name.
 
+import { NOTE_COLOURS } from "../notes";
 import { late } from "./late";
+import type { NotesKept } from "./notesKept";
 import type { Passage, Reader, ReaderPart } from "./reader";
 
 /** A key held with others. On a Mac, `ctrl` is ⌘. */
@@ -20,6 +22,8 @@ export interface PassageAction {
   label: string;
   /** Its look, when it is not a word: the label is then said, not written. */
   className?: string;
+  /** The books it is for; those of its tool when it says nothing. */
+  offered?: (reader: Reader) => boolean;
   does: (reader: Reader, passage: Passage) => void;
 }
 
@@ -45,9 +49,50 @@ export interface ReaderTool {
   over?: ReaderPart;
   /** What it offers for a passage selected. */
   passage?: PassageAction[];
+  /** What it says there, under what is offered: a key of the translations. */
+  passageSaid?: (reader: Reader) => string | null;
 }
+
+/**
+ * The notes of the book, once they are read (`notesKept.ts`); nothing when the program keeps none:
+ * the tools below are then not offered.
+ */
+const notes = (reader: Reader) => reader.kept.notes as NotesKept | undefined;
 
 export const TOOLS: readonly ReaderTool[] = [
   { name: "contents", label: "reading.contents", button: "start", panel: { body: late(() => import("./Contents")), className: "reading-contents", nav: true } },
   { name: "look", label: "reading.look", button: "end", early: true, panel: { body: late(() => import("./Display")), className: "reading-look" } },
+  // the book's highlights, notes and bookmarks: what reads them and draws them over the page, always
+  // there; what is offered once the program is known to keep them
+  { name: "notesOver", label: "reading.notes.title", over: late(() => import("./NotesOver")) },
+  {
+    name: "notes",
+    label: "reading.notes.title",
+    button: "start",
+    key: { key: "N", ctrl: true, shift: true },
+    offered: (reader) => !!notes(reader),
+    panel: { body: late(() => import("./NotesPanel")), className: "reading-contents reading-notes" },
+    passage: [
+      ...NOTE_COLOURS.map((colour) => ({
+        name: colour,
+        label: `reading.notes.highlight.${colour}`,
+        className: `reading-swatch reading-swatch-${colour}`,
+        offered: (reader: Reader) => !reader.fixed,
+        does: (reader: Reader, passage: Passage) => void notes(reader)?.of.highlight(passage, colour),
+      })),
+      { name: "write", label: "reading.notes.write", offered: (reader) => !reader.fixed, does: (reader, passage) => void notes(reader)?.of.write(passage) },
+      { name: "writeHere", label: "reading.notes.writeHere", offered: (reader) => reader.fixed, does: (reader) => void notes(reader)?.of.writeHere() },
+      { name: "copy", label: "connector.copy", does: (reader, passage) => void notes(reader)?.of.copy(passage) },
+    ],
+    passageSaid: (reader) => (reader.fixed ? "reading.notes.fixed" : null),
+  },
+  {
+    name: "bookmark",
+    label: "reading.notes.bookmark",
+    button: "start",
+    key: { key: "B", ctrl: true },
+    offered: (reader) => !!notes(reader),
+    act: (reader) => void notes(reader)?.of.mark(),
+    on: (reader) => !!notes(reader)?.marked,
+  },
 ];

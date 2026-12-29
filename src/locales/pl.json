@@ -276,7 +276,11 @@
     "proposalRefused": "To nie zostało przyjęte: {{detail}}",
     "batchChanged": "Asystent zmienił w międzyczasie propozycję dla tej książki. Obejrzyj ją i spróbuj ponownie.",
     "notReadings": "Ten plik nie jest eksportem z Babelio: {{detail}}",
-    "textOff": "Tekst książek nie ma indeksu: utwórz go na stronie „W tekście”."
+    "textOff": "Tekst książek nie ma indeksu: utwórz go na stronie „W tekście”.",
+    "noteNotFound": "Tej notatki nie ma już w bibliotece.",
+    "noteTooLong": "To za długie na notatkę: fragment może mieć 2000 znaków, a Twój tekst 20 000.",
+    "badNotes": "Pliku z notatkami tej książki (notes.json, w jej folderze) nie da się odczytać. Armarius zostawił go bez zmian.",
+    "notesChanged": "Inny program zmienia notatki tej książki. Spróbuj ponownie za chwilę."
   },
   "missing": {
     "title": "Brakujące książki",
@@ -1687,6 +1691,43 @@
       "tight": "Ciasna",
       "usual": "Zwykła",
       "loose": "Luźna"
+    },
+    "notes": {
+      "title": "Notatki",
+      "write": "Notatka",
+      "writeHere": "Notatka do tej strony",
+      "bookmark": "Zakładka",
+      "highlight": {
+        "yellow": "Zaznacz na żółto",
+        "green": "Zaznacz na zielono",
+        "blue": "Zaznacz na niebiesko",
+        "pink": "Zaznacz na różowo",
+        "violet": "Zaznacz na fioletowo"
+      },
+      "colour": "Kolor zaznaczenia",
+      "words": "Twoja notatka",
+      "count": "Notatki ({{n}})",
+      "kinds": {
+        "all": "Wszystko",
+        "highlight": "Zaznaczenia",
+        "note": "Notatki",
+        "bookmark": "Zakładki"
+      },
+      "none": "W tej książce nic jeszcze nie zanotowano. Zaznacz fragment na stronie, aby go wyróżnić kolorem lub coś o nim napisać.",
+      "noneOnPages": "W tej książce nic jeszcze nie zanotowano.",
+      "fixed": "Tekst tej książki ma stały układ: notatka dotyczy strony, a żadnego fragmentu nie można wyróżnić kolorem.",
+      "notFound": "Nie znaleziono w tym pliku",
+      "notRead": "Nie udało się odczytać notatek tej książki.",
+      "notSaved": "Notatka nie została zapisana.",
+      "notRemoved": "Notatka nie została usunięta.",
+      "notRestored": "Notatka nie została przywrócona.",
+      "removed": {
+        "highlight": "Usunięto zaznaczenie.",
+        "note": "Usunięto notatkę.",
+        "bookmark": "Usunięto zakładkę."
+      },
+      "keyList": "Zaznaczenia, notatki i zakładki książki",
+      "keyMark": "Dodaj zakładkę do strony lub ją usuń"
     }
   },
   "enhance": {

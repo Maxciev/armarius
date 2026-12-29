@@ -7,7 +7,7 @@ import type { Hear } from "./useEngine";
 const SETTLED = 150;
 
 /** What shows of a passage, in pixels from the corner of the stage; null when none of it does. */
-function boxOf(range: Range, doc: Document, stage: HTMLElement, view: Reader["view"]): Passage["box"] | null {
+export function boxOf(range: Range, doc: Document, stage: HTMLElement, view: Reader["view"]): Passage["box"] | null {
   const frame = doc.defaultView?.frameElement as HTMLElement | null | undefined;
   if (!frame) return null;
   const at = frame.getBoundingClientRect();

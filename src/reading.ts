@@ -22,6 +22,8 @@ export interface ReadingStart {
   fraction?: number;
   /** Words to find there. Handed to the reader's tools (`Reader.start`); none uses it yet. */
   find?: string;
+  /** Opens the book's notes beside the page (`reader/NotesOver.tsx`). */
+  notes?: boolean;
 }
 
 export type Paper = "eink" | "cream" | "night";
@@ -257,6 +259,17 @@ function coverWhole(doc: Document) {
 }
 
 /**
+ * Takes out of a page the elements that are never shown. A place in a page (a CFI) counts its
+ * elements: a page read from the book, not from the screen, is counted as the one shown once these
+ * are gone (`reader/notesKept.ts`).
+ */
+export function dropUnsafe(doc: Document) {
+  for (const el of [...doc.querySelectorAll(UNSAFE)]) el.remove();
+  // (a link's address given by an animation)
+  for (const el of [...doc.querySelectorAll("animate, set")]) if (/href$/i.test(el.getAttribute("attributeName") ?? "")) el.remove();
+}
+
+/**
  * A page of a book with everything that could run code taken out: scripts, frames, plug-ins,
  * `on…` attributes, `javascript:` addresses. A book is content from anywhere; it only shows text
  * and pictures here. Nor does it ask the network for anything (session 75b): an address that leaves
@@ -269,9 +282,7 @@ export function cleanMarkup(text: string, type: string): string {
   let doc = new DOMParser().parseFromString(text, as);
   // a page that is not well formed is read the forgiving way, as the engine itself would
   if (doc.querySelector("parsererror") && as !== "text/html") doc = new DOMParser().parseFromString(text, "text/html");
-  for (const el of [...doc.querySelectorAll(UNSAFE)]) el.remove();
-  // (a link's address given by an animation)
-  for (const el of [...doc.querySelectorAll("animate, set")]) if (/href$/i.test(el.getAttribute("attributeName") ?? "")) el.remove();
+  dropUnsafe(doc);
   // (a sheet that would write the page anew, with what it likes in it; a sheet elsewhere)
   for (const node of [...doc.childNodes]) {
     if (node.nodeType !== 7 || node.nodeName !== "xml-stylesheet") continue;
