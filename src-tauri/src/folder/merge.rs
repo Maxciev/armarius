@@ -228,21 +228,21 @@ pub fn compare(library: &Path, data: &Path, keep: i64, other: i64) -> AppResult<
 }
 
 /// A file name free in `dir`: the name itself, else "name (2).ext"… The name of the file that is
-/// to be named (`own`), if it is in `dir` already, is free for it.
-fn free_name(dir: &Path, stem: &str, extension: &str, own: Option<&str>) -> String {
-    (1..).map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") }).find(|name| own == Some(name.as_str()) || !dir.join(name).exists()).expect("a free name")
+/// to be named (`own`), if it is in `dir` already, is free for it. A name the card gives already
+/// (`named`) is not, though its file may be missing: one would be taken for the other.
+fn free_name(dir: &Path, stem: &str, extension: &str, named: &[BookFile], own: Option<&str>) -> String {
+    let on_card = |name: &str| named.iter().any(|f| names::key(&f.name) == names::key(name));
+    let mut names = (1..).map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") });
+    names.find(|name| own == Some(name.as_str()) || !(dir.join(name).exists() || on_card(name))).expect("a free name")
 }
 
 /// Copies the files given into `dir`, named after the book (`stem`), each checked; none of them
-/// is left when one fails. The card's entries for them. A name the card gives already (`named`) is
-/// not free, though its file may be missing: the card would hold one for the other.
+/// is left when one fails. The card's entries for them. `named`: the files the card names already.
 fn copy_in(dir: &Path, stem: &str, named: &[BookFile], files: &[(PathBuf, &BookFile)]) -> AppResult<Vec<BookFile>> {
     let (cancel, copied) = (AtomicBool::new(false), AtomicU64::new(0));
     let mut written: Vec<BookFile> = Vec::new();
     for (source, file) in files {
-        let extension = extension_of(file);
-        let on_card = |name: &str| named.iter().any(|f| f.name.eq_ignore_ascii_case(name));
-        let name = (1..).map(|n| free_name(dir, &if n == 1 { stem.to_string() } else { format!("{stem} ({n})") }, &extension, None)).find(|name| !on_card(name)).expect("a free name");
+        let name = free_name(dir, stem, &extension_of(file), named, None);
         match copy_checked(source, &dir.join(&name), &cancel, &copied) {
             Ok((sha256, size)) => written.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: file.converted.clone() }),
             Err(e) => {
@@ -429,7 +429,7 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
         let back_changed = open.card.changed.get("files").cloned();
         open.write(|card| card.files.retain(|f| f.name != earlier.name))?;
         super::cut_point();
-        let entry = match bin::file_away(library, &dir, earlier, &open.card.title) {
+        let entry = match bin::file_away(library, &dir, &open.card, earlier, &open.card.title) {
             Ok(entry) => entry,
             Err(error) => {
                 // the card first, then the file it no longer names: a cut between the two leaves
@@ -459,7 +459,7 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
         // the new file takes the name the earlier had, when it is the book's own (when it is not,
         // the new one has the book's own name already, and keeps it): the card names both while it
         // changes name (`Card::renaming`), so that a cut leaves it found
-        let wanted = free_name(&dir, &stem, &extension_of(&new), Some(&new.name));
+        let wanted = free_name(&dir, &stem, &extension_of(&new), &open.card.files, Some(&new.name));
         if wanted != new.name {
             let was = new.name.clone();
             open.write(|card| {
@@ -1216,6 +1216,78 @@ mod tests {
                 assert_eq!(pdfs(&dir), (vec![earlier.to_string()], vec![]));
                 assert!(turn(&place, false).left.is_empty());
             }
+        }
+    }
+
+    /// The PDF replaced was missing, or was deleted since, and the new one, which has its name, is open
+    /// in another program at Ctrl+Z: it stays, and does not leave at the next Ctrl+Shift+Z for the one
+    /// that is not there.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_does_not_leave_for_one_that_is_missing() {
+        for missing in [true, false] {
+            let (place, id, _) = two_morts("missing-held");
+            let own = vec!["Mort - Terry Pratchett.pdf".to_string()];
+            let dir = with_a_pdf_named(&place, id, &own[0]);
+            if missing {
+                fs::remove_file(dir.join(&own[0])).unwrap();
+            }
+            attached(&place, id, b"the new PDF");
+            if !missing {
+                assert!(turn(&place, true).left.is_empty());
+                fs::remove_file(dir.join(&own[0])).unwrap();
+                assert!(turn(&place, false).left.is_empty());
+            }
+            let held = held_open(&dir.join(&own[0]));
+            assert_eq!(turn(&place, true).left[0].error.code, "trashFailed");
+            drop(held);
+            for back in [false, true, false] {
+                assert_eq!(pdfs(&dir), (own.clone(), own.clone()));
+                assert_eq!(fs::read(dir.join(&own[0])).unwrap(), b"the new PDF");
+                turn(&place, back);
+            }
+        }
+    }
+
+    /// The missing PDF's name is the book's own but for the case of an accented letter, which is one
+    /// name on Windows: the PDF attached in its place stays.
+    #[test]
+    fn a_missing_file_named_in_another_case_does_not_take_the_new_one_away() {
+        let (place, id, _) = two_morts("missing-accent");
+        let folder = index::by_id(&place.data, id).unwrap().unwrap().folder;
+        let dir = place.library.join(&folder);
+        let mut card = Card::read(&dir).unwrap();
+        card.title = "\u{c9}mile".into();
+        let missing = BookFile { name: "\u{e9}mile - Terry Pratchett.pdf".into(), format: "PDF".into(), size: 15, sha256: None, converted: None };
+        card.files.push(missing.clone());
+        card.write(&dir).unwrap();
+        index::refresh(&place.library, &place.data, id, &folder).unwrap();
+        attached(&place, id, b"the new PDF");
+        let own = vec!["\u{c9}mile - Terry Pratchett.pdf".to_string()];
+        for _ in 0..2 {
+            assert_eq!(pdfs(&dir), (own.clone(), own.clone()));
+            assert!(turn(&place, true).left.is_empty());
+            assert_eq!(pdfs(&dir), (vec![missing.name.clone()], vec![]));
+            assert!(turn(&place, false).left.is_empty());
+        }
+    }
+
+    /// The card names two PDFs, the second missing and of the book's own name: the one attached in
+    /// place of the first does not take that name.
+    #[test]
+    fn a_file_attached_takes_no_name_the_card_gives_to_another() {
+        let (place, id, _) = two_morts("two-named");
+        with_a_pdf_named(&place, id, "scan0001.pdf");
+        let dir = with_a_pdf_named(&place, id, "Mort - Terry Pratchett.pdf");
+        fs::remove_file(dir.join("Mort - Terry Pratchett.pdf")).unwrap();
+        attached(&place, id, b"the new PDF");
+        let new = "Mort - Terry Pratchett (2).pdf".to_string();
+        for _ in 0..2 {
+            assert_eq!(pdfs(&dir), (vec!["Mort - Terry Pratchett.pdf".into(), new.clone()], vec![new.clone()]));
+            assert_eq!(fs::read(dir.join(&new)).unwrap(), b"the new PDF");
+            assert!(turn(&place, true).left.is_empty());
+            assert_eq!(pdfs(&dir), (vec!["Mort - Terry Pratchett.pdf".into(), "scan0001.pdf".into()], vec!["scan0001.pdf".into()]));
+            assert!(turn(&place, false).left.is_empty());
         }
     }
 

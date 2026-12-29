@@ -2842,6 +2842,8 @@ ConvertTo-Json -Compress @($out)`;
       author: "",
       works: books.map((b, n) => ({ title: b.title, author: b.authors[0], isfdb: n + 1, wikidata: swapped[n] ?? n + 1, year: 1950 + n })),
     };
+    // (ISFDB's file is looked for once a day: a check made before the saga was given found none)
+    rmSync(join(place.data, "isfdb", "looked"), { force: true });
     let lists;
     do lists = await one.call("series_lists", { name: sources.saga.name, mine: true });
     while (!lists.finished);
