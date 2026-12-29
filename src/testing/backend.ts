@@ -282,6 +282,11 @@ export class Backend {
     return this;
   }
 
+  /** The settings as `get_settings` gives them, for a test that changes some. */
+  settings(): unknown {
+    return this.ownAnswer("get_settings", {});
+  }
+
   /**
    * Holds every answer to a command until the function returned is called: the answers then come,
    * in the order asked, and the command answers at once again.

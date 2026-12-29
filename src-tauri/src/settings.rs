@@ -549,6 +549,11 @@ fn saved_hardcover_token(settings: &Settings, now: u64) -> Option<String> {
     signed_in.or_else(|| settings.hardcover_token.clone()).map(|t| bare_token(&t)).filter(|t| !t.is_empty())
 }
 
+/// The personal key when there is one, whatever else is in use; else what Hardcover is sent.
+pub fn hardcover_key(settings: &Settings) -> Option<String> {
+    settings.hardcover_token.as_deref().map(bare_token).filter(|key| !key.is_empty()).or_else(|| hardcover_token(settings))
+}
+
 /// What to send Hardcover for the member's own shelves: the environment variable, the connection
 /// when it was given that leave, then the personal key, which most often has every leave.
 /// `hardcoverNoLeave` for someone who is signed in without it, `hardcoverNotSignedIn` for no one.
@@ -686,6 +691,27 @@ mod tests {
         assert_eq!(set_session_with(&data, None, &Unavailable).unwrap().hardcover_session, None);
         assert_eq!(load_with(&data, &Unavailable).hardcover_session, None);
         let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn the_shelves_at_hardcover_ask_for_a_leave() {
+        let session =
+            |scope: Option<&str>| Session { access_token: "hc_at_1".into(), refresh_token: Some("hc_rt_1".into()), expires_at: 5_000, username: None, ended: false, scope: scope.map(str::to_string) };
+        let with = |session: Option<Session>, key: Option<&str>| {
+            let settings = Settings { hardcover_session: session, hardcover_token: key.map(str::to_string), ..Default::default() };
+            saved_shelves_token(&settings, 4_000).map_err(|error| error.code)
+        };
+        let all = "read:catalog read:me:content offline_access read:library write:library";
+        // a sign-in without the leave gives way to a personal key, and is told apart from no key at all
+        assert_eq!(with(Some(session(Some(all))), Some("Bearer key")).as_deref(), Ok("hc_at_1"));
+        for without in [None, Some(hardcover_auth::SCOPE)] {
+            assert_eq!(with(Some(session(without)), Some("Bearer key")).as_deref(), Ok("key"));
+            assert_eq!(with(Some(session(without)), None), Err("hardcoverNoLeave"));
+        }
+        assert_eq!(with(None, None), Err("hardcoverNotSignedIn"));
+        // the key just pasted is the one checked, though the catalogue is asked with the connection
+        let both = Settings { hardcover_session: Some(session(None)), hardcover_token: Some("Bearer key".into()), ..Default::default() };
+        assert_eq!((hardcover_key(&both).as_deref(), saved_hardcover_token(&both, 4_000).as_deref()), (Some("key"), Some("hc_at_1")));
     }
 
     #[test]

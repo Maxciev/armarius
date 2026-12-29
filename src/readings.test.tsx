@@ -10,7 +10,7 @@ import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
-import type { ReadingFound, ReadingsLook, ReadingsToSend } from "./types";
+import type { ReadingFound, ReadingsLook, ReadingsToSend, Settings } from "./types";
 
 afterEach(() => {
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
@@ -253,5 +253,26 @@ describe("the shelves at Hardcover", () => {
     await openHardcover(() => undefined, false);
     screen.getByText("This needs a personal key from Hardcover, saved in Settings › Sources.");
     expect(screen.queryByRole("button", { name: /Hardcover/ })).toBeNull();
+  });
+
+  it("open with a personal key, pasted under the sign-in that does not give them", async () => {
+    const { user, backend } = await openHardcover((backend) => {
+      const own = { ...(backend.settings() as Settings), hardcoverSignIn: true, hardcoverSignedIn: true, hasHardcoverToken: true };
+      backend.answer("get_settings", () => own);
+      backend.answer("set_hardcover_token", () => ({ ...own, hardcoverKeySaved: true, hardcoverShelves: true }));
+      backend.answer("check_hardcover_token", () => true);
+    }, false);
+    await user.click(screen.getByRole("button", { name: "Sources" }));
+    screen.getByText(/signing in does not give access to them yet/);
+    // (signed in, and no key: nothing to remove)
+    const part = within(screen.getByRole("region", { name: "Hardcover" }));
+    expect(part.queryByRole("button", { name: "Remove" })).toBeNull();
+    await user.type(part.getByLabelText("Hardcover key"), "a-key{Enter}");
+    await part.findByText("A personal key is saved. It is used for your own shelves at Hardcover.");
+    expect(backend.asked("set_hardcover_token")).toEqual([{ token: "a-key" }]);
+    await screen.findByText("Hardcover accepts this key.");
+    expect(part.queryByLabelText("Hardcover key")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "My library" }));
+    await screen.findByRole("button", { name: "Read my Hardcover shelves" });
   });
 });

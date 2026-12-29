@@ -170,7 +170,7 @@ pub fn mine(http: &Http, token: &str, progress: &dyn Fn(usize, usize)) -> AppRes
         rows_read += rows.len();
         entries.extend(rows.iter().filter_map(entry));
         // (a page may be shorter than what was asked: the site has its own most)
-        if rows.is_empty() || rows_read >= all {
+        if rows.is_empty() || (all > 0 && rows_read >= all) {
             break;
         }
     }

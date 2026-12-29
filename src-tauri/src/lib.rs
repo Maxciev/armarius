@@ -2129,11 +2129,12 @@ async fn set_hardcover_token(app: AppHandle, token: Option<String>) -> AppResult
     in_turn(data_dir(&app), move |data| Ok(settings::public(&settings::set_secret(data, settings::Secret::Hardcover, token)?))).await
 }
 
-/// Asks Hardcover whether it accepts the key in use. False when there is no key.
+/// Asks Hardcover whether it accepts the personal key, just saved, or the connection in use when
+/// there is none. False when there is neither.
 #[tauri::command]
 async fn check_hardcover_token(app: AppHandle) -> AppResult<bool> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || match settings::hardcover_token(&settings::load_for_sources(&data)) {
+    tauri::async_runtime::spawn_blocking(move || match settings::hardcover_key(&settings::load_for_sources(&data)) {
         Some(token) => releases::check_key(&token).map(|_| true),
         None => Ok(false),
     })
