@@ -1223,7 +1223,7 @@
     "thingHints": {
       "catalogue": "Molte applicazioni di lettura sanno aprire un catalogo di questo tipo (OPDS) e prenderne dei libri.",
       "pages": "Le copertine, la ricerca e la pagina di ogni libro con i suoi file.",
-      "koreader": "Ogni dispositivo ritrova il punto raggiunto sugli altri, e ciò che è stato letto viene annotato sulla scheda del libro."
+      "koreader": "Ogni dispositivo ritrova il punto raggiunto sugli altri, e ciò che è stato letto viene annotato sulla scheda del libro. Per questo, usa lo stesso nome utente su ogni dispositivo e scarica i tuoi libri da Armarius."
     },
     "addresses": "Indirizzi da scrivere",
     "signIn": "Sull’altro dispositivo scrivi l’indirizzo, poi un nome utente qualsiasi e la tua password.",

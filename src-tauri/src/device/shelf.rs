@@ -560,46 +560,51 @@ pub fn sync_reading(library: &Path, data: &Path, device: &Device, books: &[Reade
     let mut marked = Vec::new();
     for entry in books {
         let Some(id) = entry.book else { continue };
-        if entry.read.is_none() && entry.rating.is_none() {
-            continue;
-        }
-        if index::by_id(data, id)?.is_none() {
-            continue;
-        }
-        // (the book is held while its card is read and written: see `folder::lock`)
-        let Ok((location, mut open)) = Open::book(library, data, id) else { continue };
-        let card = &open.card;
-        let already = card.reading.as_ref().map(|r| r.status.as_str()).unwrap_or("");
-        // read stays read; a book being read only moves forward
-        let news = entry.read.as_ref().filter(|read| match (already, read.status) {
-            ("read", _) => false,
-            (_, "read") => true,
-            ("reading", _) => card.reading.as_ref().and_then(|r| r.percent) != read.percent,
-            _ => true,
-        });
-        let stars = entry.rating.filter(|_| card.rating.is_none());
-        if news.is_none() && stars.is_none() {
-            continue;
-        }
-        let written = open.write(|card| {
-            if let Some(read) = news {
-                card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(device.name.clone()) });
-                card.changed.insert("reading".into(), card::iso(now));
-            }
-            if let Some(stars) = stars.filter(|_| card.rating.is_none()) {
-                card.rating = Some(f64::from(stars));
-                card.changed.insert("rating".into(), card::iso(now));
-            }
-        });
-        drop(open);
-        if written.is_ok() {
-            index::refresh(library, data, id, &location.folder)?;
-            if news.is_some_and(|read| read.status == "read") {
-                marked.push(id);
-            }
+        if take_reading(library, data, &device.name, id, entry.read.as_ref(), entry.rating, now)? == Some(true) {
+            marked.push(id);
         }
     }
     Ok(marked)
+}
+
+/// Writes on one book's card what the reader named `from` says of it, by the rules of
+/// `sync_reading`. None when there was nothing to write, or the card could not be; else whether the
+/// book is newly marked read.
+pub fn take_reading(library: &Path, data: &Path, from: &str, id: i64, read: Option<&ReadState>, rating: Option<u8>, now: i64) -> AppResult<Option<bool>> {
+    if (read.is_none() && rating.is_none()) || index::by_id(data, id)?.is_none() {
+        return Ok(None);
+    }
+    // (the book is held while its card is read and written: see `folder::lock`)
+    let Ok((location, mut open)) = Open::book(library, data, id) else { return Ok(None) };
+    let card = &open.card;
+    let already = card.reading.as_ref().map(|r| r.status.as_str()).unwrap_or("");
+    // read stays read; a book being read follows the reader
+    let news = read.filter(|read| match (already, read.status) {
+        ("read", _) => false,
+        (_, "read") => true,
+        ("reading", _) => card.reading.as_ref().and_then(|r| r.percent) != read.percent,
+        _ => true,
+    });
+    let stars = rating.filter(|_| card.rating.is_none());
+    if news.is_none() && stars.is_none() {
+        return Ok(None);
+    }
+    let written = open.write(|card| {
+        if let Some(read) = news {
+            card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(from.to_string()) });
+            card.changed.insert("reading".into(), card::iso(now));
+        }
+        if let Some(stars) = stars.filter(|_| card.rating.is_none()) {
+            card.rating = Some(f64::from(stars));
+            card.changed.insert("rating".into(), card::iso(now));
+        }
+    });
+    drop(open);
+    if written.is_err() {
+        return Ok(None);
+    }
+    index::refresh(library, data, id, &location.folder)?;
+    Ok(Some(news.is_some_and(|read| read.status == "read")))
 }
 
 // ---------------------------------------------------------------- what the library remembers

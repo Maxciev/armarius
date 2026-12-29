@@ -4976,3 +4976,13 @@ A call to a note pressed in a book shows the note beside it, over the page, with
 **Tests**: 31 in `src/footnotes.test.ts` on EPUBs and an FB2 read by the engine's own code, 7 in `src/readerFootnote.test.tsx` on the stand-in, 3 on the notes that misbehave. 18 pictures looked at.
 
 **Not tried**: Armarius's own window, on any system; WebKit (`webkit-run.mjs` does not open the new book); a note in a MOBI or an AZW3; a real book. The words of the 16 other languages were read by no native speaker.
+
+### KOReader's progress (session NW4, 2026-12-29)
+
+- **What it does**: a KOReader pointed at `http://<address>:<port>/kosync`, with any name and the library's password, says where a book was left and is told where another device left it. When the book was taken from Armarius, the part read is written on its card. `served/kosync.rs`; the calls, the limits and what is kept are in [NETWORK.md](NETWORK.md).
+- **Read first**: KOReader's sync server and KOReader's plugin, in their sources. The print of a file reads in the source as beginning at byte 256; it begins at 0, for the shift counts in 32 bits. Seven published figures, made with KOReader's own code, are in the tests.
+- **Decided**: a place for each user name, as KOReader's server does; a book is never marked read from there, only its part written; the key KOReader sends opens its own calls and nothing else; a wrong one counts with the wrong passwords.
+- **The road to the card** is the one a reader's takes: the loop of `sync_reading` lost its body to `take_reading`, line for line, and its tests pass unchanged. It keeps no entry in a book's `history/`, so a KOReader that speaks at each closing does not push the kept versions out.
+- **One crate added**: `md-5`, of the same family as `sha2`, for the print and the key. Nothing is protected by it here: it is what KOReader speaks.
+- **The window's words**: the line under "Your reading position" says to use the same user name on each device and to take the books from Armarius, in the 17 languages.
+- **Not tried**: KOReader itself, on a reader or a computer; the house's network; how the last page of a real book is said.

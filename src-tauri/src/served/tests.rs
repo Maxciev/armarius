@@ -20,6 +20,8 @@ struct House {
     data: PathBuf,
     server: Server,
     told: Arc<Mutex<Vec<ServedState>>>,
+    /// The books it said were written.
+    written: Arc<Mutex<Vec<i64>>>,
 }
 
 impl Drop for House {
@@ -108,11 +110,15 @@ fn on() -> Served {
 fn house(name: &str, books: usize) -> House {
     let (root, library, data) = made(name, books);
     let told = Arc::new(Mutex::new(Vec::new()));
-    let hears = told.clone();
-    let server = Server::new(&data, Some("127.0.0.1:0".into()), move |state| lock(&hears).push(state));
+    let written = Arc::new(Mutex::new(Vec::new()));
+    let (hears, reads) = (told.clone(), written.clone());
+    let server = Server::new(&data, Some("127.0.0.1:0".into()), move |told| match told {
+        Told::State(state) => lock(&hears).push(state),
+        Told::Books(ids) => lock(&reads).extend(ids),
+    });
     server.follow(&on(), Some(PASSWORD));
     assert_eq!((server.state().listening, server.state().failed), (true, None));
-    House { root, library, data, server, told }
+    House { root, library, data, server, told, written }
 }
 
 struct Answered {
@@ -454,7 +460,7 @@ fn a_book_is_read_with_the_window_s_engine() {
     index::wait_for_thumbs(&data);
     let server = Server::new(&data, Some("127.0.0.1:0".into()), |_| {});
     server.follow(&on(), Some(PASSWORD));
-    let house = House { root, library, data, server, told: Arc::default() };
+    let house = House { root, library, data, server, told: Arc::default(), written: Arc::default() };
 
     // the page names the file and what the engine calls it, and holds nothing else of the book
     let reads = |address: &str| {
@@ -634,7 +640,7 @@ fn a_card_does_not_lead_out_of_its_book() {
     index::wait_for_thumbs(&data);
     let server = Server::new(&data, Some("127.0.0.1:0".into()), |_| {});
     server.follow(&on(), Some(PASSWORD));
-    let house = House { root, library, data, server, told: Arc::default() };
+    let house = House { root, library, data, server, told: Arc::default(), written: Arc::default() };
 
     let lines = to_the_end(&house, "/opds/search?q=hostile");
     let given: Vec<&str> = lines[0].links.iter().filter(|(rel, ..)| rel.ends_with("acquisition")).map(|(_, href, _)| href.as_str()).collect();
@@ -772,6 +778,8 @@ fn all_of(folder: &Path) -> BTreeMap<PathBuf, (std::time::SystemTime, Vec<u8>)> 
 #[test]
 fn no_call_writes_anything() {
     let house = house("written", 60);
+    // (what a KOReader says is written: `the_part_read_is_written_on_the_card_of_a_book_given`)
+    house.server.follow(&Served { koreader: false, ..on() }, Some(PASSWORD));
     shelves::create(&house.library, &house.data, "Saga", Some(Search { query: "saga".into(), ..Default::default() }), &[], 0).unwrap();
     // (the window asks this of the index at the opening of a library: what it keeps of the readers)
     find::ask(&house.data, Some(&house.library), &find::Question { order: "added".into(), ..Default::default() }, 0).unwrap();
@@ -903,4 +911,227 @@ fn many_callers_at_once_are_all_answered() {
         std::thread::sleep(Duration::from_millis(10));
     }
     assert_eq!(open(), 0);
+}
+
+// ---------------------------------------------------------------- KOReader's progress
+
+/// The MD5 of "sesame", as a KOReader sends it.
+const KEY: &str = "c8dae1c50e092f3d877192fc555b1dcf";
+
+/// One of KOReader's calls, by a user with this key: the status, what is said.
+fn kosync(house: &House, method: &str, address: &str, user: &str, key: &str, body: &str) -> (u16, serde_json::Value) {
+    let answered = house.say(&format!(
+        "{method} /kosync{address} HTTP/1.1\r\nHost: {}\r\nAccept: application/vnd.koreader.v1+json\r\nx-auth-user: {user}\r\nx-auth-key: {key}\r\nContent-Length: {}\r\n\r\n{body}",
+        house.at(),
+        body.len()
+    ));
+    assert_eq!(answered.header("Content-Type"), "application/json", "{address}: {}", answered.status);
+    (answered.status, serde_json::from_slice(&answered.body).unwrap())
+}
+
+fn says_read(document: &str, percentage: f64, device: &str) -> String {
+    serde_json::json!({ "document": document, "progress": "/body/DocFragment[11]/body/p[7]/text().123", "percentage": percentage, "device": device, "device_id": "1A2B", "metadata": { "title": "x" } })
+        .to_string()
+}
+
+/// The print KOReader makes of these bytes (`made` gives books of 5,000 bytes: three samples).
+fn print(bytes: &[u8]) -> String {
+    use md5::{Digest, Md5};
+    let mut md5 = Md5::new();
+    for at in [0, 1024, 4096] {
+        md5.update(&bytes[at..bytes.len().min(at + 1024)]);
+    }
+    md5.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn card_of(house: &House, n: usize) -> Card {
+    Card::read(&house.library.join(format!("Author {n:03}/Book"))).unwrap()
+}
+
+#[test]
+fn a_koreader_signs_in_with_the_password() {
+    let house = house("kosync-in", 1);
+    let made = |password: &str| serde_json::json!({ "username": "Ann", "password": password }).to_string();
+    // "Register": any name, with the password; again, the same
+    for _ in 0..2 {
+        assert_eq!(kosync(&house, "POST", "/users/create", "", "", &made(KEY)), (201, serde_json::json!({ "username": "Ann" })));
+    }
+    // "Login"
+    assert_eq!(kosync(&house, "GET", "/users/auth", "Ann", KEY, ""), (200, serde_json::json!({ "authorized": "OK" })));
+    assert_eq!(kosync(&house, "GET", "/users/auth", "ann", &KEY.to_uppercase(), "").0, 200);
+
+    // a wrong one: the number KOReader knows, and a sentence it shows
+    let (status, said) = kosync(&house, "GET", "/users/auth", "Ann", "5f4dcc3b5aa765d61d8327deb882cf99", "");
+    assert_eq!((status, &said["code"]), (401, &2001.into()));
+    assert!(said["message"].as_str().unwrap().starts_with("Wrong password"));
+    let (status, said) = kosync(&house, "POST", "/users/create", "", "", &made("5f4dcc3b5aa765d61d8327deb882cf99"));
+    assert!(status == 402 && said["message"].as_str().unwrap().starts_with("Wrong password"));
+    // the password itself is no key, nor is a page's way of giving it; and the key opens nothing else
+    assert_eq!(kosync(&house, "GET", "/users/auth", "Ann", PASSWORD, "").0, 401);
+    assert_eq!(house.ask("GET", "/kosync/users/auth", "").status, 401);
+    assert_eq!(house.say(&format!("GET /opds HTTP/1.1\r\nHost: {}\r\nx-auth-user: Ann\r\nx-auth-key: {KEY}\r\n\r\n", house.at())).status, 401);
+    assert_eq!(house.say(&format!("GET /opds HTTP/1.1\r\nHost: {}\r\n{}\r\n", house.at(), basic(KEY))).status, 401);
+    // no name, or one no server takes
+    for name in ["", "  ", "a:b"] {
+        assert_eq!(kosync(&house, "GET", "/users/auth", name, KEY, "").0, 401, "{name:?}");
+    }
+    assert_eq!(kosync(&house, "POST", "/users/create", "", "", &serde_json::json!({ "username": "a:b", "password": KEY }).to_string()).0, 403);
+}
+
+#[test]
+fn ten_wrong_keys_and_a_koreader_waits() {
+    let house = house("kosync-waits", 1);
+    for _ in 0..5 {
+        assert_eq!(kosync(&house, "GET", "/users/auth", "ann", "no", "").0, 401);
+        assert_eq!(kosync(&house, "POST", "/users/create", "", "", r#"{"username":"ann","password":"no"}"#).0, 402);
+    }
+    // even the right one, there and everywhere: they are the same tries
+    assert_eq!(kosync(&house, "GET", "/users/auth", "ann", KEY, "").0, 429);
+    assert_eq!(house.ask("GET", "/opds", "").status, 429);
+}
+
+#[test]
+fn a_place_is_given_back_to_another_device() {
+    let house = house("kosync-place", 1);
+    let document = "59d481d168cca6267322f150c5f6a2a3";
+    let address = format!("/syncs/progress/{document}");
+    // nobody said yet: an empty object, not a 404 (KOReader would take it for a fault)
+    assert_eq!(kosync(&house, "GET", &address, "ann", KEY, ""), (200, serde_json::json!({})));
+    let (status, said) = kosync(&house, "PUT", "/syncs/progress", "ann", KEY, &says_read(document, 0.4213, "Kobo_clara"));
+    let at = said["timestamp"].as_i64().unwrap();
+    assert_eq!((status, &said), (200, &serde_json::json!({ "document": document, "timestamp": at })));
+    assert!((crate::now_secs() - at).abs() < 60);
+    // the other device, the server begun again between the two
+    let again = Server::new(&house.data, Some("127.0.0.1:0".into()), |_| {});
+    house.server.stop();
+    again.follow(&on(), Some(PASSWORD));
+    let house = House { server: again, root: house.root.clone(), library: house.library.clone(), data: house.data.clone(), told: Arc::default(), written: Arc::default() };
+    let whole =
+        serde_json::json!({ "document": document, "percentage": 0.4213, "progress": "/body/DocFragment[11]/body/p[7]/text().123", "device": "Kobo_clara", "device_id": "1A2B", "timestamp": at });
+    assert_eq!(kosync(&house, "GET", &address, "Ann", KEY, ""), (200, whole));
+    // another name has a place of its own; the last one said is the one kept, though it goes back
+    assert_eq!(kosync(&house, "GET", &address, "bob", KEY, ""), (200, serde_json::json!({})));
+    kosync(&house, "PUT", "/syncs/progress", "ann", KEY, &says_read(document, 0.1, "PocketBook"));
+    let (_, said) = kosync(&house, "GET", &address, "ann", KEY, "");
+    assert_eq!((&said["percentage"], &said["device"]), (&0.1.into(), &"PocketBook".into()));
+    // it is no book of the library's: nothing is written there
+    assert!(card_of(&house, 0).reading.is_none() && lock(&house.written).is_empty());
+}
+
+#[test]
+fn what_is_no_place_is_refused_as_koreader_s_server_does() {
+    let house = house("kosync-refuses", 1);
+    let put = |body: &str| {
+        let (status, said) = kosync(&house, "PUT", "/syncs/progress", "ann", KEY, body);
+        (status, said["code"].as_u64().unwrap_or(0))
+    };
+    assert_eq!((put("{"), put("[1]"), put("5"), put("")), ((400, 103), (400, 104), (400, 104), (400, 103)));
+    let (long, longer) = ("a".repeat(201), "b".repeat(5_000));
+    for (field, value, code) in [
+        ("document", serde_json::Value::Null, 2004),
+        ("document", "".into(), 2004),
+        ("document", "a:b".into(), 2004),
+        ("document", "../../config".into(), 2007),
+        ("document", "a-b".into(), 2007),
+        ("document", long.clone().into(), 2007),
+        ("percentage", serde_json::Value::Null, 2003),
+        ("percentage", "half".into(), 2003),
+        ("percentage", "NaN".into(), 2003),
+        ("progress", serde_json::Value::Null, 2003),
+        ("progress", longer.into(), 2003),
+        ("device", serde_json::json!({}), 2003),
+        ("device", long.into(), 2003),
+    ] {
+        let mut said: serde_json::Value = serde_json::from_str(&says_read("abc", 0.5, "Kobo")).unwrap();
+        said[field] = value;
+        assert_eq!(put(&said.to_string()), (403, code), "{field}: {}", said[field]);
+    }
+    // a page's number, a part written as text and no identity: taken, as there
+    assert_eq!(put(r#"{"document":"abc","progress":12,"percentage":"0.5","device":"Kobo"}"#).0, 200);
+    assert_eq!(kosync(&house, "GET", "/syncs/progress/abc", "ann", KEY, "").1["progress"], "12");
+    for (method, address) in
+        [("DELETE", "/users/me"), ("PUT", "/users/password"), ("GET", ""), ("GET", "/syncs/progress"), ("POST", "/syncs/progress"), ("GET", "/syncs/progress/a-b"), ("GET", "/healthcheck")]
+    {
+        assert_eq!(kosync(&house, method, address, "ann", KEY, "").0, 404, "{method} {address}");
+    }
+    assert!(!house.data.join("kosync-books.json").exists());
+}
+
+#[test]
+fn the_part_read_is_written_on_the_card_of_a_book_given() {
+    let house = house("kosync-card", 4);
+    let given = house.get(&format!("/file/{}/epub", id(1)));
+    let document = print(&given.body);
+    let put = |document: &str, part: f64, device: &str| assert_eq!(kosync(&house, "PUT", "/syncs/progress", "ann", KEY, &says_read(document, part, device)).0, 200);
+    let read = |n: usize| card_of(&house, n).reading.map(|reading| (reading.status, reading.percent, reading.source));
+    let before = (all_of(&house.library), all_of(&house.data));
+
+    put(&document, 0.4213, "Kobo_clara");
+    assert_eq!(read(1), Some(("reading".into(), Some(42), Some("Kobo_clara".into()))));
+    let number = index::by_card_id(&house.data, &id(1)).unwrap().unwrap().id;
+    // the window is told which book, and the index has it
+    assert_eq!(*lock(&house.written), [number]);
+    assert_eq!(index::books(&house.data, &[number]).unwrap()[0].read.as_deref(), Some("reading"));
+    // (the same part again writes nothing; it follows the reader, back too)
+    put(&document, 0.4249, "Kobo_clara");
+    assert_eq!(*lock(&house.written), [number]);
+    put(&document, 0.3, "Poke\nBook\u{7}");
+    assert_eq!(read(1), Some(("reading".into(), Some(30), Some("PokeBook".into()))));
+    // the last page does not mark a book read, and nothing said takes that away from one that is
+    put(&document, 1.0, "Kobo_clara");
+    assert_eq!(read(1), Some(("reading".into(), Some(100), Some("Kobo_clara".into()))));
+    let mut card = card_of(&house, 1);
+    card.reading = Some(crate::folder::card::Reading { status: "read".into(), percent: Some(100), date: None, source: None });
+    card.write(&house.library.join("Author 001/Book")).unwrap();
+    put(&document, 0.2, "Kobo_clara");
+    assert_eq!(read(1), Some(("read".into(), Some(100), None)));
+
+    // a book this server did not give, one not begun, one said by its file's name: on no card
+    house.get(&format!("/file/{}/epub", id(2)));
+    put(&print(&bytes(2)), 0.001, "Kobo_clara");
+    put(&print(&bytes(3)), 0.5, "Kobo_clara");
+    put("0123456789abcdef0123456789abcdef", 0.5, "Kobo_clara");
+    assert_eq!((read(0), read(2), read(3)), (None, None, None));
+
+    // and of all there is, one card, the index and the two files were written
+    let after = (all_of(&house.library), all_of(&house.data));
+    type Files = BTreeMap<PathBuf, (std::time::SystemTime, Vec<u8>)>;
+    let changed = |before: &Files, after: &Files| -> Vec<String> {
+        after
+            .iter()
+            .filter(|(path, now)| before.get(*path) != Some(now))
+            .map(|(path, _)| path.file_name().unwrap().to_string_lossy().into_owned())
+            .filter(|name| !name.starts_with("library.db") && !name.starts_with("index.db"))
+            .collect()
+    };
+    assert_eq!(changed(&before.0, &after.0), ["book.json"]);
+    assert_eq!(changed(&before.1, &after.1).into_iter().collect::<HashSet<_>>(), HashSet::from(["kosync-books.json".to_string(), "kosync-places.json".to_string()]));
+}
+
+#[test]
+fn a_place_is_kept_though_the_card_cannot_be_written() {
+    let house = house("kosync-gone", 2);
+    let document = print(&house.get(&format!("/file/{}/epub", id(1))).body);
+    let away = house.root.join("away");
+    fs::rename(&house.library, &away).unwrap();
+    assert_eq!(kosync(&house, "PUT", "/syncs/progress", "ann", KEY, &says_read(&document, 0.5, "Kobo")).0, 200);
+    assert_eq!(kosync(&house, "GET", &format!("/syncs/progress/{document}"), "ann", KEY, "").1["percentage"], 0.5);
+    fs::rename(&away, &house.library).unwrap();
+    // the next one said is on the card
+    kosync(&house, "PUT", "/syncs/progress", "ann", KEY, &says_read(&document, 0.6, "Kobo"));
+    assert_eq!(card_of(&house, 1).reading.unwrap().percent, Some(60));
+}
+
+#[test]
+fn koreader_s_progress_turned_off_is_not_there_and_remembers_nothing() {
+    let house = house("kosync-off", 1);
+    house.server.follow(&Served { koreader: false, ..on() }, Some(PASSWORD));
+    house.get(&format!("/file/{}/epub", id(0)));
+    assert_eq!(kosync(&house, "GET", "/users/auth", "ann", KEY, "").0, 404);
+    assert_eq!(kosync(&house, "PUT", "/syncs/progress", "ann", KEY, &says_read("abc", 0.5, "Kobo")).0, 404);
+    assert!(!house.data.join("kosync-books.json").exists() && !house.data.join("kosync-places.json").exists());
+    // turned on, its calls are said to the window as its own
+    house.server.follow(&on(), Some(PASSWORD));
+    kosync(&house, "GET", "/users/auth", "ann", KEY, "");
+    assert_eq!((house.server.state().today[0].what, &house.server.state().today[0].name), (What::Koreader, &None));
 }

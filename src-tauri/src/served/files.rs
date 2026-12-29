@@ -2,7 +2,7 @@
 //! the card (`own_file`), never by an address, and its place on the disk is never said.
 
 use super::http::{Request, Response};
-use super::{Shared, not_there};
+use super::{Shared, kosync, not_there};
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{BookFile, COVER_FILE, Card, extension_of, own_file};
 use crate::folder::index;
@@ -78,8 +78,12 @@ pub fn folder_of(shared: &Shared, card: &str) -> AppResult<Option<PathBuf>> {
 /// `/file/<card>/<format>`
 pub fn file(shared: &Shared, request: &Request, card: &str, part: &str) -> AppResult<Response> {
     let Some(dir) = folder_of(shared, card)? else { return Ok(not_there()) };
-    let Some(given) = of_the_book(&dir, &Card::read(&dir)?).into_iter().find(|file| file.part.eq_ignore_ascii_case(part)) else { return Ok(not_there()) };
+    let of_the_card = Card::read(&dir)?;
+    let Some(given) = of_the_book(&dir, &of_the_card).into_iter().find(|file| file.part.eq_ignore_ascii_case(part)) else { return Ok(not_there()) };
     let answer = Response::file(File::open(&given.path)?, given.kind, request)?;
+    if request.method == "GET" {
+        kosync::note_given(shared, &given.path, &of_the_card.id);
+    }
     // (a file is taken, never shown as a page of this server's: a book may hold a script)
     Ok(answer.with("Content-Disposition", called(&given.name)).with("Content-Security-Policy", "sandbox; default-src 'none'").with("Cache-Control", "private, no-cache"))
 }
