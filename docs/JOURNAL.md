@@ -4643,6 +4643,29 @@ The maintainer's word, the evening the features were set beside other libraries:
 
 **Not done here**: nothing of the program was changed. Every line of NETWORK.md about a Kobo's sync, KOReader's sync and OPDS is `[thought]`: written from what is known of those programs, read on no page of theirs yet. No session can try a real Kobo, a real account, a real phone, two computers with a sync tool, nor the house's network: each field's page lists what only hands can do.
 
+### The library given to the house: the server and the catalogue (2026-12-28)
+
+Session NW1 (the audit, "The sessions of the six fields"; [NETWORK.md](NETWORK.md)). The first time Armarius listens on a port: off until turned on, never without a password, on this computer only unless the user chooses the house's network. The window's part is NW2's.
+
+**Read before building.**
+- `tiny_http` (0.12.0 and 0.12.2, their source) `[seen]`: left out. A caller has no time limit, and its connection cannot be reached to set one; a question has no limit of size, and is read before any password; connections have no ceiling, and those open go on after the server is stopped. Two faults of 2026 are in every version before 0.12.2, published this same day after years without one. HTTP is written on `std::net` (`served/http.rs`): **no crate is added**, `Cargo.toml` and `LICENCES.txt` are as they were.
+- OPDS 1.2's specification, the sources of KOReader and of Librera, Readest's notes `[seen]`. What they changed: a KEPUB is given as `application/epub+zip` (KOReader takes a file by its kind and knows no other for it); a call without a password is not a wrong one (Librera asks so first); a file's name is in `Content-Disposition`, also for `HEAD`; the search is said twice; a book's `updated` is its card's and its cover's; a call is refused by its `Host`, never by its `Origin`.
+
+**Done.**
+- **The server** (`src-tauri/src/served/`): opened and closed as its setting says. A thread a connection, 128 at once and 64 from one address; a question of 16 KB and ten seconds at most; an answer nobody takes given up after twenty seconds. Turned off, the port is closed and every connection cut, a download included.
+- **Who is answered**: the house's addresses only (a public one is hung up on), a call made to a name of this computer (else 421), with the password (else 401); ten wrong ones and that address waits a minute (429).
+- **The catalogue** (`/opds`): new books, authors (by letter past a hundred), series, tags, shelves, the search of the window's box; fifty a page. The files, whole or by parts, the covers and thumbnails.
+- **What is never said**: a path of the disk, in no answer and no refusal. A file is found by its card, and a card that names one outside its book's folder gives nothing.
+- `set_served`, `served_state`, the event `served-state`; the password in the system's secure store, under a name of its own.
+
+**Decided alone**, all in NETWORK.md under "Changed while built": the public addresses never answered; IPv4 only; one question a connection; the names taken for this computer's (with `.local`, `.lan`, `.home`, `.home.arpa`); `ARMARIUS_SERVE_AT` says where, not whether; a second file of a format at `<format>-2`; a book without a file has no line.
+
+**Tests**: 27 of the server, one of the settings. Each point of "Done when" has its own, with a client on `127.0.0.1` and a port the system gives, on made-up libraries of 1 to 120 books. The whole Rust: 855 pass.
+
+**A fault found by the whole suite.** Alone, the server's tests passed every time; among the 855, three to five of them had their connection cut (error 10054), three runs out of three `[measured]`. The server closed a connection as soon as its answer was written. It now says it has finished and waits a second at most for the caller to be done, as it already did after a refusal. The program before and the one after, run side by side: three tests cut, none. Why it showed only among the other tests is not known: frozen for 22 seconds, the server's tests alone have no connection cut, and neither has a small program that closes at once 8,000 times.
+
+**Not tried**: a real reading application, on a phone or on a reader; the house's network, since nothing listened anywhere but on `127.0.0.1`; the firewall's question on any system; the real window, which has no page for it yet; a library of 10,000 books or more: no time is given for a feed, since none was measured.
+
 ### In the text, in the window (2026-12-28)
 
 Session TX2 of the audit: words looked for inside every book, as the user sees it. Written against the contract of TEXT.md while TX1 writes the Rust, on stand-ins (`src/madeUpText.ts`, for the browser and for the tests).
