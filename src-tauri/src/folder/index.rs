@@ -557,7 +557,7 @@ const CONFLICT_MARKS: [&str; 12] =
     ["conflicted copy", "case conflict", ".sync-conflict-", "_conflict-", "[conflict]", "(conflict", "sfconflict", "en conflit", "konflikt stehende", "in conflitto", "en conflicto", "em conflito"];
 
 /// Whether a file of a book's folder is the copy a sync tool left after a conflict. Besides the
-/// marks above, a second card or cover beside the book's own is one: OneDrive adds the computer's
+/// marks above, a second card, cover or `notes.json` beside the book's own is one: OneDrive adds the computer's
 /// name ("book-LAPTOP.json"), Google Drive a number ("book (1).json"), iCloud one too ("book
 /// 2.json"). `in_book` says the file is in the book's folder itself, where the card is.
 pub(crate) fn is_conflict_copy(name: &str, in_book: bool) -> bool {
@@ -566,7 +566,7 @@ pub(crate) fn is_conflict_copy(name: &str, in_book: bool) -> bool {
         return true;
     }
     let other = |stem: &str, extensions: &[&str], own: &str| lower != own && lower.starts_with(stem) && extensions.iter().any(|e| lower.ends_with(e));
-    in_book && (other("book", &[".json"], CARD_FILE) || (!lower.starts_with("cover-reserve") && other("cover", &[".jpg", ".jpeg"], COVER_FILE)))
+    in_book && (other("book", &[".json"], CARD_FILE) || (!lower.starts_with("cover-reserve") && other("cover", &[".jpg", ".jpeg"], COVER_FILE)) || other("notes", &[".json"], super::notes::NOTES_FILE))
 }
 
 /// The copies left by a sync tool after a conflict, and the files a cut left half written, in
@@ -580,6 +580,12 @@ fn strays(library: &Path, books: &[Listed], no_card: &[String]) -> (Vec<String>,
     for entry in fs::read_dir(library.join(own)).into_iter().flatten().flatten() {
         if entry.file_type().is_ok_and(|t| t.is_dir()) {
             places.push(format!("{own}/{}", entry.file_name().to_string_lossy()));
+        }
+    }
+    // (each computer has a folder of its own under that one)
+    for entry in fs::read_dir(library.join(super::computers::COMPUTERS_DIR)).into_iter().flatten().flatten() {
+        if entry.file_type().is_ok_and(|t| t.is_dir()) {
+            places.push(format!("{}/{}", super::computers::COMPUTERS_DIR, entry.file_name().to_string_lossy()));
         }
     }
     places.extend(books.iter().flat_map(|book| book.inner.iter().cloned()));
@@ -1995,11 +2001,15 @@ mod tests {
             "book-LAPTOP.json",
             "book (1).json",
             "cover 2.jpg",
+            "notes (1).json",
+            "notes-LAPTOP.json",
             "history/20261123T103000Z-book (conflicted copy).json",
         ] {
             leave(&format!("Ursula K. Le Guin/The Conflict/{name}"));
         }
         leave(".armarius/shelves/abc [Conflict].json");
+        leave(".armarius/computers/0123456789abcdef/places (conflicted copy).json");
+        leave(".armarius/computers/0123456789abcdef/places.json");
         // what a cut leaves
         leave("Ursula K. Le Guin/The Conflict/book.json.1234-5.part");
         leave("Ursula K. Le Guin/The Conflict/history/20261123T103000Z-cover.jpg.1234-6.part");
@@ -2012,7 +2022,7 @@ mod tests {
         fs::create_dir_all(library.join("Ursula K. Le Guin/Lavinia")).unwrap();
         leave("Ursula K. Le Guin/.hidden/notes.txt");
         // and what is not either: the book's file (its title holds the word), a cover kept in reserve, the history
-        for name in ["The Conflict - Ursula K. Le Guin.epub", "cover.jpg", "cover-reserve.jpg", "extras/cover-reserve-2.jpg", "history/20261123T103000Z-book.json"] {
+        for name in ["The Conflict - Ursula K. Le Guin.epub", "cover.jpg", "notes.json", "cover-reserve.jpg", "extras/cover-reserve-2.jpg", "history/20261123T103000Z-book.json"] {
             leave(&format!("Ursula K. Le Guin/The Conflict/{name}"));
         }
         assert!(dir.join("book.json").is_file());
@@ -2022,6 +2032,9 @@ mod tests {
         let book_folder = |name: &str| format!("Ursula K. Le Guin/The Conflict/{name}");
         let mut conflicts = vec![
             ".armarius/shelves/abc [Conflict].json".to_string(),
+            ".armarius/computers/0123456789abcdef/places (conflicted copy).json".to_string(),
+            book_folder("notes (1).json"),
+            book_folder("notes-LAPTOP.json"),
             book_folder("book (1).json"),
             book_folder("book (Maxime's conflicted copy 2026-12-03).json"),
             book_folder("book (conflicted copy 2026-12-03 101010).json"),

@@ -466,8 +466,8 @@ mod tests {
         let mut ways = Vec::new();
         let done = merge_noted(&library, &data, first, &[Other { id: second, picks: Picks::default() }], 1_795_500_000, &refuses, &mut ways).unwrap();
         assert_eq!((done.formats.clone(), done.gone.clone(), done.library_bin), (vec!["AZW3".to_string()], vec![second], 1));
-        // the formats brought, the card, the book removed: each taken back by Ctrl+Z
-        assert_eq!(ways.len(), 3);
+        // the formats brought, the card, the notes, the book removed: each taken back by Ctrl+Z
+        assert_eq!(ways.len(), 4);
         assert_eq!(done.book.formats, vec!["AZW3", "EPUB"]);
         assert_eq!(done.book.read.as_deref(), Some("read"));
         let kept = library.join(&index::by_id(&data, first).unwrap().unwrap().folder);

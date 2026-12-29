@@ -3706,9 +3706,9 @@ The rules, beside those of `CLAUDE.md`:
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | RD0 | The reader cut into parts (**done**, 2026-12-28) | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
-| RD1 | What the reader keeps, in the Rust | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
+| RD1 | What the reader keeps, in the Rust (**done**, 2026-12-29) | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | RD2 | Searching in a book (**done**, 2026-12-29) | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
-| RD3 | Highlights, notes, bookmarks (**done**, 2026-12-29; shown once RD1 is merged) | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
+| RD3 | Highlights, notes, bookmarks (**done**, 2026-12-29) | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
 | RD4 | Footnotes in place (**done**, 2026-12-29) | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
 | RD5 | The dictionary (**done**, 2026-12-29) | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
 | RD6 | A scrolled view, justification, a typeface of one's own (**done**, 2026-12-29) | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
@@ -3779,6 +3779,8 @@ READER.md's contract, but the dictionary and a comic's details (RD5 and RD8). No
 
 **Done when**: tests show a note made, changed, removed and restored; a note too long refused; two versions of a file put together (a note changed on each side, one removed on one side); a file with a key and a kind of note this version does not know written back whole; the notes of two books merged kept; the place of another computer answered when it is later, this one's when it is not; nothing written in the library when only tabs or the look change; a library folder that cannot be written leaving the reader working (the place stays in `reading.json`); a process killed while it writes `notes.json` leaving the earlier file whole (`outside_tests/cut_while_writing.rs`). The commands are in `generate_handler!`. READER.md says what changed.
 
+**Done on 2026-12-29** (the journal, "What the reader keeps, in the Rust"), read four times by someone else before it was merged. Each line of "Done when" has its test, on made-up libraries: two computers are two data folders, the other program is the test. What changed in the contract is in READER.md, "Changed while built": `bookNotInLibrary` for a book that is not there, three errors more, an event `places-changed`. Not tried: a real sync tool, a share, the commands from the application's own window. Left to EV1: a sync tool's copy of `notes.json` is still settled by keeping one of the two.
+
 ### RD2. Searching in a book
 
 READER.md, decision 7. A tool "Search" (Ctrl+F): a panel with its box, the places found gathered by chapter with the words around, each leading to its place; the place shown marked on the page; the progress and a Stop; "Nothing found" said; whole words and capitals as two switches. In a PDF the text is asked of pdf.js page by page (`vendor/foliate-js/pdf.js`, marked `Armarius:` and listed in the vendor's README). Not offered for a comic. `readBook(…, { find })` opens the panel with the words and goes to the first place at or after the place given.
@@ -3806,7 +3808,7 @@ READER.md, decisions 2 to 5. On the real commands of RD1, stood in for in the te
 
 **Done when**: tests show each gesture reaching its command, a highlight drawn again when its section is shown again (`create-overlay`), a note found again in another format and one not found kept, a removal undone; the pictures, the five colours on the three papers readable (`readable.test.ts` extended); nothing of it in the first file.
 
-**Done on 2026-12-29** (the journal, "Highlights, notes and bookmarks in the reader"), on stand-ins of RD1's commands: RD1 is not merged. `src/notes.ts`, `src/reader/Notes*.tsx`, `NoteBox.tsx`, `notesKept.ts`, `findNote.ts`, `drawNote.ts`, `src/components/BookNotes.tsx`.
+**Done on 2026-12-29** (the journal, "Highlights, notes and bookmarks in the reader"), on stand-ins of RD1's commands, RD1 not being merged then. `src/notes.ts`, `src/reader/Notes*.tsx`, `NoteBox.tsx`, `notesKept.ts`, `findNote.ts`, `drawNote.ts`, `src/components/BookNotes.tsx`.
 
 - **Nothing shows while the program does not know `notes_get`**: no button, no key in Settings, nothing on a book's page. A test holds it.
 - A note is found again by its letters and digits, not by the engine's `search` (READER.md, "Changed while built").
@@ -4029,7 +4031,7 @@ READING-LIFE.md's contract but what is read elsewhere (RL3, RL4). **First**: wha
 - **0.9.3 shows a status it does not know as "not read", and writes "reading" over it at each e-reader that has the book begun** `[seen]`: "set aside" is a key of its own on the card (`aside`), which 0.9.3 keeps. The window still reads `Book.read = "aside"`.
 - `folder/marks.rs` (the marks), `folder/journal.rs` (the stretches and the year), `folder/goals.rs`, `folder/days.rs` (the days as they are here), `folder/this_computer.rs`, `commands/reading_life.rs` (ten commands). Every "Done when" has its test, beside the code.
 - The search's version is 7: the first opening after the update reads the cards again.
-- `folder/this_computer.rs` is the least of the computer's identity, the one RD1 keeps (`id` in `computer.json`, sixteen characters): once RD1 is in, `journal.rs` asks `computers.rs` for the folder and the file goes. `card::secs_of` is RD1's too, word for word.
+- `folder/this_computer.rs` is the least of the computer's identity, the one RD1 keeps (`id` in `computer.json`, sixteen characters). (RD1 took it away when it was merged: `journal.rs` asks `computers::own_folder`.)
 - For EV1: `goals::merged`, tested, which nothing calls yet; the days finished of two versions of a card are to be those of both, as when two books are made one.
 - Where the contract changed is in READING-LIFE.md, "Changed while built": RL2 is to read it.
 
