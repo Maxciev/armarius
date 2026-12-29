@@ -416,6 +416,8 @@ fn a_card_does_not_lead_out_of_its_book() {
         Card { format: CARD_FORMAT, id: id(5), title: "Hostile".into(), files: names.iter().map(|name| file(name, "EPUB")).chain([file("own.epub", "../../x")]).collect(), ..Default::default() };
     // (its cover is no picture)
     put(&library, "Author/Hostile", &card, &[("own.epub", b"its own".to_vec()), (COVER_FILE, b"the user's own".to_vec())]);
+    // (and a book whose only file is gone)
+    put(&library, "Author/Gone", &Card { format: CARD_FORMAT, id: id(7), title: "Gone".into(), files: vec![file("gone.epub", "EPUB")], ..Default::default() }, &[]);
     #[cfg(unix)]
     {
         put(&library, "Author/Links", &Card { format: CARD_FORMAT, id: id(6), title: "Links".into(), files: vec![file("link.epub", "EPUB")], ..Default::default() }, &[]);
@@ -437,8 +439,11 @@ fn a_card_does_not_lead_out_of_its_book() {
         assert_eq!(house.get(&format!("/file/{}/epub-{n}", id(5))).status, 404);
     }
     assert_eq!((house.get(&format!("/cover/{}", id(5))).status, house.get(&format!("/thumb/{}", id(5))).status), (404, 404));
-    // a book whose only file is a link that leads out: nothing to give, so no line
-    assert_eq!(to_the_end(&house, "/opds/new").len(), 2);
+    // a book whose only file is gone, or is a link that leads out: nothing to give, so no line,
+    // though the library counts it
+    let new = feed(&house, "/opds/new");
+    assert_eq!((new.lines.len(), new.total), (2, Some(if cfg!(unix) { 4 } else { 3 })));
+    assert_eq!(house.get(&format!("/file/{}/epub", id(7))).status, 404);
     assert_eq!((house.get(&format!("/file/{}/epub", id(6))).status, house.get(&format!("/cover/{}", id(6))).status), (404, 404));
 }
 

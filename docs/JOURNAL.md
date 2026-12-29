@@ -4664,6 +4664,8 @@ Session NW1 (the audit, "The sessions of the six fields"; [NETWORK.md](NETWORK.m
 
 **A fault found by the whole suite.** Alone, the server's tests passed every time; among the 855, three to five of them had their connection cut (error 10054), three runs out of three `[measured]`. The server closed a connection as soon as its answer was written. It now says it has finished and waits a second at most for the caller to be done, as it already did after a refusal. The program before and the one after, run side by side: three tests cut, none. Why it showed only among the other tests is not known: frozen for 22 seconds, the server's tests alone have no connection cut, and neither has a small program that closes at once 8,000 times.
 
+**Seen on Linux once merged**: one test failed there alone. A book whose only file is a link that leads elsewhere is refused, as it should be, and has no line; the test's reading of a feed wanted as many lines as the feed counts. A feed may count more books than it gives, by those with no file to give; the test has such a book on every system now.
+
 **Not tried**: a real reading application, on a phone or on a reader; the house's network, since nothing listened anywhere but on `127.0.0.1`; the firewall's question on any system; the real window, which has no page for it yet; a library of 10,000 books or more: no time is given for a feed, since none was measured.
 
 ### In the text, in the window (2026-12-28)
