@@ -284,6 +284,7 @@ pub(super) fn on_a_copy<T>(target: &Path, none: T, read: impl FnOnce(&rusqlite::
 }
 
 /// How many books and files calibre lists.
+#[cfg(desktop)]
 pub(crate) fn calibre_counts(target: &Path) -> (usize, usize, u64) {
     on_a_copy(target, (0, 0, 0), read_counts)
 }

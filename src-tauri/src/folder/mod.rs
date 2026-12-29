@@ -30,7 +30,9 @@ pub mod create;
 pub mod days;
 pub mod duplicates;
 pub mod edit;
+#[cfg(desktop)]
 pub mod enhance;
+#[cfg(desktop)]
 pub mod enhance_queue;
 pub mod fields;
 pub mod find;
@@ -44,10 +46,12 @@ pub mod margins;
 pub mod marks;
 pub mod merge;
 pub mod names;
+#[cfg(desktop)]
 pub mod ncnn;
 pub mod notes;
 pub mod order;
 pub mod overlap;
+#[cfg(desktop)]
 pub mod proposed;
 pub mod readings;
 pub mod rules;

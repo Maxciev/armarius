@@ -1,0 +1,74 @@
+# The Rust built for a phone: Android on a 64-bit ARM, by the compiler of Android's own NDK, which
+# GitHub's Linux computers have already. What is under `cfg(mobile)`, or left out by `cfg(desktop)`,
+# is compiled nowhere else (docs/EVERYWHERE.md, "What a phone does not have").
+#
+# On a push to `main` and when started by hand, never on a pull request: what breaks for a phone
+# alone is seen once merged. It asks nothing of a branch, which may start it for itself:
+#   gh workflow run phone.yml --ref <branch>
+#
+# It proves that the Rust compiles and links for Android, and nothing more: no application is put
+# together, none is signed, published or started on a phone.
+
+name: Phone
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# As mac.yml: a run that has begun goes to its end, and the newest push alone waits behind it.
+concurrency:
+  group: phone-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TARGET: aarch64-linux-android
+      # Android 7, the oldest Tauri runs on
+      API: 24
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # The C that comes with the crates (SQLite, mimalloc, ring) is compiled for Android too.
+      - name: Android's own compiler
+        run: |
+          tools="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$tools/$TARGET$API-clang"
+          "$tools/$TARGET$API-clang" --version | head -1
+          {
+            echo "CC_aarch64_linux_android=$tools/$TARGET$API-clang"
+            echo "CXX_aarch64_linux_android=$tools/$TARGET$API-clang++"
+            echo "AR_aarch64_linux_android=$tools/llvm-ar"
+            echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$tools/$TARGET$API-clang"
+            echo "READELF=$tools/llvm-readelf"
+          } >> "$GITHUB_ENV"
+
+      - name: Rust for Android, clippy
+        working-directory: src-tauri
+        run: cargo clippy --lib --target "$TARGET" -- -D warnings
+
+      # The library an Android application loads, linked as a release is.
+      - name: Rust for Android, linked
+        working-directory: src-tauri
+        run: |
+          cargo build --lib --release --target "$TARGET"
+          library="target/$TARGET/release/libarmarius_lib.so"
+          "$READELF" -h "$library" | grep "AArch64"
+          # what Android calls to start the application (`tauri::mobile_entry_point`, above `run`)
+          "$READELF" --dyn-syms --wide "$library" | grep "Java_"
+          echo "Rust for Android ($TARGET, API $API): $(stat -c %s "$library") bytes" | tee -a "$GITHUB_STEP_SUMMARY"

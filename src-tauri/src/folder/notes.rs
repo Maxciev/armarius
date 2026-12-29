@@ -22,7 +22,6 @@ use crate::durable;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -397,7 +396,7 @@ fn one(library: &Path, data: &Path, id: i64, change: impl Fn(&mut Notes) -> AppR
 /// computer) comes back with the change, which is the later of the two.
 pub fn put(library: &Path, data: &Path, id: i64, draft: &NoteDraft, now: i64) -> AppResult<Note> {
     let fields = draft.fields()?;
-    let new = uuid::Uuid::new_v4().simple().to_string()[16..].to_string();
+    let new = new_id();
     one(library, data, id, |notes| {
         let Some(id) = &draft.id else {
             let mut note = fields.clone();
@@ -454,49 +453,68 @@ pub(super) fn can_bring(dir: &Path, from: &Path) -> AppResult<()> {
     Ok(())
 }
 
-/// The id of the `n`th note a merge makes of the note `id` when both books show it and the words of
-/// the other are not in the kept one's (`bring`): always the same one, so that the merge taken back
-/// and done again finds it.
-fn twin(id: &str, n: u32) -> String {
-    Sha256::digest(format!("{id}/{n}")).iter().take(8).map(|byte| format!("{byte:02x}")).collect()
+/// The key a note has when a merge made it of another (`bring`): the id of that one, so that the
+/// versions of one note are known as such.
+const TWIN_OF: &str = "twinOf";
+
+/// The note this one is a version of: the one a merge made it of, else itself.
+fn root(note: &Value) -> Option<&str> {
+    note.get(TWIN_OF).and_then(Value::as_str).or_else(|| id_of(note))
 }
 
-/// The most twins of one note looked for.
-const TWINS: u32 = 9;
-
-/// The note of these from which a merge made the note `id`: itself, or the one it is a twin of.
-fn source<'a>(notes: &'a Notes, id: &str) -> Option<&'a Value> {
-    let itself = notes.list.iter().find(|note| id_of(note) == Some(id));
-    itself.or_else(|| notes.list.iter().find(|note| id_of(note).is_some_and(|of| (1..=TWINS).any(|n| twin(of, n) == id))))
+/// What a note says beside its passage, its words, its exact place, and what the file keeps of it.
+fn rest_of(note: &Value) -> BTreeMap<&str, &Value> {
+    let apart = ["id", TWIN_OF, "changed", "gone", "cfi", "text", "words"];
+    note.as_object().into_iter().flatten().filter(|(key, value)| !apart.contains(&key.as_str()) && !value.is_null()).map(|(key, value)| (key.as_str(), value)).collect()
 }
 
-/// Whether what `note` holds of the reader's is in `kept`, another version of it: the same passage,
-/// and all its words.
+/// The keys of `rest_of` this version knows, for the kinds of note it knows.
+const KNOWN_KEYS: [&str; 10] = ["kind", "format", "fraction", "chapter", "before", "after", "colour", "made", "by", "from"];
+
+/// Whether `kept`, another version of `note`, shows all that it says: the same passage, with every
+/// word. For the rest (a colour) the version changed later is right, as everywhere; but what this
+/// version does not know must be the same in both.
 fn says(kept: &Value, note: &Value) -> bool {
-    let text = |note: &Value, key: &str| note.get(key).and_then(Value::as_str).unwrap_or_default().trim().to_string();
-    !is_gone(kept) && text(kept, "text") == text(note, "text") && text(kept, "words").contains(&text(note, "words"))
+    let text = |note: &Value, key: &str| match note.get(key) {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::String(text)) => text.trim().to_string(),
+        Some(other) => other.to_string(),
+    };
+    if is_gone(kept) || text(kept, "text") != text(note, "text") || !text(kept, "words").contains(&text(note, "words")) {
+        return false;
+    }
+    let (own, other) = (rest_of(kept), rest_of(note));
+    let known = |note: &Value| note.get("kind").and_then(Value::as_str).is_some_and(|kind| KINDS.contains(&kind));
+    let unknown =
+        |rest: &BTreeMap<&str, &Value>| -> Vec<(String, Value)> { rest.iter().filter(|(key, _)| !KNOWN_KEYS.contains(key)).map(|(key, value)| (key.to_string(), (*value).clone())).collect() };
+    own == other || (known(kept) && known(note) && unknown(&own) == unknown(&other) && card::secs_of(changed_of(kept)) >= card::secs_of(changed_of(note)))
 }
 
-/// Whether `mine` shows this note, or a twin of it, with all that it says.
+/// Whether `mine` shows this note: a version of it with all that it says.
 fn holds(mine: &Notes, note: &Value) -> bool {
-    let Some(id) = id_of(note) else { return mine.list.contains(note) };
-    let says = |id: &str| mine.list.iter().any(|own| id_of(own) == Some(id) && says(own, note));
-    says(id) || (1..=TWINS).any(|n| says(&twin(id, n)))
+    match root(note) {
+        Some(of) => mine.list.iter().any(|own| root(own) == Some(of) && says(own, note)),
+        None => mine.list.contains(note),
+    }
 }
 
 /// Whether every note the book in `from` has, but those removed, is in the book in `dir` (None:
 /// no book is known to have them): asked last, before the first goes.
 pub(super) fn all_in(dir: Option<&Path>, from: &Path) -> AppResult<bool> {
     let theirs = read(from)?.known(&from.join(NOTES_FILE))?;
-    let mine = dir.map_or(Ok(Notes::default()), read)?;
-    Ok(theirs.list.iter().filter(|note| !is_gone(note)).all(|note| holds(&mine, note)))
+    Ok(all_shown(&dir.map_or(Ok(Notes::default()), read)?, &theirs))
+}
+
+/// Whether every note `theirs` shows is in `mine`.
+fn all_shown(mine: &Notes, theirs: &Notes) -> bool {
+    theirs.list.iter().filter(|note| !is_gone(note)).all(|note| holds(mine, note))
 }
 
 /// Puts the notes of the book in `from` with those of the book in `dir`, whose lock the caller
 /// holds. Nothing either book shows is lost, whatever was done to the two since an earlier merge
 /// that was taken back:
-/// - a note the book kept shows stays as it is. When the other's version of it has words that are
-///   not in it, that version is added beside it, as a note of its own (`twin`);
+/// - a note the book kept shows stays as it is. When the other's version of it says something that
+///   one does not (`says`), that version is added beside it, as a note of its own (`TWIN_OF`);
 /// - a note the other shows and the kept one has as removed comes back;
 /// - a removal in the other takes nothing from the book kept.
 ///
@@ -513,73 +531,110 @@ pub(super) fn bring(dir: &Path, from: Option<&Path>, another_file: &[String], ag
     if theirs.list.is_empty() && again.is_empty() {
         return Ok(Brought::new());
     }
-    let live =
-        |notes: &Notes| -> BTreeMap<String, String> { notes.list.iter().filter(|note| !is_gone(note)).filter_map(|note| Some((id_of(note)?.to_string(), changed_of(note).to_string()))).collect() };
-    rewrite(dir, false, |mine| {
-        let had = live(mine);
-        for (id, when) in again {
-            if let Some(own) = mine.find(id).filter(|own| is_gone(own) && changed_of(own) == when && source(&theirs, id).is_none()) {
-                set_gone(own, false, now);
+    rewrite(dir, false, |mine| Ok(put_together(mine, &theirs, another_file, again, now)))
+}
+
+/// The notes shown: each one's id → when it last changed.
+fn live(notes: &Notes) -> BTreeMap<String, String> {
+    notes.list.iter().filter(|note| !is_gone(note)).filter_map(|note| Some((id_of(note)?.to_string(), changed_of(note).to_string()))).collect()
+}
+
+/// What `bring` does, on the notes themselves.
+fn put_together(mine: &mut Notes, theirs: &Notes, another_file: &[String], again: &Brought, now: i64) -> Brought {
+    let had = live(mine);
+    for own in &mut mine.list {
+        let taken_back = is_gone(own) && id_of(own).is_some_and(|id| again.get(id).is_some_and(|when| when == changed_of(own)));
+        if taken_back && !theirs.list.iter().any(|note| root(note) == root(own)) {
+            set_gone(own, false, now);
+        }
+    }
+    // no two notes that come have one id, and none has that of a note shown here: `merged` would
+    // keep only one of them
+    let mut coming: BTreeMap<String, Value> = BTreeMap::new();
+    let mut unnamed = Vec::new();
+    for note in theirs.list.iter().filter(|note| is_gone(note)) {
+        if let Some(id) = id_of(note).filter(|id| !had.contains_key(*id)) {
+            coming.insert(id.to_string(), note.clone());
+        }
+    }
+    for note in theirs.list.iter().filter(|note| !is_gone(note)) {
+        let Some(id) = id_of(note) else {
+            unnamed.push(note.clone());
+            continue;
+        };
+        if holds(mine, note) || coming.values().any(|own| root(own) == root(note) && says(own, note)) {
+            continue;
+        }
+        let of = root(note).unwrap_or(id).to_string();
+        let free = |id: &str| !had.contains_key(id) && !coming.contains_key(id);
+        // its own id; else that of the same note, brought by an earlier merge and taken back; else a new one
+        let earlier = || {
+            let same = |own: &&Value| is_gone(own) && root(own) == Some(&of) && says(&shown_again(own), note) && says(note, &shown_again(own));
+            mine.list.iter().filter(same).filter_map(id_of).find(|id| free(id) && !theirs.list.iter().any(|note| id_of(note) == Some(id))).map(str::to_string)
+        };
+        let named = if free(id) { id.to_string() } else { earlier().unwrap_or_else(new_id) };
+        let removed = mine.list.iter().find(|own| id_of(own) == Some(&named)).map(|own| changed_of(own).to_string());
+        let mut note = note.clone();
+        let format = note.get("format").and_then(Value::as_str).unwrap_or_default();
+        let elsewhere = another_file.iter().any(|other| other.eq_ignore_ascii_case(format));
+        if let Some(fields) = note.as_object_mut() {
+            if elsewhere {
+                fields.insert("cfi".into(), Value::Null);
+            }
+            if named != of {
+                fields.insert(TWIN_OF.into(), of.into());
+            }
+            fields.insert("id".into(), named.as_str().into());
+            // (it comes, later than the removal the taking back of an earlier merge left)
+            if let Some(removed) = removed {
+                fields.insert("changed".into(), after(&removed, now).into());
             }
         }
-        let mut coming = Notes { rest: theirs.rest.clone(), list: Vec::new() };
-        for note in &theirs.list {
-            let mut note = note.clone();
-            let id = id_of(&note).map(str::to_string);
-            let kept = id.as_ref().is_some_and(|id| had.contains_key(id));
-            if holds(mine, &note) || (is_gone(&note) && kept) {
-                continue;
-            }
-            // under its own id, or beside the one the book kept shows
-            let id = match id {
-                Some(id) if kept => (1..).map(|n| twin(&id, n)).find(|id| !had.contains_key(id)),
-                id => id,
-            };
-            let removed = id.as_ref().and_then(|id| mine.find(id)).map(|own| changed_of(own).to_string());
-            let format = note.get("format").and_then(Value::as_str).unwrap_or_default();
-            let elsewhere = another_file.iter().any(|other| other.eq_ignore_ascii_case(format));
-            let gone = is_gone(&note);
-            if let Some(fields) = note.as_object_mut() {
-                if elsewhere {
-                    fields.insert("cfi".into(), Value::Null);
-                }
-                if let Some(id) = id {
-                    fields.insert("id".into(), id.into());
-                }
-                // (it comes, later than the removal the taking back of an earlier merge left)
-                if let Some(removed) = removed.filter(|_| !gone) {
-                    fields.insert("changed".into(), after(&removed, now).into());
-                }
-            }
-            coming.list.push(note);
-        }
-        if !coming.list.is_empty() {
-            *mine = merged(mine, &coming);
-        }
-        Ok(live(mine).into_iter().filter(|(id, when)| !had.contains_key(id) || again.get(id) == Some(when)).collect())
-    })
+        coming.insert(named, note);
+    }
+    if !coming.is_empty() || !unnamed.is_empty() {
+        *mine = merged(mine, &Notes { rest: theirs.rest.clone(), list: coming.into_values().chain(unnamed).collect() });
+    }
+    live(mine).into_iter().filter(|(id, when)| !had.contains_key(id) || again.get(id) == Some(when)).collect()
+}
+
+/// A note removed, as it was before.
+fn shown_again(note: &Value) -> Value {
+    let mut note = note.clone();
+    if let Some(fields) = note.as_object_mut() {
+        fields.insert("gone".into(), false.into());
+    }
+    note
+}
+
+/// Sixteen hexadecimal characters no other note has.
+fn new_id() -> String {
+    uuid::Uuid::new_v4().simple().to_string()[16..].to_string()
 }
 
 /// Takes out of the book in `dir`, whose lock the caller holds, the notes a merge brought (they
 /// are `gone`, as a note removed is), but those changed since. Only those the other book, back in
-/// `other`, shows again: one that did not come back (its bin was emptied), or came back without
-/// them, leaves them here, their only place. Those taken out.
+/// `other`, shows again with all that they say: one that did not come back (its bin was emptied),
+/// or came back without them, leaves them here, their only place. Those taken out.
 pub(super) fn take_back(dir: &Path, other: Option<&Path>, brought: &Brought, now: i64) -> AppResult<Brought> {
     if brought.is_empty() {
         return Ok(Brought::new());
     }
     let theirs = other.map_or(Ok(Notes::default()), read)?;
-    let there = |id: &String| source(&theirs, id).is_some_and(|note| !is_gone(note));
-    rewrite(dir, false, |notes| {
-        let mut out = Brought::new();
-        for (id, when) in brought.iter().filter(|(id, _)| there(id)) {
-            if let Some(note) = notes.find(id).filter(|note| !is_gone(note) && changed_of(note) == when) {
-                set_gone(note, true, now);
-                out.insert(id.clone(), changed_of(note).to_string());
-            }
+    rewrite(dir, false, |mine| Ok(take_out(mine, &theirs, brought, now)))
+}
+
+/// What `take_back` does, on the notes themselves.
+fn take_out(mine: &mut Notes, theirs: &Notes, brought: &Brought, now: i64) -> Brought {
+    let mut out = Brought::new();
+    for note in &mut mine.list {
+        let Some(id) = id_of(note).map(str::to_string) else { continue };
+        if !is_gone(note) && brought.get(&id).is_some_and(|when| when == changed_of(note)) && holds(theirs, note) {
+            set_gone(note, true, now);
+            out.insert(id, changed_of(note).to_string());
         }
-        Ok(out)
-    })
+    }
+    out
 }
 
 #[cfg(test)]
@@ -842,5 +897,193 @@ pub(crate) mod tests {
         assert!(!told_already(&dir));
         assert_eq!(place.get().unwrap().len(), 3);
         assert!(told_already(&dir));
+    }
+
+    // ------------------------------------------------ Any order of gestures
+
+    /// The same numbers for the same seed.
+    struct Dice(u64);
+
+    impl Dice {
+        fn below(&mut self, most: usize) -> usize {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            (self.0 >> 11) as usize % most
+        }
+    }
+
+    /// A book that a merge sent away: which, what was brought of it, whether it is away now, and
+    /// the notes the book kept showed before.
+    struct Away {
+        book: usize,
+        brought: Brought,
+        away: bool,
+        shown_before: Vec<Value>,
+    }
+
+    struct Merge {
+        keep: usize,
+        others: Vec<Away>,
+        /// Nothing was written since.
+        fresh: bool,
+    }
+
+    fn shown_of(notes: &Notes) -> Vec<Value> {
+        let mut shown: Vec<Value> = notes.list.iter().filter(|note| !is_gone(note)).cloned().collect();
+        shown.sort_by_key(|note| note["id"].to_string());
+        shown
+    }
+
+    /// Whether one of these has the passage and every word of this note.
+    fn read_in(notes: &[Value], note: &Value) -> bool {
+        let said = |note: &Value, key: &str| note[key].as_str().unwrap_or_default().to_string();
+        notes.iter().any(|own| said(own, "text") == said(note, "text") && said(own, "words").contains(&said(note, "words")))
+    }
+
+    fn a_life(seed: u64) {
+        let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+        let mut books = vec![Notes::default(); 3];
+        let mut there = [true; 3];
+        let mut merges: Vec<Merge> = Vec::new();
+        let mut story = Vec::new();
+        for step in 0..40i64 {
+            // (two gestures in the same second now and then)
+            let now = NOW + step / 2 * 10;
+            let book = dice.below(3);
+            match dice.below(10) {
+                0..=4 if there[book] => {
+                    let count = books[book].list.len();
+                    let what = dice.below(6);
+                    if count == 0 || what == 0 {
+                        let id = format!("{seed:x}-{step}");
+                        books[book]
+                            .list
+                            .push(json!({ "id": id, "kind": "note", "text": format!("passage {step}"), "words": format!("w{step};"), "colour": "yellow", "changed": card::iso(now), "gone": false }));
+                    } else {
+                        let at = dice.below(count);
+                        let note = &mut books[book].list[at];
+                        let gone = is_gone(note);
+                        match what {
+                            1 => set_gone(note, !gone, now),
+                            _ if gone => continue,
+                            2 => note["colour"] = "green".into(),
+                            3 => note["words"] = format!("{}w{step};", note["words"].as_str().unwrap()).into(),
+                            _ => note["words"] = format!("w{step};").into(),
+                        }
+                        if what != 1 {
+                            set_gone(note, false, now);
+                        }
+                    }
+                    merges.iter_mut().for_each(|merge| merge.fresh = false);
+                    story.push(format!("write in {book}"));
+                }
+                5 | 6 if there[book] => {
+                    let others: Vec<usize> = [(book + 1) % 3, (book + 2) % 3].into_iter().filter(|other| there[*other]).collect();
+                    let others: Vec<usize> = if dice.below(2) == 0 { others } else { others.into_iter().rev().take(1).collect() };
+                    if others.is_empty() {
+                        continue;
+                    }
+                    // (what was taken back whole can no longer be done again)
+                    merges.retain(|merge| merge.others.iter().any(|other| other.away));
+                    let others = others.into_iter().map(|book| Away { book, brought: Brought::new(), away: false, shown_before: Vec::new() }).collect();
+                    merges.push(Merge { keep: book, others, fresh: true });
+                    story.push(format!("merge into {book}"));
+                    forth(merges.last_mut().unwrap(), &mut books, &mut there, now, &story);
+                }
+                7 | 8 => {
+                    // the last one with a book away, taken back; its steps may fail, or be stopped
+                    let Some(merge) = merges.iter_mut().rev().find(|merge| merge.others.iter().any(|other| other.away)) else { continue };
+                    story.push(format!("back from {}", merge.keep));
+                    let mut whole = true;
+                    for other in merge.others.iter_mut().rev().filter(|other| other.away) {
+                        let before = shown_of(&books[merge.keep]);
+                        (other.away, there[other.book]) = (false, true);
+                        if dice.below(6) == 0 {
+                            story.push("(its notes left)".into());
+                            whole = false;
+                            continue;
+                        }
+                        let theirs = books[other.book].clone();
+                        other.brought = take_out(&mut books[merge.keep], &theirs, &other.brought, now);
+                        let after = shown_of(&books[merge.keep]);
+                        let both: Vec<Value> = after.iter().cloned().chain(shown_of(&theirs)).collect();
+                        assert!(before.iter().all(|note| read_in(&both, note)), "seed {seed}, taken back: {story:?}");
+                        if merge.fresh && whole {
+                            assert_eq!(after, other.shown_before, "seed {seed}, as it was: {story:?}");
+                        }
+                        if dice.below(8) == 0 {
+                            story.push("(stopped)".into());
+                            whole = false;
+                            break;
+                        }
+                    }
+                    // (notes left in the book kept are there for the merges before it too)
+                    if !whole {
+                        merges.iter_mut().for_each(|merge| merge.fresh = false);
+                    }
+                }
+                _ => {
+                    // the last one with a book back, done again
+                    let Some(merge) =
+                        merges.last_mut().filter(|merge| there[merge.keep] && merge.others.iter().all(|other| other.away != there[other.book]) && merge.others.iter().any(|other| !other.away))
+                    else {
+                        continue;
+                    };
+                    story.push(format!("again into {}", merge.keep));
+                    forth(merge, &mut books, &mut there, now, &story);
+                }
+            }
+        }
+    }
+
+    /// The books of a merge that are there go, their notes brought: nothing shown is lost.
+    fn forth(merge: &mut Merge, books: &mut [Notes], there: &mut [bool], now: i64, story: &[String]) {
+        for other in merge.others.iter_mut().filter(|other| !other.away) {
+            let theirs = books[other.book].clone();
+            let mine = &mut books[merge.keep];
+            other.shown_before = shown_of(mine);
+            other.brought = put_together(mine, &theirs, &[], &other.brought, now);
+            let after = shown_of(mine);
+            assert!(shown_of(&theirs).iter().all(|note| read_in(&after, note)), "a text of {} is lost: {story:?}", other.book);
+            assert!(other.shown_before.iter().all(|note| after.contains(note)), "a note of the book kept changed: {story:?}");
+            assert!(all_shown(mine, &theirs), "the last look refuses: {story:?}");
+            (other.away, there[other.book]) = (true, false);
+        }
+    }
+
+    #[test]
+    fn what_a_note_says_beside_its_words_is_not_lost_without_a_reason() {
+        let note = |kind: &str, more: Value, changed: i64| {
+            let mut note = json!({ "id": "0123456789abcdef", "kind": kind, "text": "a passage", "words": "", "changed": card::iso(changed), "gone": false });
+            note.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            Notes { list: vec![note], ..Default::default() }
+        };
+        let together = |mine: &Notes, theirs: &Notes| {
+            let mut mine = mine.clone();
+            put_together(&mut mine, theirs, &[], &Brought::new(), NOW + 100);
+            assert!(all_shown(&mine, theirs));
+            mine.list.len()
+        };
+        let (yellow, green) = (note("highlight", json!({ "colour": "yellow" }), NOW), note("highlight", json!({ "colour": "green" }), NOW + 10));
+        assert_eq!(together(&green, &yellow), 1, "the colour given later is right");
+        assert_eq!(together(&yellow, &green), 2, "and is not lost with the book that goes");
+        // what this version does not know is never judged by its date
+        for (kind, one, other) in [("drawing", json!({ "strokes": [1] }), json!({ "strokes": [2] })), ("highlight", json!({ "tags": "a" }), json!({ "tags": "b" }))] {
+            let (one, other) = (note(kind, one, NOW), note(kind, other, NOW + 10));
+            assert_eq!((together(&one, &other), together(&other, &one), together(&one, &one)), (2, 2, 1));
+        }
+        // two entries of one id in the file that comes, and one with none: all are brought
+        let mut twice = note("note", json!({ "words": "one" }), NOW);
+        twice.list.extend(note("note", json!({ "words": "two" }), NOW + 10).list);
+        twice.list.push(json!({ "kind": "note", "text": "no id" }));
+        assert_eq!(together(&Notes::default(), &twice), 3);
+    }
+
+    /// `ARMARIUS_LIVES` plays another number of them.
+    #[test]
+    fn no_order_of_merges_and_of_their_undoing_loses_a_text() {
+        let lives = std::env::var("ARMARIUS_LIVES").ok().and_then(|n| n.parse().ok()).unwrap_or(4_000);
+        (1..=lives).for_each(a_life);
     }
 }

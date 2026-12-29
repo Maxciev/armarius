@@ -358,7 +358,10 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     let book = index::refresh(library, data, keep, &folder)?;
     super::cut_point();
 
-    // the other goes, whole, last
+    // the other goes, whole, last; and not with a note that is not in the book kept
+    if !notes::all_in(Some(&library.join(&folder)), &from)? {
+        return Err(AppError::new("notesChanged", from.display()));
+    }
     let bin = edit::remove_noted(library, data, other, system, noted)?;
     Ok(Merged { book, gone: other, formats, bin })
 }
@@ -832,6 +835,28 @@ mod tests {
         assert_eq!(words(first).len(), 2);
         assert!(turn(&place, true).left.is_empty() && turn(&place, false).left.is_empty());
         assert_eq!(words(first).len(), 2);
+        // then the other way round: the book that goes has the mark a taking back left
+        assert!(turn(&place, true).left.is_empty());
+        let second = other_than(&place, first);
+        merge_recorded(&place, second, first, &refuses);
+        assert_eq!(both(second), ["in the one kept", "in the other"]);
+    }
+
+    #[test]
+    fn words_replaced_after_a_merge_follow_the_book_whichever_way_the_next_one_goes() {
+        let (place, first, second) = two_morts("replaced");
+        let words = |id: i64| notes::get(&place.library, &place.data, id).unwrap().into_iter().map(|n| n.words).collect::<std::collections::BTreeSet<_>>();
+        let draft = |id: Option<String>, words: &str| notes::NoteDraft { id, words: words.into(), ..notes::tests::highlight("a passage", 0.2) };
+        let note = put(&place, first, &draft(None, "as first written"), 1_795_500_000);
+        merge_recorded(&place, second, first, &refuses);
+        put(&place, second, &draft(Some(note.id), "in other words"), 1_795_500_010);
+        assert!(turn(&place, true).left.is_empty());
+        let first = other_than(&place, second);
+        merge_recorded(&place, second, first, &refuses);
+        assert!(turn(&place, true).left.is_empty());
+        let first = other_than(&place, second);
+        merge_recorded(&place, first, second, &refuses);
+        assert_eq!(words(first).into_iter().collect::<Vec<_>>(), ["as first written", "in other words"]);
     }
 
     #[test]

@@ -5167,6 +5167,22 @@ The window's part: a passage selected takes one of five colours, words of one's 
 
 **Not tried**: the real commands and a real `notes.json`; Armarius's own window, on any system; WebKit; a real book, a long one, a real AZW3 beside its EPUB; a book from right to left or from top to bottom; a touch screen; two computers. The words of the 16 other languages were read by no native speaker.
 
+### The Rust built for a phone (session EV4, 2026-12-29)
+
+The Rust compiles and links for Android. What a phone does not have is out of it by `cfg(desktop)`, and nothing changes on a computer. What it follows: [EVERYWHERE.md](EVERYWHERE.md), decisions 11 and 12; the rule for the sessions to come is there, under "What a phone does not have".
+
+- **The entry point**: `tauri::mobile_entry_point` was above a `use`, where it did nothing; it is above `run`.
+- **Left out**: 39 commands of 187 and what they need. Decision 12 named six things; the home server, a folder chosen as the library, the system's bin, its secure store and the window's place went with them.
+- **Found by compiling**: of all the crates, `mtp-rs` alone does not compile for Android; a stand-in with nothing in it takes its place, so that `device/` is not cut in two. `trash` and `keyring` have nothing for Android in their sources and were taken out before the first try.
+- **`phone.yml`**: on `main` and by hand, never on a pull request, as the Mac. clippy without a warning, then the library linked for release: 31.7 MB. Nine minutes with nothing kept from an earlier run.
+- **On a computer**, compared with `main`: the list of the commands is the same, name by name; so are the crates and their features on Windows, the Mac and Linux; 962 tests of the Rust pass.
+
+**Chosen without asking**: what decision 12 did not name (above); a command left out is not there at all rather than refused with a word of its own; a phone's keys stay in the settings file until EV6; dead code is an error for a phone, so that a command half gated is found.
+
+**Read by someone else** (the text of `risk-reviewer`, for the bin, the secure store, the e-readers and what the window may ask): `PASS`, nothing found. It adds that no test would fail if the window lost the leave to ask for the update; the leaves Tauri writes at the build give it on the three systems.
+
+**Not tried**: running it. "It compiles for Android" is not "it runs on a phone": no application was put together nor started, on a phone nor on an emulator. iOS; another processor. No Android tool was put on the maintainer's computer: every build for Android was made by GitHub.
+
 ### A reading life, in the window (session RL2, 2026-12-29)
 
 READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
@@ -5194,6 +5210,18 @@ READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
 
 **Seen, and left**: "Continue reading" on the home page shows the tabs open, a book just finished among them until its tab is closed.
 
+### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
+
+Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026-12-28, with a list sent by a machine: ten parts to read oneself against, and the review goes on only once the mail is answered. It is not a refusal and names no fault. The maintainer gave the mail to a session, which read it against the site, the source and three pictures of the console; `docs/MAIL.md` has the whole of it ("Google's checklist").
+
+**One thing did not hold.** The mail wants a scope to serve a feature that is ready, and the privacy page of the site said "a coming version will", "are being prepared" and that version 0.9.3 has no sign-in with Google. In `armarius-site` (pull request 15, merged), the four privacy pages say now that Armarius can send books by mail from version 1.0, that this version waits for Google to verify the sign-in before it is published, and that 0.9.3, the one to download today, does not have it. Four lines a language; `node tools/seo-check.mjs`: "Nothing to put right."
+
+**The answer to Google** is written (in `docs/MAIL.md`), part by part, with the way to the sign-in in the window and what the connector cannot reach. It says that the version one can download has no sign-in yet, that 1.0 is held until the review has passed so that nobody meets the screen "Google hasn't verified this app", and that a build is sent on request.
+
+**Looked at**: the English privacy page in the browser at the width of its pane, the French one at 400 wide; the four pages read as built, the link of the second paragraph leading to its part in each.
+
+**Not done by a session, and left to the maintainer** (line K5 of the check-list): the site sent to its host, then the answer sent, in that order, since the answer says the page was reworded. **Not seen**: "Audience" and Search Console in Google's console, said in order by the maintainer; the video on YouTube. **Not read by anyone who speaks them**: the German and the Spanish of the four lines. If Google asks for a build, none that has the button can be downloaded: giving one is a publication.
+
 ### What the reader keeps, in the Rust (2026-12-28 and 29)
 
 Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a comic's details. Nothing under `src/`: the window's part of the notes is RD3's, merged before it, and shows itself now that the commands are there.
@@ -5218,21 +5246,21 @@ Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a c
 
 **The second reading**: `STOP`. The first, second and fourth were put right, the third only in part. Three faults, each with a test that fails on the code before (five tests), then put right:
 - **Ctrl+Shift+Z of a merge could still send the other book to the bin with notes not brought**: when the Ctrl+Z before could not take the notes back, when it was stopped by its button between two steps, and for a merge noted by an earlier version. The notes are now brought again whatever became of their step, for as long as the other book is to go; a merge of an earlier version is given that step; and the removal itself asks, the two books held, whether every note the one that goes shows is in the one kept. If not, it stays.
-- **The same note changed in both books** after a Ctrl+Z: the later words replaced the earlier. A merge now changes no note the book kept shows; the other's version is added beside it when it has words the kept one has not. (Two versions of one file, a sync tool's, are still put together by the later one: `merged`.)
+- **The same note changed in both books** after a Ctrl+Z: the later words replaced the earlier. A merge now changes no note the book kept shows; the other's version is added beside it when it says something the kept one does not. (Two versions of one file, a sync tool's, are still put together by the later one: `merged`.)
 - **A note removed in the other book** after a Ctrl+Z came back with Ctrl+Shift+Z. It stays removed.
 
-**The third reading**: `STOP`. The first and the third of these are put right, the second in one direction only. **Open, none put right:**
-- **A merge made by hand can still lose the words of a note** `[seen]`. The other's version of a note takes an identity of its own (`notes::twin`), chosen free among the notes the kept book shows, and not among those of the book that leaves. When that one has an entry of that identity already (the mark of removal a Ctrl+Z left), the two meet, the later is kept, and the words are in the bin alone, with nothing said. It takes the same note written in both books, a merge taken back, then a merge the other way round. After Ctrl+Shift+Z the last look catches it: nothing is lost, and the gesture stops each time it is tried.
-- Another colour, or what a kind of note not known here says, is not looked at when the two versions of a note are compared: the kept book's stays, and nothing says so.
-- A merge of several books noted by an earlier version may keep an exact place that belongs to another file. The text is kept.
+**The third reading**: `STOP`. The first and the third of these were put right, the second in one direction only. The maintainer asked again for a correction and a reading. Put right, each with a test that fails on the code before, but the last:
+- **A merge made by hand could still lose the words of a note.** The other's version of a note took an identity worked out from the note's own, which the book that leaves could have already (the mark of removal a Ctrl+Z left): the two met, and the later was kept. It has a new identity now, and the note it is a version of is written on it (`twinOf`). A merge made by hand also asks, last, whether every note the other shows is in the book kept; if not, it stops there and both books stay.
+- **Another colour, or what a kind of note not known here says, was not looked at.** The colour given later is right; when it is the other book's, that version is added beside the kept one. What this version does not know is never judged by its date: both are kept.
+- A merge of several books noted by an earlier version could keep an exact place that belongs to another file. No place is taken for exact there: the note is found by its text. (No test of its own.)
 
-**What would put the first right** `[thought]`: an identity free in both books, and the last look (`all_in`) asked by a merge made by hand too. In a model of the code written by the reader, 600,000 sequences of gestures lose no text with the first of the two alone.
+**A test that plays gestures at random** (`no_order_of_merges_and_of_their_undoing_loses_a_text`): three books, 40 gestures each time (a note written, changed, removed, brought back; a merge of two or three books; Ctrl+Z, whole, stopped, or with a step that fails; Ctrl+Shift+Z), 4,000 times. After each, every passage and every word shown before is shown somewhere, and a merge taken back at once leaves the book kept as it was. On the code before, it fails by itself on the fault above. It plays the notes alone: no file, no bin, no index.
 
 **Joined with what was merged meanwhile**: `folder/this_computer.rs`, RL1's stand-in for a computer's identity, is gone, as it said it would be: `journal.rs` asks `computers::own_folder`, and its test moved there.
 
 **A crate named**: `windows` 0.62 for DirectWrite, which was in the program already through Tauri; the lock file gains no package.
 
-**Tests**: twenty-five new ones (seven for the notes, four for the computers, two for the reading, two for the typefaces, nine for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
+**Tests**: twenty-eight new ones (nine for the notes, four for the computers, two for the reading, two for the typefaces, ten for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
 
 **Not tried**: a real sync tool; a library on a share; the commands asked from Armarius's own window; the list of typefaces beside the one the system shows. A cut of the power (the test kills the process).
 

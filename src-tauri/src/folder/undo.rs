@@ -696,13 +696,17 @@ fn with_their_notes(library: &Path, data: &Path, steps: &mut Vec<Step>) {
     let Some((id, book, title)) = kept else { return };
     let card = |uuid: &str| Card::read(&library.join(index::by_card_id(data, uuid).ok()??.folder)).ok();
     let Some(mine) = card(&book) else { return };
+    let several = gone.len() > 1;
     for other in gone {
         if steps.iter().any(|step| matches!(&step.way, Way::Notes { other: of, .. } if *of == other)) {
             continue;
         }
         let Some(theirs) = card(&other) else { continue };
         let Some(at) = steps.iter().position(|step| step.state == State::Undone && matches!(&step.way, Way::Bin { book, .. } if *book == other)) else { continue };
-        let way = Way::Notes { id, book: book.clone(), title: title.clone(), other, another_file: super::merge::another_file(&mine, &theirs), brought: notes::Brought::new() };
+        // (of several books, one may have brought its file of a format before another: no place is
+        // taken for exact)
+        let another_file = if several { theirs.files.iter().map(|file| file.format.clone()).collect() } else { super::merge::another_file(&mine, &theirs) };
+        let way = Way::Notes { id, book: book.clone(), title: title.clone(), other, another_file, brought: notes::Brought::new() };
         steps.insert(at, Step { way, state: State::Undone });
     }
 }
