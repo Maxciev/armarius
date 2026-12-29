@@ -1,6 +1,7 @@
 // What is taken out of a book's pages before they are shown: whatever could run, or ask the network
-// for something. In plain JavaScript, its types beside it (`bookGuard.d.ts`): the window reads it
-// (`reading.ts` hands it on), and the library in a browser gets this same file as it is
+// for something. In plain JavaScript, its types beside it (`bookGuard.d.ts`): the window's reader
+// imports it from here (handed on by `reading.ts`, which is read at the start, it had the bundler
+// cut the first file in pieces), and the library in a browser gets this same file as it is
 // (`src-tauri/src/served/pages.rs`). It imports nothing.
 
 /**

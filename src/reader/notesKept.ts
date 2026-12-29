@@ -13,7 +13,7 @@ import i18n from "i18next";
 import { inOrder } from "../inOrder";
 import { putAway, say, sayFailed } from "../messages";
 import { inBookOrder, notesGet, onNotes, tellNotes, type Note, type NoteColour, type NoteDraft, type NoteKind } from "../notes";
-import { dropUnsafe } from "../reading";
+import { dropUnsafe } from "../bookGuard.js";
 import type { View, ViewEvents } from "../vendor/foliate-js/view.js";
 import { drawNote } from "./drawNote";
 import { around, findIn, lettersIn, lettersOf, partsNear, stillThere, wordless, type Letters } from "./findNote";

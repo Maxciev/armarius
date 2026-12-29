@@ -13,7 +13,7 @@
 import { expect } from "vitest";
 import * as CFI from "../vendor/foliate-js/epubcfi.js";
 import { Overlayer } from "../vendor/foliate-js/overlayer.js";
-import type { Annotation, FoliateBook, Relocation, Resolved, SearchAnswer, Speech } from "../vendor/foliate-js/view.js";
+import type { Annotation, Draw, FoliateBook, Relocation, Resolved, SearchAnswer, Speech } from "../vendor/foliate-js/view.js";
 
 /** What the stand-in was asked, for every book opened. */
 export const engine = {
@@ -144,7 +144,7 @@ export function withRealPlaces(view: FakeView, parts: string[]) {
     if (!overlayer || !doc) return;
     overlayer.remove(annotation.value);
     const range = anchor!(doc) as Range;
-    view.dispatchEvent(new CustomEvent("draw-annotation", { detail: { draw: (func: unknown) => overlayer.add(annotation.value, range, func), annotation, doc, range } }));
+    view.dispatchEvent(new CustomEvent("draw-annotation", { detail: { draw: (func: Draw) => overlayer.add(annotation.value, range, func), annotation, doc, range } }));
   };
   view.deleteAnnotation = async ({ value }) => laidOut(view.resolveCFI(value).index)?.overlayer?.remove(value);
 }

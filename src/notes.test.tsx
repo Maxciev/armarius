@@ -194,7 +194,7 @@ describe("a passage selected", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Note" })).toBeNull());
     // the second is the same note
-    expect(puts(backend).at(-1)).toMatchObject({ id: "note-1", words: "Whose is it? The captain’s." });
+    expect(puts(backend).slice(-1)[0]).toMatchObject({ id: "note-1", words: "Whose is it? The captain’s." });
     expect(backend.notes.of.get(BOOK)).toHaveLength(1);
     // its colour, and the line under it that says something is written
     expect(marks(page.drawn)).toEqual(["note-yellow", "paper-ink"]);
@@ -396,7 +396,7 @@ describe("the panel of the notes", () => {
     expect(screen.queryByRole("group", { name: "Notes" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Notes" }));
     await user.click(await screen.findByRole("button", { name: /a passage that/ }));
-    await waitFor(() => expect(engine.work.at(-1)).toBe("goToFraction"));
+    await waitFor(() => expect(engine.work.slice(-1)[0]).toBe("goToFraction"));
   });
 
   it("removes one, and Undo puts it back in its place", async () => {

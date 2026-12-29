@@ -3810,7 +3810,7 @@ READER.md, decisions 2 to 5. On the real commands of RD1, stood in for in the te
 
 - **Nothing shows while the program does not know `notes_get`**: no button, no key in Settings, nothing on a book's page. A test holds it.
 - A note is found again by its letters and digits, not by the engine's `search` (READER.md, "Changed while built").
-- The first file: 539.98 kB, from 538.99: the names of the parts read late, and nothing of the notes. What is read with the reader and the panel: 21.85 kB.
+- The first file: 539.98 kB, from 539.00: the names of the parts read late, and nothing of the notes. What is read with the reader and the panel: 21.85 kB.
 - In a window under 600 high the reader's bar is one row that scrolls: with these buttons it took two or three, and at 300 high no line of the page was left.
 - **For RD9, once RD1 is merged**: `on` true by default in `src/notesLocally.ts`, and `?notes` gone from the dev server; the types and the errors beside the Rust's; `notes` in what `book_details` answers; a real `notes.json` made, removed, undone; the reader tried in the window.
 

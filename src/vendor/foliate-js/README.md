@@ -43,7 +43,7 @@ Each is marked `Armarius:` in the code.
    `fixed-layout.js`: the pages shown say their number.
 8. Line endings normalised.
 
-`view.d.ts` and `epubcfi.d.ts` are Armarius's own: the types of the part it uses.
+`view.d.ts`, `epubcfi.d.ts` and `overlayer.d.ts` are Armarius's own: the types of the part it uses.
 
 A book is content from anywhere: besides the two barriers above, `src/reading.ts` removes scripts
 from every page of an EPUB, a MOBI and an AZW3 before it is shown (an FB2 is written anew, element

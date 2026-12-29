@@ -190,7 +190,3 @@ export function readingFileName(format: string): string {
   const ext: Record<string, string> = { KEPUB: "kepub.epub", FBZ: "fb2.zip", AZW: "mobi", PRC: "mobi", CBR: "cbz" };
   return `book.${ext[format] ?? format.toLowerCase()}`;
 }
-
-// ---------------------------------------------------------------- Safety
-
-export { cleanMarkup, cleanStyle, dropUnsafe, guardBook } from "./bookGuard.js";
