@@ -283,8 +283,15 @@ export async function bench({ app, out, books = 100, by, only }) {
     // (the relay opens Armarius at the first call of a tool, whatever it answers)
     await client.call("library_overview").catch(() => {});
     // (asked again when the computer is too busy to say: one left open would answer for the next run)
-    for (let i = 0; i < 10 && !armarius; i++) [armarius] = startedBy(client.child.pid);
-    if (!armarius) throw new Error("the Armarius this run started was not found: close it by hand");
+    let fault = null;
+    for (let i = 0; i < 10 && !armarius; i++) {
+      try {
+        [armarius] = startedBy(client.child.pid);
+      } catch (error) {
+        fault = error;
+      }
+    }
+    if (!armarius) throw new Error("the Armarius this run started was not found: close it by hand", { cause: fault });
     const total = set.books.length + set.saga.books.length;
     for (let i = 0; i < 300 && (await client.call("library_overview")).books < total; i++) await sleep(200);
     const start = async (name, some) => {

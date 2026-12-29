@@ -337,12 +337,27 @@ export function filesOf(folder) {
   return files;
 }
 
-/** The programs a program started: their numbers. */
-export function startedBy(pid) {
-  const windows = process.platform === "win32";
-  const asked = windows
-    ? spawnSync("powershell", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} AND Name<>'conhost.exe'").ProcessId`], { encoding: "utf8" })
+/**
+ * The system asked which programs a program started. PowerShell is told to stop at a failure, after
+ * which it would end with 0, and says "asked" last: none is then told from nothing.
+ */
+const askStarted = (pid) =>
+  process.platform === "win32"
+    ? spawnSync(
+        "powershell",
+        ["-NoProfile", "-Command", `$ErrorActionPreference='Stop'; (Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} AND Name<>'conhost.exe'").ProcessId; 'asked'`],
+        { encoding: "utf8" },
+      )
     : spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" });
+
+/** The programs a program started: their numbers. None is an answer; a system that could not say is a fault, in its own words. */
+export function startedBy(pid, asked = askStarted(pid)) {
+  const windows = process.platform === "win32";
+  const said = windows ? /^asked\s*$/m.test(asked.stdout ?? "") : Boolean(asked.stdout?.trim());
+  if (asked.status !== 0 || !said) {
+    const words = asked.error?.message || asked.stderr?.trim() || "it said nothing";
+    throw new Error(`${windows ? "PowerShell" : "ps"} could not say which programs ${pid} started (${asked.status ?? asked.signal}): ${words}`);
+  }
   const lines = asked.stdout.split(/\r?\n/).map((line) => line.trim().split(/\s+/).map(Number));
   return lines.filter(([child, parent]) => child && (windows || parent === pid)).map(([child]) => child);
 }
@@ -652,6 +667,7 @@ const STEPS = [
             must(tool.endsWith("_drop") ? answer.dropped === false : holds(answer), `${tool}, as the first call, answered something else`, answer);
           }
         };
+        let fault = null;
         try {
           const from = performance.now();
           // On GitHub's Windows a service of the system's now and then holds WebView2's page back for
@@ -667,14 +683,18 @@ const STEPS = [
           took.push(Math.round(performance.now() - from));
           must((await assistant.ask("tools/list")) && [...assistant.answers.values()].every((times) => times === 1), "a call was answered twice");
         } catch (error) {
-          throw new Error(`${tool}, after ${took.length} others (${took.join(", ")} ms): ${error.message}\n${journal()}`, { cause: error });
-        } finally {
-          for (const pid of startedBy(assistant.child.pid)) await close(pid);
-          await assistant.leave();
-          // (the next is on another data folder, refused at once while this one is there; and Windows
-          // says a program has ended a little before it takes back the names it held)
-          await sleep(2000);
+          fault = new Error(`${tool}, after ${took.length} others (${took.join(", ")} ms): ${error.message}\n${journal()}`, { cause: error });
         }
+        try {
+          for (const pid of startedBy(assistant.child.pid)) await close(pid);
+        } catch (error) {
+          fault ??= error; // (the tool's own fault first)
+        }
+        await assistant.leave();
+        if (fault) throw fault;
+        // (the next is on another data folder, refused at once while this one is there; and Windows
+        // says a program has ended a little before it takes back the names it held)
+        await sleep(2000);
       }
       return `${took.length} tools, each answered after ${Math.min(...took)} to ${Math.max(...took)} ms${late.length ? `; the window still on its way, asked again: ${late.join(", ")}` : ""}`;
     },
@@ -1168,7 +1188,10 @@ const STEPS = [
           await relay.leave();
           return { took, refused: relay.said.trim() || answer };
         }
-        [t.armarius] = startedBy(relay.child.pid);
+        // (one not found stays open, and the next step's relay finds it instead of starting its own)
+        const started = startedBy(relay.child.pid);
+        must(started.length === 1, "the relay did not start one program", started);
+        [t.armarius] = started;
         const { said } = await relay.leave();
         must(process.platform === "linux" || said.includes("not by the desktop"), "the relay does not say how it started Armarius", said);
         return { took };

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { Assistant, Refused } from "./connector-run.mjs";
+import { Assistant, Refused, startedBy } from "./connector-run.mjs";
 
 const PROGRAM = `
 const lines = require("node:readline").createInterface({ input: process.stdin });
@@ -72,4 +72,27 @@ describe("the client of the runs", () => {
     await start();
     await expect(assistant.call("leave")).rejects.toThrow("the relay ended (3) before it answered tools/call");
   });
+});
+
+describe("the programs a program started", () => {
+  const windows = process.platform === "win32";
+  // (PowerShell takes up to five seconds to answer on a busy computer)
+  const slow = 60_000;
+
+  it("are named by the system, and none is an answer", async () => {
+    await start();
+    expect(startedBy(process.pid)).toContain(assistant.child.pid);
+    expect(startedBy(assistant.child.pid)).toEqual([]);
+  }, slow);
+
+  it("are not taken for none when the system could not say", () => {
+    // (an answer of nothing at all: docs/JOURNAL.md, 2026-12-29)
+    expect(() => startedBy(12, { status: 0, stdout: "", stderr: "" })).toThrow(/could not say which programs 12 started \(0\): it said nothing/);
+    expect(() => startedBy(12, { status: 1, stdout: "", stderr: "Quota violation\n" })).toThrow("(1): Quota violation");
+    expect(() => startedBy(12, { status: null, signal: null, stdout: null, stderr: null, error: new Error("spawnSync ENOENT") })).toThrow("spawnSync ENOENT");
+  });
+
+  it.runIf(windows)("are asked so that a failure of PowerShell's own is heard", () => {
+    expect(() => startedBy("x y")).toThrow(/^PowerShell could not say which programs x y started \(1\): \S/);
+  }, slow);
 });
