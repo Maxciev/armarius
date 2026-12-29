@@ -144,6 +144,8 @@ By NW4, on 2026-12-29.
 - **What is kept**, in the data folder: `kosync-places.json` (5,000 places at most, the oldest let go of) and `kosync-books.json` (the prints of the files given, 20,000 at most). Neither is in the library's folder.
 - **The print is made when a file is given** by `/file/…`, to whoever takes it, while KOReader's sync is on. A book put on the reader by cable, or taken before the sync was turned on, is not known: its place goes between the devices, and is not written on the card until it is taken from here once. When two books hold the same file, the part read goes on the card of the one taken first, as long as it is in the library.
 - **The card** is written by the road a reader's reading takes (`device::shelf::take_reading`): read stays read, the part follows the reader forwards and back, nothing goes in the book's history. A part under 0.5 % writes nothing. The window is told of the book by `library-changed`. When the card cannot be written the place is kept all the same, and the fault noted.
+- **A place said late**: the call does not say when the pages were read, and a KOReader that found Armarius closed says its place at the next occasion. A new part therefore counts as read now: a book set aside, or marked not read, in the meantime is being read again. One marked read stays read.
+- **Ctrl+Z**: a part written on a card after a gesture on that book makes Ctrl+Z leave the book as it is, as a reading by the cable or in Armarius's own reader does. An edit is still undone from the book's page.
 - **Left out**: removing an account and changing its password, which KOReader never asks for.
 
 ### Left unsaid, and what the window supposes (NW2, 2026-12-28)

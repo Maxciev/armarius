@@ -1086,11 +1086,14 @@ fn the_part_read_is_written_on_the_card_of_a_book_given() {
     put(&document, 0.2, "Kobo_clara");
     assert_eq!(read(1), Some(("read".into(), Some(100), None)));
 
-    // one set aside in the library is taken up again once it is read on there
+    // one set aside in the library is taken up again once a new part is said (late or not: the call
+    // does not tell), and not by the part already known
     let mut card = card_of(&house, 1);
-    card.reading = None;
+    card.reading = Some(crate::folder::card::Reading { status: "reading".into(), percent: Some(20), date: None, source: None });
     card.aside = Some("2026-12-01T10:00:00Z".into());
     card.write(&house.library.join("Author 001/Book")).unwrap();
+    put(&document, 0.2, "Kobo_clara");
+    assert!(card_of(&house, 1).aside.is_some());
     put(&document, 0.5, "Kobo_clara");
     assert_eq!((read(1).map(|reading| reading.1), card_of(&house, 1).aside), (Some(Some(50)), None));
 
