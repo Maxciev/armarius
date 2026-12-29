@@ -4911,14 +4911,29 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 
 ### A third fault of the connector's run, seen once: PowerShell answered nothing (2026-12-29)
 
-`without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two of "Two faults of the connector's run that came now and then": a fault of the run, not of Armarius, and no slowness. **Not put right.**
+`without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two of "Two faults of the connector's run that came now and then": a fault of the run, not of Armarius, and no slowness. The run now says it where it happens; what made PowerShell silent is not known.
 
 - **What happened** `[thought, and made to happen the same]`: the step before, `few`, asks PowerShell which program the relay started, to close it afterwards, and does not look at the answer. Answered nothing, it closes nothing: its Armarius stays open, the next step's relay finds it and rightly starts none.
 - **What shows it** `[measured]`: the step failed 1.05 s after the one before. With that answer emptied on purpose, the same step fails with the same words after 0.96 s, its first call answered in 3 ms by the Armarius left open. With the answer emptied in the step itself, it takes 1.95 s, for an Armarius is closed and another opened (run [52411516569](https://github.com/Maxciev/armarius/actions/runs/52411516569), branch `claude/started-empty-diagnosis`, not to be merged).
 - **Why PowerShell answered nothing** is not known: asked 490 times in a row on one computer, it always answered. The run throws away what PowerShell says of its own failure, so the log of that day cannot tell.
-- **What would put it right**: `startedBy` (`scripts/connector-run.mjs`) fails with PowerShell's own words when it could not ask, and `few` holds that one program was started, as the other steps do.
+- **What was changed** (`scripts/connector-run.mjs`): `startedBy` fails, with PowerShell's own words, when it could not ask; and `few` holds that one program was started, as the other steps do. PowerShell ended with the code 0 even when the asking failed `[seen]`: it is now told to stop there, and says a word of its own at the end, so that "none" is never told from nothing. In `first-window`, a tool's own fault is still the one that is shown. The bench still asks up to ten times.
+- **It does not make the fault rarer**: if PowerShell is silent again, the run is red again, at the step where it happens and with what is needed to find why.
 
-**Not tried**: that remedy; the 490 askings on a computer as busy as the one of that day.
+**Checked**: three tests, which fail on the run as it was. On Windows, with the application, PowerShell's answer spoiled on purpose in `few` (run [52477464647](https://github.com/Maxciev/armarius/actions/runs/52477464647), branch `claude/started-by-diagnosis`, not to be merged): an answer of nothing gives "PowerShell could not say which programs 8424 started (0): it said nothing"; an asking that fails gives PowerShell's words; none found gives "the relay did not start one program: []", in `few` itself. Left alone, `few` passes.
+
+**Not tried**: the 490 askings on a computer as busy as the one of that day; `ps` failing on Linux or on a Mac, but for the tests' made-up answers; the bench, whose change was only read.
+
+### A fourth fault of the connector's run: a number Windows gives again (2026-12-29)
+
+`without-organize: FAILED: an Armarius was started before a tool was called`, on Windows, once, while the third fault's remedy was tried (job [162343721736](https://github.com/Maxciev/armarius/actions/runs/52477487121/job/162343721736)). A fault of the run, there before that remedy.
+
+- **The cause** `[measured, as a cause that gives these words]`: Windows gives the number of a program that ended to a new one, and still lists under that number what the first had started. `startedBy` took those for the relay's. That it is what happened that day is `[thought]`: the run did not name what it had found. The build does leave such a program behind (`vctip.exe`, which GitHub ended after the job).
+- **Made to happen**: 150 programs ended, each leaving another behind, then relays started: 5 of the first 10 were given one of those numbers. The run as it was found a program under each of the five, the new one none (run [52481366715](https://github.com/Maxciev/armarius/actions/runs/52481366715), branch `claude/number-again-diagnosis`, not to be merged).
+- **What was changed**: what began before its parent is left out, and the steps name the programs they found, so that a true one would be known. Two of the uses closed what was found: `first-window` could have asked a stranger's program to close.
+
+**Checked**: a test on Windows' answers made up, and the trial above. The whole step on the three systems is in the text of pull request [307](https://github.com/Maxciev/armarius/pull/307).
+
+**Not tried**: a relay that has ended and whose number was given again before it was asked about; the bench.
 
 ### The library in a browser (session NW3, 2026-12-29)
 
