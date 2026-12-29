@@ -5340,15 +5340,42 @@ The three faults of `folder/undo.rs` that the reader of "What is done again, and
 
 **Read by someone else** (`risk-reviewer`): `STOP`, then `PASS`. The first correction asked the state of a gesture's steps whether a file had left or come; a step given up may have been done, or not. A PDF replaced, the library's bin emptied, Ctrl+Z: the new PDF left, and Ctrl+Shift+Z refused to bring it back, which `main` does. The same for a replacement taken back halfway (the program killed, or stopped and another gesture noted): neither PDF came back. The card and the folder are asked now. All five findings were put right; the four tests added fail on that first correction. The second reading found no fault of the change, and two older ones, below.
 
-**Found by the second reading, older, and left**:
+**Found by the second reading, older, and left** (the first two put right the same day, in the next entry):
 
 - A replacement taken back by a program killed halfway, then Ctrl+Z, then Ctrl+Shift+Z: the card names the new PDF, which is in the library's bin and not in the folder. Ctrl+Z brings the earlier one back.
 - Three books made one, two of them with an AZW3: only the first one's is brought, and the second has no step that says so. The first deleted from the bin, Ctrl+Z, then Ctrl+Shift+Z while that AZW3 cannot come out: the second book goes to the bin and the book kept has no AZW3. Not tried. Asking that the book kept has every format of the one that goes would close it.
 - A format brought by a merge, then replaced by hand: "Undo" then "Redo" on the merge's message leave the other book in the library. Nothing is lost.
 
-**Seen by reading, not tried, and left**: a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
+**Seen by reading, not tried, and left** (both put right in the next entry): a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
 
 **Not tried**: the application's window; a real library; the system's real bin (a stand-in that refuses once). Tests on made-up books only.
+
+### Four more older faults of Ctrl+Z on files and merges (2026-12-29)
+
+The four the entry above had left. All four were real, the three that had only been read too: eight tests of `folder/merge.rs` fail on `main`, at least one for each.
+
+- **A replacement turned by a program killed halfway lost a PDF.** A PDF attached in place of another, Ctrl+Z cut after its first step (the books are changed, the journal is written at the end only), Ctrl+Z, Ctrl+Shift+Z: the card named the new PDF, which was in the library's bin. The same the other way round, for the earlier one. A file the card no longer names is now looked for in the folder, then in the library's bin, by its content (by its name and its size when the card does not give the content), whichever step the program was killed at, when the same gesture is turned next.
+- **Of three books made one, two with an AZW3, the second could go to the bin with the only AZW3 at hand.** Before a book of a merge goes to the bin again, the book kept must have every format of it, on its card and in its folder; not those the merge brought from it alone.
+- **A merge taken back whose other book did not come back took the formats it had brought off the book kept.** They stay now until the other book is in the library with those formats; asked for before its turn, the gesture keeps them for the next Ctrl+Z. This closes the way by which the third fault of the entry above was reached: its test now follows the gesture to its end, and the check made before the other book goes has the test of the emptied bin.
+- **Of several files brought back out of the bin, one failing left the others in the folder, unnamed by the card.** All come out, or none: the first ones go back into their entries.
+
+**Met on the way, and put right**: Ctrl+Shift+Z sent the earlier PDF to the bin though the new one could not take its place (gone from the bin, held there by another program, its name taken, or its step given up), and the book had no PDF. The earlier one stays, or comes back, and the window says so. And two PDFs of one name, of which one card alone gives the content, passed for one file: their sizes are compared too. And a PDF attached in place of one missing from the folder, which had the book's own name, took that name, then went to the bin in the place of the missing one: a name the card gives is no longer free.
+
+**Left as it is**: the program killed halfway, then another gesture made rather than the same one again: a PDF can stay in the folder unnamed, or the book be without it (none is lost: the reader's 60 random runs found them all in the folder or in the bin). A replacement whose turn was done whole but for the journal (killed at the last moment): the next Ctrl+Z refuses it, "changed since", and it is not done again. The book has one PDF, which its card names; the other is in the library's bin.
+
+**Tests**: thirteen new in `folder/merge.rs`, two written again for what changes (the merge half taken back, the three books made one), and one that now counts the format left beside the book that did not come back. Two of the new ones kill the program for real, in another process, at each step of a replacement and of a merge with two formats, taken back and done again, then turn the gesture three or four times more: the card and the folder always say the same, and no format is lost. 1,098 pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, then `STOP`, then `PASS`. First: no fault of the change, and four findings, all older, that its trials showed on `main` too. All four were put right: the program killed between the card and the bin, or between the bin and the card (a PDF then took the other's place); the earlier PDF that left for a step given up; the same for a new one that cannot come out of the bin. Second: that correction took the name of the file coming out of the bin from the card, and a card changed from outside could send it out of the library; the name is checked now. Two more findings, older, were put right with it: the PDF attached in place of a missing one, and a file held by another program after a kill, which the card did not name again.
+
+**Found by the third reading, tried on `main` too, and left**, all three when the card gives one name to two files, one of them missing:
+
+- A PDF attached in place of a missing one, open in another program at Ctrl+Z: the next Ctrl+Shift+Z sends it to the bin, and nothing is said. Ctrl+Z brings it back.
+- The missing one's name differs from the book's own by the case of an accented letter (`É`, `é`): the PDF attached goes to the bin at once. The names are compared by `eq_ignore_ascii_case`; `names::key` is made for it.
+- A card with two PDFs, the second missing and of the book's own name: the new one takes that name too. Nothing is lost.
+
+One correction would stop the first two: a file whose name the card gives to another is not moved.
+
+**Not tried**: the application's window; a real library; the system's real bin; a cut of the power. Tests on made-up books only.
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 
