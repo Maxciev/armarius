@@ -255,6 +255,22 @@ impl Way {
         Way::Values { id, book: after.id.clone(), title: after.title.clone(), back: of.map(|field| OwnValue::on(before, field)).collect(), seen: seen(after), kept }
     }
 
+    /// The book it touches (its card's id), or those of a shelf.
+    fn of(&self) -> &[String] {
+        match self {
+            Way::Shelf { books, .. } => books,
+            Way::Field { .. } => &[],
+            Way::Card { book, .. } | Way::Reading { book, .. } | Way::Bin { book, .. } | Way::Files { book, .. } | Way::Folder { book, .. } | Way::Spare { book, .. } | Way::Values { book, .. } => {
+                std::slice::from_ref(book)
+            }
+        }
+    }
+
+    /// How many books a gesture touched: one marked and put on a shelf is one.
+    pub fn books_of(ways: &[Way]) -> usize {
+        ways.iter().flat_map(Way::of).collect::<HashSet<_>>().len()
+    }
+
     /// How many books it touches.
     pub fn books(&self) -> usize {
         match self {
@@ -314,7 +330,7 @@ pub enum Kind {
     Attach,
     /// Every folder of the library renamed `Author/Title` (`names::rename_all`).
     Rename,
-    /// What was read, brought from the file of another service (`readings.rs`).
+    /// What was read, brought from the file of another service (`readings/`).
     Readings,
     /// calibre's columns made fields of one's own, with their values (`columns.rs`).
     ColumnsBrought,
@@ -1621,7 +1637,7 @@ mod tests {
         assert!(ids.iter().all(|id| edit::details(&place.library, &place.data, *id).unwrap().publisher.as_deref() == Some("Corgi")));
     }
 
-    /// What another service says of the books read: written, then taken back whole (`readings.rs`).
+    /// What another service says of the books read: written, then taken back whole (`readings/`).
     #[test]
     fn readings_brought_are_written_once_and_come_back_in_one_gesture() {
         let (place, ids) = library("readings", 3);
@@ -1631,7 +1647,7 @@ mod tests {
         // by the ISBN alone, which the three cards have: under a title no book has
         let by_isbn = place.tmp.join("by-isbn.csv");
         fs::write(&by_isbn, "ISBN;Titre;Auteur;Statut\n9780552131063;Mortimer;Quelqu'un;Lu\n").unwrap();
-        let found = crate::folder::readings::look(&place.data, &by_isbn, None, &|_, _| {}).unwrap().found;
+        let found = crate::folder::readings::look(&place.library, &place.data, &by_isbn, None, 1_795_429_800, &|_, _| {}).unwrap().found;
         assert_eq!(found.iter().map(|f| (f.id, f.by)).collect::<Vec<_>>(), [(ids[0], crate::folder::readings::By::Isbn), (ids[1], crate::folder::readings::By::Isbn)]);
         // the file names the books by title
         let mut text = "ISBN;Titre;Auteur;Statut;Note\n".to_string();
@@ -1640,12 +1656,12 @@ mod tests {
         }
         let file = place.tmp.join("Biblio_export.csv");
         fs::write(&file, text).unwrap();
-        let look = crate::folder::readings::look(&place.data, &file, None, &|_, _| {}).unwrap();
+        let look = crate::folder::readings::look(&place.library, &place.data, &file, None, 1_795_429_800, &|_, _| {}).unwrap();
         // (the third is read already: being read says nothing new)
         assert_eq!((look.lines, look.same, look.missing.len()), (3, 1, 0));
         assert_eq!(look.found.iter().map(|f| (f.id, f.rating, f.sure)).collect::<Vec<_>>(), [(ids[0], None, true), (ids[1], Some(3.5), true)]);
 
-        let chosen = |id: i64, status: Option<&'static str>, rating: Option<f64>| (edit::Chosen { id, uuid: card(id).id }, edit::Brought { status, rating });
+        let chosen = |id: i64, status: Option<&'static str>, rating: Option<f64>| (edit::Chosen { id, uuid: card(id).id }, edit::Brought { status, rating, ..Default::default() });
         let books = [chosen(ids[0], Some("read"), None), chosen(ids[1], Some("reading"), Some(3.5)), chosen(ids[2], Some("reading"), None)];
         let (cancel, progress) = quiet();
         let done = edit::bring_each(&place.library, &place.data, &books, "Babelio", 1_795_429_800, &cancel, &progress);
@@ -1655,7 +1671,7 @@ mod tests {
         assert_eq!((said(ids[1]).map(|r| r.0), card(ids[1]).rating), (Some("reading".into()), Some(3.5)));
         assert_eq!(card(ids[2]), before[2]);
         // the same file again: nothing new
-        assert_eq!(crate::folder::readings::look(&place.data, &file, None, &|_, _| {}).unwrap().found, []);
+        assert_eq!(crate::folder::readings::look(&place.library, &place.data, &file, None, 1_795_429_800, &|_, _| {}).unwrap().found, []);
 
         record(&place.data, &place.library, What { kind: Kind::Readings, count: 2, name: String::new() }, done.ways, 1_795_429_800).unwrap();
         let turned = back(&place);
@@ -1663,6 +1679,93 @@ mod tests {
         for (id, was) in ids.iter().zip(&before) {
             assert_eq!((card(*id).reading, card(*id).rating), (was.reading.clone(), was.rating));
         }
+    }
+
+    /// What Goodreads' file says beside: the day a book was finished, one given up, those to read.
+    #[test]
+    fn days_books_set_aside_and_books_to_read_are_brought_and_come_back() {
+        let (place, ids) = library("readings-marks", 5);
+        let card = |id: i64| Card::read(&place.library.join(&edit::details(&place.library, &place.data, id).unwrap().book.path)).unwrap();
+        let wanted = || shelves::hand_books(&place.library, shelves::TO_READ).unwrap();
+        let uuids: Vec<String> = ids.iter().map(|id| card(*id).id).collect();
+        // the second is on "To read", between two others; the fifth is begun
+        shelves::put(&place.library, &place.data, shelves::TO_READ, &[ids[4], ids[1]], true, 1_795_429_700).unwrap();
+        edit::mark_reading(&place.library, &place.data, ids[4], 30, 1_795_429_700).unwrap();
+        let (before, shelf) = (ids.iter().map(|id| card(*id)).collect::<Vec<_>>(), wanted());
+        let mut text = "Title,Author,My Rating,Date Read,Exclusive Shelf\n".to_string();
+        // (in the order of the file: the fourth is to be read before the third)
+        for (at, stars, day, mark) in [(1, "4", "2026/03/14", "read"), (0, "0", "", "did-not-finish"), (3, "0", "", "to-read"), (2, "3", "", "to-read"), (4, "0", "", "to-read")] {
+            text.push_str(&format!("{},{},{stars},{day},{mark}\n", before[at].title, before[at].authors[0]));
+        }
+        let file = place.tmp.join("goodreads_library_export.csv");
+        fs::write(&file, text).unwrap();
+        let look = || crate::folder::readings::look(&place.library, &place.data, &file, None, 1_795_429_800, &|_, _| {}).unwrap();
+        let seen = look();
+        assert_eq!((seen.kind.name(), seen.found.iter().map(|f| f.id).collect::<Vec<_>>(), seen.same), ("Goodreads", vec![ids[1], ids[0], ids[3], ids[2]], 1));
+
+        // as the window sends them back; the fifth too, were it begun since it was shown
+        let brought = |f: &crate::folder::readings::Found| edit::Brought { status: f.status.map(|_| "read"), rating: f.rating, finished: f.finished.clone(), to_read: f.to_read, aside: f.aside };
+        let mut books: Vec<_> = seen.found.iter().map(|f| (edit::Chosen { id: f.id, uuid: f.uuid.clone() }, brought(f))).collect();
+        books.push((edit::Chosen { id: ids[4], uuid: uuids[4].clone() }, edit::Brought { to_read: true, ..Default::default() }));
+        let (cancel, progress) = quiet();
+        let done = edit::bring_each(&place.library, &place.data, &books, "Goodreads", 1_795_429_800, &cancel, &progress);
+        assert_eq!((done.changed.len(), done.failed.len(), Way::books_of(&done.ways)), (4, 0, 4));
+        let read = card(ids[1]);
+        assert_eq!(read.reading, Some(Reading { status: "read".into(), percent: None, date: Some("2026-03-14T12:00:00Z".into()), source: Some("Goodreads".into()) }));
+        assert_eq!((read.finished.as_slice(), read.rating), (&["2026-03-14".to_string()][..], Some(4.0)));
+        assert!(card(ids[0]).aside.is_some() && card(ids[0]).reading.is_none());
+        assert_eq!((card(ids[2]).rating, card(ids[2]).reading, card(ids[3])), (Some(3.0), None, before[3].clone()));
+        // the one read left the shelf, those to read are after the others, in the file's order
+        let after = vec![uuids[4].clone(), uuids[3].clone(), uuids[2].clone()];
+        assert_eq!(wanted(), after);
+        assert_eq!((look().found, look().same), (vec![], 5), "nothing new the second time");
+
+        record(&place.data, &place.library, what(Kind::Readings, 4), done.ways, 1_795_429_800).unwrap();
+        let turned = back(&place);
+        assert_eq!((turned.left.len(), turned.shelves), (0, true));
+        for (id, was) in ids.iter().zip(&before) {
+            assert_eq!(card(*id), *was);
+        }
+        assert_eq!(wanted(), shelf);
+        assert!(again(&place).left.is_empty());
+        assert_eq!((card(ids[1]).finished, card(ids[0]).aside.is_some()), (read.finished, true));
+        assert_eq!(wanted().iter().collect::<HashSet<_>>(), after.iter().collect::<HashSet<_>>());
+    }
+
+    /// A day of long ago is no reason to leave "To read", nor to stop reading a book begun again; and
+    /// one begun while the others were written is not put on the shelf.
+    #[test]
+    fn an_old_reading_leaves_a_book_to_read_again_where_it_is() {
+        let (place, ids) = library("readings-again", 3);
+        let card = |id: i64| Card::read(&place.library.join(&edit::details(&place.library, &place.data, id).unwrap().book.path)).unwrap();
+        let wanted = || shelves::hand_books(&place.library, shelves::TO_READ).unwrap();
+        crate::folder::marks::set_read(&place.library, &place.data, ids[0], true, None, 1_795_429_700, &mut Vec::new()).unwrap();
+        shelves::put(&place.library, &place.data, shelves::TO_READ, &[ids[0]], true, 1_795_429_700).unwrap();
+        edit::mark_reading(&place.library, &place.data, ids[1], 40, 1_795_429_700).unwrap();
+        let (shelf, reading) = (wanted(), card(ids[1]).reading);
+        let lines = [0, 1].map(|at| format!("{},{},0,2015/03/14,read\n", card(ids[at]).title, card(ids[at]).authors[0])).concat();
+        let file = place.tmp.join("goodreads_library_export.csv");
+        fs::write(&file, format!("Title,Author,My Rating,Date Read,Exclusive Shelf\n{lines}")).unwrap();
+        let seen = crate::folder::readings::look(&place.library, &place.data, &file, None, 1_795_429_800, &|_, _| {}).unwrap();
+        assert_eq!(seen.found.iter().map(|f| (f.status, f.finished.join(" "), f.sure)).collect::<Vec<_>>(), [(None, "2015-03-14".into(), true), (None, "2015-03-14".into(), true)]);
+
+        let brought = edit::Brought { finished: vec!["2015-03-14".into()], ..Default::default() };
+        let mut books: Vec<_> = seen.found.iter().map(|f| (edit::Chosen { id: f.id, uuid: f.uuid.clone() }, brought.clone())).collect();
+        books.insert(0, (edit::Chosen { id: ids[2], uuid: card(ids[2]).id }, edit::Brought { to_read: true, ..Default::default() }));
+        let (cancel, _) = quiet();
+        // the third is begun in the reader once its turn has passed
+        let done = edit::bring_each(&place.library, &place.data, &books, "Goodreads", 1_795_429_800, &cancel, &|done, _| {
+            if done == 2 {
+                edit::mark_reading(&place.library, &place.data, ids[2], 5, 1_795_429_800).unwrap();
+            }
+        });
+        assert_eq!((done.failed.len(), done.ways.len()), (0, 2));
+        assert_eq!(wanted(), shelf, "the first keeps its place, the third is not put there");
+        assert_eq!((card(ids[1]).reading, card(ids[1]).finished), (reading.clone(), vec!["2015-03-14".to_string()]));
+
+        record(&place.data, &place.library, what(Kind::Readings, 2), done.ways, 1_795_429_800).unwrap();
+        assert!(back(&place).left.is_empty());
+        assert_eq!((card(ids[0]).finished, card(ids[1]).finished, card(ids[1]).reading), (vec![], vec![], reading));
     }
 
     /// A rating brought in is no change of title: the folder and the files keep the names they have,
@@ -1689,7 +1792,7 @@ mod tests {
         assert_eq!(named(), as_it_was);
         let before = card();
 
-        let books = [(chosen(&place, &ids).remove(0), edit::Brought { status: Some("read"), rating: Some(3.5) })];
+        let books = [(chosen(&place, &ids).remove(0), edit::Brought { status: Some("read"), rating: Some(3.5), ..Default::default() })];
         let (cancel, progress) = quiet();
         let done = edit::bring_each(&place.library, &place.data, &books, "Babelio", 1_795_429_800, &cancel, &progress);
         assert_eq!((done.changed.len(), done.ways.len(), done.failed.len()), (1, 1, 0));
@@ -1715,7 +1818,7 @@ mod tests {
         let id = ids[0];
         let details = || edit::details(&place.library, &place.data, id).unwrap();
         let bring = || {
-            let books = [(chosen(&place, &ids).remove(0), edit::Brought { status: Some("read"), rating: Some(3.5) })];
+            let books = [(chosen(&place, &ids).remove(0), edit::Brought { status: Some("read"), rating: Some(3.5), ..Default::default() })];
             let (cancel, progress) = quiet();
             edit::bring_each(&place.library, &place.data, &books, "Babelio", 1_795_429_900, &cancel, &progress).ways
         };
@@ -1742,8 +1845,8 @@ mod tests {
     fn taking_back_leaves_what_another_computer_writes_meanwhile() {
         let (place, ids) = library("readings-back-meanwhile", 1);
         let (_, mut open) = Open::book(&place.library, &place.data, ids[0]).unwrap();
-        let brought = edit::Brought { status: Some("read"), rating: Some(4.5) };
-        let Some(Way::Reading { back, back_changed, rated, marks, .. }) = edit::bring(&mut open, ids[0], brought, "Babelio", 1_795_429_800).unwrap() else { panic!("a mark") };
+        let brought = edit::Brought { status: Some("read"), rating: Some(4.5), ..Default::default() };
+        let Some(Way::Reading { back, back_changed, rated, marks, .. }) = edit::bring(&mut open, ids[0], &brought, "Babelio", 1_795_429_800).unwrap() else { panic!("a mark") };
         let mut other = open.card.clone();
         other.rating = Some(1.0);
         other.write(&open.dir).unwrap();
@@ -1762,8 +1865,8 @@ mod tests {
         let mut other = open.card.clone();
         other.reading = theirs("read");
         other.write(&open.dir).unwrap();
-        let brought = edit::Brought { status: Some("read"), rating: None };
-        assert_eq!(edit::bring(&mut open, ids[0], brought, "Babelio", 1_795_429_800).unwrap(), None);
+        let brought = edit::Brought { status: Some("read"), rating: None, ..Default::default() };
+        assert_eq!(edit::bring(&mut open, ids[0], &brought, "Babelio", 1_795_429_800).unwrap(), None);
         assert_eq!(open.card.reading, theirs("read"));
         drop(open);
 
@@ -1775,8 +1878,8 @@ mod tests {
         other.reading = theirs("reading");
         other.rating = Some(2.0);
         other.write(&dir).unwrap();
-        let brought = edit::Brought { status: Some("read"), rating: Some(4.5) };
-        let way = edit::bring(&mut open, ids[0], brought, "Babelio", 1_795_429_800).unwrap().unwrap();
+        let brought = edit::Brought { status: Some("read"), rating: Some(4.5), ..Default::default() };
+        let way = edit::bring(&mut open, ids[0], &brought, "Babelio", 1_795_429_800).unwrap().unwrap();
         assert_eq!((open.card.reading.as_ref().map(|r| r.status.as_str()), open.card.rating), (Some("read"), Some(2.0)));
         drop(open);
         record(&place.data, &place.library, what(Kind::Readings, 1), vec![way], 1_795_429_800).unwrap();

@@ -1399,7 +1399,7 @@ export function installDevMock() {
           if (!there) manyEdits.set(id, { ...manyEdits.get(id), formats: [...book.formats, format] });
           return { book: ((await libraryView())?.books as { id: number }[]).find((b) => b.id === id), format, replaced: there };
         }
-        // a file exported from Babelio (`folder/readings.rs`): four books of the library, one more once the BnF is asked
+        // a file exported from Goodreads (`folder/readings/`): seven books of the library, one more once the BnF is asked
         case "readings_look": {
           const books = ((await libraryView())?.books ?? []) as Book[];
           if (args?.online)
@@ -1407,32 +1407,42 @@ export function installDevMock() {
               emit("readings-look", [done, 16]);
               await new Promise((over) => setTimeout(over, 700));
             }
-          const found = books.slice(0, args?.online ? 5 : 4).map((b, n) => ({
+          const found = books.slice(45, args?.online ? 53 : 52).map((b, n) => ({
             id: b.id,
             uuid: b.uuid ?? "",
             title: b.title,
             authors: b.authors,
-            status: n === 1 ? "reading" : "read",
-            rating: n === 0 ? 4.5 : null,
-            by: n === 4 ? "original" : "title",
-            sure: n !== 3,
-            from: n === 4 ? ["Titre traduit (1/2)", "Titre traduit (2/2)"] : [b.title],
+            status: n === 1 ? "reading" : n === 4 || n === 5 || n === 6 ? null : "read",
+            aside: n === 4 || n === 6,
+            toRead: n === 5,
+            finished: n === 0 ? ["2024-08-02", "2026-03-14"] : n === 2 ? ["2025-11-30"] : [],
+            rating: n === 0 ? 4.5 : n === 4 ? 2 : null,
+            by: n === 7 ? "original" : "title",
+            sure: n !== 3 && n !== 6,
+            begun: n === 6,
+            from: n === 7 ? ["Titre traduit (1/2)", "Titre traduit (2/2)"] : [n === 3 ? `${b.title}: A Companion` : `${b.title} (A Series, #${n + 1})`],
           }));
           const missing = [
             { title: "Un livre emprunté", author: "Durand Zoé" },
             { title: "Un autre livre", author: "Durand Zoé" },
           ];
-          return { lines: 9, found, same: 2, missing, askable: args?.online ? 0 : 2, unanswered: false, stopped: false };
+          return {
+            kind: "goodreads",
+            lines: 12,
+            found,
+            same: 2,
+            missing,
+            left: { reviews: 4, shelves: 7 },
+            rounded: 1,
+            askable: args?.online ? 0 : 2,
+            unanswered: false,
+            stopped: false,
+          };
         }
         case "cancel_readings_look":
           return null;
         case "readings_bring": {
-          const books = args?.books as { id: number; status: "read" | "reading" | null; rating: number | null }[];
-          const lines = new Map((((await libraryView())?.books ?? []) as Book[]).map((b) => [b.id, b]));
-          const changed = books.flatMap(({ id, status, rating }) => {
-            const book = lines.get(id);
-            return book ? [{ ...book, read: status ?? book.read, rating: rating ? rating * 2 : book.rating }] : [];
-          });
+          const changed = (args?.books as Parameters<LifeStandIn["bring"]>[0][]).map((said) => life.bring(said));
           return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
         }
         case "folders_rename_plan": {

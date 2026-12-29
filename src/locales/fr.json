@@ -268,7 +268,7 @@
     "servedFailed": "Le partage n’a pas pu démarrer. {{detail}}",
     "proposalRefused": "Ceci n’a pas été accepté : {{detail}}",
     "batchChanged": "L’assistant a changé entre-temps ce qui est proposé pour ce livre. Regardez-le, puis recommencez.",
-    "notReadings": "Ce fichier n’est pas un export de Babelio : {{detail}}",
+    "notReadings": "Ce fichier n’est pas un export de Babelio, de Goodreads ou de The StoryGraph : {{detail}}",
     "textOff": "Le texte des livres n’a pas d’index : faites-le depuis la page « Dans le texte ».",
     "goalsUnreadable": "Le fichier de vos objectifs n’a pas pu être lu. Rien n’est écrit par-dessus. ({{detail}})",
     "goalsChanged": "Un autre programme modifiait sans cesse le fichier de vos objectifs pendant qu’Armarius l’écrivait ; rien n’a été écrit par-dessus. Réessayez dans un instant.",
@@ -2139,7 +2139,7 @@
     "merge": "Réunis en un : « {{name}} »",
     "attach": "Fichier joint : « {{name}} »",
     "rename": "Renommés : {{folders}}",
-    "readings": "Lectures reprises de Babelio : {{books}}"
+    "readings": "Lectures reprises : {{books}}"
   },
   "editMany": {
     "open": "Modifier…",
@@ -2191,14 +2191,18 @@
     "notStopped": "Le renommage n’a pas pu être arrêté"
   },
   "readings": {
-    "title": "Lectures notées sur Babelio",
-    "hint": "Babelio donne à ses membres un fichier de leurs livres. Armarius s’en sert pour marquer les vôtres comme lus ou en cours, avec vos notes. Rien n’est envoyé à Babelio.",
+    "title": "Reprendre vos lectures",
+    "hint": "Babelio, Goodreads et The StoryGraph donnent à leurs membres un fichier de leurs livres. Armarius y retrouve les vôtres et montre ce qu’il marquerait : lu et quel jour, en cours, à lire ou mis de côté, avec vos notes. Rien n’est envoyé à ces sites.",
+    "where": "Où demander le fichier sur chaque site :",
     "open": "Choisir le fichier exporté…",
     "would": "Dans le fichier : {{books}}. Nouveau pour votre bibliothèque : {{found}}.",
     "nothing": "Le fichier n’apprend rien de nouveau sur votre bibliothèque.",
     "same": "Rien de nouveau : {{books}}",
     "original": "trouvé par son titre original",
     "unsure": "à vérifier : une partie seulement du titre est la même",
+    "begun": "à vérifier : vous le lisez en ce moment ici",
+    "rounded": "Notes arrondies à la demi-étoile : {{books}}",
+    "left": "Non repris : critiques ({{reviews}}), étagères et étiquettes ({{shelves}}).",
     "missing": "Introuvables dans votre bibliothèque : {{books}}",
     "ask": "Chercher par le titre original",
     "askHint": "Pour les traductions : les ISBN sont envoyés à la Bibliothèque nationale de France (BnF), qui connaît les titres originaux.",

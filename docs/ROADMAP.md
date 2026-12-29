@@ -254,7 +254,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### A reading life
 
-- Coming from elsewhere: Goodreads and StoryGraph exports, Hardcover both ways. (Babelio's export: done on 2026-12-27, see the journal.)
+- Hardcover both ways. (The exports of Babelio, Goodreads and The StoryGraph are done, see the journal.)
 
 ## Version 2: everywhere
 

@@ -3731,7 +3731,7 @@ The rules, beside those of `CLAUDE.md`:
 | OF3 | Fields, joined, tried, and said (**done 2026-12-29**) | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
 | RL1 | A reading life, in the Rust (**done 2026-12-29**) | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
 | RL2 | A reading life, in the window (**done 2026-12-29**) | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
-| RL3 | Goodreads and StoryGraph | `folder/readings.rs` cut into `folder/readings/`, `Readings.tsx`, `types.ts`, `examples/readings_check.rs`, `src/locales/` | RL1 |
+| RL3 | Goodreads and StoryGraph (**done 2026-12-29**) | `folder/readings.rs` cut into `folder/readings/`, `Readings.tsx`, `types.ts`, `examples/readings_check.rs`, `src/locales/` | RL1 |
 | RL4 | Hardcover, both ways | `releases/hardcover.rs`, `hardcover_auth.rs`, `folder/readings/`, `Readings.tsx`, `scripts/sources-stand-in.mjs`, `README.md` ("Privacy") | RL3 |
 | EV1 | Two versions put together without asking | `folder/found.rs`, `folder/index.rs`, `folder/watch.rs`, `folder/shelves.rs`, `folder/notes.rs`, `folder/undo.rs`, `src/undo.ts`, `src/locales/` | RD1, OF1, RL1 |
 | EV2 | People, in the Rust | a new `folder/people.rs`, `commands/people.rs`; `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `settings.rs` | RL1, EV1 |
@@ -4048,6 +4048,8 @@ READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read ne
 ### RL3, RL4
 
 - **RL3. Goodreads and StoryGraph**: decision 10. **First, read** each site's own page on its export, and a real file's first line. `readings.rs` cut so that what is Babelio's is one file among three.
+  **Done on 2026-12-29** (the journal, "What you read, from Goodreads and The StoryGraph"): `folder/readings/` has a file for each service, one for the table and one for the comparison. Brought: read, being read, to read, set aside, the days, the stars; counted and said: reviews, shelves, tags. In the real window: `life-brought`.
+  Not done: neither site's own page could be read, and no real file was at hand (line F19 of the check-list).
 - **RL4. Hardcover, both ways**: decisions 10 to 12. **First, read** Hardcover's schema and its leaves. On a stand-in only; what waits for the maintainer is the registration.
 
 ### EV1 to EV6
