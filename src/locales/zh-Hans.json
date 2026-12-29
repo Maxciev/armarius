@@ -890,7 +890,29 @@
     "pdfConvert": "转换为 {{formats}}",
     "pdfKeep": "发送 PDF",
     "pdfComics": "只含页面图片的 PDF（漫画、扫描件）没有可重排的文字：改为生成 CBZ，页面保持原样，每屏一页。",
-    "ofOwner": "{{owner}}的{{device}}"
+    "ofOwner": "{{owner}}的{{device}}",
+    "search": {
+      "label": "搜索",
+      "words": "在本书中查找的词",
+      "go": "查找",
+      "whole": "全字匹配",
+      "capitals": "区分大小写",
+      "running": "正在搜索…",
+      "stop": "停止",
+      "found": "找到的位置：{{n}}",
+      "stopped": "已停止。目前找到的位置：{{n}}",
+      "more": "已显示 {{n}} 处，还有更多：请多加一个词来缩小范围。",
+      "nothing": "没有找到。",
+      "failed": "未能搜索整本书。",
+      "at": "{{n}} / {{total}}",
+      "previous": "上一处",
+      "next": "下一处",
+      "list": "位置列表",
+      "close": "关闭搜索",
+      "page": "第 {{n}} 页",
+      "part": "第 {{n}} 部分",
+      "shortcut": "在书中搜索"
+    }
   },
   "mail": {
     "title": "通过邮件",

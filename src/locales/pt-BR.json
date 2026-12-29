@@ -998,7 +998,29 @@
     "pdfConvert": "Converter para {{formats}}",
     "pdfKeep": "Enviar o PDF",
     "pdfComics": "Um PDF que contém só imagens de páginas (um quadrinho, um escaneamento) não tem texto para fluir: ele vira um CBZ no lugar, com as páginas como são, uma por tela.",
-    "ofOwner": "{{device}} de {{owner}}"
+    "ofOwner": "{{device}} de {{owner}}",
+    "search": {
+      "label": "Buscar",
+      "words": "Palavras a encontrar neste livro",
+      "go": "Encontrar",
+      "whole": "Palavras inteiras",
+      "capitals": "Diferenciar maiúsculas",
+      "running": "Buscando…",
+      "stop": "Parar",
+      "found": "Trechos encontrados: {{n}}",
+      "stopped": "Interrompida. Trechos encontrados até agora: {{n}}",
+      "more": "{{n}} trechos mostrados, e há mais: acrescente uma palavra para refinar a busca.",
+      "nothing": "Nada encontrado.",
+      "failed": "A busca não conseguiu percorrer o livro todo.",
+      "at": "{{n}} de {{total}}",
+      "previous": "Trecho anterior",
+      "next": "Próximo trecho",
+      "list": "Lista de trechos",
+      "close": "Fechar a busca",
+      "page": "Página {{n}}",
+      "part": "Parte {{n}}",
+      "shortcut": "Buscar no livro"
+    }
   },
   "mail": {
     "title": "Por e-mail",

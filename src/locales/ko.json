@@ -890,7 +890,29 @@
     "pdfConvert": "{{formats}}(으)로 변환",
     "pdfKeep": "PDF 보내기",
     "pdfComics": "페이지 그림만 담긴 PDF(만화, 스캔본)에는 흐르게 할 텍스트가 없습니다. 대신 CBZ로 만들어지며, 페이지는 그대로 한 화면에 한 쪽씩 보입니다.",
-    "ofOwner": "{{owner}}의 {{device}}"
+    "ofOwner": "{{owner}}의 {{device}}",
+    "search": {
+      "label": "검색",
+      "words": "이 책에서 찾을 단어",
+      "go": "찾기",
+      "whole": "단어 단위로",
+      "capitals": "대소문자 구분",
+      "running": "검색 중…",
+      "stop": "중지",
+      "found": "찾은 곳: {{n}}",
+      "stopped": "중지했습니다. 지금까지 찾은 곳: {{n}}",
+      "more": "{{n}}곳을 표시했으며 더 있습니다. 단어를 추가해 범위를 좁혀 보세요.",
+      "nothing": "찾은 내용이 없습니다.",
+      "failed": "책 전체를 검색하지 못했습니다.",
+      "at": "{{n}} / {{total}}",
+      "previous": "이전 위치",
+      "next": "다음 위치",
+      "list": "찾은 곳 목록",
+      "close": "검색 닫기",
+      "page": "{{n}}페이지",
+      "part": "{{n}}번째 부분",
+      "shortcut": "책에서 검색"
+    }
   },
   "mail": {
     "title": "메일로",
