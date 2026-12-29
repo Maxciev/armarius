@@ -46,6 +46,9 @@ export interface ReadingLook {
   font: ReadingFont;
   /** The name of a typeface of the computer, for `font: "own"`; kept while another is chosen. */
   ownFont?: string;
+  /** How fast the voice that reads aloud goes (`RATES`), and the one chosen for each language, by its first letters ("fr"). */
+  rate?: number;
+  voices?: Record<string, string>;
   /** The lines of a paragraph all end at the same place, as long as the book does not say otherwise; else none does, and no word is cut. */
   justify: boolean;
   flow: Flow;
@@ -91,6 +94,9 @@ const OLD_FONTS: Record<string, ReadingFont> = { serif: "literata", sans: "atkin
 export const SIZE_MIN = 70;
 export const SIZE_MAX = 220;
 export const SIZE_STEP = 10;
+/** How fast the voice that reads aloud goes: its own pace is 1. */
+export const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5] as const;
+
 export const DEFAULT_LOOK: ReadingLook = { paper: "eink", size: 110, font: "book", justify: true, flow: "pages", pages: 1, numbers: "book", margins: "usual", spacing: "usual" };
 
 /**
@@ -117,6 +123,8 @@ export function readLook(raw: unknown): ReadingLook {
     size: Math.min(SIZE_MAX, Math.max(SIZE_MIN, size)),
     font: font === "own" && !ownFont ? DEFAULT_LOOK.font : font,
     ...(ownFont ? { ownFont } : {}),
+    ...(RATES.includes(given.rate as (typeof RATES)[number]) ? { rate: given.rate as number } : {}),
+    ...(given.voices && typeof given.voices === "object" ? { voices: Object.fromEntries(Object.entries(given.voices).filter(([, voice]) => typeof voice === "string")) } : {}),
     justify: given.justify !== false,
     flow: given.flow === "scrolled" ? "scrolled" : "pages",
     pages: given.pages === 2 ? 2 : 1,

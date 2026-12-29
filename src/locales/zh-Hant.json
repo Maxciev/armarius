@@ -1454,6 +1454,18 @@
       "justified": "左右對齊",
       "ragged": "不左右對齊",
       "scrolled": "捲動"
+    },
+    "aloud": {
+      "name": "朗讀",
+      "play": "播放",
+      "pause": "暫停",
+      "before": "上一句",
+      "after": "下一句",
+      "voice": "語音",
+      "speed": "速度",
+      "stop": "結束朗讀",
+      "failed": "語音沒有回應：朗讀已停止。",
+      "noVoice": "朗讀：這部電腦沒有適用於此語言（{{language}}）的語音。可在系統設定中新增語音。"
     }
   },
   "enhance": {

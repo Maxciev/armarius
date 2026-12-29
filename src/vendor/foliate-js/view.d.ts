@@ -26,6 +26,8 @@ export interface Relocation {
   tocItem?: TocItem | null;
   location?: { current: number; next: number; total: number };
   section?: { current: number; total: number };
+  /** What shows of the page. */
+  range?: Range;
 }
 
 /** What is drawn over the text: the place it covers (a CFI), and whatever else its maker keeps with it. */
@@ -120,6 +122,9 @@ export interface FoliateRenderer extends HTMLElement {
   getContents: () => { index?: number; doc: Document; overlayer?: unknown }[];
   /** Turns to the page that holds this. */
   scrollToAnchor?: (anchor: Range | Element | number, select?: boolean) => Promise<void>;
+  /** The part of the book after the one shown, or before it. Nothing while a page is being turned. */
+  nextSection?: () => Promise<void>;
+  prevSection?: () => Promise<void>;
   setStyles?: (css: string | [string, string]) => void;
   /** The page shown of the chapter (from 1), and the chapter's pages plus two (one blank at each end). */
   page?: number;

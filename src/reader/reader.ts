@@ -46,6 +46,8 @@ export interface Reader {
   toc: TocItem[];
   /** Its pages do not flow: a PDF, a comic, an EPUB of pages. Known once `ready`. */
   fixed: boolean;
+  /** Its tab is the one shown: a book left for the library, or another book, stays open behind. */
+  shown: boolean;
   /** It is read from right to left. */
   rtl: boolean;
   at: Where;

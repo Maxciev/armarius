@@ -1454,6 +1454,18 @@
       "justified": "两端对齐",
       "ragged": "不两端对齐",
       "scrolled": "滚动"
+    },
+    "aloud": {
+      "name": "朗读",
+      "play": "播放",
+      "pause": "暂停",
+      "before": "上一句",
+      "after": "下一句",
+      "voice": "语音",
+      "speed": "速度",
+      "stop": "结束朗读",
+      "failed": "语音没有响应：朗读已停止。",
+      "noVoice": "朗读：本机没有适用于该语言（{{language}}）的语音。可在系统设置中添加语音。"
     }
   },
   "enhance": {

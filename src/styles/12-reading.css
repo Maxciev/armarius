@@ -253,6 +253,59 @@
   margin: 0;
   max-width: 560px;
 }
+/* what reads aloud: a strip under the page, which is laid out above it; the sentence said, marked */
+.reading-stage {
+  --reading-said: #e0a526;
+  --reading-said-opacity: 0.38;
+}
+.reading-stage[data-paper="night"] {
+  --reading-said: #d9a441;
+  --reading-said-opacity: 0.3;
+}
+.reading-stage:has(> .reading-aloud) :is(.reading-page, .reading-turn) {
+  bottom: 52px;
+}
+.reading-aloud {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-5);
+  background: var(--surface);
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.reading-aloud .secondary {
+  flex: none;
+  margin-top: 0;
+  min-width: 36px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+}
+/* (as wide with either word) */
+.reading-aloud .reading-aloud-play {
+  min-width: 92px;
+}
+.reading-aloud select {
+  flex: none;
+  min-height: 36px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-3) var(--space-4);
+}
+.reading-aloud .reading-aloud-voice {
+  flex: 0 1 auto;
+  min-width: 48px;
+  max-width: 260px;
+  text-overflow: ellipsis;
+}
 /* a thin strip on each side turns the page; it only shows under the pointer */
 .reading-turn {
   position: absolute;

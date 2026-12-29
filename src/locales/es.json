@@ -1616,6 +1616,18 @@
       "justified": "Justificado",
       "ragged": "Sin justificar",
       "scrolled": "Desplazamiento"
+    },
+    "aloud": {
+      "name": "Leer en voz alta",
+      "play": "Leer",
+      "pause": "Pausa",
+      "before": "Frase anterior",
+      "after": "Frase siguiente",
+      "voice": "Voz",
+      "speed": "Velocidad",
+      "stop": "Detener la lectura en voz alta",
+      "failed": "La voz no responde: la lectura en voz alta se ha detenido.",
+      "noVoice": "Lectura en voz alta: este ordenador no tiene ninguna voz para este idioma ({{language}}). Las voces se añaden en los ajustes del sistema."
     }
   },
   "enhance": {
