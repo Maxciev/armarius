@@ -2093,7 +2093,7 @@ mod tests {
         let id = index::by_card_id(&data, "book-7").unwrap().unwrap().id;
         let before = mort(&lib, &data);
         let (_, mut open) = Open::book(&lib, &data, id).unwrap();
-        edit::bring(&mut open, id, edit::Brought { status: Some("read"), rating: Some(4.0) }, "Babelio", 1_795_500_000).unwrap().unwrap();
+        edit::bring(&mut open, id, &edit::Brought { status: Some("read"), rating: Some(4.0), ..Default::default() }, "Babelio", 1_795_500_000).unwrap().unwrap();
         drop(open);
         assert_eq!(mort(&lib, &data).rating, Some(4.0));
         edit::undo(&lib, &data, id).unwrap();

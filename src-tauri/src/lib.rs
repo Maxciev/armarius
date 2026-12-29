@@ -830,7 +830,7 @@ async fn several_books(
             let mut done = run(&library, &data, &cancel, &progress)?;
             let title = done.changed.first().map(|b| b.title.clone()).unwrap_or_default();
             let ways = std::mem::take(&mut done.ways);
-            let count = ways.iter().map(folder::undo::Way::books).sum();
+            let count = folder::undo::Way::books_of(&ways);
             let named = name.unwrap_or_else(|| if count == 1 { title } else { String::new() });
             note_gesture(&data, &library, kind, count, &named, ways);
             Ok(done)
@@ -889,7 +889,7 @@ struct ReadingsState {
     cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
 }
 
-/// What the file Babelio gives its members would change in the library (`folder/readings.rs`);
+/// What the file another service gives its members would change in the library (`folder/readings/`);
 /// nothing is written. `online`: the BnF is asked for the original titles of the books not found;
 /// how far it is arrives as "readings-look" events (ISBNs done, in all), and it can be stopped.
 #[tauri::command]
@@ -906,7 +906,7 @@ async fn readings_look(app: AppHandle, state: State<'_, ReadingsState>, path: St
     let result = match data_dir(&app) {
         Ok(data) => tauri::async_runtime::spawn_blocking(move || {
             let net = online.then(|| sorting::collect::Net::new(cancel, None, None));
-            folder::readings::look(&data, Path::new(&path), net.as_ref(), &|done, total| {
+            folder::readings::look(&library_folder(&data)?, &data, Path::new(&path), net.as_ref(), now_secs(), &|done, total| {
                 let _ = emitter.emit("readings-look", (done, total));
             })
         })
@@ -927,12 +927,12 @@ fn cancel_readings_look(state: State<'_, ReadingsState>) {
     }
 }
 
-/// Writes the marks and ratings chosen among those `readings_look` found: one gesture, which
-/// Ctrl+Z takes back. Stopped, noted and told as `several_books` says.
+/// Writes what was chosen among what `readings_look` found, said by the service `kind`: one gesture,
+/// which Ctrl+Z takes back. Stopped, noted and told as `several_books` says.
 #[tauri::command]
-async fn readings_bring(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::readings::Chosen>) -> AppResult<folder::edit::EachDone> {
+async fn readings_bring(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::readings::Chosen>, kind: folder::readings::Service) -> AppResult<folder::edit::EachDone> {
     let books: Vec<_> = books.iter().map(|b| (folder::edit::Chosen { id: b.id, uuid: b.uuid.clone() }, b.brought())).collect();
-    several_books(app, state, folder::undo::Kind::Readings, None, move |library, data, cancel, progress| Ok(folder::edit::bring_each(library, data, &books, "Babelio", now_secs(), cancel, progress)))
+    several_books(app, state, folder::undo::Kind::Readings, None, move |library, data, cancel, progress| Ok(folder::edit::bring_each(library, data, &books, kind.name(), now_secs(), cancel, progress)))
         .await
 }
 

@@ -45,6 +45,18 @@ pub fn days(card: &Card) -> Vec<String> {
     days_of(card.finished.iter().filter(|day| days::is_day(day)).cloned())
 }
 
+/// A day another service gives this near to one the card has is of the same reading: a book finished
+/// here in the evening is often noted there on the days after.
+const SAME_READING: i64 = 7;
+
+/// The days of `said` that a book finished on the days of `have` does not have: real ones, today at
+/// the latest, and not of a reading it has already.
+pub(crate) fn more_days(have: &[String], said: &[String], now: i64) -> Vec<String> {
+    let today = days::day_of(now);
+    let new = |day: &&String| days::is_day(day) && **day <= today && !have.iter().any(|known| days::apart(known, day).is_some_and(|days| days <= SAME_READING));
+    days_of(said.iter().filter(new).cloned())
+}
+
 fn stamp(card: &mut Card, field: &str, now: i64) {
     card.changed.insert(field.into(), card::iso(now));
 }
@@ -54,10 +66,28 @@ pub(crate) fn finish(card: &mut Card, reading: Reading, day: Option<String>, now
     card.reading = Some(reading);
     stamp(card, "reading", now);
     no_longer_aside(card, now);
-    if let Some(day) = day.filter(|day| !card.finished.contains(day)) {
-        card.finished = days_of(card.finished.iter().cloned().chain([day]));
-        stamp(card, "finished", now);
+    add_days(card, day, now);
+}
+
+/// Adds these days to those the book was finished. Whether that changed the card.
+pub(crate) fn add_days(card: &mut Card, days: impl IntoIterator<Item = String>, now: i64) -> bool {
+    let new: Vec<String> = days.into_iter().filter(|day| !card.finished.contains(day)).collect();
+    if new.is_empty() {
+        return false;
     }
+    card.finished = days_of(card.finished.iter().cloned().chain(new));
+    stamp(card, "finished", now);
+    true
+}
+
+/// Sets aside a book that is not read, nor set aside already. Whether that changed the card.
+pub(crate) fn put_aside(card: &mut Card, now: i64) -> bool {
+    let new = !matches!(state(card), Some("read" | "aside"));
+    if new {
+        card.aside = Some(card::iso(now));
+        stamp(card, "aside", now);
+    }
+    new
 }
 
 pub(crate) fn no_longer_aside(card: &mut Card, now: i64) {
@@ -139,9 +169,8 @@ pub fn set_aside(library: &Path, data: &Path, id: i64, aside: bool, now: i64, no
     marked(library, data, id, now, noted, |card| {
         if !aside {
             no_longer_aside(card, now);
-        } else if !matches!(state(card), Some("read" | "aside")) {
-            card.aside = Some(card::iso(now));
-            stamp(card, "aside", now);
+        } else {
+            put_aside(card, now);
         }
     })
 }

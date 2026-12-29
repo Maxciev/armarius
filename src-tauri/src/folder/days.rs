@@ -43,6 +43,11 @@ pub fn is_day(text: &str) -> bool {
     text.len() == 10 && midnight(text).is_some_and(|secs| card::iso(secs)[..10] == *text)
 }
 
+/// How many days there are between two, whichever is first.
+pub fn apart(one: &str, other: &str) -> Option<i64> {
+    Some((midnight(one)? - midnight(other)?).abs() / DAY)
+}
+
 /// The day an e-reader's date falls on; None for no date, or one after today (a reader whose clock
 /// is wrong). Noon to the second is how a day said without its hour is kept (`device/koreader.rs`).
 pub fn said(date: Option<&str>, now: i64) -> Option<String> {
