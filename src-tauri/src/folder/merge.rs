@@ -229,12 +229,15 @@ fn free_name(dir: &Path, stem: &str, extension: &str, own: Option<&str>) -> Stri
 }
 
 /// Copies the files given into `dir`, named after the book (`stem`), each checked; none of them
-/// is left when one fails. The card's entries for them.
-fn copy_in(dir: &Path, stem: &str, files: &[(PathBuf, &BookFile)]) -> AppResult<Vec<BookFile>> {
+/// is left when one fails. The card's entries for them. A name the card gives already (`named`) is
+/// not free, though its file may be missing: the card would hold one for the other.
+fn copy_in(dir: &Path, stem: &str, named: &[BookFile], files: &[(PathBuf, &BookFile)]) -> AppResult<Vec<BookFile>> {
     let (cancel, copied) = (AtomicBool::new(false), AtomicU64::new(0));
     let mut written: Vec<BookFile> = Vec::new();
     for (source, file) in files {
-        let name = free_name(dir, stem, &extension_of(file), None);
+        let extension = extension_of(file);
+        let on_card = |name: &str| named.iter().any(|f| f.name.eq_ignore_ascii_case(name));
+        let name = (1..).map(|n| free_name(dir, &if n == 1 { stem.to_string() } else { format!("{stem} ({n})") }, &extension, None)).find(|name| !on_card(name)).expect("a free name");
         match copy_checked(source, &dir.join(&name), &cancel, &copied) {
             Ok((sha256, size)) => written.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: file.converted.clone() }),
             Err(e) => {
@@ -291,7 +294,7 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     // (one that is not there stops all of it: the other book does not go with a file not brought)
     let missing = |file: &BookFile| AppError::new("duplicateCopyFailed", format!("{}: not in the book's folder", file.name));
     let sources: Vec<(PathBuf, &BookFile)> = brought(&open.card, &theirs).into_iter().map(|f| Ok((own_file(&from, &f.name).ok_or_else(|| missing(f))?, f))).collect::<AppResult<_>>()?;
-    let added = copy_in(&dir, &stem, &sources)?;
+    let added = copy_in(&dir, &stem, &open.card.files, &sources)?;
     let formats: Vec<String> = added.iter().map(|f| f.format.clone()).collect();
     let another_file = another_file(&open.card, &theirs);
     super::cut_point();
@@ -399,7 +402,7 @@ pub fn attach_noted(library: &Path, data: &Path, id: i64, source: &Path, replace
     }
     let stem = names::file_stem(&open.card.authors, &open.card.title);
     let given = BookFile { name: source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), format: format.clone(), size, sha256: Some(sha256.clone()), converted: None };
-    let mut added = copy_in(&dir, &stem, &[(source.to_path_buf(), &given)])?;
+    let mut added = copy_in(&dir, &stem, &open.card.files, &[(source.to_path_buf(), &given)])?;
     if added.first().and_then(|f| f.sha256.as_deref()) != Some(sha256.as_str()) {
         for file in &added {
             let _ = fs::remove_file(dir.join(&file.name));
@@ -1147,6 +1150,65 @@ mod tests {
             assert_eq!(fs::read(dir.join("scan0001.pdf")).unwrap(), b"the earlier PDF");
             turn(&place, back);
         }
+    }
+
+    /// A card changed from outside names the file that is in the bin by a path: Ctrl+Shift+Z puts
+    /// nothing out of the book's folder.
+    #[test]
+    fn a_file_brought_back_goes_nowhere_its_card_says() {
+        for said in ["../../../out.pdf", "../out.pdf"] {
+            let (place, id, _) = two_morts("attach-path");
+            attached(&place, id, b"the new PDF");
+            let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+            let file = Card::read(&dir).unwrap().files.into_iter().find(|f| f.format == "PDF").unwrap();
+            assert!(turn(&place, true).left.is_empty());
+            let mut card = Card::read(&dir).unwrap();
+            card.files.push(BookFile { name: said.into(), ..file });
+            card.write(&dir).unwrap();
+            let binned = folder_bytes(&bin::dir(&place.library));
+            assert_eq!(turn(&place, false).left.iter().map(|l| l.error.code).collect::<Vec<_>>(), vec!["notInBin"]);
+            assert!(!dir.join(said).exists());
+            assert_eq!(folder_bytes(&bin::dir(&place.library)), binned);
+        }
+    }
+
+    /// The PDF its card names is missing from the folder: another attached in its place takes its name,
+    /// and stays.
+    #[test]
+    fn a_file_attached_in_place_of_a_missing_one_stays() {
+        for earlier in ["scan0001.pdf", "Mort - Terry Pratchett.pdf"] {
+            let (place, id, _) = two_morts("replace-missing");
+            let dir = with_a_pdf_named(&place, id, earlier);
+            fs::remove_file(dir.join(earlier)).unwrap();
+            attached(&place, id, b"the new PDF");
+            let own = vec!["Mort - Terry Pratchett.pdf".to_string()];
+            for _ in 0..2 {
+                assert_eq!(pdfs(&dir), (own.clone(), own.clone()));
+                assert_eq!(fs::read(dir.join(&own[0])).unwrap(), b"the new PDF");
+                // taken back: the card as it was, which names a file that is not there
+                assert!(turn(&place, true).left.is_empty());
+                assert_eq!(pdfs(&dir), (vec![earlier.to_string()], vec![]));
+                assert!(turn(&place, false).left.is_empty());
+            }
+        }
+    }
+
+    /// Killed once the new PDF is off the card, then held by another program at the next Ctrl+Z: it is
+    /// back on the card.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_after_a_kill_is_on_its_card_again() {
+        let (place, id, _) = two_morts("killed-held");
+        let own = vec!["Mort - Terry Pratchett.pdf".to_string()];
+        let dir = with_a_pdf_named(&place, id, &own[0]);
+        attached(&place, id, b"the new PDF");
+        assert!(killed_at(&place, true, 1));
+        assert_eq!(pdfs(&dir), (vec![], own.clone()));
+        let held = held_open(&dir.join(&own[0]));
+        turn(&place, true);
+        drop(held);
+        assert_eq!(pdfs(&dir), (own.clone(), own.clone()));
+        assert_eq!(fs::read(dir.join(&own[0])).unwrap(), b"the new PDF");
     }
 
     /// Set for the process that is killed: the test's folder, and "back" or "again".

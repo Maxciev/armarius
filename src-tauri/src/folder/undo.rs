@@ -1001,7 +1001,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
             if present {
                 // out of the library's bin, back into the folder, then on the card
                 // (one that was not there when it was taken off comes back to the card alone)
-                if let Some((file, _)) = files.iter().zip(entries).find(|(file, entry)| !entry.is_empty() && !card::plain_name(&file.name)) {
+                if let Some((file, _)) = named.iter().zip(entries).find(|(file, entry)| !entry.is_empty() && !card::plain_name(&file.name)) {
                     return Err(AppError::new("notInBin", &file.name));
                 }
                 let mut out: Vec<(&str, PathBuf)> = Vec::new();
@@ -1024,7 +1024,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
                 })?;
                 super::cut_point();
             } else {
-                let had = open.card.files.clone();
+                let mut had = open.card.files.clone();
                 // One the card does not name was taken off it already, by a program killed before the
                 // journal said so: it is in the folder still, or in the bin, or it could not come back.
                 // (Under the name it had last: an attached file is noted under its first one.)
@@ -1033,6 +1033,8 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
                     let (entry, name) = if named_now(file) {
                         (None, file.name.clone())
                     } else if let Some(name) = unnamed(&dir, &open.card, file) {
+                        // (in the folder still if it cannot leave: the card names it again)
+                        had.push(BookFile { name: name.clone(), ..file.clone() });
                         (None, name)
                     } else {
                         let (entry, name) = bin::holding(library, &dir, file).ok_or_else(|| AppError::new("notInBin", &file.name))?;
