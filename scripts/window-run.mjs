@@ -194,7 +194,7 @@
 //       some ten seconds: touch nothing. A press is refused where Armarius's window is not under
 //       the point.
 //
-//   node scripts/window-run.mjs guide --work <folder> --lang en|fr [--only first,calibre,reader,folder] [--out <folder>] [--drive L]
+//   node scripts/window-run.mjs guide --work <folder> --lang en|fr|de|es [--only first,calibre,reader,folder] [--out <folder>] [--drive L]
 //       The gestures the website's guide tells (session 74), each made as its page tells it and
 //       checked on the disk, on two dozen books made up for it (readable titles, covers drawn: the
 //       pictures are public); its pictures, light and dark, in <out> (default <work>/pictures) and
@@ -3931,7 +3931,7 @@ else if (command === "look") {
   if (!options.work) usage("--work is needed");
   await lookInWebView2(options, { start, stop, untilLoaded, libraryPlace, sleep, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232) });
 } else if (command === "guide") {
-  if (!options.work || !["en", "fr"].includes(options.lang)) usage("--work and --lang en or fr are needed");
+  if (!options.work || !["en", "fr", "de", "es"].includes(options.lang)) usage("--work and --lang en, fr, de or es are needed");
   NETWORK = false;
   await guide(options, {
     Port,
