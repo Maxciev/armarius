@@ -213,6 +213,9 @@ describe("Settings, one part at a time", () => {
     await user.click(within(parts()).getByRole("button", { name: "About" }));
     expect(screen.getByText(/Armarius is free software, under the GPL, version 3 \(GPL-3\.0\)/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "github.com/Maxciev/armarius" })).toBeTruthy();
+    // ISFDB asks to be named, with the licence of its data
+    expect(screen.getByText(/Internet Speculative Fiction Database/)).toBeTruthy();
+    for (const name of ["isfdb.org", "creativecommons.org/licenses/by/4.0"]) expect(screen.getByRole("button", { name })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Show the licences" }));
     const dialog = await screen.findByRole("dialog", { name: "Licences" });
     await within(dialog).findByText(/- react 19\.3\.1: MIT/);

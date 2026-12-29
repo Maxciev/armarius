@@ -190,6 +190,7 @@ Set after version 1.0 on 2026-12-06: none of this is needed for its four promise
 Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a session before 1.0.
 
 - A notification when a new volume appears; more sources for the watch.
+- "Organizing" reads ISFDB from the file "Missing books" reads it from (2026-12-29): it still asks ISFDB's site, which refuses every program since 2026-12-24.
 - A book that holds several volumes and that no source knows under the title owned: said by the user, in "Organize this series".
 - Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
 - "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings (with the connector: sessions C4 and C6), a whole cycle renumbered at once (with the connector: sessions C15 and C16).

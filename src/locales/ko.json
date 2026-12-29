@@ -2,6 +2,7 @@
   "licences": {
     "title": "라이선스",
     "free": "Armarius는 GPL 버전 3(GPL-3.0)에 따른 자유 소프트웨어입니다. 소스 코드:",
+    "isfdb": "일부 시리즈 목록은 Internet Speculative Fiction Database(ISFDB)에서 가져온 것이며, Armarius는 그 일부를 CC BY 4.0 라이선스에 따라 보관합니다:",
     "show": "라이선스 보기",
     "reading": "읽는 중…",
     "close": "닫기",
