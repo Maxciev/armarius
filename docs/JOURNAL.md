@@ -5047,7 +5047,7 @@ The window's part: a passage selected takes one of five colours, words of one's 
 - One that is not found stays in the list, says so, and leads to its part of the book.
 - A page of a PDF, which has no chapter, is told by its number.
 
-**Met with the footnotes** (RD4, merged the same day): a call to a note pressed inside a highlight opened both the book's note and the highlight's box. The press is the link's now, with its test.
+**Met with the footnotes** (RD4, merged the same day): a call to a note pressed inside a highlight opened both the book's note and the highlight's box. The press is the link's now, with its test. And a call pressed just as the book is drawn was not heard yet: a race of a few milliseconds that the parts of the notes, drawn at the same moment, made longer. Two tests of the footnotes failed of it on GitHub's machine, and 4 runs in 14 here. It is listened to from the drawing itself: none in 25.
 
 **Tests**: 23 in `src/notes.test.tsx` (each gesture to its command, a highlight drawn again when its section is shown again, a note of another format found, one not found kept, a removal undone, a save refused), 11 in `src/findNote.test.ts`, one more in `readable.test.ts`. In a browser (Edge), on the real engine and made-up books, some 60 pictures looked at: the three papers, light, dark and light oak, at the sizes of the rules, in English and in German, a PDF, and the smallest window there is, 400 by 300. They showed four faults, put right: two paragraphs joined without a space in a bookmark's words, no colour shown as chosen in a new note's box, the bar of three rows, "Close" out of sight at 480 by 300.
 
