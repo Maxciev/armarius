@@ -118,6 +118,7 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
       { keys: [["↓"], ["space"]], does: "reading.nextPage" },
       { keys: [["↑"], ["shift", "space"]], does: "reading.previousPage" },
       { keys: [["ctrl", "F"]], does: "reader.search.shortcut" },
+      { keys: [["ctrl", "shift", "U"]], does: "reading.aloud.name" },
       { keys: [["F11"]], does: "reading.fullScreen" },
     ],
   },

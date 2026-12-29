@@ -7,6 +7,7 @@ import { Footnote } from "./Footnote";
 import { late } from "./late";
 import type { Passage, Reader, ReaderPart } from "./reader";
 import { SearchAsked } from "./SearchAsked";
+import { ALOUD, VOICES, voicesFor } from "./voices";
 
 /** A key held with others. On a Mac, `ctrl` is ⌘. */
 export interface ToolKey {
@@ -68,4 +69,16 @@ export const TOOLS: readonly ReaderTool[] = [
   // (a call to a note pressed in the page: nothing in the bar. Not read late: a call pressed before it is there would be followed)
   { name: "footnote", label: "reader.footnote.label", offered: ({ format }) => format !== "CBZ" && format !== "CBR", over: Footnote },
   { name: "look", label: "reading.look", button: "end", early: true, panel: { body: late(() => import("./Display")), className: "reading-look" } },
+  // (the voices are asked for every book whose text there is; the button waits for one that speaks its language)
+  { name: VOICES, label: "reading.aloud.name", offered: ({ fixed }) => !fixed, over: late(() => import("./AskVoices")) },
+  {
+    name: ALOUD,
+    label: "reading.aloud.name",
+    button: "end",
+    key: { key: "U", ctrl: true, shift: true },
+    offered: ({ fixed, book, kept }) => !fixed && voicesFor(book, kept[VOICES]).length > 0,
+    act: ({ keep, kept }) => keep(ALOUD, !kept[ALOUD]),
+    on: ({ kept }) => !!kept[ALOUD],
+    over: late(() => import("./Aloud")),
+  },
 ];
