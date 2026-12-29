@@ -5012,6 +5012,12 @@ Three settings of the panel "Display", for the books whose pages flow.
 
 **Not tried**: a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.
 
+### A comic whose pictures end in `.JPG` (2026-12-29)
+
+A CBZ whose pictures all have names in capitals (`001.JPG`) did not open: the engine compared the end of the names with `.jpg` as it is written, and found no picture. Where some only were so, those pages were missing, and nothing said it. Capitals no longer count (`comic-book.js`, in the list of what Armarius changed there).
+
+**Checked**: 2 tests on the engine's own file (`comicBook.test.ts`), which both failed before; a made-up comic of nine pages, six of them named in capitals, opened in Edge 159 and in Playwright's WebKit. **Not tried**: a real comic, the application's own window. **Left**: the files a Mac leaves in `__MACOSX` are still counted as pages.
+
 ### A comic on two pages (session RD8, 2026-12-29)
 
 In "Display", for a book whose pages do not flow (a comic, a PDF, an EPUB of pages): one page, two, or as the window allows; from left to right or from right to left; the whole page, the full width, or larger. Kept for that book alone, on this computer (`reading.json`, `books`). Until something is chosen, a book is shown as before.
