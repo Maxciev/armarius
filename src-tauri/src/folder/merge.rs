@@ -1367,6 +1367,114 @@ mod tests {
         });
     }
 
+    /// The same for a book with two PDFs, each there or missing: once turned again, and at each turn
+    /// after, all is as if the program had not been killed.
+    #[test]
+    fn a_replacement_killed_at_each_step_on_a_book_with_two_pdfs_is_made_good() {
+        let (earlier, second) = ("Mort - Terry Pratchett (2).pdf", "Mort - Terry Pratchett.pdf");
+        let made = |back: bool, there: [bool; 2]| {
+            let (place, id, _) = two_morts(&format!("two-pdfs-cut-{back}-{}-{}", there[0], there[1]));
+            with_a_pdf_named(&place, id, earlier);
+            let dir = with_a_pdf_named(&place, id, second);
+            fs::write(dir.join(second), b"the second PDF.").unwrap();
+            for (name, _) in [earlier, second].into_iter().zip(there).filter(|(_, there)| !there) {
+                fs::remove_file(dir.join(name)).unwrap();
+            }
+            attached(&place, id, b"the new PDF");
+            if !back {
+                assert!(turn(&place, true).left.is_empty());
+            }
+            (place, dir)
+        };
+        // each turn: what was left alone, the card's PDFs, the folder's, the bin's
+        let turns = |place: &Place, dir: &Path, back: bool| {
+            let four = [back, !back, back, !back].into_iter().map(|back| {
+                let left: Vec<_> = turn(place, back).left.iter().map(|l| l.error.code).collect();
+                let mut card: Vec<_> = Card::read(dir).unwrap().files.into_iter().filter(|f| f.format == "PDF").map(|f| (f.name, f.size, f.sha256)).collect();
+                card.sort();
+                let folder: Vec<_> = pdfs(dir).1.into_iter().map(|name| (String::from_utf8(fs::read(dir.join(&name)).unwrap()).unwrap(), name)).collect();
+                let mut binned: Vec<_> = bin::list(&place.library).unwrap().into_iter().map(|b| (b.from, b.size)).collect();
+                binned.sort();
+                (left, card, folder, binned)
+            });
+            four.collect::<Vec<_>>()
+        };
+        let cut_at_each_step = |back: bool, there: [bool; 2]| {
+            let (place, dir) = made(back, there);
+            let whole = turns(&place, &dir, back);
+            assert!(whole.iter().all(|(left, ..)| left.is_empty()), "{whole:?}");
+            drop(place);
+            let mut wrong = Vec::new();
+            for at in 1.. {
+                let (place, dir) = made(back, there);
+                if !killed_at(&place, back, at) {
+                    assert!(at > 2, "a replacement has steps");
+                    break;
+                }
+                for (n, (cut, whole)) in turns(&place, &dir, back).iter().zip(&whole).enumerate() {
+                    if cut != whole {
+                        wrong.push(format!("back: {back}, there: {there:?}, cut at {at}, turn {n}:\n  {cut:?}\n  {whole:?}"));
+                    }
+                }
+            }
+            wrong
+        };
+        let wrong: Vec<String> = std::thread::scope(|all| {
+            let each: Vec<_> = [true, false].into_iter().flat_map(|back| [[true, true], [true, false], [false, true], [false, false]].map(|there| (back, there))).collect();
+            let running: Vec<_> = each.into_iter().map(|(back, there)| all.spawn(move || cut_at_each_step(back, there))).collect();
+            running.into_iter().flat_map(|one| one.join().unwrap()).collect()
+        });
+        assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    /// The PDF replaced was changed by another program since its card was written, so that the bin's
+    /// is not known for it: said, not taken for one that was missing. No file is lost.
+    #[test]
+    fn a_replaced_file_changed_on_the_disk_is_not_said_missing_after_a_kill() {
+        let own = "Mort - Terry Pratchett.pdf";
+        for at in 1..=4 {
+            let (place, id, _) = two_morts("changed-then-cut");
+            let dir = with_a_pdf_named(&place, id, own);
+            fs::write(dir.join(own), b"the earlier PDF, and notes").unwrap();
+            attached(&place, id, b"the new PDF");
+            assert!(turn(&place, true).left.is_empty());
+            assert_eq!(fs::read(dir.join(own)).unwrap(), b"the earlier PDF, and notes");
+            assert!(killed_at(&place, false, at));
+            assert_eq!(turn(&place, false).left[0].error.code, "notInBin", "cut at {at}");
+            for back in [true, false] {
+                let mut sizes: Vec<u64> = bin::list(&place.library).unwrap().iter().map(|b| b.size).collect();
+                sizes.extend(pdfs(&dir).1.iter().map(|name| fs::metadata(dir.join(name)).unwrap().len()));
+                sizes.sort_unstable();
+                assert_eq!(sizes, [11, 26], "cut at {at}");
+                turn(&place, back);
+            }
+        }
+    }
+
+    /// The same when another gesture was made since the kill, and "Undo" asked on this one before its
+    /// turn: refused, nothing moved, it is still made good in its turn.
+    #[test]
+    fn a_replacement_killed_then_refused_before_its_turn_is_made_good_in_its_turn() {
+        let (place, id, other) = two_morts("cut-then-another");
+        let names = ["Mort - Terry Pratchett (2).pdf", "Mort - Terry Pratchett.pdf"].map(String::from);
+        with_a_pdf_named(&place, id, &names[0]);
+        let dir = with_a_pdf_named(&place, id, &names[1]);
+        let number = attached(&place, id, b"the new PDF");
+        assert!(killed_at(&place, true, 1));
+        attached(&place, other, b"another PDF");
+        for _ in 0..2 {
+            assert_eq!(turn_with(&place, Some(number), true, &refusing()).left[0].error.code, "changedSince");
+            assert_eq!(fs::read(dir.join(&names[0])).unwrap(), b"the new PDF");
+        }
+        for _ in 0..2 {
+            assert!(turn(&place, true).left.is_empty());
+        }
+        assert_eq!(fs::read(dir.join(&names[0])).unwrap(), b"the earlier PDF");
+        let (mut card, there) = pdfs(&dir);
+        card.sort();
+        assert_eq!((card, there), (names.to_vec(), names.to_vec()));
+    }
+
     /// The same for a merge that brought two formats: each format is on a book that has the file, and
     /// no folder has a book file its card does not name.
     #[test]
