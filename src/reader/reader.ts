@@ -35,6 +35,8 @@ export interface Passage {
   index: number;
   /** What shows of it, in pixels from the corner of the stage. */
   box: { left: number; top: number; right: number; bottom: number };
+  /** Selected by a finger. */
+  touch?: boolean;
 }
 
 export interface Reader {

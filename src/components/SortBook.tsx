@@ -33,6 +33,7 @@ import {
   type OwnKey,
   type OwnText,
 } from "../sorting";
+import { onPhone } from "../phone";
 
 /** The book on the screen, for the gestures of the page that write or accept it with others. */
 export interface BookDrawn {
@@ -724,7 +725,7 @@ export function SortBook({
         {viewing !== null && viewCovers.length ? (
           <CoverViewer covers={viewCovers} start={viewing} chosen={cover} onChoose={(key) => setDraft((c) => ({ ...c, cover: key }))} onClose={() => setViewing(null)} />
         ) : null}
-        {sharpenId !== undefined ? (
+        {sharpenId !== undefined && !onPhone() ? (
           <CoverSharpen
             id={sharpenId}
             batch={batchId}

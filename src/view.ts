@@ -2,6 +2,7 @@
 
 import type { ShelfBy } from "./library";
 import type { Stop as TrailStop } from "./stop";
+import { onPhone } from "./phone";
 
 export type View =
   /** The home page: the books being read, those added lately, new volumes of one's series, books to organize. */
@@ -31,6 +32,9 @@ export type View =
 /** The parts of Settings, in the order of its list. */
 export const SETTINGS_PARTS = ["look", "library", "readers", "sources", "language", "assistant", "sharing", "about"] as const;
 export type SettingsPart = (typeof SETTINGS_PARTS)[number];
+
+/** The parts there are here: on a phone, neither an assistant's door nor the library given to the house, which are a computer's. */
+export const settingsParts = (): readonly SettingsPart[] => (onPhone() ? SETTINGS_PARTS.filter((part) => part !== "assistant" && part !== "sharing") : SETTINGS_PARTS);
 
 /** A page under a book's page: every page but a book's. */
 export type Page = Exclude<View, { kind: "book" }>;

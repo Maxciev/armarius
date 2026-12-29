@@ -1,0 +1,311 @@
+/* A window in a hand, and what a finger presses (session EV5, `narrow.ts`). */
+
+/* Under 480 points wide the menu is a bar at the bottom, and opens as a sheet over the page
+   (`.sidebar.hand`); there, and on a phone or a tablet of any width, what is pressed is large enough for
+   a finger (`[data-finger]`); on a phone or a tablet alone the page of a book takes the whole window,
+   its bars laid over it when asked for (`[data-phone]`). Nothing here is read by a computer's window of
+   480 points and over. The last file: it also changes the themes'. */
+
+/* ---------- The menu, a bar under the page ---------- */
+:root {
+  /* (what a phone's own bar and its round corners take, when it draws the window under them) */
+  --hand-foot: env(safe-area-inset-bottom, 0px);
+  --hand-bar: calc(var(--space-28) + var(--hand-foot));
+}
+.app:not(.reading-wide):has(> .sidebar.hand) {
+  padding-block-end: var(--hand-bar);
+}
+:root .sidebar.hand {
+  position: absolute;
+  inset-block: auto 0;
+  inset-inline: 0;
+  z-index: 40;
+  height: var(--hand-bar);
+  padding-block-end: var(--hand-foot);
+}
+.app:has(.viewer) .sidebar.hand {
+  z-index: auto;
+}
+:root .sidebar.hand.open {
+  height: 100%;
+}
+.hand-bar {
+  flex: none;
+  display: flex;
+  height: 56px;
+  padding-inline: var(--space-2);
+}
+.sidebar.hand:not(.open) .hand-bar,
+.sidebar.hand.open .hand-bar {
+  border-block-start: 1px solid var(--line);
+}
+.hand-entry {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+.hand-entry .nav-icon {
+  width: 22px;
+  height: 22px;
+}
+.hand-entry.active {
+  font-weight: 600;
+}
+.hand-entry.active .nav-icon {
+  color: var(--sidebar-accent, var(--accent));
+}
+.hand-entry:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.hand-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hand-entry .said-unseen {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: calc(50% + 4px);
+}
+
+/* closed, the column is not there, but for its box to search in: out of sight, and ready to take the
+   words (its focus opens it) */
+.sidebar.hand:not(.open) :is(.sidebar-bottom, .sidebar-scroll > :not(.search)) {
+  display: none;
+}
+:root .sidebar.hand:not(.open) .sidebar-scroll {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* words being typed: the box in the bar's place, "Menu" beside it, the books that answer above */
+.sidebar.hand.typing {
+  flex-direction: row;
+  align-items: center;
+}
+:root .sidebar.hand.typing .sidebar-scroll {
+  position: static;
+  flex: 1;
+  width: auto;
+  height: 56px;
+  justify-content: center;
+  padding-inline: var(--space-5) 0;
+  overflow: visible;
+  clip-path: none;
+}
+.sidebar.hand.typing .hand-bar {
+  width: 72px;
+}
+.sidebar.hand.typing .hand-entry:not(.hand-menu) {
+  display: none;
+}
+.sidebar.hand .search {
+  min-height: 44px;
+}
+/* what is under way: its bars alone, over the bar; a press on them opens the column, where it is said */
+.sidebar.hand:not(.open) .under-way {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline: 0;
+  padding: 0;
+}
+.sidebar.hand:not(.open) .under-way :is(.work-title, .work-head, .work-about, .work-step, .work-folder-state, .work-read-again, .work-assistant) {
+  display: none;
+}
+.sidebar.hand:not(.open) .work-folder {
+  min-height: 4px;
+  padding: 0;
+}
+/* (words in the box, the bar back in its place: its sign says that the books shown answer them) */
+.sidebar.hand:has(.search.searching) [data-hand="search"] .nav-icon {
+  color: var(--sidebar-accent, var(--accent));
+}
+/* opened: a list as wide as the window, its lines apart enough for a finger */
+.sidebar.hand.open .sidebar-scroll {
+  padding-inline: var(--space-8);
+}
+.sidebar.hand .brand {
+  display: none;
+}
+:root[data-finger] .sidebar .nav-item {
+  min-height: 46px;
+}
+.sidebar.hand .said-list {
+  width: 100%;
+}
+
+/* the page: the whole width, the bar under it */
+:root:not([data-skin]) .app:not(.reading-wide):has(> .sidebar.hand) .workspace-body {
+  margin: 0;
+  border-radius: 0;
+}
+
+/* ---------- A book's page on a phone: the whole window ---------- */
+/* its bar and its foot are laid over it, so that nothing of the text moves as they come and go */
+.reading-hand {
+  position: relative;
+}
+.reading-hand > .reading-bar,
+.reading-hand > .reading-foot {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 5;
+  min-height: 56px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.reading-hand > .reading-bar {
+  inset-block-start: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.reading-hand > .reading-foot {
+  inset-block-end: 0;
+  padding-block-end: calc(var(--space-3) + var(--hand-foot));
+}
+.reading-hand[data-bars="away"] > :is(.reading-bar, .reading-foot) {
+  visibility: hidden;
+}
+.reading-hand > .reading-bar .secondary {
+  flex: none;
+}
+.reading-leave-arrow {
+  display: inline-block;
+}
+:dir(rtl) > .reading-leave-arrow {
+  transform: scaleX(-1);
+}
+/* (a panel between the two; the search has its own head, in the bar's place) */
+.reading-hand:not([data-bars="away"]) .reading-stage > .reading-panel:not(.reading-search) {
+  margin-block: var(--space-28) var(--hand-bar);
+}
+.reading-hand:has(.reading-search) > :is(.reading-bar, .reading-foot) {
+  display: none;
+}
+/* (faded at its edge it let the text through) */
+.reading-hand > .reading-bar[data-across] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* ---------- What a finger presses: 44 pixels high, or nearly, where the pointer had 20 to 38 ---------- */
+:root[data-finger]
+  :is(
+    .primary,
+    .secondary,
+    .chip,
+    .tab-open,
+    .reading-toc-item,
+    .settings-parts button,
+    .context-menu button,
+    select,
+    input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="number"], [type="date"], [type="time"])
+  ) {
+  min-height: 44px;
+}
+:root[data-finger] :is(.chip, .reading-aloud .secondary) {
+  min-width: 44px;
+}
+:root[data-finger] :is(.chip.book-tag, .chip.chip-small) {
+  min-height: 36px;
+}
+:root[data-finger] :is(.settings-parts, .context-menu) button {
+  align-content: center;
+}
+/* (words to press in the middle of a sentence, a cross in the corner of a card: as they were, and heard around) */
+:root[data-finger] :is(.link, .book-more, .home-more) {
+  position: relative;
+}
+:root[data-finger] .home-more {
+  position: absolute;
+}
+:root[data-finger] :is(.link, .book-more, .home-more)::after {
+  content: "";
+  position: absolute;
+  inset: -10px -4px;
+}
+:root[data-finger] :is(.toast-close, .tab-close) {
+  width: 40px;
+  height: 40px;
+}
+:root[data-finger] .toast-close {
+  margin: -8px -8px 0 0;
+}
+:root[data-finger] .book-star {
+  min-width: 40px;
+  min-height: 44px;
+}
+:root[data-finger] .swatch {
+  width: 38px;
+  height: 38px;
+}
+/* a box or a round, its words with it; what unfolds */
+:root[data-finger] label:has(> input:is([type="checkbox"], [type="radio"])),
+:root[data-finger] summary {
+  padding-block: var(--space-6);
+}
+:root[data-finger] .reading-progress {
+  height: 44px;
+}
+/* (on a computer the reader's buttons are in two rows there: a row that scrolls would hide the last from a mouse) */
+:root[data-finger]:not([data-phone]) .reading-bar .secondary {
+  min-height: 40px;
+}
+/* the passage's own bar: five colours and three words in one row of a phone */
+:root[data-finger] .reading-passage-docked {
+  gap: var(--space-3);
+}
+
+/* ---------- A phone alone ---------- */
+:root[data-phone] body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* (no wait for a second tap, which would enlarge the page) */
+:root[data-phone] :is(button, label, input, select, summary, a) {
+  touch-action: manipulation;
+}
+/* (a field of smaller letters has the whole window enlarged by an iPhone as it is typed in) */
+:root[data-phone] :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) {
+  font-size: var(--text-l);
+}
+/* (a cover held down opens the book's menu, not the system's for a picture) */
+:root[data-phone] :is(.book-card, .hand-bar, .sidebar) {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+/* the round mark of a cover shows under a pointer: unseen, it took the tap that opens the book */
+:root[data-phone] .cover-grid:not([data-choosing]) .pick {
+  display: none;
+}
+:root[data-phone] .cover-grid[data-choosing] .pick {
+  width: 32px;
+  height: 32px;
+}
+/* (at the foot of a box that scrolls: no further than it, else the box scrolls for it) */
+:root[data-finger] .said-next::after {
+  inset-block-end: 0;
+}
+/* (no key is there to press) */
+:root[data-phone] .menu-keys {
+  display: none;
+}

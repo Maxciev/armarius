@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { TFunction } from "i18next";
 import { say, sayFailed, type Next } from "./messages";
+import { onPhone } from "./phone";
 
 /** Copies the journal of faults, and says that it did (or that there is nothing in it). */
 async function copyFaults(t: TFunction): Promise<void> {
@@ -25,6 +26,6 @@ async function copyFaults(t: TFunction): Promise<void> {
 export function faultActions(t: TFunction): Next[] {
   return [
     { label: t("said.copyFaults"), run: () => void copyFaults(t) },
-    { label: t("said.openFaults"), run: () => void invoke("open_faults_folder").catch((e) => sayFailed(t("said.faultsNotOpened"), e)) },
+    ...(onPhone() ? [] : [{ label: t("said.openFaults"), run: () => void invoke("open_faults_folder").catch((e) => sayFailed(t("said.faultsNotOpened"), e)) }]),
   ];
 }
