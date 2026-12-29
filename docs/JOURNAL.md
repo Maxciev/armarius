@@ -5737,6 +5737,73 @@ NWR's findings that a session can put right without a decision (the audit, "Revi
 
 **Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
 
+### People, in the Rust (session EV2, 2026-12-29)
+
+A library can hold several people, each with their own reading. Nothing shows yet: the window is EV3's. How it is built: [EVERYWHERE.md](EVERYWHERE.md), decisions 6 to 10 and "Changed while built".
+
+**What is kept.** `.armarius/people.json` (who they are) and `.armarius/people/<person>/marks.json` (what one of them says of each book). The first person's reading stays on the cards, where 0.9.3 reads it. The index shows one person at a time, the one this computer's settings name; changing them writes only the books whose marks differ.
+
+**What follows the person at the window**: read, set aside, the part read, the days, the stars; the filters, the orders and the smart shelves made of these; "To read"; "My reading" and the goals; the name on a note; Ctrl+Z, which takes a mark back where it was written. The title, the tags, the shelves made by hand, the covers are everyone's.
+
+**An e-reader is a person's.** What is read on it is written to that person, by the cable, by a Kobo's own sync, by KOReader (whose user name says who). A reader of someone removed, or whose record is damaged, is nobody's: what it says is written nowhere.
+
+**With one person, nothing changes.** The 1,083 tests there were pass without an assertion changed. The speeds at 10,000 books, before and after:
+
+| | Before | After | Ceiling | |
+|---|--:|--:|--:|---|
+| `search-word` | 0.211 to 0.336 | 0.206 to 0.345 | 0.7 | ms |
+| `opening` | 0.140 to 0.243 | 0.157 to 0.337 | 0.5 | ms |
+| `sent` | 154 | 154 | 10000 | bytes |
+| `book-changed` | 1.11 to 1.35 | 1.44 to 1.45 | 2.3 | ms |
+| `groups-series` | 0.828 to 1.13 | 0.994 to 1.14 | 2.7 | ms |
+| `groups-author` | 0.933 to 1.23 | 1.08 to 1.21 | 3.6 | ms |
+| `groups-tag` | 0.800 to 1.10 | 0.939 to 1.12 | 2.8 | ms |
+| `groups-year` | 0.642 to 0.921 | 0.700 to 0.949 | 2.8 | ms |
+| `groups-series-first` | 5.79 to 8.82 | 6.53 to 6.82 | 14.2 | ms |
+| `groups-author-first` | 7.39 to 10.6 | 7.74 to 8.55 | 17.7 | ms |
+| `groups-tag-first` | 7.43 to 11.2 | 8.16 to 8.83 | 20.3 | ms |
+| `groups-year-first` | 4.24 to 7.62 | 4.78 to 5.99 | 12.5 | ms |
+| `tags-page` | 0.850 to 1.09 | 1.01 to 1.12 | 3.4 | ms |
+| `tags-page-word` | 0.350 to 0.465 | 0.440 to 0.464 | 1.2 | ms |
+| `tags-page-tag` | 1.63 to 2.17 | 1.97 to 2.11 | 4.6 | ms |
+| `tag-renamed` | 25261 to 40271 | 35193 to 38474 | 81500 | ms |
+| `tag-renamed-back` | 25661 to 42472 | 37085 to 39323 | 82300 | ms |
+| `text-word` | 14.8 to 20.3 | 17.5 to 20.2 | 42.6 | ms |
+| `text-typed` | 6.73 to 9.86 | 7.99 to 9.49 | 20.4 | ms |
+| `text-weight` | 43.6 to 43.8 | 43.6 to 43.8 | 48 | MB |
+
+Before is `main` at its last three merges, after is this branch at its two runs, each in the job `budgets` of GitHub's Windows runners **[measured]**. These runners differ from one run to the next by more than what is looked for here (`main` alone goes from 0.21 to 0.34 ms on `search-word`), so the table shows that the ceilings hold and that nothing doubled, not that nothing moved by a tenth.
+
+**One line is slower, `book-changed`**: 1.44 and 1.45 ms, where the last fourteen merges of `main` give 1.08 to 1.39 ms, 1.31 in the middle **[measured]**. A book written now asks the index first whose marks it shows, with one person too; that this question is the whole of the difference is **[thought]**. It is a tenth of a millisecond a book, and the ceiling (2.3) is left as it is. A series before and after on this computer was begun and given up: other builds held it, and its figures would have said how busy it was.
+
+**Read by someone else.** The first reading said `STOP`, and was right on its five points, each now with its test:
+
+- A person's file held for a moment by a sync tool read as "nothing said", and a Kobo that follows a smart shelf would have lost its books. A question asked for a reader now reads the file itself, or fails.
+- A person removed on another computer while at the window here: the next marks were written as the first person's. They are refused, and the window says so.
+- An e-reader's record lost made it the first person's. It is nobody's until someone says whose.
+- Two books made one stopped halfway when one person's file was a later version's. Every file is looked at first.
+- A person added with the first name an e-reader has takes it, and a synced Kobo's shelf changes at once. That is decision 9; EV3's window has to say it before.
+
+The second reading said `PASS`, with two points put right: a file taken away for a moment is an error too, not "nothing said"; a person given another name is still known by the former, which their KOReader signs in with.
+
+**Decided alone**: a mark that could go to the wrong person is refused rather than guessed; no `history/` for another person's marks (Ctrl+Z has them); two people cannot have one first name, accents and capitals apart; one removed keeps their file, and comes back with the same name.
+
+**Then stopped.** The two points put right after the `PASS` were read a third time: `STOP`, five findings, at the top of pull request 323. The worst: the e-reader of someone removed can become another's, who had that first name before, and a synced Kobo then loses its books. A second `STOP` ends a session's tries: the pull request became a draft.
+
+**Begun again, at the maintainer's word**: the five put right, and one more reading. Each was first shown by a test that failed (four tests, 1,169 in all pass). A first name is of who had it last; `people.json` says who has a file of marks, so that one that is away is awaited, also by an Armarius just opened; a person whose file is lost for good is removed, then added again, and begins anew.
+
+**The fourth reading: `STOP`**, five findings, each tried by the reader on a made-up library or followed in the code, and checked here. None is put right:
+
+- `people.json` away for a moment: another person's Kobo is the first person's (`shelf::owner` asks `were_any`, which reads a missing list as "nobody else"). At its next sync by the network it is told to let go of that person's books. The rule was written for the names (`known`), and this way in was missed.
+- The e-reader's own record away: the same, and it lasts once the reader is plugged in.
+- Two versions of a reader's record that name two people are put together (EV1's `put_version` does not know `person`), and the wrong one can win.
+- A person added while `people.json` is away begins the list again without the others.
+- A first name typed for a reader that is someone's changes the name shown, not whose it is.
+
+Four of the five are one fault, a file that is away read as one that never was, found in a new place at each reading **[seen]**. Whoever takes this up should first list every place that reads one of these files, and give each a test with the file away, before correcting any.
+
+**Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
+
 ### The window in a hand (session EV5, 2026-12-29)
 
 A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.
@@ -5853,7 +5920,7 @@ So the best explanation is a Mac too busy for the first start of Safari to hold 
 
 **The other cause: a book opened at the place of another.** The step gave three made-up files, one after the other, to the same book of the library. The second is laid out in advance, and its place is kept without a path in the page (`epubcfi(/6/2)`). The third, whose text flows, was opened there: "This book cannot be shown", and none of its notes could be pressed. It failed both times it ran on `main`; with a book for each file, as the run on Linux has always done, it passed on the six Macs of the trial whose site was whole and whose Safari started.
 
-**This is a fault of the reader too**, not put right here `[seen]`: `init` in `useEngine.ts` means to fall back on the part read when a place is not found, but `partsToNode` (`epubcfi.js`) throws first. A reader would meet it when the EPUB of a book laid out in advance is replaced by one whose text flows `[thought]`. The roadmap has its line.
+**This is a fault of the reader too**, not put right here `[seen]`: `init` in `useEngine.ts` means to fall back on the part read when a place is not found, but `partsToNode` (`epubcfi.js`) throws first. A reader would meet it when the EPUB of a book laid out in advance is replaced by one whose text flows `[thought]`. (Put right the same evening, and it was wider than this: see the next entry.)
 
 **Tried on GitHub's Intel Macs**, by a workflow made for it and taken away since (runs 52585462677 and 52589818824):
 
@@ -5871,69 +5938,19 @@ So the best explanation is a Mac too busy for the first start of Safari to hold 
 
 **Not tried**: Safari held longer than two attempts (GitHub had no Mac to lend for it; the 300 programs show the same end).
 
-### People, in the Rust (session EV2, 2026-12-29)
+### A book whose place leads nowhere opens at the part read (2026-12-29)
 
-A library can hold several people, each with their own reading. Nothing shows yet: the window is EV3's. How it is built: [EVERYWHERE.md](EVERYWHERE.md), decisions 6 to 10 and "Changed while built".
+**The fault.** A book is opened again at the very place it was left. When that place is not in the file any more, the reader said "This book cannot be shown", each time, instead of opening at the part read. Two ways to it, both seen with the true engine in a browser:
 
-**What is kept.** `.armarius/people.json` (who they are) and `.armarius/people/<person>/marks.json` (what one of them says of each book). The first person's reading stays on the cards, where 0.9.3 reads it. The index shows one person at a time, the one this computer's settings name; changing them writes only the books whose marks differ.
+- the place was kept in a book laid out in advance, and has no path in its page (`epubcfi(/6/4)`), and the file's text now flows;
+- the path leads to a paragraph the file no longer has. So any EPUB replaced by another edition could do it, not only a book laid out in advance.
 
-**What follows the person at the window**: read, set aside, the part read, the days, the stars; the filters, the orders and the smart shelves made of these; "To read"; "My reading" and the goals; the name on a note; Ctrl+Z, which takes a mark back where it was written. The title, the tags, the shelves made by hand, the covers are everyone's.
+**Why.** `useEngine.ts` had the way out ("the part read is used instead"), for an engine that finds nothing and says nothing. The engine throws (`epubcfi.js`), once the chapter is laid out; it has said a place by then, the beginning of that chapter, so the way out would not have been taken either.
 
-**An e-reader is a person's.** What is read on it is written to that person, by the cable, by a Kobo's own sync, by KOReader (whose user name says who). A reader of someone removed, or whose record is damaged, is nobody's: what it says is written nowhere.
+**What was done.** What the engine throws at a place kept is caught, and the book opens at the part read. A book with no such place that cannot be opened still says so. The stand-in of the engine for the tests throws as the engine does (`engine.replaced`): two tests, which failed before. The beginning of the chapter, said meanwhile, is not kept as the place.
 
-**With one person, nothing changes.** The 1,083 tests there were pass without an assertion changed. The speeds at 10,000 books, before and after:
+**Seen** in a browser on the interface's stand-in, with the true engine and a made-up book left at 50 %: both places open it at page 7 of 15, 53 %, the page's own share.
 
-| | Before | After | Ceiling | |
-|---|--:|--:|--:|---|
-| `search-word` | 0.211 to 0.336 | 0.206 to 0.345 | 0.7 | ms |
-| `opening` | 0.140 to 0.243 | 0.157 to 0.337 | 0.5 | ms |
-| `sent` | 154 | 154 | 10000 | bytes |
-| `book-changed` | 1.11 to 1.35 | 1.44 to 1.45 | 2.3 | ms |
-| `groups-series` | 0.828 to 1.13 | 0.994 to 1.14 | 2.7 | ms |
-| `groups-author` | 0.933 to 1.23 | 1.08 to 1.21 | 3.6 | ms |
-| `groups-tag` | 0.800 to 1.10 | 0.939 to 1.12 | 2.8 | ms |
-| `groups-year` | 0.642 to 0.921 | 0.700 to 0.949 | 2.8 | ms |
-| `groups-series-first` | 5.79 to 8.82 | 6.53 to 6.82 | 14.2 | ms |
-| `groups-author-first` | 7.39 to 10.6 | 7.74 to 8.55 | 17.7 | ms |
-| `groups-tag-first` | 7.43 to 11.2 | 8.16 to 8.83 | 20.3 | ms |
-| `groups-year-first` | 4.24 to 7.62 | 4.78 to 5.99 | 12.5 | ms |
-| `tags-page` | 0.850 to 1.09 | 1.01 to 1.12 | 3.4 | ms |
-| `tags-page-word` | 0.350 to 0.465 | 0.440 to 0.464 | 1.2 | ms |
-| `tags-page-tag` | 1.63 to 2.17 | 1.97 to 2.11 | 4.6 | ms |
-| `tag-renamed` | 25261 to 40271 | 35193 to 38474 | 81500 | ms |
-| `tag-renamed-back` | 25661 to 42472 | 37085 to 39323 | 82300 | ms |
-| `text-word` | 14.8 to 20.3 | 17.5 to 20.2 | 42.6 | ms |
-| `text-typed` | 6.73 to 9.86 | 7.99 to 9.49 | 20.4 | ms |
-| `text-weight` | 43.6 to 43.8 | 43.6 to 43.8 | 48 | MB |
+**Not tried**: Armarius's own window; WebKit; a real book replaced; a note or a highlight whose place is lost (they are found by their words, another road). "Back to where I was", when the place is another computer's and this one's own is lost, was read only: the engine goes to the chapter's beginning.
 
-Before is `main` at its last three merges, after is this branch at its two runs, each in the job `budgets` of GitHub's Windows runners **[measured]**. These runners differ from one run to the next by more than what is looked for here (`main` alone goes from 0.21 to 0.34 ms on `search-word`), so the table shows that the ceilings hold and that nothing doubled, not that nothing moved by a tenth.
-
-**One line is slower, `book-changed`**: 1.44 and 1.45 ms, where the last fourteen merges of `main` give 1.08 to 1.39 ms, 1.31 in the middle **[measured]**. A book written now asks the index first whose marks it shows, with one person too; that this question is the whole of the difference is **[thought]**. It is a tenth of a millisecond a book, and the ceiling (2.3) is left as it is. A series before and after on this computer was begun and given up: other builds held it, and its figures would have said how busy it was.
-
-**Read by someone else.** The first reading said `STOP`, and was right on its five points, each now with its test:
-
-- A person's file held for a moment by a sync tool read as "nothing said", and a Kobo that follows a smart shelf would have lost its books. A question asked for a reader now reads the file itself, or fails.
-- A person removed on another computer while at the window here: the next marks were written as the first person's. They are refused, and the window says so.
-- An e-reader's record lost made it the first person's. It is nobody's until someone says whose.
-- Two books made one stopped halfway when one person's file was a later version's. Every file is looked at first.
-- A person added with the first name an e-reader has takes it, and a synced Kobo's shelf changes at once. That is decision 9; EV3's window has to say it before.
-
-The second reading said `PASS`, with two points put right: a file taken away for a moment is an error too, not "nothing said"; a person given another name is still known by the former, which their KOReader signs in with.
-
-**Decided alone**: a mark that could go to the wrong person is refused rather than guessed; no `history/` for another person's marks (Ctrl+Z has them); two people cannot have one first name, accents and capitals apart; one removed keeps their file, and comes back with the same name.
-
-**Then stopped.** The two points put right after the `PASS` were read a third time: `STOP`, five findings, at the top of pull request 323. The worst: the e-reader of someone removed can become another's, who had that first name before, and a synced Kobo then loses its books. A second `STOP` ends a session's tries: the pull request became a draft.
-
-**Begun again, at the maintainer's word**: the five put right, and one more reading. Each was first shown by a test that failed (four tests, 1,169 in all pass). A first name is of who had it last; `people.json` says who has a file of marks, so that one that is away is awaited, also by an Armarius just opened; a person whose file is lost for good is removed, then added again, and begins anew.
-
-**The fourth reading: `STOP`**, five findings, each tried by the reader on a made-up library or followed in the code, and checked here. None is put right:
-
-- `people.json` away for a moment: another person's Kobo is the first person's (`shelf::owner` asks `were_any`, which reads a missing list as "nobody else"). At its next sync by the network it is told to let go of that person's books. The rule was written for the names (`known`), and this way in was missed.
-- The e-reader's own record away: the same, and it lasts once the reader is plugged in.
-- Two versions of a reader's record that name two people are put together (EV1's `put_version` does not know `person`), and the wrong one can win.
-- A person added while `people.json` is away begins the list again without the others.
-- A first name typed for a reader that is someone's changes the name shown, not whose it is.
-
-Four of the five are one fault, a file that is away read as one that never was, found in a new place at each reading **[seen]**. Whoever takes this up should first list every place that reads one of these files, and give each a test with the file away, before correcting any.
-
-**Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
+**`main` was red for a while**: the test of ISFDB's stand-in was put right twice at once, by two sessions, and Git joined the two without a conflict: a transaction begun inside another. One was taken out (pull request 334). Two pull requests each green are not green together: `main` is looked at after a merge.

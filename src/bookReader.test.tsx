@@ -376,6 +376,24 @@ describe("the panels in a low window (session 57b)", () => {
   });
 });
 
+describe("a book whose file is another than the one its place was kept in", () => {
+  // (a place kept in a book laid out in advance has no path in its page, and the path of another edition may lead nowhere: the engine throws at both)
+  it.each(["epubcfi(/6/40)", "epubcfi(/6/40!/4/900/1:12)"])("opens at the part read (%s)", async (cfi) => {
+    engine.replaced = true;
+    const backend = new Backend(madeUpBooks()).answer("reading_memory", () => ({ tabs: ["uuid-3"], active: "uuid-3", places: { "uuid-3": { format: "EPUB", cfi, fraction: 0.4 } } }));
+    backend.answer("book_file", () => new ArrayBuffer(8));
+    backend.install();
+    const { container } = render(<App />);
+    await waitFor(() => expect(container.querySelector<HTMLInputElement>(".reading-progress")?.disabled).toBe(false));
+    expect(screen.queryByText("This book cannot be shown.")).toBeNull();
+    expect(engine.work.filter((work) => ["init", "goToFraction"].includes(work))).toEqual(["init", "goToFraction"]);
+    expect(container.querySelector(".reading-percent")?.textContent).toMatch(/40/);
+    // (the beginning of the chapter, said meanwhile, is not the place kept)
+    await waitFor(() => expect(backend.asked("reading_save_place")).toHaveLength(1));
+    expect(backend.asked("reading_save_place")[0]).toMatchObject({ place: { fraction: 0.4 } });
+  });
+});
+
 describe("a book with several files the reader shows", () => {
   it("is read in the one chosen on its page: opened again there, at the same part of the book, and in that one from then on", async () => {
     // Book 003 has an EPUB and a PDF; it was left in its EPUB, at 40 %
