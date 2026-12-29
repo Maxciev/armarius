@@ -5699,6 +5699,25 @@ A card, a book's notes, a shelf, the library's fields, the goals and an e-reader
 
 **Not tried**: a real sync tool between two computers, a share, the application's own window, a phone (the Rust compiles for Android). The tests carry the files as Dropbox is said to do.
 
+### What the review of the server found, put right (2026-12-29)
+
+NWR's findings that a session can put right without a decision (the audit, "Review of 2026-12-29, on the home server"). NETWORK.md says each as it now is ("By the session that put NWR's findings right").
+
+**Eleven tests written first, seen to fail on `main`'s code**, each for the fault it names; then the code. Among what they showed: after nine wrong passwords and a Kobo's address, the right password was still answered at once (200) where it now waits (429); a book said finished on 2001-01-01 was written so; no `history/` was left; a name kept 1,001 places; the right password from an address that held 64 silent connections was hung up on.
+
+- **The passwords** (1): the wrong ones and the wrong addresses of a Kobo are counted apart.
+- **"Finished" by the network** (12): the card is kept in `history/` first, so "Undo the last change" gives the book back; a day more than 24 hours before the book was in the library becomes today's; the window says on how many books' cards a device wrote. The cable's road is unchanged.
+- **`scripts/risk.mjs`** (15) names `served/` and `commands/served.rs`.
+- **The low ones** (3, 4, 5, 7, 8, 10, 13, 14): the commonest passwords refused; the addresses made to wait shown; a silent connection gives its place; whether a book is here not said where no Kobo called from; 500 characters a search; 1,024 characters a place and 1,000 places a name; two sentences in the window, on a Kobo's address and on a user name.
+
+**Three proposals of the review not followed as written.** Eight silent connections for an address would hang up on an application that asks for fifty covers together: a silent one gives its place when there is none left. The password asked for a Kobo's highlights where none called from: it was built, then taken out, because a Kobo that opens a book after Armarius was started again, before it syncs, would be refused, and nobody knows what it then does with its highlights. A wrong answer held back a second: whoever guesses does not wait for it.
+
+**Read by someone else**: `PASS`, two findings, both put right with a test that failed first. A card that cannot be written left a copy in `history/` at each call: 25 "Finished" on a card marked read-only pushed out the user's own three changes; nothing is kept now. A part read on an impossible day, become today's, took up again a book set aside.
+
+**Left**: no count of wrong passwords for all addresses together; the name "Armarius" and "a Kobo syncs here", said without a password; undoing "Finished" does not put the book back on the shelf "To read", and a Kobo that says it again marks it again. Findings 2, 9 and 11 are the maintainer's.
+
+**Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
+
 ### The window in a hand (session EV5, 2026-12-29)
 
 A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.
@@ -5728,21 +5747,47 @@ A phone will show the same window as a computer, so this session made the window
 
 **Left**: Android's "Back" leaves Armarius instead of closing the book (read in the code, not seen). An iPhone gives no event for a cover held down, so its menu, and choosing several books, cannot be reached there.
 
-### What the review of the server found, put right (2026-12-29)
+### ISFDB read from its own backup (2026-12-29)
 
-NWR's findings that a session can put right without a decision (the audit, "Review of 2026-12-29, on the home server"). NETWORK.md says each as it now is ("By the session that put NWR's findings right").
+The second opinion of the same morning never had an answer: ISFDB refuses every program. This takes its data where it gives them, in the backup it publishes of its whole database, about once a week.
 
-**Eleven tests written first, seen to fail on `main`'s code**, each for the fault it names; then the code. Among what they showed: after nine wrong passwords and a Kobo's address, the right password was still answered at once (200) where it now waits (429); a book said finished on 2001-01-01 was written so; no `history/` was left; a name kept 1,001 places; the right password from an address that held 64 silent connections was hung up on.
+**Why it refuses** `[seen]`: on purpose. Since 2026-12-24 every page of its site is behind a check for robots, and its own blog says so. It is not to be got round, and no exception is to be asked for. The same blog lists the backups.
 
-- **The passwords** (1): the wrong ones and the wrong addresses of a Kobo are counted apart.
-- **"Finished" by the network** (12): the card is kept in `history/` first, so "Undo the last change" gives the book back; a day more than 24 hours before the book was in the library becomes today's; the window says on how many books' cards a device wrote. The cable's road is unchanged.
-- **`scripts/risk.mjs`** (15) names `served/` and `commands/served.rs`.
-- **The low ones** (3, 4, 5, 7, 8, 10, 13, 14): the commonest passwords refused; the addresses made to wait shown; a silent connection gives its place; whether a book is here not said where no Kobo called from; 500 characters a search; 1,024 characters a place and 1,000 places a name; two sentences in the window, on a Kobo's address and on a user name.
+**What was built**
 
-**Three proposals of the review not followed as written.** Eight silent connections for an address would hang up on an application that asks for fifty covers together: a silent one gives its place when there is none left. The password asked for a Kobo's highlights where none called from: it was built, then taken out, because a Kobo that opens a book after Armarius was started again, before it syncs, would be refused, and nobody knows what it then does with its highlights. A wrong answer held back a second: whoever guesses does not wait for it.
+- **A tool** (`examples/isfdb_file.rs`, `releases/isfdb/backup.rs`) reads the backup (a MySQL dump in a zip) row by row, without MySQL, and writes a small SQLite file: the series, their titles, the authors with their pen names, and what each omnibus holds. Nothing of ISFDB's users is kept (a test holds it). It writes the file and its announcement (day, size, sha256) in the website's `releases/isfdb/`.
+- **Armarius** (`releases/isfdb/file.rs`) asks armarius.app, once a day at most and only when it checks series, whether a newer file is there; it downloads it, checks its sha256, and keeps the one it has when anything fails. The pages of ISFDB, their pauses and their cache are gone from "Missing books" and from the lists of a series. No author's name is sent to ISFDB for them any more.
+- **What an omnibus holds** is what more than half of its editions contain, completed by the numbers ISFDB writes. It was guessed from titles and numbers before.
+- **The credit**, in Settings > About, in the 17 languages, with links to ISFDB and to the licence.
 
-**Read by someone else**: `PASS`, two findings, both put right with a test that failed first. A card that cannot be written left a copy in `history/` at each call: 25 "Finished" on a card marked read-only pushed out the user's own three changes; nothing is kept now. A part read on an impossible day, become today's, took up again a book set aside.
+**A fault of the morning's code, put right.** An omnibus the library owns, whose contents no source says, made the volumes ISFDB adds after it "missing", when the omnibus may hold them. They are now left out, and the disagreement is kept (`mayBeHeld`). The morning's tests could not show it: they stood on pages written by hand, one of which was wrong (ISFDB has a "Volume Two" and a sixth Darkblade by another writer). Those pages are deleted; the tests now read real rows of the backup (`isfdb_pages/two_series.sql`).
 
-**Left**: no count of wrong passwords for all addresses together; the name "Armarius" and "a Kobo syncs here", said without a password; undoing "Finished" does not put the book back on the shelf "To read", and a Kobo that says it again marks it again. Findings 2, 9 and 11 are the maintainer's.
+**Figures** `[measured]`, on the backup of 2026-12-26 (1.6 GB unpacked):
 
-**Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
+| | |
+|---|---|
+| Making the file | 22 s |
+| Downloaded | 14.0 MB |
+| Kept on the disk | 29.0 MB |
+| Series, titles | 47,362 and 304,961 |
+| Omnibuses in a series, whose contents are known | 9,384 of 9,719 |
+
+Against the ten real pages of ISFDB kept for the tests, every novel and every collection is the same, title, number and year; only instalments in magazines, essays and an excerpt are not in the file, on purpose.
+
+**On a copy of the real library's index**, with the real Hardcover, 58 series checked with the file: 51 are as they were without it, 7 change.
+
+| Series | Without | With the file |
+|---|---|---|
+| Darkblade | 4 owned | 6 owned |
+| The Long Price Quartet | 2 owned, 2 missing | 4 owned |
+| Warhammer Heroes | 3 owned, 7 missing | 8 owned, 2 missing |
+| Lost Histories | 4 owned | 6 owned |
+| The Rogues | 3 owned | 4 owned |
+| Everness | 2 owned | 3 owned |
+| Kal Jerico | 1 owned, 1 missing | 1 owned, 2 missing |
+
+The 37 of the first series took 94.4 s without the file and 91.2 s with it, once each: no difference to be seen. The 21 others were compared with the morning's run, not with one made just before.
+
+**Not tried**: the file downloaded from armarius.app, where it is not yet (a stand-in on the computer answered: brought once, replaced, damaged, refused); Armarius's own window (the credit was looked at in a browser: light, dark and light oak, at 1,280 and 900 and 400 wide, in English and in German, not in every pairing); the other series of the library; a Mac or Linux. **The licence, CC BY 4.0, was read in another project's words, not at the foot of isfdb.org, which no session can open**: the maintainer reads it before anything is published (F24 of the check-list). Until the file is published, nothing changes on screen.
+
+**Left**: "Organizing" still asks ISFDB's site, and gets nothing from it (the roadmap).

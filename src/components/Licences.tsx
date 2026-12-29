@@ -1,15 +1,17 @@
-// Settings › About: Armarius's own licence, the address of its source, and what it ships with
+// Settings › About: Armarius's own licence, the address of its source, ISFDB's data, and what it ships with
 // under what licence. The list is `LICENCES.txt`, written by `scripts/licences.mjs` and shipped
 // beside the program; it is read when asked for, so it is in none of the window's files.
 
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sayFailed } from "../messages";
 import { Dialog } from "./Dialog";
 
 export const SOURCE = "https://github.com/Maxciev/armarius";
+/** ISFDB, whose data Armarius keeps a part of, and the licence it gives it under: both have to be said. */
+const ISFDB = ["https://www.isfdb.org", "https://creativecommons.org/licenses/by/4.0"];
 
 export function Licences() {
   const { t } = useTranslation();
@@ -30,6 +32,17 @@ export function Licences() {
         <button type="button" className="link" dir="ltr" onClick={() => void openUrl(SOURCE)}>
           {SOURCE.replace("https://", "")}
         </button>
+      </p>
+      <p className="muted">
+        {t("licences.isfdb")}{" "}
+        {ISFDB.map((address, i) => (
+          <Fragment key={address}>
+            {i > 0 ? " · " : null}
+            <button type="button" className="link" dir="ltr" onClick={() => void openUrl(address)}>
+              {address.replace(/^https:\/\/(www\.)?/, "")}
+            </button>
+          </Fragment>
+        ))}
       </p>
       <div className="folder-actions">
         <button type="button" className="secondary" onClick={show}>

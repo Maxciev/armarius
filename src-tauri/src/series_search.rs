@@ -11,10 +11,10 @@
 //!   "fictional universe" and "media franchise"; the "series ordinal" is a work's place;
 //! - Hardcover, with the reader's connection or key: the series whose name holds the name asked
 //!   for ("Dragonlance Chronicles", "Dragonlance: Legends"…), their books and their positions;
-//! - ISFDB (`releases::isfdb`), which knows only science fiction, fantasy and horror: the page of
-//!   the series, with its sub-series, each numbered by itself. A page takes it from twenty seconds
-//!   to a minute: it is asked for an assistant, which waits; "Look for the series online" only
-//!   reads what it answered that day.
+//! - ISFDB (`releases::isfdb`), which knows only science fiction, fantasy and horror: the series,
+//!   with its sub-series, each numbered by itself, from the file kept of its database. The file may
+//!   have to be brought: it is asked for an assistant, which waits; "Look for the series online"
+//!   only reads what it answered that day.
 //!
 //! What a source answered is kept for the day in the data folder (`series-lists`).
 //!
@@ -25,6 +25,7 @@
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::releases::http::{Body, Http};
+use crate::releases::isfdb::Isfdb;
 use crate::sorting::collect::{person, same_person};
 use crate::titles::{norm, same_work, strip_bracket_number};
 use serde::{Deserialize, Serialize};
@@ -708,7 +709,7 @@ pub fn ask(http: &Http, data: &Path, name: &str, language: &str, hardcover_token
         let answer = match (source, hardcover_token) {
             (WIKIDATA, _) => ask_wikidata(http, name, language),
             (HARDCOVER, Some(token)) => ask_hardcover(http, token, name),
-            (ISFDB, _) => crate::releases::isfdb::lists(http, name),
+            (ISFDB, _) => ask_isfdb(http, data, name),
             _ => continue,
         };
         let (lists, failed) = match answer {
@@ -727,6 +728,13 @@ pub fn ask(http: &Http, data: &Path, name: &str, language: &str, hardcover_token
     progress(which.len(), "");
     all_kept(data, now);
     Ok(errors)
+}
+
+/// ISFDB's lists, from the file kept of it. That there is none is said, unlike in a check: whoever
+/// asked is told that a list is missing.
+fn ask_isfdb(http: &Http, data: &Path, name: &str) -> AppResult<Vec<List>> {
+    let file = Isfdb::brought(data, &http.cancel_flag()).ok_or_else(|| AppError::new("source", "isfdb: no file of it yet"))?;
+    crate::releases::isfdb::lists(&file, name)
 }
 
 /// A source's lists, no two of the same name: a second "Foundation" is said with its author.

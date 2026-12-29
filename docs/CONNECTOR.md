@@ -355,7 +355,7 @@ Nothing of it writes the library: the suggestions are a small file of the data f
 - **The rule goes with the books**: kept just before the first book is written, taken away once the last is taken back.
 - **`rules_get`** (the tool) gives `sagas: [{ name, numbers }]` when there are some; **`organize_book`** gives `places` for a book of an order; `organize_ask_again` refuses an order's batch.
 - **An asking of lists takes the one turn** (`alreadyRunning` beside a batch's), and is stopped by the same button. Stopped by the user, or failed, a source is not asked again for five minutes: it is named in `failed`.
-- **"Look for the series online"** finds its books by the same lists. It waits for Wikidata and Hardcover alone: ISFDB is too slow for somebody who looks at the screen, and counts there when an assistant had it read that day.
+- **"Look for the series online"** finds its books by the same lists. It waits for Wikidata and Hardcover alone: ISFDB was too slow for somebody who looks at the screen, and counts there when an assistant had it read that day. (Since 2026-12-29 ISFDB's lists come from a file on the computer, in no time: nothing keeps them out of there any more, and it is not done.)
 - **Two volumes a figure apart are two works**: "One Piece, Vol. 101" was taken for "Vol. 102", which are one letter from each other. Put right for the lists and for the search online.
 
 What each source gives, asked on 2026-12-23 (the [thought] of the session):

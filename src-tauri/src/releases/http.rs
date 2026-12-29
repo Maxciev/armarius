@@ -58,6 +58,11 @@ impl Http {
         self.client.wait(length)
     }
 
+    /// Its cancel flag, for a file it does not bring itself.
+    pub fn cancel_flag(&self) -> Arc<AtomicBool> {
+        self.client.cancel_flag()
+    }
+
     pub fn cancelled(&self) -> bool {
         self.client.cancelled()
     }
