@@ -51,7 +51,7 @@ Four rules come from what the code does today:
 
 ### This computer
 
-Each copy of Armarius has an identity made once (sixteen hexadecimal characters, in the data folder) and a name, the system's until the user gives another. It writes them in `.armarius/computers/<id>/computer.json` of the library it opens. Built by RD1 (READER.md).
+Each copy of Armarius has an identity made once (sixteen hexadecimal characters, in the data folder) and a name, the system's until the user gives another. It writes them in `.armarius/computers/<id>/computer.json` of the library, with the first place reached in one of its books or a name given (not at the opening: a computer that only looks writes nothing). Built by RD1 (READER.md): `folder::computers`, whose `this` gives the identity and the name, `own_id` the identity without making one.
 
 ### The Rust and the window, written at the same time
 

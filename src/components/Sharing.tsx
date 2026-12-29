@@ -7,7 +7,7 @@ import { useCallback, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { Settings } from "../types";
-import { PORTS, REACHES, SERVED_AT, SERVED_OFF, SERVED_THINGS, isPort, useServedState, type Served, type ServedCaller, type ServedState } from "../served";
+import { LEAST_PASSWORD, PORTS, REACHES, SERVED_AT, SERVED_OFF, SERVED_THINGS, isPort, useServedState, type Served, type ServedCaller, type ServedState } from "../served";
 import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
 import { Field } from "./CopyField";
@@ -143,7 +143,7 @@ function PasswordForm({ ready, hasPassword, inVault, onSave }: { ready: boolean;
   return (
     <>
       <p id={id} className="muted">
-        {t("served.passwordHint")} {t(inVault ? "served.vault" : "served.file")}
+        {t("served.passwordHint", { least: String(LEAST_PASSWORD) })} {t(inVault ? "served.vault" : "served.file")}
       </p>
       <form className="key-form" onSubmit={(e) => void submit(e)}>
         <input

@@ -34,7 +34,7 @@
 
 use super::apply::{tidy_back, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry, history};
-use super::{bin, edit, fields, find, index, names, shelves};
+use super::{bin, edit, fields, find, index, names, notes, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -107,6 +107,12 @@ pub enum Way {
     /// A book's folder renamed (`from` → `to`, paths in the library).
     #[serde(rename_all = "camelCase")]
     Folder { id: i64, book: String, title: String, from: String, to: String },
+    /// The notes a merge brought into a book from the book `other` (their cards' ids); see
+    /// `notes::bring` for `brought` and `another_file`. Noted for every merge, one that brought
+    /// none too: the other book may have some when the merge is done again. Taken back, those not
+    /// changed since are removed as a note is; done again, they come back (`to_turn`).
+    #[serde(rename_all = "camelCase")]
+    Notes { id: i64, book: String, title: String, other: String, another_file: Vec<String>, brought: notes::Brought },
     /// A cover of the book's reserve deleted (`name`, relative to the book's folder): in the
     /// library's bin (`entry`), or the system's (None). Taken back, it comes out of the bin to
     /// where it was; done again, it goes to the bin again.
@@ -261,9 +267,14 @@ impl Way {
         match self {
             Way::Shelf { books, .. } => books,
             Way::Field { .. } => &[],
-            Way::Card { book, .. } | Way::Reading { book, .. } | Way::Bin { book, .. } | Way::Files { book, .. } | Way::Folder { book, .. } | Way::Spare { book, .. } | Way::Values { book, .. } => {
-                std::slice::from_ref(book)
-            }
+            Way::Card { book, .. }
+            | Way::Reading { book, .. }
+            | Way::Bin { book, .. }
+            | Way::Files { book, .. }
+            | Way::Folder { book, .. }
+            | Way::Spare { book, .. }
+            | Way::Values { book, .. }
+            | Way::Notes { book, .. } => std::slice::from_ref(book),
         }
     }
 
@@ -624,13 +635,16 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         }
         return Ok(turned);
     }
-    let from = if back { State::Done } else { State::Undone };
-    let total: usize = entry.steps.iter().filter(|s| s.state == from).map(|s| s.way.books()).sum();
+    let merge = entry.what.kind == Kind::Merge;
+    if merge && !back {
+        with_their_notes(library, data, &mut entry.steps);
+    }
+    let total: usize = (0..entry.steps.len()).filter(|at| to_turn(&entry.steps, *at, back)).map(|at| entry.steps[at].way.books()).sum();
     let mut done = 0;
     // taken back newest first, done again in the order it was done
     let order: Vec<usize> = if back { (0..entry.steps.len()).rev().collect() } else { (0..entry.steps.len()).collect() };
     for at in order {
-        if entry.steps[at].state != from {
+        if !to_turn(&entry.steps, at, back) {
             continue;
         }
         if cancel.load(Ordering::SeqCst) {
@@ -639,7 +653,12 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         }
         let way = entry.steps[at].way.clone();
         done += way.books();
-        match turn_way(library, data, &way, back, now, bins) {
+        // (a book a merge sends away is held, with the one kept, from that last look at its notes)
+        let turned_way = match &way {
+            Way::Bin { book, .. } if merge && !back => notes_are_kept(library, data, &entry.steps, book).and_then(|_held| turn_way(library, data, &way, back, now, bins)),
+            _ => turn_way(library, data, &way, back, now, bins),
+        };
+        match turned_way {
             Ok((next, effects, left)) => {
                 entry.steps[at] = Step { way: next, state: if back { State::Undone } else { State::Done } };
                 turned.count += way.books().saturating_sub(left.len());
@@ -652,6 +671,13 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
                         Effect::Field => turned.fields = true,
                     }
                 }
+            }
+            // (a merge done again whose notes cannot be brought just now stops there: the other
+            // book stays, with its notes, and the rest can be done again)
+            Err(error) if !back && matches!(way, Way::Notes { .. } | Way::Bin { .. }) && NOTES_WAIT.contains(&error.code) => {
+                turned.left.push(LeftAlone { title: title_of(&way), error });
+                turned.stopped = true;
+                break;
             }
             Err(error) => {
                 if in_turn {
@@ -681,10 +707,77 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
 
 fn title_of(way: &Way) -> String {
     match way {
-        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } | Way::Spare { title, .. } | Way::Values { title, .. } => {
-            title.clone()
-        }
+        Way::Card { title, .. }
+        | Way::Reading { title, .. }
+        | Way::Bin { title, .. }
+        | Way::Files { title, .. }
+        | Way::Folder { title, .. }
+        | Way::Notes { title, .. }
+        | Way::Spare { title, .. }
+        | Way::Values { title, .. } => title.clone(),
         Way::Shelf { name, .. } | Way::Field { name, .. } => name.clone(),
+    }
+}
+
+/// Why the notes of a book cannot be brought now, and may be another time.
+const NOTES_WAIT: [&str; 4] = ["badNotes", "notesChanged", "newerLibrary", "io"];
+
+/// Whether this step is to be turned: one done, to take it back; one taken back, to do it again.
+/// The notes of a book a merge sends away again are brought again whatever became of their step:
+/// it may not have been taken back (it failed, or the taking back was stopped before it) while the
+/// book is there, and was given notes since.
+fn to_turn(steps: &[Step], at: usize, back: bool) -> bool {
+    let state = |step: &Step| step.state == if back { State::Done } else { State::Undone };
+    state(&steps[at])
+        || match &steps[at].way {
+            Way::Notes { other, .. } if !back => steps.iter().any(|step| state(step) && matches!(&step.way, Way::Bin { book, .. } if book == other)),
+            _ => false,
+        }
+}
+
+/// Gives each book a merge is to send away again the step that brings its notes, when it has none:
+/// a version that knew nothing of notes noted the merge. The book kept is the one its other steps
+/// are on; when nothing says which it is, there is no step (see `notes_are_kept`).
+fn with_their_notes(library: &Path, data: &Path, steps: &mut Vec<Step>) {
+    let gone: Vec<String> = steps.iter().filter_map(|step| if let Way::Bin { book, .. } = &step.way { Some(book.clone()) } else { None }).collect();
+    let kept = steps.iter().find_map(|step| match &step.way {
+        Way::Files { id, book, title, .. } | Way::Card { id, book, title, .. } if !gone.contains(book) => Some((*id, book.clone(), title.clone())),
+        _ => None,
+    });
+    let Some((id, book, title)) = kept else { return };
+    let card = |uuid: &str| Card::read(&library.join(index::by_card_id(data, uuid).ok()??.folder)).ok();
+    let Some(mine) = card(&book) else { return };
+    let several = gone.len() > 1;
+    for other in gone {
+        if steps.iter().any(|step| matches!(&step.way, Way::Notes { other: of, .. } if *of == other)) {
+            continue;
+        }
+        let Some(theirs) = card(&other) else { continue };
+        let Some(at) = steps.iter().position(|step| step.state == State::Undone && matches!(&step.way, Way::Bin { book, .. } if *book == other)) else { continue };
+        // (of several books, one may have brought its file of a format before another: no place is
+        // taken for exact)
+        let another_file = if several { theirs.files.iter().map(|file| file.format.clone()).collect() } else { super::merge::another_file(&mine, &theirs) };
+        let way = Way::Notes { id, book: book.clone(), title: title.clone(), other, another_file, brought: notes::Brought::new() };
+        steps.insert(at, Step { way, state: State::Undone });
+    }
+}
+
+/// The last look before a merge done again sends the book `other` away: every note it shows is in
+/// the book kept. Both are held until what is answered is dropped: no note is written in between.
+fn notes_are_kept(library: &Path, data: &Path, steps: &[Step], other: &str) -> AppResult<super::lock::Held> {
+    let kept = steps.iter().find_map(|step| match &step.way {
+        Way::Notes { book, other: of, .. } if of == other => Some(book.as_str()),
+        _ => None,
+    });
+    let held = super::lock::hold(kept.into_iter().chain([other]).map(super::lock::book));
+    let dir = |uuid: &str| Ok::<_, AppError>(library.join(index::by_card_id(data, uuid)?.ok_or_else(|| AppError::new("bookNotInLibrary", uuid))?.folder));
+    let (from, dir) = (dir(other)?, kept.map(dir).transpose()?);
+    if notes::all_in(dir.as_deref(), &from)? {
+        Ok(held)
+    } else if dir.is_some() {
+        Err(AppError::new("notesChanged", from.display()))
+    } else {
+        Err(AppError::new("changedSince", from.display()))
     }
 }
 
@@ -838,6 +931,17 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             names::move_book(library, data, *id, book, &location.folder, there).map_err(|why| AppError::new(if why == names::SAME_NAME { "folderTaken" } else { "renameFailed" }, title))?;
             let now_there = index::book_at(data, there)?.ok_or_else(|| AppError::new("bookNotInLibrary", title))?;
             Ok((way.clone(), vec![Effect::Changed(Box::new(now_there))], vec![]))
+        }
+        Way::Notes { id, book, title, other, another_file, brought } => {
+            // (by its card: its number is another when the index was made again since)
+            let id = index::by_card_id(data, book)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?.id;
+            let (location, open) = Open::book(library, data, id)?;
+            // (the other book: back by now, unless its bin was emptied or it was removed since)
+            let from = index::by_card_id(data, other)?.map(|other| library.join(other.folder));
+            let brought = if back { notes::take_back(&open.dir, from.as_deref(), brought, now)? } else { notes::bring(&open.dir, from.as_deref(), another_file, brought, now)? };
+            drop(open);
+            let next = Way::Notes { id, book: book.clone(), title: title.clone(), other: other.clone(), another_file: another_file.clone(), brought };
+            Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, id, &location.folder)?))], vec![]))
         }
         Way::Spare { id, book, title, name, entry } => {
             let location = still_named(library, data, *id, book)?;

@@ -1259,7 +1259,7 @@
     "passwordFirst": "Choisissez d’abord un mot de passe, ci-dessous.",
     "notListening": "Le partage est activé, mais aucun appareil ne peut l’atteindre. Désactivez-le, puis activez-le de nouveau.",
     "notRead": "L’état du partage n’a pas pu être lu.",
-    "passwordHint": "Chaque appareil doit le donner. Choisissez-en un que vous n’utilisez nulle part ailleurs.",
+    "passwordHint": "Chaque appareil doit le donner. Choisissez-en un que vous n’utilisez nulle part ailleurs. Au moins {{least}} caractères.",
     "vault": "Il est gardé dans le coffre de votre système, qui le chiffre.",
     "file": "Ce système n’a pas de coffre, ou il est resté verrouillé : le mot de passe est gardé dans le fichier de paramètres d’Armarius, sans chiffrement.",
     "passwordSaved": "Le mot de passe est enregistré.",

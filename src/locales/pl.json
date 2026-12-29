@@ -1314,7 +1314,7 @@
     "passwordFirst": "Najpierw wybierz hasło, poniżej.",
     "notListening": "Udostępnianie jest włączone, ale żadne urządzenie nie może się połączyć. Wyłącz je i włącz ponownie.",
     "notRead": "Nie udało się odczytać stanu udostępniania.",
-    "passwordHint": "Każde urządzenie musi je podać. Wybierz takie, którego nie używasz nigdzie indziej.",
+    "passwordHint": "Każde urządzenie musi je podać. Wybierz takie, którego nie używasz nigdzie indziej. Co najmniej {{least}} znaków.",
     "vault": "Jest przechowywane w bezpiecznym magazynie systemu, który je szyfruje.",
     "file": "Ten system nie ma bezpiecznego magazynu albo pozostał on zablokowany: hasło jest przechowywane w pliku ustawień Armarius, bez szyfrowania.",
     "passwordSaved": "Hasło zostało zapisane.",

@@ -1259,7 +1259,7 @@
     "passwordFirst": "Elija primero una contraseña, más abajo.",
     "notListening": "La biblioteca está compartida, pero ningún dispositivo puede llegar a ella. Desactive esta opción y vuelva a activarla.",
     "notRead": "No se pudo leer si la biblioteca está compartida.",
-    "passwordHint": "Cada dispositivo tiene que darla. Elija una que no use en ningún otro sitio.",
+    "passwordHint": "Cada dispositivo tiene que darla. Elija una que no use en ningún otro sitio. Al menos {{least}} caracteres.",
     "vault": "Se guarda en el almacén seguro de su sistema, que la cifra.",
     "file": "Este sistema no tiene almacén seguro, o sigue bloqueado: la contraseña se guarda en el archivo de ajustes de Armarius, sin cifrar.",
     "passwordSaved": "La contraseña está guardada.",

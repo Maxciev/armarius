@@ -7,7 +7,11 @@
 //! (`place`): a book's folder, or an author's folder when one comes or goes whole. Paths that
 //! cannot change what the index holds are let go there: Armarius's own folder (`.armarius`), the
 //! files a write leaves half made (`….part`), a book's `history` and `extras`, its files other
-//! than the card and the cover.
+//! than the card, the cover and its notes.
+//!
+//! Two files that are not in the index are told of all the same, once the folder is quiet: a book's
+//! `notes.json` that another program changed (`Told::Notes`), and the places another computer
+//! reached (`computers.rs`, `Told::Reached`).
 //!
 //! The places are gathered until the folder has been quiet for a moment (`Settle`), or for a few
 //! seconds at most while it never is: a sync tool bringing 500 books, or a restore of 40 folders,
@@ -34,6 +38,7 @@ use super::MARKER_FILE;
 use super::card::{CARD_FILE, COVER_FILE};
 use super::fields::{self, FIELDS_FILE};
 use super::index::{self, Changed};
+use super::{computers, notes};
 use crate::durable::PART;
 use crate::error::{AppError, AppResult};
 use notify::{Config, Event, EventKindMask, RecommendedWatcher, RecursiveMode, Watcher};
@@ -58,18 +63,22 @@ pub const LONGEST_PAUSE: Duration = Duration::from_secs(5 * 60);
 /// How long without such a reading brings the wait back to `FIRST_PAUSE`.
 pub const CALM: Duration = Duration::from_secs(15 * 60);
 
-/// What a changed path touches in the index.
+/// What a changed path touches: a place of the index, or one of the two files told of beside it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Place {
     /// A book's folder, `Author/Title`.
     Book(String),
     /// An author's folder, come or gone whole (or a file at the library's root).
     Author(String),
+    /// The `notes.json` of the book whose folder this is.
+    Notes(String),
+    /// What the computer of this identity wrote of the places it reached.
+    Reached(String),
     /// The library's fields of one's own (`fields.rs`).
     Fields,
 }
 
-/// The place of the index a changed path touches, or None when it touches none. `library` is the
+/// What a changed path touches, or None when it touches nothing Armarius follows. `library` is the
 /// folder as it was given to the watcher, `data` Armarius's data folder (which a portable setup
 /// may put inside the library).
 pub fn place(library: &Path, data: &Path, path: &Path) -> Option<Place> {
@@ -86,6 +95,12 @@ pub fn place(library: &Path, data: &Path, path: &Path) -> Option<Place> {
         .collect::<Option<_>>()?;
     let first = parts.first()?;
     let last = parts.last()?;
+    if let [own, folder, computer, file @ ..] = parts.as_slice()
+        && format!("{own}/{folder}") == computers::COMPUTERS_DIR
+        && matches!(file, [] | [_])
+    {
+        return file.iter().all(|name| name == computers::PLACES_FILE).then(|| Place::Reached(computer.clone()));
+    }
     if parts == [".armarius", FIELDS_FILE] {
         return Some(Place::Fields);
     }
@@ -97,7 +112,12 @@ pub fn place(library: &Path, data: &Path, path: &Path) -> Option<Place> {
         2 => Some(Place::Book(format!("{first}/{}", parts[1]))),
         3 => {
             let name = parts[2].to_lowercase();
-            (name == CARD_FILE || name == COVER_FILE).then(|| Place::Book(format!("{first}/{}", parts[1])))
+            let folder = format!("{first}/{}", parts[1]);
+            match name.as_str() {
+                CARD_FILE | COVER_FILE => Some(Place::Book(folder)),
+                notes::NOTES_FILE => Some(Place::Notes(folder)),
+                _ => None,
+            }
         }
         // (a book's `history` and `extras`, and anything deeper, are not in the index)
         _ => None,
@@ -109,6 +129,10 @@ pub fn place(library: &Path, data: &Path, path: &Path) -> Option<Place> {
 pub struct Places {
     pub books: BTreeSet<String>,
     pub authors: BTreeSet<String>,
+    /// The books whose notes changed, by their folders.
+    pub notes: BTreeSet<String>,
+    /// The computers whose places changed.
+    pub reached: BTreeSet<String>,
     /// The whole folder is to be read: the system lost track of what changed.
     pub whole: bool,
     /// The library's fields are to be read.
@@ -117,13 +141,15 @@ pub struct Places {
 
 impl Places {
     fn is_empty(&self) -> bool {
-        self.books.is_empty() && self.authors.is_empty() && !self.whole && !self.fields
+        self.books.is_empty() && self.authors.is_empty() && self.notes.is_empty() && self.reached.is_empty() && !self.whole && !self.fields
     }
 
     /// Adds the places of another reading to these.
     fn add(&mut self, other: Places) {
         self.books.extend(other.books);
         self.authors.extend(other.authors);
+        self.notes.extend(other.notes);
+        self.reached.extend(other.reached);
         self.whole |= other.whole;
         self.fields |= other.fields;
     }
@@ -183,6 +209,8 @@ impl Settle {
         match place {
             Place::Book(folder) => self.places.books.insert(folder),
             Place::Author(author) => self.places.authors.insert(author),
+            Place::Notes(folder) => self.places.notes.insert(folder),
+            Place::Reached(computer) => self.places.reached.insert(computer),
             Place::Fields => !std::mem::replace(&mut self.places.fields, true),
         };
         self.touched(now);
@@ -336,6 +364,10 @@ impl WatchState {
 pub enum Told {
     /// What changed in the index ("library-changed").
     Changed(Changed),
+    /// The notes of these books (index ids) are not as the window knows them ("notes-changed").
+    Notes(Vec<i64>),
+    /// Another computer wrote the places it reached ("places-changed").
+    Reached,
     /// The watching's state changed: a reading failed, one succeeded after, the folder went.
     State(WatchState),
     /// The library's fields of one's own changed otherwise than by this Armarius
@@ -390,9 +422,17 @@ fn read(library: &Path, data: &Path, places: &Places) -> AppResult<Changed> {
         index::scan(library, data, |_, _| {})?;
         return Ok(Changed { whole: true, ..Default::default() });
     }
+    if places.books.is_empty() && places.authors.is_empty() {
+        return Ok(Changed::default());
+    }
     let books: Vec<String> = places.books.iter().cloned().collect();
     let authors: Vec<String> = places.authors.iter().cloned().collect();
     index::read_places(library, data, &books, &authors)
+}
+
+/// Which of the books in these folders have notes the window does not know as they are now.
+fn noted(library: &Path, data: &Path, folders: &BTreeSet<String>) -> Vec<i64> {
+    folders.iter().filter(|folder| !notes::told_already(&library.join(folder))).filter_map(|folder| Some(index::book_at(data, folder).ok()??.id)).collect()
 }
 
 /// Brings the index in line with the library's fields when their file changed; true when what
@@ -474,6 +514,7 @@ fn follow(library: &Path, data: &Path, events: mpsc::Receiver<notify::Result<Eve
                 let Some(places) = settle.take(now, (timing.held)()) else {
                     continue;
                 };
+                let (notes, reached) = (places.notes.clone(), places.reached.clone());
                 // (the fields first: the books that come may have values in one that comes with them)
                 let of_fields = if places.fields { read_fields(&folder, &data_dir) } else { Ok(false) };
                 let read = of_fields.and_then(|news| {
@@ -506,6 +547,16 @@ fn follow(library: &Path, data: &Path, events: mpsc::Receiver<notify::Result<Eve
                 if !changed.is_empty() {
                     tell(Told::Changed(changed));
                 }
+                let noted = noted(&folder, &data_dir, &notes);
+                if !noted.is_empty() {
+                    tell(Told::Notes(noted));
+                }
+                if !reached.is_empty() {
+                    let own = computers::own_id(&data_dir);
+                    if reached.iter().any(|computer| Some(computer) != own.as_ref()) {
+                        tell(Told::Reached);
+                    }
+                }
             }
         })
         .map(|_| ())
@@ -527,6 +578,9 @@ mod tests {
         assert_eq!(p("Le Guin/Earthsea"), Some(Place::Book("Le Guin/Earthsea".into())));
         assert_eq!(p("Le Guin/Earthsea/book.json"), Some(Place::Book("Le Guin/Earthsea".into())));
         assert_eq!(p("Le Guin/Earthsea/cover.jpg"), Some(Place::Book("Le Guin/Earthsea".into())));
+        assert_eq!(p("Le Guin/Earthsea/notes.json"), Some(Place::Notes("Le Guin/Earthsea".into())));
+        assert_eq!(p(".armarius/computers/0123456789abcdef/places.json"), Some(Place::Reached("0123456789abcdef".into())));
+        assert_eq!(p(".armarius/computers/0123456789abcdef"), Some(Place::Reached("0123456789abcdef".into())), "come whole");
         // what Armarius writes beside the card and the cover, and what the index does not hold
         for own in [
             "Le Guin/Earthsea/book.json.part",
@@ -535,8 +589,13 @@ mod tests {
             "Le Guin/Earthsea/history/book-2026.json",
             "Le Guin/Earthsea/extras/map.png",
             "Le Guin/Earthsea/Earthsea - Le Guin.epub",
+            "Le Guin/Earthsea/notes.json.12-3.part",
+            "Le Guin/Earthsea/history/notes.json",
             ".armarius/shelves.json",
             ".armarius",
+            ".armarius/computers",
+            ".armarius/computers/0123456789abcdef/computer.json",
+            ".armarius/computers/0123456789abcdef/places.json.12-3.part",
             "armarius.json",
             "armarius.json.part",
             "Le Guin.part",
@@ -751,6 +810,48 @@ mod tests {
     }
 
     #[test]
+    fn notes_and_places_written_by_others_are_told_and_not_armariuss_own() {
+        use super::super::{computers, notes};
+        let tmp = std::env::temp_dir().join(format!("armarius-watch-notes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        super::super::ensure_marker(&library, 0).unwrap();
+        write_book(&library, "Ursula K. Le Guin/Rocannon", "r", "Rocannon's World");
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let id = index::by_card_id(&data, "r").unwrap().unwrap().id;
+        let own = computers::this(&data).unwrap().id;
+        let (system, events) = mpsc::channel();
+        let (send, heard) = mpsc::channel();
+        let timing = Timing { quiet: Duration::from_millis(100), longest: Duration::from_secs(600), pause: Pause::default(), held: || false };
+        follow(&library, &data, events, timing, Arc::default(), move |told| {
+            let _ = send.send(format!("{told:?}"));
+        })
+        .unwrap();
+        let changed = |path: &str| system.send(Ok(Event::new(notify::EventKind::Any).add_path(library.join(path)))).unwrap();
+        let next = || heard.recv_timeout(Duration::from_secs(60)).expect("told");
+        let file = "Ursula K. Le Guin/Rocannon/notes.json";
+
+        // the window's own note and this computer's own places, then another computer's
+        notes::get(&library, &data, id).unwrap();
+        notes::put(&library, &data, id, &notes::tests::highlight("mine", 0.5), 0).unwrap();
+        changed(file);
+        changed(&format!(".armarius/computers/{own}/places.json"));
+        assert!(heard.recv_timeout(Duration::from_secs(1)).is_err(), "nothing to tell of what Armarius wrote");
+        changed(".armarius/computers/0123456789abcdef/places.json");
+        assert_eq!(next(), "Reached");
+
+        // a sync tool's version of the notes; one of a folder that is no book tells nothing
+        std::fs::write(library.join(file), r#"{ "version": 1, "notes": [] }"#).unwrap();
+        changed("Nobody/Nothing/notes.json");
+        changed(file);
+        assert_eq!(next(), format!("Notes([{id}])"));
+        drop(system);
+        assert!(heard.recv().is_err(), "and nothing more");
+        index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn the_folder_watched_tells_what_came_and_went_and_not_what_armarius_wrote() {
         let tmp = std::env::temp_dir().join(format!("armarius-watch-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
@@ -905,8 +1006,7 @@ mod tests {
             match heard.recv_timeout(Duration::from_millis(200)) {
                 Ok(Told::Changed(changed)) => came.extend(changed.books.into_iter().map(|b| b.title)),
                 Ok(Told::State(state)) => recovered = state.reading_failed.is_none(),
-                Ok(Told::Fields) => {}
-                Err(_) => {}
+                Ok(Told::Fields | Told::Notes(_) | Told::Reached) | Err(_) => {}
             }
         }
         assert_eq!(came, ["The Word for World Is Forest"]);

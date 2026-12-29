@@ -15,9 +15,9 @@
 //! The days books were finished are on their cards (`marks.rs`), and in the index from there.
 
 use super::card;
+use super::computers::{self, COMPUTERS_DIR};
 use super::fields::number_value;
 use super::find::{self, Count};
-use super::this_computer::{self, COMPUTERS_DIR};
 use super::{days, index};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, params};
@@ -75,7 +75,7 @@ pub fn note(library: &Path, data: &Path, book: &str, stretch: Stretch, now: i64)
         "with": "armarius",
     });
     let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
-    let dir = this_computer::folder(library, data)?.join(JOURNAL_DIR);
+    let dir = computers::own_folder(library, data)?.join(JOURNAL_DIR);
     fs::create_dir_all(&dir)?;
     let mut file = fs::File::options().read(true).append(true).create(true).open(dir.join(format!("{}.jsonl", &at[..4])))?;
     // (a line a cut left without its end is ended first: this one would be lost with it)
