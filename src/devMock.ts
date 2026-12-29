@@ -8,6 +8,7 @@ import { foundStandIn } from "./devFound";
 import { TextStandIn } from "./madeUpText";
 import { DictionaryStandIn } from "./dictionaryLocally";
 import { NotesStandIn } from "./notesLocally";
+import { notItsTurn } from "./gesturesLocally";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
 import { CONNECTOR_OFF } from "./connector";
@@ -1810,6 +1811,7 @@ export function installDevMock() {
       const found = inTurn(back).find((g) => g.done === back && (number === null || g.number === number));
       const none = { number: null, what: null, count: 0, changed: [], gone: [], shelves: false, left: [], kept: false, stopped: false };
       if (!found) return none;
+      if (notItsTurn(gestures, found, back)) return { ...none, number: found.number, what: found.what, left: [{ title: found.what.name, error: { code: "changedSince", detail: found.what.name } }] };
       turnStopped = false;
       if (found.ids.length > 1)
         for (const [at] of found.ids.entries()) {
