@@ -20,7 +20,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 const DIR: &str = ".armarius";
-const GOALS_FILE: &str = "goals.json";
+pub(super) const GOALS_FILE: &str = "goals.json";
 const VERSION: u32 = 1;
 const FIRST: &str = "first";
 const TRIES: usize = 3;
@@ -119,10 +119,27 @@ pub fn set(library: &Path, goals: Goals, now: i64) -> AppResult<Goals> {
     Err(AppError::new("goalsChanged", path.display()))
 }
 
+/// Puts another version of the file (`theirs`) with this one, once `keep` kept this one as it is.
+/// False when either is no goals, or of a later version: nothing is written then.
+pub(super) fn put_version(library: &Path, theirs: &[u8], keep: impl Fn(&[u8]) -> AppResult<()>) -> AppResult<bool> {
+    let _held = lock::hold([lock::goals(library)]);
+    let path = path(library);
+    let Ok(theirs) = serde_json::from_slice::<File>(theirs) else { return Ok(false) };
+    for _ in 0..TRIES {
+        let (mine, seen) = read(library)?;
+        let Some(seen) = seen.filter(|_| mine.version.max(theirs.version) <= VERSION) else { return Ok(false) };
+        let made = merged(&mine, &theirs);
+        keep(&seen)?;
+        if made == mine || card::write_json_unless_changed(&path, &made, Some(&seen))? {
+            return Ok(true);
+        }
+    }
+    Err(AppError::new("goalsChanged", path.display()))
+}
+
 /// Two versions of the file made one: each person's goals from the one that changed them last
-/// (EVERYWHERE.md, decision 2). For session EV1, which puts together what a sync tool left apart.
-#[allow(dead_code)]
-pub fn merged(mine: &File, theirs: &File) -> File {
+/// (EVERYWHERE.md, decision 2). The same whichever is given first.
+fn merged(mine: &File, theirs: &File) -> File {
     let mut out = mine.clone();
     out.version = mine.version.max(theirs.version);
     for (key, value) in &theirs.extra {

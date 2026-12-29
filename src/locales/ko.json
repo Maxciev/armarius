@@ -1993,6 +1993,8 @@
     "editMany": "편집함: {{books}}",
     "tagRenamed": "태그 이름을 “{{name}}”(으)로 바꿈: {{books}}",
     "merge": "한 권으로 합침: “{{name}}”",
+    "mergedByItself": "컴퓨터 두 대의 변경 사항을 합침: {{books}}",
+    "mergedByItselfOne": "컴퓨터 두 대의 변경 사항을 합침: “{{name}}”",
     "attach": "파일 첨부: “{{name}}”",
     "rename": "이름 바꿈: {{folders}}",
     "readings": "가져온 독서 기록: {{books}}"

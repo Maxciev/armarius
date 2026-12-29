@@ -553,7 +553,7 @@ fn list_book(dir: &Path, folder: String) -> Listing {
 /// Kopie"…), Nextcloud and ownCloud ("conflicted copy", "_conflict-"), Syncthing
 /// (".sync-conflict-"), Google Drive ("[Conflict]"), Seafile ("SFConflict"), odrive
 /// ("(conflict)"). Not the word alone: a book's file is named after its title, which may hold it.
-const CONFLICT_MARKS: [&str; 12] =
+pub(super) const CONFLICT_MARKS: [&str; 12] =
     ["conflicted copy", "case conflict", ".sync-conflict-", "_conflict-", "[conflict]", "(conflict", "sfconflict", "en conflit", "konflikt stehende", "in conflitto", "en conflicto", "em conflito"];
 
 /// Whether a file of a book's folder is the copy a sync tool left after a conflict. Besides the
@@ -644,6 +644,23 @@ pub fn strays_found(data: &Path) -> AppResult<Strays> {
     let conn = open(data)?;
     let kept: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'found'", [], |r| r.get(0)).ok();
     Ok(kept.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default())
+}
+
+/// Puts right the copies "My library" shows: those `gone` are no more, those `left` were found since the last reading of the whole folder. How many of those it
+/// did not show yet.
+pub(super) fn set_conflicts(data: &Path, gone: &[String], left: &[String]) -> AppResult<usize> {
+    let mut strays = strays_found(data)?;
+    let before = strays.conflicts.clone();
+    strays.conflicts.retain(|path| !gone.contains(path));
+    let new: Vec<String> = left.iter().filter(|path| !before.contains(path)).cloned().collect();
+    let count = new.len();
+    strays.conflicts.extend(new);
+    if strays.conflicts != before {
+        strays.conflicts.sort();
+        let text = serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?;
+        open(data)?.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [text])?;
+    }
+    Ok(count)
 }
 
 fn thumb_is_current(data: &Path, card_id: &str, cover_mtime: i64) -> bool {
@@ -1551,6 +1568,12 @@ pub struct Changed {
     /// The whole folder was read (the index was of another library, or the places were too
     /// many to tell): the window asks for the whole library again.
     pub whole: bool,
+    /// How many books had two versions put together without asking (`together.rs`), and how many
+    /// copies "My library" shows that it did not before: looked at, and left for the user.
+    #[serde(skip_serializing_if = "is_none")]
+    pub merged: usize,
+    #[serde(skip_serializing_if = "is_none")]
+    pub left: usize,
     /// Book folders whose card was there and could not be read (still being written, say), to
     /// be looked at again; nothing of them was changed.
     #[serde(skip)]
@@ -1560,8 +1583,12 @@ pub struct Changed {
 impl Changed {
     /// Nothing changed that the window shows.
     pub fn is_empty(&self) -> bool {
-        self.books.is_empty() && self.gone.is_empty() && !self.whole
+        self.books.is_empty() && self.gone.is_empty() && !self.whole && self.merged == 0 && self.left == 0
     }
+}
+
+fn is_none(count: &usize) -> bool {
+    *count == 0
 }
 
 /// Brings the index in line with some places of the folder only: book folders (`Author/Title`)

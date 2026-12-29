@@ -757,7 +757,9 @@ fn card_map(card: &Card) -> AppResult<Map<String, Value>> {
 /// or stars set since stay too, though no entry was kept for them; the days finished it took off
 /// come back beside those written since. Its cover comes back only when
 /// no change since replaced it; the first cover of a book that had none goes to its reserve.
-fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> AppResult<Book> {
+///
+/// Nothing is taken back past two versions put together (`card::first_to_undo`): `changedSince`.
+pub(super) fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
     let dir = open.dir.clone();
     let entries = history(&dir);
@@ -766,6 +768,9 @@ fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> Ap
         None => entries.len().checked_sub(1),
     }
     .ok_or_else(|| AppError::new("nothingToUndo", &open.card.title))?;
+    if at < card::first_to_undo(&entries) {
+        return Err(AppError::new("changedSince", &open.card.title));
+    }
     let entry = &entries[at];
     let mut before = json_map(&entry.card)?;
     if before.get("id").and_then(Value::as_str) != Some(open.card.id.as_str()) {
