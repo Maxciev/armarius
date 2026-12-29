@@ -190,7 +190,10 @@ export function Readings({ onChanged, onShelvesChanged, hardcover }: Props) {
               {look.found.map((f) => (
                 <li key={f.id}>
                   <label className="check">
-                    <input type="checkbox" checked={chosen.has(f.id)} disabled={busy} onChange={() => toggle(f.id)} /> <bdi>{f.title}</bdi> — {says(f)}
+                    <input type="checkbox" checked={chosen.has(f.id)} disabled={busy} onChange={() => toggle(f.id)} />
+                    <span>
+                      <bdi>{f.title}</bdi> — {says(f)}
+                    </span>
                   </label>
                   {f.from.some((title) => title !== f.title) ? (
                     <div className="muted small readings-from">

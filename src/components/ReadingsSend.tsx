@@ -78,7 +78,10 @@ export function ReadingsSend({ look, onClose }: Props) {
           {look.books.map((one) => (
             <li key={one.id}>
               <label className="check">
-                <input type="checkbox" checked={chosen.has(one.id)} disabled={busy} onChange={() => toggle(one.id)} /> <bdi>{one.title}</bdi> — {says(one)}
+                <input type="checkbox" checked={chosen.has(one.id)} disabled={busy} onChange={() => toggle(one.id)} />
+                <span>
+                  <bdi>{one.title}</bdi> — {says(one)}
+                </span>
               </label>
             </li>
           ))}
