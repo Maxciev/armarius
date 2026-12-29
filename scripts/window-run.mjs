@@ -91,6 +91,13 @@
 //         added is read: a book marked read, rated and given its day, taken back and done again; "To
 //         read" ordered; a book set aside; the book added read to its end, its time noted; "My reading"
 //         and its goals; a made-up Goodreads export brought in, then taken back;
+//       - the reader (docs/READER.md), the steps `reader-*` (scripts/reader-steps.mjs), on two books the run
+//         makes: a word looked for and gone to; a note beside its call; a word defined by the stand-in,
+//         asked only once the dictionary is on; a passage highlighted with the mouse, its note, its
+//         removal and "Undo", each looked for in notes.json; a bookmark, the panel, the count on the
+//         book's page; notes.json changed by another program; a typeface chosen in the computer's list;
+//         chapters scrolled with the wheel; the page read aloud (with no sound); the page another
+//         computer reached; a comic on two pages from right to left;
 //       - a shelf made and a book put on it, through the cover's menu; then, with the mouse, a
 //         cover dragged onto it, then three books chosen (Ctrl, Shift and a click) dragged onto it:
 //         the picture under the pointer and the shelf marked are checked before the button is let
@@ -269,6 +276,7 @@ import { lookInWebView2 } from "./look.mjs";
 import { providersStandIn } from "./mail-providers-stand-in.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
 import { ownReader } from "./own-reader.mjs";
+import { readerSteps } from "./reader-steps.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
 
@@ -473,7 +481,7 @@ class Page {
   }
 
   async key(key, { modifiers = 0, commands } = {}) {
-    const named = { Backspace: [8, "Backspace"], Escape: [27, "Escape"], Enter: [13, "Enter"], PageDown: [34, "PageDown"] };
+    const named = { Backspace: [8, "Backspace"], Escape: [27, "Escape"], Enter: [13, "Enter"], PageDown: [34, "PageDown"], ArrowLeft: [37, "ArrowLeft"], ArrowRight: [39, "ArrowRight"] };
     const [code, codeName] = named[key] ?? [key.toUpperCase().charCodeAt(0), /[a-z]/i.test(key) ? `Key${key.toUpperCase()}` : ""];
     const text = named[key] || modifiers ? undefined : key;
     await this.send("Input.dispatchKeyEvent", {
@@ -2079,6 +2087,9 @@ ConvertTo-Json -Compress @($out)`;
   // ---- A reading life (docs/READING-LIFE.md; scripts/life-steps.mjs)
   await page.key("Escape");
   await lifeSteps({ W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: () => added.id });
+
+  // ---- The reader (docs/READER.md; scripts/reader-steps.mjs)
+  await readerSteps({ W, page, step, press, until, picture, typeText, toLibrary, words, copy, sources, out, sleep });
 
   await step("rename", "every folder renamed Author/Title (Settings, My library), then taken back by Ctrl+Z", async () => {
     await page.key("Escape");

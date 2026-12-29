@@ -447,9 +447,8 @@ export function installDevMock() {
   window.setInterval(() => {
     if (text.on && !text.paused) void textBooks().then((books) => text.state(books).state === "making" && text.read(books, Math.ceil(books.length / 30)));
   }, 500);
-  // a book's highlights, notes and bookmarks: not known to the program, unless ?notes is in the address
+  // a book's highlights, notes and bookmarks
   const notes = new NotesStandIn();
-  notes.on = new URLSearchParams(location.search).has("notes");
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       if (notes.answers(cmd)) return notes.answer(cmd, args, await textBooks());

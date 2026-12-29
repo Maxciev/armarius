@@ -261,7 +261,7 @@ export class Backend {
     },
     shelves: () => this.shelves,
   });
-  /** The highlights, notes and bookmarks (docs/READER.md): not known to the program until `notes.on`. */
+  /** The highlights, notes and bookmarks (docs/READER.md); `notes.on` false: not known to the program. */
   readonly notes = new NotesStandIn();
   readonly calls: Call[] = [];
   /** The commands asked that would send every book (`WHOLE_LIBRARY`): none, in a window that works. */

@@ -76,6 +76,8 @@ afterEach(() => {
 /** Book 003 open in the reader alone, at 40 %. */
 async function reading(start: ReadingStart | null = null, place: ReadingPlace | null = { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }, look = DEFAULT_LOOK) {
   const backend = new Backend();
+  // (what the tool made for the test offers is alone)
+  backend.notes.on = false;
   backend.answer("book_file", () => new ArrayBuffer(8));
   backend.install();
   const user = userEvent.setup();
