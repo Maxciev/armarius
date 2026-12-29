@@ -87,9 +87,11 @@ fn card_of(shared: &Shared, card: &str) -> AppResult<Option<CardGiven>> {
     let mut card = Card::read(&dir)?;
     let files = files(&dir, &card);
     card.origin = None;
+    // (said, so that a file lost here is not taken there for one that was removed)
+    let missing = card.files.iter().filter(|file| files.iter().all(|given| given.name != file.name)).map(|file| file.name.clone()).collect();
     card.files.retain(|file| files.iter().any(|given| given.name == file.name));
     let cover = has_cover(&dir);
-    Ok(Some(CardGiven { stamp, card: serde_json::to_value(&card).map_err(|e| AppError::new("internal", e))?, files, cover }))
+    Ok(Some(CardGiven { stamp, card: serde_json::to_value(&card).map_err(|e| AppError::new("internal", e))?, files, missing, cover }))
 }
 
 fn files(dir: &Path, card: &Card) -> Vec<FileGiven> {

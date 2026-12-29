@@ -21,7 +21,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connect, createServer } from "node:net";
-import { join, relative, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
@@ -232,7 +232,13 @@ async function step(what, run) {
   console.log(said.at(-1));
 }
 
+// (what is there is removed, when it is a run's own and holds nothing this one needs)
+const MARK = join(WORK, "taking-run");
+must(!existsSync(WORK) || readdirSync(WORK).length === 0 || existsSync(MARK), `${WORK} is not a folder of this run: give one that is empty`);
+for (const needed of [given.gives, given.takes, given.library]) must(!`${resolve(needed)}${sep}`.startsWith(`${WORK}${sep}`), `${needed} is in ${WORK}, which is emptied`);
 rmSync(WORK, { recursive: true, force: true });
+mkdirSync(WORK, { recursive: true });
+writeFileSync(MARK, "");
 mkdirSync(join(WORK, "gives", "data"), { recursive: true });
 const library = join(WORK, "library");
 cpSync(resolve(given.library), library, { recursive: true });
@@ -404,16 +410,17 @@ try {
   });
 
   await step("Settings › My library says where the books come from", async () => {
-    if (given.pictures)
-      for (const [theme, language] of [
-        ["light", "en"],
-        ["dark", "de"],
-        ["oak", "en"],
-      ]) {
-        await phone.wears(theme, language);
-        await phone.until(`document.querySelector(".cover-grid, header.page-head")`, "the wall");
-        await phone.picture(`5-wall-${theme}-${language}`);
-      }
+    for (const [theme, language] of given.pictures ? Object.keys(LOOKS).flatMap((theme) => ["en", "de"].map((language) => [theme, language])) : [["light", "en"]]) {
+      await phone.wears(theme, language);
+      if (given.pictures) await phone.picture(`5-wall-${theme}-${language}`);
+      await phone.click(".sidebar .settings-entry");
+      await phone.click(".settings-parts li:nth-child(2) button");
+      await phone.until(`document.querySelector('[aria-labelledby="t-taking"] .folder-actions')`, "where the books come from");
+      const text = await phone.eval(`document.querySelector('[aria-labelledby="t-taking"]').textContent`);
+      must(text.includes(address), text);
+      await phone.eval(`document.querySelector('[aria-labelledby="t-taking"]').scrollIntoView({ block: "start" })`);
+      if (given.pictures) await phone.picture(`6-settings-${theme}-${language}`);
+    }
   });
 
   await step("the library given was not touched but by its own Armarius", async () => {

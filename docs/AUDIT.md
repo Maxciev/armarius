@@ -3738,7 +3738,7 @@ The rules, beside those of `CLAUDE.md`:
 | EV3 | People, in the window | the foot of the menu, Settings › E-readers, a new `People.tsx`, `src/locales/` | EV2, RL2 |
 | EV4 | The Rust built for a phone (**done**, 2026-12-29) | `lib.rs` (`cfg(desktop)`, the entry point), `Cargo.toml` (what a phone has not), a new workflow `phone.yml` | wave 3 merged |
 | EV5 | The window in a hand | `src/styles/` (under 480), `narrow.ts`, the menu as a bar, the reader's gestures | RD9 |
-| EV6 | A phone takes its books from a computer | `served/sync.rs`, a new `src-tauri/src/taking.rs`, the first minute on a phone | NW6, EV4 |
+| EV6 | A phone takes its books from a computer (**done**, 2026-12-29) | `served/sync.rs`, a new `src-tauri/src/taking.rs`, the first minute on a phone | NW6, EV4 |
 | W0 | English read as the other languages are | `i18n.ts`, `main.tsx`, their tests | when the first file passes 580 kB |
 
 **The order** is AFTER-1.0.md's four waves. Wave 1: RD0, RD1, OF1, OF2, TX1, TX2, NW1 and NW2 side by side. Wave 2: RD2, RD3, RD4, RD6, RL1, OF3, NW3, NW4. Wave 3: RD5, RD7, RD8, RL2, TX3, NW5, EV1. Wave 4: RD9, NW6, RL3, TX4, EV2, EV4, then NWR, RL4, EV3, EV5, EV6.

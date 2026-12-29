@@ -188,7 +188,7 @@ ServedCaller.what gains         "armarius"
 
 GET /sync                 { format: 1, library, name, books, shelves: [{ id, name, kind?, books }] }
 GET /sync/books[/<shelf>] [{ id, stamp }]
-GET /sync/card/<card>     { stamp, card, files: [{ name, size, sha256? }], cover }
+GET /sync/card/<card>     { stamp, card, files: [{ name, size, sha256? }], missing?: [name], cover }
 
 taking_state() -> { possible, from: { address, name, library, shelves: string[] | null, last } | null, hasPassword }
 taking_look(address, password | null) -> { address, name, books, shelves }
@@ -200,7 +200,7 @@ AppInfo gains   phone: boolean
 
 - **It is read, and nothing else**: no call under `/sync` writes. What a phone changes is not sent back yet (EVERYWHERE.md, "Changed while built").
 - **A stamp** changes when the card or the cover does. The list is made from the index alone; a card is read from the disk, once asked for.
-- **A card goes without where it came from** (`origin` can hold a folder's path), and without the files that are not there. A file is given by the name its card gives it, and by no other.
+- **A card goes without where it came from** (`origin` can hold a folder's path), and without the files that are not there, which are named apart (`missing`). A file is given by the name its card gives it, and by no other.
 - **A layout this version does not know is refused** (`takingNewer`) rather than half read.
 - **A shelf with no book is not offered.**
 - **The address typed** is an IPv4 address of the house or a name that leads to one; the port is 8380 unless it is said; `https` is refused. The password is sent to an address of the house and to no other, by no proxy, and is not taken along when an answer sends elsewhere.

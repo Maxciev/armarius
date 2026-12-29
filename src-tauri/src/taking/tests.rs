@@ -268,6 +268,7 @@ fn files_and_covers_follow_the_computer_s_but_for_what_is_this_device_s_own() {
     assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(200, 300_000) && fs::read(here.join("Own.txt")).unwrap() == b"made here");
     assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(200));
     assert!(bin::list(&two.phone.join(LIBRARY_DIR)).unwrap().is_empty(), "what came from the computer is the computer's to replace");
+    let in_bin = |what: &[u8]| folder_bytes(&bin::dir(&two.phone.join(LIBRARY_DIR))).values().any(|bytes| bytes == what);
 
     // a file the computer now calls by other capitals, and one it adds under a name used here
     fs::remove_file(there.join("New.azw3")).unwrap();
@@ -278,13 +279,8 @@ fn files_and_covers_follow_the_computer_s_but_for_what_is_this_device_s_own() {
         card.files.extend([new.clone(), theirs.clone()]);
     });
     two.take();
-    assert_eq!(files(&here), ["Book 0.pdf", "NEW.azw3", "own.TXT"]);
-    assert!(fs::read(here.join("NEW.azw3")).unwrap() == bytes(4, 901) && fs::read(here.join("own.TXT")).unwrap() == b"made there");
-    let in_bin = |what: &[u8]| folder_bytes(&bin::dir(&two.phone.join(LIBRARY_DIR))).values().any(|bytes| bytes == what);
-    assert!(in_bin(b"made here") && !in_bin(&bytes(3, 900)));
-    // (and put back under another name, it is this device's own again)
-    let own = file(&here, "Kept.txt", "TXT", b"made here");
-    two.change(&two.phone, 0, |card| card.files.push(own.clone()));
+    assert_eq!(files(&here), ["Book 0.pdf", "NEW.azw3", "Own.txt"]);
+    assert!(fs::read(here.join("NEW.azw3")).unwrap() == bytes(4, 901) && fs::read(here.join("Own.txt")).unwrap() == b"made here");
 
     // the computer takes a file back; the phone changed the other, and the cover
     let mine = file(&here, "Book 0.pdf", "PDF", b"changed here");
@@ -299,19 +295,119 @@ fn files_and_covers_follow_the_computer_s_but_for_what_is_this_device_s_own() {
         card.files.push(again.clone());
     });
     assert_eq!(counts(&two.take()), (0, 1, 6, 0));
-    assert_eq!((files(&here), here.join("NEW.azw3").exists()), (vec!["Book 0.pdf".to_string(), "Kept.txt".to_string()], false));
-    assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(300, 100_000));
+    assert_eq!((files(&here), here.join("NEW.azw3").exists()), (vec!["Book 0.pdf".to_string(), "Own.txt".to_string()], false));
+    assert_eq!(fs::read(here.join("Book 0.pdf")).unwrap(), b"changed here", "a file changed here stays");
     assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(10), "a cover chosen here stays");
-    // the file changed here is in the library's bin
-    let binned = bin::list(&two.phone.join(LIBRARY_DIR)).unwrap();
-    assert_eq!(binned.len(), 2, "{binned:?}");
-    assert!(in_bin(b"changed here"));
+    // the one taken back is in the library's bin
+    assert_eq!(bin::list(&two.phone.join(LIBRARY_DIR)).unwrap().len(), 1);
+    assert!(in_bin(&bytes(4, 901)));
 
     // a cover that the computer has no more goes, where it was not changed here
     fs::remove_file(two.at(&two.computer, 1).join(COVER_FILE)).unwrap();
     two.change(&two.computer, 1, |card| card.cover = None);
     two.take();
     assert!(!two.here(1).join(COVER_FILE).exists() && Card::read(&two.here(1)).unwrap().cover.is_none());
+}
+
+/// The PDF of the first book, put on one side.
+fn put(two: &Two, data: &Path, bytes: &[u8]) {
+    let new = file(&two.at(data, 0), "Book 0.pdf", "PDF", bytes);
+    two.change(data, 0, |card| {
+        card.files.retain(|file| file.name != new.name);
+        card.files.push(new.clone());
+    });
+}
+
+#[test]
+fn a_file_changed_here_stays_however_many_times_the_book_is_brought_up_to_date() {
+    for removed in [false, true] {
+        let two = two(if removed { "stays-removed" } else { "stays" });
+        two.take();
+        let here = two.here(0);
+        put(&two, &two.phone, b"changed here");
+        // (the card alone, then the file)
+        two.change(&two.computer, 0, |card| card.rating = Some(3.0));
+        two.take();
+        if removed {
+            fs::remove_file(two.at(&two.computer, 0).join("Book 0.pdf")).unwrap();
+            two.change(&two.computer, 0, |card| card.files.retain(|file| file.format != "PDF"));
+        } else {
+            put(&two, &two.computer, &bytes(300, 100_000));
+        }
+        two.take();
+        let card = Card::read(&here).unwrap();
+        assert_eq!(fs::read(here.join("Book 0.pdf")).unwrap(), b"changed here", "removed there: {removed}");
+        assert!(card.files.iter().any(|file| file.name == "Book 0.pdf") && card.rating == Some(3.0));
+    }
+}
+
+#[test]
+fn a_file_written_over_here_is_known_by_its_bytes_not_by_its_size() {
+    let two = two("same-size");
+    two.take();
+    // (another program wrote it: the card here says nothing of it)
+    let here = two.here(0).join("Book 0.pdf");
+    fs::write(&here, bytes(101, 400_000)).unwrap();
+    put(&two, &two.computer, &bytes(300, 100_000));
+    two.take();
+    assert!(fs::read(&here).unwrap() == bytes(101, 400_000));
+}
+
+#[test]
+fn a_file_missing_on_the_computer_takes_nothing_away_here_and_comes_once_it_is_back() {
+    let two = two("missing");
+    two.take();
+    let (there, here) = (two.at(&two.computer, 0), two.here(0));
+    let lost = |name: &str| fs::rename(there.join(name), two.root.join(name)).unwrap();
+    lost("Book 0.pdf");
+    lost(COVER_FILE);
+    two.change(&two.computer, 0, |card| card.rating = Some(3.0));
+    assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+    let whole = |card: &Card| card.files.iter().any(|file| file.name == "Book 0.pdf") && card.cover.is_some();
+    assert!(whole(&Card::read(&here).unwrap()));
+    assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(100, 400_000) && here.join(COVER_FILE).is_file());
+    assert_eq!(counts(&two.take()), (0, 0, 6, 0), "asked again, and nothing to bring");
+    // one it never had is back: its card says nothing new, and the file comes
+    fs::write(there.join("gone.mobi"), b"back here").unwrap();
+    assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+    assert_eq!(fs::read(here.join("gone.mobi")).unwrap(), b"back here");
+    for name in ["Book 0.pdf", COVER_FILE] {
+        fs::rename(two.root.join(name), there.join(name)).unwrap();
+    }
+    two.take();
+    // (nothing came again: the card alone follows the order the computer has them in)
+    assert_eq!(Card::read(&here).unwrap().files.iter().map(|file| file.name.as_str()).collect::<Vec<_>>(), ["Été 100% #1.epub", "Book 0.pdf", "gone.mobi"]);
+    assert_eq!(counts(&two.take()), (0, 0, 6, 0));
+    // removed there by its user, it goes, to the bin
+    fs::remove_file(there.join("Book 0.pdf")).unwrap();
+    two.change(&two.computer, 0, |card| card.files.retain(|file| file.format != "PDF"));
+    two.take();
+    assert!(!here.join("Book 0.pdf").exists());
+    assert_eq!(bin::list(&two.phone.join(LIBRARY_DIR)).unwrap().len(), 1);
+}
+
+#[test]
+fn a_change_stopped_between_the_files_and_the_card_is_the_computer_s_still() {
+    let two = two("between");
+    two.take();
+    let (there, here) = (two.at(&two.computer, 0), two.here(0));
+    put(&two, &two.computer, &bytes(300, 100_000));
+    fs::write(there.join(COVER_FILE), picture(200)).unwrap();
+    two.change(&two.computer, 0, |card| card.rating = Some(3.0));
+    // (as a program ended there leaves it: what came is in its place, the card and the record are the old ones)
+    let old = fs::read(here.join("book.json")).unwrap();
+    two.take();
+    fs::write(here.join("book.json"), old).unwrap();
+    let path = record_path(&two.phone, &id(0));
+    let mut record = record_of(&two.phone, &id(0)).unwrap();
+    (record.stamp, record.given) = ("before".into(), Vec::new());
+    card::write_json(&path, &record).unwrap();
+    two.read_again(&two.phone);
+    fs::write(there.join(COVER_FILE), picture(220)).unwrap();
+    put(&two, &two.computer, &bytes(301, 90_000));
+    two.take();
+    assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(220));
+    assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(301, 90_000));
 }
 
 #[test]
