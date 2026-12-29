@@ -1263,7 +1263,7 @@
     "thingHints": {
       "catalogue": "Muitos aplicativos de leitura conseguem abrir um catálogo assim (OPDS) e pegar livros dele.",
       "pages": "As capas, a busca e a página de cada livro com seus arquivos.",
-      "koreader": "Cada aparelho encontra o ponto alcançado nos outros, e o que foi lido é anotado na ficha do livro."
+      "koreader": "Cada aparelho encontra o ponto alcançado nos outros, e o que foi lido é anotado na ficha do livro. Para isso, use o mesmo nome de usuário em cada aparelho e baixe seus livros do Armarius."
     },
     "addresses": "Endereços para digitar",
     "signIn": "No outro aparelho, digite o endereço e depois qualquer nome de usuário e a sua senha.",
@@ -1683,6 +1683,16 @@
       "tight": "Apertado",
       "usual": "Normal",
       "loose": "Espaçado"
+    },
+    "display": {
+      "ownFont": "Outra…",
+      "fontName": "Nome de uma fonte deste computador",
+      "fontHint": "Pressione Enter para usá-la.",
+      "fontMissing": "Este computador não tem uma fonte chamada “{{name}}”: a do livro é exibida.",
+      "alignment": "Alinhamento",
+      "justified": "Justificado",
+      "ragged": "Não justificado",
+      "scrolled": "Rolagem"
     }
   },
   "enhance": {

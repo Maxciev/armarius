@@ -1208,7 +1208,7 @@
     "thingHints": {
       "catalogue": "Many reading applications can open this kind of catalogue (OPDS) and download books from it.",
       "pages": "The covers, the search, and each book’s page with its files.",
-      "koreader": "Each device picks up where the others stopped, and your reading progress is recorded in the book’s details."
+      "koreader": "Each device picks up where the others stopped, and your reading progress is recorded in the book’s details. For this, use the same user name on each device, and download your books from Armarius."
     },
     "addresses": "Addresses to enter",
     "signIn": "On the other device, enter the address, then any user name and your password.",
@@ -1602,6 +1602,16 @@
       "tight": "Tight",
       "usual": "Usual",
       "loose": "Loose"
+    },
+    "display": {
+      "ownFont": "Another…",
+      "fontName": "Name of a typeface on this computer",
+      "fontHint": "Press Enter to use it.",
+      "fontMissing": "This computer has no typeface called “{{name}}”: the book’s own is shown.",
+      "alignment": "Alignment",
+      "justified": "Justified",
+      "ragged": "Not justified",
+      "scrolled": "Scrolled"
     }
   },
   "enhance": {

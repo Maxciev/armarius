@@ -4958,6 +4958,26 @@ Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "C
 
 **Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
 
+### A chapter scrolled, the text justified or not, a typeface of one's own (session RD6, 2026-12-29)
+
+Three settings of the panel "Display", for the books whose pages flow.
+
+- **Scrolled**, a third choice beside one page and two: a chapter in one piece. The web view scrolls it; at its end, the wheel leads to the next chapter by another gesture (200 ms without a turn), so that no chapter is run past. The arrows scroll 80 pixels, the page keys and the space bar 88 % of the window; an arrow kept down stops at the end. The strips at the sides and the click by an edge are off. A height of the window gone by counts as a page turned, for "reading" on the card. A text written from top to bottom goes sideways, by the wheel too.
+- **Not justified**: neither what Armarius justifies nor what the book does. The book's `text-align: justify` becomes a value the page can change (`justifyByChoice`), so its centred titles stay where they are; forcing the whole page would have moved them. No word is cut at a line's end then: a word is cut to fill a justified line.
+- **A typeface of the computer**, typed by its name, used at Enter or when the box is left. One that is not there is said, and the book's own is shown.
+
+**What was thought and is wrong** `[measured]`: `document.fonts.check`, named by the audit, answers yes for "No Such Face", in Edge 159 and in WebKit alike. Letters are measured in that typeface with another behind it: as wide as the other alone, it is not there. Eleven names tried in each engine, all right.
+
+**Four faults of the engine, met only when scrolled**, put right and marked: going on after the last chapter failed and no page could be turned any more; the last chapter's end was not the end of the book, so a book was never "read"; the first scroll at the top of a chapter was not said, so its place not kept; a picture could be higher than the window.
+
+**The figures**: the first file, 538.99 kB before and after; with the files read beside it (the words are there), 840.08 kB to 840.82. The reader's own, read with a book: `BookReader` 19.29 to 20.85, `Display` 3.78 to 5.45.
+
+**Decided alone**: the choice "Scrolled" put with one page and two rather than in a group of its own; no word cut when not justified; the words under `reading.display` and not `reader.display`, `reader` being the e-reader's page.
+
+**Checked**: 13 tests, and the 1,254 of the interface; the real engine in Edge 159 and in Playwright's WebKit, on two made-up EPUBs (READER.md, "Tried, and not tried"); the window of a development build (WebView2 159) on a made-up library of 30 books: the wheel, the page keys, the next chapter; ten pictures looked at, light, dark and light oak, 1,280 by 820 to 400 by 600 and 480 by 300, English and German. The place is the same after three openings, and after going from pages to scrolled and back.
+
+**Not tried**: a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.
+
 ### A note shown in its place (session RD4, 2026-12-29)
 
 A call to a note pressed in a book shows the note beside it, over the page, with "Go to the note" and a cross; Escape, a click beside, another page or another panel close it, and the focus goes back to the call. A link that calls no note goes where it went.
@@ -5025,6 +5045,16 @@ The index's writing is some 2 to 3 % dearer; this branch made nothing faster, it
 
 **Seen, and left**: a card marked read by an earlier version from an e-reader has the date of its last reading, which could give the day it was finished: nothing is made of it, a date of last reading being no more than that. Two books made one leave "To read" as it was.
 
+### KOReader's progress (session NW4, 2026-12-29)
+
+- **What it does**: a KOReader pointed at `http://<address>:<port>/kosync`, with any name and the library's password, says where a book was left and is told where another device left it. When the book was taken from Armarius, the part read is written on its card. `served/kosync.rs`; the calls, the limits and what is kept are in [NETWORK.md](NETWORK.md).
+- **Read first**: KOReader's sync server and KOReader's plugin, in their sources. The print of a file reads in the source as beginning at byte 256; it begins at 0, for the shift counts in 32 bits. Seven published figures, made with KOReader's own code, are in the tests.
+- **Decided**: a place for each user name, as KOReader's server does; a book is never marked read from there, only its part written; the key KOReader sends opens its own calls and nothing else; a wrong one counts with the wrong passwords.
+- **The road to the card** is the one a reader's takes: what the loop of `sync_reading` did for one book is now `take_reading`, and its tests pass unchanged. The reading of the change by an agent that did not write it found two faults that were there before, which matter more now that a card can be written at any moment: "read stays read" was decided on the card first read, not on the one written; and the book was let go of before the index had its card. Both are put right for the cable too. Read a second time once RL1's rules had come in (set aside, the day finished, "To read"): nothing lost; what a place said late does to a book set aside, and what it does to Ctrl+Z, is written in NETWORK.md. It keeps no entry in a book's `history/`, so a KOReader that speaks at each closing does not push the kept versions out.
+- **One crate added**: `md-5`, of the same family as `sha2`, for the print and the key. Nothing is protected by it here: it is what KOReader speaks.
+- **The window's words**: the line under "Your reading position" says to use the same user name on each device and to take the books from Armarius, in the 17 languages.
+- **Not tried**: KOReader itself, on a reader or a computer; the house's network; how the last page of a real book is said.
+
 ### Highlights, notes and bookmarks in the reader (session RD3, 2026-12-29)
 
 The window's part: a passage selected takes one of five colours, words of one's own, or is copied; Ctrl+B marks the page; Ctrl+Shift+N lists all of the book's, by kind; a book's page counts them. **Nothing of it shows yet.** What keeps the notes is the Rust of session RD1, which is not merged: while the program does not know `notes_get`, the reader has no button of it, Settings no key and a book's page no word. A test holds that. How it stands: [READER.md](READER.md).
@@ -5047,7 +5077,9 @@ The window's part: a passage selected takes one of five colours, words of one's 
 - One that is not found stays in the list, says so, and leads to its part of the book.
 - A page of a PDF, which has no chapter, is told by its number.
 
-**Met with the footnotes** (RD4, merged the same day): a call to a note pressed inside a highlight opened both the book's note and the highlight's box. The press is the link's now, with its test. And a call pressed just as the book is drawn was not heard yet: a race of a few milliseconds that the parts of the notes, drawn at the same moment, made longer. Two tests of the footnotes failed of it on GitHub's machine, and 4 runs in 14 here. It is listened to from the drawing itself: none in 25.
+**Met with the footnotes** (RD4, merged the same day): a call to a note pressed inside a highlight opened both the book's note and the highlight's box. The press is the link's now, with its test. And a call pressed just as the book is drawn was not heard yet: a race of a few milliseconds that the parts of the notes, drawn at the same moment, made longer. Two tests of the footnotes failed of it on GitHub's machine, and 4 runs in 14 here. It is listened to from the drawing itself: none in 25. (Session RD6 had found and put right the same the same night.)
+
+**Met with the scrolled view** (RD6): tried in a browser once merged. A highlight, its box, a bookmark and a note gone to do as on pages; the box closes once the text has moved.
 
 **Tests**: 23 in `src/notes.test.tsx` (each gesture to its command, a highlight drawn again when its section is shown again, a note of another format found, one not found kept, a removal undone, a save refused), 11 in `src/findNote.test.ts`, one more in `readable.test.ts`. In a browser (Edge), on the real engine and made-up books, some 60 pictures looked at: the three papers, light, dark and light oak, at the sizes of the rules, in English and in German, a PDF, and the smallest window there is, 400 by 300. They showed four faults, put right: two paragraphs joined without a space in a bookmark's words, no colour shown as chosen in a new note's box, the bar of three rows, "Close" out of sight at 480 by 300.
 

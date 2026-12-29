@@ -31,8 +31,10 @@ export type Paper = "eink" | "cream" | "night";
 export type Margins = "narrow" | "usual" | "wide";
 /** The space between the lines of a paragraph. */
 export type Spacing = "tight" | "usual" | "loose";
-/** The book's own typeface, or one of seven chosen among those of printed books. */
-export type ReadingFont = "book" | "garamond" | "baskerville" | "caslon" | "crimson" | "sourceSerif" | "literata" | "atkinson";
+/** The book's own typeface, one of seven chosen among those of printed books, or one the computer has (`ReadingLook.ownFont`). */
+export type ReadingFont = "book" | "garamond" | "baskerville" | "caslon" | "crimson" | "sourceSerif" | "literata" | "atkinson" | "own";
+/** A page after the other, or a chapter scrolled from its beginning to its end. */
+export type Flow = "pages" | "scrolled";
 
 /** How the page looks; the same for every book, but for the paper of books of pages (`pagesPaper`). */
 export interface ReadingLook {
@@ -44,6 +46,11 @@ export interface ReadingLook {
   /** Size of the text, in percent of the usual size. */
   size: number;
   font: ReadingFont;
+  /** The name of a typeface of the computer, for `font: "own"`; kept while another is chosen. */
+  ownFont?: string;
+  /** The lines of a paragraph all end at the same place, as long as the book does not say otherwise; else none does, and no word is cut. */
+  justify: boolean;
+  flow: Flow;
   /** One page, or two side by side when the window is wide enough. */
   pages: 1 | 2;
   /** Page numbers: through the whole book, or inside the chapter being read. */
@@ -62,7 +69,7 @@ export interface ReadingMemory {
 export const PAPERS: Paper[] = ["eink", "cream", "night"];
 export const MARGINS: Margins[] = ["narrow", "usual", "wide"];
 export const SPACINGS: Spacing[] = ["tight", "usual", "loose"];
-export const FONTS: ReadingFont[] = ["book", "garamond", "baskerville", "caslon", "crimson", "sourceSerif", "literata", "atkinson"];
+export const FONTS: ReadingFont[] = ["book", "garamond", "baskerville", "caslon", "crimson", "sourceSerif", "literata", "atkinson", "own"];
 
 /**
  * Each typeface offered, as it is named and the family it sets (shipped with Armarius, see
@@ -71,7 +78,7 @@ export const FONTS: ReadingFont[] = ["book", "garamond", "baskerville", "caslon"
  * Garamond) and Source Serif (after Fournier), from the same families; Literata, made for long
  * reading on screens; Atkinson Hyperlegible, a plain face drawn for readers who see poorly.
  */
-export const FONT_FACES: Record<Exclude<ReadingFont, "book">, { name: string; stack: string }> = {
+export const FONT_FACES: Record<Exclude<ReadingFont, "book" | "own">, { name: string; stack: string }> = {
   garamond: { name: "Garamond", stack: `"EB Garamond", Garamond, "Adobe Garamond Pro", serif` },
   baskerville: { name: "Baskerville", stack: `"Libre Baskerville", Baskerville, "Baskerville Old Face", serif` },
   caslon: { name: "Caslon", stack: `"Libre Caslon Text", "Adobe Caslon Pro", "Big Caslon", serif` },
@@ -86,18 +93,34 @@ const OLD_FONTS: Record<string, ReadingFont> = { serif: "literata", sans: "atkin
 export const SIZE_MIN = 70;
 export const SIZE_MAX = 220;
 export const SIZE_STEP = 10;
-export const DEFAULT_LOOK: ReadingLook = { paper: "eink", size: 110, font: "book", pages: 1, numbers: "book", margins: "usual", spacing: "usual" };
+export const DEFAULT_LOOK: ReadingLook = { paper: "eink", size: 110, font: "book", justify: true, flow: "pages", pages: 1, numbers: "book", margins: "usual", spacing: "usual" };
+
+/**
+ * The name of a typeface as it is typed, without what would end the text it is written in (a page's
+ * style: `pageStyles`); empty when nothing is left of it.
+ */
+export function typefaceName(typed: unknown): string {
+  if (typeof typed !== "string") return "";
+  // eslint-disable-next-line no-control-regex -- a line end would end the name too
+  const name = typed.replace(/[\u0000-\u001f\u007f"\\{}<>;]/g, " ").replace(/\s+/g, " ");
+  return name.trim().slice(0, 80).trim();
+}
 
 /** What was remembered, whatever its age: anything missing or odd takes its usual value. */
 export function readLook(raw: unknown): ReadingLook {
   const given = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof ReadingLook, unknown>>;
   const size = typeof given.size === "number" && Number.isFinite(given.size) ? Math.round(given.size / SIZE_STEP) * SIZE_STEP : DEFAULT_LOOK.size;
+  const ownFont = typefaceName(given.ownFont);
+  const font = FONTS.includes(given.font as ReadingFont) ? (given.font as ReadingFont) : (OLD_FONTS[given.font as string] ?? DEFAULT_LOOK.font);
   return {
     paper: PAPERS.includes(given.paper as Paper) ? (given.paper as Paper) : DEFAULT_LOOK.paper,
     ...(PAPERS.includes(given.themePaper as Paper) ? { themePaper: given.themePaper as Paper } : {}),
     ...(PAPERS.includes(given.pagesPaper as Paper) ? { pagesPaper: given.pagesPaper as Paper } : {}),
     size: Math.min(SIZE_MAX, Math.max(SIZE_MIN, size)),
-    font: FONTS.includes(given.font as ReadingFont) ? (given.font as ReadingFont) : (OLD_FONTS[given.font as string] ?? DEFAULT_LOOK.font),
+    font: font === "own" && !ownFont ? DEFAULT_LOOK.font : font,
+    ...(ownFont ? { ownFont } : {}),
+    justify: given.justify !== false,
+    flow: given.flow === "scrolled" ? "scrolled" : "pages",
     pages: given.pages === 2 ? 2 : 1,
     numbers: given.numbers === "chapter" ? "chapter" : "book",
     margins: MARGINS.includes(given.margins as Margins) ? (given.margins as Margins) : DEFAULT_LOOK.margins,

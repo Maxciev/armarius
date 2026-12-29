@@ -1208,7 +1208,7 @@
     "thingHints": {
       "catalogue": "Birçok okuma uygulaması böyle bir kataloğu (OPDS) açıp ondan kitap alabilir.",
       "pages": "Kapaklar, arama ve dosyalarıyla birlikte her kitabın sayfası.",
-      "koreader": "Her cihaz diğerlerinde kalınan yeri bulur ve okunanlar kitabın kartına not edilir."
+      "koreader": "Her cihaz diğerlerinde kalınan yeri bulur ve okunanlar kitabın kartına not edilir. Bunun için her cihazda aynı kullanıcı adını kullanın ve kitaplarınızı Armarius’tan indirin."
     },
     "addresses": "Yazılacak adresler",
     "signIn": "Diğer cihazda adresi, ardından herhangi bir kullanıcı adını ve parolanızı yazın.",
@@ -1602,6 +1602,16 @@
       "tight": "Sık",
       "usual": "Normal",
       "loose": "Geniş"
+    },
+    "display": {
+      "ownFont": "Başka…",
+      "fontName": "Bu bilgisayardaki bir yazı tipinin adı",
+      "fontHint": "Kullanmak için Enter tuşuna basın.",
+      "fontMissing": "Bu bilgisayarda “{{name}}” adlı bir yazı tipi yok: kitabın kendi yazı tipi gösteriliyor.",
+      "alignment": "Hizalama",
+      "justified": "İki yana yaslı",
+      "ragged": "Yaslanmamış",
+      "scrolled": "Kaydırmalı"
     }
   },
   "enhance": {

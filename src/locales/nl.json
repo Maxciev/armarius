@@ -1208,7 +1208,7 @@
     "thingHints": {
       "catalogue": "Veel leesapps kunnen zo’n catalogus (OPDS) openen en er boeken uit halen.",
       "pages": "De omslagen, het zoeken en de pagina van elk boek met zijn bestanden.",
-      "koreader": "Elk apparaat vindt de plek die op de andere is bereikt, en wat gelezen is, wordt op de kaart van het boek genoteerd."
+      "koreader": "Elk apparaat vindt de plek die op de andere is bereikt, en wat gelezen is, wordt op de kaart van het boek genoteerd. Gebruik hiervoor op elk apparaat dezelfde gebruikersnaam en download je boeken uit Armarius."
     },
     "addresses": "Adressen om te typen",
     "signIn": "Typ op het andere apparaat het adres, daarna een willekeurige gebruikersnaam en je wachtwoord.",
@@ -1602,6 +1602,16 @@
       "tight": "Krap",
       "usual": "Normaal",
       "loose": "Ruim"
+    },
+    "display": {
+      "ownFont": "Een ander…",
+      "fontName": "Naam van een lettertype op deze computer",
+      "fontHint": "Druk op Enter om het te gebruiken.",
+      "fontMissing": "Deze computer heeft geen lettertype met de naam “{{name}}”: dat van het boek wordt getoond.",
+      "alignment": "Uitlijning",
+      "justified": "Uitgevuld",
+      "ragged": "Niet uitgevuld",
+      "scrolled": "Scrollend"
     }
   },
   "enhance": {

@@ -3711,7 +3711,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD3 | Highlights, notes, bookmarks (**done**, 2026-12-29; shown once RD1 is merged) | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
 | RD4 | Footnotes in place (**done**, 2026-12-29) | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
 | RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
-| RD6 | A scrolled view, justification, a typeface of one's own | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
+| RD6 | A scrolled view, justification, a typeface of one's own (**done**, 2026-12-29) | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
 | RD7 | Reading aloud | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
 | RD8 | Comics: pages, direction, size | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
@@ -3722,7 +3722,7 @@ The rules, beside those of `CLAUDE.md`:
 | NW1 | The server and the catalogue, in the Rust (**done**, 2026-12-28) | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | NW2 | Sharing, in the window (**done on 2026-12-28**) | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | NW3 | The library in a browser (**done**, 2026-12-29) | `served/pages.rs`, `served/read/`, `build.rs` (the words), `src/locales/` (a block `served`) | NW1 |
-| NW4 | KOReader's progress | `served/kosync.rs`, `device/shelf.rs` (the road a reading takes), `Cargo.toml` | NW1 |
+| NW4 | KOReader's progress (**done**, 2026-12-29) | `served/kosync.rs`, `device/shelf.rs` (the road a reading takes), `Cargo.toml` | NW1 |
 | NW5 | A Kobo's own sync | `served/kobo.rs`, `device/kobo.rs` (its settings file), `device/shelf.rs`, `commands/served.rs`, `ReaderPage.tsx` or Settings › E-readers, `src/locales/` | NW1, NW2 |
 | NW6 | The network, joined, tried, and said | a new `scripts/served-run.mjs`, `window-run.mjs`, what the others left apart, `README.md` ("Privacy"), the documents | NW2 to NW5 |
 | NWR | The server reviewed (not Opus: the model that audits) | this page and NETWORK.md; nothing else | NW6 |
@@ -3840,6 +3840,14 @@ READER.md, decisions 10 and 11. The look gains `flow` ("pages", "scrolled"), `ju
 
 **Done when**: tests show each setting kept and applied, the wheel scrolling and no longer turning, a look saved by 0.9.3 read as before; the pictures of a page justified and not, scrolled, in a typeface typed.
 
+**Done on 2026-12-29** (the journal, "A chapter scrolled, the text justified or not, a typeface of one's own").
+
+- "Scrolled" is a third choice beside one page and two; "Alignment" and "Another…" typeface are under "Typeface". Each is kept with the look; one saved by 0.9.3 is read as before (`readerDisplay.test.tsx`, 13 tests).
+- `document.fonts.check` answers yes for a typeface that does not exist, in Edge 159 and in WebKit: a few letters are measured instead (`typefaces.ts`).
+- Four faults of the engine put right in a chapter scrolled, marked and listed in the vendor's README.
+- The first file: 538.99 kB before and after (ceiling 600); with the files read beside it, 840.08 to 840.82.
+- Left: the list of the computer's typefaces (`system_fonts`, RD1) under the box where a name is typed.
+
 ### RD7. Reading aloud
 
 READER.md, decision 12. **First, tried**: `speechSynthesis` in the three windows (WebView2 here; WebKit by `scripts/webkit-run.mjs` or the workflow "Window"); READER.md is put right. A tool "Read aloud": play and pause, the sentence before and after, the voice among those of the book's language, the speed; the sentence said marked on the page; the page turned as it goes; stopped when the book is left. With no voice, no button, and a line in "Display".
@@ -3919,7 +3927,7 @@ NETWORK.md's contract, on stand-ins. A part of Settings, "Sharing" (`SETTINGS_PA
 ### NW3 to NW6, NWR
 
 - **NW3. The library in a browser**: NETWORK.md, decision 10. The pages made by the Rust; the words from the 17 languages' block `served` (taken at build); `/read/<book>` with the engine's files given as they are. Done when tests read each page as text and find the books, the search, the files' links, no script needed, another language by `Accept-Language`, a book's hostile summary shown as text. **Done on 2026-12-29** (the journal, "The library in a browser"): `served/pages.rs`, `served/read/`; the program is 321 KB larger. The least length of a password (8) is settled with it. Not tried in Safari, in Firefox nor on a real phone. For NW6: `examples/serve_library.rs` gives a made-up library on `127.0.0.1`, to point a program at.
-- **NW4. KOReader's progress**: decision 11. **First, read** KOReader's sync server's own source for the calls and the print of a file. Done when tests show a user refused with a wrong password, a place put and given back to another device, the part read written on the card of a book given through the catalogue (by the road `sync_reading` takes), a document not known kept.
+- **NW4. KOReader's progress**: decision 11. **First, read** KOReader's sync server's own source for the calls and the print of a file. Done when tests show a user refused with a wrong password, a place put and given back to another device, the part read written on the card of a book given through the catalogue (by the road `sync_reading` takes), a document not known kept. **Done on 2026-12-29** (the journal, "KOReader's progress"): `served/kosync.rs`; every point has its test. The first place of the print is 0, as was thought, though the source reads as 256. `sync_reading`'s work on one book is now `take_reading`, used by both. Not tried with KOReader itself.
 - **NW5. A Kobo's own sync**: decisions 12 and 13. **First, read** how Calibre-Web and Komga answer a Kobo, and whether a Kobo takes plain HTTP; NETWORK.md is put right. The settings file written after a copy of it is kept, and put back. Done when tests on a Kobo made from a folder show the line written and put back, a shelf's books given in pieces with their token, a KEPUB given, a reading state taken and written on the card, a book taken off the shelf said gone; the window says "a trial". Read by someone else: it writes on an e-reader.
 - **NW6. Joined, tried, and said**: `scripts/served-run.mjs` plays a reading application, KOReader and a Kobo against the real program on `127.0.0.1`; `window-run pages` gains "Sharing"; the README's "Privacy".
 - **NWR. The server reviewed**, as CR reviewed the door: who can call, what each address refuses, what leaves the computer, what is written.

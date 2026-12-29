@@ -1208,7 +1208,7 @@
     "thingHints": {
       "catalogue": "Viele Lese-Apps können einen solchen Katalog (OPDS) öffnen und Bücher daraus holen.",
       "pages": "Die Cover, die Suche und die Seite jedes Buches mit seinen Dateien.",
-      "koreader": "Jedes Gerät findet die Stelle, die auf den anderen erreicht wurde, und was gelesen wurde, wird auf der Karte des Buches vermerkt."
+      "koreader": "Jedes Gerät findet die Stelle, die auf den anderen erreicht wurde, und was gelesen wurde, wird auf der Karte des Buches vermerkt. Verwenden Sie dafür auf jedem Gerät denselben Benutzernamen und laden Sie Ihre Bücher aus Armarius."
     },
     "addresses": "Adressen zum Eingeben",
     "signIn": "Geben Sie auf dem anderen Gerät die Adresse ein, dann einen beliebigen Benutzernamen und Ihr Passwort.",
@@ -1602,6 +1602,16 @@
       "tight": "Eng",
       "usual": "Normal",
       "loose": "Weit"
+    },
+    "display": {
+      "ownFont": "Eine andere …",
+      "fontName": "Name einer Schriftart auf diesem Computer",
+      "fontHint": "Zum Verwenden die Eingabetaste drücken.",
+      "fontMissing": "Dieser Computer hat keine Schriftart namens „{{name}}“: Die des Buches wird angezeigt.",
+      "alignment": "Ausrichtung",
+      "justified": "Blocksatz",
+      "ragged": "Flattersatz",
+      "scrolled": "Fortlaufend"
     }
   },
   "enhance": {

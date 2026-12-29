@@ -1,18 +1,21 @@
 //! The library given to the house (docs/NETWORK.md): a server of Armarius's own, that lives while
 //! Armarius is open, off until the user turns it on. A catalogue for reading applications (`opds`),
-//! the library in a browser (`pages`), the books' files and covers (`files`).
+//! the library in a browser (`pages`), the books' files and covers (`files`), and the place reached
+//! kept between KOReader's devices (`kosync`).
 //!
 //! Who is answered is `guard`'s to say, and is asked first, whatever is asked for. No call writes in
-//! the library, nor in the data folder (but a fault, in the journal of faults); no answer and no
-//! refusal says a path of the disk.
+//! the library, but for the part read that a KOReader says, on its book's card, by the road an
+//! e-reader's takes; nor in the data folder, but for what `kosync` keeps and a fault in its journal.
+//! No answer and no refusal says a path of the disk.
 //!
 //! Each kind of caller has its file here, and its first part of an address in `Shared::route`:
-//! KOReader's progress (NW4) and a Kobo (NW5) come beside `opds` and `pages`.
+//! a Kobo (NW5) comes beside `opds`, `pages` and `kosync`.
 
 mod files;
 mod guard;
 mod house;
 mod http;
+mod kosync;
 mod opds;
 mod pages;
 #[cfg(test)]
@@ -52,6 +55,7 @@ const INDEX_READY: Duration = Duration::from_secs(10);
 pub enum What {
     Catalogue,
     Pages,
+    Koreader,
 }
 
 /// A caller of the day.
@@ -86,8 +90,16 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// What the window is told.
+pub enum Told {
+    /// How the server is, and who called.
+    State(ServedState),
+    /// The part read was written on the cards of these books (their numbers in the index).
+    Books(Vec<i64>),
+}
+
 #[derive(Default)]
-struct Told {
+struct Telling {
     last: Option<Instant>,
     /// Something is waiting to be told: a thread will.
     due: bool,
@@ -105,11 +117,13 @@ struct Shared {
     failed: Mutex<Option<&'static str>>,
     /// Where it listens, when it does.
     listens: Mutex<Option<SocketAddr>>,
-    told: Mutex<Told>,
+    /// What the KOReaders said.
+    kosync: Mutex<kosync::Kept>,
+    told: Mutex<Telling>,
     /// Held from a state read until the window is told it: told in another order, the window would
     /// keep the older one.
     telling: Mutex<()>,
-    tell: Box<dyn Fn(ServedState) + Send + Sync>,
+    tell: Box<dyn Fn(Told) + Send + Sync>,
 }
 
 impl Shared {
@@ -132,13 +146,18 @@ impl Shared {
         if !guard::named(request.header("host").unwrap_or_default(), reached, self.name.as_deref()) {
             return Err(Some(Response::says(421, "This is not a name of this computer: use the address Armarius shows.")));
         }
+        // (a KOReader that registers gives it in what it sends: a few hundred bytes, read before)
+        let koreader = kosync::asked(request);
+        if kosync::registers(request) {
+            http::read_body(stream, request)?;
+        }
         // 2. with the password (a Kobo cannot give one: its token will be looked at here)
         let refused = {
             let password = self.password.read().unwrap_or_else(PoisonError::into_inner).clone();
             lock(&self.waits).refuse(from, request, password.as_deref(), Instant::now())
         };
         if let Some(refused) = refused {
-            return Err(Some(refused));
+            return Err(Some(if koreader { kosync::refused(request, refused.status) } else { refused }));
         }
         http::read_body(stream, request)?;
         // 3. what is given, and turned on
@@ -152,6 +171,9 @@ impl Shared {
         let browser = request.header("user-agent").is_some_and(|said| said.starts_with("Mozilla/"));
         let taken = if settings.pages && (browser || !settings.catalogue) { What::Pages } else { What::Catalogue };
         let either = settings.catalogue || settings.pages;
+        if kosync::asked(request) {
+            return if settings.koreader { (kosync::answer(self, request), Some(What::Koreader)) } else { (kosync::not_there(), None) };
+        }
         let (what, on) = match request.parts().first() {
             Some(&"opds") => (What::Catalogue, settings.catalogue),
             None | Some(&("search" | "book" | "read" | "web")) => (What::Pages, settings.pages),
@@ -196,7 +218,7 @@ impl Shared {
     fn tell_state(&self) {
         let _in_order = lock(&self.telling);
         lock(&self.told).last = Some(Instant::now());
-        (self.tell)(self.state());
+        (self.tell)(Told::State(self.state()));
     }
 
     /// Tells the window there was a call: at once, or once `TELLS` has gone by since the last time.
@@ -368,7 +390,9 @@ fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr) {
     match answered {
         Ok((answer, what)) => {
             if let Some(what) = what {
-                shared.note(from, what, program(&request));
+                // (KOReader's calls name the library it calls with, not KOReader)
+                let name = if what == What::Koreader { None } else { program(&request) };
+                shared.note(from, what, name);
                 shared.tell_soon();
             }
             give(answer, &mut stream, whole);
@@ -399,7 +423,7 @@ impl Server {
     /// A server turned off, that tells `tell` what the window has to know. `only_at`: an address of
     /// this computer alone to listen at instead of the settings' ("127.0.0.1:0": a port the system
     /// gives), for the tests and the runs.
-    pub fn new(data: &Path, only_at: Option<String>, tell: impl Fn(ServedState) + Send + Sync + 'static) -> Server {
+    pub fn new(data: &Path, only_at: Option<String>, tell: impl Fn(Told) + Send + Sync + 'static) -> Server {
         let shared = Arc::new(Shared {
             data: data.to_path_buf(),
             settings: RwLock::default(),
@@ -409,6 +433,7 @@ impl Server {
             callers: Mutex::default(),
             failed: Mutex::default(),
             listens: Mutex::default(),
+            kosync: Mutex::default(),
             told: Mutex::default(),
             telling: Mutex::default(),
             tell: Box::new(tell),

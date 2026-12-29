@@ -1318,7 +1318,7 @@
     "thingHints": {
       "catalogue": "Wiele aplikacji do czytania potrafi otworzyć taki katalog (OPDS) i pobierać z niego książki.",
       "pages": "Okładki, wyszukiwanie i strona każdej książki z jej plikami.",
-      "koreader": "Każde urządzenie znajduje miejsce, do którego doszły inne, a to, co przeczytano, jest zapisywane na karcie książki."
+      "koreader": "Każde urządzenie znajduje miejsce, do którego doszły inne, a to, co przeczytano, jest zapisywane na karcie książki. W tym celu użyj tej samej nazwy użytkownika na każdym urządzeniu i pobieraj książki z Armariusa."
     },
     "addresses": "Adresy do wpisania",
     "signIn": "Na drugim urządzeniu wpisz adres, a potem dowolną nazwę użytkownika i swoje hasło.",
@@ -1764,6 +1764,16 @@
       "tight": "Ciasna",
       "usual": "Zwykła",
       "loose": "Luźna"
+    },
+    "display": {
+      "ownFont": "Inny…",
+      "fontName": "Nazwa kroju pisma na tym komputerze",
+      "fontHint": "Naciśnij Enter, aby go użyć.",
+      "fontMissing": "Na tym komputerze nie ma kroju pisma „{{name}}”: wyświetlany jest krój z książki.",
+      "alignment": "Wyrównanie",
+      "justified": "Wyjustowany",
+      "ragged": "Niewyjustowany",
+      "scrolled": "Przewijanie"
     }
   },
   "enhance": {

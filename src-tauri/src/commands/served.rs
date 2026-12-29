@@ -2,7 +2,8 @@
 //! between the Rust and the window"). The server itself is in `served`.
 
 use crate::error::AppResult;
-use crate::served::{ServedState, Server};
+use crate::folder::index::{self, Changed};
+use crate::served::{ServedState, Server, Told};
 use crate::{data_dir, in_turn, settings};
 use std::path::Path;
 use std::sync::OnceLock;
@@ -13,13 +14,18 @@ use tauri::{AppHandle, Emitter, Manager, State};
 #[derive(Default)]
 pub struct ServedHeld(OnceLock<Server>);
 
-/// The server of this data folder. What it says goes to the window as the event "served-state".
+/// The server of this data folder. What it says goes to the window as the event "served-state"; the
+/// books whose card it wrote, as "library-changed".
 fn server_of<'a>(app: &AppHandle, held: &'a ServedHeld, data: &Path) -> &'a Server {
     held.0.get_or_init(|| {
         let window = app.clone();
         let only_at = std::env::var("ARMARIUS_SERVE_AT").ok().filter(|at| !at.is_empty());
-        Server::new(data, only_at, move |state| {
-            let _ = window.emit("served-state", state);
+        let of = data.to_path_buf();
+        Server::new(data, only_at, move |told| {
+            let _ = match told {
+                Told::State(state) => window.emit("served-state", state),
+                Told::Books(ids) => window.emit("library-changed", Changed { books: index::books(&of, &ids).unwrap_or_default(), ..Default::default() }),
+            };
         })
     })
 }
