@@ -5282,7 +5282,7 @@ READING-LIFE.md, decisions 10 to 12. In Settings › My library, "Read my Hardco
 **Read first**, in Hardcover's public pages: its books, its readings, its leaves, its limits. Two things changed the plan.
 
 - **The sign-in cannot open the shelves yet.** They ask for `read:library` and `write:library`, an application may ask no more than its registration has, and ours has neither. Asking anyway would break the sign-in of everyone. So the leave asked is unchanged, a personal key does it, and Settings › Sources offers one under the sign-in, where there was no field any more.
-- **Hardcover dates a reading by itself** when a book becomes read, and its pages do not say with which day. A book read years ago must not be said finished today: the readings are read again after the writing, and one made there gets our day, or none.
+- **Hardcover dates a reading by itself** when a book becomes read, and its pages do not say with which day. A book read years ago must not be said finished today: a reading made there gets our day, or none, before the next book is begun.
 
 **What is written only adds**: a book goes forward alone, stars given there stay, a day that is there is not written twice. A book is told of when it is surely one of the shelves, or by its ISBN; never by its title alone. `scripts/risk.mjs` has a new part, "the user's account at another service", which names the two files that do it.
 
@@ -5296,7 +5296,15 @@ READING-LIFE.md, decisions 10 to 12. In Settings › My library, "Read my Hardco
 - Lists are not read (a leave of their own); reviews are counted.
 - The key just pasted is the one checked, though the catalogue goes on being asked through the sign-in.
 
-@@REVIEW@@
+**Read by someone else** (`risk-reviewer`), and it was worth it: `PASS` by the letter of its rules, which speak of books, with five findings on the account at Hardcover, all taken as faults and put right with their tests.
+
+- A reading under way there lost the day it was begun; and a book being read there a second time was closed, for having been read here once.
+- "Stop", or a network cut, in the middle of a book left it finished today, and nothing put it right after. "Stop" is now heard between two books, a lost answer is looked into, and what could not be put right is named.
+- An old day went on the reading under way there, closed before it was begun.
+- What the member noted there while the list was open could be deleted. The book is now read again just before; and nothing is deleted any more.
+- Shelves given in part were taken for the whole: it is an error now.
+
+The stand-in had none of these: every reading in it was without a beginning, and nobody else wrote on it. @@SECOND@@
 
 **In the real program** on Windows (`window-run.mjs pages`, `life-hardcover`, on a copy of a made-up library of 1,000 books, 24.1 s): a key pasted in Settings and accepted by the stand-in (`scripts/hardcover-stand-in.mjs`); two books brought in, one read with its day and its stars, one on "To read", and nothing written there; then two books read here told, one on the shelves and one found by its ISBN, both left without a day, since none is known here; nothing proposed the second time; no error in the page. A run has a secure store of its own: the maintainer's key and sign-in were looked at after it, and had not been written since.
 
