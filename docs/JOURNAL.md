@@ -5606,12 +5606,12 @@ The eight sessions of the reader had each tried their part alone, most of them i
 
 **Two faults that were the run's, not the reader's**: a book closed at the very moment a page came was thought to lose that page (it was closed before the engine had said where it was; closed right after, three times in three, the page is kept); and a press on a menu still moving fell on the line beside.
 
-**WebKit**: `webkit-run.mjs book` opens the book whose notes misbehave and presses each of its notes. It runs on Linux only, by the workflow "Window". WEBKIT_RESULT
+**WebKit**: `webkit-run.mjs book` opens the book whose notes misbehave and presses each of its notes. It runs on Linux only, by the workflow "Window". There it passed, on this branch: no script of a note ran, and nothing was asked of the network.
 
 **The first file**: 543.36 kB on `main`, 543.65 here (ceiling 600; the threshold of session W0, 580, is not reached).
 
 **Decided alone** (the maintainer asleep): the other computer's page said here rather than left for a later session; a book open is never moved by what another computer writes; the list shows every typeface again once one is chosen; the longest button is the one that becomes an arrow.
 
-**Not tried**: the last touch to the title (hidden by its opacity, no longer by a size of nothing, which a test refused), in the window: in a browser only. Wiktionary itself (a stand-in answered); a voice heard (the sound was off; on this computer Windows has French voices only, so the book was said to be French); two real computers (the other's two files were written by the run); a real book, comic or manga; a trackpad, a touch screen; a book from right to left or from top to bottom in this window; a Mac's own window. The two new sentences in 16 languages were read by no native speaker.
+**Not tried**: the last touch to the title (hidden by a clip, two other ways having been refused by the tests of the styles), in the window: in a browser only. Wiktionary itself (a stand-in answered); a voice heard (the sound was off; on this computer Windows has French voices only, so the book was said to be French); two real computers (the other's two files were written by the run); a real book, comic or manga; a trackpad, a touch screen; a book from right to left or from top to bottom in this window; a Mac's own window. The two new sentences in 16 languages were read by no native speaker.
 
 **Left**: a name of one's own for a computer has no place in Settings; the system's name is what is said (`set_computer_name` waits, for EV3).
