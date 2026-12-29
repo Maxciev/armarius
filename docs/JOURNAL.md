@@ -5208,7 +5208,7 @@ Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a c
 
 **A fault found on the way, by reading**: two books made one, taken back, then made one again by hand. The taking back marks the notes brought as removed in the book kept, and that mark, the later, won over the notes of the book that was leaving. A note the leaving book has now wins over a removal in the other.
 
-**Read by someone else, three times**: two `STOP`, after which the session stopped, as CLAUDE.md asks; the maintainer then asked for what was open to be put right and read again (2026-12-29).
+**Not merged**: read three times by someone else, three `STOP`. After the second the session stopped, as CLAUDE.md asks; the maintainer asked for what was open to be put right and read once more (2026-12-29). It stopped again after the third: the pull request is a draft.
 
 **The first reading** (`risk-reviewer`): `STOP`, and four findings, all right, each put right with its test.
 - The same fault the other way round: the merge taken back, then made with the other book kept, removed the notes from both. A merge now never removes a note either book shows.
@@ -5220,6 +5220,13 @@ Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a c
 - **Ctrl+Shift+Z of a merge could still send the other book to the bin with notes not brought**: when the Ctrl+Z before could not take the notes back, when it was stopped by its button between two steps, and for a merge noted by an earlier version. The notes are now brought again whatever became of their step, for as long as the other book is to go; a merge of an earlier version is given that step; and the removal itself asks, the two books held, whether every note the one that goes shows is in the one kept. If not, it stays.
 - **The same note changed in both books** after a Ctrl+Z: the later words replaced the earlier. A merge now changes no note the book kept shows; the other's version is added beside it when it has words the kept one has not. (Two versions of one file, a sync tool's, are still put together by the later one: `merged`.)
 - **A note removed in the other book** after a Ctrl+Z came back with Ctrl+Shift+Z. It stays removed.
+
+**The third reading**: `STOP`. The first and the third of these are put right, the second in one direction only. **Open, none put right:**
+- **A merge made by hand can still lose the words of a note** `[seen]`. The other's version of a note takes an identity of its own (`notes::twin`), chosen free among the notes the kept book shows, and not among those of the book that leaves. When that one has an entry of that identity already (the mark of removal a Ctrl+Z left), the two meet, the later is kept, and the words are in the bin alone, with nothing said. It takes the same note written in both books, a merge taken back, then a merge the other way round. After Ctrl+Shift+Z the last look catches it: nothing is lost, and the gesture stops each time it is tried.
+- Another colour, or what a kind of note not known here says, is not looked at when the two versions of a note are compared: the kept book's stays, and nothing says so.
+- A merge of several books noted by an earlier version may keep an exact place that belongs to another file. The text is kept.
+
+**What would put the first right** `[thought]`: an identity free in both books, and the last look (`all_in`) asked by a merge made by hand too. In a model of the code written by the reader, 600,000 sequences of gestures lose no text with the first of the two alone.
 
 **Joined with what was merged meanwhile**: `folder/this_computer.rs`, RL1's stand-in for a computer's identity, is gone, as it said it would be: `journal.rs` asks `computers::own_folder`, and its test moved there.
 

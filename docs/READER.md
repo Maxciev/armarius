@@ -162,7 +162,7 @@ Everything crosses in camelCase. An error is an `AppError`: `{ code, detail }`.
 - **RD6**: the look gains `flow` ("pages", "scrolled"), `justify` and `ownFont`, and `font` the value "own", so that the name is kept while another typeface is chosen.
 - **RD7**: `tts.js` is not used: it fails on a book that says no language, reads the furigana after the word and the numbers of the notes. `sentences.ts` cuts the page (`Intl.Segmenter`) and gives each sentence its place. The look gains `rate` and `voices`, one voice a language. `Reader` gains `shown`: the voice stops when the book's tab is left. A pause ends the sentence, which is said again: a choice, for `pause` of `speechSynthesis` works on the two systems tried; a sentence taken up in its middle is hard to follow.
 
-By RD1 (2026-12-28), in the Rust as merged:
+By RD1 (2026-12-28), in the Rust as written on its branch, not merged yet:
 
 - **A book that is not there** answers `bookNotInLibrary`, the code every other command has for it, and not `notFound`.
 - **Three errors more** for the notes: `badNotes` (the file does not read; it is left as it is, never written over), `newerLibrary` (a file of a later version: read as far as it is understood, never written), `notesChanged` (another program wrote it three times in a row under the change). The words of `noteNotFound`, `noteTooLong`, `badNotes` and `notesChanged` are RD3's to write in the 17 languages; until then the window shows the code and its detail.
@@ -177,7 +177,7 @@ By RD1 (2026-12-28), in the Rust as merged:
 - **The library's file of places** is written thirty seconds after the first change not written yet, when the tabs are saved (one closed, another shown), and when Armarius closes, which waits two seconds at most for it. A place in a book the library does not have stays in `reading.json`.
 - **`computer.json` is written in the library with the first place reached, or a name given, not at its opening**: a computer that only looks at a library writes nothing in it. An empty name given to `set_computer_name` is the system's again; a name is cut at 60 characters.
 - **`reading_save_book`** with nothing chosen (`{}`) gives the book the display of the others. A `fit` that is a number is above 0; its meaning is the window's.
-- **Two books made one**: a note keeps its `cfi` when the book kept has the very file it was taken in, else it becomes `null` and the note is found by its text. Ctrl+Z removes the notes brought that the other book, back, shows again, but those changed since; Ctrl+Shift+Z brings them back, and leaves the other book where it is if it cannot. A merge never removes nor changes a note the book kept shows: when the other has the same note with other words, both are there after it, the other's under an identity of its own.
+- **Two books made one**: a note keeps its `cfi` when the book kept has the very file it was taken in, else it becomes `null` and the note is found by its text. Ctrl+Z removes the notes brought that the other book, back, shows again, but those changed since; Ctrl+Shift+Z brings them back, and leaves the other book where it is if it cannot. A merge never removes nor changes a note the book kept shows: when the other has the same note with other words, both are there after it, the other's under an identity of its own (**not in every order of the gestures yet**: the journal, "The third reading").
 
 Until a session of the window shows `from` and `here`, a book opens at the place another computer reached without saying so.
 
