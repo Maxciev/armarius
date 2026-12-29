@@ -5230,7 +5230,7 @@ READING-LIFE.md, decision 10. "Bring in what you read" (Settings › My library)
 
 **Read by someone else** (`risk-reviewer`): `PASS`, with three findings, all three put right with their tests. An old day took a book already read off "To read", where it was to be read again. A book begun again here was closed by a reading of years ago. A book begun during a long import could be put on "To read".
 
-@@RUN@@
+**In the real program** on Windows (`window-run.mjs pages`, `life-brought`, on a copy of a made-up library of 1,000 books): a made-up Goodreads export of four books chosen in Settings, read with its day and its stars, being read, to read, set aside; brought in, seen in the index and on a card, and taken back whole by one Ctrl+Z. It found a fault no test had: an author named with one character a word ("墙 撿") was taken for initials, so none of their books was found by its title. Put right, with its test.
 
 **Looked at**: the panel before and after a file, light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and in German, on made-up books in the browser mode.
 

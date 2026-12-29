@@ -214,12 +214,17 @@ export async function lifeSteps(kit) {
     if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
     await press(".settings-parts button", "settings.parts.library");
     if (!(await until(`document.querySelector(".readings-where")`))) throw new Error("“My library” was not drawn");
+    // (calibre's columns are a list to tick too: this part is known by its title)
+    await page.eval(
+      `([...document.querySelectorAll("section.found")].find((s) => s.querySelector("h3")?.textContent === ${JSON.stringify(words.text("readings.title"))}).dataset.run = "readings", 0)`,
+    );
+    const part = `section[data-run="readings"]`;
     await press("main.content button", "readings.open");
-    if (!(await until(`document.querySelectorAll("section.found .readings-list input:checked").length === 4`, 30_000)))
-      throw new Error(`the four books are not proposed: ${await page.eval(`document.querySelector("section.found:has(.readings-list input)")?.textContent ?? ${W}.toasts()`)}`);
-    await page.eval(`(document.querySelector(".readings-list:has(input)").scrollIntoView({ block: "center" }), 0)`);
+    if (!(await until(`document.querySelectorAll('${part} .readings-list input:checked').length === 4`, 30_000)))
+      throw new Error(`the four books are not proposed: ${await page.eval(`document.querySelector('${part}')?.textContent ?? ${W}.toasts()`)}`);
+    await page.eval(`(document.querySelector('${part} .readings-list').scrollIntoView({ block: "center" }), 0)`);
     await picture("life-brought");
-    await page.clickOn(`section.found:has(.readings-list input) button.primary`);
+    await page.clickOn(`${part} button.primary`);
     const [read, begun, wanted, aside] = ids;
     await says(read, `l.read === "read" && l.rating === 8 && l.finished === "2024-08-02"`);
     await says(begun, `l.read === "reading"`);
