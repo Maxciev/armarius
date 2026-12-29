@@ -264,6 +264,8 @@ export class Backend {
     },
     shelves: () => this.shelves,
   });
+  /** This computer's name; "Desk" is the system's. */
+  computer = "Desk";
   /** The highlights, notes and bookmarks (docs/READER.md); `notes.on` false: not known to the program. */
   readonly notes = new NotesStandIn();
   readonly calls: Call[] = [];
@@ -379,6 +381,11 @@ export class Backend {
       return ofFields.said;
     }
     switch (cmd) {
+      case "set_computer_name":
+        this.computer = String(args.name).trim() || "Desk";
+        return { id: "0123456789abcdef", name: this.computer };
+      case "computer":
+        return { id: "0123456789abcdef", name: this.computer };
       case "get_library":
         return this.view();
       case "app_info":

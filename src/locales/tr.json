@@ -567,6 +567,11 @@
       "sharing": "Paylaşım",
       "about": "Hakkında"
     },
+    "computer": {
+      "title": "Bu bilgisayar",
+      "name": "Bu bilgisayarın adı",
+      "hint": "Bir kitap burada daha ileriye kadar okunduysa kitaplığın diğer bilgisayarları bunu bu adla belirtir. Boş bırakılırsa sistemdeki ad kullanılır."
+    },
     "advanced": "Gelişmiş"
   },
   "buy": {

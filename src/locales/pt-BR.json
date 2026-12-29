@@ -577,6 +577,11 @@
       "sharing": "Compartilhamento",
       "about": "Sobre"
     },
+    "computer": {
+      "title": "Este computador",
+      "name": "Nome deste computador",
+      "hint": "Quando um livro foi lido mais adiante aqui, os outros computadores da biblioteca dizem isso com este nome. Deixado vazio, é o nome do sistema."
+    },
     "advanced": "Avançado"
   },
   "buy": {

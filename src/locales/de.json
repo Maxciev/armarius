@@ -567,6 +567,11 @@
       "sharing": "Freigabe",
       "about": "Über Armarius"
     },
+    "computer": {
+      "title": "Dieser Computer",
+      "name": "Name dieses Computers",
+      "hint": "Wurde ein Buch hier weitergelesen, sagen es die anderen Computer der Bibliothek mit diesem Namen. Bleibt das Feld leer, gilt der Name des Systems."
+    },
     "advanced": "Erweitert"
   },
   "buy": {
