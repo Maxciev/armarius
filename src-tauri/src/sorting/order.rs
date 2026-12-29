@@ -91,7 +91,7 @@ pub fn checked(said: &OrderProposed, config: &SortConfig) -> AppResult<Order> {
     let field = if with > 0 { CYCLE } else { SERIES };
     let name = proposal::name("name", &said.name)?;
     if !NUMBERS.contains(&said.numbers.as_str()) {
-        return Err(refused("numbers", format!("one of {}", NUMBERS.join(", "))));
+        return Err(refused("numbers", format!("must be one of {}", NUMBERS.join(", "))));
     }
     let read = said.read.iter().map(|text| proposal::cut(text, READ_LENGTH)).filter(|text| !text.is_empty()).take(READ).collect();
     Ok(Order {
@@ -111,7 +111,7 @@ pub fn proposal_of(order: &Order, said: &Map<String, Value>) -> AppResult<Propos
     if let Some(odd) = said.keys().find(|key| *key != "reason" && !FIELDS.contains(&key.as_str())) {
         return Err(refused(&proposal::cut(odd, 40), format!("not a field of an order, which has: {}, reason", FIELDS.join(", "))));
     }
-    let reason = said.get("reason").and_then(Value::as_str).map(proposal::reason).filter(|reason| !reason.is_empty()).ok_or_else(|| refused("reason", "one is asked for each book"))?;
+    let reason = said.get("reason").and_then(Value::as_str).map(proposal::reason).filter(|reason| !reason.is_empty()).ok_or_else(|| refused("reason", "each book needs one"))?;
     let mut proposed: Map<String, Value> = said.iter().filter(|(key, value)| *key != "reason" && !value.is_null()).map(|(key, value)| (key.clone(), value.clone())).collect();
     proposed.entry(order.field.clone()).or_insert_with(|| json!(order.name));
     let reasons: HashMap<String, String> = proposed.keys().map(|field| (field.clone(), reason.clone())).collect();
@@ -122,7 +122,7 @@ pub fn proposal_of(order: &Order, said: &Map<String, Value>) -> AppResult<Propos
 /// the book may be among them: the review of an order does not show it.
 pub fn checked_words(order: &Order, words: &Proposal, evidence: &Evidence) -> AppResult<Value> {
     if let Some(odd) = words.proposed.keys().find(|field| !FIELDS.contains(&field.as_str())) {
-        return Err(refused(&proposal::cut(odd, 40), format!("an order proposes only {}", FIELDS.join(", "))));
+        return Err(refused(&proposal::cut(odd, 40), format!("an order can only propose {}", FIELDS.join(", "))));
     }
     let other = if order.field == CYCLE { None } else { words.proposed.get("cycle").or(words.proposed.get("cycleIndex")).filter(|value| !value.is_null()) };
     if other.is_some() {
@@ -205,7 +205,7 @@ mod tests {
         assert!(mixed.code == "proposalRefused" && mixed.detail.starts_with("books: 1 have a cycle and 2 have none"), "{}", mixed.detail);
         let mut odd = said(json!({ "1": { "seriesIndex": 1 } }));
         odd.numbers = "chronological".into();
-        assert_eq!(checked(&odd, &config).unwrap_err().detail, "numbers: one of published, story, listed");
+        assert_eq!(checked(&odd, &config).unwrap_err().detail, "numbers: must be one of published, story, listed");
         odd = said(json!({}));
         odd.name = " ".into();
         assert!(checked(&odd, &config).unwrap_err().detail.starts_with("name: "));

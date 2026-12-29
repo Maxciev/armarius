@@ -302,7 +302,7 @@ async fn greeted(mut side: Side, hello: Hello) -> Result<Found, Refusal> {
     };
     match tokio::time::timeout(GREETED_IN, telling).await {
         Ok(Some(tools)) => Ok(Found { side, told: hello.times, tools }),
-        _ => Err(("connectorNoDoor", "Armarius opened its door, and did not answer".into())),
+        _ => Err(("connectorNoDoor", "Armarius accepted the connection, but did not answer".into())),
     }
 }
 
@@ -493,7 +493,7 @@ where
         if to == Some(Long::ToArmarius) {
             self.writing = Some(Writing { to_armarius: true, bytes, done: 0 });
         } else if first {
-            let why = format!("Invalid request: a message is of {LONGEST_LINE} bytes at most");
+            let why = format!("Invalid request: a message can hold {LONGEST_LINE} bytes at most");
             return self.say(json!({ "jsonrpc": "2.0", "error": { "code": -32600, "message": why } })).await;
         }
         Ok(())
@@ -632,7 +632,7 @@ where
     /// answer by itself is asked of its own server.
     async fn fall_asleep(&mut self) -> Result<(), Gone> {
         let Some(armarius) = self.armarius.take() else { return Ok(()) };
-        let _ = writeln!(io::stderr(), "Armarius closed the door: it was closed, or its connector was turned off. The next call of a tool looks for it again.");
+        let _ = writeln!(io::stderr(), "Armarius closed the connection: it was closed, or its connector was turned off. The next tool call looks for it again.");
         self.writing = None;
         self.long = self.long.map(|_| Long::Nowhere);
         if std::mem::take(&mut self.cut) {
@@ -997,7 +997,7 @@ mod tests {
         for (id, waited) in [(1, GREETED_IN), (2, Duration::ZERO)] {
             let from = Instant::now();
             let answer = talk.ask(call(id, "one")).await;
-            assert_eq!((code(&answer), &answer["result"]["structuredContent"]["detail"]), ("connectorNoDoor", &json!("Armarius opened its door, and did not answer")));
+            assert_eq!((code(&answer), &answer["result"]["structuredContent"]["detail"]), ("connectorNoDoor", &json!("Armarius accepted the connection, but did not answer")));
             assert!(from.elapsed() >= waited && from.elapsed() < waited + Duration::from_secs(1), "{:?}", from.elapsed());
         }
         assert_eq!(talk.ask(call(3, "one")).await["id"], 3);

@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "./types";
-import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingMemory, type ReadingPlace, type ReadingStart } from "./reading";
+import { readMemory, readableFormat, readingKey, type BookLook, type ReadingLook, type ReadingMemory, type ReadingPlace, type ReadingStart } from "./reading";
 import { inOrder } from "./inOrder";
 import i18n from "i18next";
 import { putAway, sayAgain, sayFailed } from "./messages";
@@ -194,6 +194,11 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
     setReading((memory) => (memory ? { ...memory, look } : memory));
     note("reading.look", "said.lookNotSaved", () => invoke("reading_save_look", { look }));
   }, []);
+  /** What "Display" chose for this book alone. */
+  const saveOwn = useCallback((key: string, own: BookLook) => {
+    setReading((memory) => (memory ? { ...memory, books: { ...memory.books, [key]: own } } : memory));
+    note("reading.look", "said.lookNotSaved", () => invoke("reading_save_book", { key, book: own }));
+  }, []);
   /** A book's card changed while it was read ("reading", "read"): the library shows it. */
   const bookChanged = useCallback((book: Book) => changeBooks([book]), [changeBooks]);
   // (no book read, no page taken wide)
@@ -216,6 +221,7 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
     closeTab,
     savePlace,
     saveLook,
+    saveOwn,
     bookChanged,
   };
 }

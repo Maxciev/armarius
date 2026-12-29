@@ -55,13 +55,13 @@ pub static TOOLS: [Tool; 4] = [
         effect: Effect::READS,
         takes: || {
             json!({
-                "text": { "type": "string", "description": "Words searched in titles, authors, series, tags, summaries and the fields the user added; `pages:>300`, `bought:paris` ask one of those by its name" },
+                "text": { "type": "string", "description": "Words searched in titles, authors, series, tags, summaries and the fields the user added; `pages:>300`, `bought:paris` search one of those by its name" },
                 "organized": { "type": "boolean", "description": "false: only books the user has not organized yet" },
                 "series": { "type": "string", "description": "Exact name of a series" },
                 "cycle": { "type": "string", "description": "Exact name of a cycle (a saga above the series)" },
                 "author": { "type": "string", "description": "Name of an author" },
                 "tag": { "type": "string", "description": "Exact name of a tag" },
-                "language": { "type": "string", "description": "Language code, such as en or fr; und for none" },
+                "language": { "type": "string", "description": "Language code, such as en or fr; und for books with none" },
                 "cursor": { "type": "string", "description": "`next` of the page before" }
             })
         },
@@ -71,7 +71,7 @@ pub static TOOLS: [Tool; 4] = [
     },
     Tool {
         name: "book_get",
-        title: "Read a book's card",
+        title: "Read a book's details",
         description: "Everything the library knows of one book: title, authors, series, cycle, tags, languages, dates, publisher, identifiers, summary, files, and where each value came from.",
         area: Area::Library,
         effect: Effect::READS,
@@ -84,7 +84,7 @@ pub static TOOLS: [Tool; 4] = [
         name: "book_first_lines",
         title: "Read a book's first lines",
         description: "The first lines of a book's file (title page, copyright page: 40 lines at most), with the ISBNs and languages found in it. \
-                      Use it to check that the file is the book its card says.",
+                      Use it to check that the file is the book its details describe.",
         area: Area::FirstLines,
         effect: Effect::READS,
         takes: book_argument,
@@ -130,7 +130,7 @@ fn overview(shared: &Caller, _: &Map<String, Value>) -> AppResult<Answer> {
     });
     let hidden = index::strays_found(data)?.copies.iter().filter(|copy| library.join(&copy.folder).join(crate::folder::card::CARD_FILE).is_file()).count();
     if hidden > 0 {
-        value["notShown"] = json!({ "folders": hidden, "why": "Their card has the id of a book in another folder, and only that one is counted, listed and read here. The user finds them named in Armarius, Settings, My library." });
+        value["notShown"] = json!({ "folders": hidden, "why": "These folders hold a book with the same id as one in another folder, and only that one is counted, listed and read here. Armarius names them to the user in Settings, My library." });
     }
     Ok(Answer { value, summary: String::new(), books: Some(facets.books) })
 }
@@ -181,7 +181,7 @@ fn question(given: &Map<String, Value>) -> AppResult<(Question, String)> {
     let words = owned("text")?.unwrap_or_default();
     let language = match text(given, "language")? {
         Some(raw) if raw.eq_ignore_ascii_case(find::NO_LANGUAGE) => Some(find::NO_LANGUAGE.to_string()),
-        Some(raw) => Some(find::language_key(raw).ok_or_else(|| bad("`language` is a code such as en or fr, or und"))?),
+        Some(raw) => Some(find::language_key(raw).ok_or_else(|| bad("`language` must be a code such as en or fr, or und"))?),
         None => None,
     };
     let filters = Filters {
@@ -251,7 +251,7 @@ pub(super) fn same_ids(library: &Path, data: &Path, ids: &[&str]) -> AppResult<H
     }
     Ok(titles.into_iter().map(|(id, titles)| (id, json!({ "folders": titles.len(), "titles": titles.iter().take(5).collect::<Vec<_>>(), "why": SAME_ID }))).collect())
 }
-const SAME_ID: &str = "Other folders of the library hold a card with this same id: a copy made by hand, most often. This answer is about one of them only, the one Armarius shows; the others cannot be read here. The user finds them named in Armarius, Settings, My library.";
+const SAME_ID: &str = "Other folders of the library hold a book with this same id: most often a copy made by hand. This answer is about one of them only, the one Armarius shows; the others cannot be read here. Armarius names them to the user in Settings, My library.";
 
 /// What tells a question from another, in a cursor.
 fn mark(question: &Question) -> String {
@@ -293,7 +293,7 @@ fn names(list: &[String]) -> Vec<String> {
 /// The book of this card's id: its folder within the library, and its card.
 fn book_of(shared: &Caller, given: &Map<String, Value>) -> AppResult<(PathBuf, String, Card)> {
     let library = crate::library_folder(&shared.data)?;
-    let id = text(given, "book")?.ok_or_else(|| bad("`book` is the `id` of a book"))?;
+    let id = text(given, "book")?.ok_or_else(|| bad("`book` must be the `id` of a book"))?;
     let place = of_the_index(&shared.data, INDEX_READY, || index::by_card_id(&shared.data, id))?.ok_or_else(|| AppError::new("bookNotInLibrary", ""))?;
     if !library.is_dir() {
         return Err(AppError::new("libraryUnreachable", library.display()));
@@ -391,7 +391,7 @@ fn book_first_lines(shared: &Caller, given: &Map<String, Value>) -> AppResult<An
     let mut value = json!({ "lines": lines, "isbns": isbns, "languages": languages });
     set(&mut value, "sameId", same_ids(&library, &shared.data, &[&card.id])?.remove(&card.id));
     if lines.is_empty() {
-        value["note"] = "No file of this book has a text that can be read (a comic, a scanned PDF, a protected file, or no file at all).".into();
+        value["note"] = "No text can be read from this book's files (a comic, a scanned PDF, a protected file, or no file at all).".into();
     }
     Ok(Answer { value, summary, books: Some(1) })
 }

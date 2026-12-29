@@ -41,6 +41,54 @@ pub struct Memory {
     pub places: BTreeMap<String, Place>,
     /// How the page looks (paper, size of the text…): the interface's own words.
     pub look: serde_json::Value,
+    /// Book (its card's id) → what "Display" chose for that book alone (`BookLook`). Kept as it
+    /// is written: a choice of a later version is no reason not to read the rest.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub books: BTreeMap<String, serde_json::Value>,
+}
+
+/// One page or two; `Auto` as the window's width allows.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Pages {
+    One,
+    Two,
+    Auto,
+}
+
+/// Which way the pages turn.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Direction {
+    Ltr,
+    Rtl,
+}
+
+/// How large a page that does not flow is drawn.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(untagged)]
+pub enum Fit {
+    To(FitTo),
+    Times(f64),
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum FitTo {
+    Page,
+    Width,
+}
+
+/// What the display is for one book, where it is not as for the others.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BookLook {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pages: Option<Pages>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direction: Option<Direction>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fit: Option<Fit>,
 }
 
 /// One change at a time: two tabs saving their place must not undo each other.
@@ -87,8 +135,45 @@ pub fn save_place(data: &Path, book: &str, mut place: Place, now: i64) -> AppRes
     })
 }
 
+/// What "Display" chose for this book; a choice of nothing gives the book the look of the others.
+pub fn save_book(data: &Path, book: &str, look: &BookLook) -> AppResult<()> {
+    if book.is_empty() || matches!(look.fit, Some(Fit::Times(times)) if !(times.is_finite() && times > 0.0)) {
+        return Err(AppError::new("internal", "a book's own display"));
+    }
+    let said = serde_json::to_value(look).map_err(|e| AppError::new("internal", e))?;
+    change(data, |memory| {
+        if *look == BookLook::default() {
+            memory.books.remove(book);
+        } else {
+            memory.books.insert(book.to_string(), said);
+        }
+    })
+}
+
 pub fn save_look(data: &Path, look: serde_json::Value) -> AppResult<()> {
     change(data, |memory| memory.look = look)
+}
+
+/// The book's file in this format, and where it is: only one of the book's own folder.
+fn own<'a>(folder: &Path, files: &'a [BookFile], format: &str) -> AppResult<(&'a BookFile, PathBuf)> {
+    let found = files.iter().find(|f| f.format.eq_ignore_ascii_case(format)).ok_or_else(|| AppError::new("bookFileMissing", format))?;
+    let path = own_file(folder, &found.name).ok_or_else(|| AppError::new("bookFileMissing", &found.name))?;
+    Ok((found, path))
+}
+
+/// What a book's file says of the way it is to be shown.
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Hints {
+    pub direction: Option<Direction>,
+}
+
+/// What the book's file in this format says of it: which way a comic turns (`bookfile::comic`). A
+/// file of another kind says nothing here: the reading engine reads what it says itself.
+pub fn hints(folder: &Path, files: &[BookFile], format: &str) -> AppResult<Hints> {
+    let (found, path) = own(folder, files, format)?;
+    let comic = ["CBZ", "CBR"].iter().any(|kind| found.format.eq_ignore_ascii_case(kind));
+    Ok(Hints { direction: if comic { crate::bookfile::comic::direction(&path) } else { None } })
 }
 
 /// The bytes of the book's file in this format, for the reading engine. `files` are those the
@@ -98,8 +183,7 @@ pub fn save_look(data: &Path, look: serde_json::Value) -> AppResult<()> {
 /// it gets the comic's pictures, byte for byte and in the order of the pages, in a zip made in
 /// memory (`convert::cbr`). Nothing is written, in the library or elsewhere.
 pub fn file(folder: &Path, files: &[BookFile], format: &str) -> AppResult<Vec<u8>> {
-    let found = files.iter().find(|f| f.format.eq_ignore_ascii_case(format)).ok_or_else(|| AppError::new("bookFileMissing", format))?;
-    let path = own_file(folder, &found.name).ok_or_else(|| AppError::new("bookFileMissing", &found.name))?;
+    let (found, path) = own(folder, files, format)?;
     if found.format.eq_ignore_ascii_case("CBR") {
         // (said as a comic that cannot be read, not as a conversion that failed)
         return crate::convert::cbr::pages_of(&path).map_err(|e| if e.code == "convertFailed" { AppError::new("comicUnread", e.detail) } else { e });
@@ -171,6 +255,49 @@ mod tests {
         assert_eq!(file(&book, &files, "FB2").unwrap_err().code, "bookFileMissing");
         assert_eq!(file(&book, &files, "AZW3").unwrap_err().code, "bookFileMissing");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_book_has_a_display_of_its_own() {
+        let data = scratch("books");
+        save_look(&data, serde_json::json!({ "paper": "eink" })).unwrap();
+        let said = |text: &str| serde_json::from_str::<BookLook>(text);
+        let look = said(r#"{ "pages": "two", "direction": "rtl", "fit": "width" }"#).unwrap();
+        assert_eq!(look, BookLook { pages: Some(Pages::Two), direction: Some(Direction::Rtl), fit: Some(Fit::To(FitTo::Width)) });
+        save_book(&data, "a", &look).unwrap();
+        save_book(&data, "b", &said(r#"{ "fit": 1.5 }"#).unwrap()).unwrap();
+        assert_eq!(load(&data).books["a"], serde_json::json!({ "pages": "two", "direction": "rtl", "fit": "width" }));
+        assert_eq!(load(&data).books["b"], serde_json::json!({ "fit": 1.5 }));
+        // nothing chosen: as the other books
+        save_book(&data, "a", &BookLook::default()).unwrap();
+        assert!(!load(&data).books.contains_key("a"));
+        // what is no size is refused, and so is what the window never says
+        assert!(save_book(&data, "a", &BookLook { fit: Some(Fit::Times(0.0)), ..Default::default() }).is_err());
+        assert!(save_book(&data, "", &look).is_err());
+        assert!(said(r#"{ "pages": "four" }"#).is_err());
+        // a choice this version does not know is kept as it is, with the rest
+        fs::write(path(&data), r#"{ "tabs": ["a"], "books": { "c": { "pages": "four" } } }"#).unwrap();
+        save_book(&data, "a", &look).unwrap();
+        let memory = load(&data);
+        assert_eq!((memory.tabs.len(), &memory.books["c"]["pages"]), (1, &serde_json::json!("four")));
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn a_comic_alone_says_which_way_it_turns() {
+        use crate::convert::cbr::tests::zip_of;
+        let book = scratch("hints");
+        let manga = zip_of(&[("1.jpg", b"a page"), ("ComicInfo.xml", b"<ComicInfo><Manga>YesAndRightToLeft</Manga></ComicInfo>")]);
+        for name in ["Manga.cbz", "Manga.epub"] {
+            fs::write(book.join(name), &manga).unwrap();
+        }
+        let named = |name: &str, format: &str| vec![BookFile { name: name.into(), format: format.into(), size: 1, sha256: None, converted: None }];
+        let said = hints(&book, &named("Manga.cbz", "CBZ"), "cbz").unwrap();
+        assert_eq!(serde_json::to_value(said).unwrap(), serde_json::json!({ "direction": "rtl" }));
+        assert_eq!(serde_json::to_value(hints(&book, &named("Manga.epub", "EPUB"), "EPUB").unwrap()).unwrap(), serde_json::json!({ "direction": null }));
+        assert_eq!(hints(&book, &named("Manga.cbz", "CBZ"), "CBR").unwrap_err().code, "bookFileMissing");
+        assert_eq!(hints(&book, &named("../Manga.cbz", "CBZ"), "CBZ").unwrap_err().code, "bookFileMissing");
+        let _ = fs::remove_dir_all(&book);
     }
 
     #[test]
