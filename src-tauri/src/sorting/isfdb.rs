@@ -34,8 +34,8 @@ impl IsfdbIndex {
         let mut index = IsfdbIndex::default();
         for title in titles {
             let name = norm(&title.name);
-            // (a work and the same under a pen name: once)
-            if !name.is_empty() && !index.titles.iter().any(|(known, t)| t.id == title.id && *known == name) {
+            // (a work and the same under other names: both, each a reader's book)
+            if !name.is_empty() && !index.titles.iter().any(|(known, t)| t.id == title.id && *known == name && t.people == title.people) {
                 index.titles.push((name, title));
             }
         }
@@ -232,7 +232,7 @@ mod tests {
     /// A title of the dump: id, name, kind, the work it is another title of, series, number, date, language.
     type Row = (u32, &'static str, &'static str, u32, u32, &'static str, &'static str, u32);
 
-    const TITLES: [Row; 42] = [
+    const TITLES: [Row; 44] = [
         // a work, its American title, a translation, a guide under a title that begins the same
         (10, "Northern Lights", "NOVEL", 0, 1, "1", "1995-07-00", 17),
         (11, "The Golden Compass", "NOVEL", 10, 0, "", "1996-04-00", 17),
@@ -276,6 +276,9 @@ mod tests {
         // a story in a magazine alone, and the collection that begins with its name
         (87, "Buy Saturn", "SHORTFICTION", 0, 0, "", "1970-00-00", 17),
         (88, "Buy Saturn and Other Stories", "COLLECTION", 0, 0, "", "1975-00-00", 17),
+        // written by two, and sold under the name of one
+        (78, "Mirror Song", "NOVEL", 0, 0, "", "1996-06-00", 17),
+        (79, "Mirror Song", "NOVEL", 78, 0, "", "1996-06-00", 17),
         // a title with its end, which its translation has too; an omnibus older than what else has its name
         (95, "Omens: The Nice Prophecies", "NOVEL", 0, 0, "", "1990-05-00", 17),
         (96, "Omens: Les belles prophéties", "NOVEL", 95, 0, "", "1995-00-00", 22),
@@ -310,7 +313,7 @@ mod tests {
             51 => vec![4],
             60 => vec![5],
             61 => vec![6],
-            82 => vec![1, 3],
+            78 | 82 => vec![1, 3],
             _ => vec![1],
         };
         rows.extend(TITLES.iter().flat_map(|t| wrote(t.0).into_iter().map(move |author| ("canonical_author", format!("({},{author},1)", t.0)))));
@@ -402,6 +405,13 @@ mod tests {
         assert_eq!((&reed["authors"], &reed["id"], &reed["date"], &reed["variant_of"]), (&json!(["J. J. Reed"]), &json!("50"), &json!("2011-06-02"), &Value::Null));
         assert_eq!((&reed["series"], &reed["series_number"], &reed["series_count"]), (&json!("The Expanse"), &json!("1.5"), &json!(1)));
         assert_eq!(by("Cy Elm")["authors"], json!(["Ben Oak", "Cy Elm"]));
+        // under the name of one of its two writers, or of both
+        let song = |authors: &[String]| {
+            let records = known.records(&known.index(authors), authors, &["Mirror Song".into()]);
+            assert_eq!((records.len(), &records[0]["id"], &records[0]["variant_of"]), (1, &json!("78"), &Value::Null));
+            records[0]["authors"].clone()
+        };
+        assert_eq!((song(&["Ada Vale".into()]), song(&["Ada Vale".into(), "Cy Elm".into()])), (json!(["Ada Vale"]), json!(["Ada Vale", "Cy Elm"])));
         // a translation into English under a name written otherwise
         let liu = &found(&known, "The Three-Body Problem", "Cixin Liu")[0];
         assert_eq!((&liu["authors"], &liu["variant_of"], &liu["language"]), (&json!(["Cixin Liu"]), &json!("三体"), &json!("English")));

@@ -5906,4 +5906,9 @@ No file was published yet, so its form changed without a new number.
 
 After it, on the same list: no record lost (1,435 found, by a trial that counts one book less than the first), and "The Hobbit" is the novel of 1937 where an adaptation of 2018 came first.
 
+The second reading ended on `PASS`, with three remarks. One is put right: a book by two writers, sold under the name of one, keeps that one ("The Shadow Matrix", Marion Zimmer Bradley). Two are left:
+
+- a card that names one of a novel's two writers can be given an older story of the same name by that writer: its date and series are then the story's ("The Waters and the Wild", Mercedes Lackey);
+- the beginning or the end of a title still finds a double volume for some stories the file does not have ("The Wheels of If", L. Sprague de Camp, which gains the author of the other half).
+
 **Not tried**: the real window; a real library organized with it; the file fetched from armarius.app, where it is not yet. "You might like" checks its books without ISFDB, as before. A story never published by itself is not found: with all of them the file would be about twice as large.
