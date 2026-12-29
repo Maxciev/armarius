@@ -1,6 +1,7 @@
 // What is taken out of a book's pages before they are shown: whatever could run, or ask the network
-// for something. In plain JavaScript, its types beside it (`bookGuard.d.ts`): the window reads it
-// (`reading.ts` hands it on), and the library in a browser gets this same file as it is
+// for something. In plain JavaScript, its types beside it (`bookGuard.d.ts`): the window's reader
+// imports it from here (handed on by `reading.ts`, which is read at the start, it had the bundler
+// cut the first file in pieces), and the library in a browser gets this same file as it is
 // (`src-tauri/src/served/pages.rs`). It imports nothing.
 
 /**
@@ -84,6 +85,17 @@ function coverWhole(doc) {
 }
 
 /**
+ * Takes out of a page the elements that are never shown. A place in a page (a CFI) counts its
+ * elements: a page read from the book, not from the screen, is counted as the one shown once these
+ * are gone (`reader/notesKept.ts`).
+ */
+export function dropUnsafe(doc) {
+  for (const el of [...doc.querySelectorAll(UNSAFE)]) el.remove();
+  // (a link's address given by an animation)
+  for (const el of [...doc.querySelectorAll("animate, set")]) if (/href$/i.test(el.getAttribute("attributeName") ?? "")) el.remove();
+}
+
+/**
  * A page of a book with everything that could run code taken out: scripts, frames, plug-ins,
  * `on…` attributes, `javascript:` addresses. A book is content from anywhere; it only shows text
  * and pictures here. Nor does it ask the network for anything (session 75b): an address that leaves
@@ -96,9 +108,7 @@ export function cleanMarkup(text, type) {
   let doc = new DOMParser().parseFromString(text, as);
   // a page that is not well formed is read the forgiving way, as the engine itself would
   if (doc.querySelector("parsererror") && as !== "text/html") doc = new DOMParser().parseFromString(text, "text/html");
-  for (const el of [...doc.querySelectorAll(UNSAFE)]) el.remove();
-  // (a link's address given by an animation)
-  for (const el of [...doc.querySelectorAll("animate, set")]) if (/href$/i.test(el.getAttribute("attributeName") ?? "")) el.remove();
+  dropUnsafe(doc);
   // (a sheet that would write the page anew, with what it likes in it; a sheet elsewhere)
   for (const node of [...doc.childNodes]) {
     if (node.nodeType !== 7 || node.nodeName !== "xml-stylesheet") continue;

@@ -70,7 +70,8 @@ export function usePointer({ hear, view, stage, look, onLook, fixed, scrolled, p
   const onPageClick = (e: MouseEvent, doc: Document) => {
     const target = e.target as Element | null;
     const frame = doc.defaultView?.frameElement;
-    if (scrolled || !stage.current || !frame || target?.closest?.("a[href]") || !(doc.getSelection()?.isCollapsed ?? true)) return;
+    // (a click a tool took for itself, on a highlight, turns nothing)
+    if (scrolled || e.defaultPrevented || !stage.current || !frame || target?.closest?.("a[href]") || !(doc.getSelection()?.isCollapsed ?? true)) return;
     // (the page is not the whole stage when a panel stands beside it)
     const box = (stage.current.querySelector(".reading-page") ?? stage.current).getBoundingClientRect();
     const share = (frame.getBoundingClientRect().left + e.clientX - box.left) / Math.max(1, box.width);

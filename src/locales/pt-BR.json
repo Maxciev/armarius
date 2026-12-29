@@ -267,7 +267,11 @@
     "proposalRefused": "Isto não foi aceito: {{detail}}",
     "batchChanged": "Enquanto isso, o assistente mudou o que é proposto para este livro. Veja-o e tente de novo.",
     "notReadings": "Este arquivo não é uma exportação do Babelio: {{detail}}",
-    "textOff": "O texto dos livros não tem índice: crie-o na página “No texto”."
+    "textOff": "O texto dos livros não tem índice: crie-o na página “No texto”.",
+    "noteNotFound": "Esta nota não está mais na biblioteca.",
+    "noteTooLong": "Isto é longo demais para uma nota: um trecho pode ter 2.000 caracteres, e o que você escreve, 20.000.",
+    "badNotes": "O arquivo de notas deste livro (notes.json, na pasta dele) não pode ser lido. O Armarius o deixou como está.",
+    "notesChanged": "Outro programa está alterando as notas deste livro. Tente de novo daqui a pouco."
   },
   "missing": {
     "title": "Livros que faltam",
@@ -896,7 +900,28 @@
     "searchAgain": "Buscar de novo",
     "free": "{{free}} livres de {{total}}",
     "pick": "Livros para enviar",
-    "search": "Título, autor, série…",
+    "search": {
+      "label": "Buscar",
+      "words": "Palavras a encontrar neste livro",
+      "go": "Encontrar",
+      "whole": "Palavras inteiras",
+      "capitals": "Diferenciar maiúsculas",
+      "running": "Buscando…",
+      "stop": "Parar",
+      "found": "Trechos encontrados: {{n}}",
+      "stopped": "Interrompida. Trechos encontrados até agora: {{n}}",
+      "more": "{{n}} trechos mostrados, e há mais: acrescente uma palavra para refinar a busca.",
+      "nothing": "Nada encontrado.",
+      "failed": "A busca não conseguiu percorrer o livro todo.",
+      "at": "{{n}} de {{total}}",
+      "previous": "Trecho anterior",
+      "next": "Próximo trecho",
+      "list": "Lista de trechos",
+      "close": "Fechar a busca",
+      "page": "Página {{n}}",
+      "part": "Parte {{n}}",
+      "shortcut": "Buscar no livro"
+    },
     "filterMissing": "Não estão no e-reader",
     "filterAll": "Todos",
     "onReader": "No e-reader",
@@ -1000,32 +1025,47 @@
     "pdfKeep": "Enviar o PDF",
     "pdfComics": "Um PDF que contém só imagens de páginas (um quadrinho, um escaneamento) não tem texto para fluir: ele vira um CBZ no lugar, com as páginas como são, uma por tela.",
     "ofOwner": "{{device}} de {{owner}}",
-    "search": {
-      "label": "Buscar",
-      "words": "Palavras a encontrar neste livro",
-      "go": "Encontrar",
-      "whole": "Palavras inteiras",
-      "capitals": "Diferenciar maiúsculas",
-      "running": "Buscando…",
-      "stop": "Parar",
-      "found": "Trechos encontrados: {{n}}",
-      "stopped": "Interrompida. Trechos encontrados até agora: {{n}}",
-      "more": "{{n}} trechos mostrados, e há mais: acrescente uma palavra para refinar a busca.",
-      "nothing": "Nada encontrado.",
-      "failed": "A busca não conseguiu percorrer o livro todo.",
-      "at": "{{n}} de {{total}}",
-      "previous": "Trecho anterior",
-      "next": "Próximo trecho",
-      "list": "Lista de trechos",
-      "close": "Fechar a busca",
-      "page": "Página {{n}}",
-      "part": "Parte {{n}}",
-      "shortcut": "Buscar no livro"
-    },
     "footnote": {
       "label": "Nota",
       "go": "Ir para a nota",
       "close": "Fechar a nota"
+    },
+    "notes": {
+      "title": "Notas",
+      "write": "Nota",
+      "writeHere": "Nota nesta página",
+      "bookmark": "Marcador",
+      "highlight": {
+        "yellow": "Destacar em amarelo",
+        "green": "Destacar em verde",
+        "blue": "Destacar em azul",
+        "pink": "Destacar em rosa",
+        "violet": "Destacar em violeta"
+      },
+      "colour": "Cor do destaque",
+      "words": "Sua nota",
+      "count": "Notas ({{n}})",
+      "kinds": {
+        "all": "Tudo",
+        "highlight": "Destaques",
+        "note": "Notas",
+        "bookmark": "Marcadores"
+      },
+      "none": "Ainda não há nada anotado neste livro. Selecione um trecho na página para destacá-lo ou escrever sobre ele.",
+      "noneOnPages": "Ainda não há nada anotado neste livro.",
+      "fixed": "O texto deste livro tem layout fixo: uma nota fica com uma página, e nenhum trecho pode ser destacado.",
+      "notFound": "Não encontrado neste arquivo",
+      "notRead": "Não foi possível ler as notas deste livro.",
+      "notSaved": "A nota não foi salva.",
+      "notRemoved": "A nota não foi removida.",
+      "notRestored": "A nota não foi restaurada.",
+      "removed": {
+        "highlight": "Destaque removido.",
+        "note": "Nota removida.",
+        "bookmark": "Marcador removido."
+      },
+      "keyList": "Os destaques, notas e marcadores do livro",
+      "keyMark": "Pôr um marcador na página, ou tirá-lo"
     }
   },
   "mail": {

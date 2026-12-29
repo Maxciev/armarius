@@ -267,7 +267,11 @@
     "proposalRefused": "Questo non è stato accettato: {{detail}}",
     "batchChanged": "Nel frattempo l’assistente ha cambiato ciò che è proposto per questo libro. Guardalo, poi riprova.",
     "notReadings": "Questo file non è un’esportazione di Babelio: {{detail}}",
-    "textOff": "Il testo dei libri non ha un indice: crealo dalla pagina «Nel testo»."
+    "textOff": "Il testo dei libri non ha un indice: crealo dalla pagina «Nel testo».",
+    "noteNotFound": "Questa nota non è più nella biblioteca.",
+    "noteTooLong": "È troppo lungo per una nota: un passo può avere 2.000 caratteri e ciò che scrivi 20.000.",
+    "badNotes": "Il file delle note di questo libro (notes.json, nella sua cartella) non è leggibile. Armarius lo ha lasciato com’è.",
+    "notesChanged": "Un altro programma sta modificando le note di questo libro. Riprova tra un momento."
   },
   "missing": {
     "title": "Libri mancanti",
@@ -896,7 +900,28 @@
     "searchAgain": "Cerca di nuovo",
     "free": "{{free}} liberi su {{total}}",
     "pick": "Libri da inviare",
-    "search": "Titolo, autore, serie…",
+    "search": {
+      "label": "Cerca",
+      "words": "Parole da trovare in questo libro",
+      "go": "Trova",
+      "whole": "Parole intere",
+      "capitals": "Maiuscole/minuscole",
+      "running": "Ricerca in corso…",
+      "stop": "Interrompi",
+      "found": "Passi trovati: {{n}}",
+      "stopped": "Interrotta. Passi trovati finora: {{n}}",
+      "more": "{{n}} passi mostrati, e ce ne sono altri: aggiungi una parola per restringere la ricerca.",
+      "nothing": "Nessun risultato.",
+      "failed": "La ricerca non ha potuto scorrere tutto il libro.",
+      "at": "{{n}} di {{total}}",
+      "previous": "Passo precedente",
+      "next": "Passo successivo",
+      "list": "Elenco dei passi",
+      "close": "Chiudi la ricerca",
+      "page": "Pagina {{n}}",
+      "part": "Parte {{n}}",
+      "shortcut": "Cerca nel libro"
+    },
     "filterMissing": "Non sull’e-reader",
     "filterAll": "Tutti",
     "onReader": "Sull’e-reader",
@@ -1000,32 +1025,47 @@
     "pdfKeep": "Invia il PDF",
     "pdfComics": "Un PDF che contiene solo immagini di pagine (un fumetto, una scansione) non ha testo da far scorrere: diventa invece un CBZ, con le pagine così come sono, una per schermata.",
     "ofOwner": "{{device}} di {{owner}}",
-    "search": {
-      "label": "Cerca",
-      "words": "Parole da trovare in questo libro",
-      "go": "Trova",
-      "whole": "Parole intere",
-      "capitals": "Maiuscole/minuscole",
-      "running": "Ricerca in corso…",
-      "stop": "Interrompi",
-      "found": "Passi trovati: {{n}}",
-      "stopped": "Interrotta. Passi trovati finora: {{n}}",
-      "more": "{{n}} passi mostrati, e ce ne sono altri: aggiungi una parola per restringere la ricerca.",
-      "nothing": "Nessun risultato.",
-      "failed": "La ricerca non ha potuto scorrere tutto il libro.",
-      "at": "{{n}} di {{total}}",
-      "previous": "Passo precedente",
-      "next": "Passo successivo",
-      "list": "Elenco dei passi",
-      "close": "Chiudi la ricerca",
-      "page": "Pagina {{n}}",
-      "part": "Parte {{n}}",
-      "shortcut": "Cerca nel libro"
-    },
     "footnote": {
       "label": "Nota",
       "go": "Vai alla nota",
       "close": "Chiudi la nota"
+    },
+    "notes": {
+      "title": "Note",
+      "write": "Nota",
+      "writeHere": "Nota su questa pagina",
+      "bookmark": "Segnalibro",
+      "highlight": {
+        "yellow": "Evidenzia in giallo",
+        "green": "Evidenzia in verde",
+        "blue": "Evidenzia in blu",
+        "pink": "Evidenzia in rosa",
+        "violet": "Evidenzia in viola"
+      },
+      "colour": "Colore dell’evidenziazione",
+      "words": "La tua nota",
+      "count": "Note ({{n}})",
+      "kinds": {
+        "all": "Tutto",
+        "highlight": "Evidenziazioni",
+        "note": "Note",
+        "bookmark": "Segnalibri"
+      },
+      "none": "In questo libro non c’è ancora nulla di annotato. Seleziona un passo nella pagina per evidenziarlo o per scriverne.",
+      "noneOnPages": "In questo libro non c’è ancora nulla di annotato.",
+      "fixed": "Il testo di questo libro ha un’impaginazione fissa: una nota va con una pagina e nessun passo può essere evidenziato.",
+      "notFound": "Non trovato in questo file",
+      "notRead": "Non è stato possibile leggere le note di questo libro.",
+      "notSaved": "La nota non è stata salvata.",
+      "notRemoved": "La nota non è stata rimossa.",
+      "notRestored": "La nota non è stata ripristinata.",
+      "removed": {
+        "highlight": "Evidenziazione rimossa.",
+        "note": "Nota rimossa.",
+        "bookmark": "Segnalibro rimosso."
+      },
+      "keyList": "Le evidenziazioni, le note e i segnalibri del libro",
+      "keyMark": "Mettere un segnalibro alla pagina, o toglierlo"
     }
   },
   "mail": {

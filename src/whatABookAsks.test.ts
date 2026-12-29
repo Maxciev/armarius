@@ -5,7 +5,7 @@
 // before the reader shows it; the book's own pictures, by then `blob:` addresses, and its links stay.
 // And a cover page made by calibre, which asks to be stretched to the page, keeps its proportions.
 import { describe, expect, it } from "vitest";
-import { cleanMarkup, guardBook } from "./reading";
+import { cleanMarkup, guardBook } from "./bookGuard.js";
 
 const FAR = "far.example";
 const AT = `https://${FAR}`;

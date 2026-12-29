@@ -22,6 +22,8 @@ export interface ReadingStart {
   fraction?: number;
   /** Words to find there: "Search" opens with them, and the first place at or after the one given is gone to. */
   find?: string;
+  /** Opens the book's notes beside the page (`reader/NotesOver.tsx`). */
+  notes?: boolean;
 }
 
 export type Paper = "eink" | "cream" | "night";
@@ -219,7 +221,3 @@ export function readingFileName(format: string): string {
   const ext: Record<string, string> = { KEPUB: "kepub.epub", FBZ: "fb2.zip", AZW: "mobi", PRC: "mobi", CBR: "cbz" };
   return `book.${ext[format] ?? format.toLowerCase()}`;
 }
-
-// ---------------------------------------------------------------- Safety
-
-export { cleanMarkup, cleanStyle, guardBook, justifyByChoice } from "./bookGuard.js";

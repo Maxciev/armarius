@@ -5,6 +5,9 @@
  */
 export function cleanStyle(text: string): string;
 
+/** Takes out of a page the elements that are never shown, before a place in it is counted. */
+export function dropUnsafe(doc: Document): void;
+
 /** A page of a book with everything that could run code, or ask the network for something, taken out. */
 export function cleanMarkup(text: string, type: string): string;
 

@@ -3,7 +3,7 @@
 /* global DOMParser */
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanMarkup, guardBook } from "../src/reading";
+import { cleanMarkup, guardBook } from "../src/bookGuard.js";
 import { callOf, noteOf } from "../src/reader/footnotes";
 import { EPUB } from "../src/vendor/foliate-js/epub.js";
 import { MOBI } from "../src/vendor/foliate-js/mobi.js";

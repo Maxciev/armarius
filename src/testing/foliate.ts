@@ -11,7 +11,9 @@
 //   beforeEach(resetEngine);
 
 import { expect } from "vitest";
-import type { Annotation, FoliateBook, Relocation, Resolved, SearchAnswer, Speech } from "../vendor/foliate-js/view.js";
+import * as CFI from "../vendor/foliate-js/epubcfi.js";
+import { Overlayer } from "../vendor/foliate-js/overlayer.js";
+import type { Annotation, Draw, FoliateBook, Relocation, Resolved, SearchAnswer, Speech } from "../vendor/foliate-js/view.js";
 
 /** What the stand-in was asked, for every book opened. */
 export const engine = {
@@ -75,7 +77,7 @@ export class FakeRenderer extends EventTarget {
   /** The chapter after, or the one before: given by a test. */
   nextSection?: () => Promise<void>;
   prevSection?: () => Promise<void>;
-  getContents(): { index?: number; doc: Document }[] {
+  getContents(): { index?: number; doc: Document; overlayer?: Pick<Overlayer, "add" | "remove"> }[] {
     return [];
   }
 }
@@ -106,6 +108,8 @@ export class FakeView extends HTMLElement {
   isFixedLayout = false;
   lastLocation: Relocation | null = null;
   tts: Speech | null = null;
+  /** The book open: a test of what is looked for in its text puts its parts there. */
+  book: FoliateBook = { sections: [] };
   async open() {
     engine.opened += 1;
     engine.work.push("open");
@@ -149,10 +153,16 @@ export class FakeView extends HTMLElement {
   async prev(distance?: number) {
     engine.turned.push(distance === undefined ? "prev" : `prev ${Math.round(distance)}`);
   }
-  getCFI(index: number) {
+  getSectionFractions() {
+    return this.book.sections.length ? this.book.sections.map((_, n, all) => n / all.length).concat(1) : [];
+  }
+  getProgressOf(): { tocItem?: { label: string; href: string } } {
+    return { tocItem: { label: "One", href: "one.xhtml" } };
+  }
+  getCFI(index: number, _range?: Range) {
     return `epubcfi(/6/${(index + 1) * 2})`;
   }
-  resolveCFI(): Resolved {
+  resolveCFI(_cfi: string): Resolved {
     return { index: 0 };
   }
   async addAnnotation(_annotation: Annotation) {}
@@ -171,6 +181,50 @@ export function viewOf(layer: Element): FakeView {
   const view = layer.querySelector("foliate-view");
   expect(view).toBeInstanceOf(FakeView);
   return view as FakeView;
+}
+
+/**
+ * Gives a view the engine's own places and its own drawing over the text (`epubcfi.js`,
+ * `overlayer.js`): a place written is found again, an annotation given is drawn and answers a click.
+ * `parts`: the book's, each its page's body.
+ */
+export function withRealPlaces(view: FakeView, parts: string[]) {
+  const xhtml = (body: string) => new DOMParser().parseFromString(`<html xmlns="http://www.w3.org/1999/xhtml"><head><title>p</title></head><body>${body}</body></html>`, "application/xhtml+xml");
+  view.book = { sections: parts.map((body) => ({ createDocument: async () => xhtml(body) })) };
+  view.getCFI = (index, range) => (range ? CFI.joinIndir(CFI.fake.fromIndex(index), CFI.fromRange(range)) : CFI.fake.fromIndex(index));
+  view.resolveCFI = (cfi) => {
+    const steps = CFI.parse(cfi);
+    const index = CFI.fake.toIndex((steps.parent ?? steps).shift());
+    return { index, anchor: (doc) => CFI.toRange(doc, steps) };
+  };
+  const laidOut = (index: number) => view.renderer.getContents().find((page) => page.index === index && page.overlayer);
+  view.addAnnotation = async (annotation) => {
+    const { index, anchor } = view.resolveCFI(annotation.value);
+    const { overlayer, doc } = laidOut(index) ?? {};
+    if (!overlayer || !doc) return;
+    overlayer.remove(annotation.value);
+    const range = anchor!(doc) as Range;
+    view.dispatchEvent(new CustomEvent("draw-annotation", { detail: { draw: (func: Draw) => overlayer.add(annotation.value, range, func), annotation, doc, range } }));
+  };
+  view.deleteAnnotation = async ({ value }) => laidOut(view.resolveCFI(value).index)?.overlayer?.remove(value);
+}
+
+/** A page of a book `withRealPlaces` laid out, to be drawn over; returns it, with what is drawn. */
+export function layDrawnPage(view: FakeView, html: string, index = 0): { doc: Document; drawn: SVGElement } {
+  const doc = layPage(view, html, index);
+  // (jsdom lays no text out: every passage is one line, 40 pixels from the left and 300 down)
+  const { Range } = doc.defaultView as unknown as typeof globalThis;
+  Range.prototype.getClientRects = () => [new DOMRect(40, 300, 200, 20)] as unknown as DOMRectList;
+  const overlayer = new Overlayer();
+  // (the engine says the page can be drawn over just before it holds it)
+  view.renderer.getContents = () => [];
+  doc.addEventListener("click", (e) => {
+    const [value, range] = overlayer.hitTest(e);
+    if (value) view.dispatchEvent(new CustomEvent("show-annotation", { detail: { value, index, range } }));
+  });
+  view.dispatchEvent(new CustomEvent("create-overlay", { detail: { index } }));
+  view.renderer.getContents = () => [{ index, doc, overlayer }];
+  return { doc, drawn: overlayer.element as SVGElement };
 }
 
 /** A page of the book laid out in its frame, in the view: the reader hears what is done in it. */
