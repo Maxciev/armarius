@@ -4,6 +4,7 @@
 
 use super::organizing::{sources_saying, until_done};
 use super::*;
+use crate::releases::isfdb::{backup::dump_of, file::keep_for_a_test};
 use crate::sorting::Message;
 
 /// The words themselves, a mark that turns the text round and an end of string among them.
@@ -65,6 +66,18 @@ fn hostile_library(name: &str) -> (Made, Vec<String>) {
     (made, ids)
 }
 
+/// ISFDB's file: a series of one work, by one author, all of hostile words.
+fn isfdb() -> String {
+    let said = words(0).replace('\\', "\\\\").replace('\'', "\\'");
+    dump_of(&[
+        ("languages", "(17,'eng')".into()),
+        ("authors", format!("(1,'{said}',17)")),
+        ("series", format!("(900,'{HOSTILE}',NULL,NULL)")),
+        ("titles", format!("(5000,'{said}','NOVEL',0,900,'1',NULL,'1901-00-00',17,NULL,'No')")),
+        ("canonical_author", "(5000,1,1)".into()),
+    ])
+}
+
 /// The window, whose themes are the user's: named by whoever made them.
 fn window(kind: &str, asked: &Value) -> Value {
     json!({ "ok": match kind {
@@ -103,6 +116,7 @@ fn no_word_of_a_card_a_book_or_a_source_is_given_as_armarius_own() {
     let (made, ids) = hostile_library("written-by-others");
     let at = sources_saying(&words(0));
     crate::net::testing::stand_in_for_searches_of(&made.data, &at);
+    keep_for_a_test(&made.data, &isfdb());
     let connector = Arc::new_cyclic(|me: &std::sync::Weak<Connector>| {
         let me = me.clone();
         Connector::new(&made.data, move |what| {

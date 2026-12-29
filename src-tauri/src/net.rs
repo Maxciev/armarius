@@ -250,6 +250,11 @@ impl<K: Eq + Hash + Copy> Client<K> {
         }
     }
 
+    /// Its cancel flag, for work that is not a request of its own.
+    pub fn cancel_flag(&self) -> Arc<AtomicBool> {
+        self.cancel.clone().unwrap_or_default()
+    }
+
     pub fn cancelled(&self) -> bool {
         self.cancel.as_ref().is_some_and(|c| c.load(Ordering::Relaxed))
     }

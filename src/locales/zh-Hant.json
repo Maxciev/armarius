@@ -2,6 +2,7 @@
   "licences": {
     "title": "授權條款",
     "free": "Armarius 是自由軟體，採用 GPL 第 3 版（GPL-3.0）授權。原始碼：",
+    "isfdb": "部分系列清單取自 Internet Speculative Fiction Database（ISFDB），Armarius 保存其中一部分，採用 CC BY 4.0 授權：",
     "show": "檢視授權條款",
     "reading": "正在讀取…",
     "close": "關閉",

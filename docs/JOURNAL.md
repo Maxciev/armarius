@@ -5340,15 +5340,42 @@ The three faults of `folder/undo.rs` that the reader of "What is done again, and
 
 **Read by someone else** (`risk-reviewer`): `STOP`, then `PASS`. The first correction asked the state of a gesture's steps whether a file had left or come; a step given up may have been done, or not. A PDF replaced, the library's bin emptied, Ctrl+Z: the new PDF left, and Ctrl+Shift+Z refused to bring it back, which `main` does. The same for a replacement taken back halfway (the program killed, or stopped and another gesture noted): neither PDF came back. The card and the folder are asked now. All five findings were put right; the four tests added fail on that first correction. The second reading found no fault of the change, and two older ones, below.
 
-**Found by the second reading, older, and left**:
+**Found by the second reading, older, and left** (the first two put right the same day, in the next entry):
 
 - A replacement taken back by a program killed halfway, then Ctrl+Z, then Ctrl+Shift+Z: the card names the new PDF, which is in the library's bin and not in the folder. Ctrl+Z brings the earlier one back.
 - Three books made one, two of them with an AZW3: only the first one's is brought, and the second has no step that says so. The first deleted from the bin, Ctrl+Z, then Ctrl+Shift+Z while that AZW3 cannot come out: the second book goes to the bin and the book kept has no AZW3. Not tried. Asking that the book kept has every format of the one that goes would close it.
 - A format brought by a merge, then replaced by hand: "Undo" then "Redo" on the merge's message leave the other book in the library. Nothing is lost.
 
-**Seen by reading, not tried, and left**: a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
+**Seen by reading, not tried, and left** (both put right in the next entry): a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
 
 **Not tried**: the application's window; a real library; the system's real bin (a stand-in that refuses once). Tests on made-up books only.
+
+### Four more older faults of Ctrl+Z on files and merges (2026-12-29)
+
+The four the entry above had left. All four were real, the three that had only been read too: eight tests of `folder/merge.rs` fail on `main`, at least one for each.
+
+- **A replacement turned by a program killed halfway lost a PDF.** A PDF attached in place of another, Ctrl+Z cut after its first step (the books are changed, the journal is written at the end only), Ctrl+Z, Ctrl+Shift+Z: the card named the new PDF, which was in the library's bin. The same the other way round, for the earlier one. A file the card no longer names is now looked for in the folder, then in the library's bin, by its content (by its name and its size when the card does not give the content), whichever step the program was killed at, when the same gesture is turned next.
+- **Of three books made one, two with an AZW3, the second could go to the bin with the only AZW3 at hand.** Before a book of a merge goes to the bin again, the book kept must have every format of it, on its card and in its folder; not those the merge brought from it alone.
+- **A merge taken back whose other book did not come back took the formats it had brought off the book kept.** They stay now until the other book is in the library with those formats; asked for before its turn, the gesture keeps them for the next Ctrl+Z. This closes the way by which the third fault of the entry above was reached: its test now follows the gesture to its end, and the check made before the other book goes has the test of the emptied bin.
+- **Of several files brought back out of the bin, one failing left the others in the folder, unnamed by the card.** All come out, or none: the first ones go back into their entries.
+
+**Met on the way, and put right**: Ctrl+Shift+Z sent the earlier PDF to the bin though the new one could not take its place (gone from the bin, held there by another program, its name taken, or its step given up), and the book had no PDF. The earlier one stays, or comes back, and the window says so. And two PDFs of one name, of which one card alone gives the content, passed for one file: their sizes are compared too. And a PDF attached in place of one missing from the folder, which had the book's own name, took that name, then went to the bin in the place of the missing one: a name the card gives is no longer free.
+
+**Left as it is**: the program killed halfway, then another gesture made rather than the same one again: a PDF can stay in the folder unnamed, or the book be without it (none is lost: the reader's 60 random runs found them all in the folder or in the bin). A replacement whose turn was done whole but for the journal (killed at the last moment): the next Ctrl+Z refuses it, "changed since", and it is not done again. The book has one PDF, which its card names; the other is in the library's bin.
+
+**Tests**: thirteen new in `folder/merge.rs`, two written again for what changes (the merge half taken back, the three books made one), and one that now counts the format left beside the book that did not come back. Two of the new ones kill the program for real, in another process, at each step of a replacement and of a merge with two formats, taken back and done again, then turn the gesture three or four times more: the card and the folder always say the same, and no format is lost. 1,098 pass in the Rust.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, then `STOP`, then `PASS`. First: no fault of the change, and four findings, all older, that its trials showed on `main` too. All four were put right: the program killed between the card and the bin, or between the bin and the card (a PDF then took the other's place); the earlier PDF that left for a step given up; the same for a new one that cannot come out of the bin. Second: that correction took the name of the file coming out of the bin from the card, and a card changed from outside could send it out of the library; the name is checked now. Two more findings, older, were put right with it: the PDF attached in place of a missing one, and a file held by another program after a kill, which the card did not name again.
+
+**Found by the third reading, tried on `main` too, and left**, all three when the card gives one name to two files, one of them missing:
+
+- A PDF attached in place of a missing one, open in another program at Ctrl+Z: the next Ctrl+Shift+Z sends it to the bin, and nothing is said. Ctrl+Z brings it back.
+- The missing one's name differs from the book's own by the case of an accented letter (`É`, `é`): the PDF attached goes to the bin at once. The names are compared by `eq_ignore_ascii_case`; `names::key` is made for it.
+- A card with two PDFs, the second missing and of the book's own name: the new one takes that name too. Nothing is lost.
+
+One correction would stop the first two: a file whose name the card gives to another is not moved.
+
+**Not tried**: the application's window; a real library; the system's real bin; a cut of the power. Tests on made-up books only.
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 
@@ -5700,6 +5727,51 @@ A phone will show the same window as a computer, so this session made the window
 **Not tried**: a phone, a tablet, a real finger; Android's and an iPhone's own web views; the system's menu beside a passage selected; the keyboard that comes up; the places a phone draws over. A passage could not be selected by a long press in the imitation: the selection was made by a script after a touch. "Add books…" on a phone is EV6's. The one new word ("Menu", in 17 languages) was read by no native speaker.
 
 **Left**: Android's "Back" leaves Armarius instead of closing the book (read in the code, not seen). An iPhone gives no event for a cover held down, so its menu, and choosing several books, cannot be reached there.
+
+### ISFDB read from its own backup (2026-12-29)
+
+The second opinion of the same morning never had an answer: ISFDB refuses every program. This takes its data where it gives them, in the backup it publishes of its whole database, about once a week.
+
+**Why it refuses** `[seen]`: on purpose. Since 2026-12-24 every page of its site is behind a check for robots, and its own blog says so. It is not to be got round, and no exception is to be asked for. The same blog lists the backups.
+
+**What was built**
+
+- **A tool** (`examples/isfdb_file.rs`, `releases/isfdb/backup.rs`) reads the backup (a MySQL dump in a zip) row by row, without MySQL, and writes a small SQLite file: the series, their titles, the authors with their pen names, and what each omnibus holds. Nothing of ISFDB's users is kept (a test holds it). It writes the file and its announcement (day, size, sha256) in the website's `releases/isfdb/`.
+- **Armarius** (`releases/isfdb/file.rs`) asks armarius.app, once a day at most and only when it checks series, whether a newer file is there; it downloads it, checks its sha256, and keeps the one it has when anything fails. The pages of ISFDB, their pauses and their cache are gone from "Missing books" and from the lists of a series. No author's name is sent to ISFDB for them any more.
+- **What an omnibus holds** is what more than half of its editions contain, completed by the numbers ISFDB writes. It was guessed from titles and numbers before.
+- **The credit**, in Settings > About, in the 17 languages, with links to ISFDB and to the licence.
+
+**A fault of the morning's code, put right.** An omnibus the library owns, whose contents no source says, made the volumes ISFDB adds after it "missing", when the omnibus may hold them. They are now left out, and the disagreement is kept (`mayBeHeld`). The morning's tests could not show it: they stood on pages written by hand, one of which was wrong (ISFDB has a "Volume Two" and a sixth Darkblade by another writer). Those pages are deleted; the tests now read real rows of the backup (`isfdb_pages/two_series.sql`).
+
+**Figures** `[measured]`, on the backup of 2026-12-26 (1.6 GB unpacked):
+
+| | |
+|---|---|
+| Making the file | 22 s |
+| Downloaded | 14.0 MB |
+| Kept on the disk | 29.0 MB |
+| Series, titles | 47,362 and 304,961 |
+| Omnibuses in a series, whose contents are known | 9,384 of 9,719 |
+
+Against the ten real pages of ISFDB kept for the tests, every novel and every collection is the same, title, number and year; only instalments in magazines, essays and an excerpt are not in the file, on purpose.
+
+**On a copy of the real library's index**, with the real Hardcover, 58 series checked with the file: 51 are as they were without it, 7 change.
+
+| Series | Without | With the file |
+|---|---|---|
+| Darkblade | 4 owned | 6 owned |
+| The Long Price Quartet | 2 owned, 2 missing | 4 owned |
+| Warhammer Heroes | 3 owned, 7 missing | 8 owned, 2 missing |
+| Lost Histories | 4 owned | 6 owned |
+| The Rogues | 3 owned | 4 owned |
+| Everness | 2 owned | 3 owned |
+| Kal Jerico | 1 owned, 1 missing | 1 owned, 2 missing |
+
+The 37 of the first series took 94.4 s without the file and 91.2 s with it, once each: no difference to be seen. The 21 others were compared with the morning's run, not with one made just before.
+
+**Not tried**: the file downloaded from armarius.app, where it is not yet (a stand-in on the computer answered: brought once, replaced, damaged, refused); Armarius's own window (the credit was looked at in a browser: light, dark and light oak, at 1,280 and 900 and 400 wide, in English and in German, not in every pairing); the other series of the library; a Mac or Linux. **The licence, CC BY 4.0, was read in another project's words, not at the foot of isfdb.org, which no session can open**: the maintainer reads it before anything is published (F24 of the check-list). Until the file is published, nothing changes on screen.
+
+**Left**: "Organizing" still asks ISFDB's site, and gets nothing from it (the roadmap).
 
 ### This computer named (from session EV3, 2026-12-29)
 
