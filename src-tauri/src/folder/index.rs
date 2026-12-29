@@ -4,7 +4,7 @@
 //! it from the folder.
 
 use super::card::{self, CARD_FILE, COVER_FILE, Card};
-use super::{find, names, read_marker, stat, stat_of};
+use super::{find, marks, names, read_marker, stat, stat_of};
 use crate::calibre::{Book, CustomSeries};
 use crate::error::{AppError, AppResult};
 use crate::library;
@@ -378,7 +378,8 @@ pub fn view(id: i64, folder: &str, card: &Card, has_cover: bool) -> Book {
         path: folder.to_string(),
         uuid: Some(card.id.clone()),
         thumb: has_cover.then(|| thumb_name(&card.id)),
-        read: card.reading.as_ref().map(|r| r.status.clone()).filter(|s| s == "read" || s == "reading"),
+        read: marks::state(card).map(str::to_string),
+        finished: marks::days(card).last().cloned(),
         organized: card.organized.is_some(),
         fields: card.fields.iter().filter(|(_, value)| is_value(value)).map(|(id, value)| (id.clone(), value.clone())).collect(),
     }

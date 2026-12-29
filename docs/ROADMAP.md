@@ -251,7 +251,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### From readers, and out to notes
 
-- Highlights and notes made on a Kobo (its database) and in KOReader (its files) land in the same list; "set aside"; progress from readers other than Kobo and KOReader.
+- Highlights and notes made on a Kobo (its database) and in KOReader (its files) land in the same list; progress from readers other than Kobo and KOReader.
 - Out to Obsidian: one Markdown note per book in the vault's folder, updated between markers. The same for Logseq and any folder of Markdown; then by demand Readwise, Joplin, Notion.
 
 ### The whole library's text
@@ -261,6 +261,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### A reading life
 
+- (What the library keeps of it is there since 2026-12-29: the days finished, books set aside, the list "To read", the journal of the time and the pages, the goals. Nothing of it shows yet: the window is session RL2's.)
 - "You finished this book: your rating?"; a list of books to read.
 - Statistics: books, pages and time, by month and by year.
 - Goals the reader sets, and kind words when they are met; off unless turned on, never a reproach.
