@@ -276,6 +276,7 @@
     "servedPortTaken": "Otro programa de este ordenador ya usa este puerto. Elija otro en Ajustes › Compartir.",
     "servedNoPassword": "Para compartir hace falta una contraseña: elíjala en Ajustes › Compartir.",
     "servedPasswordShort": "Esta contraseña es demasiado corta: elija una de al menos {{detail}} caracteres.",
+    "servedPasswordCommon": "Esta contraseña es una de las primeras que cualquiera probaría: elija otra.",
     "servedFailed": "No se pudo empezar a compartir. {{detail}}",
     "servedOff": "El uso compartido está desactivado o solo llega a este ordenador. En Ajustes › Compartir, actívelo para los dispositivos de la red de su casa.",
     "readerNotThere": "Conecte primero {{detail}} con su cable.",
@@ -1276,6 +1277,7 @@
     "vault": "Se guarda en el almacén seguro de su sistema, que la cifra.",
     "file": "Este sistema no tiene almacén seguro, o sigue bloqueado: la contraseña se guarda en el archivo de ajustes de Armarius, sin cifrar.",
     "passwordSaved": "La contraseña está guardada.",
+    "koboAddress": "Un Kobo que se sincroniza tiene una dirección propia, que una contraseña nueva no cambia. Para darle otra, conéctelo y desactive y vuelva a activar su sincronización.",
     "reach": "Quién puede llegar a ella",
     "reaches": {
       "computer": "Solo este ordenador",
@@ -1296,7 +1298,7 @@
     "thingHints": {
       "catalogue": "Muchas aplicaciones de lectura pueden abrir un catálogo así (OPDS) y tomar libros de él.",
       "pages": "Las portadas, la búsqueda y la página de cada libro con sus archivos.",
-      "koreader": "Cada dispositivo encuentra el punto alcanzado en los demás, y lo leído se anota en la ficha del libro. Para ello, use el mismo nombre de usuario en cada dispositivo y descargue sus libros desde Armarius."
+      "koreader": "Cada dispositivo encuentra el punto alcanzado en los demás, y lo leído se anota en la ficha del libro. Para ello, use el mismo nombre de usuario en cada dispositivo y descargue sus libros desde Armarius. Un nombre de usuario no protege nada: quien tenga la contraseña puede ver los puntos guardados con cualquier nombre."
     },
     "addresses": "Direcciones que escribir",
     "signIn": "En el otro dispositivo, escriba la dirección y luego cualquier nombre de usuario y su contraseña.",
@@ -1313,6 +1315,8 @@
     "calls_many": "{{count, number}} peticiones",
     "calls_other": "{{count, number}} peticiones",
     "nobody": "Nadie por ahora.",
+    "books": "Libros cuya lectura se ha anotado: {{n, number}}",
+    "waited": "Han llegado demasiadas contraseñas incorrectas desde: {{addresses}}. Si no es uno de sus dispositivos, elija otra contraseña.",
     "web": {
       "empty": "Esta biblioteca aún no tiene libros.",
       "gone": "No hay nada en esta dirección.",

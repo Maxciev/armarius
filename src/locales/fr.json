@@ -276,6 +276,7 @@
     "servedPortTaken": "Un autre programme de cet ordinateur utilise déjà ce port. Choisissez-en un autre dans Paramètres › Partage.",
     "servedNoPassword": "Le partage a besoin d’un mot de passe : choisissez-en un dans Paramètres › Partage.",
     "servedPasswordShort": "Ce mot de passe est trop court : choisissez-en un d’au moins {{detail}} caractères.",
+    "servedPasswordCommon": "Ce mot de passe est l’un des premiers que l’on essaierait : choisissez-en un autre.",
     "servedFailed": "Le partage n’a pas pu démarrer. {{detail}}",
     "servedOff": "Le partage est désactivé, ou ne sert que cet ordinateur. Dans Paramètres › Partage, activez-le pour les appareils du réseau de la maison.",
     "readerNotThere": "Branchez d’abord {{detail}} avec son câble.",
@@ -1276,6 +1277,7 @@
     "vault": "Il est gardé dans le coffre de votre système, qui le chiffre.",
     "file": "Ce système n’a pas de coffre, ou il est resté verrouillé : le mot de passe est gardé dans le fichier de paramètres d’Armarius, sans chiffrement.",
     "passwordSaved": "Le mot de passe est enregistré.",
+    "koboAddress": "Une Kobo qui se synchronise a une adresse à elle, qu’un nouveau mot de passe ne change pas. Pour lui en donner une autre, branchez-la, puis éteignez et rallumez sa synchronisation.",
     "reach": "Qui peut l’atteindre",
     "reaches": {
       "computer": "Cet ordinateur seulement",
@@ -1296,7 +1298,7 @@
     "thingHints": {
       "catalogue": "Beaucoup d’applications de lecture savent ouvrir un tel catalogue (OPDS) et y prendre des livres.",
       "pages": "Les couvertures, la recherche, et la page de chaque livre avec ses fichiers.",
-      "koreader": "Chaque appareil retrouve l’endroit atteint sur les autres, et ce qui a été lu est noté sur la fiche du livre. Pour cela, donnez le même nom d’utilisateur sur chaque appareil, et prenez vos livres dans Armarius."
+      "koreader": "Chaque appareil retrouve l’endroit atteint sur les autres, et ce qui a été lu est noté sur la fiche du livre. Pour cela, donnez le même nom d’utilisateur sur chaque appareil, et prenez vos livres dans Armarius. Un nom d’utilisateur ne protège rien : qui a le mot de passe peut voir les endroits gardés sous n’importe quel nom."
     },
     "addresses": "Adresses à saisir",
     "signIn": "Sur l’autre appareil, saisissez l’adresse, puis n’importe quel nom d’utilisateur et votre mot de passe.",
@@ -1313,6 +1315,8 @@
     "calls_many": "{{count, number}} demandes",
     "calls_other": "{{count, number}} demandes",
     "nobody": "Personne pour l’instant.",
+    "books": "Livres dont la lecture a été notée : {{n, number}}",
+    "waited": "Trop de mauvais mots de passe sont venus de : {{addresses}}. Si ce n’est pas l’un de vos appareils, choisissez un autre mot de passe.",
     "web": {
       "empty": "Cette bibliothèque n’a pas encore de livre.",
       "gone": "Il n’y a rien à cette adresse.",

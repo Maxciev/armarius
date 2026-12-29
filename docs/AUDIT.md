@@ -3726,6 +3726,7 @@ The rules, beside those of `CLAUDE.md`:
 | NW5 | A Kobo's own sync (**done**, 2026-12-29, a trial: no Kobo has done it yet) | `served/kobo.rs`, `device/kobo_sync.rs` (its settings file), `device/shelf.rs`, `commands/served.rs`, `KoboSync.tsx` in Settings › E-readers, `src/locales/` | NW1, NW2 |
 | NW6 | The network, joined, tried, and said (**done**, 2026-12-29, with callers played by a script) | a new `scripts/served-run.mjs`, `window-run.mjs`, what the others left apart, `README.md` ("Privacy"), the documents | NW2 to NW5 |
 | NWR | The server reviewed (not Opus: the model that audits) (**done**, 2026-12-29) | this page, NETWORK.md, the journal and the check-list; no code | NW6 |
+| NWR's findings | What the review found and a session can put right (**done**, 2026-12-29) | `served/`, `device/shelf.rs`, `settings.rs`, `Sharing.tsx`, `src/locales/`, `scripts/risk.mjs` | NWR |
 | OF1 | Fields of one's own, in the Rust (**done 2026-12-28**) | a new `folder/fields.rs`, `commands/fields.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `calibre.rs`, `folder/adopt.rs`, `folder/create.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | OF2 | Fields of one's own, in the window (**done**, 2026-12-28, on stand-ins) | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | OF3 | Fields, joined, tried, and said (**done 2026-12-29**) | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
@@ -4063,6 +4064,13 @@ Every write a call can cause **[seen]**: (a) on a card, the reading (its state, 
 | 15 | **`scripts/risk.mjs` does not name the server** (**medium**) **[seen]**: its zones hold `device/` (so the Kobo's settings file is read by someone else) and neither `served/` nor `commands/served.rs`. A change to who is answered (`guard.rs`), to which file is given (`files.rs`) or to what a Kobo may write on a card (`kobo.rs`) is merged unread | `scripts/risk.mjs:19-62` | A zone "what the house is given": `src-tauri/src/served/`, `src-tauri/src/commands/served.rs` |
 
 **Looked for and found sound** **[seen]**: what is kept has a ceiling everywhere (above); a file that is damaged is begun again and one that cannot be read is not written over (`kosync.rs:75-93`, `kobo.rs:176-204`); a KEPUB is made in the data folder, one at a time, never in the library (`kobo.rs:731-760`); the Kobo's settings file is copied aside, written only when it is as it was read, read again, and put back line by line (`kobo_sync.rs:292-404`, read by someone else in NW5); a Kobo is given another library's books never (`kobo.rs:311-317`).
+
+**The findings put right, on 2026-12-29** (the journal, "What the review of the server found, put right"; NETWORK.md says each as it now is).
+
+- **Closed**: 1, 3 (the commonest passwords refused), 4, 5, 7, 8, 10 and 14 (said in the window), 12, 13, 15. Each that is code has a test that failed on `main` first.
+- **Done otherwise than proposed**: 5 (a silent connection gives its place, rather than fewer places for an address), 7 (the answer that says whether a book is here is kept to where a Kobo called from; the password is not asked), 13 (1,024 characters, not 512).
+- **Left**: 3's count for all addresses together and 6, for the reasons NETWORK.md gives.
+- **The maintainer's**: 2, 9 and 11 (M-NWR2, M-NWR5, M-NWR7). The sharing is not to be offered before 2 is decided.
 
 ### OF1. Fields of one's own, in the Rust
 

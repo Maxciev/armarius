@@ -5699,6 +5699,25 @@ A card, a book's notes, a shelf, the library's fields, the goals and an e-reader
 
 **Not tried**: a real sync tool between two computers, a share, the application's own window, a phone (the Rust compiles for Android). The tests carry the files as Dropbox is said to do.
 
+### What the review of the server found, put right (2026-12-29)
+
+NWR's findings that a session can put right without a decision (the audit, "Review of 2026-12-29, on the home server"). NETWORK.md says each as it now is ("By the session that put NWR's findings right").
+
+**Eleven tests written first, seen to fail on `main`'s code**, each for the fault it names; then the code. Among what they showed: after nine wrong passwords and a Kobo's address, the right password was still answered at once (200) where it now waits (429); a book said finished on 2001-01-01 was written so; no `history/` was left; a name kept 1,001 places; the right password from an address that held 64 silent connections was hung up on.
+
+- **The passwords** (1): the wrong ones and the wrong addresses of a Kobo are counted apart.
+- **"Finished" by the network** (12): the card is kept in `history/` first, so "Undo the last change" gives the book back; a day more than 24 hours before the book was in the library becomes today's; the window says on how many books' cards a device wrote. The cable's road is unchanged.
+- **`scripts/risk.mjs`** (15) names `served/` and `commands/served.rs`.
+- **The low ones** (3, 4, 5, 7, 8, 10, 13, 14): the commonest passwords refused; the addresses made to wait shown; a silent connection gives its place; whether a book is here not said where no Kobo called from; 500 characters a search; 1,024 characters a place and 1,000 places a name; two sentences in the window, on a Kobo's address and on a user name.
+
+**Three proposals of the review not followed as written.** Eight silent connections for an address would hang up on an application that asks for fifty covers together: a silent one gives its place when there is none left. The password asked for a Kobo's highlights where none called from: it was built, then taken out, because a Kobo that opens a book after Armarius was started again, before it syncs, would be refused, and nobody knows what it then does with its highlights. A wrong answer held back a second: whoever guesses does not wait for it.
+
+**Read by someone else**: `PASS`, two findings, both put right with a test that failed first. A card that cannot be written left a copy in `history/` at each call: 25 "Finished" on a card marked read-only pushed out the user's own three changes; nothing is kept now. A part read on an impossible day, become today's, took up again a book set aside.
+
+**Left**: no count of wrong passwords for all addresses together; the name "Armarius" and "a Kobo syncs here", said without a password; undoing "Finished" does not put the book back on the shelf "To read", and a Kobo that says it again marks it again. Findings 2, 9 and 11 are the maintainer's.
+
+**Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
+
 ### The window in a hand (session EV5, 2026-12-29)
 
 A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.

@@ -266,6 +266,7 @@
     "servedPortTaken": "Another program on this computer already uses this port. Choose another one in Settings › Sharing.",
     "servedNoPassword": "Sharing needs a password: choose one in Settings › Sharing.",
     "servedPasswordShort": "This password is too short: choose one of at least {{detail}} characters.",
+    "servedPasswordCommon": "This password is one of the first anyone would try: choose another.",
     "servedFailed": "Sharing could not start. {{detail}}",
     "servedOff": "Sharing is off, or reaches this computer only. In Settings › Sharing, turn it on for the devices on your home network.",
     "readerNotThere": "Plug in {{detail}} with its cable first.",
@@ -1221,6 +1222,7 @@
     "vault": "It is kept in your system’s secure store, which encrypts it.",
     "file": "This system has no secure store, or it stayed locked: the password is kept in Armarius’s settings file, not encrypted.",
     "passwordSaved": "The password is saved.",
+    "koboAddress": "A Kobo that syncs has an address of its own, which a new password does not change. To give it another, plug it in, then turn its sync off and on again.",
     "reach": "Who can access it",
     "reaches": {
       "computer": "This computer only",
@@ -1241,7 +1243,7 @@
     "thingHints": {
       "catalogue": "Many reading applications can open this kind of catalogue (OPDS) and download books from it.",
       "pages": "The covers, the search, and each book’s page with its files.",
-      "koreader": "Each device picks up where the others stopped, and your reading progress is recorded in the book’s details. For this, use the same user name on each device, and download your books from Armarius."
+      "koreader": "Each device picks up where the others stopped, and your reading progress is recorded in the book’s details. For this, use the same user name on each device, and download your books from Armarius. A user name is not a lock: anyone who has the password can see the positions saved under any name."
     },
     "addresses": "Addresses to enter",
     "signIn": "On the other device, enter the address, then any user name and your password.",
@@ -1257,6 +1259,8 @@
     "calls_one": "{{count, number}} request",
     "calls_other": "{{count, number}} requests",
     "nobody": "Nobody yet.",
+    "books": "Books whose reading progress was recorded: {{n, number}}",
+    "waited": "Too many wrong passwords came from: {{addresses}}. If that is not one of your devices, choose another password.",
     "web": {
       "empty": "This library has no books yet.",
       "gone": "There is nothing at this address.",

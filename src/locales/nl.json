@@ -266,6 +266,7 @@
     "servedPortTaken": "Een ander programma op deze computer gebruikt deze poort al. Kies een andere in Instellingen › Delen.",
     "servedNoPassword": "Voor delen is een wachtwoord nodig: kies er een in Instellingen › Delen.",
     "servedPasswordShort": "Dit wachtwoord is te kort: kies er een van minstens {{detail}} tekens.",
+    "servedPasswordCommon": "Dit wachtwoord is een van de eerste die iedereen zou proberen: kies een ander.",
     "servedFailed": "Delen kon niet starten. {{detail}}",
     "servedOff": "Delen staat uit of bereikt alleen deze computer. Zet het in Instellingen › Delen aan voor de apparaten op je thuisnetwerk.",
     "readerNotThere": "Sluit eerst {{detail}} aan met de kabel.",
@@ -1221,6 +1222,7 @@
     "vault": "Het wordt bewaard in de beveiligde opslag van je systeem, die het versleutelt.",
     "file": "Dit systeem heeft geen beveiligde opslag, of die bleef vergrendeld: het wachtwoord wordt onversleuteld bewaard in het instellingenbestand van Armarius.",
     "passwordSaved": "Het wachtwoord is bewaard.",
+    "koboAddress": "Een Kobo die synchroniseert heeft een eigen adres, dat een nieuw wachtwoord niet verandert. Sluit hem aan en zet zijn synchronisatie uit en weer aan om hem een ander te geven.",
     "reach": "Wie erbij kan",
     "reaches": {
       "computer": "Alleen deze computer",
@@ -1241,7 +1243,7 @@
     "thingHints": {
       "catalogue": "Veel leesapps kunnen zo’n catalogus (OPDS) openen en er boeken uit halen.",
       "pages": "De omslagen, het zoeken en de pagina van elk boek met zijn bestanden.",
-      "koreader": "Elk apparaat vindt de plek die op de andere is bereikt, en wat gelezen is, wordt op de kaart van het boek genoteerd. Gebruik hiervoor op elk apparaat dezelfde gebruikersnaam en download je boeken uit Armarius."
+      "koreader": "Elk apparaat vindt de plek die op de andere is bereikt, en wat gelezen is, wordt op de kaart van het boek genoteerd. Gebruik hiervoor op elk apparaat dezelfde gebruikersnaam en download je boeken uit Armarius. Een gebruikersnaam beschermt niets: wie het wachtwoord heeft, kan de plekken zien die onder elke naam zijn bewaard."
     },
     "addresses": "Adressen om te typen",
     "signIn": "Typ op het andere apparaat het adres, daarna een willekeurige gebruikersnaam en je wachtwoord.",
@@ -1257,6 +1259,8 @@
     "calls_one": "{{count, number}} verzoek",
     "calls_other": "{{count, number}} verzoeken",
     "nobody": "Nog niemand.",
+    "books": "Boeken waarvan het lezen is genoteerd: {{n, number}}",
+    "waited": "Er kwamen te veel verkeerde wachtwoorden van: {{addresses}}. Is dat niet een van je apparaten, kies dan een ander wachtwoord.",
     "web": {
       "empty": "Deze bibliotheek heeft nog geen boeken.",
       "gone": "Op dit adres is niets te vinden.",

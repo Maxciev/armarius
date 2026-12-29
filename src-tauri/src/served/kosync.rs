@@ -27,12 +27,14 @@ use std::path::Path;
 
 /// The places and the prints kept at most; past that, the oldest goes.
 const PLACES: usize = 5_000;
+/// The places one name keeps: past that, its own oldest goes, and nobody else's.
+const OF_A_NAME: usize = 1_000;
 const BOOKS: usize = 20_000;
 /// The longest a name, a document and a place may be. KOReader's are 32 letters and some hundred.
 const NAME: usize = 200;
+const WHERE: usize = 1_024;
 /// The books one file is remembered for at most.
 const TWINS: usize = 8;
-const WHERE: usize = 4_096;
 
 const PLACES_FILE: &str = "kosync-places.json";
 const BOOKS_FILE: &str = "kosync-books.json";
@@ -101,7 +103,12 @@ impl Kept {
     fn keep_place(&mut self, data: &Path, user: &str, document: &str, place: Place) -> AppResult<()> {
         let path = data.join(PLACES_FILE);
         let places = read(&mut self.places, &path)?;
-        places.entry(user.into()).or_default().insert(document.into(), place);
+        let own = places.entry(user.into()).or_default();
+        own.insert(document.into(), place);
+        while own.len() > OF_A_NAME {
+            let Some(oldest) = own.iter().min_by_key(|(_, place)| place.timestamp).map(|(document, _)| document.clone()) else { break };
+            own.remove(&oldest);
+        }
         while places.values().map(BTreeMap::len).sum::<usize>() > PLACES {
             let oldest = places.iter().flat_map(|(user, documents)| documents.iter().map(move |(document, place)| (place.timestamp, user.clone(), document.clone()))).min();
             let Some((_, user, document)) = oldest else { break };
@@ -314,31 +321,34 @@ fn take(shared: &Shared, user: &str, request: &Request) -> AppResult<Response> {
     let now = crate::now_secs();
     let place = Place { percentage, progress, device: device.clone(), device_id: of("device_id", NAME), timestamp: now };
     lock(&shared.kosync).keep_place(&shared.data, user, document, place)?;
+    let mut answer = gives(200, &json!({ "document": document, "timestamp": now }));
     // (the place is kept whatever becomes of the card: the devices agree all the same)
     // (a person of the library is known by the name they gave KOReader; a name nobody there has is its
     // first person's, as every name was)
     let taken = shared.library().and_then(|library| read_by(shared, &people::named(&library, user), document, percentage, &device, now));
-    if let Err(error) = taken {
-        faults::note_error("served", &error);
+    match taken {
+        Ok(wrote) => answer.wrote = wrote,
+        Err(error) => faults::note_error("served", &error),
     }
-    Ok(gives(200, &json!({ "document": document, "timestamp": now })))
+    Ok(answer)
 }
 
 /// `read_by`, by the library's first person.
 #[cfg(test)]
-pub(super) fn on_the_card(shared: &Shared, document: &str, percentage: f64, device: &str, now: i64) -> AppResult<()> {
+pub(super) fn on_the_card(shared: &Shared, document: &str, percentage: f64, device: &str, now: i64) -> AppResult<Option<i64>> {
     read_by(shared, &Whose::First, document, percentage, device, now)
 }
 
 /// Writes the part read on the card of the book this document is (in this person's file, when they
 /// are not the library's first): of two that hold this same file, the one taken first, as long as it
 /// is in the library. A book is never marked read from here: KOReader says a part only, and the last
-/// page is also where one looks at the index.
-fn read_by(shared: &Shared, whose: &Whose, document: &str, percentage: f64, device: &str, now: i64) -> AppResult<()> {
+/// page is also where one looks at the index. The number of the book whose card (or whose file) was
+/// written, if one was.
+fn read_by(shared: &Shared, whose: &Whose, document: &str, percentage: f64, device: &str, now: i64) -> AppResult<Option<i64>> {
     let percent = (percentage * 100.0).round().clamp(0.0, 100.0) as u8;
     let cards = lock(&shared.kosync).cards_of(&shared.data, document)?;
     if percent == 0 || cards.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     let library = shared.library()?;
     let mut place = None;
@@ -348,16 +358,18 @@ fn read_by(shared: &Shared, whose: &Whose, document: &str, percentage: f64, devi
             break;
         }
     }
-    let Some(place) = place else { return Ok(()) };
+    let Some(place) = place else { return Ok(None) };
     let name: String = device.chars().filter(|c| !c.is_control()).take(60).collect();
     let name = if name.trim().is_empty() { "KOReader" } else { name.trim() };
     let read = ReadState { status: "reading", percent: Some(percent), date: Some(iso(now)) };
-    match shelf::take_reading(&library, &shared.data, whose, name, place.id, Some(&read), None, now)? {
-        Taken::Nothing => {}
-        Taken::Written { .. } => (shared.tell)(Told::Books(vec![place.id])),
-        Taken::Refused(error) => return Err(error),
+    match shelf::take_reading_from_afar(&library, &shared.data, whose, name, place.id, &read, now)? {
+        Taken::Nothing => Ok(None),
+        Taken::Written { .. } => {
+            (shared.tell)(Told::Books(vec![place.id]));
+            Ok(Some(place.id))
+        }
+        Taken::Refused(error) => Err(error),
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -407,13 +419,16 @@ mod tests {
     #[test]
     fn what_is_kept_is_bounded_and_the_oldest_goes() {
         let data = folder("bounded");
-        let many = (0..PLACES).map(|n| (format!("d{n}"), place(n as i64 + 10))).collect();
-        let mut kept = Kept { places: Some(BTreeMap::from([("ann".to_string(), many), ("bob".to_string(), BTreeMap::from([("old".to_string(), place(1))]))])), books: None };
-        kept.keep_place(&data, "ann", "new", place(9_000_000)).unwrap();
+        let mut places = Places::from([("bob".to_string(), BTreeMap::from([("old".to_string(), place(1))]))]);
+        for n in 0..PLACES {
+            places.entry(format!("ann{}", n / OF_A_NAME)).or_default().insert(format!("d{n}"), place(n as i64 + 10));
+        }
+        let mut kept = Kept { places: Some(places), books: None };
+        kept.keep_place(&data, "eve", "new", place(9_000_000)).unwrap();
         // (two too many: the oldest two)
         assert_eq!(kept.places.as_ref().unwrap().values().map(BTreeMap::len).sum::<usize>(), PLACES);
-        assert_eq!((kept.place(&data, "bob", "old").unwrap(), kept.place(&data, "ann", "d0").unwrap()), (None, None));
-        assert!(kept.place(&data, "ann", "d1").unwrap().is_some() && !kept.places.as_ref().unwrap().contains_key("bob"));
+        assert_eq!((kept.place(&data, "bob", "old").unwrap(), kept.place(&data, "ann0", "d0").unwrap()), (None, None));
+        assert!(kept.place(&data, "ann0", "d1").unwrap().is_some() && !kept.places.as_ref().unwrap().contains_key("bob"));
 
         kept.books = Some((0..BOOKS).map(|n| (format!("p{n}"), Book { cards: vec!["c".into()], at: n as i64 })).collect());
         kept.keep_book(&data, "new".into(), "c", 9_000_000).unwrap();
@@ -423,6 +438,18 @@ mod tests {
             kept.keep_book(&data, "new".into(), &format!("c{}", n / 2), 9_000_001).unwrap();
         }
         assert_eq!(kept.cards_of(&data, "new").unwrap(), ["c", "c0", "c1", "c2", "c3", "c4", "c5", "c6"]);
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    /// One name does not push the places of another out (the review of 2026-12-29, finding 13).
+    #[test]
+    fn a_name_lets_go_of_its_own_places_first() {
+        let data = folder("names");
+        let many = |n: usize| (0..n).map(|n| (format!("d{n}"), place(n as i64 + 10))).collect::<BTreeMap<_, _>>();
+        let mut kept = Kept { places: Some(BTreeMap::from([("ann".to_string(), many(1_000)), ("bob".to_string(), BTreeMap::from([("old".to_string(), place(1))]))])), books: None };
+        kept.keep_place(&data, "ann", "new", place(9_000_000)).unwrap();
+        assert_eq!(kept.places.as_ref().unwrap()["ann"].len(), 1_000);
+        assert!(kept.place(&data, "ann", "d0").unwrap().is_none() && kept.place(&data, "bob", "old").unwrap().is_some());
         let _ = std::fs::remove_dir_all(&data);
     }
 
