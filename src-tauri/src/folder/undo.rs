@@ -99,7 +99,8 @@ pub enum Way {
     Shelf { shelf: String, name: String, books: Vec<String>, on: bool },
     /// Files of a book that the gesture brought into it (`on`: a format attached, those a merge
     /// brought) or took out of it (a format replaced). Out, a file is in the library's bin
-    /// (`entries`, one for each file of `files`, in that order); in, it is in the book's folder
+    /// (`entries`, one for each file of `files`, in that order; back in, the entries they came out
+    /// of, empty for one that came back to the card alone); in, it is in the book's folder
     /// and on its card (known there by its SHA-256, whatever its name). `back_changed` is when
     /// the card said its files changed before the last turn. The rest of the card is not looked
     /// at: a file brought in leaves (but not another that has taken its place, and its name), and
@@ -768,8 +769,9 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         }
         progress(done, total);
     }
-    // (out of its turn, it left alone what it could not turn: what a kill left is still to be known)
-    entry.begun = if in_turn { None } else { begun };
+    // (out of its turn it left alone what it could not turn, and stopped it did not come to all of it:
+    // what a kill left is still to be known)
+    entry.begun = if in_turn && !(turning.cut && turned.stopped) { None } else { begun };
     let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     // A gesture noted meanwhile may have dropped this one (too old, or wholly taken back), or given
     // its file another name. What is taken back is not done again on top of it (see `record`).
@@ -1086,6 +1088,7 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                     }
                 }
                 bin::take_out_all(library, &out).map_err(|e| AppError::new("notInBin", e))?;
+                next_entries.clone_from(entries);
                 open.write(|card| {
                     for file in &named {
                         if !card.files.iter().any(|f| same_file(f, file)) {
@@ -1101,7 +1104,8 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                 // journal said so: it is in the folder still, or in the bin, or it could not come back.
                 // (Under the name it had last: an attached file is noted under its first one.)
                 let mut away: Vec<Option<String>> = Vec::new();
-                for file in &mut named {
+                for (n, file) in named.iter_mut().enumerate() {
+                    let was_missing = entries.get(n).is_some_and(String::is_empty);
                     let (entry, name) = if named_now(file) {
                         (None, file.name.clone())
                     } else if let Some(name) = unnamed(&dir, &open.card, file) {
@@ -1111,8 +1115,8 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, turning: Turning
                     } else {
                         match bin::holding(library, &dir, file) {
                             Some((entry, name)) => (Some(entry), name),
-                            // (one replaced that was missing already, off the card when the turn was killed)
-                            None if turning.cut && !on => (Some(String::new()), file.name.clone()),
+                            // (one that was missing already, off the card when the turn was killed)
+                            None if turning.cut && was_missing => (Some(String::new()), file.name.clone()),
                             None => return Err(AppError::new("notInBin", &file.name)),
                         }
                     };

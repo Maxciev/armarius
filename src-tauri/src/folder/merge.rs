@@ -1427,6 +1427,30 @@ mod tests {
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
     }
 
+    /// The PDF replaced was changed by another program since its card was written, so that the bin's
+    /// is not known for it: said, not taken for one that was missing. No file is lost.
+    #[test]
+    fn a_replaced_file_changed_on_the_disk_is_not_said_missing_after_a_kill() {
+        let own = "Mort - Terry Pratchett.pdf";
+        for at in 1..=4 {
+            let (place, id, _) = two_morts("changed-then-cut");
+            let dir = with_a_pdf_named(&place, id, own);
+            fs::write(dir.join(own), b"the earlier PDF, and notes").unwrap();
+            attached(&place, id, b"the new PDF");
+            assert!(turn(&place, true).left.is_empty());
+            assert_eq!(fs::read(dir.join(own)).unwrap(), b"the earlier PDF, and notes");
+            assert!(killed_at(&place, false, at));
+            assert_eq!(turn(&place, false).left[0].error.code, "notInBin", "cut at {at}");
+            for back in [true, false] {
+                let mut sizes: Vec<u64> = bin::list(&place.library).unwrap().iter().map(|b| b.size).collect();
+                sizes.extend(pdfs(&dir).1.iter().map(|name| fs::metadata(dir.join(name)).unwrap().len()));
+                sizes.sort_unstable();
+                assert_eq!(sizes, [11, 26], "cut at {at}");
+                turn(&place, back);
+            }
+        }
+    }
+
     /// The same when another gesture was made since the kill, and "Undo" asked on this one before its
     /// turn: refused, nothing moved, it is still made good in its turn.
     #[test]

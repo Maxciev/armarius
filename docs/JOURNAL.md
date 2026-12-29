@@ -5405,9 +5405,19 @@ What the entry above had left, and more than it said. A test kills the program a
 - **Two others of the same cause**: a PDF replaced that was missing already counts as missing, and is no longer looked for in the bin; one wholly back before the kill is left where it is.
 - A version before this one reads such a file name too: it passes over what it does not know there (by reading).
 
-**Tests**: two new in `folder/merge.rs`; 1,151 pass in the Rust.
+**Tests**: three new in `folder/merge.rs`; 1,152 pass in the Rust.
 
-**Read by someone else** (`risk-reviewer`): READING
+**Read by someone else** (`risk-reviewer`): `PASS`. The same gestures in two libraries, one of them killed and turned again (300 pairs): 136 differ on `main`, none here. Put right after it:
+
+- A PDF replaced that another program had changed since its card was written is not found in the bin by its size; after a kill it passed for one that was missing, and nothing was said. The journal now keeps which file came back to the card alone; another that is not found is said ("not in the bin"), as on `main`.
+- A turn made good and stopped by the user before its end keeps its mark.
+
+**Found by the same reading, tried on `main` too, and left**:
+
+- **Without any kill**: edit a book, attach a PDF in place of another, Ctrl+Z, Ctrl+Z: the second says "changed since", and the edit stays. The date the files changed, put back by the first, is the one of the new file (`merge.rs`, `attach_noted`, `back_changed`).
+- After a kill made good, an edit made after the attachment cannot be done again: the same date.
+- **A merge killed after a book has moved is not made good**: taken back, the next Ctrl+Z says that the bin has no such entry though the book is back; done again, the other book stays in the library's bin and Ctrl+Z does not bring it back. Every book and format was in the library or in its bin.
+- Killed between the writing of the journal's new file and the removal of the old one, the gesture is offered once more and does nothing.
 
 **Not tried**: the application's window; a real library; a cut of the power (the program is killed, the computer is not); a Mac.
 
