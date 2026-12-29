@@ -2191,6 +2191,8 @@
     "editMany": "Modifiés : {{books}}",
     "tagRenamed": "Étiquette renommée « {{name}} » : {{books}}",
     "merge": "Réunis en un : « {{name}} »",
+    "mergedByItself": "Changements de deux ordinateurs réunis : {{books}}",
+    "mergedByItselfOne": "Changements de deux ordinateurs réunis : « {{name}} »",
     "attach": "Fichier joint : « {{name}} »",
     "rename": "Renommés : {{folders}}",
     "readings": "Lectures reprises : {{books}}"

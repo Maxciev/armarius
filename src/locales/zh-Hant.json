@@ -2007,6 +2007,8 @@
     "editMany": "已編輯：{{books}}",
     "tagRenamed": "標籤已重新命名為「{{name}}」：{{books}}",
     "merge": "已合為一本：「{{name}}」",
+    "mergedByItself": "已合併兩台電腦上的變更：{{books}}",
+    "mergedByItselfOne": "已合併兩台電腦上的變更：「{{name}}」",
     "attach": "已附加檔案：「{{name}}」",
     "rename": "已重新命名：{{folders}}",
     "readings": "匯入的閱讀記錄：{{books}}"

@@ -23,6 +23,7 @@
 
 use super::bin::{self, Gone, Kind};
 use super::card::{self, CARD_FILE, COVER_FILE, Card, HISTORY_DIR, Open};
+use super::together::{Past, Who};
 use super::{add, index, stat};
 use crate::bookfile;
 use crate::error::{AppError, AppResult};
@@ -304,8 +305,7 @@ fn conflict(library: &Path, path: &str) -> Option<Conflict> {
         conflict.original_unreadable = mine.is_none();
         conflict.copy_unreadable = theirs.is_none();
         if let (Some(mine), Some(theirs)) = (mine, theirs) {
-            let base = base_of(&library.join(conflict.book.as_deref().unwrap_or_default()), &mine, &theirs);
-            let (fields, same) = compare(&mine, &theirs, base.as_ref());
+            let (fields, same) = compared(&library.join(conflict.book.as_deref().unwrap_or_default()), &mine, &theirs);
             conflict.fields = fields;
             conflict.same = same;
         }
@@ -314,7 +314,7 @@ fn conflict(library: &Path, path: &str) -> Option<Conflict> {
 }
 
 /// A card's fields, as JSON: None when the bytes are not a card (not an object, or no id).
-fn card_fields(bytes: &[u8]) -> Option<Map<String, Value>> {
+pub(super) fn card_fields(bytes: &[u8]) -> Option<Map<String, Value>> {
     let fields: Map<String, Value> = serde_json::from_slice(bytes).ok()?;
     serde_json::from_value::<Card>(Value::Object(fields.clone())).ok().filter(|card| !card.id.is_empty())?;
     Some(super::fields::apart(fields))
@@ -345,7 +345,7 @@ pub(super) fn when_changed<'a>(card: &'a Map<String, Value>, field: &str) -> Opt
 fn base_of(dir: &Path, mine: &Map<String, Value>, theirs: &Map<String, Value>) -> Option<Map<String, Value>> {
     let differ: Vec<&String> = mine.keys().chain(theirs.keys()).filter(|k| !BOOKKEEPING.contains(&k.as_str()) && mine.get(*k) != theirs.get(*k)).collect();
     let mut best: Option<(usize, Map<String, Value>)> = None;
-    for base in card::history(dir).into_iter().rev().filter_map(|entry| fs::read(&entry.card).ok().and_then(|bytes| card_fields(&bytes))) {
+    for base in card::history(dir).into_iter().rev().filter(|entry| !card::is_a_version(&entry.stamp)).filter_map(|entry| fs::read(&entry.card).ok().and_then(|bytes| card_fields(&bytes))) {
         if base.get("id") != mine.get("id") {
             continue;
         }
@@ -393,6 +393,22 @@ pub(super) fn compare(mine: &Map<String, Value>, theirs: &Map<String, Value>, ba
     (fields, same)
 }
 
+/// `compare`, for two cards of the book in `dir`: who changed each field as its earlier versions
+/// prove it (`together::Past`); where they prove nothing, as the version nearest to both says.
+fn compared(dir: &Path, mine: &Map<String, Value>, theirs: &Map<String, Value>) -> (Vec<Field>, usize) {
+    let (mut fields, same) = compare(mine, theirs, base_of(dir, mine, theirs).as_ref());
+    let past = Past::of(dir, mine.get("id").unwrap_or(&Value::Null));
+    let explained = past.explained(mine, theirs);
+    for field in &mut fields {
+        match past.who(mine, theirs, &field.name, &explained) {
+            Who::One(side) => field.changed_by = Some(side),
+            Who::Both(_) => field.changed_by = None,
+            Who::Unknown => {}
+        }
+    }
+    (fields, same)
+}
+
 /// How a conflict is settled.
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -412,14 +428,18 @@ pub enum Keep {
 /// value comes from, follow the card each field was taken from. An error naming the fields both
 /// changed that `picks` does not settle.
 pub(super) fn merged(mine: &Map<String, Value>, theirs: &Map<String, Value>, base: Option<&Map<String, Value>>, picks: &BTreeMap<String, Side>) -> AppResult<Map<String, Value>> {
-    let (fields, _) = compare(mine, theirs, base);
+    merged_as(mine, theirs, &compare(mine, theirs, base).0, picks)
+}
+
+/// `merged`, for fields compared already.
+fn merged_as(mine: &Map<String, Value>, theirs: &Map<String, Value>, fields: &[Field], picks: &BTreeMap<String, Side>) -> AppResult<Map<String, Value>> {
     let unsettled: Vec<&str> = fields.iter().filter(|f| f.changed_by.is_none() && !picks.contains_key(&f.name)).map(|f| f.name.as_str()).collect();
     if !unsettled.is_empty() {
         return Err(AppError::new("conflictCrossed", unsettled.join(", ")));
     }
     let mut out = mine.clone();
     let mut taken: BTreeMap<&str, Side> = BTreeMap::new();
-    for field in &fields {
+    for field in fields {
         let side = field.changed_by.or_else(|| picks.get(&field.name).copied()).unwrap_or(Side::Original);
         taken.insert(dated_by(&field.name), side);
         taken.insert(field.name.as_str(), side);
@@ -508,18 +528,27 @@ pub fn settle(library: &Path, data: &Path, copy: &str, keep: Keep, picks: &BTree
             let dir = library.join(found.book.as_deref().ok_or_else(|| AppError::new("notAStray", copy))?);
             let theirs_bytes = fs::read(&copy_path)?;
             let theirs = card_fields(&theirs_bytes).ok_or_else(|| AppError::new("badCard", copy))?;
+            let mine_bytes = fs::read(dir.join(CARD_FILE)).unwrap_or_default();
             let card: Card = match keep {
                 Keep::Copy => serde_json::from_value(Value::Object(super::fields::together(theirs))).map_err(|e| AppError::new("badCard", e))?,
                 _ => {
-                    let mine = card_fields(&fs::read(dir.join(CARD_FILE))?).ok_or_else(|| AppError::new("badCard", dir.join(CARD_FILE).display()))?;
-                    let base = base_of(&dir, &mine, &theirs);
-                    serde_json::from_value(Value::Object(super::fields::together(merged(&mine, &theirs, base.as_ref(), picks)?))).map_err(|e| AppError::new("badCard", e))?
+                    let mine = card_fields(&mine_bytes).ok_or_else(|| AppError::new("badCard", dir.join(CARD_FILE).display()))?;
+                    let (fields, _) = compared(&dir, &mine, &theirs);
+                    serde_json::from_value(Value::Object(super::fields::together(merged_as(&mine, &theirs, &fields, picks)?))).map_err(|e| AppError::new("badCard", e))?
                 }
             };
             match Open::at(&dir) {
                 Ok(mut open) => {
+                    // (one changed since it was read, by a sync tool or by the other pass, is
+                    // not written over: the page shows the two as they are now)
+                    let changed = || AppError::new("cardChanged", dir.join(CARD_FILE).display());
+                    if keep == Keep::Both && open.bytes() != mine_bytes {
+                        return Err(changed());
+                    }
                     open.keep(now, false)?;
-                    open.write(|c| *c = card.clone())?;
+                    if !open.replace(&card)? {
+                        return Err(changed());
+                    }
                 }
                 // the card under its own name does not read: it is kept in `history/` as it is,
                 // and the copy written in its place

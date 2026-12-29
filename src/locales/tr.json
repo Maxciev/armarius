@@ -2099,6 +2099,8 @@
     "editMany": "Düzenlendi: {{books}}",
     "tagRenamed": "Etiketin yeni adı “{{name}}”: {{books}}",
     "merge": "Tek kitap yapıldı: “{{name}}”",
+    "mergedByItself": "İki bilgisayardaki değişiklikler birleştirildi: {{books}}",
+    "mergedByItselfOne": "İki bilgisayardaki değişiklikler birleştirildi: “{{name}}”",
     "attach": "Dosya eklendi: “{{name}}”",
     "rename": "Yeniden adlandırıldı: {{folders}}",
     "readings": "Aktarılan okumalar: {{books}}"

@@ -2204,6 +2204,8 @@
     "editMany": "נערכו: {{books}}",
     "tagRenamed": "שם התגית שונה ל„{{name}}”: {{books}}",
     "merge": "אוחדו לאחד: „{{name}}”",
+    "mergedByItself": "השינויים משני מחשבים אוחדו: {{books}}",
+    "mergedByItselfOne": "השינויים משני מחשבים אוחדו: “{{name}}”",
     "attach": "קובץ צורף: „{{name}}”",
     "rename": "שונה שם: {{folders}}",
     "readings": "קריאות שיובאו: {{books}}"
