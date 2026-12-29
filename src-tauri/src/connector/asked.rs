@@ -91,6 +91,12 @@ pub(super) fn enough(why: String) -> AppError {
 }
 
 impl Asked {
+    /// While what is returned lives, a call that counts the names asked waits there.
+    #[cfg(test)]
+    pub(super) fn held(&self) -> std::sync::MutexGuard<'_, impl Sized> {
+        lock(&self.names)
+    }
+
     /// Whether one more name may be asked now.
     pub(super) fn may_name(&self) -> AppResult<()> {
         let mut names = lock(&self.names);

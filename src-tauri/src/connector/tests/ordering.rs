@@ -378,6 +378,40 @@ fn a_new_book_of_a_saga_in_order_is_left_without_a_place() {
     assert_eq!(written[&card(7)].series, Some(SeriesRef { name: PARTS[0].into(), index: Some(7.0) }));
 }
 
+/// Two calls about one same saga that nobody asked the sources about yet, both of them running: one
+/// asking begins, and each is told where it is. (Until 2026-12-28 the second was now and then
+/// refused by `alreadyRunning`, beside the very asking it was about.)
+#[test]
+fn two_calls_at_once_begin_one_asking() {
+    let made = library("saga-at-once");
+    let gate = Arc::new(Mutex::new(()));
+    let (at, asked) = sources(gate.clone());
+    stand_in_for_searches_of(&made.data, &at);
+    let (connector, _) = connector(&made.data);
+    connector.follow(&everything_on());
+    let mut assistant = Assistant::at(&made.data, Revision::Of2025);
+    let shut = gate.lock().unwrap();
+    // each has seen that nothing is asked, and goes no further, when the other looks: if it may
+    let count = connector.shared.words_asked.held();
+    for _ in 0..2 {
+        assistant.send("series_lists", json!({ "name": SAGA }));
+    }
+    std::thread::sleep(Duration::from_millis(500));
+    drop(count);
+    for _ in 0..2 {
+        let answer = assistant.read().unwrap();
+        assert_eq!(answer["result"]["structuredContent"]["finished"], false, "{answer}");
+    }
+    drop(shut);
+    let until = Instant::now() + Duration::from_secs(30);
+    while assistant.call("series_lists", json!({ "name": SAGA })).unwrap()["finished"] == false {
+        assert!(Instant::now() < until, "the sources are still asked");
+    }
+    let asked = asked.lock().unwrap();
+    // (each source is asked once: ISFDB for its page, by one request)
+    assert_eq!(asked.iter().filter(|address| address.starts_with("www.isfdb.org/cgi-bin/se.cgi")).count(), 1, "{asked:?}");
+}
+
 #[test]
 fn what_cannot_be_put_in_order_is_said() {
     let made = library("saga-refused");

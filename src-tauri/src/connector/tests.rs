@@ -11,7 +11,7 @@ mod organizing;
 mod trying;
 
 use super::door::{Knocked, Name, knock};
-use super::{Asked, Call, Connector, PAGE_COMES, Told, WINDOW_ANSWERS, presence, relay, server, tools, written};
+use super::{ASKED_IN_ALL, Asked, Call, Connector, PAGE_COMES, Told, presence, relay, server, tools, written};
 use crate::folder::card::{BookFile, CARD_FORMAT, Card, SeriesRef};
 use crate::settings::{ConnectorAreas, ConnectorSettings};
 use serde_json::{Map, Value, json};
@@ -658,8 +658,22 @@ fn what_is_asked_before_the_page_listens_is_answered_once_it_does() {
     assert_eq!(result.unwrap_err().code, "connectorNoWindow");
     assert!(from.elapsed() >= Duration::from_millis(250) && from.elapsed() < long);
     assert!(nobody.shared.asked.lock().unwrap().is_empty());
-    // the times said, together, are within what a call may last
-    assert!(PAGE_COMES + WINDOW_ANSWERS <= server::LONGEST_CALL);
+    // the times said are within what a call may last, and leave the page the time to answer
+    const { assert!(ASKED_IN_ALL.as_secs() < server::LONGEST_CALL.as_secs() && PAGE_COMES.as_secs() + 2 <= ASKED_IN_ALL.as_secs()) };
+}
+
+/// A page that comes late on a computer kept busy by something else is waited for: Windows' own
+/// services held it back 13 to 21 seconds on GitHub's computers (2026-12-28), where fifteen were given.
+#[test]
+fn a_page_that_comes_after_sixteen_seconds_is_still_asked() {
+    let connector = Arc::new(Connector::beside(&std::env::temp_dir(), Default::default(), |_| {}));
+    let asking = connector.clone();
+    let answer = std::thread::spawn(move || asking.shared.ask_window("layoutDrop", json!({}), None).map_err(|error| error.code));
+    std::thread::sleep(Duration::from_secs(16));
+    for one in connector.page_listens("late") {
+        connector.answer(one.id, json!({ "ok": { "dropped": false } }));
+    }
+    assert_eq!(answer.join().unwrap(), Ok(json!({ "dropped": false })));
 }
 
 // ---------------------------------------------------------------- The relay, as a program
