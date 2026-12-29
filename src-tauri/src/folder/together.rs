@@ -3,8 +3,7 @@
 //!
 //! Two computers change one file before the tool carried either change to the other: the tool
 //! keeps one under the file's name and leaves the other beside it (`book (conflicted copy).json`).
-//! And where a change of title or of author gave the book's folder another name on one of them,
-//! the other's card is left alone in a folder of the old name. Both are put together here:
+//! The two are put together here:
 //!
 //! - a card, field by field, each from the computer that changed it. Which one did is **proven**,
 //!   not guessed ([`Past`]): every change of a field keeps the card as it was in `history/`, under
@@ -16,17 +15,23 @@
 //! - a book's notes (`notes::merged`), a shelf, the fields of one's own, the goals, what is
 //!   remembered of an e-reader: entry by entry, the later change.
 //!
+//! **Two folders of one book are not.** A change of title or of author gives the book's folder
+//! another name on one computer, and the other's card may be left alone in a folder of the old name.
+//! A folder left so and a folder still coming, its card before its book, cannot be told apart from
+//! what the disk holds: the one that was coming went to the bin, and the book had no card (two
+//! readings, 2026-12-29). They stay the user's, shown in "My library".
+//!
 //! In this order: the two versions are in `history/`, the one put together is written if the file
 //! is still as it was read, and only then the copy goes to the bin. A cut anywhere leaves both,
 //! and the next pass does the same again. Every date written is one the two versions had, never
 //! the present: two computers that each put the same two together write the same file.
 
-use super::card::{self, CARD_FILE, COVER_FILE, Card, HISTORY_DIR, Open};
+use super::card::{self, CARD_FILE, COVER_FILE, Card, Open};
 use super::found::Side;
 use super::index::{self, Changed};
 use super::notes::{self, NOTES_FILE};
 use super::undo::{self, Way};
-use super::{bin, cut_point, edit, fields, goals, lock, marks, names, shelves};
+use super::{bin, cut_point, edit, fields, goals, lock, marks, shelves};
 use crate::device::shelf as readers;
 use crate::error::{AppError, AppResult};
 use serde_json::{Map, Value};
@@ -80,20 +85,18 @@ pub(super) enum Who<'a> {
 }
 
 impl Past {
-    /// The earlier versions of the book `id` kept in these folders.
-    pub(super) fn of(dirs: &[&Path], id: &Value) -> Past {
-        let kept = dirs.iter().flat_map(|dir| card::history(dir));
-        let mut entries: Vec<(String, Entry)> = kept
+    /// The earlier versions of the book `id` kept in its folder.
+    pub(super) fn of(dir: &Path, id: &Value) -> Past {
+        let mut entries: Vec<Entry> = card::history(dir)
+            .into_iter()
             .filter_map(|entry| {
                 let card = super::found::card_fields(&fs::read(&entry.card).ok()?)?;
                 let at = entry.stamp.split('-').next().unwrap_or_default().to_string();
-                (card.get("id") == Some(id)).then(|| (entry.stamp.clone(), Entry { at, version: card::is_a_version(&entry.stamp), card }))
+                (card.get("id") == Some(id)).then(|| Entry { at, version: card::is_a_version(&entry.stamp), card })
             })
             .collect();
-        entries.sort_by(|a, b| a.1.at.cmp(&b.1.at));
-        // (two folders of one book hold the same entries, but those kept since they parted)
-        entries.dedup_by(|a, b| a.0 == b.0 && a.1.card == b.1.card);
-        Past { entries: entries.into_iter().map(|(_, entry)| entry).collect() }
+        entries.sort_by(|a, b| a.at.cmp(&b.at));
+        Past { entries }
     }
 
     /// What a field said, from the card now back to the first version kept, and the entries that
@@ -435,10 +438,10 @@ fn own_copies(library: &Path) -> Vec<String> {
 /// The copies looked at and left, by library: looked at again when their book changes.
 static LEFT: Mutex<Option<HashMap<PathBuf, BTreeSet<String>>>> = Mutex::new(None);
 
-/// Whether a copy, or a second folder, of the book in `folder` was left.
+/// Whether a copy of something of the book in `folder` was left.
 pub(super) fn waits(library: &Path, folder: &str) -> bool {
     let left = LEFT.lock().unwrap_or_else(PoisonError::into_inner);
-    left.as_ref().and_then(|left| left.get(library)).is_some_and(|left| left.iter().any(|path| path.strip_prefix(folder).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))))
+    left.as_ref().and_then(|left| left.get(library)).is_some_and(|left| left.iter().any(|path| path.strip_prefix(folder).is_some_and(|rest| rest.starts_with('/'))))
 }
 
 /// The copies left of the books in these folders.
@@ -488,46 +491,24 @@ static TURN: Mutex<()> = Mutex::new(());
 pub fn put_all(library: &Path, data: &Path, now: i64, system: Bin) -> AppResult<Done> {
     let strays = index::strays_found(data)?;
     let copies: Vec<String> = strays.conflicts.into_iter().chain(own_copies(library)).collect();
-    let folders = twice(library, data, strays.copies, &|_| true)?;
-    put(library, data, copies, folders, now, system)
+    put(library, data, copies, now, system)
 }
 
 /// What changed in the folder, that the watching gathered: the copies that came (`copies`), the
-/// books that changed (`books`, and every one of `authors`), of which one may have a copy left
-/// before, and whether one of Armarius's own files did (`own`).
-#[allow(clippy::too_many_arguments)]
-pub(super) fn put_these(library: &Path, data: &Path, copies: &BTreeSet<String>, books: &BTreeSet<String>, authors: &BTreeSet<String>, own: bool, now: i64, system: Bin) -> AppResult<Done> {
+/// books that changed (`books`), of which one may have a copy left before, and whether one of
+/// Armarius's own files did (`own`).
+pub(super) fn put_these(library: &Path, data: &Path, copies: &BTreeSet<String>, books: &BTreeSet<String>, own: bool, now: i64, system: Bin) -> AppResult<Done> {
     let mut all: BTreeSet<String> = copies.iter().cloned().chain(left_of(library, books)).collect();
     if own {
         all.extend(own_copies(library));
     }
-    let touched = |folder: &str| books.contains(folder) || folder.split('/').next().is_some_and(|author| authors.contains(author));
-    let folders = if books.is_empty() && authors.is_empty() { Vec::new() } else { twice(library, data, index::strays_found(data)?.copies, &touched)? };
-    put(library, data, all.into_iter().collect(), folders, now, system)
+    put(library, data, all.into_iter().collect(), now, system)
 }
 
-/// The books in two folders now, of those a reading found so and of which one folder is `wanted`:
-/// the folder the index has, and the other.
-fn twice(library: &Path, data: &Path, found: Vec<index::Copied>, wanted: &dyn Fn(&str) -> bool) -> AppResult<Vec<(String, String)>> {
-    let holds = |folder: &str, id: &str| Card::read(&library.join(folder)).is_ok_and(|card| card.id == id);
-    let mut out = Vec::new();
-    for copy in found {
-        if let Some(shown) = index::by_card_id(data, &copy.id)?.map(|at| at.folder)
-            && names::key(&shown) != names::key(&copy.folder)
-            && (wanted(&shown) || wanted(&copy.folder))
-            && holds(&copy.folder, &copy.id)
-            && holds(&shown, &copy.id)
-        {
-            out.push((shown, copy.folder));
-        }
-    }
-    Ok(out)
-}
-
-fn put(library: &Path, data: &Path, copies: Vec<String>, folders: Vec<(String, String)>, now: i64, system: Bin) -> AppResult<Done> {
+fn put(library: &Path, data: &Path, copies: Vec<String>, now: i64, system: Bin) -> AppResult<Done> {
     let mut done = Done::default();
     let copies: Vec<(String, What)> = copies.into_iter().filter(|path| library.join(path).is_file()).filter_map(|path| what(library, &path).map(|what| (path, what))).collect();
-    if copies.is_empty() && folders.is_empty() {
+    if copies.is_empty() {
         return Ok(done);
     }
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
@@ -563,27 +544,9 @@ fn put(library: &Path, data: &Path, copies: Vec<String>, folders: Vec<(String, S
             ways.push(*way);
         }
     }
-    let (mut left_folders, mut gone_too) = (Vec::new(), Vec::new());
-    for (shown, folder) in &folders {
-        let gone = match two_folders(library, data, shown, folder, now, system) {
-            Ok(Some(joined)) => {
-                touched.extend([joined.into, joined.from]);
-                ways.extend(joined.way);
-                joined.gone
-            }
-            Ok(None) => false,
-            Err(error) => {
-                crate::faults::note("together", &format!("{folder}: {}: {}", error.code, error.detail));
-                false
-            }
-        };
-        if gone { &mut gone_too } else { &mut left_folders }.extend([shown.clone(), folder.clone()]);
-    }
-    let looked_at: Vec<String> = copies.iter().map(|(path, _)| path.clone()).chain(folders.into_iter().flat_map(|(shown, folder)| [shown, folder])).collect();
-    set_left(library, &looked_at, &left.iter().cloned().chain(left_folders).collect::<Vec<_>>());
+    set_left(library, &copies.iter().map(|(path, _)| path.clone()).collect::<Vec<_>>(), &left);
     // (those "My library" can settle: it knows a copy by its name)
     let shown: Vec<String> = left.iter().filter(|path| is_shown(path)).cloned().collect();
-    gone.extend(gone_too);
     let left = index::set_conflicts(data, &gone, &shown)?;
     if done.fields {
         index::fields_changed(library, data)?;
@@ -640,7 +603,7 @@ fn card_copy(library: &Path, data: &Path, book: &str, path: &str, now: i64, syst
             return Ok(Became::Together(None));
         }
         let (Some(mine), Some(theirs)) = (whole_card(&dir, open.bytes()), whole_card(&dir, &theirs_bytes)) else { return Ok(Became::Left) };
-        let past = Past::of(&[&dir], &mine["id"]);
+        let past = Past::of(&dir, &mine["id"]);
         let Ok(made) = card_of(&mine, &theirs, &past, &|files| files_there(&dir, files), dir.join(COVER_FILE).is_file()) else { return Ok(Became::Left) };
         let made = made_card(made)?;
         let id = number_of(data, &open.card.id)?;
@@ -718,160 +681,11 @@ fn keep_own(library: &Path, name: &str, own: &[u8], copy: &[u8], now: i64) -> Ap
     Ok(())
 }
 
-// ---------------------------------------------------------------- A folder of an old name
-
-/// Two folders of one book put together.
-struct Joined {
-    /// The folder the book is in, and the one that was left.
-    into: String,
-    from: String,
-    /// The one left is in the bin.
-    gone: bool,
-    way: Option<Way>,
-}
-
-/// Whether the folder holds a card, its notes and its earlier versions, and nothing else: what a
-/// sync tool leaves of a folder another computer renamed, when its card had changed here.
-fn is_a_remnant(dir: &Path) -> bool {
-    let Ok(entries) = fs::read_dir(dir) else { return false };
-    let all: Vec<_> = entries.flatten().collect();
-    let plain = |folder: &Path| fs::read_dir(folder).is_ok_and(|inner| inner.flatten().all(|entry| entry.file_type().is_ok_and(|kind| kind.is_file())));
-    let own = |entry: &fs::DirEntry| {
-        let name = entry.file_name();
-        let kind = entry.file_type();
-        ([CARD_FILE, NOTES_FILE].iter().any(|own| name == *own) && kind.as_ref().is_ok_and(fs::FileType::is_file))
-            || (name == HISTORY_DIR && kind.is_ok_and(|kind| kind.is_dir()) && plain(&entry.path()))
-    };
-    all.iter().any(|entry| entry.file_name() == CARD_FILE) && all.iter().all(own)
-}
-
-/// Whether the folder holds every file its card names, and one at least.
-fn is_whole(dir: &Path) -> bool {
-    Card::read(dir).is_ok_and(|card| !card.files.is_empty() && card.files.iter().all(|file| holds(dir, file)))
-}
-
-/// The files two cards name are the same, whatever their names.
-fn same_files(a: &Card, b: &Card) -> bool {
-    let of = |card: &Card| -> Option<Vec<String>> {
-        let mut all: Vec<String> = card.files.iter().map(|file| file.sha256.clone()).collect::<Option<_>>()?;
-        all.sort();
-        Some(all)
-    };
-    of(a).is_some_and(|files| of(b) == Some(files))
-}
-
-/// Whether the folder's name was given by `mine` and not by `theirs`: its title or its authors
-/// differ, and `mine` is proven to have changed them. A folder still coming, whose card and
-/// history came before its book, looks as one that a renaming left does: there the card without
-/// a book is the one that has the new name.
-fn has_the_new_name(mine: &Fields, theirs: &Fields, past: &Past) -> bool {
-    let explained = past.explained(mine, theirs);
-    let named: Vec<&str> = ["title", "authors"].into_iter().filter(|field| mine.get(*field) != theirs.get(*field)).collect();
-    !named.is_empty() && named.iter().all(|field| past.who(mine, theirs, field, &explained) == Who::One(Side::Original))
-}
-
-/// A book whose folder took another name on one computer while its card changed on the other: the
-/// folder of the new name (`has_the_new_name`) holds the book, the one of the old name the other
-/// computer's card and nothing of the book (`is_a_remnant`). The second card is put with the first, its earlier
-/// versions and its notes too, and what is left of its folder goes to the bin. None when it is
-/// not that (two whole folders, one still coming), or in doubt: nothing is changed.
-fn two_folders(library: &Path, data: &Path, a: &str, b: &str, now: i64, system: Bin) -> AppResult<Option<Joined>> {
-    let whole = |into: &str, from: &str| is_whole(&library.join(into)) && is_a_remnant(&library.join(from));
-    let (into, from) = if whole(a, b) {
-        (a, b)
-    } else if whole(b, a) {
-        (b, a)
-    } else {
-        return Ok(None);
-    };
-    let (dir, old) = (library.join(into), library.join(from));
-    for _ in 0..TRIES {
-        if whole_card(&dir, &fs::read(dir.join(CARD_FILE))?).is_none() {
-            return Ok(None);
-        }
-        let mut open = Open::at(&dir)?;
-        let theirs_bytes = fs::read(old.join(CARD_FILE))?;
-        let (Some(mine), Some(mut theirs)) = (whole_card(&dir, open.bytes()), whole_card(&old, &theirs_bytes)) else { return Ok(None) };
-        let their_card = Card::parse(&old, &theirs_bytes)?;
-        if their_card.id != open.card.id || !same_files(&open.card, &their_card) {
-            return Ok(None);
-        }
-        // (their names are those of the folder that holds them)
-        theirs.insert("files".into(), mine.get("files").cloned().unwrap_or_default());
-        let past = Past::of(&[&dir, &old], &mine["id"]);
-        if !has_the_new_name(&mine, &theirs, &past) {
-            return Ok(None);
-        }
-        let Ok(made) = card_of(&mine, &theirs, &past, &|files| files_there(&dir, files), dir.join(COVER_FILE).is_file()) else { return Ok(None) };
-        let made = made_card(made)?;
-        let id = number_of(data, &open.card.id)?;
-        let their_earlier = earlier(&old)?;
-        let Some(to_bring) = to_bring(&dir, &their_earlier) else { return Ok(None) };
-        let their_notes = fs::read(old.join(NOTES_FILE)).ok();
-        fs::create_dir_all(dir.join(HISTORY_DIR))?;
-        for (name, bytes) in to_bring {
-            crate::durable::write(&dir.join(HISTORY_DIR).join(name), bytes)?;
-        }
-        cut_point();
-        let [own, _] = card::keep_versions(&dir, CARD_FILE, open.bytes(), &theirs_bytes, now)?;
-        // (its notes before its card: what cannot be read there stops all of it)
-        if let Some(bytes) = &their_notes
-            && !crate::durable::write_unless_changed(&dir.join(NOTES_FILE), bytes, || !dir.join(NOTES_FILE).exists())?
-        {
-            notes::put_version(&dir, bytes, &old.join(NOTES_FILE), now)?;
-        }
-        let mut way = None;
-        if made != open.card {
-            cut_point();
-            if !open.replace(&made)? {
-                continue;
-            }
-            way = Some(Way::together(id, &open.card, CARD_FILE, own, open.bytes()));
-        }
-        cut_point();
-        // it goes only if it is still what was put together
-        let same = is_a_remnant(&old) && fs::read(old.join(CARD_FILE)).is_ok_and(|now| now == theirs_bytes) && fs::read(old.join(NOTES_FILE)).ok() == their_notes && earlier(&old)? == their_earlier;
-        let gone = same && bin::away(library, &old, bin::Kind::Book, &their_card.title, system).is_ok();
-        if gone && let Some(author) = old.parent() {
-            // (the author's folder, when it was the last of it)
-            let _ = fs::remove_dir(author);
-        }
-        return Ok(Some(Joined { into: into.into(), from: from.into(), gone, way }));
-    }
-    Err(AppError::new("cardChanged", dir.display()))
-}
-
-/// A file of `history/`: its name, what it holds.
-type Earlier = (String, Vec<u8>);
-
-/// The files of the `history/` of the folder `dir`, by name.
-fn earlier(dir: &Path) -> AppResult<Vec<Earlier>> {
-    let mut out = Vec::new();
-    for entry in fs::read_dir(dir.join(HISTORY_DIR)).into_iter().flatten().flatten() {
-        out.push((entry.file_name().to_string_lossy().into_owned(), fs::read(entry.path())?));
-    }
-    out.sort();
-    Ok(out)
-}
-
-/// Those that `dir`'s `history/` does not have; None when the two have different files of one name.
-fn to_bring<'a>(dir: &Path, earlier: &'a [Earlier]) -> Option<Vec<&'a Earlier>> {
-    let mut out = Vec::new();
-    for file in earlier {
-        match fs::read(dir.join(HISTORY_DIR).join(&file.0)) {
-            Ok(there) if there == file.1 => {}
-            Ok(_) => return None,
-            Err(_) => out.push(file),
-        }
-    }
-    Some(out)
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
     use crate::folder::bin::Kind;
-    use crate::folder::card::HistoryEntry;
+    use crate::folder::card::{HISTORY_DIR, HistoryEntry};
     use crate::folder::edit::Edit;
     use crate::folder::undo::{Bins, Turned};
     use serde_json::json;
@@ -1133,52 +947,51 @@ pub(crate) mod tests {
         two.end();
     }
 
+    /// The card that is in the folder the index has holds every file it names.
+    fn has_its_file(computer: &Computer) -> bool {
+        let card = Card::read(&computer.dir()).unwrap();
+        !card.files.is_empty() && card.files.iter().all(|file| holds(&computer.dir(), file))
+    }
+
+    /// Nothing of `computer`'s library moves: when the whole folder is read, and as the watching
+    /// gathers what came.
+    fn nothing_moves(computer: &Computer, case: &str) {
+        computer.scan();
+        let before = tree(&computer.library);
+        let folders: BTreeSet<String> = before.keys().filter_map(|path| path.strip_suffix("/book.json")).map(str::to_string).collect();
+        let watched = put_these(&computer.library, &computer.data, &BTreeSet::new(), &folders, true, NOW + DAY, &no_bin).unwrap();
+        let read = computer.put_all(NOW + DAY);
+        assert_eq!((watched.changed.merged, read.changed.merged), (0, 0), "{case}");
+        assert_eq!(tree(&computer.library), before, "{case}");
+    }
+
     /// The title changed on one computer renames the folder there: the other's card, changed
-    /// meanwhile, is left alone in a folder of the old name. Whichever of the two is looked at.
+    /// meanwhile, is left alone in a folder of the old name. Both folders stay as they are, and
+    /// "My library" shows them.
     #[test]
-    fn a_title_on_one_side_and_tags_on_the_other() {
+    fn two_folders_of_one_book_are_left_to_the_user() {
         for (n, name) in ["title-there", "title-here"].into_iter().enumerate() {
             let two = two(name);
             let (titled, tagged) = if n == 0 { (&two.b, &two.a) } else { (&two.a, &two.b) };
             titled.edit(NOW, |edit| edit.title = "Mort, a Discworld novel".into());
             tagged.edit(NOW + 60, |edit| edit.tags = vec!["fantasy".into(), "death".into()]);
-            let (title_card, tags_card) = (fs::read(titled.dir().join(CARD_FILE)).unwrap(), fs::read(tagged.dir().join(CARD_FILE)).unwrap());
             two.carry(&two.b, &two.a);
             assert!(two.a.library.join("Terry Pratchett/Mort").join(CARD_FILE).is_file(), "the old folder is still there");
-
-            let done = two.a.put_all(NOW + DAY);
-            assert_eq!((done.changed.merged, done.changed.left), (1, 0), "{name}");
-            assert!(!two.a.library.join("Terry Pratchett/Mort").exists());
-            let books = index::load(&two.a.data).unwrap();
-            assert_eq!((books.len(), books[0].title.as_str(), books[0].tags.as_slice()), (1, "Mort, a Discworld novel", ["fantasy".to_string(), "death".into()].as_slice()));
-            let card = Card::read(&two.a.dir()).unwrap();
-            assert_eq!(fs::read(two.a.dir().join(&card.files[0].name)).unwrap(), EPUB);
-            assert_eq!(card.sort_title.as_deref(), Some("Mort, a Discworld novel"));
-            let versions = two.a.versions(CARD_FILE);
-            assert!(versions.contains(&title_card) && versions.contains(&tags_card));
-            assert_eq!(stamps(&two.a.dir()).iter().filter(|stamp| !card::is_a_version(stamp)).count(), 2, "the earlier versions of both");
-            assert!(index::strays_found(&two.a.data).unwrap().copies.is_empty());
-            assert_eq!(bin::list(&two.a.library).unwrap()[0].kind, Kind::Book);
-
-            // taken back: the card of the folder as it was
-            assert_eq!(two.a.turn(true).count, 1);
-            assert_eq!(fs::read(two.a.dir().join(CARD_FILE)).unwrap(), title_card);
-            assert_eq!(two.a.turn(false).count, 1);
-            assert_eq!(index::load(&two.a.data).unwrap()[0].tags, ["fantasy", "death"]);
+            nothing_moves(&two.a, name);
+            assert_eq!(index::strays_found(&two.a.data).unwrap().copies.len(), 1, "{name}: shown");
             two.end();
         }
     }
 
     /// The folder of a new name whose card and history came before its book, the folder of the old
-    /// name still whole: nothing is touched, and the book has its file once all has come. (The
-    /// reading of someone else, 2026-12-29: the old folder took the new title, the new one went to
-    /// the bin, and the book that came after had no card.)
+    /// name still whole: nothing is touched, and the book has its file once all has come. (The first
+    /// reading, 2026-12-29: the new folder went to the bin, and its book came after with no card.)
     #[test]
-    fn a_folder_still_coming_is_not_taken_for_one_left() {
-        for case in ["nothing-here", "tags-here", "as-watched"] {
+    fn a_folder_still_coming_is_left_alone() {
+        for case in ["nothing-here", "tags-here"] {
             let two = two(&format!("coming-{case}"));
             two.b.edit(NOW, |edit| edit.title = "Mort, a Discworld novel".into());
-            if case != "nothing-here" {
+            if case == "tags-here" {
                 two.a.edit(NOW + 60, |edit| edit.tags = vec!["death".into()]);
             }
             let new = two.b.dir().strip_prefix(&two.b.library).unwrap().to_path_buf();
@@ -1187,73 +1000,106 @@ pub(crate) mod tests {
                 fs::create_dir_all(at.parent().unwrap()).unwrap();
                 fs::write(at, bytes).unwrap();
             }
-            let before = tree(&two.a.library);
-            if case == "as-watched" {
-                let folder = new.to_string_lossy().replace('\\', "/");
-                index::read_places(&two.a.library, &two.a.data, std::slice::from_ref(&folder), &[]).unwrap();
-                let done = put_these(&two.a.library, &two.a.data, &BTreeSet::new(), &BTreeSet::from([folder]), &BTreeSet::new(), false, NOW + DAY, &no_bin).unwrap();
-                assert_eq!(done.changed.merged, 0);
-            } else {
-                assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 0);
+            nothing_moves(&two.a, case);
+            if case == "nothing-here" {
+                // the rest comes
+                two.carry(&two.b, &two.a);
+                two.a.put_all(NOW + DAY);
+                let books = index::load(&two.a.data).unwrap();
+                assert_eq!((books.len(), books[0].title.as_str()), (1, "Mort, a Discworld novel"));
+                assert!(has_its_file(&two.a));
             }
-            assert_eq!(tree(&two.a.library), before, "{case}");
-            // the rest comes
-            two.carry(&two.b, &two.a);
-            two.a.put_all(NOW + DAY);
-            let books = index::load(&two.a.data).unwrap();
-            assert_eq!((books.len(), books[0].title.as_str()), (1, "Mort, a Discworld novel"), "{case}");
-            assert!(is_whole(&two.a.dir()), "{case}: the book has its file");
-            assert!(!two.a.library.join("Terry Pratchett/Mort").exists(), "{case}");
             two.end();
         }
     }
 
-    /// A change of "To organize" taken back after two versions were put together takes back that
-    /// change, and nothing the other computer changed; the two versions stay as they were.
+    /// A renaming that both have, taken back on one: the card of the old name comes to the other
+    /// before its book. Nothing is touched, and both have the book with its file at the end. (The
+    /// second reading, 2026-12-29: neither had.)
     #[test]
-    fn a_change_taken_back_after_the_putting_together_leaves_the_other_computers() {
-        for first in ["here", "there"] {
-            let two = two(&format!("reverted-{first}"));
-            let (here, there) = if first == "here" { (NOW, NOW + 60) } else { (NOW + 60, NOW) };
+    fn a_renaming_taken_back_and_still_coming_is_left_alone() {
+        for case in ["last-change", "ctrl-z"] {
+            let mut two = two(&format!("renaming-{case}"));
+            let mut noted = Vec::new();
+            let card = Card::read(&two.b.dir()).unwrap();
+            let edit = Edit { title: "Mort, a Discworld novel".into(), authors: card.authors, tags: card.tags, languages: card.languages, ..Default::default() };
+            edit::update_noted(&two.b.library, &two.b.data, two.b.id(), &edit, NOW, &mut noted).unwrap();
+            undo::record(&two.b.data, &two.b.library, undo::What { kind: undo::Kind::Edit, count: 1, name: "Mort".into() }, noted, NOW).unwrap();
+            two.carry(&two.b, &two.a);
+            two.a.put_all(NOW + 60);
+            assert_eq!(tree(&two.a.library.join("Terry Pratchett")), tree(&two.b.library.join("Terry Pratchett")));
+            two.base = tree(&two.b.library);
+            two.base.retain(|path, _| path != "armarius.json");
+
+            if case == "last-change" {
+                edit::undo(&two.b.library, &two.b.data, two.b.id()).unwrap();
+            } else {
+                assert_eq!(two.b.turn(true).count, 1);
+            }
+            let path = "Terry Pratchett/Mort/book.json";
+            let bytes = fs::read(two.b.library.join(path)).unwrap();
+            fs::create_dir_all(two.a.library.join("Terry Pratchett/Mort")).unwrap();
+            fs::write(two.a.library.join(path), &bytes).unwrap();
+            two.base.insert(path.into(), bytes);
+            nothing_moves(&two.a, case);
+            // the rest crosses, both ways
+            two.carry(&two.a, &two.b);
+            two.carry(&two.b, &two.a);
+            two.a.put_all(NOW + DAY);
+            two.b.put_all(NOW + DAY);
+            for computer in [&two.a, &two.b] {
+                let books = index::load(&computer.data).unwrap();
+                assert_eq!((books.len(), books[0].title.as_str()), (1, "Mort"), "{case}");
+                assert!(has_its_file(computer), "{case}");
+            }
+            two.end();
+        }
+    }
+
+    /// Two versions put together are taken back by Ctrl+Z only: "Undo the last change", and a
+    /// change of "To organize" taken back, stop there, since what came before cannot be told
+    /// from what the other computer changed. What was changed since is taken back as ever.
+    #[test]
+    fn an_undo_does_not_go_past_two_versions_put_together() {
+        for (n, name) in ["here-first", "there-first", "slow-clock"].into_iter().enumerate() {
+            let two = two(&format!("past-{name}"));
+            let (here, there) = if n == 1 { (NOW + 60, NOW) } else { (NOW, NOW + 60) };
             two.a.edit(here, |edit| edit.publisher = Some("Gollancz".into()));
             two.b.edit(there, |edit| edit.tags = vec!["death".into()]);
             two.carry(&two.b, &two.a);
-            assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 1);
-            // (and another change since, so that no entry holds this one alone)
-            two.a.edit(NOW + 2 * DAY, |edit| edit.rating = Some(4.0));
-            let versions = two.a.versions(CARD_FILE);
-            super::super::apply::revert_entry(&two.a.library, &two.a.data, two.a.id(), Some(&card::stamp(here))).unwrap();
-            let card = two.a.card();
-            assert_eq!((card.get("publisher"), tags(&card), card["rating"].as_f64()), (None, vec!["death".to_string()], Some(4.0)), "{first}");
-            assert_eq!(two.a.versions(CARD_FILE), versions);
+            // (this computer's clock may be behind the other's)
+            assert_eq!(two.a.put_all(if n == 2 { NOW + 30 } else { NOW + DAY }).changed.merged, 1);
+            let before = tree(&two.a.library);
+            let revert = |stamp: &str| super::super::apply::revert_entry(&two.a.library, &two.a.data, two.a.id(), Some(stamp)).unwrap_err().code;
+            let undo = || edit::undo(&two.a.library, &two.a.data, two.a.id());
+            assert_eq!((revert(&card::stamp(here)), revert(&card::stamp(there)), undo().unwrap_err().code), ("changedSince", "changedSince", "changedSince"), "{name}");
+            assert_eq!(edit::details(&two.a.library, &two.a.data, two.a.id()).unwrap().history, 0, "nothing offered to undo");
+            assert_eq!(tree(&two.a.library), before);
+
+            let merged = two.a.card();
+            two.a.edit(NOW + 2 * DAY, |edit| edit.publisher = Some("Corgi".into()));
+            assert_eq!(edit::details(&two.a.library, &two.a.data, two.a.id()).unwrap().history, 1);
+            undo().unwrap();
+            assert_eq!(two.a.card(), merged, "{name}");
+            assert_eq!(tree(&two.a.library), before);
             two.end();
         }
     }
 
-    /// A book changed many times: its earlier versions beyond what the library keeps go, and the
-    /// folder of the old name too.
+    /// A book changed many times: its earlier versions beyond what the library keeps go, never the
+    /// two that were just put together.
     #[test]
-    fn a_long_history_does_not_keep_the_old_folder() {
+    fn a_long_history_keeps_the_two_versions() {
         let two = two("long");
-        for n in 0..25 {
-            two.a.edit(NOW + n, |edit| edit.tags = vec![format!("tag {n}")]);
-        }
-        two.b.edit(NOW + 60, |edit| edit.title = "Mort, a Discworld novel".into());
-        two.carry(&two.b, &two.a);
-        assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 0, "the version both came from is no longer kept: nothing proves it");
-        two.end();
-        let two = self::two("long-enough");
         crate::folder::set_history_kept(&two.a.library, 30).unwrap();
         for n in 0..25 {
             two.a.edit(NOW + n, |edit| edit.tags = vec![format!("tag {n}")]);
         }
         crate::folder::set_history_kept(&two.a.library, 5).unwrap();
-        two.b.edit(NOW + 60, |edit| edit.title = "Mort, a Discworld novel".into());
+        two.b.edit(NOW + 60, |edit| edit.publisher = Some("Gollancz".into()));
         two.carry(&two.b, &two.a);
         assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 1);
-        assert!(!two.a.library.join("Terry Pratchett/Mort").exists());
-        assert_eq!(stamps(&two.a.dir()).len(), 5);
-        assert_eq!(two.a.versions(CARD_FILE).len(), 2);
+        assert_eq!((stamps(&two.a.dir()).len(), two.a.versions(CARD_FILE).len()), (5, 2));
         two.end();
     }
 
@@ -1280,31 +1126,6 @@ pub(crate) mod tests {
         files.insert("files".into(), json!([{ "name": "x.pdf" }]));
         files["changed"]["files"] = json!(b);
         assert_eq!(card_of(&mine, &files, &past, &|_| false, false), Err(vec!["files".to_string()]));
-    }
-
-    /// A folder with a book in it, or anything else, is never taken for what a renaming left.
-    #[test]
-    fn two_folders_that_both_hold_the_book_are_left() {
-        let two = two("whole");
-        two.b.edit(NOW, |edit| edit.title = "Mort, a Discworld novel".into());
-        two.a.edit(NOW + 60, |edit| edit.tags = vec!["death".into()]);
-        two.carry(&two.b, &two.a);
-        let old = two.a.library.join("Terry Pratchett/Mort");
-        fs::write(old.join("my own words.txt"), b"mine").unwrap();
-        let before = tree(&two.a.library);
-        assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 0);
-        assert_eq!(tree(&two.a.library), before);
-        // (the folder of the new name still coming: its book is not there yet)
-        fs::remove_file(old.join("my own words.txt")).unwrap();
-        let new = two.a.library.join("Terry Pratchett").join(Path::new(&two.b.dir()).file_name().unwrap());
-        let file = new.join(&Card::read(&new).unwrap().files[0].name);
-        fs::rename(&file, two.tmp.join("coming")).unwrap();
-        let before = tree(&two.a.library);
-        assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 0);
-        assert_eq!(tree(&two.a.library), before);
-        fs::rename(two.tmp.join("coming"), &file).unwrap();
-        assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 1);
-        two.end();
     }
 
     /// The same field on both sides is the user's to choose, and nothing else of the card moves
@@ -1433,7 +1254,7 @@ pub(crate) mod tests {
         assert!(!waits(&two.a.library, "Terry Pratchett/Mor"));
         fs::rename(two.tmp.join("coming"), &entry).unwrap();
         let books = BTreeSet::from(["Terry Pratchett/Mort".to_string()]);
-        let done = put_these(&two.a.library, &two.a.data, &BTreeSet::new(), &books, &BTreeSet::new(), false, NOW + DAY, &no_bin).unwrap();
+        let done = put_these(&two.a.library, &two.a.data, &BTreeSet::new(), &books, false, NOW + DAY, &no_bin).unwrap();
         assert_eq!((done.changed.merged, two.a.conflicts().len()), (1, 0));
         assert!(!waits(&two.a.library, "Terry Pratchett/Mort"));
         two.end();
@@ -1611,12 +1432,11 @@ pub(crate) mod tests {
         put_all(&root.join("library"), &root.join("data"), NOW + DAY, &no_bin).unwrap();
     }
 
-    /// Killed at each step of the putting together of two cards, of two folders and of two files
-    /// of notes: what either version said is still in the library, and the next pass ends the
+    /// Killed at each step of the putting together of two cards and of two files of notes: what either version said is still in the library, and the next pass ends the
     /// work as if nothing had happened.
     #[test]
     fn a_process_killed_at_each_step_loses_neither_version() {
-        for case in ["card", "folder", "notes"] {
+        for case in ["card", "notes"] {
             let mut ended = false;
             let mut cuts = 0;
             for at in 1..30 {
@@ -1627,21 +1447,13 @@ pub(crate) mod tests {
                         two.a.edit(NOW, |edit| edit.publisher = Some("Gollancz".into()));
                         two.b.edit(NOW + 60, |edit| edit.tags = vec!["death".into()]);
                     }
-                    "folder" => {
-                        two.b.edit(NOW, |edit| edit.title = "Mort, a Discworld novel".into());
-                        two.a.edit(NOW + 60, |edit| edit.tags = vec!["death".into()]);
-                        put(&two.a, "of A");
-                    }
                     _ => {
                         put(&two.a, "of A");
                         put(&two.b, "of B");
                     }
                 }
                 let file = if case == "notes" { NOTES_FILE } else { CARD_FILE };
-                let mut versions = vec![fs::read(two.a.dir().join(file)).unwrap(), fs::read(two.b.dir().join(file)).unwrap()];
-                if case == "folder" {
-                    versions.push(fs::read(two.a.dir().join(NOTES_FILE)).unwrap());
-                }
+                let versions = [fs::read(two.a.dir().join(file)).unwrap(), fs::read(two.b.dir().join(file)).unwrap()];
                 two.carry(&two.b, &two.a);
                 two.a.scan();
                 index::close(&two.a.data);
@@ -1664,17 +1476,11 @@ pub(crate) mod tests {
                 two.a.put_all(NOW + 2 * DAY);
                 let books = index::load(&two.a.data).unwrap();
                 assert_eq!((books.len(), two.a.conflicts().len()), (1, 0), "{case} cut at {at}");
-                match case {
-                    "card" => assert_eq!((two.a.card()["publisher"].as_str(), tags(&two.a.card())), (Some("Gollancz"), vec!["death".to_string()]), "cut at {at}"),
-                    "folder" => {
-                        assert_eq!((books[0].title.as_str(), books[0].tags.as_slice()), ("Mort, a Discworld novel", ["death".to_string()].as_slice()), "cut at {at}");
-                        assert!(!two.a.library.join("Terry Pratchett/Mort").exists(), "cut at {at}");
-                    }
-                    _ => {}
-                }
-                if case != "card" {
+                if case == "card" {
+                    assert_eq!((two.a.card()["publisher"].as_str(), tags(&two.a.card())), (Some("Gollancz"), vec!["death".to_string()]), "cut at {at}");
+                } else {
                     let texts: BTreeSet<String> = notes::get(&two.a.library, &two.a.data, two.a.id()).unwrap().into_iter().map(|note| note.text).collect();
-                    assert_eq!(texts, if case == "notes" { BTreeSet::from(["of A".into(), "of B".into()]) } else { BTreeSet::from(["of A".to_string()]) }, "{case} cut at {at}");
+                    assert_eq!(texts, BTreeSet::from(["of A".into(), "of B".into()]), "cut at {at}");
                 }
                 two.end();
                 if ended {

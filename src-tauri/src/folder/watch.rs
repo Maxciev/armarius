@@ -496,7 +496,7 @@ fn put_together(library: &Path, data: &Path, places: &Places, bin: fn(&Path) -> 
         together::put_all(library, data, now, &bin)
     } else {
         let books: BTreeSet<String> = places.books.iter().chain(&places.notes).chain(&places.waited).cloned().collect();
-        together::put_these(library, data, &places.copies, &books, &places.authors, places.shelves || places.own, now, &bin)
+        together::put_these(library, data, &places.copies, &books, places.shelves || places.own, now, &bin)
     };
     done.unwrap_or_else(|error| {
         crate::faults::note_error("together", &error);

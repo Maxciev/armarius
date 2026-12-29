@@ -397,7 +397,7 @@ pub(super) fn compare(mine: &Map<String, Value>, theirs: &Map<String, Value>, ba
 /// prove it (`together::Past`); where they prove nothing, as the version nearest to both says.
 fn compared(dir: &Path, mine: &Map<String, Value>, theirs: &Map<String, Value>) -> (Vec<Field>, usize) {
     let (mut fields, same) = compare(mine, theirs, base_of(dir, mine, theirs).as_ref());
-    let past = Past::of(&[dir], mine.get("id").unwrap_or(&Value::Null));
+    let past = Past::of(dir, mine.get("id").unwrap_or(&Value::Null));
     let explained = past.explained(mine, theirs);
     for field in &mut fields {
         match past.who(mine, theirs, &field.name, &explained) {

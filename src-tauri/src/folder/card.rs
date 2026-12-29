@@ -533,19 +533,17 @@ pub(super) fn is_a_version(stamp: &str) -> bool {
     VERSIONS.iter().any(|which| stamp.contains(&format!("-{which}")))
 }
 
-/// Whether an entry is the version a sync tool had left beside the card.
-pub(super) fn is_the_other_version(stamp: &str) -> bool {
-    stamp.contains("-copy")
-}
-
-/// Whether `when`, a date as `Card::changed` holds them, is the moment `at` of a stamp.
-pub(super) fn is_at(when: &str, at: &str) -> bool {
-    when.replace(['-', ':'], "") == at
+/// The first of these entries (oldest first) an undo may take back: those after the last two
+/// versions put together. What a change made before them wrote cannot be told from what the other
+/// computer did; Ctrl+Z takes the putting together back.
+pub(super) fn first_to_undo(entries: &[HistoryEntry]) -> usize {
+    entries.iter().rposition(|entry| is_a_version(&entry.stamp)).map_or(0, |at| at + 1)
 }
 
 /// Keeps in `history/` the two versions of a file of the book in `dir` (`name`: its card, its
 /// notes) that are about to be put together. One kept there already as such, by a pass a cut
-/// ended or by another computer, is not kept twice. The stamps of the two; the oldest entries
+/// ended or by another computer, is not kept twice. They come after every entry there, were it
+/// kept by a computer whose clock is ahead (`first_to_undo`). The stamps of the two; the oldest entries
 /// beyond what the library keeps go, never these two.
 pub(super) fn keep_versions(dir: &Path, name: &str, own: &[u8], copy: &[u8], now: i64) -> AppResult<[String; 2]> {
     let history = dir.join(HISTORY_DIR);
@@ -556,6 +554,8 @@ pub(super) fn keep_versions(dir: &Path, name: &str, own: &[u8], copy: &[u8], now
         all.sort_by(|a, b| stamp_order(a).cmp(&stamp_order(b)));
         all
     };
+    let last = stamps().iter().map(|there| stamp_order(there).0.split('-').next().unwrap_or_default().to_string()).max().unwrap_or_default();
+    let at = stamp(now).max(last);
     let mut kept = Vec::new();
     for (which, bytes) in VERSIONS.iter().zip([own, copy]) {
         let there = stamps();
@@ -564,7 +564,7 @@ pub(super) fn keep_versions(dir: &Path, name: &str, own: &[u8], copy: &[u8], now
             kept.push(stamp.clone());
             continue;
         }
-        let base = format!("{}-{which}", stamp(now));
+        let base = format!("{at}-{which}");
         let stamp = (1..).map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") }).find(|stamp| !there.contains(stamp)).unwrap_or(base);
         durable::write(&history.join(format!("{stamp}{ending}")), bytes)?;
         kept.push(stamp);

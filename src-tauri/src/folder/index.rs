@@ -646,18 +646,16 @@ pub fn strays_found(data: &Path) -> AppResult<Strays> {
     Ok(kept.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default())
 }
 
-/// Puts right the copies "My library" shows: those `gone` are no more (a file, or a book's second
-/// folder), those `left` were found since the last reading of the whole folder. How many of those it
+/// Puts right the copies "My library" shows: those `gone` are no more, those `left` were found since the last reading of the whole folder. How many of those it
 /// did not show yet.
 pub(super) fn set_conflicts(data: &Path, gone: &[String], left: &[String]) -> AppResult<usize> {
     let mut strays = strays_found(data)?;
-    let (before, copies) = (strays.conflicts.clone(), strays.copies.len());
+    let before = strays.conflicts.clone();
     strays.conflicts.retain(|path| !gone.contains(path));
     let new: Vec<String> = left.iter().filter(|path| !before.contains(path)).cloned().collect();
     let count = new.len();
     strays.conflicts.extend(new);
-    strays.copies.retain(|copy| !gone.contains(&copy.folder));
-    if strays.conflicts != before || strays.copies.len() != copies {
+    if strays.conflicts != before {
         strays.conflicts.sort();
         let text = serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?;
         open(data)?.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [text])?;

@@ -535,6 +535,24 @@ mod tests {
         undo::turn(&place.library, &place.data, None, back, 2_000_000_000, &cancel, &|_, _| {}, &refusing()).unwrap()
     }
 
+    /// "Undo the last change" after two books made one gives the book its own values back, those
+    /// the other book had dated before included.
+    #[test]
+    fn the_last_change_undone_after_two_books_made_one() {
+        let (place, first, second) = two_morts("undone-by-its-page");
+        let at = place.library.join(index::by_id(&place.data, second).unwrap().unwrap().folder);
+        let mut card = Card::read(&at).unwrap();
+        card.changed.insert("title".into(), "2026-12-01T00:00:00Z".into());
+        card.write(&at).unwrap();
+        let read = || Card::read(&place.library.join(index::by_id(&place.data, first).unwrap().unwrap().folder)).unwrap();
+        let before = read();
+        let refuses = |_: &Path| Err("no bin".to_string());
+        merge_noted(&place.library, &place.data, first, second, &Picks::default(), 1_795_500_000, &refuses, &mut Vec::new()).unwrap();
+        assert_ne!(read().title, before.title);
+        crate::folder::edit::undo(&place.library, &place.data, first).unwrap();
+        assert_eq!((read().title, read().publisher), (before.title, before.publisher));
+    }
+
     #[test]
     fn two_books_made_one_field_by_field_and_taken_back() {
         let (place, first, second) = two_morts("one");

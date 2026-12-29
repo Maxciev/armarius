@@ -53,9 +53,9 @@ Built by EV1 (2026-12-29), in `folder/together.rs`.
 
 **What is taken for another version of a file**: its name, then a sync tool's words ("conflicted copy", ".sync-conflict-"…), a number (" (1)", " 2") or a computer's name in capitals ("-LAPTOP"); and, inside, the same identity. A copy made by hand ("book - Copy.json") is the user's.
 
-**Two folders of one book** are the other case. A title or an author changed renames the book's folder; when the other computer changed the card meanwhile, the sync tool leaves that card alone in a folder of the old name. The two are put together when the folder of the new name holds every file its card names, and the other holds a card, notes and earlier versions, and nothing else.
+**Two folders of one book are not put together.** A title or an author changed renames the book's folder; when the other computer changed the card meanwhile, the sync tool may leave that card alone in a folder of the old name. It was built, then taken out: a folder left behind and a folder still coming, its card before its book, cannot be told apart from what the disk holds, and the one that was coming went to the bin. Both folders stay as they are, and "My library" shows them. So a title changed on one computer and tags on the other is, most of the time, still the user's to settle.
 
-**Who changed a field is proven, never guessed.** Each change of a field keeps the card as it was in `history/`, under the moment the field is dated by. The values a field had are followed back that way on each side, to the first both had: one side changed it, or both did. A date alone proves nothing. When the entries are not there (not come yet, or beyond what the library keeps), or when an entry shows a change that was taken back, it is a doubt.
+**Who changed a field is proven, never guessed.** Each change of a field keeps the card as it was in `history/`, under the moment the field is dated by. The values a field had are followed back that way on each side, to the first both had: one side changed it, or both did. A date alone proves nothing. Nor does a field one side has and the other never had. When the entries are not there (not come yet, or beyond what the library keeps), or when an entry shows a change that was taken back, it is a doubt.
 
 | | One side changed it | Both did, or nothing proves it |
 |---|---|---|
@@ -136,7 +136,7 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 ### Changed while built
 
-**Merges (EV1).** `library-changed` gains `merged` (how many books were put together) and `left` (how many copies are newly the user's to settle), both absent when none. The message's words are `gesture.mergedByItself` and `gesture.mergedByItselfOne`; its "Undo" is there only when the last gesture is that one. No event says that goals changed. Ctrl+Z puts back the version that was under the file's name; the other stays in `history/` and in the bin.
+**Merges (EV1).** `library-changed` gains `merged` (how many books were put together) and `left` (how many copies are newly the user's to settle), both absent when none. The message's words are `gesture.mergedByItself` and `gesture.mergedByItselfOne`; its "Undo" is there only when the last gesture is that one. No event says that goals changed. Ctrl+Z puts back the version that was under the file's name; the other stays in `history/` and in the bin. "Undo the last change" and a change of "To organize" taken back do not go past two versions put together (`changedSince`): what came before cannot be told from what the other computer changed.
 
 **A phone (EV4).** Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them (EV4).
 
