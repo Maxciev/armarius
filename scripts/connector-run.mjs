@@ -337,14 +337,42 @@ export function filesOf(folder) {
   return files;
 }
 
-/** The programs a program started: their numbers. */
-export function startedBy(pid) {
-  const windows = process.platform === "win32";
-  const asked = windows
-    ? spawnSync("powershell", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} AND Name<>'conhost.exe'").ProcessId`], { encoding: "utf8" })
-    : spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" });
-  const lines = asked.stdout.split(/\r?\n/).map((line) => line.trim().split(/\s+/).map(Number));
-  return lines.filter(([child, parent]) => child && (windows || parent === pid)).map(([child]) => child);
+/**
+ * The system asked which programs a program started: a line for each, and for the program itself on
+ * Windows, with its number, its parent's, when it began (Windows alone) and its name. PowerShell is
+ * told to stop at a failure, after which it would end with 0, and says "asked" last: none is then
+ * told from nothing.
+ */
+const askStarted = (pid) =>
+  process.platform === "win32"
+    ? spawnSync(
+        "powershell",
+        [
+          "-NoProfile",
+          "-Command",
+          `$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Filter "(ParentProcessId=${pid} OR ProcessId=${pid}) AND Name<>'conhost.exe'" | ForEach-Object { '{0} {1} {2} {3}' -f $_.ProcessId, $_.ParentProcessId, $_.CreationDate.ToUniversalTime().ToString('o'), $_.Name }; 'asked'`,
+        ],
+        { encoding: "utf8" },
+      )
+    : spawnSync("ps", ["-A", "-o", "pid=,ppid=,comm="], { encoding: "utf8" });
+
+/**
+ * The programs a program started: their numbers and their names. None is an answer; a system that
+ * could not say is a fault, in its own words. Windows gives the number of a program that ended to a
+ * new one, and still lists under it what the first had started: what began before its parent is not its.
+ */
+export function startedBy(pid, asked = askStarted(pid), windows = process.platform === "win32") {
+  const lines = (asked.stdout ?? "").split(/\r?\n/).map((line) => line.trim());
+  if (asked.status !== 0 || !(windows ? lines.includes("asked") : lines.some(Boolean))) {
+    const words = asked.error?.message || asked.stderr?.trim() || "it said nothing";
+    throw new Error(`${windows ? "PowerShell" : "ps"} could not say which programs ${pid} started (${asked.status ?? asked.signal}): ${words}`);
+  }
+  const programs = lines
+    .map((line) => (windows ? /^(\d+) (\d+) (\S+) (.+)$/ : /^(\d+)\s+(\d+)()\s+(.+)$/).exec(line))
+    .filter(Boolean)
+    .map(([, own, parent, began, name]) => ({ pid: Number(own), parent: Number(parent), began, name }));
+  const itself = programs.find((program) => program.pid === pid);
+  return programs.filter(({ parent, began }) => parent === pid && !(itself && began < itself.began)).map(({ pid, name }) => ({ pid, name }));
 }
 
 /** The memory a program holds, in MB: the most it ever had on Windows and Linux, what it has now on a Mac. */
@@ -621,7 +649,8 @@ const STEPS = [
       const after = memoryOf(assistant.child.pid);
       must(assistant.unasked.length === 1 && assistant.unasked[0].error.code === -32600, "how it is refused", assistant.unasked);
       must(before > 0 && after < 100, "the memory held", [before, after]);
-      must(!startedBy(assistant.child.pid).length, "it started something");
+      const started = startedBy(assistant.child.pid);
+      must(!started.length, "it started something", started);
       await assistant.leave();
       return `${Math.round(after)} MB held at most, ${Math.round(before)} before it`;
     },
@@ -652,6 +681,7 @@ const STEPS = [
             must(tool.endsWith("_drop") ? answer.dropped === false : holds(answer), `${tool}, as the first call, answered something else`, answer);
           }
         };
+        let fault = null;
         try {
           const from = performance.now();
           // On GitHub's Windows a service of the system's now and then holds WebView2's page back for
@@ -667,14 +697,18 @@ const STEPS = [
           took.push(Math.round(performance.now() - from));
           must((await assistant.ask("tools/list")) && [...assistant.answers.values()].every((times) => times === 1), "a call was answered twice");
         } catch (error) {
-          throw new Error(`${tool}, after ${took.length} others (${took.join(", ")} ms): ${error.message}\n${journal()}`, { cause: error });
-        } finally {
-          for (const pid of startedBy(assistant.child.pid)) await close(pid);
-          await assistant.leave();
-          // (the next is on another data folder, refused at once while this one is there; and Windows
-          // says a program has ended a little before it takes back the names it held)
-          await sleep(2000);
+          fault = new Error(`${tool}, after ${took.length} others (${took.join(", ")} ms): ${error.message}\n${journal()}`, { cause: error });
         }
+        try {
+          for (const { pid } of startedBy(assistant.child.pid)) await close(pid);
+        } catch (error) {
+          fault ??= error; // (the tool's own fault first)
+        }
+        await assistant.leave();
+        if (fault) throw fault;
+        // (the next is on another data folder, refused at once while this one is there; and Windows
+        // says a program has ended a little before it takes back the names it held)
+        await sleep(2000);
       }
       return `${took.length} tools, each answered after ${Math.min(...took)} to ${Math.max(...took)} ms${late.length ? `; the window still on its way, asked again: ${late.join(", ")}` : ""}`;
     },
@@ -1168,7 +1202,10 @@ const STEPS = [
           await relay.leave();
           return { took, refused: relay.said.trim() || answer };
         }
-        [t.armarius] = startedBy(relay.child.pid);
+        // (one not found stays open, and the next step's relay finds it instead of starting its own)
+        const started = startedBy(relay.child.pid);
+        must(started.length === 1, "the relay did not start one program", started);
+        t.armarius = started[0].pid;
         const { said } = await relay.leave();
         must(process.platform === "linux" || said.includes("not by the desktop"), "the relay does not say how it started Armarius", said);
         return { took };
@@ -1245,7 +1282,8 @@ async function run(options) {
       await t.shut();
       t.settings(connector);
       const assistant = await t.assistant();
-      must(!startedBy(assistant.child.pid).length, "an Armarius was started before a tool was called");
+      const early = startedBy(assistant.child.pid);
+      must(!early.length, "an Armarius was started before a tool was called", early);
       const { took } = await t.first(assistant);
       await assistant.leave();
       return took;
@@ -1267,7 +1305,7 @@ async function run(options) {
       const took = Math.round(performance.now() - from);
       const started = startedBy(assistant.child.pid);
       must(started.length === 1, "the relay did not start one program", started);
-      [t.armarius] = started;
+      t.armarius = started[0].pid;
       for (const until = performance.now() + 90_000; books < 60; books = await counted()) {
         must(performance.now() < until, "the library is still being read after 90 s");
         await sleep(100);
@@ -1277,7 +1315,10 @@ async function run(options) {
     /** Nobody opens an Armarius while these assistants stay without calling a tool: no program started, nothing written in the data folder. */
     nobody: async (assistants, before) => {
       for (const until = performance.now() + NOBODY; performance.now() < until; await sleep(5000))
-        for (const { child } of assistants) must(child.exitCode === null && !startedBy(child.pid).length, "a relay ended, or started something");
+        for (const { child } of assistants) {
+          const started = startedBy(child.pid);
+          must(child.exitCode === null && !started.length, "a relay ended, or started something", { ended: child.exitCode, started });
+        }
       must(JSON.stringify(filesOf(t.place.data)) === JSON.stringify(before), "something was written in the data folder");
     },
     shut: async () => {
