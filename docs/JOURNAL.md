@@ -5633,3 +5633,17 @@ The review NETWORK.md's decision 15 asks for before any version holds the server
 **How it was run.** The review built nothing. The program was the `serve_library` built for release at 10:58 that day in NW1's worktree, copied aside; that worktree's `served/*.rs`, `device/` and `settings.rs` were `main`'s byte for byte when compared, and the build's date is 39 minutes after the last commit that touched them. A made-up library of 300 books (`make_library`, seed 7), a data folder of its own, port 18391 on `127.0.0.1`; a Kobo's sync written by hand in that data folder. All of it was under the review's worktree and removed after. `H:` was absent.
 
 **Not tried**: a real reading application, browser, KOReader or Kobo; any network, so nothing from a second address, nothing of the firewall, no call from a public address; the window ("Who connected today" was read in the code); the reading page with a book written to do harm (NW3 tried it in Chromium); the engine that makes a KEPUB given a file written to do harm; the Mac and Linux. No test was run. 5,000 places were not written (it would have written some 50 GB): the 21 MB a call is worked out from 300. What a Kobo sends besides what Armarius reads is thought, not seen.
+
+### This computer named (from session EV3, 2026-12-29)
+
+Settings › My library has a last part, "This computer": one field, its name. It is the system's until another is given, kept with Enter or when the field is left; left empty, it is the system's again. The library's other computers say it when a book opens at the page reached here ("This is the page reached on “{{name}}”"). RD1 had made the Rust (`set_computer_name`) and RD9 had left its place in the window to EV3; it needs nothing of the people, so it is done apart, while EV2 waits for the maintainer.
+
+**Found on the way**: the sentence first written for it said that a note carries the computer's name too. It does not: a note's `from` is the program it was made with (`armarius`, `kobo`, `koreader`), and the window shows no computer beside one. The sentence now speaks of the page alone.
+
+**Tests**: the name given, taken back, not asked again when nothing changed; a refusal said, the former name put back. `window-run pages` gains the step `life-computer`, which reads `.armarius/computers/<id>/computer.json` in the library's folder. @@RUN@@
+
+**Looked at** in a browser on the stand-in: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German (18 pictures). The field goes under its label at 400.
+
+**The first file**: 543.65 kB at RD9, @@SIZE@@ here (threshold 580).
+
+**Not tried**: two real computers; a name that a sync tool brings to the other one. The 15 sentences in the languages other than English and French were read by no native speaker.

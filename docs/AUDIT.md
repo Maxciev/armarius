@@ -3902,7 +3902,7 @@ After RD2 to RD8. The types beside the Rust's; `window-run pages` gains the read
 - Found by it and put right: buttons of the bar out of a window 900 wide in German; "Settings › Sources" that stopped above the dictionary; a scroll bar in a note one line long; a white band beside a chapter scrolled; the title cut to one letter.
 - `webkit-run.mjs book` opens the book whose notes misbehave (WebKitGTK, by the workflow "Window").
 - The first file: 543.36 kB to 543.65 (ceiling 600).
-- Left: a name of one's own for a computer, in Settings (`set_computer_name`), for EV3. What only hands can do: lines F17, F27, M-RD5 to M-RD8 of the check-list.
+- Left: a name of one's own for a computer, in Settings (`set_computer_name`), done apart from EV3 on 2026-12-29 (the journal, "This computer named"). What only hands can do: lines F17, F27, M-RD5 to M-RD8 of the check-list.
 
 ### TX1. The text's index, in the Rust
 
@@ -4148,6 +4148,7 @@ READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read ne
 
 - **EV1. Two versions put together without asking**: EVERYWHERE.md, decisions 2 to 4. Read by someone else. Done when tests show a card whose title changed on one side and tags on the other put together, both versions in `history/`, taken back by Ctrl+Z; a title changed on both sides left for the user; tags added and removed; a book's notes; a shelf; `.armarius/` watched; a process killed in the middle leaving both files.
 - **EV2, EV3. People**: decisions 6 to 10.
+  **Not merged on 2026-12-29.** EV2 is a draft (pull request 323): read three times, `STOP`, `PASS`, `STOP`, and what is wrong is at the top of its text. EV3 is written on EV2 and waits for it, with no pull request. What of EV3 needed nobody but one, the name of this computer, is on `main` by itself.
 - **EV4. The Rust built for a phone**: decisions 11 and 12; a workflow that builds it for Android, not asked of a pull request.
   **Done on 2026-12-29**, before the end of wave 3, EV1 waiting for RD1. The Rust compiles without a warning and links for Android; 39 commands of 187 are a computer's alone. The rule for the next sessions is in EVERYWHERE.md, "What a phone does not have". On a computer: the same commands, the same crates. Not tried: anything that runs. For EV5: the window does not know it is on a phone. For EV6: no command opens a library on one, and a password would be kept in the settings file.
 - **EV5. The window in a hand**: under 480 points, by a finger.
