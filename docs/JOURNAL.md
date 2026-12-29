@@ -5644,9 +5644,34 @@ A library can hold several people, each with their own reading. Nothing shows ye
 
 **An e-reader is a person's.** What is read on it is written to that person, by the cable, by a Kobo's own sync, by KOReader (whose user name says who). A reader of someone removed, or whose record is damaged, is nobody's: what it says is written nowhere.
 
-**With one person, nothing changes.** The 1,083 tests there were pass without an assertion changed. The speeds at 10,000 books, before and after, one after the other on the same library:
+**With one person, nothing changes.** The 1,083 tests there were pass without an assertion changed. The speeds at 10,000 books, before and after:
 
-@@FIGURES@@
+| | Before | After | Ceiling | |
+|---|--:|--:|--:|---|
+| `search-word` | 0.211 to 0.336 | 0.206 to 0.345 | 0.7 | ms |
+| `opening` | 0.140 to 0.243 | 0.157 to 0.337 | 0.5 | ms |
+| `sent` | 154 | 154 | 10000 | bytes |
+| `book-changed` | 1.11 to 1.35 | 1.44 to 1.45 | 2.3 | ms |
+| `groups-series` | 0.828 to 1.13 | 0.994 to 1.14 | 2.7 | ms |
+| `groups-author` | 0.933 to 1.23 | 1.08 to 1.21 | 3.6 | ms |
+| `groups-tag` | 0.800 to 1.10 | 0.939 to 1.12 | 2.8 | ms |
+| `groups-year` | 0.642 to 0.921 | 0.700 to 0.949 | 2.8 | ms |
+| `groups-series-first` | 5.79 to 8.82 | 6.53 to 6.82 | 14.2 | ms |
+| `groups-author-first` | 7.39 to 10.6 | 7.74 to 8.55 | 17.7 | ms |
+| `groups-tag-first` | 7.43 to 11.2 | 8.16 to 8.83 | 20.3 | ms |
+| `groups-year-first` | 4.24 to 7.62 | 4.78 to 5.99 | 12.5 | ms |
+| `tags-page` | 0.850 to 1.09 | 1.01 to 1.12 | 3.4 | ms |
+| `tags-page-word` | 0.350 to 0.465 | 0.440 to 0.464 | 1.2 | ms |
+| `tags-page-tag` | 1.63 to 2.17 | 1.97 to 2.11 | 4.6 | ms |
+| `tag-renamed` | 25261 to 40271 | 35193 to 38474 | 81500 | ms |
+| `tag-renamed-back` | 25661 to 42472 | 37085 to 39323 | 82300 | ms |
+| `text-word` | 14.8 to 20.3 | 17.5 to 20.2 | 42.6 | ms |
+| `text-typed` | 6.73 to 9.86 | 7.99 to 9.49 | 20.4 | ms |
+| `text-weight` | 43.6 to 43.8 | 43.6 to 43.8 | 48 | MB |
+
+Before is `main` at its last three merges, after is this branch at its two runs, each in the job `budgets` of GitHub's Windows runners **[measured]**. These runners differ from one run to the next by more than what is looked for here (`main` alone goes from 0.21 to 0.34 ms on `search-word`), so the table shows that the ceilings hold and that nothing doubled, not that nothing moved by a tenth.
+
+**One line is slower, `book-changed`**: 1.44 and 1.45 ms, where the last fourteen merges of `main` give 1.08 to 1.39 ms, 1.31 in the middle **[measured]**. A book written now asks the index first whose marks it shows, with one person too; that this question is the whole of the difference is **[thought]**. It is a tenth of a millisecond a book, and the ceiling (2.3) is left as it is. A series before and after on this computer was begun and given up: other builds held it, and its figures would have said how busy it was.
 
 **Read by someone else.** The first reading said `STOP`, and was right on its five points, each now with its test:
 
