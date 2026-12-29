@@ -90,7 +90,8 @@
 //       - a reading life (docs/READING-LIFE.md), the steps `life-*` (scripts/life-steps.mjs), once the book
 //         added is read: a book marked read, rated and given its day, taken back and done again; "To
 //         read" ordered; a book set aside; the book added read to its end, its time noted; "My reading"
-//         and its goals; a made-up Goodreads export brought in, then taken back;
+//         and its goals; a made-up Goodreads export brought in, then taken back; the shelves of a
+//         stand-in for Hardcover brought in, then told what is read here (scripts/hardcover-stand-in.mjs);
 //       - a shelf made and a book put on it, through the cover's menu; then, with the mouse, a
 //         cover dragged onto it, then three books chosen (Ctrl, Shift and a click) dragged onto it:
 //         the picture under the pointer and the shelf marked are checked before the button is let
@@ -270,6 +271,7 @@ import { providersStandIn } from "./mail-providers-stand-in.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
+import { hardcoverStandIn } from "./hardcover-stand-in.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -1543,7 +1545,11 @@ async function pages(options) {
   const [GMAIL, OUTLOOK] = ["someone@gmail.com", "someone@outlook.com"];
   const ids = { google: "window-run-google", microsoft: "window-run-microsoft" };
   const providers = providersStandIn(ids, { google: GMAIL, microsoft: OUTLOOK });
-  sources.takes = providers.takes;
+  // and a member's shelves at Hardcover, opened by a key of the run's
+  const HARDCOVER_KEY = "window-run-key";
+  const hardcover = hardcoverStandIn(HARDCOVER_KEY);
+  const takes = (...asked) => providers.takes(...asked) || hardcover.takes(...asked);
+  sources.takes = takes;
   const env = { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: reader, ARMARIUS_MAIL_AT: mail.at, ARMARIUS_GOOGLE_CLIENT_ID: ids.google, ARMARIUS_MICROSOFT_CLIENT_ID: ids.microsoft };
   const place = { data: copy.data, webview: copy.webview, env };
   const s = await start(app, place, port);
@@ -2078,7 +2084,7 @@ ConvertTo-Json -Compress @($out)`;
 
   // ---- A reading life (docs/READING-LIFE.md; scripts/life-steps.mjs)
   await page.key("Escape");
-  await lifeSteps({ W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: () => added.id });
+  await lifeSteps({ W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: () => added.id, hardcover, key: HARDCOVER_KEY });
 
   await step("rename", "every folder renamed Author/Title (Settings, My library), then taken back by Ctrl+Z", async () => {
     await page.key("Escape");
@@ -3046,7 +3052,7 @@ ConvertTo-Json -Compress @($out)`;
     return `proposed again: ${codes.join(", ")}`;
   });
   sources.knows = null;
-  sources.takes = providers.takes;
+  sources.takes = takes;
 
   await step("connector-trials", "themes tried one after the other, a thousand at once: another assistant is answered, and the bar's button turns everything off", async () => {
     await tick("themes");

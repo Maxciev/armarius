@@ -408,7 +408,7 @@ export function installDevMock() {
     hardcoverSignIn: !new URLSearchParams(location.search).has("hardcover-key"),
     hardcoverSignedIn: false,
     hardcoverAccount: null as string | null,
-    hardcoverShelves: true,
+    hardcoverShelves: false,
     hardcoverSignInEnded: false,
     watchFrequency: "weekly",
     preferredStore: null as string | null,
@@ -1521,7 +1521,7 @@ export function installDevMock() {
           await new Promise((done) => setTimeout(done, 600));
           return true;
         case "set_hardcover_token":
-          settings.hardcoverKeySaved = !!args?.token;
+          settings.hardcoverKeySaved = settings.hardcoverShelves = !!args?.token;
           settings.hasHardcoverToken = settings.hardcoverKeySaved || settings.hardcoverSignedIn;
           return { ...settings };
         case "hardcover_sign_in": {

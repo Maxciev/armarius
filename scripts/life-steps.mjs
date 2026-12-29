@@ -1,7 +1,7 @@
 // A reading life (docs/READING-LIFE.md) in the application's own window: the steps `life-*` of
 // `window-run.mjs pages`, which mark a book read and rate it, order "To read", set a book aside,
-// read a book to its end, look at "My reading" and its goals, and bring in what a made-up Goodreads
-// export says of four books. Each step is checked in the index
+// read a book to its end, look at "My reading" and its goals, bring in what a made-up Goodreads
+// export says of four books, and ask and tell a stand-in for Hardcover (`hardcover-stand-in.mjs`). Each step is checked in the index
 // or in the files, never by what the page says alone.
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -12,7 +12,7 @@ const READ_FOR = 26;
 
 /** The steps, in the run's own hands (`kit`: its page, its step, its presses, its pictures). `book()`: the book added, which the reader opens. */
 export async function lifeSteps(kit) {
-  const { W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: added } = kit;
+  const { W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: added, hardcover, key } = kit;
   const line = (id) => page.eval(`${W}.lines([${id}]).then((l) => l[0])`);
   const cardOf = (one) => JSON.parse(readFileSync(join(copy.library, one.path, "book.json"), "utf8"));
   const clearSaid = () => page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
@@ -34,6 +34,21 @@ export async function lifeSteps(kit) {
   };
   const list = () => page.eval(`${W}.invoke("shelves").then((all) => all.find((s) => s.id === "to-read")?.books ?? null)`);
   const listed = (ids) => until(`${W}.invoke("shelves").then((all) => JSON.stringify(all.find((s) => s.id === "to-read")?.books) === ${JSON.stringify(JSON.stringify(ids))})`, 15_000);
+
+  const settingsPart = async (name) => {
+    await page.clickOn(".sidebar .settings-entry");
+    if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
+    await press(".settings-parts button", `settings.parts.${name}`);
+  };
+  /** Settings › My library, and the selector of "Bring in what you read" there: calibre's columns are a list to tick too, this part is known by its title. */
+  const readingsPart = async () => {
+    await settingsPart("library");
+    if (!(await until(`document.querySelector(".readings-where")`))) throw new Error("“My library” was not drawn");
+    await page.eval(
+      `([...document.querySelectorAll("section.found")].find((s) => s.querySelector("h3")?.textContent === ${JSON.stringify(words.text("readings.title"))}).dataset.run = "readings", 0)`,
+    );
+    return `section[data-run="readings"]`;
+  };
 
   await step("life-rated", "a book marked read on its page: its rating and its day asked, then all taken back by Ctrl+Z and done again", async () => {
     await toLibrary();
@@ -210,15 +225,7 @@ export async function lifeSteps(kit) {
           ? ((window.fetch = fetched), Promise.resolve(new Response(JSON.stringify(${JSON.stringify(file)}), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })))
           : fetched(url, init);
     })()`);
-    await page.clickOn(".sidebar .settings-entry");
-    if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
-    await press(".settings-parts button", "settings.parts.library");
-    if (!(await until(`document.querySelector(".readings-where")`))) throw new Error("“My library” was not drawn");
-    // (calibre's columns are a list to tick too: this part is known by its title)
-    await page.eval(
-      `([...document.querySelectorAll("section.found")].find((s) => s.querySelector("h3")?.textContent === ${JSON.stringify(words.text("readings.title"))}).dataset.run = "readings", 0)`,
-    );
-    const part = `section[data-run="readings"]`;
+    const part = await readingsPart();
     await press("main.content button", "readings.open");
     if (!(await until(`document.querySelectorAll('${part} .readings-list input:checked').length === 4`, 30_000)))
       throw new Error(`the four books are not proposed: ${await page.eval(`document.querySelector('${part}')?.textContent ?? ${W}.toasts()`)}`);
@@ -238,5 +245,73 @@ export async function lifeSteps(kit) {
       throw new Error(`Ctrl+Z left “To read” with ${await list()}, not ${before}`);
     await toLibrary();
     return "4 books";
+  });
+
+  await step("life-hardcover", "a key pasted in Settings; the shelves of a stand-in for Hardcover brought in; what is read here told there, once, then the key removed", async () => {
+    await toLibrary();
+    await clearSaid();
+    // two books that are there, and one that is known there and on no shelf
+    const [read, wanted, told] = await fresh(3);
+    const [readCard, wantedCard, toldLine] = [cardOf(await line(read)), cardOf(await line(wanted)), await line(told)];
+    hardcover.put({ title: readCard.title, author: readCard.authors[0], status: 3, rating: 4, finished: ["2024-08-02"] });
+    const there = hardcover.put({ title: wantedCard.title, author: wantedCard.authors[0], status: 1 });
+    hardcover.put({ title: "A book of no library", author: "Nobody Here", status: 3 });
+    const isbn = "9780552131063";
+    const file = join(copy.library, toldLine.path, "book.json");
+    const before = readFileSync(file, "utf8");
+    const card = JSON.parse(before);
+    writeFileSync(file, JSON.stringify({ ...card, identifiers: { ...card.identifiers, isbn } }, null, 2));
+    hardcover.editions.set(isbn, 5001);
+
+    await settingsPart("sources");
+    if (!(await until(`document.querySelector("#hardcover-key")`))) throw new Error("no field for a personal key");
+    await set("#hardcover-key", key);
+    await page.eval(`(document.querySelector("#hardcover-key").form.requestSubmit(), 0)`);
+    if (!(await until(`${W}.invoke("get_settings").then((s) => s.hardcoverShelves)`))) throw new Error(`the key is not kept: ${await page.eval(`${W}.toasts()`)}`);
+    await picture("life-hardcover-key");
+
+    let part = await readingsPart();
+    const ticked = () => page.eval(`[...document.querySelectorAll('${part} .readings-list li')].map((li) => (li.querySelector("input").checked ? "+ " : "- ") + li.textContent)`);
+    await press(`${part} button`, "readings.hardcoverOpen");
+    if (!(await until(`document.querySelectorAll('${part} .readings-list input:checked').length === 2`, 30_000)))
+      throw new Error(`the two books are not proposed: ${await page.eval(`document.querySelector('${part}')?.textContent`)}`);
+    await page.eval(`(document.querySelector('${part} .readings-list').scrollIntoView({ block: "center" }), 0)`);
+    await picture("life-hardcover-brought");
+    await page.clickOn(`${part} button.primary`);
+    await says(read, `l.read === "read" && l.rating === 8 && l.finished === "2024-08-02"`);
+    if (!(await until(`${W}.invoke("shelves").then((all) => all.find((s) => s.id === "to-read")?.books.includes(${wanted}))`))) throw new Error(`“To read” holds ${await list()}`);
+    if (hardcover.written.length) throw new Error(`written while reading: ${hardcover.written}`);
+
+    // read here since: one that is on the shelves there, and the one that is not
+    for (const id of [wanted, told]) await page.eval(`${W}.invoke("book_set_read", { id: ${id}, read: true }).then(() => 0)`);
+    await until(`document.querySelector('${part} .readings-where')`);
+    part = await readingsPart();
+    await press(`${part} button`, "readings.sendOpen");
+    if (!(await until(`document.querySelector('${part} .readings-list input:checked')`, 60_000)))
+      throw new Error(`nothing to send: ${await page.eval(`document.querySelector('${part}')?.textContent`)}`);
+    const list_ = await ticked();
+    for (const title of [wantedCard.title, card.title]) if (!list_.some((one) => one.startsWith("+") && one.includes(title))) throw new Error(`“${title}” is not proposed: ${JSON.stringify(list_)}`);
+    if (list_.some((one) => one.includes(readCard.title))) throw new Error(`“${readCard.title}” is proposed, and is there already`);
+    await page.eval(`(document.querySelector('${part} .readings-list').scrollIntoView({ block: "center" }), 0)`);
+    await picture("life-hardcover-send");
+    await page.clickOn(`${part} button.primary`);
+    if (!(await until(`document.querySelector('${part} .readings-where')`, 120_000))) throw new Error("the sending did not end");
+    const added_ = hardcover.shelves.find((one) => one.book_id === 5001);
+    // (no day is known here: none is left there, and not the one the site dates by itself)
+    const kept = [there, added_].map((one) => one && [one.status_id, one.user_book_reads.map((r) => r.finished_at)]);
+    if (JSON.stringify(kept) !== "[[3,[null]],[3,[null]]]") throw new Error(`the shelves there: ${JSON.stringify(kept)}; said: ${await page.eval(`${W}.toasts()`)}`);
+    const sent = hardcover.written.length;
+    await press(`${part} button`, "readings.sendOpen");
+    if (!(await until(`document.querySelector('${part} .folder-actions button.secondary') && !document.querySelector('${part} .readings-where')`, 60_000)))
+      throw new Error("the second look did not end");
+    const again = await ticked();
+    if (again.length) throw new Error(`proposed twice: ${JSON.stringify(again)}`);
+    await press(`${part} button`, "book.cancel");
+    if (hardcover.written.length !== sent) throw new Error("the second look wrote");
+
+    await settingsPart("sources");
+    await page.eval(`${W}.invoke("set_hardcover_token", { token: null }).then(() => 0)`);
+    await toLibrary();
+    return `${list_.length} books proposed to Hardcover, ${sent} writings`;
   });
 }
