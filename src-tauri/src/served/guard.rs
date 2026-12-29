@@ -2,6 +2,7 @@
 //! the password (docs/NETWORK.md, decisions 4 to 6).
 
 use super::http::{Request, Response};
+use super::kosync;
 use base64::Engine;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -89,9 +90,14 @@ enum Given {
     /// A password, in the ways its bytes can be read: in UTF-8, as they are asked for, or in Latin-1,
     /// as older programs write them.
     Password(String, Option<String>),
+    /// What a KOReader gives in its place: its MD5 (`kosync`). Taken for its own calls alone.
+    Key(String),
 }
 
 fn given(request: &Request) -> Given {
+    if kosync::asked(request) {
+        return kosync::key_of(request).map_or(Given::Nothing, Given::Key);
+    }
     let Some((scheme, said)) = request.header("authorization").and_then(|value| value.split_once(' ')) else { return Given::Nothing };
     if !scheme.eq_ignore_ascii_case("basic") {
         return Given::Nothing;
@@ -119,10 +125,18 @@ impl Waits {
             }
             self.0.insert(from, (wrong - WRONG, last));
         }
+        let given = given(request);
         let asks = || Some(Response::says(401, "This library has a password.").with("WWW-Authenticate", "Basic realm=\"Armarius\", charset=\"UTF-8\""));
-        let Given::Password(said, latin) = given(request) else { return asks() };
-        let right = password.map(print_of);
-        if right.is_some() && (Some(print_of(&said)) == right || latin.is_some_and(|said| Some(print_of(&said)) == right)) {
+        if given == Given::Nothing {
+            return asks();
+        }
+        let is_right = |password: &str| match &given {
+            Given::Nothing => false,
+            Given::Password(said, latin) => [Some(said), latin.as_ref()].into_iter().flatten().any(|said| print_of(said) == print_of(password)),
+            // (compared by their prints too: how long it takes says nothing of the key)
+            Given::Key(said) => kosync::keys(password).iter().any(|key| print_of(key) == print_of(said)),
+        };
+        if password.is_some_and(is_right) {
             self.0.remove(&from);
             return None;
         }
