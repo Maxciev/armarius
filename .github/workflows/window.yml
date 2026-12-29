@@ -36,6 +36,7 @@ on:
       - "pnpm-lock.yaml"
       - "vite.config.ts"
       - "scripts/webkit-run.mjs"
+      - "scripts/safari-session.mjs"
       - "scripts/look.mjs"
       - "scripts/words.mjs"
       - "scripts/hostile*"
