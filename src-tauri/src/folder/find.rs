@@ -3124,6 +3124,31 @@ pub fn facets(data: &Path) -> AppResult<Facets> {
     Ok(out)
 }
 
+/// The names of one kind the library's books carry (`authors`, `series`, `cycles`, `tags`,
+/// `publishers`, or `field:` and the identity of a field of one's own), the most books first: what
+/// a box typed by hand completes itself with.
+pub fn names(data: &Path, kind: &str) -> AppResult<Vec<Count>> {
+    let conn = index::open(data)?;
+    if stale(&conn) {
+        return Err(AppError::new("searchNotReady", ""));
+    }
+    let counted = "SELECT value, books FROM facet_counts WHERE kind = ?1 AND books > 0 ORDER BY books DESC, value";
+    let (text, of) = match kind {
+        "authors" => ("SELECT name, books FROM author_rows ORDER BY books DESC, name", None),
+        "series" => ("SELECT name, books FROM series_rows ORDER BY books DESC, name", None),
+        "cycles" => ("SELECT cycle, count(*) AS books FROM book_order WHERE cycle IS NOT NULL GROUP BY cycle ORDER BY books DESC, cycle", None),
+        "tags" => (counted, Some("tag".to_string())),
+        "publishers" => (counted, Some("publisher".to_string())),
+        _ => match kind.strip_prefix("field:") {
+            Some(id) => (counted, Some(own_kind(id))),
+            None => return Err(AppError::new("unknownGrouping", kind)),
+        },
+    };
+    let mut stmt = conn.prepare_cached(text)?;
+    let rows = stmt.query_map(rusqlite::params_from_iter(of), |r| Ok(Count { value: r.get(0)?, books: r.get::<_, i64>(1)? as usize }))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3502,6 +3527,32 @@ mod tests {
     fn sorted_ids(mut ids: Vec<i64>) -> Vec<i64> {
         ids.sort();
         ids
+    }
+
+    #[test]
+    fn names_what_the_books_carry() {
+        let (tmp, library, data) = library("names");
+        let of = |kind: &str| names(&data, kind).unwrap().into_iter().map(|c| (c.value, c.books)).collect::<Vec<_>>();
+        let has = |kind: &str, name: &str| of(kind).iter().any(|(value, _)| value == name);
+        assert!(has("authors", "Terry Pratchett") && has("series", "Discworld") && has("publishers", "Gollancz"));
+        assert!(has("cycles", "Death") && !has("series", "Death"));
+        assert_eq!(of("tags"), facets(&data).unwrap().tags.into_iter().map(|c| (c.value, c.books)).collect::<Vec<_>>());
+        for kind in ["authors", "series", "cycles", "tags", "publishers"] {
+            assert!(of(kind).windows(2).all(|two| two[0].1 >= two[1].1), "{kind}: the most books first");
+        }
+        assert_eq!(of("field:none"), []);
+        assert_eq!(names(&data, "colour").unwrap_err().code, "unknownGrouping");
+        // a name no book has any more is not offered again
+        let mort = index::load(&data).unwrap().into_iter().find(|b| b.title == "Mort").unwrap();
+        let dir = library.join(&mort.path);
+        let mut card = Card::read(&dir).unwrap();
+        card.cycle = Some(SeriesRef { name: "Mort and Susan".into(), index: None });
+        card.publisher = None;
+        card.write(&dir).unwrap();
+        index::refresh(&library, &data, mort.id, &mort.path).unwrap();
+        assert!(has("cycles", "Mort and Susan") && !has("cycles", "Death") && !has("publishers", "Gollancz"));
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]
