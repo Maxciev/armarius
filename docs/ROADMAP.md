@@ -210,7 +210,6 @@ Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a sessio
 - In a window made as small as it can be, 400 by 300 (2026-12-28; the journal, "The window made as small as one column of covers"): the wall is one cover a screen, where a list (a small cover and its title on a line) would show ten; the bar of the books chosen takes three rows, 141 points of the 300; a message covers a third of the page.
 - In the table: columns to reorder, the publisher as a column.
 - The catalogue out as a file: the books shown, with the columns shown, as CSV, and as a list to print (2026-12-28).
-- **Fields of one's own** **(begun 2026-12-28, [OWN-FIELDS.md](OWN-FIELDS.md); the Rust and the window are done apart, OF3 joins them)**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.
 
 ### E-readers still to try
 
@@ -255,7 +254,6 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### The whole library's text
 
-- Searching the text of every book, without a connection: the index and its search are there (TX1); its page in the window, then the two joined (TX2, TX3).
 - "Books found in others": which stories two books share, by name; "the same text" turned into a duplicate that can be merged.
 
 ### A reading life

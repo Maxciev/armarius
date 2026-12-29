@@ -1684,6 +1684,8 @@
     "cover": "Twee versies van de omslag van „{{title}}”",
     "bookFile": "Twee versies van een bestand van „{{title}}”: {{name}}",
     "other": "Twee versies van {{name}}",
+    "fields": "Twee versies van de lijst met je eigen velden",
+    "fieldsHint": "Welke je ook houdt, de velden die alleen de andere heeft, worden eraan toegevoegd. Wat je boeken erin hebben staan, verandert niet.",
     "lone": "Een kopie achtergelaten door een synchronisatieprogramma, zonder iets ernaast: {{name}}",
     "tableCaption": "De twee kaarten van „{{title}}”, veld voor veld",
     "field": "Veld",

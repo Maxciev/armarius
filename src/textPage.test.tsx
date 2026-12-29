@@ -13,10 +13,17 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { engine, FakeView, resetEngine } from "./testing/foliate";
+import type { Reader } from "./reader/reader";
 import type { TextAnswer, TextQuestion } from "./textSearch";
 import { asksField, worthAsking } from "./textSearch";
 
 vi.mock("./vendor/foliate-js/view.js", async () => (await import("./testing/foliate")).engineModule);
+/** A tool of the reader that says which words it was opened with. */
+vi.mock("./reader/tools", async (original) => {
+  const { TOOLS } = await original<typeof import("./reader/tools")>();
+  const over = ({ reader }: { reader: Reader }) => <output>{`handed over: ${reader.start?.find ?? "nothing"}`}</output>;
+  return { TOOLS: [...TOOLS, { name: "handed", label: "reading.read", over }] };
+});
 beforeEach(resetEngine);
 
 afterEach(() => {
@@ -169,6 +176,21 @@ describe("a search in the text", () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  it("tells a word being typed from one that is whole: its space is asked with it, and not shown", async () => {
+    const at = await open({ ready: true });
+    await toText(at);
+    await at.user.type(box(), "  lantern");
+    await screen.findByText(/contains? “lantern” in/);
+    await at.user.type(box(), "  ");
+    await waitFor(() => expect(asked(at.backend).slice(-1)[0].query).toBe("lantern "));
+    expect(await screen.findByText(/contains? “lantern” in/)).toBeTruthy();
+    expect(
+      asked(at.backend)
+        .slice(-2)
+        .map((q) => q.query),
+    ).toEqual(["lantern", "lantern "]);
+  });
+
   it("says that no book holds the words", async () => {
     const at = await open({ ready: true });
     await toText(at);
@@ -280,6 +302,22 @@ describe("a place found", () => {
     // (the same book, not opened again)
     expect(engine.opened).toBe(1);
     expect(at.container.querySelectorAll(".reading-layer")).toHaveLength(1);
+  });
+
+  it("hands the words over to the reader, as they are in the book", async () => {
+    const at = await open({ ready: true });
+    const [first, second] = await search(at);
+    first.match = "The";
+    second.match = "";
+    at.backend.answer("text_find", () => ({ books: [{ id: 1, places: [first, second], more: 0 }], total: 1, next: null, corrected: [] }));
+    await at.user.type(box(), " ");
+    await waitFor(() => expect(found()).toHaveLength(1));
+    await at.user.click(placesOf(found()[0])[0]);
+    expect(await screen.findByText("handed over: The")).toBeTruthy();
+    // (words found that the index no longer places: the book is opened there, with none)
+    await backToThem(at);
+    await at.user.click(placesOf(found()[0])[1]);
+    expect(await screen.findByText("handed over: nothing")).toBeTruthy();
   });
 
   it("whose address is not in the file opens it as far in the book as the part starts", async () => {

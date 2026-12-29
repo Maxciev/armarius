@@ -170,7 +170,8 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.settings .check input {
+.settings .check input,
+.readings-list .check input {
   accent-color: var(--accent);
 }
 .settings .check {

@@ -276,8 +276,11 @@ function conflictTitle(c: Conflict): string {
   if (c.of === "card") return i18n.t("found.card", { title });
   if (c.of === "cover") return i18n.t("found.cover", { title });
   if (c.of === "bookFile") return i18n.t("found.bookFile", { title, name: nameOf(c.original.path) });
-  return i18n.t("found.other", { name: c.original.path });
+  return isFieldsFile(c) ? i18n.t("found.fields") : i18n.t("found.other", { name: c.original.path });
 }
+
+/** The file of the library's own fields (`fields.rs`): whichever version stays, the other's fields are added to it. */
+const isFieldsFile = (c: Conflict): boolean => c.original?.path.toLowerCase() === ".armarius/fields.json";
 
 /**
  * What the last reading found, with what the last taking in left (`found::Found::left` on the
@@ -424,6 +427,7 @@ export function FolderFound({ readings, onChanged, onBinned }: Props) {
                     <p className="muted folder-inline-path" dir="ltr">
                       {c.copy.path}
                     </p>
+                    {isFieldsFile(c) ? <p>{t("found.fieldsHint")}</p> : null}
                     {c.of === "card" && c.original ? (
                       <CardConflict conflict={c} busy={busy !== null} labelledBy={headingId} settle={(keep, picks) => void settle(c, keep, picks)} />
                     ) : (

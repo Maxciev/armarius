@@ -50,7 +50,7 @@ export type FieldFilter =
   | { filled: boolean };
 
 /** The most a library and a field may hold (OWN-FIELDS.md, decision 11). */
-export const MOST = { fields: 50, name: 40, text: 2000, list: 50, choices: 200 } as const;
+export const MOST = { fields: 50, name: 40, text: 2000, list: 50, choices: 200, digits: 15 } as const;
 
 // ---------------------------------------------------------------- the library's fields
 
@@ -222,9 +222,13 @@ export function typedOf(kind: FieldKind, value: FieldValue | null | undefined): 
   return String(value);
 }
 
+/** The number typed, a comma or a point before its decimals; not a number for anything else. */
+export const numberTyped = (typed: string): number => (typed.trim() ? Number(typed.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".")) : NaN);
+
 /**
  * The value typed: null for a field emptied, undefined for what is not a value of this kind (a
- * number that is none, a day there is not, a list too long).
+ * number that is none, a day there is not, a list too long, a
+ * whole number of more digits than are kept: a card's number would come back as another).
  */
 export function valueTyped(kind: FieldKind, typed: string): FieldValue | null | undefined {
   const text = typed.trim();
@@ -235,8 +239,11 @@ export function valueTyped(kind: FieldKind, typed: string): FieldValue | null | 
     case "choice":
       return text;
     case "number": {
-      const number = Number(text.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
-      return Number.isFinite(number) ? number : undefined;
+      const number = numberTyped(text);
+      if (!Number.isFinite(number)) return undefined;
+      // (kept to fifteen digits, as the Rust side does: decimals beyond them are nothing, digits are)
+      const kept = Number(number.toPrecision(MOST.digits));
+      return Number.isInteger(number) && kept !== number ? undefined : kept;
     }
     case "date":
       return isDay(text) ? text : undefined;
@@ -319,15 +326,19 @@ export function withFieldFilter(filters: Record<string, FieldFilter> | undefined
   return tidyFieldFilters(filter ? { ...others, [id]: filter } : others);
 }
 
+/** A colon as the language writes it: with a space before it in French, a wide one in Chinese and Japanese. */
+export const colon = (language: string) => (/^fr/.test(language) ? "\u00a0: " : /^(zh|ja)/.test(language) ? "：" : ": ");
+
 /** A field's filter in words, one label for each value chosen, with the filter that label takes away. */
 export function filterSaid(field: Field, filter: FieldFilter, words: FieldWords & { filled: string; notFilled: string }): { said: string; without: FieldFilter | undefined }[] {
-  if ("is" in filter) return filter.is.map((value) => ({ said: `${field.name}: ${value}`, without: { is: filter.is.filter((other) => other !== value) } }));
-  if ("yes" in filter) return [{ said: `${field.name}: ${filter.yes ? words.yes : words.no}`, without: undefined }];
-  if ("filled" in filter) return [{ said: `${field.name}: ${filter.filled ? words.filled : words.notFilled}`, without: undefined }];
+  const name = `${field.name}${colon(words.language)}`;
+  if ("is" in filter) return filter.is.map((value) => ({ said: `${name}${value}`, without: { is: filter.is.filter((other) => other !== value) } }));
+  if ("yes" in filter) return [{ said: `${name}${filter.yes ? words.yes : words.no}`, without: undefined }];
+  if ("filled" in filter) return [{ said: `${name}${filter.filled ? words.filled : words.notFilled}`, without: undefined }];
   const bound = (value: number | string) => (typeof value === "number" ? numberText(value, words.language) : dayText(value, words.language));
   const { from, to } = filter;
   const between = from !== undefined && to !== undefined ? `${bound(from)} – ${bound(to)}` : from !== undefined ? `≥ ${bound(from)}` : `≤ ${bound(to!)}`;
-  return [{ said: `${field.name}: ${between}`, without: undefined }];
+  return [{ said: `${name}${between}`, without: undefined }];
 }
 
 /** The words of the search box that name a field of Armarius's own (`find.rs`): a user's field of that name is asked with a "#". */

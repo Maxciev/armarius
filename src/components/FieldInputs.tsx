@@ -5,7 +5,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { shared } from "../editBooks";
-import { fieldText, typedOf, valueTyped, type Drafts, type Field, type FieldValues, type FieldWords } from "../ownFields";
+import { fieldText, numberTyped, typedOf, valueTyped, type Drafts, type Field, type FieldValues, type FieldWords } from "../ownFields";
 import type { Book } from "../types";
 import { StarsChoice } from "./StarsChoice";
 
@@ -49,7 +49,7 @@ function FieldInput({ field, books, drafts, onDraft, many = false }: Omit<Props,
   // (emptied by "None": the box waits, closed, until "None" is let go)
   const none = many && draft === "";
   const bad = typed !== "" && valueTyped(field.kind, typed) === undefined;
-  const wrong = !bad ? "" : t(field.kind === "number" ? "fields.badNumber" : field.kind === "date" ? "fields.badDate" : "fields.tooLong");
+  const wrong = !bad ? "" : t(field.kind === "number" && !Number.isFinite(numberTyped(typed)) ? "fields.badNumber" : field.kind === "date" ? "fields.badDate" : "fields.tooLong");
   // (a box emptied by hand, with several books, leaves the field alone: "None" is what empties it)
   const type = (text: string) => onDraft(field.id, many && !text ? undefined : text);
 

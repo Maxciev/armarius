@@ -23,6 +23,20 @@ import { LINES, atEdge, screenOf, screens } from "./scrolled";
 const TURNS_TO_COUNT = 10;
 
 /**
+ * A place asked for from elsewhere (words found in the text, `readBook`) is looked at first, not
+ * read: the page where the book was left stays the one kept, until the reader goes back to it, or
+ * goes forward from a place, page after page, as many times as counts as reading.
+ */
+interface Visit {
+  /** Where the book was left, as its history holds it: "Back to where I was" leads there. */
+  home: string | { fraction: number } | null;
+  /** The page shown now. */
+  at: ReadingPlace | null;
+  /** The pages turned forward since the last jump. */
+  forward: number;
+}
+
+/**
  * The engine counts a book in "places" of 1,500 bytes of its files. A page of a printed novel
  * holds nearly twice as much (about 2,000 letters, plus what marks the paragraphs): with this,
  * a novel of 650 printed pages counts about 600 here.
@@ -44,6 +58,8 @@ interface Options {
   /** The place asked was gone to, or could not be: the book is where it is from now on. */
   onArrived: () => void;
   onPlace: (place: ReadingPlace) => void;
+  /** Closed at a place only looked at (`Visit`), which is not kept: to be asked again if the book comes back. */
+  onAway?: (place: ReadingPlace) => void;
   onBookChanged: (book: Book) => void;
 }
 
@@ -87,14 +103,14 @@ function dress(shown: FoliateView, look: ReadingLook) {
 }
 
 /** Goes to the place a book was asked to be opened at; false when none was, or it is not in this file. */
-async function reach(shown: FoliateView, start: ReadingStart | null): Promise<boolean> {
-  if (start?.href && (await shown.goTo(start.href))) return true;
+async function reach(shown: FoliateView, start: ReadingStart | null, format: string | null): Promise<boolean> {
+  if (start?.href && (!start.format || start.format === format) && (await shown.goTo(start.href))) return true;
   if (typeof start?.fraction !== "number" || !Number.isFinite(start.fraction)) return false;
   await shown.goToFraction(Math.min(1, Math.max(0, start.fraction)));
   return true;
 }
 
-export function useEngine({ book, format, place, look, start, onArrived, onPlace, onBookChanged }: Options): Engine {
+export function useEngine({ book, format, place, look, start, onArrived, onPlace, onAway, onBookChanged }: Options): Engine {
   const { t } = useTranslation();
   const [status, setStatus] = useState<Engine["status"]>("opening");
   const [error, setError] = useState<unknown>(null);
@@ -112,6 +128,28 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
   const marked = useRef(-1);
   /** The last place asked that was gone to. */
   const reached = useRef<ReadingStart | null>(null);
+  /** The page kept, or about to be: where the book is left when a place is asked. */
+  const kept = useRef(place);
+  const visit = useRef<Visit | null>(null);
+  /** Writes the place reached now, not a moment later. */
+  const keepNow = useRef(() => {});
+  /** Goes to a place asked for, to look at it; false when none was, or it is not in this file. */
+  const visitAt = useCallback(
+    async (shown: FoliateView, asked: ReadingStart | null) => {
+      if (typeof asked?.href !== "string" && typeof asked?.fraction !== "number") return false;
+      keepNow.current();
+      const left = kept.current;
+      // (a place asked for while another is looked at: where the book was left is still the same)
+      const home = left && left.fraction > 0 ? (left.format === format && left.cfi ? left.cfi : { fraction: left.fraction }) : null;
+      if (home && !visit.current) shown.history.pushState(home);
+      const before = visit.current;
+      visit.current = { home: before ? before.home : home, at: null, forward: 0 };
+      if (await reach(shown, asked, format)) return true;
+      visit.current = before;
+      return false;
+    },
+    [format],
+  );
   const [listeners] = useState(() => new Set<PageListener>());
   const hear = useCallback<Hear>(
     (listener) => {
@@ -158,7 +196,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
 
   /** Notes on the card how far the book was read, once it is really being read. */
   const mark = () => {
-    if (turns.current < TURNS_TO_COUNT) return;
+    if (visit.current || turns.current < TURNS_TO_COUNT) return;
     const percent = Math.round(fraction.current * 100);
     if (percent === marked.current) return;
     marked.current = percent;
@@ -170,7 +208,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
       .catch((e) => sayFailed(t("said.readingNotMarked"), e, { once: "reading.mark", about: book.title }));
   };
   // what is set up once, when the book opens, calls the handlers of the last drawing
-  const latest = useLatest({ look, start, onArrived, onPlace, onBookChanged, mark });
+  const latest = useLatest({ look, start, onArrived, onPlace, onAway, onBookChanged, mark });
 
   // the book opens once: its file is read, its pages are shown where it was left
   useEffect(() => {
@@ -184,6 +222,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
       if (pending) latest.current.onPlace(pending);
       pending = null;
     };
+    keepNow.current = flush;
     (async () => {
       try {
         if (!format) throw { code: "bookFileMissing", detail: book.formats.join(", ") };
@@ -218,7 +257,16 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
                 : undefined,
             ofChapter: inChapter,
           });
-          pending = { format, cfi: detail.cfi ?? null, fraction: part };
+          const here: ReadingPlace = { format, cfi: detail.cfi ?? null, fraction: part };
+          const looked = visit.current;
+          if (looked) {
+            // (a chapter scrolled says each turn of the wheel: its heights gone by are counted below)
+            if (looked.at && part > looked.at.fraction && !shown?.renderer.scrolled) looked.forward += 1;
+            looked.at = here;
+            if (looked.forward < TURNS_TO_COUNT && !(here.cfi && here.cfi === looked.home)) return;
+            visit.current = null;
+          }
+          pending = kept.current = here;
           window.clearTimeout(saving);
           saving = window.setTimeout(flush, 400);
           window.clearTimeout(marking);
@@ -231,7 +279,15 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
         });
         // (a link to a website inside a book opens nothing here)
         shown.addEventListener("external-link", (e) => e.preventDefault());
-        shown.history.addEventListener("index-change", () => setCanBack(!!shown?.history.canGoBack));
+        // (back where the book was left: what is read from there is kept again)
+        shown.history.addEventListener("popstate", (e) => {
+          if (visit.current?.home && (e as CustomEvent<{ state: unknown }>).detail?.state === visit.current.home) visit.current = null;
+        });
+        shown.history.addEventListener("index-change", () => {
+          setCanBack(!!shown?.history.canGoBack);
+          // (a jump, from one place found to the next: the pages read are counted from there)
+          if (visit.current) visit.current.forward = 0;
+        });
         await shown.open(opened);
         if (closed) return;
         // a chapter scrolled is read as it goes by: a height of the window counts as a page turned
@@ -240,7 +296,10 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
           const { index, reason } = (event as CustomEvent<{ index: number; reason: string | null }>).detail;
           const { scrolled: flowing, start: from = 0, size = 0 } = shown!.renderer;
           if (!flowing) return;
-          if (index === seen.index && size > 0 && (reason === null || reason === "scroll")) turns.current += Math.min(1, Math.max(0, (from - seen.start) / size));
+          const gone = index === seen.index && size > 0 && (reason === null || reason === "scroll") ? Math.min(1, Math.max(0, (from - seen.start) / size)) : 0;
+          turns.current += gone;
+          // (of a place looked at, the next chapter is a page more: the jump to another place counts from 0)
+          if (visit.current) visit.current.forward += index > seen.index && seen.index >= 0 ? 1 : gone;
           seen = { index, start: from };
         });
         setView(shown);
@@ -256,7 +315,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
           latest.current.onArrived();
         }
         // (a place asked for that is not in this file: the book opens where it was left)
-        if (!(await reach(shown, asked))) {
+        if (!(await visitAt(shown, asked))) {
           // (a book never opened starts at its very first page: its cover, as on an e-reader)
           if (exact || !left || left.fraction <= 0) await shown.init({ lastLocation: exact, showTextStart: false });
           else await shown.goToFraction(left.fraction);
@@ -278,6 +337,9 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
       closed = true;
       window.clearTimeout(marking);
       flush();
+      const { at } = visit.current ?? {};
+      visit.current = null;
+      if (at) latest.current.onAway?.(at);
       // eslint-disable-next-line react-hooks/exhaustive-deps -- the handler of the last drawing is the one wanted
       latest.current.mark();
       setView(null);
@@ -296,10 +358,10 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
     if (status !== "ready" || !view || !start || start === reached.current) return;
     reached.current = start;
     latest.current.onArrived();
-    reach(view, start)
+    visitAt(view, start)
       .catch((e) => sayFailed(t("said.notReached"), e, { about: book.title }))
       .finally(() => reached.current === start && setArrived(start));
-  }, [start, status, view, latest, t, book.title]);
+  }, [start, status, view, latest, visitAt, t, book.title]);
 
   // the look chosen applies at once, to every book open (a paper, to the books it was chosen for: `lookKept`)
   useEffect(() => {

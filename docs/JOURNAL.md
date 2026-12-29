@@ -4958,6 +4958,25 @@ Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "C
 
 **Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
 
+### The text of every book, joined to the reader (session TX3, 2026-12-29)
+
+The page "In the text" on the real index, and a place found opened in the reader on its very word. How it stands: [TEXT.md](TEXT.md), "The two joined".
+
+- **The window's types were the Rust's**: nothing to bring together there. Three things were: the box is sent with its last space; the words handed to the reader are those of the book (`match`), not those typed; an address is asked only of the format it was found in.
+- **Opening a place found replaced the page where the reader had stopped**, as session TX2 had seen. A place asked for is now looked at: the page left stays the one kept until ten pages in a row have been turned forward, or the reader comes back to it. Six tests, which fail with the reader as it was. RD6's scrolled chapter, merged meanwhile, says each turn of the wheel: ten of them, less than a window's height, would have ended the look. Its heights gone by are counted instead, with a test.
+- **The whole road in the real window** (`window-run pages --only "text-*"`, on 1,000 made-up books of 60,000 words): the index made from its page in 12 to 14 s, 176 MB; "feauront" in 296 books, as many as their files hold; the place at 30 % opened at 30 %, the same words around; the page left kept; the Library's line; the index removed, its file gone. Light, dark and light oak, 1,280 by 820, 900 by 600 and 400 by 600, English and German: the pictures looked at.
+- **The guess is generous**: 40 s announced for 12 to 14, and 157 MB for 176. Left as it is.
+
+**The ceilings**, by the rule of `ci.yml`: ten runs on ten of GitHub's Windows computers, 10,000 books of 6,000 words (471 MB of text). The medians of the slowest of three words: 19.7, 19.4, 15.9, 19.6, 18.4, 19.3, 21.2, 15.1, 15.3, 21.3 ms; of a word being typed: 9.50, 9.76, 8.05, 9.51, 8.22, 8.58, 9.53, 7.13, 7.29, 10.2 ms. So 42.6 and 20.4 ms. The index weighs 43.6 to 43.8 MB for 100 MB of text at every run: 48 lets a tenth more in, and no more. The library of 6,000 words a book and not 60,000, so that the job `budgets` is two minutes longer and not ten.
+
+**In the window** (`window-run time --text`, other sessions building on the same computer): from the last key of a word to its books drawn, 57.6 ms at 1,000 books (12 starts, 52.5 to 79.1) and 242 ms at 10,000 (5 starts, 107 to 275); the slowest key to its letter shown, 13.9 and 11.5 ms. The rest of the table is as it was, the index being there.
+
+**A fault of the run, met on the way**: about one start in six failed, "not drawn in time", and was made again. The run pressed an entry of the bar's "⋯" 35 ms after opening the menu, which was still taking its place: "Edit…" was pressed instead of "Mark as unread" `[measured]`. The index was suspected first, a 5 s wait looking like a lock: it had no part in it. The run now lets the menu settle, and a wait that fails says where the last clicks fell.
+
+**Chosen without asking** (the maintainer asleep): ten pages, the number that already counts as reading; the ceiling's short books; the Library's line still asks a whole search for its total (26 ms).
+
+**Not tried**: a real library or a real book; a place in a PDF or an AZW3 in the window; the window while an index is made on a laptop on its battery; the Mac and Linux.
+
 ### A chapter scrolled, the text justified or not, a typeface of one's own (session RD6, 2026-12-29)
 
 Three settings of the panel "Display", for the books whose pages flow.
@@ -5020,6 +5039,26 @@ A call to a note pressed in a book shows the note beside it, over the page, with
 **Tests**: 31 in `src/footnotes.test.ts` on EPUBs and an FB2 read by the engine's own code, 7 in `src/readerFootnote.test.tsx` on the stand-in, 3 on the notes that misbehave. 18 pictures looked at.
 
 **Not tried**: Armarius's own window, on any system; WebKit (`webkit-run.mjs` does not open the new book); a note in a MOBI or an AZW3; a real book. The words of the 16 other languages were read by no native speaker.
+
+### Fields, joined and tried in the window (session OF3, 2026-12-29)
+
+Session OF3 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md)). OF1's Rust and OF2's window, written apart, met here for the first time.
+
+- **Nothing had to change for the two to meet.** Their types, written by hand on each side, were compared one by one; then the real program called every command, on Windows.
+- **`window-run.mjs pages` has nine steps more**, `fields-*` (`scripts/fields-steps.mjs`), each checked in the index or in the files: a field of each kind made; one book's filled in; five books' at once, taken back and given again; the columns and the order; a filter and a word of the search; one removed and back; calibre's columns brought in and taken back; two versions of `fields.json` settled; an assistant told of them. `first` takes in a calibre library with a column of each kind, and checks that each came with as many books.
+- **A library calibre wrote itself** `[seen]`: made by its own `calibredb` from 12 made-up books, with a column of each kind, and taken in by Armarius at the first opening (`first --calibre`). Every value arrived as calibre lists it: a comma in a person's name, a rating of three stars and a half, a comment's paragraphs, and a day that calibre keeps as 23:00 the evening before. calibre then opened the library again: its 12 books and their columns as they were. In that library the one column of the kind "series" is the cycle, as before the fields; a second one would be a field.
+- **An assistant**: `layout_get` gives the fields apart (`fields: [{ column, name, kind }]`), and the `schema` no longer holds their names. A name may come from a library somebody else made: in the schema, an instruction written as a field's name would have been read as Armarius's own. `books_find` asks a field by its name. A trial with a field's column shows it empty: the books of the trial's page are made up and have no fields.
+- **Seen on the pictures and put right**: the boxes of calibre's columns on the first screen were blue, the system's, and not the theme's; a French sentence said "Réglages" where the menu says "Paramètres"; the colon after a field's name had no space before it in French.
+- **What a sync tool leaves of `fields.json`** says what it is ("Two versions of the list of your fields") and that no field is lost whichever is kept.
+- **A whole number of more than fifteen digits** is refused by the form ("too long"). It was accepted, and kept changed.
+- **A fault of the run itself**: the whole run could not pass since the steps of "You might like" were added after the mail's (2026-12-26): `discover-added` read a file that `mail-convert` had already moved into the library. Put right.
+- **A test that failed now and then** (`readerFootnote.test.tsx`, about one run in three here, and once on GitHub): the book's page was drawn a moment before the reader listened to its calls to notes, and a call pressed in between was followed as a link. It listens from the drawing on: no failure in 30 runs.
+
+**Decided alone, for the maintainer to say otherwise**: `book_get` does not give an assistant what the fields hold (line F16 of the check-list).
+
+**Figures**: the window's first file 539.02 kB, from 538.99 on the same `main`. The whole run of the real program, `main` taken in: its 57 steps passed, no error in the page, 135 pictures.
+
+**Not tried**: a real library of a user's; two computers with a sync tool; the Mac and Linux windows, whose date box is drawn otherwise; a real assistant (the run's own client stood for one); Armarius 0.9.3 on a library with fields; the speed when 10,000 books have values.
 
 ### A reading life, in the Rust (2026-12-29)
 

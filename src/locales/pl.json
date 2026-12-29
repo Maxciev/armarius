@@ -1862,6 +1862,8 @@
     "cover": "Dwie wersje okładki „{{title}}”",
     "bookFile": "Dwie wersje pliku książki „{{title}}”: {{name}}",
     "other": "Dwie wersje {{name}}",
+    "fields": "Dwie wersje listy własnych pól",
+    "fieldsHint": "Niezależnie od tego, którą zachowasz, pola obecne tylko w drugiej zostaną do niej dodane. To, co zapisano w nich przy książkach, się nie zmienia.",
     "lone": "Kopia zostawiona przez narzędzie do synchronizacji, bez oryginału obok: {{name}}",
     "tableCaption": "Dwie karty książki „{{title}}”, pole po polu",
     "field": "Pole",

@@ -3717,7 +3717,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
 | TX1 | The text's index, in the Rust (**done**, 2026-12-29) | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
 | TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
-| TX3 | The text, joined, measured, and said | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
+| TX3 | The text, joined, measured, and said (**done**, 2026-12-29) | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
 | TX4 | Books found in others, named; the same text as a duplicate | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
 | NW1 | The server and the catalogue, in the Rust (**done**, 2026-12-28) | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | NW2 | Sharing, in the window (**done on 2026-12-28**) | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
@@ -3728,7 +3728,7 @@ The rules, beside those of `CLAUDE.md`:
 | NWR | The server reviewed (not Opus: the model that audits) | this page and NETWORK.md; nothing else | NW6 |
 | OF1 | Fields of one's own, in the Rust (**done 2026-12-28**) | a new `folder/fields.rs`, `commands/fields.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/find.rs`, `folder/index.rs`, `calibre.rs`, `folder/adopt.rs`, `folder/create.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | OF2 | Fields of one's own, in the window (**done**, 2026-12-28, on stand-ins) | a new `src/ownFields.ts`, `windowSettings.ts`, `table.ts`, `BookTable.tsx`, `questions.ts`, `finding.ts`, `FindControls.tsx`, `EditDialog.tsx`, `BookPage.tsx`, `LibraryFolder.tsx`, `CalibreColumns.tsx`, `layoutWords.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
-| OF3 | Fields, joined, tried, and said | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
+| OF3 | Fields, joined, tried, and said (**done 2026-12-29**) | what OF1 and OF2 left apart, `connector/layout.rs`, `window-run.mjs`, `README.md`, the documents | OF1, OF2 |
 | RL1 | A reading life, in the Rust (**done 2026-12-29**) | new `folder/journal.rs`, `folder/goals.rs`, `commands/reading_life.rs`; `folder/card.rs`, `folder/edit.rs`, `folder/shelves.rs`, `folder/find.rs`, `folder/index.rs`, `device/shelf.rs`, `lib.rs`, `scripts/risk.mjs` | OF1 (they meet in the card and the index) |
 | RL2 | A reading life, in the window | new `ReadingPage`-like `MyReading.tsx`, `Finished.tsx`, `src/readingLife.ts`; `view.ts`, `Pages.tsx`, `Sidebar.tsx`, `BookPage.tsx`, `menus.ts`, `HomePage.tsx`, `useHomePage.ts`, `windowSettings.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | RL1 merged, or beside it against the contract |
 | RL3 | Goodreads and StoryGraph | `folder/readings.rs` cut into `folder/readings/`, `Readings.tsx`, `types.ts`, `examples/readings_check.rs`, `src/locales/` | RL1 |
@@ -3905,6 +3905,12 @@ TEXT.md, decisions 5 and 8 to 10, on stand-ins. The page "In the text" (loaded l
 
 After TX1, TX2 and RD2. The types beside the Rust's; a place found opens the real reader at its words; `window-run pages` gains its steps on a library made with `--words`; `window-run time` gains the search in the text, and a ceiling is proposed with ten runs; the README; TEXT.md whole.
 
+**Done on 2026-12-29** (the journal, "The text of every book, joined to the reader"). In the real window, on 1,000 made-up books of 60,000 words: the index made from its page, a word's books counted the same from their files, a place found opened on the very word, the Library's line, the index removed; five looks and sizes, English and German.
+
+- **A place asked for is looked at, not read**: the page where the book was left stays the one kept (READER.md, "To open a book at a place"). It was replaced, as TX2 had seen.
+- `window-run pages --only "text-*"` and `time --text`; three ceilings in the job `budgets`, from ten runs: one word 42.6 ms, a word being typed 20.4 ms, 48 MB of index for 100 MB of text.
+- Not tried: a real library or book, a place in a PDF or an AZW3 in the window, the Mac and Linux.
+
 ### TX4. Books found in others, named; the same text as a duplicate
 
 TEXT.md, decision 11.
@@ -3976,6 +3982,14 @@ OWN-FIELDS.md, decision 8, on stand-ins. The table's columns opened to fields (`
 ### OF3. Fields, joined, tried, and said
 
 After OF1 and OF2: the types beside; the assistant's layout tools say a field by its name; `window-run pages` on a calibre library made with columns; the README.
+
+**Done on 2026-12-29** (the journal, "Fields, joined and tried in the window").
+
+- The two sides met with nothing to change in either: their types were compared by hand, then every command was called by the real program on Windows, on a copy of a made-up library of 1,000 books.
+- `window-run.mjs pages` has nine steps more (`fields-*`, `scripts/fields-steps.mjs`), and `first` takes in a calibre library with a column of each kind; `--calibre` gives it a library made by calibre itself, which was tried.
+- An assistant is told the fields by name, apart from Armarius's own words, may show a column of one, and finds books by one.
+- A conflict copy of `fields.json` says what it is; a number too long is refused by the form instead of being changed.
+- What was not tried is in OWN-FIELDS.md, "Tried, and not tried".
 
 ### RL1. A reading life, in the Rust
 
