@@ -47,6 +47,7 @@ import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FIRST_LINE, MADE_BY_A_BOOK, NETWORK, PRESSED, NOTE_LINE, hostileEpub, hostileAzw3, hostileMobi, hostileNotesEpub, hostilePage, leaves } from "./hostile-books.mjs";
 import { bookPage, copyLibrary, everyBook, givenWords, helped, keep, tour, writeBook } from "./look.mjs";
+import { safariSession } from "./safari-session.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { dataWords, madeUpDev, madeUpEpub, press, typed, wall } from "./words.mjs";
 
@@ -775,6 +776,14 @@ async function serve(site, given) {
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }
 
+/** How busy the Mac is, and what of Safari's runs: beside a session refused. */
+function busy() {
+  const told = (program, args) => (spawnSync(program, args, { encoding: "utf8" }).stdout ?? "").trim();
+  const running = told("ps", ["-Aro", "%cpu,etime,comm"]).split("\n").slice(1);
+  const safaris = running.filter((line) => /safari/i.test(line));
+  return [told("uptime", []), "the busiest:", ...running.slice(0, 8), "Safari's:", ...(safaris.length ? safaris : ["none"])].join("\n  ");
+}
+
 async function safari(options) {
   needed(options, "site", "out");
   const out = resolve(options.out);
@@ -785,7 +794,7 @@ async function safari(options) {
   const child = spawn("safaridriver", ["-p", String(port)], { stdio: ["ignore", "inherit", "inherit"] });
   children.add(child);
   await answers(`http://127.0.0.1:${port}/status`, "safaridriver", child);
-  const driver = await Driver.open(`http://127.0.0.1:${port}`, { browserName: "safari" });
+  const driver = await safariSession(() => Driver.open(`http://127.0.0.1:${port}`, { browserName: "safari" }), { state: busy });
   console.log(`Safari: ${JSON.stringify(driver.capabilities)}`);
   const page = {
     eval: (expression) => driver.eval(expression),
@@ -812,12 +821,13 @@ async function safari(options) {
     const { lost } = await tour(page, options, { out, place: null, sources: null, sleep, data: dataWords(join(site, "dev")) });
     if (lost.length) process.exitCode = 1;
     if (!options.only) {
-      // the two EPUBs, given one after the other as the file of the book opened
+      // the EPUBs, given one after the other as the file of the book opened: a book each, as in `book`
+      // (the place one was left at means nothing in the file of another)
       const own = [`${url}/frame.js`];
       await page.begin({ "armarius.theme": "light", "armarius.language": "en" });
       await helped(page, givenWords(["en"], []), sleep);
-      const line = JSON.parse(readFileSync(join(site, "dev", "library.json"), "utf8")).find((b) => b.formats.includes("EPUB"));
-      const opened = (name, bytes, notes = false) => ({
+      const lines = JSON.parse(readFileSync(join(site, "dev", "library.json"), "utf8")).filter((b) => b.formats.includes("EPUB"));
+      const opened = (name, line, bytes, notes = false) => ({
         name,
         ...(notes ? { notes } : { inside: true }),
         open: () => {
@@ -826,9 +836,9 @@ async function safari(options) {
         },
       });
       const books = [
-        opened("an EPUB", hostileEpub({ own })),
-        opened("an EPUB laid out in advance", hostileEpub({ own, fixed: true })),
-        opened("an EPUB whose notes misbehave", hostileNotesEpub(), true),
+        opened("an EPUB", lines[0], hostileEpub({ own })),
+        opened("an EPUB laid out in advance", lines[1], hostileEpub({ own, fixed: true })),
+        opened("an EPUB whose notes misbehave", lines[2], hostileNotesEpub(), true),
       ];
       await misbehave(page, { out: join(out, "book"), own, books, shelves: null });
     }

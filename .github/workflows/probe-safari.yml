@@ -1,0 +1,71 @@
+# (a probe, taken away before the merge)
+name: Probe Safari
+on:
+  push:
+    branches: [claude/brave-snyder-4e1b5d]
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft*
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          (cd src-tauri && cargo run --example make_library -- "$RUNNER_TEMP/libraries/1000/library" 1000 --real-covers)
+          node scripts/webkit-run.mjs stand-in --from "$RUNNER_TEMP/libraries"
+          NODE_ENV=development pnpm exec vite build --mode development --outDir "$RUNNER_TEMP/site"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/site.tgz" site
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probe-site
+          path: ${{ runner.temp }}/site.tgz
+          retention-days: 2
+  mac:
+    needs: site
+    strategy:
+      fail-fast: false
+      matrix:
+        # how many programs keep the Mac busy for the first 70 seconds
+        busy: [0, 1, 12, 40, 120]
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v7
+        with:
+          name: probe-site
+          path: ${{ runner.temp }}
+      - name: The same pages in Safari, busy ${{ matrix.busy }}
+        run: |
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/site.tgz"
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          sudo safaridriver --enable
+          sudo purge
+          for i in $(seq ${{ matrix.busy }}); do (perl -e 'alarm 70; while (1) { $x++ }' &) ; done
+          node scripts/webkit-run.mjs page --site "$RUNNER_TEMP/site" --out "$RUNNER_TEMP/window"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-window-${{ matrix.busy }}
+          path: ${{ runner.temp }}/window/book
+          retention-days: 2
