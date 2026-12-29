@@ -30,7 +30,7 @@ use crate::folder::card::iso;
 use crate::settings::{Reach, Served};
 use http::{Request, Response};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -42,6 +42,8 @@ use std::time::{Duration, Instant};
 /// asks for a page's fifty covers together.)
 const MOST: usize = 128;
 const MOST_FROM_ONE: usize = 64;
+/// When there is no place left, one that has said nothing for so long gives its own.
+const SILENT: Duration = Duration::from_secs(1);
 /// How long the port may take to close: it does in a few milliseconds.
 const CLOSES: Duration = Duration::from_secs(3);
 /// The window is told of the calls no more often than this.
@@ -74,10 +76,15 @@ pub struct ServedCaller {
     /// The program's name, when it gives one of its own; a Kobo's, as Armarius knows it.
     pub name: Option<String>,
     pub calls: u64,
+    /// On how many books' cards it wrote how far they were read.
+    pub books: usize,
     /// When it last called (RFC 3339).
     pub last: String,
     #[serde(skip)]
     at: i64,
+    /// Those books, by their numbers in the index.
+    #[serde(skip)]
+    wrote: BTreeSet<i64>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -91,6 +98,8 @@ pub struct ServedState {
     pub addresses: Vec<String>,
     /// The last one first.
     pub today: Vec<ServedCaller>,
+    /// The addresses that gave too many wrong passwords and were made to wait, in the last day.
+    pub waited: Vec<String>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -122,6 +131,8 @@ struct Shared {
     /// This computer's name.
     name: Option<String>,
     waits: Mutex<guard::Waits>,
+    /// The same for the wrong addresses of a Kobo.
+    kobo_waits: Mutex<guard::Waits>,
     callers: Mutex<Vec<ServedCaller>>,
     failed: Mutex<Option<&'static str>>,
     /// Where it listens, when it does.
@@ -160,7 +171,7 @@ impl Shared {
         if kobo::asked(request) {
             return self.of_a_kobo(stream, request, from, reached);
         }
-        if let Some(answer) = kobo::of_highlights(self, request) {
+        if let Some(answer) = kobo::of_highlights(self, request, from) {
             return Ok((answer, None));
         }
         // (a KOReader that registers gives it in what it sends: a few hundred bytes, read before)
@@ -187,11 +198,11 @@ impl Shared {
     /// The same for a Kobo: its token, in the address, stands for the password, and opens nothing but
     /// what it is for. (The password does not open it either: a token says which reader calls.)
     fn of_a_kobo(&self, stream: &mut TcpStream, request: &mut Request, from: IpAddr, reached: SocketAddr) -> Result<(Response, Option<Came>), Option<Response>> {
-        if let Some(waits) = lock(&self.waits).waits(from, Instant::now()) {
+        if let Some(waits) = lock(&self.kobo_waits).waits(from, Instant::now()) {
             return Err(Some(waits));
         }
         let known = kobo_sync::by_token(&self.data, request.parts().get(1).copied().unwrap_or_default()).map_err(|error| Some(failed(&error)))?;
-        if !lock(&self.waits).counts(from, known.is_some(), Instant::now()) {
+        if !lock(&self.kobo_waits).counts(from, known.is_some(), Instant::now()) {
             return Err(Some(Response::says(401, "This e-reader does not sync with Armarius.")));
         }
         let Some((key, synced)) = known else { return Err(None) };
@@ -234,22 +245,31 @@ impl Shared {
         (answer.unwrap_or_else(|error| failed(&error)), Some(what))
     }
 
-    /// Keeps the call for the window.
-    fn note(&self, from: IpAddr, what: What, name: Option<String>) {
+    /// Whether a Kobo called from this address in the last day.
+    fn a_kobo_called(&self, from: IpAddr) -> bool {
+        let (address, since) = (from.to_string(), crate::now_secs() - KEPT_FOR);
+        lock(&self.callers).iter().any(|caller| caller.what == What::Kobo && caller.address == address && caller.at >= since)
+    }
+
+    /// Keeps the call for the window, with the book whose card it wrote.
+    fn note(&self, from: IpAddr, what: What, name: Option<String>, book: Option<i64>) {
         let now = crate::now_secs();
         let address = from.to_string();
         let mut callers = lock(&self.callers);
         forget_old(&mut callers, now);
-        let calls = callers.iter().position(|caller| caller.address == address && caller.what == what && caller.name == name).map_or(0, |at| callers.remove(at).calls);
-        callers.insert(0, ServedCaller { address, what, name, calls: calls + 1, last: iso(now), at: now });
+        let known = callers.iter().position(|caller| caller.address == address && caller.what == what && caller.name == name);
+        let (calls, mut wrote) = known.map(|at| callers.remove(at)).map_or_else(Default::default, |caller| (caller.calls, caller.wrote));
+        wrote.extend(book);
+        callers.insert(0, ServedCaller { address, what, name, calls: calls + 1, books: wrote.len(), last: iso(now), at: now, wrote });
         callers.truncate(KEPT);
     }
 
     fn state(&self) -> ServedState {
-        let listens = *lock(&self.listens);
+        let (listens, now) = (*lock(&self.listens), crate::now_secs());
+        let waited = lock(&self.waits).waited(now);
         let mut callers = lock(&self.callers);
-        forget_old(&mut callers, crate::now_secs());
-        ServedState { listening: listens.is_some(), failed: *lock(&self.failed), addresses: listens.map(house::addresses).unwrap_or_default(), today: callers.clone() }
+        forget_old(&mut callers, now);
+        ServedState { listening: listens.is_some(), failed: *lock(&self.failed), addresses: listens.map(house::addresses).unwrap_or_default(), today: callers.clone(), waited }
     }
 
     fn tell_state(&self) {
@@ -317,11 +337,31 @@ fn program(request: &Request) -> Option<String> {
 
 // ---------------------------------------------------------------- Listening
 
-/// The connections open, each with the address it came from; none is let in once it closes.
+/// The connections open; none is let in once it closes.
 #[derive(Default)]
 struct Connections {
     closing: bool,
-    open: HashMap<u64, (IpAddr, TcpStream)>,
+    open: HashMap<u64, Open>,
+}
+
+struct Open {
+    from: IpAddr,
+    stream: TcpStream,
+    /// Since when it is waited for; None once it has said its question.
+    silent: Option<Instant>,
+}
+
+impl Connections {
+    /// Hangs up on the connection, of this address or of any, that has said nothing for the longest,
+    /// when that is long enough: whoever opens many and says nothing keeps nobody out. False when
+    /// there is none.
+    fn makes_room(&mut self, from: Option<IpAddr>) -> bool {
+        let of_it = self.open.iter().filter(|(_, open)| from.is_none_or(|from| open.from == from));
+        let oldest = of_it.filter_map(|(number, open)| Some((open.silent.filter(|since| since.elapsed() >= SILENT)?, *number))).min();
+        let Some(gone) = oldest.and_then(|(_, number)| self.open.remove(&number)) else { return false };
+        let _ = gone.stream.shutdown(Shutdown::Both);
+        true
+    }
 }
 
 /// The port while it is open.
@@ -335,6 +375,15 @@ struct Listening {
 /// A connection's place among those open, given back however its thread ends.
 struct Place(Arc<Mutex<Connections>>, u64);
 
+impl Place {
+    /// Its question is said: the place is its own until it is answered.
+    fn has_asked(&self) {
+        if let Some(open) = lock(&self.0).open.get_mut(&self.1) {
+            open.silent = None;
+        }
+    }
+}
+
 impl Drop for Place {
     fn drop(&mut self) {
         lock(&self.0).open.remove(&self.1);
@@ -347,8 +396,8 @@ impl Listening {
         {
             let mut connections = lock(&self.connections);
             connections.closing = true;
-            for (_, stream) in connections.open.values() {
-                let _ = stream.shutdown(Shutdown::Both);
+            for open in connections.open.values() {
+                let _ = open.stream.shutdown(Shutdown::Both);
             }
         }
         // (what waits for a caller is woken by one)
@@ -383,8 +432,7 @@ fn listen(shared: &Arc<Shared>, at: SocketAddr) -> std::io::Result<Listening> {
                 let shared = shared.clone();
                 // (a thread that cannot be made gives the place back: the caller is hung up on)
                 let made = std::thread::Builder::new().name("served-call".into()).spawn(move || {
-                    let _place = place;
-                    serve(&shared, stream, from.ip());
+                    serve(&shared, stream, from.ip(), &place);
                 });
                 if let Err(error) = made {
                     faults::note("served", &format!("a caller was hung up on, for want of a thread: {error}"));
@@ -403,21 +451,31 @@ fn let_in(held: &Arc<Mutex<Connections>>, stream: &TcpStream, from: IpAddr, numb
         return None;
     }
     let mut connections = lock(held);
-    if connections.closing || connections.open.len() >= MOST || connections.open.values().filter(|(other, _)| *other == from).count() >= MOST_FROM_ONE {
+    if connections.closing {
+        return None;
+    }
+    if connections.open.values().filter(|open| open.from == from).count() >= MOST_FROM_ONE && !connections.makes_room(Some(from)) {
+        return None;
+    }
+    if connections.open.len() >= MOST && !connections.makes_room(None) {
         return None;
     }
     let held_too = stream.try_clone().inspect_err(|error| faults::note("served", &format!("a caller was hung up on: {error}"))).ok()?;
-    connections.open.insert(number, (from, held_too));
+    connections.open.insert(number, Open { from, stream: held_too, silent: Some(Instant::now()) });
     Some(Place(held.clone(), number))
 }
 
 /// One connection: a question, its answer.
-fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr) {
+fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr, place: &Place) {
     let _ = stream.set_nodelay(true);
     let Ok(reached) = stream.local_addr() else { return };
     let read = http::read_head(&mut stream);
     let (request, answered) = match read {
         Ok(mut request) => {
+            // (a KOReader that registers still has its password to say)
+            if !kosync::registers(&request) {
+                place.has_asked();
+            }
             let answered = shared.answer(&mut stream, &mut request, from, reached);
             (request, answered)
         }
@@ -427,12 +485,18 @@ fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr) {
     match answered {
         Ok((answer, came)) => {
             if let Some((what, name)) = came {
-                shared.note(from, what, name);
+                shared.note(from, what, name, answer.wrote);
                 shared.tell_soon();
             }
             give(answer, &mut stream, whole);
         }
-        Err(Some(refused)) => give(refused, &mut stream, whole),
+        Err(Some(refused)) => {
+            let news = lock(&shared.waits).is_news();
+            if news {
+                shared.tell_soon();
+            }
+            give(refused, &mut stream, whole);
+        }
         Err(None) => {}
     }
 }
@@ -465,6 +529,7 @@ impl Server {
             password: RwLock::default(),
             name: guard::computer_name(),
             waits: Mutex::default(),
+            kobo_waits: Mutex::default(),
             callers: Mutex::default(),
             failed: Mutex::default(),
             listens: Mutex::default(),

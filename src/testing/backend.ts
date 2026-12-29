@@ -238,6 +238,7 @@ export class Backend {
   /** Why the server does not listen though it is on, and who called today: no reason and nobody unless a test says so. */
   servedFailed: string | null = null;
   servedToday: ServedState["today"] = [];
+  servedWaited: string[] = [];
   /** "You might like": what an assistant proposed; nothing unless a test gives some. */
   discovered: Discovered = { checking: 0, suggestions: [] };
   /** The text's index (docs/TEXT.md): off, as it is until turned on; a test says how far it is (`read`). */
@@ -264,6 +265,8 @@ export class Backend {
     },
     shelves: () => this.shelves,
   });
+  /** This computer's name; "Desk" is the system's. */
+  computer = "Desk";
   /** The highlights, notes and bookmarks (docs/READER.md); `notes.on` false: not known to the program. */
   readonly notes = new NotesStandIn();
   readonly calls: Call[] = [];
@@ -379,6 +382,11 @@ export class Backend {
       return ofFields.said;
     }
     switch (cmd) {
+      case "set_computer_name":
+        this.computer = String(args.name).trim() || "Desk";
+        return { id: "0123456789abcdef", name: this.computer };
+      case "computer":
+        return { id: "0123456789abcdef", name: this.computer };
       case "get_library":
         return this.view();
       case "app_info":
@@ -461,6 +469,7 @@ export class Backend {
           failed: this.served.on ? this.servedFailed : null,
           addresses: listening ? hosts.map((host) => `http://${host}:${this.served.port}`) : [],
           today: structuredClone(this.servedToday),
+          waited: [...this.servedWaited],
         } satisfies ServedState;
       }
       // books sent by mail (docs/MAIL.md): the password is kept, never given back

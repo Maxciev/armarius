@@ -260,6 +260,7 @@
     "servedPortTaken": "Ein anderes Programm auf diesem Computer verwendet diesen Port bereits. Wählen Sie einen anderen unter Einstellungen › Freigabe.",
     "servedNoPassword": "Die Freigabe braucht ein Passwort: Wählen Sie eines unter Einstellungen › Freigabe.",
     "servedPasswordShort": "Dieses Passwort ist zu kurz: Wählen Sie eines mit mindestens {{detail}} Zeichen.",
+    "servedPasswordCommon": "Dieses Passwort würde man mit als Erstes ausprobieren: Wählen Sie ein anderes.",
     "servedFailed": "Die Freigabe konnte nicht starten. {{detail}}",
     "servedOff": "Die Freigabe ist aus oder gilt nur für diesen Computer. Schalten Sie sie unter Einstellungen › Freigabe für die Geräte in Ihrem Heimnetzwerk ein.",
     "readerNotThere": "Schließen Sie zuerst {{detail}} mit dem Kabel an.",
@@ -566,6 +567,11 @@
       "assistant": "Assistent",
       "sharing": "Freigabe",
       "about": "Über Armarius"
+    },
+    "computer": {
+      "title": "Dieser Computer",
+      "name": "Name dieses Computers",
+      "hint": "Wurde ein Buch hier weitergelesen, sagen es die anderen Computer der Bibliothek mit diesem Namen. Bleibt das Feld leer, gilt der Name des Systems."
     },
     "advanced": "Erweitert"
   },
@@ -1210,6 +1216,7 @@
     "vault": "Es wird im sicheren Speicher Ihres Systems aufbewahrt, der es verschlüsselt.",
     "file": "Dieses System hat keinen sicheren Speicher, oder er blieb gesperrt: Das Passwort wird unverschlüsselt in der Einstellungsdatei von Armarius aufbewahrt.",
     "passwordSaved": "Das Passwort ist gespeichert.",
+    "koboAddress": "Ein Kobo, der synchronisiert, hat eine eigene Adresse, die ein neues Passwort nicht ändert. Um ihm eine andere zu geben, schließen Sie ihn an und schalten Sie seine Synchronisierung aus und wieder ein.",
     "reach": "Wer sie erreichen kann",
     "reaches": {
       "computer": "Nur dieser Computer",
@@ -1230,7 +1237,7 @@
     "thingHints": {
       "catalogue": "Viele Lese-Apps können einen solchen Katalog (OPDS) öffnen und Bücher daraus holen.",
       "pages": "Die Cover, die Suche und die Seite jedes Buches mit seinen Dateien.",
-      "koreader": "Jedes Gerät findet die Stelle, die auf den anderen erreicht wurde, und was gelesen wurde, wird auf der Karte des Buches vermerkt. Verwenden Sie dafür auf jedem Gerät denselben Benutzernamen und laden Sie Ihre Bücher aus Armarius."
+      "koreader": "Jedes Gerät findet die Stelle, die auf den anderen erreicht wurde, und was gelesen wurde, wird auf der Karte des Buches vermerkt. Verwenden Sie dafür auf jedem Gerät denselben Benutzernamen und laden Sie Ihre Bücher aus Armarius. Ein Benutzername schützt nichts: Wer das Passwort hat, kann die unter jedem Namen gespeicherten Stellen sehen."
     },
     "addresses": "Adressen zum Eingeben",
     "signIn": "Geben Sie auf dem anderen Gerät die Adresse ein, dann einen beliebigen Benutzernamen und Ihr Passwort.",
@@ -1246,6 +1253,8 @@
     "calls_one": "{{count, number}} Anfrage",
     "calls_other": "{{count, number}} Anfragen",
     "nobody": "Noch niemand.",
+    "books": "Bücher, deren Lesestand vermerkt wurde: {{n, number}}",
+    "waited": "Zu viele falsche Passwörter kamen von: {{addresses}}. Wenn das keines Ihrer Geräte ist, wählen Sie ein anderes Passwort.",
     "web": {
       "empty": "Diese Bibliothek hat noch keine Bücher.",
       "gone": "Unter dieser Adresse gibt es nichts.",

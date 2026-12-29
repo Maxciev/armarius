@@ -179,7 +179,7 @@ fn a_token_is_all_it_gives_and_opens_nothing_else() {
         assert_eq!(bare(&format!("/kobo/{n:032}/v1/library/sync"), "").status, 401);
     }
     assert_eq!(kobo.ask(&house, "GET", "/v1/deals", "", "").status, 429);
-    house.server.shared.waits.lock().unwrap().forget();
+    house.server.shared.kobo_waits.lock().unwrap().forget();
     // turned off, it opens nothing
     kobo_sync::turn_off(&house.data, &kobo.device, 0).unwrap();
     assert_eq!(settings_of(&kobo.device), SETTINGS);
@@ -560,9 +560,139 @@ fn its_highlights_are_never_said_to_be_none() {
         assert_eq!((answered.status, answered.header("ETag"), answered.body.len()), (304, "W/\"0\"", 0));
     }
     assert_eq!(bare("POST", "/api/v3/content/checkforchanges").text(), "[]");
+    kobo.ask(&house, "GET", "/v1/initialization", "", "");
     assert_eq!((bare("PATCH", &address).status, bare("PATCH", "/api/v3/content/a-book-of-the-shop/annotations").status), (204, 503));
     assert_eq!(bare("GET", "/api/UserStorage/Metadata").text(), r#"{"continuationToken":null,"metadata":[]}"#);
     assert_eq!(bare("GET", "/api/anything").status, 401);
     kobo_sync::turn_off(&house.data, &kobo.device, 0).unwrap();
     assert_eq!(bare("GET", &address).status, 401);
+}
+
+/// Whoever has a Kobo's address is held to ten wrong passwords a minute like anybody (the review of
+/// 2026-12-29, finding 1): what stands for the password of one thing says nothing of the other.
+#[test]
+fn a_kobo_s_address_forgets_no_wrong_password() {
+    let house = house("kobo-counts", 1);
+    let kobo = kobo(&house, None);
+    let guess = |password: &str| house.say(&format!("GET /opds HTTP/1.1\r\nHost: 127.0.0.1\r\n{}\r\n", basic(password))).status;
+    for _ in 0..9 {
+        assert_eq!(guess("a guess"), 401);
+    }
+    assert_eq!(kobo.ask(&house, "GET", "/v1/deals", "", "").status, 200);
+    assert_eq!((guess("a guess"), guess("a guess"), guess(PASSWORD)), (401, 429, 429));
+    // and the Kobo is not kept waiting for them
+    assert_eq!(kobo.ask(&house, "GET", "/v1/deals", "", "").status, 200);
+}
+
+/// The entries of a book's `history/`, as cards, the oldest first.
+fn kept_of(house: &House, n: usize) -> Vec<Card> {
+    let dir = house.library.join(format!("Author {n:03}/Book"));
+    crate::folder::card::history(&dir).iter().map(|entry| serde_json::from_slice(&fs::read(&entry.card).unwrap()).unwrap()).collect()
+}
+
+/// A book said finished by the network can be taken back from its page, as an edit is; and what is
+/// said again and again while a book is read does not push the user's own changes out of `history/`
+/// (the review of 2026-12-29, finding 12).
+#[test]
+fn a_book_finished_there_can_be_taken_back() {
+    let house = house("kobo-back", 2);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    let put = |status: &str, percent: i32, when: &str| kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(1)), &says(1, status, json!(percent), when));
+    for percent in 10..40 {
+        put("Reading", percent, &format!("2026-12-20T10:{percent}:00Z"));
+    }
+    assert!(kept_of(&house, 1).is_empty(), "a part read is kept nowhere: it is said at every page");
+    let before = card_of(&house, 1);
+    put("Finished", 0, "2026-12-21T10:00:00Z");
+    assert_eq!(card_of(&house, 1).reading.unwrap().status, "read");
+    assert_eq!(kept_of(&house, 1), std::slice::from_ref(&before));
+    // said once more, there is nothing new to keep
+    put("Finished", 0, "2026-12-21T10:00:00Z");
+    assert_eq!(kept_of(&house, 1).len(), 1);
+    crate::folder::edit::undo(&house.library, &house.data, index_of(&house, 1)).unwrap();
+    // (taking back gives the book's folder the name of its card, as after any edit)
+    let dir = house.library.join(index::by_card_id(&house.data, &id(1)).unwrap().unwrap().folder);
+    let after = Card::read(&dir).unwrap();
+    assert_eq!((&after.reading, &after.finished, &after.changed), (&before.reading, &before.finished, &before.changed));
+    assert!(crate::folder::card::history(&dir).is_empty());
+}
+
+/// A day before the book was in the library is not the day it was finished: a Kobo whose battery went
+/// flat says such ones, and so does whoever makes it up.
+#[test]
+fn a_day_before_the_book_came_is_not_believed() {
+    let house = house("kobo-day", 4);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    let put = |n: usize, status: &str, when: &str| kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(n)), &says(n, status, json!(40), when));
+    let today = crate::folder::days::day_of(crate::now_secs());
+    put(1, "Finished", "2001-01-01T00:00:00Z");
+    let card = card_of(&house, 1);
+    assert_eq!((card.finished, card.reading.unwrap().date.unwrap()[..10].to_string()), (vec![today.clone()], today.clone()));
+    // (the book came on 2026-01-01; the day before it is a clock some hours off)
+    put(2, "Finished", "2025-12-31T12:00:00Z");
+    assert_eq!(card_of(&house, 2).finished, ["2025-12-31"]);
+    // a part read of such a day does not take the place of one known
+    change(&house, 0, |card| card.reading = Some(Reading { status: "reading".into(), percent: Some(60), date: Some("2026-12-21T10:00:00Z".into()), source: Some("KOReader".into()) }));
+    put(0, "Reading", "2001-01-01T00:00:00Z");
+    assert_eq!(card_of(&house, 0).reading.unwrap().percent, Some(60));
+    // nor does it take up again a book set aside
+    change(&house, 3, |card| card.aside = Some("2026-12-21T10:00:00Z".into()));
+    put(3, "Reading", "2001-01-01T00:00:00Z");
+    let card = card_of(&house, 3);
+    assert_eq!((card.reading, card.aside.is_some()), (None, true));
+}
+
+/// A card that cannot be written leaves nothing in `history/`, however often a Kobo says it again:
+/// the user's own changes would be pushed out. (On Windows, where a file marked read-only is not
+/// replaced.)
+#[cfg(windows)]
+#[test]
+fn a_card_that_cannot_be_written_keeps_nothing() {
+    let house = house("kobo-refused", 2);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    let file = house.library.join("Author 001/Book/book.json");
+    let mark = |read_only: bool| {
+        let mut rights = fs::metadata(&file).unwrap().permissions();
+        rights.set_readonly(read_only);
+        fs::set_permissions(&file, rights).unwrap();
+    };
+    mark(true);
+    for _ in 0..3 {
+        kobo.ask(&house, "PUT", &format!("/v1/library/{}/state", id(1)), "", &says(1, "Finished", json!(0), "2026-12-21T10:00:00Z").to_string());
+    }
+    mark(false);
+    assert_eq!((card_of(&house, 1).reading, kept_of(&house, 1).len()), (None, 0));
+}
+
+/// The window says on how many books' cards each caller wrote.
+#[test]
+fn the_window_is_told_how_many_cards_were_written() {
+    let house = house("kobo-written", 3);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    for (n, percent) in [(1, 10), (1, 20), (2, 10)] {
+        kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(n)), &says(n, "Reading", json!(percent), "2026-12-20T10:00:00Z"));
+    }
+    let state = serde_json::to_value(house.server.state()).unwrap();
+    assert_eq!((&state["today"][0]["what"], &state["today"][0]["books"]), (&json!("kobo"), &json!(2)));
+}
+
+/// The highlights' address does not say whether a book is here where no Kobo called from (the review
+/// of 2026-12-29, finding 7). "Nothing changed" is still said there: a Kobo opens a book before it
+/// syncs, and an answer it does not know may cost it its highlights.
+#[test]
+fn whether_a_book_is_here_is_said_where_a_kobo_called_from() {
+    let house = house("kobo-stranger", 1);
+    let bare = |method: &str, address: &str| house.say(&format!("{method} {address} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 2\r\n\r\n[]")).status;
+    let kobo = kobo(&house, None);
+    let address = format!("/api/v3/content/{}/annotations", id(0));
+    assert_eq!((bare("GET", &address), bare("PATCH", &address), bare("PATCH", "/api/v3/content/another/annotations")), (304, 503, 503));
+    kobo.ask(&house, "GET", "/v1/initialization", "", "");
+    assert_eq!((bare("GET", &address), bare("PATCH", &address), bare("PATCH", "/api/v3/content/another/annotations")), (304, 204, 503));
+    // (a day later, it is a stranger again)
+    lock(&house.server.shared.callers).iter_mut().for_each(|caller| caller.at -= KEPT_FOR + 1);
+    assert_eq!((bare("GET", &address), bare("PATCH", &address)), (304, 503));
 }

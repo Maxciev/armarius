@@ -280,6 +280,7 @@
     "servedPortTaken": "Inny program na tym komputerze już używa tego portu. Wybierz inny w Ustawienia › Udostępnianie.",
     "servedNoPassword": "Udostępnianie wymaga hasła: wybierz je w Ustawienia › Udostępnianie.",
     "servedPasswordShort": "To hasło jest za krótkie: wybierz takie, które ma co najmniej {{detail}} znaków.",
+    "servedPasswordCommon": "To hasło jest jednym z pierwszych, które każdy by wypróbował: wybierz inne.",
     "servedFailed": "Nie udało się uruchomić udostępniania. {{detail}}",
     "servedOff": "Udostępnianie jest wyłączone lub obejmuje tylko ten komputer. W Ustawienia › Udostępnianie włącz je dla urządzeń w sieci domowej.",
     "readerNotThere": "Najpierw podłącz {{detail}} kablem.",
@@ -586,6 +587,11 @@
       "assistant": "Asystent",
       "sharing": "Udostępnianie",
       "about": "O programie"
+    },
+    "computer": {
+      "title": "Ten komputer",
+      "name": "Nazwa tego komputera",
+      "hint": "Gdy książkę przeczytano dalej tutaj, inne komputery biblioteki podają przy tym tę nazwę. Jeśli pole jest puste, używana jest nazwa systemowa."
     },
     "advanced": "Zaawansowane"
   },
@@ -1320,6 +1326,7 @@
     "vault": "Jest przechowywane w bezpiecznym magazynie systemu, który je szyfruje.",
     "file": "Ten system nie ma bezpiecznego magazynu albo pozostał on zablokowany: hasło jest przechowywane w pliku ustawień Armarius, bez szyfrowania.",
     "passwordSaved": "Hasło zostało zapisane.",
+    "koboAddress": "Kobo, które się synchronizuje, ma własny adres, którego nowe hasło nie zmienia. Aby dać mu inny, podłącz je, a potem wyłącz i ponownie włącz jego synchronizację.",
     "reach": "Kto może się połączyć",
     "reaches": {
       "computer": "Tylko ten komputer",
@@ -1340,7 +1347,7 @@
     "thingHints": {
       "catalogue": "Wiele aplikacji do czytania potrafi otworzyć taki katalog (OPDS) i pobierać z niego książki.",
       "pages": "Okładki, wyszukiwanie i strona każdej książki z jej plikami.",
-      "koreader": "Każde urządzenie znajduje miejsce, do którego doszły inne, a to, co przeczytano, jest zapisywane na karcie książki. W tym celu użyj tej samej nazwy użytkownika na każdym urządzeniu i pobieraj książki z Armariusa."
+      "koreader": "Każde urządzenie znajduje miejsce, do którego doszły inne, a to, co przeczytano, jest zapisywane na karcie książki. W tym celu użyj tej samej nazwy użytkownika na każdym urządzeniu i pobieraj książki z Armariusa. Nazwa użytkownika niczego nie chroni: kto ma hasło, może zobaczyć miejsca zapisane pod każdą nazwą."
     },
     "addresses": "Adresy do wpisania",
     "signIn": "Na drugim urządzeniu wpisz adres, a potem dowolną nazwę użytkownika i swoje hasło.",
@@ -1358,6 +1365,8 @@
     "calls_many": "{{count, number}} zapytań",
     "calls_other": "{{count, number}} zapytania",
     "nobody": "Na razie nikt.",
+    "books": "Książki, w których zapisano postęp czytania: {{n, number}}",
+    "waited": "Zbyt wiele błędnych haseł przyszło z: {{addresses}}. Jeśli to nie jest jedno z Twoich urządzeń, wybierz inne hasło.",
     "web": {
       "empty": "W tej bibliotece nie ma jeszcze książek.",
       "gone": "Pod tym adresem nic nie ma.",

@@ -5733,6 +5733,25 @@ A card, a book's notes, a shelf, the library's fields, the goals and an e-reader
 
 **Not tried**: a real sync tool between two computers, a share, the application's own window, a phone (the Rust compiles for Android). The tests carry the files as Dropbox is said to do.
 
+### What the review of the server found, put right (2026-12-29)
+
+NWR's findings that a session can put right without a decision (the audit, "Review of 2026-12-29, on the home server"). NETWORK.md says each as it now is ("By the session that put NWR's findings right").
+
+**Eleven tests written first, seen to fail on `main`'s code**, each for the fault it names; then the code. Among what they showed: after nine wrong passwords and a Kobo's address, the right password was still answered at once (200) where it now waits (429); a book said finished on 2001-01-01 was written so; no `history/` was left; a name kept 1,001 places; the right password from an address that held 64 silent connections was hung up on.
+
+- **The passwords** (1): the wrong ones and the wrong addresses of a Kobo are counted apart.
+- **"Finished" by the network** (12): the card is kept in `history/` first, so "Undo the last change" gives the book back; a day more than 24 hours before the book was in the library becomes today's; the window says on how many books' cards a device wrote. The cable's road is unchanged.
+- **`scripts/risk.mjs`** (15) names `served/` and `commands/served.rs`.
+- **The low ones** (3, 4, 5, 7, 8, 10, 13, 14): the commonest passwords refused; the addresses made to wait shown; a silent connection gives its place; whether a book is here not said where no Kobo called from; 500 characters a search; 1,024 characters a place and 1,000 places a name; two sentences in the window, on a Kobo's address and on a user name.
+
+**Three proposals of the review not followed as written.** Eight silent connections for an address would hang up on an application that asks for fifty covers together: a silent one gives its place when there is none left. The password asked for a Kobo's highlights where none called from: it was built, then taken out, because a Kobo that opens a book after Armarius was started again, before it syncs, would be refused, and nobody knows what it then does with its highlights. A wrong answer held back a second: whoever guesses does not wait for it.
+
+**Read by someone else**: `PASS`, two findings, both put right with a test that failed first. A card that cannot be written left a copy in `history/` at each call: 25 "Finished" on a card marked read-only pushed out the user's own three changes; nothing is kept now. A part read on an impossible day, become today's, took up again a book set aside.
+
+**Left**: no count of wrong passwords for all addresses together; the name "Armarius" and "a Kobo syncs here", said without a password; undoing "Finished" does not put the book back on the shelf "To read", and a Kobo that says it again marks it again. Findings 2, 9 and 11 are the maintainer's.
+
+**Not tried**: a real Kobo, KOReader or reading application; a second address: every call of the tests came from `127.0.0.1`. The window was looked at in a browser on a stand-in (light, dark, light oak; the three sizes; English and German), not in the application.
+
 ### The window in a hand (session EV5, 2026-12-29)
 
 A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.
@@ -5806,3 +5825,19 @@ The 37 of the first series took 94.4 s without the file and 91.2 s with it, once
 **Not tried**: the file downloaded from armarius.app, where it is not yet (a stand-in on the computer answered: brought once, replaced, damaged, refused); Armarius's own window (the credit was looked at in a browser: light, dark and light oak, at 1,280 and 900 and 400 wide, in English and in German, not in every pairing); the other series of the library; a Mac or Linux. **The licence, CC BY 4.0, was read in another project's words, not at the foot of isfdb.org, which no session can open**: the maintainer reads it before anything is published (F24 of the check-list). Until the file is published, nothing changes on screen.
 
 **Left**: "Organizing" still asks ISFDB's site, and gets nothing from it (the roadmap).
+
+**Broken by it, and put right the same evening**: the runs from outside (the connector's, the window's, the bench) stood in for ISFDB by a page of its site, which nothing reads any more for the lists of a series; the connector's step "saga" failed on `main`. They now stand in for armarius.app, with a file made for the run (`scripts/isfdb-stand-in.mjs`). Run on Windows on the application as built, every step of `connector-run.mjs` passes: there the program itself fetched the file, checked it and read it. The window's step `connector-saga` and the bench were changed and not run. A second thing broke on `main` alone: the file was fetched by a function of the cover engine, which a phone's build leaves out, so the Rust no longer compiled for Android. The function is now in `net.rs`.
+
+### This computer named (from session EV3, 2026-12-29)
+
+Settings › My library has a last part, "This computer": one field, its name. It is the system's until another is given, kept with Enter or when the field is left; left empty, it is the system's again. The library's other computers say it when a book opens at the page reached here ("This is the page reached on “{{name}}”"). RD1 had made the Rust (`set_computer_name`) and RD9 had left its place in the window to EV3; it needs nothing of the people, so it is done apart, while EV2 waits for the maintainer.
+
+**Found on the way**: the sentence first written for it said that a note carries the computer's name too. It does not: a note's `from` is the program it was made with (`armarius`, `kobo`, `koreader`), and the window shows no computer beside one. The sentence now speaks of the page alone.
+
+**Tests**: the name given, taken back, not asked again when nothing changed; a refusal said, the former name put back. `window-run pages` gains the step `life-computer`, which reads `.armarius/computers/<id>/computer.json` in the library's folder. Run in the program built for release from this branch, on a copy of a made-up library of 1,000 books, in dark and in French, 900 by 600: no error in the page.
+
+**Looked at** in a browser on the stand-in: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German (18 pictures), and again once EV5's bar was in. The field goes under its label at 400. The run in the real window was made before EV5 came in.
+
+**The first file**: 543.65 kB at RD9, 543.72 here with EV1, before EV5 came in from `main` (threshold 580).
+
+**Not tried**: two real computers; a name that a sync tool brings to the other one. The 15 sentences in the languages other than English and French were read by no native speaker.
