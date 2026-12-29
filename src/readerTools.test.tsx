@@ -61,7 +61,8 @@ vi.mock("./reader/tools", async (original) => {
     },
     { name: "mark", label: "reading.size", button: "end", key: { key: "b" }, act: (reader) => reader.keep("mark", !reader.kept.mark), on: (reader) => !!reader.kept.mark },
   ];
-  return { TOOLS: [...TOOLS, ...made] };
+  // (the dictionary offers its own for a passage: `readerDictionary.test.tsx`)
+  return { TOOLS: [...TOOLS.filter(({ name }) => name !== "define"), ...made] };
 });
 
 beforeEach(() => {

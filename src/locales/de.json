@@ -142,6 +142,8 @@
     "io": "Dateifehler: {{detail}}",
     "internal": "Unerwarteter Fehler: {{detail}}",
     "panic": "Armarius ist über einen eigenen Fehler gestolpert: {{detail}}. Er steht im Fehlerprotokoll (Meldungen).",
+    "dictionaryOff": "Das Wörterbuch ist ausgeschaltet. Es fragt Wiktionary im Internet: Schalten Sie es in den Einstellungen unter „Quellen“ ein.",
+    "dictionaryNothing": "Wiktionary kennt dieses Wort nicht.",
     "network": "Netzwerkfehler: {{detail}}",
     "source": "Eine Quelle hat mit einem Fehler geantwortet: {{detail}}",
     "hardcoverToken": "Hardcover hat den Schlüssel abgelehnt; prüfen Sie ihn in den Einstellungen. ({{detail}})",
@@ -1018,6 +1020,15 @@
       },
       "keyList": "Markierungen, Notizen und Lesezeichen des Buches",
       "keyMark": "Ein Lesezeichen auf die Seite setzen oder es entfernen"
+    },
+    "define": {
+      "label": "Bedeutung",
+      "action": "Nachschlagen",
+      "asking": "„{{word}}“ wird nachgeschlagen…",
+      "again": "Erneut fragen",
+      "title": "Wörterbuch",
+      "hint": "„Nachschlagen“ neben einem im Buch markierten Wort fragt Wiktionary, das freie Wörterbuch, nach seiner Bedeutung. Gesendet werden nur das Wort und die Sprache des Buches. Kennt das Wiktionary dieser Sprache das Wort nicht, wird das englische gefragt.",
+      "on": "Wörter in Wiktionary nachschlagen"
     }
   },
   "mail": {

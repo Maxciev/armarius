@@ -142,6 +142,8 @@
     "io": "File error: {{detail}}",
     "internal": "Unexpected error: {{detail}}",
     "panic": "Armarius ran into an internal error: {{detail}}. It is recorded in the error log (Messages).",
+    "dictionaryOff": "The dictionary is off. It asks Wiktionary, on the internet: turn it on in Settings, under Sources.",
+    "dictionaryNothing": "Wiktionary does not know this word.",
     "network": "Network error: {{detail}}",
     "source": "A source answered with an error: {{detail}}",
     "hardcoverToken": "Hardcover refused the key; check it in Settings. ({{detail}})",
@@ -1018,6 +1020,15 @@
       },
       "keyList": "The book’s highlights, notes and bookmarks",
       "keyMark": "Put a bookmark on the page, or take it off"
+    },
+    "define": {
+      "label": "Meaning",
+      "action": "Define",
+      "asking": "Looking up “{{word}}”…",
+      "again": "Ask again",
+      "title": "Dictionary",
+      "hint": "“Define”, beside a word selected in a book, asks Wiktionary, the free dictionary, what it means. Only the word and the book’s language are sent. When the Wiktionary of that language does not know the word, the English one is asked.",
+      "on": "Look up words in Wiktionary"
     }
   },
   "mail": {

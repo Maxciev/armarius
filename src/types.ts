@@ -197,6 +197,8 @@ export interface Settings {
   keysInVault: boolean;
   watchFrequency: WatchFrequency;
   preferredStore: string | null;
+  /** The reader's dictionary asks Wiktionary (docs/READER.md, decision 9): off until the user turns it on. */
+  dictionary: boolean;
   /** The mail account books are sent from, or none (docs/MAIL.md, "The contract"). */
   mail: MailAccount | null;
   /** True when its password is saved: the password itself never comes back to the window. */

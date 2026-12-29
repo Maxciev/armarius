@@ -6,6 +6,7 @@ import { discoverStandIn } from "./devDiscover";
 import { DevFields } from "./devFields";
 import { foundStandIn } from "./devFound";
 import { TextStandIn } from "./madeUpText";
+import { DictionaryStandIn } from "./dictionaryLocally";
 import { NotesStandIn } from "./notesLocally";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
@@ -290,6 +291,7 @@ export function installDevMock() {
   const mailSignedIn = mailSignIn === "microsoft" ? signedInAt("microsoft") : mailSignIn === "elsewhere" ? { ...signedInAt("microsoft"), ...elsewhere } : mailSignIn ? signedInAt("google") : null;
   let mailLeaveTaken = mailSignIn !== "lost";
   // (as the Rust side: what the account lacks, a leave lost being so from then on)
+  const dictionary = new DictionaryStandIn();
   const mailAccountReady = () => {
     if (!settings.mail) throw { code: "mailNoAccount", detail: "" };
     if (settings.mail.signIn && !mailLeaveTaken) settings.hasMailSession = false;
@@ -412,6 +414,7 @@ export function installDevMock() {
     hardcoverSignInEnded: false,
     watchFrequency: "weekly",
     preferredStore: null as string | null,
+    dictionary: false,
     mail: (mailSignedIn ??
       (mailReady ? { address: "someone@example.com", host: "smtp.example.com", port: 465, security: "tls", username: "someone@example.com", signIn: null } : null)) as MailAccount | null,
     hasMailPassword: mailReady && !mailSignedIn,
@@ -1186,6 +1189,11 @@ export function installDevMock() {
         case "set_watch_frequency":
           settings.watchFrequency = String(args?.frequency);
           return { ...settings };
+        case "set_dictionary":
+          settings.dictionary = dictionary.on = !!args?.on;
+          return { ...settings };
+        case "define":
+          return dictionary.define(String(args?.word), String(args?.language));
         case "set_google_books_key":
           settings.hasGoogleBooksKey = !!args?.key;
           return { ...settings };

@@ -37,6 +37,7 @@ pub mod convert;
 #[cfg(desktop)]
 pub mod desktop;
 pub mod device;
+pub mod dictionary;
 pub mod discover;
 pub mod durable;
 pub mod error;
@@ -3196,6 +3197,8 @@ pub fn run() {
             #[cfg(desktop)]
             discover_forget,
             // the text of the whole library
+            commands::reader::define,
+            commands::reader::set_dictionary,
             commands::text::text_index,
             commands::text::set_text_index,
             commands::text::text_index_pause,

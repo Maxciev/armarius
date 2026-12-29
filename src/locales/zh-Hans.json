@@ -132,6 +132,8 @@
     "io": "文件错误：{{detail}}",
     "internal": "意外错误：{{detail}}",
     "panic": "Armarius 自身出了故障：{{detail}}。已写入故障日志（消息）。",
+    "dictionaryOff": "词典已关闭。它会在互联网上询问维基词典：请在设置的“来源”中打开。",
+    "dictionaryNothing": "维基词典没有这个词。",
     "network": "网络错误：{{detail}}",
     "source": "数据源返回错误：{{detail}}",
     "hardcoverToken": "Hardcover 拒绝了密钥，请在设置中检查。（{{detail}}）",
@@ -964,6 +966,15 @@
       },
       "keyList": "本书的高亮、笔记和书签",
       "keyMark": "给本页添加或移除书签"
+    },
+    "define": {
+      "label": "释义",
+      "action": "查词",
+      "asking": "正在查找“{{word}}”…",
+      "again": "重新询问",
+      "title": "词典",
+      "hint": "在书中选中一个词后，旁边的“查词”会向自由词典维基词典询问它的意思。只发送该词和书的语言。如果该语言的维基词典没有这个词，则询问英文版。",
+      "on": "在维基词典中查词"
     }
   },
   "mail": {

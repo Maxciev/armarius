@@ -162,6 +162,8 @@
     "io": "Błąd pliku: {{detail}}",
     "internal": "Nieoczekiwany błąd: {{detail}}",
     "panic": "Armarius natrafił na własny błąd: {{detail}}. Został zapisany w dzienniku błędów (Komunikaty).",
+    "dictionaryOff": "Słownik jest wyłączony. Pyta Wikisłownik w internecie: włącz go w Ustawieniach, w części Źródła.",
+    "dictionaryNothing": "Wikisłownik nie zna tego słowa.",
     "network": "Błąd sieci: {{detail}}",
     "source": "Źródło odpowiedziało błędem: {{detail}}",
     "hardcoverToken": "Hardcover odrzucił klucz; sprawdź go w ustawieniach. ({{detail}})",
@@ -1126,6 +1128,15 @@
       },
       "keyList": "Zaznaczenia, notatki i zakładki książki",
       "keyMark": "Dodaj zakładkę do strony lub ją usuń"
+    },
+    "define": {
+      "label": "Znaczenie",
+      "action": "Zdefiniuj",
+      "asking": "Szukanie „{{word}}”…",
+      "again": "Zapytaj ponownie",
+      "title": "Słownik",
+      "hint": "„Zdefiniuj” obok słowa zaznaczonego w książce pyta o jego znaczenie Wikisłownik, wolny słownik. Wysyłane są tylko słowo i język książki. Gdy Wikisłownik w tym języku nie zna słowa, pytany jest angielski.",
+      "on": "Szukaj słów w Wikisłowniku"
     }
   },
   "mail": {

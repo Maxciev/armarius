@@ -152,6 +152,8 @@
     "io": "Erro de arquivo: {{detail}}",
     "internal": "Erro inesperado: {{detail}}",
     "panic": "O Armarius tropeçou numa falha própria: {{detail}}. Ela está anotada no registro de falhas (Mensagens).",
+    "dictionaryOff": "O dicionário está desligado. Ele consulta o Wikcionário, na internet: ligue-o nas Configurações, em Fontes.",
+    "dictionaryNothing": "O Wikcionário não conhece esta palavra.",
     "network": "Erro de rede: {{detail}}",
     "source": "Uma fonte respondeu com um erro: {{detail}}",
     "hardcoverToken": "O Hardcover recusou a chave; verifique-a nas configurações. ({{detail}})",
@@ -1072,6 +1074,15 @@
       },
       "keyList": "Os destaques, notas e marcadores do livro",
       "keyMark": "Pôr um marcador na página, ou tirá-lo"
+    },
+    "define": {
+      "label": "Significado",
+      "action": "Definir",
+      "asking": "Procurando “{{word}}”…",
+      "again": "Perguntar de novo",
+      "title": "Dicionário",
+      "hint": "“Definir”, ao lado de uma palavra selecionada em um livro, pergunta o significado dela ao Wikcionário, o dicionário livre. Só a palavra e o idioma do livro são enviados. Quando o Wikcionário desse idioma não conhece a palavra, o inglês é consultado.",
+      "on": "Procurar palavras no Wikcionário"
     }
   },
   "mail": {

@@ -152,6 +152,8 @@
     "io": "Errore di file: {{detail}}",
     "internal": "Errore imprevisto: {{detail}}",
     "panic": "Armarius è inciampato in un proprio errore: {{detail}}. È scritto nel registro degli errori (Messaggi).",
+    "dictionaryOff": "Il dizionario è spento. Consulta Wikizionario, su internet: accendilo nelle Impostazioni, sotto Fonti.",
+    "dictionaryNothing": "Wikizionario non conosce questa parola.",
     "network": "Errore di rete: {{detail}}",
     "source": "Una fonte ha risposto con un errore: {{detail}}",
     "hardcoverToken": "Hardcover ha rifiutato la chiave; controllala nelle impostazioni. ({{detail}})",
@@ -1072,6 +1074,15 @@
       },
       "keyList": "Le evidenziazioni, le note e i segnalibri del libro",
       "keyMark": "Mettere un segnalibro alla pagina, o toglierlo"
+    },
+    "define": {
+      "label": "Significato",
+      "action": "Definisci",
+      "asking": "Ricerca di «{{word}}»…",
+      "again": "Chiedi di nuovo",
+      "title": "Dizionario",
+      "hint": "«Definisci», accanto a una parola selezionata in un libro, ne chiede il significato a Wikizionario, il dizionario libero. Vengono inviate solo la parola e la lingua del libro. Se il Wikizionario di quella lingua non conosce la parola, si chiede a quello inglese.",
+      "on": "Cercare le parole in Wikizionario"
     }
   },
   "mail": {
