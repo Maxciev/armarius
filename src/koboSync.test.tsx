@@ -97,6 +97,14 @@ describe("a Kobo's own sync", () => {
     expect(part.getByRole<HTMLButtonElement>("button", { name: "Turn on" }).disabled).toBe(true);
   });
 
+  it("goes by who sharing is for, not by how the address looks (a run listens on this computer alone)", async () => {
+    const { backend, user, part } = await openPart();
+    backend.answer("served_state", () => ({ listening: true, failed: null, addresses: ["http://127.0.0.1:50123"], today: [] }));
+    await user.click(part.getByRole("button", { name: "Set up…" }));
+    expect(await part.findByText(/127\.0\.0\.1:50123 today/)).toBeTruthy();
+    expect(part.getByRole<HTMLButtonElement>("button", { name: "Turn on" }).disabled).toBe(false);
+  });
+
   it("says when it last synced, and a shelf that is gone; the address is written anew only plugged in", async () => {
     const { user, part } = await openPart({ sync: { on: true, shelf: "gone", asked: "2026-12-20T10:00:00Z" }, there: false });
     expect(part.getByText(/^On\. Last sync: .*2026/)).toBeTruthy();

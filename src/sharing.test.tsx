@@ -3,6 +3,7 @@
 // only with a password, each switch saved, the addresses to type, who called, and each fault said.
 // No server is there: Tauri is stood in for.
 import "./testing/window";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,7 +12,7 @@ import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, takeInstalled } from "./testing/backend";
-import { SERVED_OFF, type Served, type ServedCaller, type ServedState } from "./served";
+import { LEAST_PASSWORD, SERVED_OFF, type Served, type ServedCaller, type ServedState } from "./served";
 import { errorMessage } from "./library";
 import { saidNow } from "./messages";
 
@@ -251,6 +252,12 @@ describe("what goes wrong", () => {
     await user.clear(port());
     await user.type(port(), "9000{Enter}");
     await waitFor(() => expect(port().value).toBe("8380"));
+  });
+
+  it("says beforehand the least length the Rust side takes", async () => {
+    await openPart(new Backend());
+    expect(screen.getByText(/It has at least 8 characters\./)).toBeTruthy();
+    expect(readFileSync("src-tauri/src/settings.rs", "utf8")).toContain(`const LEAST_PASSWORD: usize = ${LEAST_PASSWORD};`);
   });
 
   it("a password too short is said, with the length it takes, and nothing is kept", async () => {

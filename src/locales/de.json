@@ -1189,7 +1189,7 @@
     "passwordFirst": "Wählen Sie zuerst unten ein Passwort.",
     "notListening": "Die Freigabe ist eingeschaltet, aber kein Gerät kann sie erreichen. Schalten Sie sie aus und wieder ein.",
     "notRead": "Der Stand der Freigabe konnte nicht gelesen werden.",
-    "passwordHint": "Jedes Gerät muss es angeben. Wählen Sie eines, das Sie sonst nirgends verwenden.",
+    "passwordHint": "Jedes Gerät muss es angeben. Wählen Sie eines, das Sie sonst nirgends verwenden. Es hat mindestens {{least}} Zeichen.",
     "vault": "Es wird im sicheren Speicher Ihres Systems aufbewahrt, der es verschlüsselt.",
     "file": "Dieses System hat keinen sicheren Speicher, oder er blieb gesperrt: Das Passwort wird unverschlüsselt in der Einstellungsdatei von Armarius aufbewahrt.",
     "passwordSaved": "Das Passwort ist gespeichert.",
