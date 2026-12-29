@@ -853,7 +853,7 @@ fn a_relay_that_finds_no_door_says_which_armarius_is_open() {
     settings_say(&made.data, everything_on());
     // one that ends as it is started
     std::fs::write(made.data.join("ends"), "").unwrap();
-    says("connectorNoDoor: Armarius was started, and ended at once", 25);
+    says("connectorNoDoor: Armarius was started, but stopped at once", 25);
     assert!(started.exists());
 }
 

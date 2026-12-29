@@ -468,7 +468,7 @@ fn what_cannot_be_put_in_order_is_said() {
     assert!(code == "proposalRefused" && detail.starts_with("books: 1 have a cycle and 1 have none"), "{detail}");
     // every book refused, no batch is made
     let none = assistant.call("series_propose", order(json!({ card(1): { "cycleIndex": 1 }, card(2): 2 }))).unwrap();
-    assert_eq!((&none["batch"], &none["taken"], &none["refused"][1]["detail"]), (&Value::Null, &json!(0), &json!("reason: one is asked for each book")), "{none}");
+    assert_eq!((&none["batch"], &none["taken"], &none["refused"][1]["detail"]), (&Value::Null, &json!(0), &json!("reason: each book needs one")), "{none}");
     assert!(review::list(&made.data).is_empty());
     // the saga under the user's own name, its lists read under another
     let mut french = order(first);

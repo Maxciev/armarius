@@ -1143,7 +1143,7 @@ const STEPS = [
       const assistant = await t.assistant();
       const refusal = await assistant.refusal("library_overview");
       const took = Math.round(performance.now() - from);
-      must(refusal.startsWith("connectorNoDoor: Armarius is open, and its connector could not be"), "what the call is told", refusal);
+      must(refusal.startsWith("connectorNoDoor: Armarius is open, but its connector could not start"), "what the call is told", refusal);
       await assistant.leave();
       must(took < 20_000 && alive(armarius.pid), "it waited, or Armarius is gone", took);
       return `said after ${took} ms`;
