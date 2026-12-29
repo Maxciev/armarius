@@ -606,7 +606,7 @@ fn a_book_finished_there_can_be_taken_back() {
     let before = card_of(&house, 1);
     put("Finished", 0, "2026-12-21T10:00:00Z");
     assert_eq!(card_of(&house, 1).reading.unwrap().status, "read");
-    assert_eq!(kept_of(&house, 1), [before.clone()]);
+    assert_eq!(kept_of(&house, 1), std::slice::from_ref(&before));
     // said once more, there is nothing new to keep
     put("Finished", 0, "2026-12-21T10:00:00Z");
     assert_eq!(kept_of(&house, 1).len(), 1);
