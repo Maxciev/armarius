@@ -1106,6 +1106,9 @@ async function timedStart(app, place, port, trace = null, home = false, inText =
     } else {
       await page.clickOn(".selection-bar button[aria-haspopup='menu'][title]");
       await page.eval(`${W}.drawnWhen(() => document.querySelector('.context-menu [data-key="markUnread"]'))`);
+      // (the menu finds its place once it is drawn: clicked 35 ms after it was asked, its entry was no
+      // longer where it had been read, and "Edit…" was pressed instead)
+      await sleep(400);
       await page.clickOn('.context-menu [data-key="markUnread"]');
     }
     const drawn = await page.eval(`${W}.drawnWhen(() => ${read ? "" : "!"}document.querySelector('[data-book="${id}"] .read-mark'))`);

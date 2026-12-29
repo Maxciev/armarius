@@ -761,13 +761,6 @@ async fn book_delete_cover(app: AppHandle, id: i64, spare: Option<String>) -> Ap
     .map_err(join_error)?
 }
 
-/// Marks a book as read, or as not read.
-#[tauri::command]
-async fn book_set_read(app: AppHandle, id: i64, read: bool) -> AppResult<calibre::Book> {
-    let kind = if read { folder::undo::Kind::Read } else { folder::undo::Kind::Unread };
-    one_gesture(&app, kind, move |library, data, ways| folder::edit::set_read_noted(library, data, id, read, now_secs(), ways)).await
-}
-
 /// Undoes the last change made to the book.
 #[tauri::command]
 async fn book_undo(app: AppHandle, id: i64) -> AppResult<calibre::Book> {
@@ -2867,6 +2860,16 @@ pub fn run() {
             commands::fields::field_remove,
             commands::fields::field_books,
             commands::fields::calibre_columns_bring,
+            commands::reading_life::book_set_read,
+            commands::reading_life::book_set_aside,
+            commands::reading_life::book_finished,
+            commands::reading_life::book_rate,
+            commands::reading_life::shelf_order,
+            commands::reading_life::reading_note,
+            commands::reading_life::reading_year,
+            commands::reading_life::goals,
+            commands::reading_life::set_goals,
+            commands::reading_life::goals_now,
             tag_renaming,
             tag_rename,
             cancel_books_to_each,
@@ -2962,7 +2965,6 @@ pub fn run() {
             cancel_mail_send,
             mail_sign_in,
             cancel_mail_sign_in,
-            book_set_read,
             cancel_device_send,
             convert_plans,
             convert_offers,

@@ -145,7 +145,7 @@ By TX1, on 2026-12-29: `measure --text new`, in release, on libraries of `make_l
 - **The memory taken while it is made**: 379 MB at the most for the whole of `measure` at 10,000 books, the books' cards and the words it draws from included.
 - **On plain English** (the pages of `docs/`, 2.4 MB), the same table weighs 40 MB for 100 MB of text: the made-up words do not flatter it.
 - **The room left free in the file** while it is made, a fifth of it at 1,000 books on a loaded computer (215 MB for 176), is given back at the end.
-- **In the window** (TX3, `window-run time --text`, five starts at each size, other sessions building on the same computer): a word typed key by key, from its last key to the books drawn, 65.5 ms at 1,000 books (59.0 to 72.6) and 242 ms at 10,000 (107 to 275); the slowest key to its letter shown, 14.5 and 11.5 ms.
+- **In the window** (TX3, `window-run time --text`, in the last series twelve starts at 1,000 books and five at 10,000, other sessions building on the same computer): a word typed key by key, from its last key to the books drawn, 57.6 ms at 1,000 books (52.5 to 79.1) and 242 ms at 10,000 (107 to 275); the slowest key to its letter shown, 13.9 and 11.5 ms.
 - **The ceilings** (TX3), in the workflow's job `budgets`: ten runs on ten of GitHub's Windows computers, on 10,000 books of 6,000 words (471 MB of text: with 60,000 the job would take some ten minutes more). The slowest of three words, medians of 15.1 to 21.3 ms: ceiling 42.6. A word being typed, 7.1 to 10.2: ceiling 20.4. The index, 43.6 to 43.8 MB for 100 MB of text (short books weigh more): ceiling 48. Made there in 19 to 50 s, one book at a time.
 
 ## Tried, and not tried

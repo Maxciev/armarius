@@ -1708,6 +1708,33 @@ mod tests {
         assert_eq!((reading.status.as_str(), reading.source.as_deref(), reading.date.as_deref()), ("read", Some("Kobo Libra 2"), Some("2026-11-11T21:28:11Z")));
         assert_eq!(index::load(&data).unwrap().iter().find(|b| b.id == mort.id).unwrap().read.as_deref(), Some("read"));
         assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_900).unwrap().is_empty());
+        // with the day it was finished there
+        let day = folder::days::day_of(folder::card::secs_of("2026-11-11T21:28:11Z").unwrap());
+        assert_eq!(card.finished, [day]);
+
+        // what the reader says of a book set aside, here or there: the later word stands
+        let says = |status: &'static str, percent: u8, date: &str| {
+            let mut book = books.iter().find(|b| b.book == Some(mort.id)).unwrap().clone();
+            book.read = Some(shelf::ReadState { status, percent: Some(percent), date: Some(date.into()) });
+            shelf::sync_reading(&library, &data, &device, &[book], 1_795_600_000).unwrap();
+            let card = Card::read(&library.join(&mort.path)).unwrap();
+            (folder::marks::state(&card), card.reading.and_then(|r| r.percent), card.finished.len())
+        };
+        assert_eq!(says("aside", 30, "2026-11-20T10:00:00Z"), (Some("read"), Some(100), 1), "a book read stays read");
+        let unread = |now| folder::marks::set_read(&library, &data, mort.id, false, None, now, &mut Vec::new()).unwrap();
+        unread(1_795_430_000);
+        assert_eq!(says("aside", 30, "2026-11-20T10:00:00Z"), (Some("aside"), Some(30), 0));
+        // the reader plugged in again, saying the same: taken up again here, it stays so
+        folder::marks::set_aside(&library, &data, mort.id, false, 1_795_600_100, &mut Vec::new()).unwrap();
+        assert_eq!(says("aside", 30, "2026-11-20T10:00:00Z"), (Some("reading"), Some(30), 0));
+        // set aside here: what was read there before does not take it up again, what is read since does
+        folder::marks::set_aside(&library, &data, mort.id, true, 1_795_500_000, &mut Vec::new()).unwrap();
+        assert_eq!(says("reading", 35, "2026-11-21T10:00:00Z"), (Some("aside"), Some(30), 0));
+        assert_eq!(says("reading", 40, "2026-11-25T10:00:00Z"), (Some("reading"), Some(40), 0));
+        // a day after today is a clock that is wrong
+        assert_eq!(says("read", 100, "2031-01-01T00:00:00Z"), (Some("read"), Some(100), 0));
+        unread(1_795_600_200);
+        assert_eq!(says("read", 100, "2026-11-11T21:28:11Z"), (Some("read"), Some(100), 1));
 
         // the library remembers what the reader holds, for when it is not plugged in
         shelf::remember(&library, &data, &device, &books, 1_795_429_800).unwrap();

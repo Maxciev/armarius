@@ -9,7 +9,7 @@ use super::apply::{Fetch, save_spare, spare_covers, tidy, write_cover};
 use super::bin::{self, Gone};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, SeriesRef, history};
 use super::undo::Way;
-use super::{fields, find, index};
+use super::{days, fields, find, index, marks, shelves};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -40,6 +40,8 @@ pub struct Details {
     pub history: usize,
     /// The book's folder on disk.
     pub folder: String,
+    /// The days it was read to its end, the oldest first.
+    pub finished: Vec<String>,
 }
 
 /// The editable part of a card, as the edit form sends it back.
@@ -82,6 +84,7 @@ pub fn details(library: &Path, data: &Path, id: i64) -> AppResult<Details> {
     let book = index::view(id, &location.folder, &card, dir.join(COVER_FILE).is_file());
     Ok(Details {
         book,
+        finished: marks::days(&card),
         description: card.description,
         publisher: card.publisher,
         identifiers: card.identifiers,
@@ -238,7 +241,7 @@ fn edited(card: &mut Card, edit: &Edit, title: &str, published: &Option<String>,
 }
 
 /// Stars as a card keeps them: 0.5 to 5 by halves; None for 0 or none.
-fn stars(rating: Option<f64>) -> Option<f64> {
+pub(super) fn stars(rating: Option<f64>) -> Option<f64> {
     rating.filter(|r| r.is_finite() && *r > 0.0).map(|r| (r.clamp(0.5, 5.0) * 2.0).round() / 2.0)
 }
 
@@ -607,40 +610,35 @@ pub fn set_read(library: &Path, data: &Path, id: i64, read: bool, now: i64) -> A
 }
 
 /// `set_read`, noting how it is taken back: the mark the card had before (no entry of
-/// `history/` is kept for a mark of reading, as before).
+/// `history/` is kept for a mark of reading, as before). No day is said: `marks::set_read` takes one.
 pub fn set_read_noted(library: &Path, data: &Path, id: i64, read: bool, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
-    let (location, mut open) = Open::book(library, data, id)?;
-    let before = open.card.clone();
-    let wrote = open.write(|card| {
-        card.reading = read.then(|| Reading { status: "read".into(), percent: None, date: Some(card::iso(now)), source: None });
-        card.changed.insert("reading".into(), card::iso(now));
-    })?;
-    if wrote {
-        noted.push(Way::reading(id, &before, &open.card));
-    }
-    index::refresh(library, data, id, &location.folder)
+    marks::set_read(library, data, id, read, None, now, noted)
 }
 
 /// The name under which Armarius's own reader signs what it notes on a card.
 pub const OWN_READER: &str = "Armarius";
 
 /// Notes how far the book was read in Armarius's own reader: "reading" with the part read, and
-/// "read" once the end is reached. A book already read stays read (reading it again undoes
-/// nothing), and a card that would not change is not rewritten.
+/// "read" once the end is reached, today among the days it was finished. A book already read stays
+/// read (reading it again undoes nothing), one set aside is taken up again, and a card that would
+/// not change is not rewritten.
 pub fn mark_reading(library: &Path, data: &Path, id: i64, percent: u8, now: i64) -> AppResult<Book> {
-    let (location, mut open) = Open::book(library, data, id)?;
     let percent = percent.min(100);
-    open.write(|card| {
-        let was_read = card.reading.as_ref().is_some_and(|r| r.status == "read");
-        let same_place = card.reading.as_ref().is_some_and(|r| r.status == "reading" && r.percent == Some(percent));
-        if !was_read && !same_place {
-            let finished = percent >= 99;
-            card.reading =
-                Some(Reading { status: if finished { "read" } else { "reading" }.into(), percent: (!finished).then_some(percent), date: Some(card::iso(now)), source: Some(OWN_READER.into()) });
-            card.changed.insert("reading".into(), card::iso(now));
+    let today = days::day_of(now);
+    marks::marked(library, data, id, now, &mut Vec::new(), |card| {
+        let same_place = marks::state(card) == Some("reading") && card.reading.as_ref().is_some_and(|r| r.percent == Some(percent));
+        if marks::is_read(card) || same_place {
+            return;
         }
-    })?;
-    index::refresh(library, data, id, &location.folder)
+        let reading = |status: &str, percent| Reading { status: status.into(), percent, date: Some(card::iso(now)), source: Some(OWN_READER.into()) };
+        if percent >= 99 {
+            marks::finish(card, reading("read", None), Some(today.clone()), now);
+        } else {
+            card.reading = Some(reading("reading", Some(percent)));
+            card.changed.insert("reading".into(), card::iso(now));
+            marks::no_longer_aside(card, now);
+        }
+    })
 }
 
 /// Undoes the last change made to the book (by hand or from "To sort").
@@ -851,10 +849,11 @@ pub struct Brought {
 /// The service does not say when the book was read, so no date is written.
 fn brought_into(card: &mut Card, brought: Brought, source: &str, now: i64) -> Vec<&'static str> {
     let mut changed = Vec::new();
-    let known = card.reading.as_ref().map(|r| r.status.as_str());
+    let known = marks::state(card);
     if let Some(status) = brought.status.filter(|status| if *status == "read" { known != Some("read") } else { known.is_none() }) {
         card.reading = Some(Reading { status: status.into(), percent: None, date: None, source: Some(source.into()) });
         changed.push("reading");
+        marks::no_longer_aside(card, now);
     }
     if let Some(rating) = stars(brought.rating).filter(|_| card.rating.is_none()) {
         card.rating = Some(rating);
@@ -874,7 +873,11 @@ pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], sour
     let chosen: Vec<Chosen> = books.iter().map(|(book, _)| book.clone()).collect();
     each(library, data, &chosen, cancel, progress, |at, book, ways| {
         let (location, mut open) = Open::book(library, data, book.id)?;
-        let way = bring(&mut open, book.id, books[at].1, source, now)?;
+        let was = open.card.clone();
+        let mut way = bring(&mut open, book.id, books[at].1, source, now)?;
+        if let Some(way) = way.as_mut().filter(|_| marks::was_finished(&was, &open.card)) {
+            way.left_to_read(shelves::leave_to_read(library, &open.card.id, now));
+        }
         let wrote = way.is_some();
         ways.extend(way);
         let now = index::refresh(library, data, book.id, &location.folder)?;
