@@ -6,6 +6,7 @@ use super::*;
 use crate::folder::rules::{self, Rules, Saga};
 use crate::folder::{apply, gather, index};
 use crate::net::testing::stand_in_for_searches_of;
+use crate::releases::isfdb::{backup::dump_of, file::keep_for_a_test};
 use crate::sorting::review::{self, BookChoice, ReviewBatch};
 use std::net::TcpListener;
 
@@ -40,25 +41,17 @@ fn listed(swapped: usize) -> Vec<usize> {
     order
 }
 
-/// ISFDB's page of the saga: each sub-series numbered by itself, 4 and 5 the other way round.
+/// ISFDB's file, the saga in it: each sub-series numbered by itself, 4 and 5 the other way round.
 fn isfdb() -> String {
-    let link = |kind: &str, id: usize, name: &str| format!(r#"<a class = "italic" href="https://www.isfdb.org/cgi-bin/{kind}.cgi?{id}" dir="ltr">{name}</a>"#);
-    let mut page =
-        format!("<html><head><title>Series: {SAGA}</title></head><body>\n<div class=\"ContentBox\">\n<ul>\n<li> <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?900\" dir=\"ltr\">{SAGA}</a>\n<ul>\n");
-    let order = listed(4);
-    for (at, works) in order.chunks(40).enumerate() {
-        page += &format!("<li> <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?{}\" dir=\"ltr\">{}</a>\n<ul>\n", 901 + at, PARTS[at]);
+    let mut rows = vec![("languages", "(17,'eng')".to_string()), ("authors", "(1,'Ada Vale',17)".into()), ("series", format!("(900,'{SAGA}',NULL,NULL)"))];
+    for (at, works) in listed(4).chunks(40).enumerate() {
+        rows.push(("series", format!("({},'{}',900,{})", 901 + at, PARTS[at], at + 1)));
         for (place, n) in works.iter().enumerate() {
-            page += &format!(
-                "<li>{}\n {} (<b>{}</b>)\n <b>by</b>\n<a href=\"https://www.isfdb.org/cgi-bin/ea.cgi?1\" dir=\"ltr\">Ada Vale</a>\n",
-                place + 1,
-                link("title", 5000 + n, &title(*n)),
-                1900 + n
-            );
+            rows.push(("titles", format!("({},'{}','NOVEL',0,{},'{}',NULL,'{}-00-00',17,NULL,'No')", 5000 + n, title(*n), 901 + at, place + 1, 1900 + n)));
+            rows.push(("canonical_author", format!("({},1,1)", 5000 + n)));
         }
-        page += "</ul>\n";
     }
-    page + "</ul>\n</ul>\n</div>\n<div id=\"bottom\">\n</body></html>"
+    dump_of(&rows)
 }
 
 /// Wikidata numbers the whole, 50 and 51 the other way round.
@@ -89,7 +82,7 @@ fn hardcover(asked: &Value) -> Value {
     }
 }
 
-/// A server standing for the three sources, and what it was asked. While `held` is true, it answers
+/// A server standing for the two sources asked over the internet, and what it was asked. While `held` is true, it answers
 /// nobody.
 fn sources(held: Arc<Mutex<()>>) -> (String, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -116,7 +109,6 @@ fn sources(held: Arc<Mutex<()>>) -> (String, Arc<Mutex<Vec<String>>>) {
                 "www.wikidata.org/w/api.php" => json!({ "search": [{ "id": "Q900", "label": SAGA, "description": "book series" }] }).to_string(),
                 "query.wikidata.org/sparql" => wikidata().to_string(),
                 "api.hardcover.app/v1/graphql" => hardcover(&serde_json::from_slice(&body).unwrap()).to_string(),
-                "www.isfdb.org/cgi-bin/se.cgi" => isfdb(),
                 _ => String::new(),
             };
             let status = if answer.is_empty() { 404 } else { 200 };
@@ -153,6 +145,7 @@ fn library(name: &str) -> Made {
         .unwrap();
     }
     std::fs::create_dir_all(&data).unwrap();
+    keep_for_a_test(&data, &isfdb());
     // (the tests have no secure store: a key of theirs stays in the file)
     std::fs::write(data.join("settings.json"), json!({ "hardcoverToken": "made-up" }).to_string()).unwrap();
     let config = crate::library::Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) };
@@ -408,8 +401,9 @@ fn two_calls_at_once_begin_one_asking() {
         assert!(Instant::now() < until, "the sources are still asked");
     }
     let asked = asked.lock().unwrap();
-    // (each source is asked once: ISFDB for its page, by one request)
-    assert_eq!(asked.iter().filter(|address| address.starts_with("www.isfdb.org/cgi-bin/se.cgi")).count(), 1, "{asked:?}");
+    // (each source is asked once; ISFDB, whose file is on the computer, is not)
+    let to = |host: &str| asked.iter().filter(|address| address.starts_with(host)).count();
+    assert_eq!((to("query.wikidata.org/"), to("www.isfdb.org/"), to("armarius.app/")), (1, 0, 0), "{asked:?}");
 }
 
 #[test]

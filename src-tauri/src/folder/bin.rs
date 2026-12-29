@@ -25,7 +25,8 @@
 //! user's own bin, and could not put it back from there. A folder of another computer has none
 //! either: the desktops do not show what is in it.
 
-use super::card::{BookFile, own_file};
+use super::card::{BookFile, Card, one_file, own_file};
+use super::create::hash_file;
 use super::{card, index};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -243,9 +244,11 @@ pub(crate) fn away_noted(library: &Path, path: &Path, from: Option<&str>, kind: 
 
 /// Takes a file of the book in `dir` to the library's own bin, from which a gesture taken back
 /// brings it (`undo::Way::Files`): the entry's name; empty when the file is not there, or is not
-/// the book's (`card::own_file`), and nothing moved.
-pub(crate) fn file_away(library: &Path, dir: &Path, file: &BookFile, title: &str) -> AppResult<String> {
-    let Some(path) = own_file(dir, &file.name) else { return Ok(String::new()) };
+/// the book's (`card::own_file`), and nothing moved. `card` no longer names it: what is under its
+/// name, if the card gives that name to another file, is that other one.
+pub(crate) fn file_away(library: &Path, dir: &Path, card: &Card, file: &BookFile, title: &str) -> AppResult<String> {
+    let another = || card.files.iter().any(|f| one_file(dir, &f.name, &file.name));
+    let Some(path) = own_file(dir, &file.name).filter(|_| !another()) else { return Ok(String::new()) };
     let keep_here = |_: &Path| Err("kept in the library, to be put back".to_string());
     let (_, entry) = away_noted(library, &path, None, Kind::File, title, &keep_here).map_err(|e| AppError::new("trashFailed", e))?;
     Ok(entry.unwrap_or_default())
@@ -394,15 +397,59 @@ pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
 /// by Ctrl+Z, `undo.rs`), whatever its note says it was: the book may have been renamed since.
 /// An error, and nothing moved, when `to` is taken.
 pub(crate) fn take_out(library: &Path, entry: &str, to: &Path) -> Result<(), String> {
-    let at = entry_dir(library, entry).map_err(|e| e.detail)?;
-    let item = item(&at).ok_or_else(|| format!("{entry} holds nothing"))?;
-    if to.exists() {
-        return Err(format!("{} is taken", to.display()));
+    take_out_all(library, &[(entry, to.to_path_buf())])
+}
+
+/// `take_out` for several entries, each to its own place: all of them, or none. What is out goes
+/// back into its entry when the next one cannot come (one missing, its place taken, held by another
+/// program).
+pub(crate) fn take_out_all(library: &Path, out: &[(&str, PathBuf)]) -> Result<(), String> {
+    let free = |to: &Path| if to.exists() { Err(format!("{} is taken", to.display())) } else { Ok(()) };
+    let mut found = Vec::new();
+    for (entry, to) in out {
+        let at = entry_dir(library, entry).map_err(|e| e.detail)?;
+        let item = item(&at).ok_or_else(|| format!("{entry} holds nothing"))?;
+        free(to)?;
+        found.push((at, item, to));
     }
-    fs::rename(&item, to).map_err(|e| e.to_string())?;
-    let _ = fs::remove_file(at.join(NOTE_FILE));
-    let _ = fs::remove_dir(&at);
+    for (done, (_, item, to)) in found.iter().enumerate() {
+        if let Err(why) = free(to).and_then(|()| fs::rename(item, to).map_err(|e| e.to_string())) {
+            for (_, item, to) in &found[..done] {
+                let _ = fs::rename(to, item);
+            }
+            return Err(why);
+        }
+        super::cut_point();
+    }
+    for (at, ..) in &found {
+        let _ = fs::remove_file(at.join(NOTE_FILE));
+        let _ = fs::remove_dir(at);
+    }
     Ok(())
+}
+
+/// Whether an entry of the library's bin is there, with the thing it holds.
+pub(crate) fn holds(library: &Path, entry: &str) -> bool {
+    entry_dir(library, entry).is_ok_and(|at| item(&at).is_some())
+}
+
+/// The entry of the library's bin that holds this file of the book in `dir`, the newest: for a file
+/// a gesture took there without the journal saying so (the program killed before its end). Known by
+/// its content; when the card does not give it, by the place it was at and its size. With the name
+/// the file had when it went there.
+pub(crate) fn holding(library: &Path, dir: &Path, file: &BookFile) -> Option<(String, String)> {
+    let place = dir.join(&file.name).strip_prefix(library).ok()?.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
+    let held = |binned: &Binned| item(&self::dir(library).join(&binned.entry));
+    let same = |binned: &Binned| match &file.sha256 {
+        Some(sha256) => held(binned).and_then(|item| hash_file(&item).ok()).is_some_and(|(hash, _)| hash == *sha256),
+        None => binned.from == place,
+    };
+    list(library)
+        .ok()?
+        .into_iter()
+        .find(|binned| binned.kind == Kind::File && binned.size == file.size && same(binned))
+        .and_then(|binned| Some((held(&binned)?.file_name()?.to_string_lossy().into_owned(), binned)))
+        .map(|(name, binned)| (binned.entry, name))
 }
 
 /// Deletes for good the entries named, which the window showed and the user agreed to lose.

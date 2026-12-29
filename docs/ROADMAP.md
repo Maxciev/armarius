@@ -190,6 +190,7 @@ Set after version 1.0 on 2026-12-06: none of this is needed for its four promise
 Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a session before 1.0.
 
 - A notification when a new volume appears; more sources for the watch.
+- "Organizing" reads ISFDB from the file "Missing books" reads it from (2026-12-29): it still asks ISFDB's site, which refuses every program since 2026-12-24.
 - A book that holds several volumes and that no source knows under the title owned: said by the user, in "Organize this series".
 - Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
 - "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings (with the connector: sessions C4 and C6), a whole cycle renumbered at once (with the connector: sessions C15 and C16).
@@ -255,7 +256,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - **Armarius carries the folder itself.** WebDAV, S3-compatible storage and SFTP, with rclone as an optional engine. (Two versions of one file are put together since EV1, whatever tool carries them; two folders of one book, after a title changed on one computer, are still the user's to settle.)
 - **On the home network.** All of it is written and was run with callers played by a script (see the journal). To be seen: a real reading application, a phone, KOReader, and a Kobo, whose sync stays "a trial" until then.
 - **Without the cable.** Each family its own way: a Kobo's Dropbox or Google Drive folder; PocketBook's and Vivlio's cloud; the OPDS catalogue for Boox and KOReader. (By mail, from the user's own mail account, to a Kindle's or a PocketBook's address: done on 2026-12-22, see "Books sent by mail" above.) To study: KOReader's own progress sync, and Kobo's sync as other libraries answer it.
-- **Phones and tablets.** (The Rust compiles for Android, and takes its books from a computer when it is run on one, see the journal; nothing was started on a phone.) What a phone changed sent back to the computer: its places, its notes, what was read. A phone's keys in Android's own store. The same application on Android and iOS, reading on the e-ink paper of the desktop reader; a KOReader plugin for e-ink readers.
+- **Phones and tablets.** (The Rust compiles for Android and takes its books from a computer when it is run on one, and the window fits a hand, see the journal; nothing was started on a phone. Before an application: Android's "Back", which leaves Armarius instead of closing the book, and the long press on an iPhone.) What a phone changed sent back to the computer: its places, its notes, what was read. A phone's keys in Android's own store. The same application on Android and iOS, reading on the e-ink paper of the desktop reader; a KOReader plugin for e-ink readers.
 - **A family.** Each person their own reading, ratings and shelves in the same library (each reader already has its owner and its colour).
 
 ## Later: opening up

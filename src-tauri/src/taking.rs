@@ -827,16 +827,22 @@ impl Taking<'_> {
             files.extend(now.or_else(|| entry(&mine, &file.name)));
         }
         // What the computer gives no more goes, unless it is this device's, or only missing there. (To
-        // the library's bin: it may be the last one there is.)
+        // the library's bin: it may be the last one there is. Not what is on the disk under its name if
+        // the card gives that name to a file that stays: all of those are known first.)
+        let mut leaving: Vec<&card::BookFile> = Vec::new();
         for file in mine.files.iter().filter(|file| given.files.iter().all(|other| names::key(&other.name) != names::key(&file.name))) {
             let missing = given.missing.iter().any(|name| names::key(name) == names::key(&file.name));
             let print = if missing { None } else { on_disk(&file.name)?.or_else(|| file.sha256.clone()) };
             if print.is_some_and(|print| record.prints.contains(&print)) {
-                bin::file_away(self.library, dir, file, &mine.title)?;
-                changed = true;
+                leaving.push(file);
             } else {
                 files.push(file.clone());
             }
+        }
+        let staying = Card { files: files.clone(), ..mine.clone() };
+        for file in leaving {
+            bin::file_away(self.library, dir, &staying, file, &mine.title)?;
+            changed = true;
         }
 
         let cover_here = fs::read(dir.join(COVER_FILE)).ok().as_deref().map(print_of_bytes);

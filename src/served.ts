@@ -27,6 +27,8 @@ export interface ServedCaller {
   /** What the device calls itself, when it says so. */
   name: string | null;
   calls: number;
+  /** On how many books' cards it wrote how far they were read. */
+  books: number;
   last: string;
 }
 
@@ -37,6 +39,8 @@ export interface ServedState {
   /** "http://192.168.1.20:8380", the one to give first. */
   addresses: string[];
   today: ServedCaller[];
+  /** The addresses that gave too many wrong passwords and were made to wait, in the last day. */
+  waited: string[];
 }
 
 /** The server as it is until the user turns it on (and for a Rust side that does not say). */

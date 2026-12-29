@@ -19,9 +19,12 @@
 //! `http://127.0.0.1:<port>/host/path`: `window-run pages` organizes a book with a server of its
 //! own standing for the sources. Any other address is not taken.
 
+use crate::error::{AppError, AppResult};
 use std::collections::HashMap;
 use std::hash::Hash;
+use std::io::{Read, Write};
 use std::net::IpAddr;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::thread::sleep;
@@ -148,6 +151,43 @@ pub fn body_reader(response: &mut ureq::http::Response<ureq::Body>, limit: u64) 
     response.body_mut().with_config().limit(limit).reader()
 }
 
+/// Downloads a file, `url`, which weighs `bytes`, to `target`; `failed` is the error's code.
+pub fn fetch_to(url: &str, bytes: u64, target: &Path, failed: &'static str, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> AppResult<()> {
+    let failed = |e: &dyn std::fmt::Display| AppError::new(failed, e);
+    let client = Client::<&'static str>::with_timeouts(Duration::from_secs(30), Duration::from_secs(60), Duration::from_secs(45 * 60), None);
+    let asked = client.ask("file", Duration::ZERO, &Retry::ONCE, |agent| agent.get(url).header("User-Agent", USER_AGENT).call().map(Reply::of));
+    let mut response = match asked {
+        Ok(reply) if (200..=299).contains(&reply.status) => reply.body,
+        Ok(reply) => return Err(failed(&format!("HTTP {}", reply.status))),
+        Err(Failure::Stopped) => return Err(AppError::new("cancelled", "")),
+        Err(Failure::Failed(e)) => return Err(failed(&e)),
+    };
+    // never more than the file is known to weigh: anything longer is not it
+    let mut body = body_reader(&mut response, bytes);
+    let mut file = std::fs::File::create(target)?;
+    let mut buffer = vec![0u8; 1 << 16];
+    let (mut done, mut told) = (0u64, 0u64);
+    progress(0, bytes);
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(AppError::new("cancelled", ""));
+        }
+        let n = body.read(&mut buffer).map_err(|e| failed(&unread(e)))?;
+        if n == 0 {
+            break;
+        }
+        file.write_all(&buffer[..n])?;
+        done += n as u64;
+        if done - told >= 1 << 18 {
+            told = done;
+            progress(done, bytes);
+        }
+    }
+    file.flush()?;
+    progress(done, bytes);
+    Ok(())
+}
+
 /// The server standing for the internet (`ARMARIUS_SOURCES_AT`), read once: only an address of
 /// this computer, without a path.
 static STAND_IN: LazyLock<Option<String>> = LazyLock::new(|| std::env::var("ARMARIUS_SOURCES_AT").ok().and_then(|at| stand_in_of(&at)));
@@ -259,6 +299,11 @@ impl<K: Eq + Hash + Copy> Client<K> {
             Err(Failure::Stopped) => Err("cancelled".into()),
             Err(Failure::Failed(e)) => Err(e),
         }
+    }
+
+    /// Its cancel flag, for work that is not a request of its own.
+    pub fn cancel_flag(&self) -> Arc<AtomicBool> {
+        self.cancel.clone().unwrap_or_default()
     }
 
     pub fn cancelled(&self) -> bool {

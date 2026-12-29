@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { useLatest } from "./latest";
 import { onMac } from "./mac";
+import { onPhone } from "./phone";
 import type { Book } from "./types";
 import { nextIndex } from "./keys";
 import { ranged, toggled, type Selection } from "./selection";
@@ -221,7 +222,7 @@ export function useBookList<R extends Numbered = Book>({ ids, box, cols, page, l
   }, [ids, cursor]);
 
   // (what the handlers do with the latest drawing: they themselves stay the same)
-  const latest = useLatest({ canChoose, choose, onOpen, onMenu });
+  const latest = useLatest({ canChoose, choosing: !!selection?.ids.size, choose, onOpen, onMenu });
   const hasMenu = !!onMenu;
   const handlers = useMemo<ListHandlers<R>>(
     () => ({
@@ -231,7 +232,9 @@ export function useBookList<R extends Numbered = Book>({ ids, box, cols, page, l
         const now = latest.current;
         // the round mark on a cover chooses it too, without a key held
         const mark = !!(e.target as HTMLElement).closest("[data-pick]");
-        if (now.canChoose && (mark || e.ctrlKey || e.metaKey || e.shiftKey)) {
+        // (a phone has no key to hold: once a book is chosen, a tap chooses the others)
+        const more = onPhone() && now.choosing;
+        if (now.canChoose && (mark || more || e.ctrlKey || e.metaKey || e.shiftKey)) {
           e.preventDefault();
           now.choose(book.id, e);
         } else now.onOpen(book);

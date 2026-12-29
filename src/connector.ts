@@ -10,6 +10,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { onPhone } from "./phone";
 import type { ConnectorArea, ConnectorCall, ConnectorSettings, ConnectorState } from "./types";
 
 /** What an assistant may do, each its own switch, in the order they are shown. */
@@ -157,6 +158,8 @@ async function listens(taken: Set<number>): Promise<void> {
  */
 export function useConnectorBridge(on: boolean): void {
   useEffect(() => {
+    // (nobody asks anything of a phone)
+    if (onPhone()) return;
     let [over, early] = [false, true];
     const taken = new Set<number>();
     const listening = [

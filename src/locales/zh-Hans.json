@@ -2,12 +2,14 @@
   "licences": {
     "title": "许可证",
     "free": "Armarius 是自由软件，采用 GPL 第 3 版（GPL-3.0）许可。源代码：",
+    "isfdb": "部分系列列表取自 Internet Speculative Fiction Database（ISFDB），Armarius 保存其中一部分，采用 CC BY 4.0 许可：",
     "show": "查看许可证",
     "reading": "正在读取…",
     "close": "关闭",
     "notRead": "无法读取许可证"
   },
   "nav": {
+    "menu": "菜单",
     "main": "主导航",
     "home": "主页",
     "library": "书库",
@@ -248,6 +250,7 @@
     "servedPortTaken": "这台电脑上的另一个程序已占用此端口。请在“设置 › 共享”中选择其他端口。",
     "servedNoPassword": "共享需要密码：请在“设置 › 共享”中设置。",
     "servedPasswordShort": "这个密码太短：请选择至少 {{detail}} 个字符的密码。",
+    "servedPasswordCommon": "这是别人最先会尝试的密码之一：请换一个。",
     "servedFailed": "无法启动共享。{{detail}}",
     "servedOff": "共享已关闭，或仅限这台电脑。请在“设置 › 共享”中为您家网络中的设备开启。",
     "readerNotThere": "请先用数据线连接{{detail}}。",
@@ -568,6 +571,11 @@
       "assistant": "助手",
       "sharing": "共享",
       "about": "关于"
+    },
+    "computer": {
+      "title": "这台电脑",
+      "name": "这台电脑的名称",
+      "hint": "在这里把一本书读到更后面时，书库的其他电脑会用这个名称说明。留空则使用系统的名称。"
     },
     "advanced": "高级"
   },
@@ -1167,6 +1175,7 @@
     "vault": "密码保存在系统的安全存储中，并由系统加密。",
     "file": "此系统没有安全存储，或者它仍处于锁定状态：密码以未加密的方式保存在 Armarius 的设置文件中。",
     "passwordSaved": "密码已保存。",
+    "koboAddress": "进行同步的 Kobo 有自己的地址，更换密码不会改变它。要给它换一个地址，请连接 Kobo，然后关闭并重新打开它的同步。",
     "reach": "谁可以连接",
     "reaches": {
       "computer": "仅这台电脑",
@@ -1188,7 +1197,7 @@
     "thingHints": {
       "catalogue": "许多阅读应用都能打开这种目录（OPDS）并从中取书。",
       "pages": "封面、搜索，以及每本书的页面和文件。",
-      "koreader": "每台设备都能找到其他设备读到的位置，读过的内容会记录在书的卡片上。为此，请在每台设备上使用相同的用户名，并从 Armarius 下载书籍。",
+      "koreader": "每台设备都能找到其他设备读到的位置，读过的内容会记录在书的卡片上。为此，请在每台设备上使用相同的用户名，并从 Armarius 下载书籍。用户名起不到保护作用：知道密码的人可以看到以任何名称保存的位置。",
       "armarius": "手机上的 Armarius 会复制您在那里选择的书，连同封面和卡片，让您出门在外也能阅读。"
     },
     "addresses": "要输入的地址",
@@ -1205,6 +1214,8 @@
     "today": "今天的连接",
     "calls_other": "{{count, number}} 次请求",
     "nobody": "暂无。",
+    "books": "已记录阅读进度的书：{{n, number}}",
+    "waited": "以下地址发来了过多错误密码：{{addresses}}。如果那不是您的设备，请更换密码。",
     "web": {
       "empty": "这个书库里还没有书。",
       "gone": "这个地址没有任何内容。",

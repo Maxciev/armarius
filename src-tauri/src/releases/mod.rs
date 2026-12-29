@@ -15,6 +15,7 @@ use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::settings::{self, Settings};
 use crate::titles::{BookTitle, Omnibus, norm, omnibus, same_work, title_keys, whole};
+use isfdb::Isfdb;
 pub use second::{Disagreement, Dispute, Second};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -996,7 +997,7 @@ fn not_this_series(result: &mut UnitResult) {
 /// matched again. Nothing changes when it is not worth asking, or does not know the series.
 #[allow(clippy::too_many_arguments)]
 fn second_opinion(
-    http: &http::Http,
+    isfdb: Option<&Isfdb>,
     mut names: Vec<String>,
     catalog: &mut Catalog,
     volumes: &mut Vec<Volume>,
@@ -1013,18 +1014,27 @@ fn second_opinion(
     // be omnibus volumes
     let reference: Vec<OwnedBook> =
         catalog.volumes.iter().filter(|v| v.position.fract().abs() < 1e-6).map(|v| OwnedBook { id: 0, title: v.title.clone(), index: None, year: v.year, authors: v.authors.clone() }).collect();
-    let second = match isfdb::second(http, &names, &unit.authors, &unit.language, &reference, &unit.owned) {
-        Ok(Some(list)) => second::cross(catalog, &list, now),
-        Ok(None) => None,
-        // ISFDB being down is not an error of the check
-        Err(_) => second::carry(catalog, previous),
+    let mut unsaid = Vec::new();
+    let mut second = match isfdb.map(|file| isfdb::second(file, &names, &unit.authors, &unit.language, &reference, &unit.owned)) {
+        Some(Ok(Some(list))) => {
+            let second = second::cross(catalog, &list, now);
+            unsaid = list.unsaid;
+            second
+        }
+        Some(Ok(None)) => None,
+        // no file of ISFDB's, or one that cannot be read, is not an error of the check
+        None | Some(Err(_)) => second::carry(catalog, previous),
     }?;
-    isfdb::fill_dates(http, &mut catalog.volumes, &unit.owned);
-    *volumes = classify(catalog, &unit.owned, &unit.elsewhere, shelf, previous, &ymd(now), now);
+    let matched = |catalog: &Catalog| classify(catalog, &unit.owned, &unit.elsewhere, shelf, previous, &ymd(now), now);
+    *volumes = matched(catalog);
+    if second.leave_out(catalog, volumes, &unsaid, unit) {
+        *volumes = matched(catalog);
+    }
     Some(second.settled(volumes))
 }
 
-fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &Shelf, previous: Option<&UnitResult>, now: u64) -> AppResult<UnitResult> {
+#[allow(clippy::too_many_arguments)]
+fn check_unit(http: &http::Http, isfdb: Option<&Isfdb>, token: Option<&str>, unit: &WatchUnit, shelf: &Shelf, previous: Option<&UnitResult>, now: u64) -> AppResult<UnitResult> {
     let query = unit.cycle.as_deref().unwrap_or(&unit.series);
     let today = ymd(now);
     let mut names = search_names(query);
@@ -1051,7 +1061,7 @@ fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &
     // Without an account: ISFDB (science fiction, fantasy, horror), then Wikidata, also asked
     // when the ISFDB list recognizes too few of the books owned.
     if found.is_none()
-        && let Some(catalog) = isfdb::find(http, query, &unit.authors, &unit.language, &unit.owned)
+        && let Some(catalog) = isfdb.and_then(|file| isfdb::find(file, query, &unit.authors, &unit.language, &unit.owned).unwrap_or_default())
     {
         let volumes = classify(&catalog, &unit.owned, &unit.elsewhere, shelf, previous, &today, now);
         found = Some((catalog, volumes));
@@ -1064,7 +1074,7 @@ fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &
     }
     // With one: ISFDB is asked too when it can change the answer.
     let second = match &mut found {
-        Some((catalog, volumes)) if catalog.source == "hardcover" => second_opinion(http, asked, catalog, volumes, unit, shelf, previous, now),
+        Some((catalog, volumes)) if catalog.source == "hardcover" => second_opinion(isfdb, asked, catalog, volumes, unit, shelf, previous, now),
         _ => None,
     };
     let first_checked_at = previous.map(|p| p.first_checked_at).unwrap_or(now);
@@ -1105,8 +1115,8 @@ fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &
 }
 
 /// One series checked now, as a check would, without what an earlier check kept (check tools).
-pub fn check_one(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &Shelf) -> AppResult<UnitResult> {
-    check_unit(http, token, unit, shelf, None, now())
+pub fn check_one(http: &http::Http, isfdb: Option<&Isfdb>, token: Option<&str>, unit: &WatchUnit, shelf: &Shelf) -> AppResult<UnitResult> {
+    check_unit(http, isfdb, token, unit, shelf, None, now())
 }
 
 fn failed(unit: &WatchUnit, previous: Option<&UnitResult>, error: &AppError, now: u64) -> UnitResult {
@@ -1141,8 +1151,6 @@ where
     let mut token = settings::hardcover_token(settings);
     let interval = settings.watch_frequency.interval();
     let mut store = load(data);
-    // ISFDB's authors' pages, kept a few hours between two checks
-    isfdb::keep_pages_in(data.join("isfdb"));
     let (series_units, cycles) = units(books);
     let shelf = Shelf::new(books);
     let started_at = now();
@@ -1168,6 +1176,7 @@ where
         })
         .collect();
     let http = http::Http::with_cancel(cancel.clone());
+    let isfdb = if queue.is_empty() { None } else { Isfdb::brought(data, cancel) };
     let mut done = 0usize;
     let mut total = queue.len();
     let mut consecutive_errors = 0;
@@ -1182,7 +1191,7 @@ where
         emit(Event::Progress { done, total, current: unit.cycle.clone().unwrap_or_else(|| unit.series.clone()) });
         let previous = store.units.get(&unit.key).cloned();
         let at = now();
-        let checked = check_unit(&http, token.as_deref(), &unit, &shelf, previous.as_ref(), at);
+        let checked = check_unit(&http, isfdb.as_ref(), token.as_deref(), &unit, &shelf, previous.as_ref(), at);
         // a series whose waits were cut short may lack a source that would have answered: what
         // was known of it stays, and it is checked again next time
         if cancel.load(Ordering::Relaxed) {

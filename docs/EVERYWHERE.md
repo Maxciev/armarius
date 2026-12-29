@@ -104,7 +104,12 @@ Built by EV4 (2026-12-29). `desktop` and `mobile` are set by Tauri's own build: 
 | The system's secure store | not asked: the keys stay in the settings file, in the application's own folder (what EV6 made of it is below, "A password on a phone") |
 | A folder to choose | the first page asks for the computer to take books from (`taking.rs`, `components/Taking.tsx`) |
 
-**The window knows it is on a phone** by `app_info` (`phone`), since EV6: its first page and Settings › My library ask for a computer, not a folder. On a computer, `ARMARIUS_AS_PHONE=1` says the same, for the runs. Hiding what calls the commands left out is EV5's.
+**The window knows that it is on a phone** (EV5) by what the web view says of itself: `onPhone()`, in `src/phone.ts`. An iPad says it is a Mac: its fingers tell. It then shows neither what calls the commands above, nor a folder in the system's file manager, nor the search for an update. For the next sessions:
+
+- **Something new in the window that calls a command a phone does not have** is not drawn there: `onPhone() ? null : …`. `src/phone.test.tsx` reads the list in `lib.rs`, opens every page and every part of Settings as a phone, and fails when one of those commands is asked. It opens no dialog.
+- **A phone and a narrow window are two things.** `useHand()` (`src/narrow.ts`) is a window under 480 points, a computer's too: the menu is a bar at the bottom. `onPhone()` is a phone or a tablet of any width: a book has the whole window. `<html data-finger>` is either: what is pressed is about 44 points high (`src/styles/25-hand.css`).
+
+**Books are asked of a computer, not of a folder** (EV6), on the first page and in Settings › My library, when the Rust says that it is a phone: `app_info` (`phone`). On a computer, `ARMARIUS_AS_PHONE=1` says the same, for the runs. On a phone both say so; the two are apart because a run on a computer has the commands `onPhone()` hides.
 
 ## How a phone takes its books
 
@@ -177,6 +182,12 @@ PublicSettings gains   person: string | null        who is at the window; null i
 - Tried, on GitHub's Linux, by Android's own compiler (its NDK), for a 64-bit ARM and Android 7: the Rust compiles without a warning and links into the library an application loads (31.7 MB), with the function Android calls to start it.
 - **Not tried: running it.** No application was put together (`gen/android` is not made), none was started, on a phone nor on an emulator. That a page shows, that a file is written, that a call to the network goes through is not known.
 - Not tried: iOS; Android on another processor (32-bit, or the 64-bit Intel of the emulators).
+
+**The window in a hand (EV5, 2026-12-29)**
+
+- Tried in Edge, 400 by 800 and 360 by 640, with its emulation of a touch screen and an Android phone's name; the window of a computer at 400 by 600.
+- **Not tried: a phone.** Neither Android's own web view nor an iPhone's was opened. What is not known: the system's menu beside a passage selected, the keyboard that comes up, the places a phone draws over (`safe-area-inset`), how fast a page turns.
+- **Seen missing**: Android's "Back" leaves the application, as the window keeps no page in the web view's history. An iPhone gives no `contextmenu` for a cover held down: its menu cannot be opened there, nor several books chosen.
 
 **A phone takes its books (EV6, 2026-12-29)**
 

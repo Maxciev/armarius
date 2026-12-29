@@ -18,6 +18,8 @@ interface Props {
   onWide: (wide: boolean) => void;
   full: boolean;
   onFull: () => void;
+  /** On a phone: back to the library. There, what hides the menu and takes the whole screen is a tap on the page. */
+  onLeave?: () => void;
 }
 
 /** A tool's key, as its button says it: to the eye ("Ctrl+F") and to a screen reader. */
@@ -25,7 +27,7 @@ const written = ({ key, ctrl, shift }: ToolKey) => [...(ctrl ? ["ctrl"] : []), .
 const said = ({ key, ctrl, shift }: ToolKey) => [...(ctrl ? [onMac() ? "Meta" : "Control"] : []), ...(shift ? ["Shift"] : []), key].join("+");
 
 /** The bar over the page: the tools' buttons on its two sides, the book's title between them. */
-export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull }: Props) {
+export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull, onLeave }: Props) {
   const { t } = useTranslation();
   const { book } = reader;
   // (in a low window its buttons are one row, which scrolls)
@@ -51,6 +53,14 @@ export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull 
   return (
     <header className="reading-bar" ref={bar}>
       <div className="reading-tools">
+        {onLeave ? (
+          <button type="button" className="secondary reading-leave" onClick={onLeave}>
+            <span className="reading-leave-arrow" aria-hidden="true">
+              ‹
+            </span>{" "}
+            {t("nav.library")}
+          </button>
+        ) : null}
         {buttons("start")}
         {canBack ? (
           // (an arrow alone where the bar has little room: its words are the longest there are)
@@ -75,14 +85,16 @@ export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull 
       </p>
       <div className="reading-tools">
         {buttons("end")}
-        {full ? null : (
+        {full || onLeave ? null : (
           <button type="button" className="secondary" aria-pressed={wide} onClick={() => onWide(!wide)}>
             {wide ? t("reading.showMenu") : t("reading.hideMenu")}
           </button>
         )}
-        <button type="button" className="secondary" aria-pressed={full} aria-keyshortcuts="F11" title={onMac() ? undefined : `${t("reading.fullScreen")} (F11)`} onClick={onFull}>
-          {t("reading.fullScreen")}
-        </button>
+        {onLeave ? null : (
+          <button type="button" className="secondary" aria-pressed={full} aria-keyshortcuts="F11" title={onMac() ? undefined : `${t("reading.fullScreen")} (F11)`} onClick={onFull}>
+            {t("reading.fullScreen")}
+          </button>
+        )}
       </div>
     </header>
   );

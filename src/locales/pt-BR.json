@@ -2,12 +2,14 @@
   "licences": {
     "title": "Licenças",
     "free": "O Armarius é software livre, sob a GPL, versão 3 (GPL-3.0). O código-fonte:",
+    "isfdb": "Algumas listas de séries vêm da Internet Speculative Fiction Database (ISFDB), da qual o Armarius guarda uma parte, sob a licença CC BY 4.0:",
     "show": "Ver as licenças",
     "reading": "Lendo…",
     "close": "Fechar",
     "notRead": "Não foi possível ler as licenças"
   },
   "nav": {
+    "menu": "Menu",
     "main": "Navegação principal",
     "home": "Início",
     "library": "Biblioteca",
@@ -268,6 +270,7 @@
     "servedPortTaken": "Outro programa neste computador já usa esta porta. Escolha outra em Configurações › Compartilhamento.",
     "servedNoPassword": "O compartilhamento precisa de uma senha: escolha uma em Configurações › Compartilhamento.",
     "servedPasswordShort": "Esta senha é curta demais: escolha uma com pelo menos {{detail}} caracteres.",
+    "servedPasswordCommon": "Esta senha é uma das primeiras que qualquer pessoa tentaria: escolha outra.",
     "servedFailed": "O compartilhamento não pôde começar. {{detail}}",
     "servedOff": "O compartilhamento está desativado ou só alcança este computador. Em Configurações › Compartilhamento, ative-o para os aparelhos da rede da sua casa.",
     "readerNotThere": "Conecte primeiro {{detail}} com o cabo.",
@@ -588,6 +591,11 @@
       "assistant": "Assistente",
       "sharing": "Compartilhamento",
       "about": "Sobre"
+    },
+    "computer": {
+      "title": "Este computador",
+      "name": "Nome deste computador",
+      "hint": "Quando um livro foi lido mais adiante aqui, os outros computadores da biblioteca dizem isso com este nome. Deixado vazio, é o nome do sistema."
     },
     "advanced": "Avançado"
   },
@@ -1277,6 +1285,7 @@
     "vault": "Ela fica guardada no cofre seguro do sistema, que a criptografa.",
     "file": "Este sistema não tem um cofre seguro, ou ele continuou bloqueado: a senha fica no arquivo de ajustes do Armarius, sem criptografia.",
     "passwordSaved": "A senha está salva.",
+    "koboAddress": "Um Kobo que se sincroniza tem um endereço próprio, que uma nova senha não muda. Para dar outro a ele, conecte-o e depois desative e reative a sincronização dele.",
     "reach": "Quem pode alcançá-la",
     "reaches": {
       "computer": "Só este computador",
@@ -1298,7 +1307,7 @@
     "thingHints": {
       "catalogue": "Muitos aplicativos de leitura conseguem abrir um catálogo assim (OPDS) e pegar livros dele.",
       "pages": "As capas, a busca e a página de cada livro com seus arquivos.",
-      "koreader": "Cada aparelho encontra o ponto alcançado nos outros, e o que foi lido é anotado na ficha do livro. Para isso, use o mesmo nome de usuário em cada aparelho e baixe seus livros do Armarius.",
+      "koreader": "Cada aparelho encontra o ponto alcançado nos outros, e o que foi lido é anotado na ficha do livro. Para isso, use o mesmo nome de usuário em cada aparelho e baixe seus livros do Armarius. Um nome de usuário não protege nada: quem tem a senha pode ver os pontos guardados com qualquer nome.",
       "armarius": "O Armarius em um celular copia os livros que você escolher nele, com a capa e a ficha, para ler fora de casa."
     },
     "addresses": "Endereços para digitar",
@@ -1317,6 +1326,8 @@
     "calls_many": "{{count, number}} pedidos",
     "calls_other": "{{count, number}} pedidos",
     "nobody": "Ninguém por enquanto.",
+    "books": "Livros cuja leitura foi anotada: {{n, number}}",
+    "waited": "Chegaram senhas erradas demais de: {{addresses}}. Se não for um dos seus aparelhos, escolha outra senha.",
     "web": {
       "empty": "Esta biblioteca ainda não tem livros.",
       "gone": "Não há nada neste endereço.",

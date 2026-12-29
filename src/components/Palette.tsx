@@ -12,7 +12,8 @@ import type { Shelf } from "../finding";
 import { askIndex } from "../asking";
 import type { AuthorLine, Listed, SeriesLine } from "../questions";
 import { chord } from "../keys";
-import { SETTINGS_PARTS, type View } from "../view";
+import { onPhone } from "../phone";
+import { settingsParts, type View } from "../view";
 import type { LibraryPageState } from "../useLibraryPage";
 import { CommandPalette, type Command } from "./CommandPalette";
 
@@ -55,10 +56,10 @@ function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, 
     go("shelves", t("shelves.title")),
     go("missing", t("nav.missing")),
     go("sort", t("nav.toSort")),
-    go("reader", t("nav.reader")),
+    ...(onPhone() ? [] : [go("reader", t("nav.reader"))]),
     go("settings", t("nav.settings")),
     // each part of Settings by its name
-    ...SETTINGS_PARTS.map((part) => ({ key: `settings-${part}`, label: `${t("nav.settings")} › ${t(`settings.parts.${part}`)}`, run: () => setView({ kind: "settings", part }) })),
+    ...settingsParts().map((part) => ({ key: `settings-${part}`, label: `${t("nav.settings")} › ${t(`settings.parts.${part}`)}`, run: () => setView({ kind: "settings", part }) })),
     ...(addBooks ? [{ key: "add", label: t("add.button"), run: addBooks }] : []),
     { key: "search", label: t("search.label"), keys: chord(t, "ctrl", "F"), run: () => searchRef.current?.focus() },
     { key: "back", label: t("shortcuts.back"), keys: chord(t, "Alt", "←"), run: () => travel(-1) },
@@ -79,7 +80,7 @@ function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, 
     })),
     { key: "rescan", label: t("foot.rescan"), run: rescan },
     { key: "watch", label: `${t("watch.title")} › ${t("watch.checkNow")}`, run: () => startWatch(true) },
-    { key: "batch-folder", label: `${t("nav.toSort")} › ${t("sort.openBatch")}`, run: openBatchFolder },
+    ...(onPhone() ? [] : [{ key: "batch-folder", label: `${t("nav.toSort")} › ${t("sort.openBatch")}`, run: openBatchFolder }]),
     {
       key: "shortcuts",
       label: t("shortcuts.title"),

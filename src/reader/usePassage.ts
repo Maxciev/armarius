@@ -38,6 +38,8 @@ export function boxOf(range: Pick<Range, "getClientRects">, doc: Document, stage
   };
 }
 
+const withTouch = (passage: Passage | null, touch: boolean): Passage | null => passage && { ...passage, touch };
+
 function passageOf(doc: Document, index: number, stage: HTMLElement | null, view: Reader["view"]): Passage | null {
   const selection = doc.getSelection();
   if (!stage || !selection || selection.isCollapsed || !selection.rangeCount) return null;
@@ -59,15 +61,17 @@ export function usePassage({ hear, view, stage, offered }: { hear: Hear; view: R
     let over = false;
     const deaf = hear((doc, index) => {
       let down = false;
+      let touch = false;
       let settling: number | undefined;
       const changed = () => {
         window.clearTimeout(settling);
         if (!latest.current.offered) return;
         if (doc.getSelection()?.isCollapsed ?? true) setPassage((now) => (now?.doc === doc ? null : now));
-        else if (!down) settling = window.setTimeout(() => !over && setPassage(passageOf(doc, index, stage.current, latest.current.view)), SETTLED);
+        else if (!down) settling = window.setTimeout(() => !over && setPassage(withTouch(passageOf(doc, index, stage.current, latest.current.view), touch)), SETTLED);
       };
-      const press = (is: boolean) => () => {
+      const press = (is: boolean) => (e: PointerEvent) => {
         down = is;
+        if (is) touch = e.pointerType === "touch";
         if (!is) changed();
       };
       doc.addEventListener("pointerdown", press(true));
