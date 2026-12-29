@@ -266,9 +266,14 @@ impl Way {
         match self {
             Way::Shelf { books, .. } => books,
             Way::Field { .. } => &[],
-            Way::Card { book, .. } | Way::Reading { book, .. } | Way::Bin { book, .. } | Way::Files { book, .. } | Way::Folder { book, .. } | Way::Spare { book, .. } | Way::Values { book, .. } => {
-                std::slice::from_ref(book)
-            }
+            Way::Card { book, .. }
+            | Way::Reading { book, .. }
+            | Way::Bin { book, .. }
+            | Way::Files { book, .. }
+            | Way::Folder { book, .. }
+            | Way::Spare { book, .. }
+            | Way::Values { book, .. }
+            | Way::Notes { book, .. } => std::slice::from_ref(book),
         }
     }
 
