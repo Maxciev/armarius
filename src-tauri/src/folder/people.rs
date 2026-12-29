@@ -63,8 +63,26 @@ struct Kept {
     colour: Option<String>,
     changed: String,
     gone: bool,
+    /// The names they had before: a KOReader still signs in with the one it was given.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    formerly: Vec<String>,
     #[serde(flatten)]
     extra: Map<String, Value>,
+}
+
+impl Kept {
+    /// Gives them this name; the one they had is still theirs for who says it.
+    fn call(&mut self, name: &str) {
+        let before = std::mem::replace(&mut self.name, name.into());
+        self.formerly.retain(|former| !same_name(former, name) && !same_name(former, &before));
+        if !before.is_empty() && !same_name(&before, name) {
+            self.formerly.push(before);
+        }
+    }
+
+    fn was_called(&self, name: &str) -> bool {
+        same_name(&self.name, name) || self.formerly.iter().any(|former| same_name(former, name))
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -237,7 +255,7 @@ pub fn change(library: &Path, id: &str, change: &Change, now: i64) -> AppResult<
         let kept = file.people.iter_mut().find(|kept| kept.id == id && !kept.gone).ok_or_else(|| AppError::new("personMissing", id))?;
         let before = kept.clone();
         if let Some(name) = &name {
-            kept.name.clone_from(name);
+            kept.call(name);
         }
         if let Some(colour) = &change.colour {
             kept.colour = colour.as_ref().filter(|c| is_color(c)).map(|c| c.to_lowercase());
@@ -311,8 +329,9 @@ pub fn follow(library: &Path, data: &Path) -> AppResult<Vec<i64>> {
     index::show(library, data, person.as_deref())
 }
 
-/// The person of this first name; the library's first when nobody has it, as every name was theirs
-/// before there were others. A name someone removed had is nobody's.
+/// The person of this first name, or who had it before they were given another; the library's first
+/// when it is no one's, as every name was theirs before there were others. A name someone removed
+/// had is nobody's.
 pub fn named(library: &Path, name: &str) -> Whose {
     match read(library) {
         Ok((file, _)) => of_name(&file, name),
@@ -324,7 +343,12 @@ fn of_name(file: &File, name: &str) -> Whose {
     if let Some(person) = shown(file).into_iter().find(|person| same_name(&person.name, name)) {
         return if person.id == FIRST { Whose::First } else { Whose::Other(person.id) };
     }
-    if file.people.iter().any(|kept| kept.gone && same_name(&kept.name, name)) { Whose::Nobody } else { Whose::First }
+    let was = |gone: bool| file.people.iter().find(|kept| kept.gone == gone && (kept.id == FIRST || is_id(&kept.id)) && kept.was_called(name));
+    match (was(false), was(true)) {
+        (Some(kept), _) if kept.id != FIRST => Whose::Other(kept.id.clone()),
+        (None, Some(_)) => Whose::Nobody,
+        _ => Whose::First,
+    }
 }
 
 /// Whose an e-reader is: the person it was given to; else, by the first name its record has (all
@@ -540,8 +564,19 @@ fn remember(path: &Path, stat: Option<(SystemTime, u64)>, marks: &Arc<Marks>) {
     }
 }
 
+/// Whether marks were read in this file since Armarius was opened.
+fn held_marks(path: &Path) -> bool {
+    READ.lock().unwrap_or_else(PoisonError::into_inner).as_ref().and_then(|read| read.get(path)).is_some_and(|(_, marks)| !marks.marks.is_empty())
+}
+
+/// The file; empty when there is none. One that held marks a moment ago and is not there is an
+/// error, as one that cannot be read is: a tool that brings it from another computer may take it
+/// away first, and nobody took back all they ever said.
 fn parsed(path: &Path) -> AppResult<(Marks, Option<Vec<u8>>)> {
     let bytes = bytes_of(path)?;
+    if bytes.is_none() && held_marks(path) {
+        return Err(unreadable(path, "it is not there any more"));
+    }
     let marks = bytes.as_deref().map(|bytes| serde_json::from_slice(bytes).map_err(|e| unreadable(path, e))).transpose()?;
     Ok((marks.unwrap_or_default(), bytes))
 }
@@ -603,7 +638,8 @@ pub fn with_marks(library: &Path) -> Vec<String> {
         .flatten()
         .flatten()
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .filter(|person| marks_path(library, person).is_ok_and(|path| path.is_file()))
+        // (one not there for a moment is not "nothing": `parsed` says so)
+        .filter(|person| marks_path(library, person).is_ok_and(|path| path.is_file() || held_marks(&path)))
         .collect();
     people.sort();
     people
@@ -993,6 +1029,14 @@ mod tests {
             fs::write(&marks, &was).unwrap();
             assert_eq!(on().unwrap(), Some(vec![mort]));
         }
+        // the same when it is taken away before the one that replaces it comes: no mark is written
+        // beside it, and no two books are made one without hers
+        fs::remove_file(&marks).unwrap();
+        assert_eq!(on().unwrap_err().code, "peopleUnreadable");
+        assert_eq!(marks::rate(library, data, place.id("Dune"), Some(3.0), NOW, &mut Vec::new()).unwrap_err().code, "peopleUnreadable");
+        assert_eq!((marks.exists(), can_join(library).unwrap_err().code), (false, "peopleUnreadable"));
+        fs::write(&marks, &was).unwrap();
+        assert_eq!(on().unwrap(), Some(vec![mort]));
         // rows written blank for a moment: the form that shows no stars takes none away
         follow(library, data).unwrap();
         fs::write(&marks, "{").unwrap();
@@ -1208,6 +1252,18 @@ mod tests {
         {
             assert_eq!(of_reader(library, person, owner), whose, "{person:?} {owner:?}");
         }
+        // a name given before is still theirs, until someone else takes it
+        let call = |id: &str, name: &str| change(library, id, &Change { name: Some(name.into()), ..Default::default() }, NOW).map(drop);
+        call(&zoe, "Zélie").unwrap();
+        call(FIRST, "Maxence").unwrap();
+        for (name, whose) in [("zoe", Whose::Other(zoe.clone())), ("Zélie", Whose::Other(zoe.clone())), ("max", Whose::First)] {
+            assert_eq!(named(library, name), whose, "{name}");
+        }
+        let new = place.person("Zoé");
+        assert_eq!((named(library, "zoe"), named(library, "zelie")), (Whose::Other(new.clone()), Whose::Other(zoe.clone())));
+        remove(library, &new, NOW).unwrap();
+        remove(library, &zoe, NOW).unwrap();
+        assert_eq!((named(library, "zoe"), named(library, "zelie")), (Whose::Nobody, Whose::Nobody));
         fs::write(path(library), "{").unwrap();
         assert_eq!((named(library, "Max"), of_reader(library, None, None)), (Whose::Nobody, Whose::Nobody));
     }

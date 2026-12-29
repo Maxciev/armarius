@@ -1153,6 +1153,13 @@ fn a_person_is_known_by_the_name_they_give() {
     };
     assert_eq!((listed("ann"), listed("zoé")), (true, false));
 
+    // given another name in the window, she is still known by the one her e-reader signs in with
+    let named = people::Change { name: Some("Zélie".into()), ..Default::default() };
+    people::change(&house.library, &zoe, &named, 0).unwrap();
+    put("zoe", 0.45);
+    assert_eq!((first(), hers()), (Some(30), Some(45)));
+    put("zelie", 0.4);
+
     people::remove(&house.library, &zoe, 0).unwrap();
     put("zoé", 0.9);
     assert_eq!((first(), hers()), (Some(30), Some(40)), "a name removed is nobody's");
