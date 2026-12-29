@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useForFinger, useHand } from "../narrow";
+import { onPhone } from "../phone";
 import type { Book } from "../types";
 import { errorMessage } from "../library";
 import type { BookLook, ReadingLook, ReadingPlace, ReadingStart } from "../reading";
@@ -11,6 +13,7 @@ import { offeredFor, PassageBar } from "../reader/PassageBar";
 import type { Reader } from "../reader/reader";
 import { TOOLS, type ReaderTool } from "../reader/tools";
 import { useEngine } from "../reader/useEngine";
+import { useFinger } from "../reader/useFinger";
 import { useFullScreen } from "../reader/useFullScreen";
 import { useKeys } from "../reader/useKeys";
 import { usePassage } from "../reader/usePassage";
@@ -40,6 +43,8 @@ interface Props {
   wide: boolean;
   onWide: (wide: boolean) => void;
   onClose: () => void;
+  /** Back to the library, the book left open: a phone's way out, where the tabs and the menu are not seen from a book. */
+  onLeave?: () => void;
   /**
    * The book's tab is the one shown. A book left for the library (or another tab) stays open,
    * hidden, at its page: coming back shows it at once, with nothing read again.
@@ -74,6 +79,7 @@ export function BookReader({
   wide,
   onWide,
   onClose,
+  onLeave = unkept,
   shown: showing,
 }: Props) {
   const { t } = useTranslation();
@@ -92,6 +98,11 @@ export function BookReader({
     onAway,
     onBookChanged,
   });
+  // on a phone the page has the whole window: the bar and the foot are laid over it, and leave it
+  // as a page is turned; a tap in the middle brings them back, or puts them away
+  const phone = onPhone();
+  const [hand, forFinger] = [useHand(), useForFinger()];
+  const [bars, setBars] = useState(true);
   const [full, toggleFull] = useFullScreen({ wide, onWide, showing });
   const [panel, setPanel] = useState<string | null>(null);
   const [kept, setKept] = useState<Reader["kept"]>({});
@@ -128,6 +139,8 @@ export function BookReader({
   const tools = TOOLS.filter((tool) => tool.offered?.(reader) ?? true);
   const opened = tools.find((tool) => tool.panel && tool.name === panel);
   const [passage, leavePassage] = usePassage({ hear, view, stage, offered: tools.some((tool) => offeredFor(tool, reader).length > 0) });
+  // (what is offered for a passage is where the bar and the foot would be)
+  if (phone && passage && bars) setBars(false);
 
   /** A tool's button or key: its panel, or what it does. Its button closes the panel too. */
   const use = (tool: ReaderTool, button?: HTMLButtonElement) => {
@@ -146,12 +159,17 @@ export function BookReader({
       if (document.activeElement?.closest(".reading-panel")) panelOpener.current?.focus();
     } else if (passage) leavePassage();
     else if (full) toggleFull();
+    else if (phone && !bars) setBars(true);
     else if (wide) onWide(false);
     else return false;
     return true;
   };
-  useKeys({ hear, showing, tools, onTool: use, onFull: toggleFull, onEscape: escape, arrow, turn, line });
-  usePointer({ hear, view, stage, look, onLook, own, onOwn, fixed, scrolled, panel: !!opened && !opened.panel?.beside, side, turn, line });
+  useKeys({ hear, showing, tools, onTool: use, onFull: phone ? unkept : toggleFull, onEscape: escape, arrow, turn, line });
+  const onTurned = () => setBars(false);
+  const finger = useFinger({ hear, view, stage, side, turn, onTurned });
+  // (a computer's window as narrow as a phone, its screen touched: the menu and the tabs step aside)
+  const onTap = () => (phone ? setBars(!bars) : hand && !full && onWide(!wide));
+  usePointer({ finger, onTap, onTurned, hear, view, stage, look, onLook, own, onOwn, fixed, scrolled, panel: !!opened && !opened.panel?.beside, side, turn, line });
 
   useEffect(readPartsAhead, []);
   // a panel opened takes the focus, so that the keyboard scrolls it and goes through it at once
@@ -162,8 +180,14 @@ export function BookReader({
   }, [panel, takesFocus]);
 
   return (
-    <div className="reading">
-      <Bar reader={reader} tools={tools} onUse={use} canBack={canBack} wide={wide} onWide={onWide} full={full} onFull={toggleFull} />
+    <div className={phone ? "reading reading-hand" : "reading"} data-bars={phone && !bars ? "away" : undefined}>
+      <Bar reader={reader} tools={tools} onUse={use} canBack={canBack} wide={wide} onWide={onWide} full={full} onFull={toggleFull} onLeave={phone ? onLeave : undefined} />
+      {phone && !bars ? (
+        // (what a tap does, for who does not see the page: a screen reader finds it)
+        <button type="button" className="sr-only" onClick={() => setBars(true)}>
+          {t("reading.showMenu")}
+        </button>
+      ) : null}
 
       <div className="reading-stage" data-paper={look.paper} data-fixed={fixed || undefined} data-moved={(fixed && !!own.fit) || undefined} data-format={format?.toLowerCase()} ref={stage}>
         <div className="reading-page" ref={host} />
@@ -209,7 +233,7 @@ export function BookReader({
           </>
         ) : null}
         {ready ? tools.map(({ name, over: Over }) => (Over ? <Over key={name} reader={reader} /> : null)) : null}
-        {passage ? <PassageBar passage={passage} reader={reader} tools={tools} onDone={leavePassage} /> : null}
+        {passage ? <PassageBar passage={passage} reader={reader} tools={tools} docked={forFinger && passage.touch} onDone={leavePassage} /> : null}
         {opened ? <Panel tool={opened} reader={reader} boxRef={panelBox} /> : null}
       </div>
 
