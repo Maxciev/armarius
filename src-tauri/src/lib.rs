@@ -43,6 +43,7 @@ pub mod durable;
 pub mod error;
 pub mod faults;
 pub mod folder;
+pub mod fonts;
 pub mod hardcover_auth;
 pub mod library;
 pub mod mail;
@@ -240,6 +241,8 @@ fn watch_folder(app: &AppHandle, data: &Path) -> folder::watch::WatchState {
     let started = folder::watch::watch(&folder, data, folder::watch::Timing::default(), move |told| {
         let _ = match told {
             Told::Changed(changed) => emitter.emit("library-changed", changed),
+            Told::Notes(books) => emitter.emit("notes-changed", books),
+            Told::Reached => emitter.emit("places-changed", ()),
             Told::Fields => emitter.emit("fields-changed", ()),
             Told::State(state) => {
                 for fault in [&state.not_watched, &state.reading_failed].into_iter().flatten() {
@@ -908,17 +911,18 @@ async fn tag_rename(app: AppHandle, state: State<'_, EachState>, from: String, t
         .await
 }
 
-/// A file of readings being looked at with the BnF's help, so that the reader can stop it.
+/// Readings being looked at with the BnF's help, or asked of Hardcover or told to it, so that the
+/// reader can stop it.
 #[derive(Default)]
 struct ReadingsState {
     cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
+    /// What Hardcover would be told, as it was last shown: what is written there is that, and
+    /// nothing else (`readings_send`).
+    to_send: Arc<std::sync::Mutex<Vec<(i64, releases::hardcover_shelf::Written)>>>,
 }
 
-/// What the file another service gives its members would change in the library (`folder/readings/`);
-/// nothing is written. `online`: the BnF is asked for the original titles of the books not found;
-/// how far it is arrives as "readings-look" events (ISBNs done, in all), and it can be stopped.
-#[tauri::command]
-async fn readings_look(app: AppHandle, state: State<'_, ReadingsState>, path: String, online: bool) -> AppResult<folder::readings::Look> {
+/// Runs a long job on readings, one at a time: it is given its data folder and what stops it.
+async fn on_readings<T: Send + 'static>(app: &AppHandle, state: &State<'_, ReadingsState>, job: impl FnOnce(&Path, Arc<AtomicBool>) -> AppResult<T> + Send + 'static) -> AppResult<T> {
     let cancel = Arc::new(AtomicBool::new(false));
     {
         let mut slot = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -927,24 +931,82 @@ async fn readings_look(app: AppHandle, state: State<'_, ReadingsState>, path: St
         }
         *slot = Some(cancel.clone());
     }
-    let emitter = app.clone();
-    let result = match data_dir(&app) {
-        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
-            let net = online.then(|| sorting::collect::Net::new(cancel, None, None));
-            folder::readings::look(&library_folder(&data)?, &data, Path::new(&path), net.as_ref(), now_secs(), &|done, total| {
-                let _ = emitter.emit("readings-look", (done, total));
-            })
-        })
-        .await
-        .map_err(join_error)
-        .and_then(|r| r),
+    let result = match data_dir(app) {
+        Ok(data) => tauri::async_runtime::spawn_blocking(move || job(&data, cancel)).await.map_err(join_error).and_then(|r| r),
         Err(e) => Err(e),
     };
     *state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
     result
 }
 
-/// Stops asking the BnF: what it said until then is used.
+/// What the file another service gives its members would change in the library (`folder/readings/`);
+/// nothing is written. `online`: the BnF is asked for the original titles of the books not found;
+/// how far it is arrives as "readings-look" events (ISBNs done, in all), and it can be stopped.
+/// Without a file, Hardcover is asked for the member's own shelves, through their account
+/// ("readings-look": books read, in all).
+#[tauri::command]
+async fn readings_look(app: AppHandle, state: State<'_, ReadingsState>, path: Option<String>, online: bool) -> AppResult<folder::readings::Look> {
+    let emitter = app.clone();
+    let progress = move |done: usize, total: usize| {
+        let _ = emitter.emit("readings-look", (done, total));
+    };
+    on_readings(&app, &state, move |data, cancel| {
+        let library = library_folder(data)?;
+        let Some(path) = path else {
+            let token = settings::hardcover_shelves_token(&settings::load_for_sources(data))?;
+            return folder::readings::hardcover::look(&library, data, &releases::http::Http::with_cancel(cancel), &token, now_secs(), &progress);
+        };
+        let net = online.then(|| sorting::collect::Net::new(cancel, None, None));
+        folder::readings::look(&library, data, Path::new(&path), net.as_ref(), now_secs(), &progress)
+    })
+    .await
+}
+
+/// What Hardcover would be told of the library's books; it is asked what it has, and nothing is
+/// written there ("readings-look" events: books read, in all).
+#[tauri::command]
+async fn readings_send_look(app: AppHandle, state: State<'_, ReadingsState>) -> AppResult<folder::readings::hardcover::ToSend> {
+    let (emitter, shown) = (app.clone(), state.to_send.clone());
+    on_readings(&app, &state, move |data, cancel| {
+        let token = settings::hardcover_shelves_token(&settings::load_for_sources(data))?;
+        let http = releases::http::Http::with_cancel(cancel);
+        let mut found = folder::readings::hardcover::to_send(&library_folder(data)?, data, &http, &token, now_secs(), &|done, total| {
+            let _ = emitter.emit("readings-look", (done, total));
+        })?;
+        *shown.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = std::mem::take(&mut found.written);
+        Ok(found)
+    })
+    .await
+}
+
+/// One of the books `readings_send_look` showed, chosen.
+#[derive(serde::Deserialize)]
+struct ToTell {
+    id: i64,
+}
+
+/// Writes on the member's shelves at Hardcover what `readings_send_look` last showed of these
+/// books. How far it is arrives as "readings-send" events (books done, in all); it can be stopped
+/// between two books. Nothing of it is taken back by Ctrl+Z.
+#[tauri::command]
+async fn readings_send(app: AppHandle, state: State<'_, ReadingsState>, books: Vec<ToTell>) -> AppResult<folder::readings::hardcover::Told> {
+    let (emitter, shown) = (app.clone(), state.to_send.clone());
+    on_readings(&app, &state, move |data, cancel| {
+        let token = settings::hardcover_shelves_token(&settings::load_for_sources(data))?;
+        // (shown once, sent once: what is there has changed since)
+        let shown = std::mem::take(&mut *shown.lock().unwrap_or_else(std::sync::PoisonError::into_inner));
+        let chosen: std::collections::HashSet<i64> = books.iter().map(|book| book.id).collect();
+        let written: Vec<_> = shown.into_iter().filter(|(id, _)| chosen.contains(id)).map(|(_, written)| written).collect();
+        // (a book half told would be shown as finished today: nothing stops it but between two)
+        let http = releases::http::Http::once(Arc::new(AtomicBool::new(false)));
+        folder::readings::hardcover::send(data, &http, &cancel, &token, &written, now_secs(), &|done, total| {
+            let _ = emitter.emit("readings-send", (done, total));
+        })
+    })
+    .await
+}
+
+/// Stops asking the BnF (what it said until then is used), or Hardcover, or telling it.
 #[tauri::command]
 fn cancel_readings_look(state: State<'_, ReadingsState>) {
     if let Some(cancel) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
@@ -1013,27 +1075,6 @@ fn cancel_overlaps(state: State<'_, OverlapState>) {
 }
 
 // ---------------------------------------------------------------- Reading
-
-/// What Armarius remembers about reading: the tabs, the place reached in each book, the page.
-#[tauri::command]
-async fn reading_memory(app: AppHandle) -> AppResult<reading::Memory> {
-    in_turn(data_dir(&app), |data| Ok(reading::load(data))).await
-}
-
-#[tauri::command]
-async fn reading_save_tabs(app: AppHandle, tabs: Vec<String>, active: Option<String>) -> AppResult<()> {
-    in_turn(data_dir(&app), move |data| reading::save_tabs(data, tabs, active)).await
-}
-
-#[tauri::command]
-async fn reading_save_place(app: AppHandle, book: String, place: reading::Place) -> AppResult<()> {
-    in_turn(data_dir(&app), move |data| reading::save_place(data, &book, place, now_secs())).await
-}
-
-#[tauri::command]
-async fn reading_save_look(app: AppHandle, look: serde_json::Value) -> AppResult<()> {
-    in_turn(data_dir(&app), move |data| reading::save_look(data, look)).await
-}
 
 /// The book's file in this format, as bytes, for the reading engine.
 #[tauri::command]
@@ -2084,11 +2125,12 @@ async fn set_hardcover_token(app: AppHandle, token: Option<String>) -> AppResult
     in_turn(data_dir(&app), move |data| Ok(settings::public(&settings::set_secret(data, settings::Secret::Hardcover, token)?))).await
 }
 
-/// Asks Hardcover whether it accepts the key in use. False when there is no key.
+/// Asks Hardcover whether it accepts the personal key, just saved, or the connection in use when
+/// there is none. False when there is neither.
 #[tauri::command]
 async fn check_hardcover_token(app: AppHandle) -> AppResult<bool> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || match settings::hardcover_token(&settings::load_for_sources(&data)) {
+    tauri::async_runtime::spawn_blocking(move || match settings::hardcover_key(&settings::load_for_sources(&data)) {
         Some(token) => releases::check_key(&token).map(|_| true),
         None => Ok(false),
     })
@@ -2955,7 +2997,6 @@ pub fn run() {
             commands::fields::field_books,
             #[cfg(desktop)]
             commands::calibre_columns::calibre_columns_bring,
-            commands::reader::reading_save_book,
             commands::reader::reading_hints,
             commands::reading_life::book_set_read,
             commands::reading_life::book_set_aside,
@@ -2971,6 +3012,8 @@ pub fn run() {
             tag_rename,
             cancel_books_to_each,
             readings_look,
+            readings_send_look,
+            readings_send,
             cancel_readings_look,
             readings_bring,
             gesture_last,
@@ -3008,10 +3051,6 @@ pub fn run() {
             library_history_set,
             overlaps_find,
             cancel_overlaps,
-            reading_memory,
-            reading_save_tabs,
-            reading_save_place,
-            reading_save_look,
             book_file,
             book_mark_reading,
             app_info,
@@ -3147,6 +3186,19 @@ pub fn run() {
             discover_not_for_me,
             #[cfg(desktop)]
             discover_forget,
+            // what the reader keeps (commands/reader.rs)
+            commands::reader::reading_memory,
+            commands::reader::reading_save_tabs,
+            commands::reader::reading_save_place,
+            commands::reader::reading_save_look,
+            commands::reader::reading_save_book,
+            commands::reader::notes_get,
+            commands::reader::note_put,
+            commands::reader::note_remove,
+            commands::reader::note_restore,
+            commands::reader::computer,
+            commands::reader::set_computer_name,
+            commands::reader::system_fonts,
             // the text of the whole library
             commands::reader::define,
             commands::reader::set_dictionary,
@@ -3187,6 +3239,8 @@ pub fn run() {
             }
             #[cfg(desktop)]
             if matches!(event, tauri::RunEvent::Exit) {
+                // the place reached is left for the user's other computers
+                commands::reader::leave_places(app);
                 commands::served::stop(app);
             }
             // (what starts Armarius again, when it is to be, comes right after this event)
@@ -3360,7 +3414,7 @@ mod tests {
         // another command of the small files holds them: a slow disk, the secure store asking the
         // system, as the window's thread used to wait for them
         let busy = SMALL_FILES.lock().unwrap();
-        let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: 0.4, at: String::new() };
+        let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: 0.4, ..Default::default() };
         let mut saving = Box::pin(in_turn(Ok(data.clone()), move |data| reading::save_place(data, "card-1", place, 0)));
         // the command gives the thread that called it back at once, and waits for its turn
         assert!(matches!(saving.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
@@ -3377,7 +3431,7 @@ mod tests {
             .map(|n| {
                 let data = data.clone();
                 std::thread::spawn(move || {
-                    let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: f64::from(n) / 100.0, at: String::new() };
+                    let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: f64::from(n) / 100.0, ..Default::default() };
                     tauri::async_runtime::block_on(in_turn(Ok(data), move |data| reading::save_place(data, &format!("card-{n}"), place, 0)))
                 })
             })

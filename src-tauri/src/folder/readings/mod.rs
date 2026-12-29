@@ -1,6 +1,8 @@
 //! What was read, brought from elsewhere (READING-LIFE.md, decision 10): the file another service
 //! gives its members of their own books, compared with the library, shown, then written into the
-//! books' cards. The file is the member's, exported by them: nothing here asks the service anything.
+//! books' cards. The file is the member's, exported by them. Hardcover gives none: it is asked,
+//! through the member's own account, and is told what they read here when they press for it
+//! (`hardcover.rs`).
 //!
 //! Each service has its file here (`babelio.rs`, `goodreads.rs`, `storygraph.rs`): the names of its
 //! columns, the words of its marks, how it writes a title. What they have in common is beside: a
@@ -15,6 +17,7 @@
 mod babelio;
 mod compare;
 mod goodreads;
+pub mod hardcover;
 mod storygraph;
 mod table;
 
@@ -38,6 +41,7 @@ pub enum Service {
     Babelio,
     Goodreads,
     StoryGraph,
+    Hardcover,
 }
 
 impl Service {
@@ -47,13 +51,19 @@ impl Service {
             Service::Babelio => "Babelio",
             Service::Goodreads => "Goodreads",
             Service::StoryGraph => "StoryGraph",
+            Service::Hardcover => "Hardcover",
         }
     }
 
     /// Whether the BnF may know the original title of the book its file gives this ISBN: any, for
     /// Babelio's French shelves; of an international service, the editions published in French.
+    /// Hardcover gives the work's own title itself.
     fn asks_of(self, isbn: &str) -> bool {
-        self == Service::Babelio || isbn.starts_with("9782") || isbn.starts_with("97910")
+        match self {
+            Service::Babelio => true,
+            Service::Goodreads | Service::StoryGraph => isbn.starts_with("9782") || isbn.starts_with("97910"),
+            Service::Hardcover => false,
+        }
     }
 }
 

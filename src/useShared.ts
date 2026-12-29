@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
 import type { Book, Settings } from "./types";
 import { seriesInfo } from "./library";
@@ -43,7 +44,11 @@ export function useReaders(libraryFolder: string | null) {
   // (no folder of one's own, no reader of its own to list)
   if (!libraryFolder && readers.length) setReaders([]);
   useEffect(() => {
-    if (libraryFolder) loadReaders();
+    if (!libraryFolder) return;
+    loadReaders();
+    // (a Kobo synced by itself, docs/NETWORK.md: when it last did is shown)
+    const listening = listen("readers-changed", loadReaders);
+    return () => void listening.then((unlisten) => unlisten());
   }, [libraryFolder, loadReaders]);
   return { readers, loadReaders, readerDots };
 }

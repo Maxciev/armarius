@@ -11,12 +11,10 @@ import { shelfNamed, type Shelf } from "../finding";
 import { say, sayFailed } from "../messages";
 import { readerLabel, type KnownReader } from "../readers";
 import type { ServedState } from "../served";
+import type { Settings } from "../types";
 
 /** The choice of the whole library: no shelf has an empty name for its file. */
 const WHOLE = "";
-
-/** An address only this computer reaches. */
-const HERE_ONLY = /^http:\/\/(127\.|localhost|\[::1\])/;
 
 export function KoboSync({ reader, onChanged }: { reader: KnownReader; onChanged: () => void }) {
   const { t, i18n } = useTranslation();
@@ -41,11 +39,10 @@ export function KoboSync({ reader, onChanged }: { reader: KnownReader; onChanged
       .catch((e) => {
         if (!over) sayFailed(t("said.shelvesNotRead"), e);
       });
-    invoke<ServedState>("served_state")
-      // (the address of this computer alone is of no use to a reader)
-      .then((state) => {
-        const [first] = state.addresses;
-        if (!over) setAddress(state.listening && first && !HERE_ONLY.test(first) ? first : null);
+    Promise.all([invoke<ServedState>("served_state"), invoke<Settings>("get_settings")])
+      // (reached by this computer alone, it is of no use to a reader)
+      .then(([state, { served }]) => {
+        if (!over) setAddress((state.listening && served?.reach === "network" && state.addresses[0]) || null);
       })
       .catch(() => {
         if (!over) setAddress(null);

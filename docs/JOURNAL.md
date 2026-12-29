@@ -4909,6 +4909,57 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 
 **Not tried**: a user's own computer held back by that service; a real assistant told to call again; a page that listens and is silent, in the run (that it fails the step was read, not made to happen); the lists' asking that ends between the two looks. Three of the twenty Windows computers of the first two runs never came back and their logs are lost: why is not known. `flood`'s remedy is shown by its test: a fault met twice in 90 runs proves nothing by six that pass. The branches `claude/first-window-diagnosis` and `claude/first-window-diagnosis-late` stay for who looks again; they are not to be merged.
 
+### What the reader keeps, in the Rust (2026-12-28 and 29)
+
+Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a comic's details. Nothing under `src/`: the window's part of the notes is RD3's, merged before it, and shows itself now that the commands are there.
+
+- **Notes** (`folder/notes.rs`): a book's highlights, notes and bookmarks in `notes.json`, in its folder. Read, changed and written under the book's lock, unless another program wrote the file meanwhile, three tries. The file is held as the JSON it is: a key, a kind of note or a shape this version does not know is written back. A file that does not read, or of a later version, is never written over. `merged` puts two versions together, the same bytes whichever side does it.
+- **Two books made one** have their notes together before the other book goes to the bin; notes that cannot be read stop the merge before it writes anything. Ctrl+Z takes the notes brought away, but those changed since.
+- **This computer** (`folder/computers.rs`): an identity and a name, and the places reached, in `.armarius/computers/<identity>/`. `reading_memory` answers the latest place of all the library's computers.
+- **A book's own display** (`reading_save_book`), **the system's typefaces** (`fonts.rs`: DirectWrite, Core Text, `fc-list`), and the watcher's two events, `notes-changed` and `places-changed`.
+- The commands are in `commands/reader.rs`, the four of `reading_*` moved there from `lib.rs`.
+
+**Decided here**, and written in READER.md, "Changed while built": the library learns of a computer with its first place reached or its name given, not at the opening; a place dated more than a day ahead is not looked at; a note removed on another computer comes back when it is changed here, so that words typed are not lost; the library is waited for two seconds at most, at the reader's opening and at Armarius's closing.
+
+**A fault found on the way, by reading**: two books made one, taken back, then made one again by hand. The taking back marks the notes brought as removed in the book kept, and that mark, the later, won over the notes of the book that was leaving. A note the leaving book has now wins over a removal in the other.
+
+**Read four times by someone else**: three `STOP`, then `PASS`. After the second and after the third the session stopped, as CLAUDE.md asks, and the maintainer asked each time for what was open to be put right and read once more (2026-12-29).
+
+**The first reading** (`risk-reviewer`): `STOP`, and four findings, all right, each put right with its test.
+- The same fault the other way round: the merge taken back, then made with the other book kept, removed the notes from both. A merge now never removes a note either book shows.
+- A merge taken back after its bin was emptied removed the notes from the book kept, their only place left. Ctrl+Z now takes away only the notes the other book, back, shows again.
+- A merge done again (Ctrl+Shift+Z) sent the other book to the bin with the notes written in between, when the first merge had brought none, or when they could not be read. The step is noted for every merge now, and one that fails stops the rest: the other book stays.
+- A computer whose clock had once been ahead gave no place any more to the library until that date. A place dated after now is replaced.
+
+**The second reading**: `STOP`. The first, second and fourth were put right, the third only in part. Three faults, each with a test that fails on the code before (five tests), then put right:
+- **Ctrl+Shift+Z of a merge could still send the other book to the bin with notes not brought**: when the Ctrl+Z before could not take the notes back, when it was stopped by its button between two steps, and for a merge noted by an earlier version. The notes are now brought again whatever became of their step, for as long as the other book is to go; a merge of an earlier version is given that step; and the removal itself asks, the two books held, whether every note the one that goes shows is in the one kept. If not, it stays.
+- **The same note changed in both books** after a Ctrl+Z: the later words replaced the earlier. A merge now changes no note the book kept shows; the other's version is added beside it when it says something the kept one does not. (Two versions of one file, a sync tool's, are still put together by the later one: `merged`.)
+- **A note removed in the other book** after a Ctrl+Z came back with Ctrl+Shift+Z. It stays removed.
+
+**The third reading**: `STOP`. The first and the third of these were put right, the second in one direction only. The maintainer asked again for a correction and a reading. Put right, each with a test that fails on the code before, but the last:
+- **A merge made by hand could still lose the words of a note.** The other's version of a note took an identity worked out from the note's own, which the book that leaves could have already (the mark of removal a Ctrl+Z left): the two met, and the later was kept. It has a new identity now, and the note it is a version of is written on it (`twinOf`). A merge made by hand also asks, last, whether every note the other shows is in the book kept; if not, it stops there and both books stay.
+- **Another colour, or what a kind of note not known here says, was not looked at.** The colour given later is right; when it is the other book's, that version is added beside the kept one. What this version does not know is never judged by its date: both are kept.
+- A merge of several books noted by an earlier version could keep an exact place that belongs to another file. No place is taken for exact there: the note is found by its text. (No test of its own.)
+
+**A test that plays gestures at random** (`no_order_of_merges_and_of_their_undoing_loses_a_text`): three books, 40 gestures each time (a note written, changed, removed, brought back; a merge of two or three books; Ctrl+Z, whole, stopped, or with a step that fails; Ctrl+Shift+Z), 4,000 times. After each, every passage and every word shown before is shown somewhere, and a merge taken back at once leaves the book kept as it was. On the code before, it fails by itself on the fault above. It plays the notes alone: no file, no bin, no index. Played 100,000 times once, with no text lost.
+
+**The fourth reading**: `PASS`, and four remarks. Three put right after it, not read again:
+- A merge stopped halfway, the files copied, when the kept book's `notes.json` did not read and the other book had no notes: the last look read it for nothing. It no longer does (a test).
+- What closes the places at Armarius's end is a computer's alone, and is now left out of a phone's build, which would have warned of code never called.
+- The documents still told the state before the third correction.
+
+**Known, and left**: a note is saved whole. Words another computer wrote on the same note while its box is open here are replaced by those saved here, and nothing says so.
+
+**Joined with what was merged meanwhile**: `folder/this_computer.rs`, RL1's stand-in for a computer's identity, is gone, as it said it would be: `journal.rs` asks `computers::own_folder`, and its test moved there.
+
+**A crate named**: `windows` 0.62 for DirectWrite, which was in the program already through Tauri; the lock file gains no package.
+
+**Tests**: twenty-nine new ones (nine for the notes, four for the computers, two for the reading, two for the typefaces, eleven for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
+
+**Not tried**: a real sync tool; a library on a share; the commands asked from Armarius's own window; the list of typefaces beside the one the system shows. A cut of the power (the test kills the process).
+
+**Seen and left**: on Ctrl+Shift+Z of a merge, a format that cannot be brought again (the library's bin emptied) is said, and the other book goes to the bin all the same, with that file in it; it was so before. A copy of `notes.json` a sync tool leaves after a conflict is shown in "My library" like any other file's: one of the two is kept, the other goes to the bin with its notes. EV1 is to put them together, with `merged`. A data folder copied from one computer to another gives both the same identity, and they then write the same `places.json`.
+
 ### A third fault of the connector's run, seen once: PowerShell answered nothing (2026-12-29)
 
 `without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two of "Two faults of the connector's run that came now and then": a fault of the run, not of Armarius, and no slowness. The run now says it where it happens; what made PowerShell silent is not known.
@@ -5178,6 +5229,23 @@ A trial: **no Kobo has done it yet**. What is known of the calls, and what each 
 - **Tests**: 31 in the Rust with a Kobo played on `127.0.0.1` and a settings file in a made-up folder, five in the window (`koboSync.test.tsx`). Looked at in the browser mode, on made-up books: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English, German and Arabic.
 - **Not tried**: a Kobo, of any age; the house's network; what a Kobo does with its highlights once the sync is turned off (the window says it may erase those of the books received this way, `[thought]`). The words of the languages other than English and French were read by no native speaker.
 
+### The library given to the house, joined and tried (session NW6, 2026-12-29)
+
+The Rust (NW1, NW3 to NW5) and the window (NW2, on stand-ins) had never been run together. They are now, in the application built for release, on `127.0.0.1` alone and a made-up library of 1,000 books.
+
+- **`scripts/served-run.mjs`** plays the callers from outside, each as its own source says it does: a reading application that follows the catalogue's links to the end, a browser, two KOReaders, a Kobo made from a folder. `against` runs them on any server of this computer (any other address is refused); `time` measures.
+- **`window-run.mjs pages` gains the steps `served-*`** (`scripts/served-steps.mjs`): in Settings, a password of seven characters refused, one with accents taken, sharing turned on; the players; the run's own Kobo told to sync with a shelf of three books, its settings file changed by one line and put back byte for byte; who called, shown; turned off, nothing answers. The port is one the system gives (`ARMARIUS_SERVE_AT`).
+- **Found by it, put right**:
+  - Settings went on saying "The Kobo has not synced yet" after a sync: nothing told the window, which reads the e-readers again only after something done there. It hears `readers-changed` now.
+  - "Turn on" could not be pressed where the server listens on this computer alone: the window judged by how the address looks. It goes by the reach chosen in Settings.
+  - The least length of a password was said only once one had been refused. The window says it beforehand, in the 17 languages.
+- **The README** says what is given, to whom and when ("What works today", "Privacy").
+- **How long an answer takes**, at 10,000 made-up books, the server built for release, ten passages, twice (the slower median of the two): the first feed 4.4 ms, a page of 50 new books 66.1, authors 14.4, series 3.8, tags 4.6, a search in the catalogue 8.4, the first page in a browser 5.5, a search there 4.5, a book's page 4.4, a small cover 4.5. These hold the connection's opening, one a question.
+- **Ceilings proposed, not set**: by the rule of the others (twice the slowest median of ten runs on GitHub's runners), which these figures of one computer are not. In their place meanwhile: 140 ms for the page of new books, 30 ms for the rest. To set them, `served-run.mjs time` has to run in the job `budgets` ten times.
+- **Seen, and left**: twice the program of the run, Node, was gone without a word, its exit code 127 the one time it was kept: once in a run of the window, once in 30 runs of the players on the server alone, which went on answering. Two sessions before met the same code (75f was one), when there was no server. The cause is not known.
+- **Tests**: four of the script, three of the window, one assertion in the Rust. Six whole runs of the steps: light and dark at 1,280 by 820 in English; light, dark and light oak at 900 by 600 in German; the pictures looked at.
+- **Not tried**: a real reading application, a phone, KOReader, a Kobo; the house's network and the firewall's question; the steps on a Mac or on Linux; 400 by 600 in the window itself (NW2 and NW5 looked at it in a browser).
+
 ### Books found in others, named (session TX4, 2026-12-29)
 
 "Books found in others" says what two books share by its name, and two books that are the same text are listed in "Duplicates", where they are merged as the others. What it follows: [TEXT.md](TEXT.md), decision 11.
@@ -5264,11 +5332,13 @@ The two older faults of `folder/undo.rs` that the reader of RL2's change had fou
 
 The three faults of `folder/undo.rs` that the reader of "What is done again, and what is given up" had found by reading. All three were real: each has its test, which fails on `main`.
 
-- **"Undo" on the older message of an attached file took the file that had replaced it.** A PDF attached, another attached in its place, "Undo" on the first message: the second PDF, which had taken the name of the first, went to the library's bin while the card still named it. A file the card no longer names is now refused ("changed since"), and the gesture keeps its turn. When the first PDF had itself replaced one, that one came back beside the second: two PDFs. Of the two halves of a replacement, one is now turned only once the other is.
+- **"Undo" on the older message of an attached file took the file that had replaced it.** A PDF attached, another attached in its place, "Undo" on the first message: the second PDF, which had taken the name of the first, went to the library's bin while the card still named it. It is now refused ("changed since") when the card no longer names the file and names another of its format, and the gesture keeps its turn. When the first PDF had itself replaced one, that one came back beside the second: two PDFs. Asked for before its turn, that is refused too. In its turn a file comes back beside another, as before: it has no other way back.
 - **A gesture noted while a removal was being done again left that removal without its Ctrl+Z.** The books were in the bin, and no gesture took them back. The removal is now noted again under its own number, so in its place in the order. It is not when fifty gestures were noted since, and the oldest goes if the journal is full.
-- **A merge taken back in part, then done again after another gesture, put the other book in the bin without bringing its formats.** The other book now goes there only once the book kept has again all the merge gave it (its formats, its card). The order of the brief (a Ctrl+Z refused for the other book alone) does not lead there: refused in its turn, that step is given up for good. It takes "Undo" on the merge's message while a later gesture stands. **Met on the way, more common**: the same loss with no other gesture, when the library's bin was emptied between Ctrl+Z and Ctrl+Shift+Z. The same correction, with a test of its own.
+- **A merge taken back in part, then done again after another gesture, put the other book in the bin without bringing its formats.** The other book now goes there only if the book kept has the formats the merge brought, on its card and in its folder, looked at with both books held, as for the notes (session RD1). The order of the brief (a Ctrl+Z refused for the other book alone) does not lead there: refused in its turn, that step is given up for good. It takes "Undo" on the merge's message while a later gesture stands. **Met on the way, more common**: the same loss with no other gesture, when the library's bin was emptied between Ctrl+Z and Ctrl+Shift+Z. The same correction, with a test of its own.
 
-**Tests**: six, two in `folder/undo.rs` and four in `folder/merge.rs`, all failing before the correction. 1,036 pass in the Rust. In the window, 1,467 of 1,468 on a computer busy with other builds: the last (`keyboard.test.tsx`, a focus waited for) passed three times out of three when run alone. The stand-ins of the window hold no files, and do not refuse the first case (`src/gesturesLocally.ts` says so).
+**Tests**: ten, two in `folder/undo.rs` and eight in `folder/merge.rs`. Six fail on `main`; the four others guard what the first correction broke (below). 1,467 of the window's 1,468 passed on a computer busy with other builds; the last (`keyboard.test.tsx`, a focus waited for) passed three times out of three when run alone. The stand-ins of the window hold no files, and do not refuse the first case (`src/gesturesLocally.ts` says so).
+
+**Read by someone else** (`risk-reviewer`): `STOP`, then @@SECOND@@. The first correction asked the state of a gesture's steps whether a file had left or come; a step given up may have been done, or not. A PDF replaced, the library's bin emptied, Ctrl+Z: the new PDF left, and Ctrl+Shift+Z refused to bring it back, which `main` does. The same for a replacement taken back halfway (the program killed, or stopped and another gesture noted): neither PDF came back. The card and the folder are asked now. All five findings were put right, four of them with a test that fails on that first correction, one covered by those.
 
 **Seen by reading, not tried, and left**: a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
 
@@ -5326,6 +5396,47 @@ READING-LIFE.md, decision 10. "Bring in what you read" (Settings › My library)
 **Looked at**: the panel before and after a file, light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and in German, on made-up books in the browser mode.
 
 **Not tried**: a file just exported by a member of either site (line F19 of the check-list); a library of 10,000 books with a file as long; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
+
+### Hardcover, both ways (session RL4, 2026-12-29)
+
+READING-LIFE.md, decisions 10 to 12. In Settings › My library, "Read my Hardcover shelves" brings in what a member's shelves say, as a file does; "Send to Hardcover" lists what the books here have that the shelves there do not, and writes what is ticked.
+
+**Read first**, in Hardcover's public pages: its books, its readings, its leaves, its limits. Two things changed the plan.
+
+- **The sign-in cannot open the shelves yet.** They ask for `read:library` and `write:library`, an application may ask no more than its registration has, and ours has neither. Asking anyway would break the sign-in of everyone. So the leave asked is unchanged, a personal key does it, and Settings › Sources offers one under the sign-in, where there was no field any more.
+- **Hardcover dates a reading by itself** when a book becomes read, and its pages do not say with which day. A book read years ago must not be said finished today: a reading made there gets our day, or none, before the next book is begun.
+
+**What is written only adds**: a book goes forward alone, stars given there stay, a day that is there is not written twice. A book is told of when it is surely one of the shelves, or by its ISBN; never by its title alone. `scripts/risk.mjs` has a new part, "the user's account at another service", which names the two files that do it.
+
+**Decided alone, for the maintainer to say otherwise**:
+
+- Set aside here is "Paused" there, not "Did not finish": it says less.
+- A book set aside here and being read there is shown, not ticked.
+- Stars alone put no book on the shelves there.
+- Two books here that are one there: the first is told.
+- A book hidden there ("Ignored") is left alone.
+- Lists are not read (a leave of their own); reviews are counted.
+- The key just pasted is the one checked, though the catalogue goes on being asked through the sign-in.
+
+**Read by someone else** (`risk-reviewer`), and it was worth it: `PASS` by the letter of its rules, which speak of books, with five findings on the account at Hardcover, all taken as faults and put right with their tests.
+
+- A reading under way there lost the day it was begun; and a book being read there a second time was closed, for having been read here once.
+- "Stop", or a network cut, in the middle of a book left it finished today, and nothing put it right after. "Stop" is now heard between two books, a lost answer is looked into, and what could not be put right is named.
+- An old day went on the reading under way there, closed before it was begun.
+- What the member noted there while the list was open could be deleted. The book is now read again just before; and nothing is deleted any more.
+- Shelves given in part were taken for the whole: it is an error now.
+
+The stand-in had none of these: every reading in it was without a beginning, and nobody else wrote on it. 
+
+The second reading said `STOP`, for two cases left. Armarius closed during a sending (three requests a book, a second apart: 300 books take a quarter of an hour) left the book in hand finished today, with nothing to remember it by: it is noted on the disk before, and ended at the next look (`hardcover-telling.json`). And an answer cut in the middle was taken for a refusal: only a plain refusal is one now. Read once more: `PASS`, with four remarks. Three were put right: the note is written after the book was checked, not before; one that cannot be read stops the look; the message says that Armarius puts the day right, and sends nobody to the site to do it. The fourth is said in READING-LIFE.md: the note is known to one computer.
+
+**In the real program** on Windows (`window-run.mjs pages`, `life-hardcover`, on a copy of a made-up library of 1,000 books, 30.0 s): a key pasted in Settings and accepted by the stand-in (`scripts/hardcover-stand-in.mjs`); two books brought in, one read with its day and its stars, one on "To read", and nothing written there; then two books read here told, one on the shelves and one found by its ISBN, both left without a day, since none is known here; nothing proposed the second time; no error in the page. A run has a secure store of its own: the maintainer's key and sign-in were looked at after it, and had not been written since.
+
+**Looked at**: the key's field, the panel, the list of what comes and the list of what goes, light, dark and light oak, at 1,280 by 820 and 900 by 600, and light at 400 by 600, in English and in German, on made-up books in the browser mode. At 400 the titles were squeezed in a column of their own, in RL3's list too: put right.
+
+**Tests**: fourteen in the Rust on a stand-in that keeps its shelves, dates by itself, loses its answers, cuts them and dies on request (`outside_tests/hardcover.rs`); five in the window; one for the choice between key and sign-in.
+
+**Not tried**: a real account, in either direction (lines F25 and F26 of the check-list); which day Hardcover writes by itself; shelves of thousands of books; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
 
 ### A word looked up (session RD5, 2026-12-29)
 
@@ -5441,3 +5552,25 @@ These rules were proposed in the session's brief and are decided here; the maint
 **Not tried**: ISFDB answering, in any way; Armarius's own window; the other 268 series; a library in another language; a check without a Hardcover key on ISFDB's omnibus volumes, beyond the tests on saved pages; the time to match the results again when the page opens.
 
 **Seen, and left**: a book ISFDB announces for a month of this year, without a day, is told missing instead of coming once the results are matched again (`refresh`): the month is not kept. The line above a series says "numbers from Hardcover's list", true of an added volume by its number, not by its source. The website's privacy page was not read for what the README now says of ISFDB.
+
+### A message stood on "Accept this book" (2026-12-29)
+
+Found by the maintainer in "To organize": a cover deleted is said at the bottom of the page ("Cover deleted", with "Undo"), on the bar that holds "Skip" and "Accept this book", which is what is pressed next. The message had to be closed by its cross first, or waited out for 15 s.
+
+**The cause** `[seen]`: a message is lifted above what stands at the page's foot (`useLift` in `Messages.tsx`), but only above what the page holds itself: the bar of the books chosen and the reader's foot. The bar of a book to organize is deep inside the page (`SortBook.tsx`), and was not looked for.
+
+**What changes**: that bar says it stands at the foot of its page (`pageFoot.ts`, by its `ref`), and a message is said 10 px above it, as above the two others. Three things differ from them, since this bar is held at the foot of what scrolls and is not laid over the page:
+
+- It moves when the page is scrolled to its end, without changing size: where it is is measured again at each scroll, while a message is shown and such a bar exists.
+- In a window taller than the book's card it ends higher than the page. It is cleared only where the message would stand on it; a message that fits under it stays at the page's end.
+- Under a book's page or the reader (the page is `inert`) it is not minded.
+
+How tall the message is, is measured on the message, not on its place: a window lower than 600 px stretches the place down from the page's top, so that its height would change with the lift, and the lift with it, without end `[thought]` (seen on reading the first version again, before it was tried; the version merged cannot do it, as nothing it watches changes with the lift).
+
+**In the window** `[measured]`, on the made-up library of the browser (`devMock.ts`), a batch of 49 books, 1,280 by 820, Omarchy's theme, in French: the bar is at 694 to 810 and the message at 620 to 684 (it was on the bar, 14 px above the page's end); the page scrolled to its end, the bar at 637 to 754 and the message at 564 to 627, moved 2 to 8 ms after the scroll was told (four times); the message closed, the place back where it was. At 1,280 by 560, where the place is stretched: the bar at 438 to 554, the message at 364 to 428, and one place only over a second. Looked at in light, dark and the light oak bookcase, in English and German, at 1,280 by 820, 900 by 600 and 400 by 600: at the two narrow sizes the list is above the book and the bar comes only once scrolled to, and the message goes above it then.
+
+**Tests**: nine of the window, in `saidAtFoot.test.tsx`; the first, on the whole window with a batch open, fails on `main` (the place is not lifted). Where things are is given by the test: jsdom lays nothing out.
+
+**Not tried**: the application's own window; a cover really deleted (the message was said from the page's console, in the words of the real one); a window taller than the book's card, beyond the test; right-to-left languages; the two other bars at the foot, whose code is the same as before but for the constant's name.
+
+**Seen, and left**: the message above the bar covers the last line of what is above it (a button, a row of the list) for as long as it shows; the page scrolls under it.

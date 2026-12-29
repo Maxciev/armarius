@@ -401,8 +401,9 @@ impl Book {
 fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult<Response> {
     let now = crate::now_secs();
     let library = library_of(shared, caller)?;
-    if let Err(error) = kobo_sync::note_asked(&shared.data, caller.key, &caller.at, now) {
-        faults::note_error("served", &error);
+    match kobo_sync::note_asked(&shared.data, caller.key, &caller.at, now) {
+        Ok(()) => (shared.tell)(Told::Readers),
+        Err(error) => faults::note_error("served", &error),
     }
     let mut kept = lock(&shared.kobo);
     let given = kept.of(&shared.data, caller.key, &caller.synced.token)?;

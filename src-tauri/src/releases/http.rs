@@ -48,6 +48,20 @@ impl Http {
         Self { client: Client::new(Duration::from_secs(45), Some(cancel)), retry: RETRY }
     }
 
+    /// The same, for requests that write: each is sent once, whatever comes back.
+    pub fn once(cancel: Arc<AtomicBool>) -> Self {
+        Self { retry: Retry::ONCE, ..Self::with_cancel(cancel) }
+    }
+
+    /// Waits `length`, or less when it is cancelled. False when it was.
+    pub fn wait(&self, length: Duration) -> bool {
+        self.client.wait(length)
+    }
+
+    pub fn cancelled(&self) -> bool {
+        self.client.cancelled()
+    }
+
     /// Sends a request and returns the JSON answer. Retries on "too many requests" and
     /// server errors; a 401 or 403 becomes the error code given in `auth_error`.
     #[allow(clippy::too_many_arguments)]

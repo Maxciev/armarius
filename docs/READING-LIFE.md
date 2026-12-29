@@ -147,6 +147,21 @@ By RL3, on 2026-12-29:
 - **"To read"** takes the books of the file that are neither begun, read nor set aside here, at the end of the shelf, in the file's order. Babelio's "A lire" too, which was counted and dropped.
 - **The BnF** is asked of Goodreads' and The StoryGraph's books only when their ISBN is a French one (978-2, 979-10): it knows the French translations.
 
+By RL4, on 2026-12-29:
+
+- **`readings_look(path: null)`** asks Hardcover. While it runs, `readings-look` says how many books were read; `cancel_readings_look` stops it.
+- **`readings_send_look`** answers `{ books, same, missing }`: `same` is there as it is here, `missing` has a mark here and is not found there by its ISBN. **`readings_send`** takes the ids of the books ticked; what is written for each is kept on the Rust's side since the look, and the look is asked again after it. It answers `{ sent, failed, stopped, dated }`: `failed` counts the books not written or not wholly, `stopped` says the user ended it between two books, `dated` names those that may be shown there as finished today and could not be put right.
+- **The leave.** `[seen]` in Hardcover's own pages: reading a member's shelves asks for `read:library`, writing on them for `write:library`, and an application may ask no more than it was registered for. Armarius's registration has neither. Asking them today would break the sign-in for everyone, so `SCOPE` (`hardcover_auth.rs`) is unchanged, and **only a personal key opens the shelves**: Settings › Sources offers one under the sign-in. When the maintainer has added the two leaves to the registration, they are added to `SCOPE`; those who are signed in sign in once more. Errors: `hardcoverNoLeave`, `hardcoverNotSignedIn`.
+- **Which book is which**: a book that is surely one of the member's shelves (the comparison of the files), else the one Hardcover gives for its ISBN. Never by its title alone.
+- **Only forward**: to read, then set aside, then being read, then read. A book set aside here and being read there is shown, not ticked. Stars given there stay; stars alone put no book on the shelves. A book hidden there ("Ignored") is left alone.
+- **Set aside** is "Paused" there (4), not "Did not finish" (5); both are "set aside" when they come from there.
+- **The days.** A day within seven days of one that is there is the same reading; a month or a year there covers its days. Hardcover may write a day by itself when a book becomes read, and its pages do not say which: Armarius gives such a reading the day it knows, or none, before it goes on to the next book. The day a book is begun there, when it becomes "being read", is left to Hardcover.
+- **A reading under way there is its own.** A book read here long ago, and being read there again (or put back on "Want to read"), is not said "read": only its old day is added, as a reading apart. A reading begun there keeps its beginning.
+- **A book is read there once more just before it is written**, and left alone when it is not as it was shown. Nothing is ever deleted there. "Stop" is heard between two books.
+- **Not brought**: reviews (counted), lists (they ask for a leave of their own).
+- **Sixty requests a minute**: about three a book, so twenty books a minute. A request refused for that is asked again. When an answer is lost, or cut, what is there is looked at; a day is never added twice.
+- **`hardcover-telling.json`**, in the data folder: a book that becomes read there is written in it before, and taken off once its day is right. Armarius closed between the two would else leave a book of ten years ago finished today, there and, by the next import, here. The next look (either way) ends it first; while it cannot, that book is neither brought nor sent. Only a day within one of the sending's is touched: what the member noted since is theirs. The file is this computer's alone: another one that reads the shelves before this one looks again is given the site's day, ticked, and Ctrl+Z takes it back.
+
 What the files hold:
 
 - **Goodreads** `[seen]` in a public sample: 31 columns, ISBN written `="9780…"`, days `2023/01/31`, a rating of 0 for none. One "Date Read", the last, however many times the book was read. "Exclusive Shelf" is `read`, `currently-reading`, `to-read`, or a shelf of the member's own: named dnf, abandoned, on hold and the like, the book is set aside; any other name says nothing. The series is in the title, "(Discworld, #4; Death, #1)".
@@ -160,6 +175,8 @@ By RL1: tests alone, on made-up libraries and made-up readers. Not tried: the wi
 By RL2: the real program on Windows, on a made-up library of 1,000 books (`window-run.mjs pages`, the steps `life-*`): a book marked read, rated and dated, taken back and done again; "To read" ordered, left by a book read, given back by Ctrl+Z; a book set aside; a book read to its end, its time and its pages in the journal's file; the year; the goals. Not tried: a reading of more than a minute; a PDF or a comic to its end in the real window; the Mac's window and Linux's; a library with years of reading.
 
 By RL3: made-up files in the form of the public samples; in the real program on Windows, one of Goodreads brought in and taken back (`window-run.mjs pages`, `life-brought`). Not tried: a file a member of either site has just exported.
+
+By RL4: a stand-in for Hardcover, made from its public pages, in the Rust's tests and in the real program on Windows (`window-run.mjs pages`, `life-hardcover`): a key pasted, two books brought in, two told, nothing proposed a second time. Not tried: a real account, in either direction.
 
 ### What only hands can do
 

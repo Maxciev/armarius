@@ -113,7 +113,9 @@ export function SettingsPage({
       shown = <LookPart theme={theme} onTheme={onTheme} design={design} onDesign={onDesign} />;
       break;
     case "library":
-      shown = <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} />;
+      shown = (
+        <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} hardcover={!!settings?.hardcoverShelves} />
+      );
       break;
     case "readers":
       shown = (
@@ -740,6 +742,35 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
     }
   };
 
+  /** The personal key at Hardcover: where one is made, and the field it is pasted in. */
+  const getKey = (
+    <button type="button" className="link" onClick={() => openUrl("https://hardcover.app/account/api")}>
+      {t("settings.getKey")}
+    </button>
+  );
+  const keyForm = (
+    <form
+      className="key-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (token.trim()) save(token.trim());
+      }}
+    >
+      <label className="sr-only" htmlFor="hardcover-key">
+        {t("settings.hardcover")}
+      </label>
+      <input id="hardcover-key" type="password" autoComplete="off" spellCheck={false} placeholder={t("settings.placeholder")} value={token} onChange={(e) => setToken(e.currentTarget.value)} />
+      <button type="submit" className="primary" disabled={!token.trim()}>
+        {t("settings.save")}
+      </button>
+      {settings?.hardcoverKeySaved ? (
+        <button type="button" className="secondary" onClick={() => save(null)}>
+          {t("settings.remove")}
+        </button>
+      ) : null}
+    </form>
+  );
+
   return (
     <>
       {settings?.hardcoverSignIn ? (
@@ -791,7 +822,16 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
                 {t("settings.remove")}
               </button>
             </div>
-          ) : null}
+          ) : settings.hardcoverShelves ? null : (
+            // (their own shelves are not among what the sign-in is given: `hardcover_auth::SCOPE`)
+            <>
+              <p className="muted">
+                {t("settings.keyForShelves")} {getKey}
+              </p>
+              {keyForm}
+            </>
+          )}
+          {keyNote("Hardcover")}
         </section>
       ) : (
         <section className="panel settings" aria-labelledby="t-hardcover">
@@ -799,31 +839,9 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
           <p className="muted">{t("settings.hardcoverHint")}</p>
           {settings ? <p className="muted">{settings.keysInVault ? t("settings.keysVault") : t("settings.keysFile")}</p> : null}
           <p>
-            {settings?.hardcoverTokenFromEnv ? t("settings.keyFromEnv") : settings?.hasHardcoverToken ? t("settings.keySaved") : t("settings.noKey")}{" "}
-            <button type="button" className="link" onClick={() => openUrl("https://hardcover.app/account/api")}>
-              {t("settings.getKey")}
-            </button>
+            {settings?.hardcoverTokenFromEnv ? t("settings.keyFromEnv") : settings?.hasHardcoverToken ? t("settings.keySaved") : t("settings.noKey")} {getKey}
           </p>
-          <form
-            className="key-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (token.trim()) save(token.trim());
-            }}
-          >
-            <label className="sr-only" htmlFor="hardcover-key">
-              {t("settings.hardcover")}
-            </label>
-            <input id="hardcover-key" type="password" autoComplete="off" spellCheck={false} placeholder={t("settings.placeholder")} value={token} onChange={(e) => setToken(e.currentTarget.value)} />
-            <button type="submit" className="primary" disabled={!token.trim()}>
-              {t("settings.save")}
-            </button>
-            {settings?.hasHardcoverToken && !settings.hardcoverTokenFromEnv ? (
-              <button type="button" className="secondary" onClick={() => save(null)}>
-                {t("settings.remove")}
-              </button>
-            ) : null}
-          </form>
+          {keyForm}
           {keyNote("Hardcover")}
         </section>
       )}

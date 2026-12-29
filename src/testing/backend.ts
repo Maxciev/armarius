@@ -241,6 +241,8 @@ export class Backend {
   /** "You might like": what an assistant proposed; nothing unless a test gives some. */
   discovered: Discovered = { checking: 0, suggestions: [] };
   /** The text's index (docs/TEXT.md): off, as it is until turned on; a test says how far it is (`read`). */
+  /** The user's key or sign-in lets their shelves at Hardcover be asked for. */
+  hardcoverShelves = false;
   readonly text = new TextStandIn((index) => void this.emit("text-index", index));
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
@@ -282,6 +284,11 @@ export class Backend {
   answer(cmd: string, answer: Answer): this {
     this.answers.set(cmd, answer);
     return this;
+  }
+
+  /** The settings as `get_settings` gives them, for a test that changes some. */
+  settings(): unknown {
+    return this.ownAnswer("get_settings", {});
   }
 
   /**
@@ -390,6 +397,7 @@ export class Backend {
           hardcoverSignIn: true,
           hardcoverSignedIn: false,
           hardcoverAccount: null,
+          hardcoverShelves: this.hardcoverShelves,
           hardcoverSignInEnded: false,
           watchFrequency: "weekly",
           preferredStore: null,
