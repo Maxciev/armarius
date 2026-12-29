@@ -1363,6 +1363,7 @@
     "books": "Książki do synchronizacji",
     "whole": "Cała biblioteka",
     "gone": "Półka, której już nie ma",
+    "leaves": "Książki, które nie należą już do tego wyboru, są usuwane z Kobo przy następnej synchronizacji, a zrobione w nich podkreślenia mogą przepaść. Przeczytana książka sama znika z półki „{{toRead}}”.",
     "address": "Adres tego komputera, dziś {{address}}, nie może się zmienić. Jeśli się zmieni, podłącz Kobo i zaktualizuj adres tutaj.",
     "plug": "Aby włączyć lub wyłączyć, podłącz Kobo kablem.",
     "turnOn": "Włącz",

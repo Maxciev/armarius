@@ -87,7 +87,7 @@ Left out: the internet (a name, a certificate, a relay); an announcement on the 
 /api/v3/content/…  /api/UserStorage/…   where a Kobo asks for its highlights
 ```
 
-Everything but `/kobo/<token>/` and the highlights' two asks the password. A Kobo cannot give one: its token, 32 hexadecimal characters made for that reader, is in the address, and is that reader's alone. A call for highlights carries no token either: it is answered "not changed", which says nothing of the library, and only while the sync of a Kobo is on.
+Everything but `/kobo/<token>/` and the highlights' two asks the password. A Kobo cannot give one: its token (`armarius-` and 32 hexadecimal characters, made for that reader) is in the address, and is that reader's alone. A call for highlights carries no token either: it is answered "not changed", which says nothing of the library, and only while the sync of a Kobo is on.
 
 ## The contract between the Rust and the window
 
@@ -165,14 +165,15 @@ By NW5, on 2026-12-29. The contract's types, command and errors are as written a
 - **The address written is the one of the day.** "Update the address" writes it again, with the reader plugged in. The same shelf asked again is that; another shelf asked for needs no reader.
 - **What is given is kept in the data folder** (`kobo-sync.json`, `kobo-given/`), nothing in the library's. Each answer has its mark (`ARMARIUS-<run>-<n>`): one the Kobo did not receive is said again; a mark not known, the shop's say, and all is said from the start.
 - **A hundred books an answer at most, or five seconds of reading cards**, then `x-kobo-sync: continue`.
-- **A shelf deleted takes nothing off the Kobo**, nor does a library that is not there, or another one open: the call fails (503) and the Kobo tries again another day. A book taken off the shelf, or gone from the library, is said gone.
+- **A shelf deleted takes nothing off the Kobo**, nor does a library that is not there, or another one open: the call fails (503) and the Kobo tries again another day. A book taken off the shelf, or gone from the library, is said gone. **It is said gone only when it is sure**: the index must be this library's (another one opened, then this one again, leaves the other's index until the folder is read: 503), and a book the index does not list must have no card in its folder any more (a card a sync tool holds leaves the index for a moment).
+- **"To read" empties itself**: a book finished on the Kobo leaves that shelf, and so the Kobo. The window says it beside the choice of the shelf, with what else leaves.
 - **KEPUB**: the library's own when there is one; otherwise made when the Kobo asks, one at a time, and kept in the data folder (50 files, 500 MB at most). A book that cannot be made into one is given as its EPUB. PDFs and comics are not given.
 - **A book removed on the Kobo** stays in the library, and is not given again until it leaves the shelf and comes back, or the sync is turned off and on. The Kobo's collections stay on it; the shelf is not made into one.
-- **What was read** goes on the card by the road the cable takes (`take_reading`). "ReadyToRead" writes nothing. A date after today is today's; no part said leaves the one known. The other way, a new book comes with its state; afterwards the Kobo is told only of a book read elsewhere.
+- **What was read** goes on the card by the road the cable takes (`take_reading`). "ReadyToRead" writes nothing. A date after today is today's; no part said leaves the one known; a part older than the card's, or 0 % where some was read, is not written. The other way, a new book comes with its state; afterwards the Kobo is told only of a book read elsewhere.
 - **Highlights**: 304, always. Those the Kobo sends are taken as received for a book of the library and refused (503) for another, so that it keeps them to send them to its maker later `[thought]`. Armarius keeps none.
 - **What a Kobo asks that Armarius does not know** is answered `{}`. The place of a book of the shop's, read while the sync is on, is answered as received and is lost to the shop.
 - **The shop's parts are said off** in the addresses given: audiobooks, codes, subscriptions, points, wish list.
-- **Forgetting a reader** puts its settings back when it is plugged in. One forgotten while away keeps calling Armarius, which refuses it, until its sync is turned on and off again.
+- **Forgetting a reader** puts its settings back when it is plugged in. One forgotten while away keeps calling Armarius, which refuses it, until its sync is turned on and off again: the address left there is known by its token's first letters, whatever the computer's address is by then, and the shop's is put back.
 - **In the window**: Settings › E-readers, under a Kobo's line. What it costs is said before "Turn on" can be pressed.
 
 ### Left unsaid, and what the window supposes (NW2, 2026-12-28)

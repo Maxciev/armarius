@@ -1251,6 +1251,7 @@
     "books": "Eşitlenecek kitaplar",
     "whole": "Kitaplığın tamamı",
     "gone": "Artık var olmayan bir raf",
+    "leaves": "Artık bu seçimin parçası olmayan kitaplar bir sonraki eşitlemede Kobo’dan kaldırılır ve içlerindeki vurgular da kaybolabilir. Bitirdiğiniz kitap “{{toRead}}” rafından kendiliğinden çıkar.",
     "address": "Bu bilgisayarın adresi, bugün {{address}}, değişmemelidir. Değişirse Kobo’yu bağlayıp adresi buradan güncelleyin.",
     "plug": "Açmak ya da kapatmak için Kobo’yu kablosuyla bağlayın.",
     "turnOn": "Aç",

@@ -27,6 +27,9 @@ const SECTION: &str = "[OneStoreServices]";
 const ENDPOINT: &str = "api_endpoint";
 /// The address a Kobo has from its maker.
 const SHOP: &str = "https://storeapi.kobo.com";
+/// How a token of Armarius's begins: an address of a sync it forgot is known by it. (Other servers
+/// have addresses of the same form, whose tokens are 32 hexadecimal characters.)
+const OURS: &str = "armarius-";
 /// A settings file is some ten kilobytes: one larger than this is not one.
 const MOST: u64 = 1 << 20;
 /// Copies of the settings file kept for a reader, besides the first one ever made.
@@ -325,17 +328,21 @@ pub fn turn_on(data: &Path, device: &Device, address: &str, library: &str, shelf
     let _alone = alone();
     let mut all = read_all(data)?;
     let known = all.get(&device.key).cloned();
-    let mut synced = known.clone().unwrap_or_else(|| Synced { token: uuid::Uuid::new_v4().simple().to_string(), ..Default::default() });
+    let mut synced = known.clone().unwrap_or_else(|| Synced { token: format!("{OURS}{}", uuid::Uuid::new_v4().simple()), ..Default::default() });
     // what is there and is not ours is what will be put back (the Kobo, or its owner, may have
     // written there since the last time)
-    for (name, value) in lines(&bytes).into_iter().filter(|(within, _)| *within).filter_map(|(_, line)| said(line)) {
-        // (an address of this computer that is no reader's any more: Armarius forgot that sync, and
-        // what was there before it is the shop, which every Kobo has from its maker)
-        let left = known.is_none() && origin(value) == address;
+    let there: Vec<_> = lines(&bytes).into_iter().filter(|(within, _)| *within).filter_map(|(_, line)| said(line)).collect();
+    // (an address that is no reader's any more, of this computer today or when it had another: Armarius
+    // forgot that sync, and what was there before it is the shop, which every Kobo has from its maker)
+    let forgotten = there.iter().find(|(_, value)| value.contains(&format!("/kobo/{OURS}"))).map(|(_, value)| origin(value));
+    for (name, value) in there {
+        if synced.is_ours(value) {
+            continue;
+        }
+        let left = (known.is_none() && origin(value) == address) || forgotten == Some(origin(value));
         let value = match (left, name.eq_ignore_ascii_case(ENDPOINT)) {
             (true, true) => SHOP,
             (true, false) => continue,
-            _ if synced.is_ours(value) => continue,
             _ => value,
         };
         match synced.before.iter_mut().find(|(known, _)| known.eq_ignore_ascii_case(name)) {
@@ -452,7 +459,8 @@ pub(crate) mod tests {
         let data = root.join("data");
         turn_on(&data, &device, HERE, "lib", Some("s1"), 1_000).unwrap();
         let synced = all(&data).unwrap()["folder-KOBOeReader"].clone();
-        assert!(synced.token.len() == 32 && synced.token.bytes().all(|b| b.is_ascii_hexdigit()));
+        let made = synced.token.strip_prefix(OURS).unwrap();
+        assert!(made.len() == 32 && made.bytes().all(|b| b.is_ascii_hexdigit()));
         assert_eq!((synced.shelf.as_deref(), synced.library.as_str(), synced.name.as_str()), (Some("s1"), "lib", "Kobo Clara BW"));
         let ours = format!("{HERE}/kobo/{}", synced.token);
         assert_eq!(settings_of(&device), replaced(SETTINGS, "https://storeapi.kobo.com", &ours));
@@ -519,6 +527,25 @@ pub(crate) mod tests {
         turn_on(&data, &device, HERE, "lib", None, 6_000).unwrap();
         turn_off(&data, &device, 7_000).unwrap();
         assert_eq!(settings_of(&device), SETTINGS);
+
+        // so it is when this computer has another address since, or the list of the readers was damaged
+        for n in 0..2 {
+            turn_on(&data, &device, HERE, "lib", None, 8_000).unwrap();
+            if n == 0 {
+                forget(&data, &device.key).unwrap()
+            } else {
+                fs::write(data.join(FILE), "{").unwrap()
+            }
+            turn_on(&data, &device, "http://192.168.1.77:8380", "lib", None, 9_000).unwrap();
+            turn_off(&data, &device, 10_000).unwrap();
+            assert_eq!(settings_of(&device), SETTINGS);
+        }
+        // another server's, whose address has the same form, is still what is put back
+        let theirs = replaced(SETTINGS, "https://storeapi.kobo.com", "http://192.168.1.50:8083/kobo/0123456789abcdef0123456789abcdef");
+        fs::write(settings_file(Path::new(&device.root)), &theirs).unwrap();
+        turn_on(&data, &device, HERE, "lib", None, 11_000).unwrap();
+        turn_off(&data, &device, 12_000).unwrap();
+        assert_eq!(settings_of(&device), theirs);
         let _ = fs::remove_dir_all(&root);
     }
 

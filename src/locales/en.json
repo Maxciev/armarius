@@ -1251,6 +1251,7 @@
     "books": "Books to sync",
     "whole": "The whole library",
     "gone": "A shelf that no longer exists",
+    "leaves": "Books that are no longer part of this choice are taken off the Kobo at the next sync, and the highlights made in them may go too. A book you finish leaves “{{toRead}}” by itself.",
     "address": "This computer’s address, {{address}} today, must stay the same. If it changes, plug in the Kobo and update the address here.",
     "plug": "To turn this on or off, plug in the Kobo with its cable.",
     "turnOn": "Turn on",

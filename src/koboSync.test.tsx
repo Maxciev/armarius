@@ -41,7 +41,7 @@ async function openPart(change: { sync?: ReaderSync; there?: boolean; reach?: "c
   const part = within(await screen.findByRole("group", { name: "Wi-Fi sync with Armarius (a trial)" }));
   return { backend, user, part };
 }
-const books = (part: ReturnType<typeof within>) => part.getByRole<HTMLSelectElement>("combobox", { name: "Books to sync" });
+const books = (part: { getByRole: typeof screen.getByRole }) => part.getByRole<HTMLSelectElement>("combobox", { name: "Books to sync" });
 const sync = (backend: Backend) => backend.readers[0].sync;
 
 describe("a Kobo's own sync", () => {
@@ -55,6 +55,7 @@ describe("a Kobo's own sync", () => {
     expect(said).toMatch(/already be signed in to a Kobo account/);
     expect(said).toMatch(/may erase those made in books received this way/);
     expect(said).toMatch(/after making a copy of it/);
+    expect(part.getByText(/no longer part of this choice are taken off the Kobo .* A book you finish leaves “To read” by itself\./)).toBeTruthy();
     expect(await part.findByText(/This computer’s address, http:\/\/192\.168\.1\.20:8380 today, must stay the same/)).toBeTruthy();
     await user.click(part.getByRole("button", { name: "Cancel" }));
     expect(part.queryByRole("list")).toBeNull();
@@ -70,6 +71,8 @@ describe("a Kobo's own sync", () => {
     await user.click(part.getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(sync(backend)).toEqual({ on: true, shelf: "winter", asked: null }));
     expect(await part.findByText(/has not synced yet/)).toBeTruthy();
+    // (another shelf chosen now is followed at once: what it takes away is still said)
+    expect(part.getByText(/no longer part of this choice/)).toBeTruthy();
     expect(saidNow()[0]?.text).toBe("Kobo Clara now syncs with Armarius.");
 
     backend.plugged = [];

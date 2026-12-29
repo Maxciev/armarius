@@ -1251,6 +1251,7 @@
     "books": "Boeken om te synchroniseren",
     "whole": "De hele bibliotheek",
     "gone": "Een plank die niet meer bestaat",
+    "leaves": "Boeken die niet meer bij deze keuze horen, worden bij de volgende synchronisatie van de Kobo gehaald, en de markeringen erin kunnen verloren gaan. Een uitgelezen boek verlaat ‘{{toRead}}’ vanzelf.",
     "address": "Het adres van deze computer, vandaag {{address}}, moet hetzelfde blijven. Verandert het, sluit dan de Kobo aan en werk het adres hier bij.",
     "plug": "Sluit de Kobo aan met de kabel om dit aan of uit te zetten.",
     "turnOn": "Aanzetten",

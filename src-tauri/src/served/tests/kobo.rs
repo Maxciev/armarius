@@ -362,6 +362,105 @@ fn a_shelf_or_a_library_that_is_not_there_takes_nothing_away() {
 }
 
 #[test]
+fn a_library_opened_again_and_not_read_yet_takes_nothing_away() {
+    let house = house("kobo-again", 3);
+    let shelf = shelf_of(&house, &[0, 1]);
+    for shelf in [None, Some(shelf.as_str())] {
+        let mut kobo = kobo(&house, shelf);
+        let given = kobo.sync(&house).len();
+        kobo.ask(&house, "DELETE", &format!("/v1/library/{}", id(0)), "", "");
+        // another library was open: the index is still its own, this one's folder chosen again
+        let (other, theirs, _) = made("kobo-again-other", 1);
+        fs::write(theirs.join("Author 000/Book/book.json"), fs::read_to_string(theirs.join("Author 000/Book/book.json")).unwrap().replace(&id(0), &id(9))).unwrap();
+        index::scan(&theirs, &house.data, |_, _| {}).unwrap();
+        assert_eq!(index::seen(&house.data, None).unwrap().len(), 1);
+        for address in ["/v1/library/sync".to_string(), format!("/file/{}", id(1)), format!("/v1/library/{}/state", id(1))] {
+            assert_eq!(kobo.ask(&house, "GET", &address, &format!("{TOKEN}: {}\r\n", kobo.mark), "").status, 503, "{address}");
+        }
+        index::scan(&house.library, &house.data, |_, _| {}).unwrap();
+        assert!(kobo.sync(&house).is_empty(), "{given} books given");
+        kobo_sync::turn_off(&house.data, &kobo.device, 0).unwrap();
+        let _ = fs::remove_dir_all(other);
+    }
+}
+
+#[test]
+fn a_card_that_cannot_be_read_for_a_moment_takes_nothing_away() {
+    let house = house("kobo-unreadable", 4);
+    let shelf = shelf_of(&house, &[0, 1, 2]);
+    let mut kobo = kobo(&house, Some(&shelf));
+    assert_eq!(kobo.sync(&house).len(), 3);
+    kobo.sync(&house);
+    kobo.ask(&house, "DELETE", &format!("/v1/library/{}", id(2)), "", "");
+    // half written by a sync tool while the library is read
+    let read_with = |n: usize, bytes: &[u8]| {
+        let card = house.library.join(format!("Author {n:03}/Book/book.json"));
+        let was = fs::read(&card).unwrap();
+        fs::write(&card, bytes).unwrap();
+        index::scan(&house.library, &house.data, |_, _| {}).unwrap();
+        was
+    };
+    let cards = [read_with(0, b"{"), read_with(2, b"{")];
+    assert_eq!(index::seen(&house.data, None).unwrap().len(), 2);
+    assert!(kobo.sync(&house).is_empty());
+    // whole again, it is as it was, and the one taken off there is not given again
+    read_with(0, &cards[0]);
+    read_with(2, &cards[1]);
+    assert_eq!(index::seen(&house.data, None).unwrap().len(), 4);
+    assert!(kobo.sync(&house).is_empty());
+    // its folder renamed, then removed: gone
+    let (before, after) = (house.library.join("Author 000/Book"), house.library.join("Author 000/Another"));
+    fs::rename(&before, &after).unwrap();
+    index::scan(&house.library, &house.data, |_, _| {}).unwrap();
+    assert!(kobo.sync(&house).is_empty());
+    let card = fs::read(after.join("book.json")).unwrap();
+    fs::write(after.join("book.json"), "{").unwrap();
+    index::scan(&house.library, &house.data, |_, _| {}).unwrap();
+    assert!(kobo.sync(&house).is_empty());
+    fs::write(after.join("book.json"), card).unwrap();
+    fs::remove_dir_all(&after).unwrap();
+    index::scan(&house.library, &house.data, |_, _| {}).unwrap();
+    assert_eq!(kobo.sync(&house), ["gone 0"]);
+}
+
+#[test]
+fn a_book_finished_leaves_the_shelf_of_those_to_read() {
+    let house = house("kobo-to-read", 2);
+    shelves::put(&house.library, &house.data, "to-read", &[index_of(&house, 0), index_of(&house, 1)], true, 0).unwrap();
+    let mut kobo = kobo(&house, Some("to-read"));
+    assert_eq!(kobo.sync(&house).len(), 2);
+    kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(0)), &says(0, "Finished", json!(0), "2026-12-22T10:00:00Z"));
+    // (the window says so before this shelf is chosen: `koboSync.leaves`)
+    assert_eq!(kobo.sync(&house), ["gone 0"]);
+}
+
+#[test]
+fn an_older_part_read_does_not_take_the_place_of_a_newer_one() {
+    let house = house("kobo-older", 2);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    let said = |percent: i32, day: u8| kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(1)), &says(1, "Reading", json!(percent), &format!("2026-12-{day}T10:00:00Z")));
+    let part = || card_of(&house, 1).reading.and_then(|reading| reading.percent);
+    change(&house, 1, |card| card.reading = Some(Reading { status: "reading".into(), percent: Some(60), date: Some("2026-12-21T10:00:00Z".into()), source: Some("KOReader".into()) }));
+    said(42, 20);
+    assert_eq!(part(), Some(60));
+    // opened at its first page, it was not begun again
+    said(0, 22);
+    assert_eq!(part(), Some(60));
+    said(42, 22);
+    assert_eq!(part(), Some(42));
+    // marked not read here, since
+    change(&house, 1, |card| {
+        card.reading = None;
+        card.changed.insert("reading".into(), "2026-12-24T10:00:00Z".into());
+    });
+    said(42, 23);
+    assert_eq!(part(), None);
+    said(43, 25);
+    assert_eq!(part(), Some(43));
+}
+
+#[test]
 fn what_it_read_is_on_the_card_and_given_back() {
     let house = house("kobo-read", 3);
     let mut kobo = kobo(&house, None);
@@ -390,9 +489,9 @@ fn what_it_read_is_on_the_card_and_given_back() {
     kobo.json(&house, "PUT", &state(2), &says(2, "Reading", json!(250), "2099-01-01T00:00:00Z"));
     let reading = card_of(&house, 2).reading.unwrap();
     assert!(reading.percent.is_none() && reading.date.unwrap().as_str() < "2099");
-    kobo.json(&house, "PUT", &state(2), &says(2, "Reading", json!(10.4), "2026-12-20T10:00:00Z"));
-    kobo.json(&house, "PUT", &state(2), &says(2, "Reading", Value::Null, "2026-12-20T11:00:00Z"));
-    assert_eq!(card_of(&house, 2).reading.unwrap().percent, Some(10));
+    kobo.json(&house, "PUT", &state(0), &says(0, "Reading", json!(10.4), "2026-12-20T10:00:00Z"));
+    kobo.json(&house, "PUT", &state(0), &says(0, "Reading", Value::Null, "2026-12-20T11:00:00Z"));
+    assert_eq!(card_of(&house, 0).reading.unwrap().percent, Some(10));
 
     // finished: its place is the first page's again; it is not told of what it said
     kobo.json(&house, "PUT", &state(1), &says(1, "Finished", json!(0), "2026-12-22T10:00:00Z"));

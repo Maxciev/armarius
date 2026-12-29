@@ -1307,6 +1307,7 @@
     "books": "Livres à synchroniser",
     "whole": "Toute la bibliothèque",
     "gone": "Une étagère qui n’existe plus",
+    "leaves": "Les livres qui ne font plus partie de ce choix sont retirés de la Kobo à la synchronisation suivante, et les surlignages faits dedans peuvent disparaître avec eux. Un livre terminé quitte « {{toRead}} » de lui-même.",
     "address": "L’adresse de cet ordinateur, {{address}} aujourd’hui, ne doit pas changer. Si elle change, branchez la Kobo et mettez l’adresse à jour ici.",
     "plug": "Pour activer ou désactiver, branchez la Kobo avec son câble.",
     "turnOn": "Activer",

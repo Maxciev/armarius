@@ -125,6 +125,7 @@ export function KoboSync({ reader, onChanged }: { reader: KnownReader; onChanged
               })}
             </select>
           </label>
+          <p className="muted">{t("koboSync.leaves", { toRead: t("readingLife.toRead") })}</p>
           {address === undefined ? null : address === null ? (
             <p className="banner banner-warn" role="status">
               {errorMessage({ code: "servedOff", detail: "" })}

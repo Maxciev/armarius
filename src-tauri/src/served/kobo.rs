@@ -14,7 +14,7 @@ use crate::convert::{self, plan};
 use crate::device::kobo_sync::{self, Synced};
 use crate::device::shelf::{self, ReadState, Taken};
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{COVER_FILE, Card, Reading, iso, secs_of};
+use crate::folder::card::{CARD_FILE, COVER_FILE, Card, Reading, iso, secs_of};
 use crate::folder::index::{self, Seen};
 use crate::folder::{marks, read_marker, shelves};
 use crate::{bookfile, durable, faults};
@@ -83,6 +83,8 @@ pub fn brings(request: &Request) -> bool {
 struct Held {
     /// When its card and its cover were written, the last time they were looked at.
     times: (i64, Option<i64>),
+    /// Its folder in the library, then.
+    folder: String,
     /// A print of the details it was given.
     mark: String,
     /// It knows the book is read.
@@ -325,9 +327,33 @@ fn sources() -> impl Iterator<Item = &'static str> {
     std::iter::once("KEPUB").chain(plan::SOURCES).filter(|format| *format != "PDF")
 }
 
-/// The books this Kobo is to have, those it took off among them.
-fn wanted(shared: &Shared, library: &Path, caller: &Caller, given: &Given, now: i64) -> AppResult<Vec<Seen>> {
-    let (all, on_shelf) = shared.of_the_index(|| {
+/// Asks the index, as long as it is of this Kobo's library: when another one was open, the folder is
+/// chosen before it is read, and the index is the other's until then.
+fn of_its_index<T>(shared: &Shared, caller: &Caller, ask: impl Fn() -> AppResult<T>) -> AppResult<T> {
+    let is_its = || if index::holds(&shared.data, &caller.synced.library) { Ok(()) } else { Err(AppError::new("searchNotReady", "")) };
+    shared.of_the_index(|| {
+        is_its()?;
+        let answer = ask()?;
+        // (another library may have been read meanwhile)
+        is_its()?;
+        Ok(answer)
+    })
+}
+
+/// Whether the library may still have this book, which its index does not list: a card that could not
+/// be read leaves the index until the next reading. It is gone once its folder has no card, or another
+/// book's.
+fn may_be_there(library: &Path, folder: &str, card: &str) -> bool {
+    let dir = library.join(folder);
+    match fs::symlink_metadata(dir.join(CARD_FILE)) {
+        Err(error) => error.kind() != ErrorKind::NotFound,
+        Ok(_) => Card::read(&dir).map_or(true, |found| found.id == card),
+    }
+}
+
+/// The books this Kobo is to have, those it took off among them; and the cards of all the library's.
+fn wanted(shared: &Shared, library: &Path, caller: &Caller, given: &Given, now: i64) -> AppResult<(Vec<Seen>, HashSet<String>)> {
+    let (all, on_shelf) = of_its_index(shared, caller, || {
         let on_shelf = caller.synced.shelf.as_deref().map(|shelf| shelves::books_on(library, &shared.data, shelf, now)).transpose()?;
         Ok((index::seen(&shared.data, None)?, on_shelf))
     })?;
@@ -338,7 +364,9 @@ fn wanted(shared: &Shared, library: &Path, caller: &Caller, given: &Given, now: 
         // (a shelf that is no more takes nothing away: the user chooses another)
         Some(None) => given.books.contains_key(&book.card),
     };
-    Ok(all.into_iter().filter(|book| can_be_said(&book.card) && is_wanted(book) && sources().any(|format| book.formats.iter().any(|has| has == format))).collect())
+    let listed = all.iter().map(|book| book.card.clone()).collect();
+    let wanted = all.into_iter().filter(|book| can_be_said(&book.card) && is_wanted(book) && sources().any(|format| book.formats.iter().any(|has| has == format))).collect();
+    Ok((wanted, listed))
 }
 
 /// A book as it is told of.
@@ -379,14 +407,15 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
     let mut kept = lock(&shared.kobo);
     let given = kept.of(&shared.data, caller.key, &caller.synced.token)?;
     given.heard(request.header("x-kobo-synctoken"));
-    let wanted = wanted(shared, &library, caller, given, now)?;
+    let (wanted, listed) = wanted(shared, &library, caller, given, now)?;
     let names: HashSet<&str> = wanted.iter().map(|book| book.card.as_str()).collect();
     // (off the shelf, a book may be put on it again: it is given again)
-    given.refused.retain(|card| names.contains(card.as_str()));
+    given.refused.retain(|card| names.contains(card.as_str()) || !listed.contains(card));
 
     let (mut entries, mut said, mut more) = (Vec::new(), Vec::new(), false);
     let until = Instant::now() + LOOKS;
-    for card in given.books.keys().filter(|card| !names.contains(card.as_str())) {
+    let left = given.books.iter().filter(|(card, _)| !names.contains(card.as_str()));
+    for (card, _) in left.filter(|(card, held)| listed.contains(*card) || !may_be_there(&library, &held.folder, card)) {
         if said.len() == PIECE {
             more = true;
             break;
@@ -394,9 +423,16 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
         entries.push(gone(card, now));
         said.push((card.clone(), None));
     }
+    if !said.is_empty() {
+        // (its disk unplugged meanwhile, every folder would look gone)
+        library_of(shared, caller)?;
+    }
     for seen in wanted.iter().filter(|book| !given.refused.contains(&book.card)) {
         let held = given.books.get(&seen.card).filter(|held| held.sure);
         if held.is_some_and(|held| held.times == seen.times) {
+            if let Some(held) = given.books.get_mut(&seen.card).filter(|held| held.folder != seen.folder) {
+                held.folder.clone_from(&seen.folder);
+            }
             continue;
         }
         if said.len() == PIECE || Instant::now() >= until {
@@ -406,7 +442,7 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
         // (a card that cannot be read now, a sync tool holding it, is for the next time)
         let Ok(Some(book)) = read_book(&library, seen) else { continue };
         let details = details(caller, &book);
-        let is = Held { times: seen.times, mark: mark_of(&book), read: marks::is_read(&book.card), sure: true };
+        let is = Held { times: seen.times, folder: seen.folder.clone(), mark: mark_of(&book), read: marks::is_read(&book.card), sure: true };
         let place = given.places.get(&seen.card);
         match held {
             None => entries.push(json!({ "NewEntitlement": { "BookEntitlement": entitlement(&book.card, now, false), "BookMetadata": details, "ReadingState": state(&book.card, place) } })),
@@ -442,9 +478,9 @@ fn found(shared: &Shared, caller: &Caller, card: &str) -> AppResult<Option<(Path
     let given = kept.of(&shared.data, caller.key, &caller.synced.token)?;
     let place = given.places.get(card).cloned();
     let seen = if given.has(card) {
-        shared.of_the_index(|| index::seen(&shared.data, Some(card)))?.pop()
+        of_its_index(shared, caller, || index::seen(&shared.data, Some(card)))?.pop()
     } else {
-        wanted(shared, &library, caller, given, crate::now_secs())?.into_iter().find(|book| book.card == card)
+        wanted(shared, &library, caller, given, crate::now_secs())?.0.into_iter().find(|book| book.card == card)
     };
     Ok(seen.map(|seen| (library, seen, place)))
 }
@@ -601,8 +637,10 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
     let now = crate::now_secs();
     let place = said["CurrentBookmark"].as_object().map(|said| place_of(said, now));
     let percent = place.as_ref().and_then(|place| place["ProgressPercent"].as_f64()).map(|percent| percent.round() as u8);
+    let known = Card::read(&library.join(&seen.folder)).ok();
+    let reading = known.as_ref().and_then(|card| card.reading.as_ref());
     // (none said, the one known stays)
-    let percent = percent.or_else(|| Card::read(&library.join(&seen.folder)).ok()?.reading?.percent);
+    let percent = percent.or_else(|| reading?.percent);
     // (a Kobo's clock that is ahead does not date it after today)
     let when = said["StatusInfo"]["LastModified"]
         .as_str()
@@ -618,7 +656,8 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         Some("Reading") => Some(ReadState { status: "reading", percent, date: Some(iso(when)) }),
         // (said of every book not opened)
         _ => None,
-    };
+    }
+    .filter(|read| read.status == "read" || !is_behind(known.as_ref(), read.percent, when));
     if let Some(read) = &read {
         match shelf::take_reading(&library, &shared.data, &caller.synced.name, seen.id, Some(read), None, now)? {
             Taken::Nothing => {}
@@ -644,6 +683,18 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         kept.write(&shared.data, caller.key)?;
     }
     Ok(taken)
+}
+
+/// Whether the card knows better than this part read: it was read elsewhere since, or marked not read;
+/// or the Kobo has only opened it at its first page.
+fn is_behind(card: Option<&Card>, percent: Option<u8>, when: i64) -> bool {
+    let Some(card) = card else { return false };
+    let known = match &card.reading {
+        Some(reading) if percent == Some(0) && reading.percent.is_some_and(|known| known > 0) => return true,
+        Some(reading) => reading.date.as_ref(),
+        None => card.changed.get("reading"),
+    };
+    moment(known.map(String::as_str)).and_then(|known| secs_of(&known)).is_some_and(|known| when < known)
 }
 
 /// The place in a book, what is known of it and nothing else, as it is given back.

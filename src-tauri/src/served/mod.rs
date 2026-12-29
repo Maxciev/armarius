@@ -50,7 +50,7 @@ const TELLS: Duration = Duration::from_secs(5);
 const KEPT_FOR: i64 = 24 * 3600;
 const KEPT: usize = 100;
 /// How long a call waits for an index being made ready.
-const INDEX_READY: Duration = Duration::from_secs(10);
+const INDEX_READY: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 10 });
 
 /// What a caller came for.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]

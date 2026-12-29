@@ -1251,6 +1251,7 @@
     "books": "Bücher zum Synchronisieren",
     "whole": "Die ganze Bibliothek",
     "gone": "Ein Regal, das es nicht mehr gibt",
+    "leaves": "Bücher, die nicht mehr zu dieser Auswahl gehören, werden bei der nächsten Synchronisierung vom Kobo entfernt; die Markierungen darin gehen dabei möglicherweise verloren. Ein beendetes Buch verlässt „{{toRead}}“ von selbst.",
     "address": "Die Adresse dieses Computers, heute {{address}}, muss gleich bleiben. Ändert sie sich, schließen Sie den Kobo an und aktualisieren Sie die Adresse hier.",
     "plug": "Schließen Sie den Kobo zum Ein- oder Ausschalten mit dem Kabel an.",
     "turnOn": "Einschalten",

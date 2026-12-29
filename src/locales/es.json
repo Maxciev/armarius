@@ -1307,6 +1307,7 @@
     "books": "Libros que sincronizar",
     "whole": "Toda la biblioteca",
     "gone": "Un estante que ya no existe",
+    "leaves": "Los libros que dejan de formar parte de esta elección se quitan del Kobo en la siguiente sincronización, y los subrayados hechos en ellos pueden perderse. Un libro terminado sale de «{{toRead}}» por sí solo.",
     "address": "La dirección de este ordenador, hoy {{address}}, no debe cambiar. Si cambia, conecte el Kobo y actualice la dirección aquí.",
     "plug": "Para activarla o desactivarla, conecte el Kobo con su cable.",
     "turnOn": "Activar",
