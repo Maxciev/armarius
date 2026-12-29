@@ -233,24 +233,21 @@ const plain = (text) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
-const letters = (words) => words.replace(/[&<]|[^\x20-\x7e]/gu, (letter) => `&#${letter.codePointAt(0)};`);
-const AT = "https://www.isfdb.org/cgi-bin";
 
 /**
  * What the sources say of the set, for `sourcesStandIn`: given a host, a path and the address asked,
- * the answer (`{ html }` or `{ json }`), or nothing for what the set does not know.
+ * the answer (`{ html }`, `{ json }` or `{ bytes }`), or nothing for what the set does not know.
  */
 export function sourcesOf({ books, saga }) {
   const works = [];
   const series = new Map();
   const seriesNumber = (name, parent) => {
-    if (!series.has(name)) series.set(name, { id: 700 + series.size, name, parent, works: [] });
+    if (!series.has(name)) series.set(name, { id: 700 + series.size, name, parent });
     return series.get(name);
   };
   const add = (work, parent) => {
-    const made = { ...work, id: 5000 + works.length };
-    works.push(made);
-    if (work.series) seriesNumber(work.series, parent).works.push(made);
+    works.push({ ...work, id: 5000 + works.length });
+    if (work.series) seriesNumber(work.series, parent);
   };
   for (const { known } of books) {
     if (!known.isfdb) continue;
@@ -267,26 +264,12 @@ export function sourcesOf({ books, saga }) {
   const catalogue = books.flatMap(({ known }) => known.bnf ?? []);
 
   return (host, path, url) => {
-    const asked = decodeURIComponent(url.search.slice(1).replaceAll("+", " "));
     const get = (name) => url.searchParams.get(name) ?? "";
-    if (host === "www.isfdb.org") {
-      const [page] = path.split("/").slice(-1);
-      if (page === "ea.cgi") {
-        const by = works.filter((work) => plain(work.author) === plain(asked));
-        return { html: by.length ? by.map((work) => `<a href="${AT}/title.cgi?${work.id}" dir="ltr">${letters(work.title)}</a>`).join("\n") : "<p>No such author</p>" };
-      }
-      if (page === "title.cgi") {
-        const work = works.find((one) => String(one.id) === asked);
-        return work && { html: titlePage(work, series.get(work.series)) };
-      }
-      const wanted = page === "pe.cgi" ? [...series.values()].find((one) => String(one.id) === asked) : null;
-      return wanted ? { html: seriesPage(wanted, [...series.values()]) } : { html: "<p>No results found</p>" };
-    }
     if (host === "armarius.app") {
       return isfdbFile(path, {
         // (the sub-series in the order they came out, not by their names: the bench ranks the books of a year by it)
         series: [...series.values()].map(({ id, name, parent }, at) => ({ id, name, parent: parent?.id, place: parent && at })),
-        works: works.map(({ date, series: of, ...work }) => ({ ...work, year: Number(date.slice(0, 4)), series: series.get(of)?.id ?? null, number: work.number ?? null })),
+        works: works.map((work) => ({ ...work, series: series.get(work.series)?.id })),
       });
     }
     if (host === "openlibrary.org" && path === "/search.json") {
@@ -308,26 +291,6 @@ export function sourcesOf({ books, saga }) {
     if (host === "query.wikidata.org") return { json: { results: { bindings: saga.books.flatMap((book, at) => (book.wikidata.missing ? [] : wikidataRow(saga, book, at))) } } };
     return undefined;
   };
-}
-
-/** A title's record, as ISFDB writes one. */
-function titlePage({ title, author, date, number }, series) {
-  const inSeries = series ? `<b>Series:</b> <a href="${AT}/pe.cgi?${series.id}">${letters(series.name)}</a><br>\n<b>Series Number:</b> ${number}<br>\n` : "";
-  return `<div>Author Directory</div>\n<b>Title:</b> ${letters(title)}<br>\n<b>Author:</b> <a>${letters(author)}</a><br>\n<b>Date:</b> ${date}<br>\n<b>Type:</b> NOVEL<br>\n${inSeries}<b>Language:</b> English<br>\n`;
-}
-
-/** A series' page, as ISFDB writes one: its works, then its sub-series and theirs. */
-function seriesPage(series, all) {
-  const list = (one) => {
-    const lines = one.works.map(
-      (work) =>
-        `<li>${work.number}\n <a class = "italic" href="${AT}/title.cgi?${work.id}" dir="ltr">${letters(work.title)}</a> (<b>${work.date.slice(0, 4)}</b>)\n <b>by</b>\n<a href="${AT}/ea.cgi?1" dir="ltr">${letters(work.author)}</a>\n`,
-    );
-    const parts = all.filter((part) => part.parent === one).map(list);
-    return `<li> <a href="${AT}/pe.cgi?${one.id}" dir="ltr">${letters(one.name)}</a>\n<ul>\n${lines.join("")}${parts.join("")}</ul>\n`;
-  };
-  const above = series.parent ? `<b>Sub-series of:</b> <a href="${AT}/pe.cgi?${series.parent.id}" dir="ltr">${letters(series.parent.name)}</a>\n` : "";
-  return `<html><head><title>Series: ${letters(series.name)}</title></head><body>\n<div class="ContentBox">\n${above}<ul>\n${list(series)}</ul>\n</div>\n<div id="bottom">\n</body></html>`;
 }
 
 function bnfPage(found) {

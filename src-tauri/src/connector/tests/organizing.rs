@@ -4,6 +4,7 @@
 use super::*;
 use crate::folder::index;
 use crate::net::testing::stand_in_for_searches_of;
+use crate::releases::isfdb::{backup::dump_of, file::keep_for_a_test};
 use crate::sorting::review::{self, BookChoice, ReviewBatch};
 use std::net::TcpListener;
 
@@ -25,13 +26,6 @@ fn saying(address: &str, words: &str) -> (u16, String) {
             (200, json!({ "resultCount": 1, "results": [sold] }).to_string())
         }
         "www.wikidata.org/w/api.php" => (200, json!({ "search": [{ "id": "Q900", "label": HOSTILE, "description": "book series" }] }).to_string()),
-        // (an answer that is none would have ISFDB left alone for a while, by every test of the program)
-        _ if place.starts_with("www.isfdb.org/") => {
-            let link = |kind: &str| format!(r#"<a class = "italic" href="https://www.isfdb.org/cgi-bin/{kind}.cgi?900" dir="ltr">{words}</a>"#);
-            let work = format!("<li>1\n {} (<b>1901</b>)\n <b>by</b>\n{}\n", link("title"), link("ea"));
-            let series = format!("<li> <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?900\" dir=\"ltr\">{HOSTILE}</a>\n<ul>\n{work}</ul>\n");
-            (200, format!("<html><head><title>Series: {HOSTILE}</title></head><body>\n<div class=\"ContentBox\">\n<ul>\n{series}</ul>\n</div>\n<div id=\"bottom\">\n</body></html>"))
-        }
         "query.wikidata.org/sparql" => {
             let row = |n: usize| {
                 json!({
@@ -188,6 +182,8 @@ fn an_assistant_organizes_fifty_books_and_writes_none() {
     let made = made("organize");
     let (at, asked) = sources(Arc::default());
     stand_in_for_searches_of(&made.data, &at);
+    // (ISFDB has none of them)
+    keep_for_a_test(&made.data, &dump_of(&[]));
     let (connector, told) = connector(&made.data);
     connector.follow(&everything_on());
     let before = files_of([&made.library, &made.library]);

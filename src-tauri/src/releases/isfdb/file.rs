@@ -35,11 +35,14 @@ pub const INSIDE: &str = "series.db";
 
 /// `kind` of a title.
 pub const KINDS: [(&str, Option<&str>); 6] = [("NOVEL", None), ("OMNIBUS", Some("O")), ("COLLECTION", Some("C")), ("ANTHOLOGY", Some("A")), ("SHORTFICTION", Some("SF")), ("NONFICTION", Some("NF"))];
+pub const SHORT: i64 = 4;
 pub const GRAPHIC: i64 = 100;
 
 /// `title.date` is year, month and day as one number (20261226), 0 for what is not known.
-/// `title.parent` is the work a title is another title of; `series`, `number` and `kind` are the
-/// work's. `holds` is said of an omnibus: the works in it.
+/// `title.parent` is the work a title is another title of; `series` and `number` are the work's.
+/// `wrote` is said of a work, by the writer's own name; `credited` of a title that came out under
+/// another ("Leviathan Wakes", by James S. A. Corey, a work of two writers). `holds` is said of an
+/// omnibus: the works in it.
 pub const SCHEMA: &str = "
     create table about(name text primary key, value text) without rowid;
     create table series(id integer primary key, name text not null, key text not null, parent integer, place integer);
@@ -47,13 +50,15 @@ pub const SCHEMA: &str = "
     create table author(id integer primary key, name text not null, key text not null, lang text);
     create table pen(key text, author integer, primary key(key, author)) without rowid;
     create table wrote(author integer, title integer, primary key(author, title)) without rowid;
+    create table credited(author integer, title integer, primary key(author, title)) without rowid;
     create table holds(omnibus integer, title integer, primary key(omnibus, title)) without rowid;";
 pub const INDEXES: &str = "
     create index title_series on title(series) where series is not null;
     create index title_parent on title(parent) where parent is not null;
     create index series_parent on series(parent) where parent is not null;
     create index author_key on author(key);
-    create index wrote_title on wrote(title);";
+    create index wrote_title on wrote(title);
+    create index credited_title on credited(title);";
 
 /// What is published beside the file, to say which one is the last.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -87,7 +92,7 @@ fn failed(e: impl std::fmt::Display) -> AppError {
 
 /// The file, open.
 pub struct Isfdb {
-    db: Connection,
+    pub(super) db: Connection,
     /// In a test, authors whose series are those of a page of ISFDB's.
     #[cfg(test)]
     pages: Vec<(String, Vec<Node>)>,
@@ -162,14 +167,13 @@ impl Isfdb {
         }
         let of = |sql: &str| self.db.prepare_cached(sql)?.query_row([key], |row| row.get::<_, i64>(0)).optional();
         // (two authors of one name: the one who wrote the most)
-        let found = match of("select id from author join wrote on author = id where key = ? group by id order by count(*) desc, id limit 1")? {
+        const MOST: &str = "join wrote on wrote.author = author.id join title on title.id = wrote.title and title.series is not null";
+        let found = match of(&format!("select author.id from author {MOST} where author.key = ? group by author.id order by count(*) desc, author.id limit 1"))? {
             Some(found) => Some(found),
-            None => of(
-                "select author.id from pen join author on author.id = pen.author join wrote on wrote.author = author.id where pen.key = ? group by author.id order by count(*) desc, author.id limit 1",
-            )?,
+            None => of(&format!("select author.id from pen join author on author.id = pen.author {MOST} where pen.key = ? group by author.id order by count(*) desc, author.id limit 1"))?,
         };
         let Some(id) = found else { return Ok(Vec::new()) };
-        let mut titles = self.db.prepare_cached(&format!("select {TITLE} from wrote join title t on t.id = wrote.title where wrote.author = ? order by {ORDER}"))?;
+        let mut titles = self.db.prepare_cached(&format!("select {TITLE} from wrote join title t on t.id = wrote.title where wrote.author = ? and t.series is not null order by {ORDER}"))?;
         let rows = titles.query_map([id], title)?.collect::<Result<Vec<_>, _>>()?;
         let mut entries: HashMap<i64, Vec<Entry>> = HashMap::new();
         for row in rows {
@@ -227,9 +231,10 @@ impl Isfdb {
         let writers: Vec<(String, Option<String>)> = writers.query_map([row.id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
         // a book in its author's own language is the work; in another, it came out only there
         let elsewhere = row.lang.is_some() && !writers.iter().any(|(_, lang)| lang.is_none() || *lang == row.lang);
-        let mut others = self.db.prepare_cached("select name, lang from title where parent = ? order by lang is not ?, date, name")?;
+        // (the same title under a pen name is no other title)
+        let mut others = self.db.prepare_cached("select name, lang from title where parent = ?1 and not (lang is ?2 and name = ?3) order by lang is not ?2, date, name")?;
         let others = others
-            .query_map((row.id, &row.lang), |r| Ok((r.get::<_, Option<String>>(1)?, r.get::<_, String>(0)?)))?
+            .query_map((row.id, &row.lang, &row.name), |r| Ok((r.get::<_, Option<String>>(1)?, r.get::<_, String>(0)?)))?
             .map(|other| other.map(|(lang, name)| (lang.filter(|lang| Some(lang) != row.lang.as_ref()), name)))
             .collect::<Result<_, _>>()?;
         let kind = if row.kind == GRAPHIC { Some("graphic format") } else { KINDS.get(row.kind as usize).and_then(|(_, kind)| *kind) };
@@ -412,7 +417,10 @@ fn install(folder: &Path, last: &Announced, cancel: &AtomicBool) -> AppResult<()
 /// The distinct series and titles of a file, to say what it holds (the tool that makes it).
 pub fn counts(path: &Path) -> AppResult<Vec<(&'static str, i64)>> {
     let file = Isfdb::open(path)?;
-    ["series", "title", "author", "pen", "holds"].into_iter().map(|table| Ok((table, file.db.query_row(&format!("select count(*) from {table}"), [], |row| row.get(0)).map_err(failed)?))).collect()
+    ["series", "title", "author", "pen", "credited", "holds"]
+        .into_iter()
+        .map(|table| Ok((table, file.db.query_row(&format!("select count(*) from {table}"), [], |row| row.get(0)).map_err(failed)?)))
+        .collect()
 }
 
 /// A file made from this dump, in this data folder, as if it had been brought a moment ago.
@@ -469,6 +477,24 @@ mod tests {
         assert!(file.series("1").unwrap().is_empty() && file.series("x").unwrap().is_empty());
         assert_eq!(file.named("Malus Darkblade").unwrap(), [("12037".to_string(), "The Chronicles of Malus Darkblade".to_string())]);
         assert!(file.named("%").unwrap().is_empty() && file.named("").unwrap().is_empty());
+    }
+
+    /// What is in the file for the organizing alone changes nothing of an author's series.
+    #[test]
+    fn a_book_in_no_series_and_a_pen_name_change_no_series() {
+        let whole = Isfdb::of_dump(TWO_SERIES);
+        // the pen name has a book of its own, in no series, and the first volume came out under it
+        let dump = TWO_SERIES.replace(
+            "INSERT INTO `titles` VALUES ",
+            "INSERT INTO `titles` VALUES (7,'Alone',NULL,NULL,NULL,NULL,NULL,'2011-00-00',NULL,'NOVEL',NULL,NULL,0,NULL,NULL,NULL,17,NULL,NULL,'No',NULL,NULL,NULL),(8,'A Shadow in Summer',NULL,NULL,NULL,NULL,NULL,'2012-00-00',NULL,'NOVEL',NULL,NULL,180822,NULL,NULL,NULL,17,NULL,NULL,'No',NULL,NULL,NULL),",
+        );
+        let pen: u32 = dump.split_once(",'M. L. N. Hanover'").and_then(|(before, _)| before.rsplit('(').next()?.parse().ok()).unwrap();
+        let dump = dump.replace("INSERT INTO `canonical_author` VALUES ", &format!("INSERT INTO `canonical_author` VALUES (NULL,7,{pen},1),(NULL,8,{pen},1),"));
+        let wider = Isfdb::of_dump(&dump);
+        for name in ["Daniel Abraham", "M. L. N. Hanover"] {
+            assert_eq!(format!("{:?}", wider.author(name).unwrap()), format!("{:?}", whole.author(name).unwrap()), "{name}");
+        }
+        assert_eq!(wider.titles_by("M. L. N. Hanover").unwrap().iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), ["Alone", "A Shadow in Summer"]);
     }
 
     /// A book ISFDB has in another language than its author's came out there alone.

@@ -1,16 +1,16 @@
 //! Makes the file Armarius reads (`file`) from the backup ISFDB publishes of its database: a dump
-//! of MySQL, 1.6 GB, of which seven tables are read and little is kept: the titles of a series,
-//! their other titles, their authors, and what each omnibus holds. Nothing of ISFDB's users or
-//! editors is read.
+//! of MySQL, 1.6 GB, of which seven tables are read and little is kept: the books, and the short pieces published by
+//! themselves or in a series that has books; their other titles, their authors, the name each came
+//! out under, and what each omnibus holds. Nothing of ISFDB's users or editors is read.
 //!
 //! Run by the maintainer (`examples/isfdb_file.rs`), never by the application.
 
-use super::file::{GRAPHIC, INDEXES, KINDS, SCHEMA, VERSION};
+use super::file::{GRAPHIC, INDEXES, KINDS, SCHEMA, SHORT, VERSION};
 use super::{letters, name_key};
 use crate::bookfile::language_short;
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, params};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::BufRead;
 
 fn failed(e: impl std::fmt::Display) -> AppError {
@@ -113,6 +113,8 @@ struct Dump {
     languages: HashMap<u32, String>,
     pens: Vec<(u32, u32)>,
     contents: Vec<(u32, u32)>,
+    /// What ISFDB calls a short piece's own edition: the piece is another title, inside it.
+    chapbooks: HashSet<u32>,
     series: HashMap<u32, (String, u32, Option<i64>)>,
     titles: HashMap<u32, Title>,
 }
@@ -203,6 +205,7 @@ impl Dump {
             "pseudonyms" => self.pens.push((id, number(value(1)))),
             "pub_content" => self.contents.push((id, number(value(1)))),
             "series" => drop(self.series.insert(id, (text(value(1)), number(value(2)), value(3).as_ref().map(|_| i64::from(number(value(3))))))),
+            "titles" if value(2).as_deref() == Some(b"CHAPBOOK") => drop(self.chapbooks.insert(id)),
             "titles" => {
                 let Some(kind) = KINDS.iter().position(|(kind, _)| value(2).as_deref() == Some(kind.as_bytes())) else { return };
                 let graphic = value(10).as_deref() == Some(b"Yes") && kind == 0;
@@ -226,6 +229,14 @@ impl Dump {
     fn work(&self, id: u32) -> Option<u32> {
         let title = self.titles.get(&id)?;
         if title.parent == 0 { Some(id) } else { self.titles.contains_key(&title.parent).then_some(title.parent) }
+    }
+
+    /// The works a reader has as a book: all but the short pieces that never came out by themselves.
+    fn books(&self) -> HashSet<u32> {
+        let own_edition: HashSet<u32> = self.contents.iter().filter(|(title, _)| self.chapbooks.contains(title)).map(|(_, edition)| *edition).collect();
+        let short = |id: u32| self.titles[&id].kind == SHORT;
+        let alone = self.contents.iter().filter(|(_, edition)| own_edition.contains(edition)).filter_map(|(title, _)| self.work(*title)).filter(|id| short(*id));
+        self.titles.iter().filter(|(id, t)| t.parent == 0 && !short(**id)).map(|(id, _)| *id).chain(alone).collect()
     }
 
     /// The works each omnibus holds, by what its editions hold: those that are in more than half
@@ -282,7 +293,7 @@ impl Dump {
     fn write(&self, db: &mut Connection, day: &str) -> AppResult<()> {
         db.execute_batch(SCHEMA).map_err(failed)?;
         let language = |id: u32| self.languages.get(&id).map(|code| language_short(code).unwrap_or_else(|| code.clone()));
-        // the works of a series; those of a series of short pieces alone are no book of anybody's
+        // a series of short pieces that never came out by themselves is no book of anybody's
         let top = |series: u32| {
             let mut at = series;
             // (a loop of series would never end)
@@ -294,8 +305,15 @@ impl Dump {
             }
             at
         };
-        let with_books: HashSet<u32> = self.titles.values().filter(|t| t.parent == 0 && t.series != 0 && t.kind < 4).map(|t| top(t.series)).collect();
-        let kept = |id: u32| self.titles.get(&id).is_some_and(|t| t.parent == 0 && self.series.contains_key(&t.series) && with_books.contains(&top(t.series)));
+        let books = self.books();
+        let with_books: HashSet<u32> = books.iter().map(|id| self.titles[id].series).filter(|series| *series != 0).map(top).collect();
+        let in_series = |t: &Title| self.series.contains_key(&t.series) && with_books.contains(&top(t.series));
+        let kept = |id: u32| self.titles.get(&id).is_some_and(|t| t.parent == 0 && (books.contains(&id) || in_series(t)));
+        let mut wrote: HashMap<u32, BTreeSet<u32>> = HashMap::new();
+        for (title, author) in self.wrote.iter().filter(|(title, author)| self.titles.contains_key(title) && self.authors.contains_key(author)) {
+            wrote.entry(*title).or_default().insert(*author);
+        }
+        let english = self.languages.iter().find(|(_, code)| *code == "eng").map(|(id, _)| *id);
         let tx = db.transaction().map_err(failed)?;
         {
             let mut about = tx.prepare("insert into about values(?, ?)").map_err(failed)?;
@@ -304,20 +322,24 @@ impl Dump {
             }
             let mut series = HashSet::new();
             let mut insert = tx.prepare("insert into title values(?, ?, ?, ?, ?, ?, ?, ?)").map_err(failed)?;
+            let mut credited: Vec<(u32, u32)> = Vec::new();
             let mut ids: Vec<u32> = self.titles.keys().copied().collect();
             ids.sort_unstable();
             for id in ids {
                 let title = &self.titles[&id];
                 let lang = language(title.language);
                 if kept(id) {
-                    series.insert(title.series);
-                    insert.execute(params![id, title.name, None::<u32>, title.series, title.number, title.date, title.kind, lang]).map_err(failed)?;
+                    let of = Some(title.series).filter(|_| in_series(title));
+                    series.extend(of);
+                    insert.execute(params![id, title.name, None::<u32>, of, title.number.filter(|_| of.is_some()), title.date, title.kind, lang]).map_err(failed)?;
                 } else if title.parent != 0 && kept(title.parent) {
                     let work = &self.titles[&title.parent];
-                    // a pen name's variant has the title of the work: nothing to know it by
-                    if title.language == work.language && title.name == work.name {
+                    // under a pen name (a translation writes the names its own way: not kept)
+                    let names = wrote.get(&id).filter(|names| (title.language == work.language || Some(title.language) == english) && wrote.get(&title.parent) != Some(*names));
+                    if names.is_none() && title.language == work.language && title.name == work.name {
                         continue;
                     }
+                    credited.extend(names.into_iter().flatten().map(|author| (*author, id)));
                     insert.execute(params![id, title.name, title.parent, None::<u32>, None::<f64>, title.date, title.kind, lang]).map_err(failed)?;
                 }
             }
@@ -335,12 +357,18 @@ impl Dump {
             }
             let mut insert = tx.prepare("insert or ignore into wrote values(?, ?)").map_err(failed)?;
             let mut writers = HashSet::new();
-            for (title, author) in self.wrote.iter().filter(|(title, author)| kept(*title) && self.authors.contains_key(author)) {
-                writers.insert(*author);
-                insert.execute((author, title)).map_err(failed)?;
+            for (title, authors) in wrote.iter().filter(|(title, _)| kept(**title)) {
+                for author in authors {
+                    writers.insert(*author);
+                    insert.execute((author, title)).map_err(failed)?;
+                }
+            }
+            let mut insert = tx.prepare("insert into credited values(?, ?)").map_err(failed)?;
+            for pair in &credited {
+                insert.execute(*pair).map_err(failed)?;
             }
             let mut insert = tx.prepare("insert into author values(?, ?, ?, ?)").map_err(failed)?;
-            for id in &writers {
+            for id in writers.iter().chain(credited.iter().map(|(author, _)| author)).collect::<HashSet<_>>() {
                 let (name, lang) = &self.authors[id];
                 insert.execute(params![id, name, letters(name), language(*lang)]).map_err(failed)?;
             }
@@ -473,7 +501,7 @@ mod tests {
         let users = "CREATE TABLE `mw_user` (\n  `user_id` int,\n  `user_name` text\n);\nINSERT INTO `mw_user` VALUES (1,'somebody-who-edits');\n";
         let db = made(&format!("{users}{TWO_SERIES}{users}")).unwrap();
         let tables = all(&db, "select name from sqlite_master where type = 'table' order by name");
-        assert_eq!(tables, ["about", "author", "holds", "pen", "series", "title", "wrote"]);
+        assert_eq!(tables, ["about", "author", "credited", "holds", "pen", "series", "title", "wrote"]);
         let path = std::env::temp_dir().join(format!("armarius-isfdb-users-{}.db", std::process::id()));
         let _ = std::fs::remove_file(&path);
         db.execute("vacuum into ?", [path.to_str().unwrap()]).unwrap();
@@ -531,6 +559,35 @@ mod tests {
         let db = made(&dump_of(&rows)).unwrap();
         let holds = |id: u32| all(&db, &format!("select cast(title as text) from holds where omnibus = {id} order by title")).join(" ");
         assert_eq!([101, 102, 103, 104, 105, 106].map(holds), ["1 2", "1 2 3", "3 4", "4 5 6", "", ""]);
+    }
+
+    #[test]
+    fn books_in_no_series_and_the_names_they_came_out_under() {
+        let other = |id: u32, name: &str, of: u32, lang: u32| ("titles", format!("({id},'{name}','NOVEL',{of},0,NULL,NULL,'2002-00-00',{lang},NULL,'No')"));
+        let rows = [
+            ("languages", "(17,'eng'),(22,'fre')".to_string()),
+            ("series", "(1,'Novellas',NULL,NULL),(2,'Stories',NULL,NULL)".into()),
+            ("authors", "(1,'Ada Vale',17),(2,'A. V.',17),(3,'Nobody',17)".into()),
+            title(1, "NOVEL", 0, Some(7), None),
+            // under a pen name, a year later; under the same name; in French, the names written otherwise
+            other(2, "Title 1", 1, 17),
+            other(3, "Title 1", 1, 17),
+            other(4, "Titre", 1, 22),
+            // a novella by itself, then in a collection; a story in the collection alone, one in a series
+            title(10, "SHORTFICTION", 1, Some(1), None),
+            title(11, "CHAPBOOK", 0, None, None),
+            title(12, "SHORTFICTION", 0, None, None),
+            title(13, "SHORTFICTION", 2, Some(1), None),
+            title(14, "COLLECTION", 0, None, None),
+            title(15, "POEM", 0, None, None),
+            ("pub_content", "(10,1),(11,1),(10,2),(12,2),(13,2),(14,2)".into()),
+            ("canonical_author", "(1,1,1),(2,2,1),(3,1,1),(4,2,1),(10,1,1),(14,1,1),(14,3,2)".into()),
+        ];
+        let db = made(&dump_of(&rows)).unwrap();
+        assert_eq!(all(&db, "select id || ' ' || coalesce(series, '-') || ' ' || coalesce(number, '-') from title order by id"), ["1 - -", "2 - -", "4 - -", "10 1 1.0", "14 - -"]);
+        assert_eq!(all(&db, "select name from series"), ["Novellas"]);
+        assert_eq!(all(&db, "select title || ' ' || name from credited join author on id = author"), ["2 A. V."]);
+        assert_eq!(all(&db, "select name from author order by id"), ["Ada Vale", "A. V."]);
     }
 
     #[test]

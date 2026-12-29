@@ -7,6 +7,7 @@
 //! database (`file`; `backup` makes it).
 
 pub mod backup;
+pub mod books;
 pub mod file;
 #[cfg(test)]
 mod pages;
