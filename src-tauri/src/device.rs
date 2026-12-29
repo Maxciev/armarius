@@ -21,6 +21,7 @@
 pub mod eject;
 pub mod kindle;
 pub mod kobo;
+pub mod kobo_sync;
 pub mod koreader;
 pub mod mtp;
 pub mod shelf;

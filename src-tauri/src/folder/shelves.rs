@@ -159,6 +159,20 @@ pub fn list(library: &Path, data: &Path, now: i64) -> AppResult<Vec<Shelf>> {
     Ok(shelves)
 }
 
+/// The books on a shelf now (index ids); None when there is no such shelf, or its file cannot be read.
+/// A search that cannot be answered now is an error here, where `list` shows an empty shelf: who asks
+/// takes books away by the answer.
+pub fn books_on(library: &Path, data: &Path, id: &str, now: i64) -> AppResult<Option<Vec<i64>>> {
+    let Ok(kept) = read(library, id) else { return Ok(None) };
+    Ok(Some(match &kept.search {
+        Some(search) => find::find(data, Some(library), &search.query, &search.filters, now)?.ids,
+        None => {
+            let ids = index::ids_by_uuid(data)?;
+            kept.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect()
+        }
+    }))
+}
+
 /// A new shelf: smart when a search is given, else made by hand, with these books on it.
 pub fn create(library: &Path, data: &Path, name: &str, search: Option<Search>, books: &[i64], now: i64) -> AppResult<Shelf> {
     let uuids: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();

@@ -1399,6 +1399,29 @@ pub fn card_times(data: &Path) -> AppResult<HashMap<i64, i64>> {
     Ok(out)
 }
 
+/// What a book is, for who has to see whether it changed without reading its card.
+pub struct Seen {
+    pub id: i64,
+    /// The card's id.
+    pub card: String,
+    pub folder: String,
+    /// When its card and its cover were last written.
+    pub times: (i64, Option<i64>),
+    /// In capitals.
+    pub formats: Vec<String>,
+}
+
+/// Every book, in the order it came; or the one with this card.
+pub fn seen(data: &Path, card: Option<&str>) -> AppResult<Vec<Seen>> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare("SELECT id, uuid, folder, card_mtime, cover_mtime, json_extract(view, '$.formats') FROM books WHERE ?1 IS NULL OR uuid = ?1 ORDER BY id")?;
+    let rows = stmt.query_map([card], |r| {
+        let formats = r.get::<_, Option<String>>(5)?.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+        Ok(Seen { id: r.get(0)?, card: r.get(1)?, folder: r.get(2)?, times: (r.get(3)?, r.get(4)?), formats })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 /// Book identity (the card's id) → index id.
 pub fn ids_by_uuid(data: &Path) -> AppResult<HashMap<String, i64>> {
     let conn = open(data)?;

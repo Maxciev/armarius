@@ -117,13 +117,8 @@ impl Waits {
     /// None when the caller gave the password; else what it is answered. An address that waits is
     /// not told whether the one it gives meanwhile is right.
     pub fn refuse(&mut self, from: IpAddr, request: &Request, password: Option<&str>, now: Instant) -> Option<Response> {
-        self.0.retain(|_, (_, last)| now.duration_since(*last) < FORGOTTEN);
-        if let Some((wrong, last)) = self.0.get(&from).copied().filter(|(wrong, _)| *wrong >= WRONG) {
-            let left = WAITS.saturating_sub(now.duration_since(last));
-            if !left.is_zero() {
-                return Some(Response::says(429, "Too many wrong passwords: wait a minute.").with("Retry-After", (left.as_secs() + 1).to_string()));
-            }
-            self.0.insert(from, (wrong - WRONG, last));
+        if let Some(waits) = self.waits(from, now) {
+            return Some(waits);
         }
         let given = given(request);
         let asks = || Some(Response::says(401, "This library has a password.").with("WWW-Authenticate", "Basic realm=\"Armarius\", charset=\"UTF-8\""));
@@ -136,9 +131,26 @@ impl Waits {
             // (compared by their prints too: how long it takes says nothing of the key)
             Given::Key(said) => kosync::keys(password).iter().any(|key| print_of(key) == print_of(said)),
         };
-        if password.is_some_and(is_right) {
-            self.0.remove(&from);
+        if self.counts(from, password.is_some_and(is_right), now) { None } else { asks() }
+    }
+
+    /// The answer to an address that has to wait.
+    pub fn waits(&mut self, from: IpAddr, now: Instant) -> Option<Response> {
+        self.0.retain(|_, (_, last)| now.duration_since(*last) < FORGOTTEN);
+        let (wrong, last) = self.0.get(&from).copied().filter(|(wrong, _)| *wrong >= WRONG)?;
+        let left = WAITS.saturating_sub(now.duration_since(last));
+        if left.is_zero() {
+            self.0.insert(from, (wrong - WRONG, last));
             return None;
+        }
+        Some(Response::says(429, "Too many wrong passwords: wait a minute.").with("Retry-After", (left.as_secs() + 1).to_string()))
+    }
+
+    /// Counts what an address gave: a right one forgets the wrong ones before it. Gives `right` back.
+    pub fn counts(&mut self, from: IpAddr, right: bool, now: Instant) -> bool {
+        if right {
+            self.0.remove(&from);
+            return true;
         }
         // (past so many addresses at once, the oldest is let go of)
         if self.0.len() >= REMEMBERED && !self.0.contains_key(&from) {
@@ -147,7 +159,7 @@ impl Waits {
         }
         let wrong = self.0.entry(from).or_insert((0, now));
         *wrong = (wrong.0 + 1, now);
-        asks()
+        false
     }
 
     pub fn forget(&mut self) {

@@ -27,7 +27,7 @@ import {
   type Grouping,
   type Question,
 } from "./questions";
-import type { KnownReader } from "./readers";
+import type { KnownReader, ReaderSync } from "./readers";
 import type { ReviewBatch } from "./sorting";
 import { applied, unchanged, type Change } from "./editBooks";
 import type { Field } from "./ownFields";
@@ -298,6 +298,9 @@ export function installDevMock() {
   };
   let mailSignInGivenUp: (() => void) | null = null;
   // the e-readers this library knows, and what each held when last seen
+  // (?kobosync in the address: the Kobo syncs with Armarius already; ?kobosync=away: it is not plugged in)
+  const koboAsked = new URLSearchParams(location.search).get("kobosync");
+  let koboSync: ReaderSync = koboAsked === "" ? { on: true, shelf: null, asked: new Date(Date.now() - 7_200_000).toISOString() } : { on: false, shelf: null, asked: null };
   const knownReaders = async (): Promise<KnownReader[]> => {
     const books = (await readerShelf()).flatMap((b) => (b.book === null ? [] : [b.book]));
     const known = [
@@ -309,7 +312,14 @@ export function installDevMock() {
           .filter((r) => !readersForgotten.has(r.key))
           .map((r) => {
             const address = readerAddresses.get(r.key) ?? null;
-            return { ...r, color: readerColors.get(r.key) ?? null, owner: readerOwners.get(r.key) ?? null, address, mailFormats: address ? mailFormatsOf(r.profile) : [] };
+            return {
+              ...r,
+              color: readerColors.get(r.key) ?? null,
+              owner: readerOwners.get(r.key) ?? null,
+              address,
+              mailFormats: address ? mailFormatsOf(r.profile) : [],
+              sync: r.profile === "kobo" ? koboSync : null,
+            };
           })
       : [];
   };
@@ -809,6 +819,16 @@ export function installDevMock() {
           if (address) readerAddresses.set(key, address);
           else readerAddresses.delete(key);
           return null;
+        }
+        case "reader_sync": {
+          const { key, on, shelf } = args as { key: string; on: boolean; shelf: string | null };
+          const reader = (await knownReaders()).find((r) => r.key === key);
+          // (as the Rust side: its settings file is written, except when only the shelf changes)
+          const again = on && koboSync.on && shelf === koboSync.shelf;
+          if (on && (!koboSync.on || again) && (!servedNow().listening || settings.served.reach !== "network")) throw { code: "servedOff", detail: "" };
+          if (koboAsked === "away" && (!on || !koboSync.on || again)) throw { code: "readerNotThere", detail: reader?.name ?? "" };
+          koboSync = on ? { on, shelf, asked: koboSync.asked } : { on, shelf: null, asked: null };
+          return { ...reader, sync: koboSync };
         }
         case "reader_add": {
           const { name, profile, address } = args as { name: string; profile: string; address: string };

@@ -5193,3 +5193,17 @@ READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
 **Not tried**: a real reading of more than a minute; a PDF or a comic to its end in the real window; a library with years of reading; the windows of the Mac and of Linux; two computers. The maintainer's eyes on it: line F18 of the check-list.
 
 **Seen, and left**: "Continue reading" on the home page shows the tabs open, a book just finished among them until its tab is closed.
+
+### A Kobo's own sync (session NW5, 2026-12-29)
+
+A trial: **no Kobo has done it yet**. What is known of the calls, and what each does here, is in [NETWORK.md](NETWORK.md).
+
+- **What it does**: in Settings › E-readers, a Kobo plugged in is told to sync with Armarius. Its "Sync" button then brings it the books of one shelf, or of the library, as KEPUB with their covers and series, and says back how far each was read. `served/kobo.rs` (the calls), `device/kobo_sync.rs` (the settings file), `KoboSync.tsx`.
+- **Read first**, in what Calibre-Web, Komga and Omnibus wrote, and it changed the plan. The settings file keeps more addresses than the one line the plan named, written by the Kobo itself from what the server answers: turned off, all of ours go. A sync needs a call that came with the software of November 2025. And when a book is opened the Kobo asks for its highlights: **an answer of "none" erases those it holds** (88 lost on someone's Kobo, Calibre-Web's issue 2610). Armarius answers "not changed", never "none".
+- **The settings file**: one line changed, the rest byte for byte; a copy first, in the data folder; read again after the writing.
+- **Decided alone**, for the maintainer to say otherwise: a shelf deleted takes nothing off the Kobo; a library that is away is a call refused, not an empty library; PDFs and comics are not sent; a book removed on the Kobo stays in the library and is not sent again; a book of the shop's read while the sync is on has its place answered as received, and the shop never hears of it; the shop's parts (audiobooks, points, wish list) are said off; the line is in Settings › E-readers, not on the reader's page, for the shelf is changed without the reader.
+- **Two faults found by the tests, put right**: "Update the address" with the reader away was said done; a book finished before the answer was confirmed was told back to the Kobo that had said so.
+- **The first file**: 541.41 kB with it (English is read at the start).
+- **No crate added.** The list of the shop's addresses is Calibre-Web's (GPL-3, as Armarius is), and says so.
+- **Tests**: 27 in the Rust with a Kobo played on `127.0.0.1` and a settings file in a made-up folder, five in the window (`koboSync.test.tsx`). Looked at in the browser mode, on made-up books: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English, German and Arabic.
+- **Not tried**: a Kobo, of any age; the house's network; what a Kobo does with its highlights once the sync is turned off (the window says it may erase those of the books received this way, `[thought]`). The words of the languages other than English and French were read by no native speaker.

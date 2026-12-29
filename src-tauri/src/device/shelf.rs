@@ -19,6 +19,7 @@
 //! computer sharing the library knows it): which books are on which reader can then be shown
 //! without the reader.
 
+use super::kobo_sync::{self, Sync};
 use super::store::{self, Store};
 use super::{Device, by_mail, kindle, koreader, manifest_on, profile};
 use crate::bookfile;
@@ -762,6 +763,8 @@ pub struct KnownReader {
     pub address: Option<String>,
     /// What it takes by mail, best first; nothing while it has no address.
     pub mail_formats: Vec<&'static str>,
+    /// How it syncs with Armarius by the network; None: it is no Kobo.
+    pub sync: Option<Sync>,
 }
 
 impl Remembered {
@@ -782,12 +785,15 @@ impl Remembered {
             owner: self.owner.filter(|o| !o.trim().is_empty()),
             address,
             mail_formats,
+            sync: None,
         }
     }
 }
 
 /// Every reader this library was ever sent to or seen with, by name.
 pub fn known(library: &Path, data: &Path) -> Vec<KnownReader> {
+    let syncs = kobo_sync::all(data).unwrap_or_default();
+    let of = crate::folder::read_marker(library).map(|marker| marker.id).unwrap_or_default();
     let ids = index::ids_by_uuid(data).unwrap_or_default();
     let mut out: Vec<KnownReader> = fs::read_dir(library.join(READERS_DIR))
         .into_iter()
@@ -796,6 +802,7 @@ pub fn known(library: &Path, data: &Path) -> Vec<KnownReader> {
         .filter_map(|entry| serde_json::from_slice::<Remembered>(&fs::read(entry.path()).ok()?).ok())
         .filter(|r| !r.key.is_empty())
         .map(|r| r.known(&ids))
+        .map(|reader| KnownReader { sync: (reader.profile == "kobo" && !reader.key.starts_with(BY_MAIL)).then(|| kobo_sync::state_of(&syncs, &reader.key, &of)), ..reader })
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name).then(a.key.cmp(&b.key)));
     out
