@@ -25,12 +25,14 @@ export const engine = {
   gone: [] as unknown[],
   /** The next books opened have pages that do not flow. */
   fixed: false,
+  /** The next books opened are not the file their places were kept in: such a place is looked for as the engine does, and what it throws is thrown. */
+  replaced: false,
   /** What the next books opened say of themselves, beside the chapter "One". */
   book: {} as Partial<FoliateBook>,
 };
 
 export function resetEngine() {
-  Object.assign(engine, { opened: 0, turned: [], work: [], gone: [], fixed: false, book: {} });
+  Object.assign(engine, { opened: 0, turned: [], work: [], gone: [], fixed: false, replaced: false, book: {} });
 }
 
 /** What stands for `view.js`: one chapter, "One". */
@@ -128,6 +130,13 @@ export class FakeView extends HTMLElement {
   }
   async init({ lastLocation }: { lastLocation?: string | null }) {
     engine.work.push("init");
+    if (lastLocation && engine.replaced) {
+      // (its chapter is laid out first, and says where it begins)
+      this.at(0.1);
+      const steps = CFI.parse(lastLocation);
+      (steps.parent ?? steps).shift();
+      CFI.toRange(document, steps);
+    }
     this.at(lastLocation ? 0.4 : 0);
     this.history.pushState(lastLocation ?? 0);
   }
