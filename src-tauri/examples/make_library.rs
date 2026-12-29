@@ -688,6 +688,8 @@ fn card(shared: &Shared, n: usize, planned: &Planned) -> Card {
         reading,
         renaming: Default::default(),
         fields: Default::default(),
+        aside: None,
+        finished: Vec::new(),
         extra: Default::default(),
     }
 }

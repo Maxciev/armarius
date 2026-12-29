@@ -4958,25 +4958,6 @@ Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "C
 
 **Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
 
-### A note shown in its place (session RD4, 2026-12-29)
-
-A call to a note pressed in a book shows the note beside it, over the page, with "Go to the note" and a cross; Escape, a click beside, another page or another panel close it, and the focus goes back to the call. A link that calls no note goes where it went.
-
-- **What is a call**: a link the book says is one (`epub:type="noteref"`, `role="doc-noteref"`, an FB2's note), or a short one: a number, a letter, a star. The short one shows a note only when it leads to an `aside`, to a part said to be notes, or to a paragraph that begins with the same mark and that something else calls a note: a name (`fn12`, `_ftn1`, `notes.xhtml`) or a link back. Eight links that look like calls and are none have a test: a chapter named by its number, an article of a law, a page from an index, a year…
-- **Nothing of the note's markup reaches the window.** The plan was to clean it as a page is. A page is in a frame of its own; the note is in the application's window, where a style kept by that cleaning (`position: fixed`, a background) or a form would dress or imitate the application. So the note is read as a tree of words and of some thirty tags and drawn anew, with no attribute but a language and a direction. A new book, `hostileNotes` in `scripts/hostile-books.mjs`, holds scripts, frames, `on…` attributes, styles, a form, addresses elsewhere: in Chromium nothing ran and nothing was asked of the network, and only the words and one word in bold were left.
-- **The arrow back to the text goes**, and so does the link on the note's own number: closing the note does it.
-- **Measured**: the first file 539.00 kB, from 538.99; the reader's own file, read when a book is opened, 29.21 kB from 20.22.
-
-**Chosen without asking** (the maintainer asleep): "Go to the note" is not offered when the page hides the note; a note of more than 30,000 letters (4,000 when only guessed) is no note, and the link is followed; the note takes the typeface and the size chosen for reading, a little smaller, on the window's own ground; under 150 pixels of room beside the call, it takes the whole page's height.
-
-**Seen on GitHub's machine, not here**: what listens to the calls was read late, as the panels are. A call pressed before it was there was followed as any link. It is in the reader's own file now, and listens from the moment the book is open.
-
-**Seen by looking**: a note called twice showed its own number as a link, for it leads back to its first call. Put right, with its test.
-
-**Tests**: 31 in `src/footnotes.test.ts` on EPUBs and an FB2 read by the engine's own code, 7 in `src/readerFootnote.test.tsx` on the stand-in, 3 on the notes that misbehave. 18 pictures looked at.
-
-**Not tried**: Armarius's own window, on any system; WebKit (`webkit-run.mjs` does not open the new book); a note in a MOBI or an AZW3; a real book. The words of the 16 other languages were read by no native speaker.
-
 ### A chapter scrolled, the text justified or not, a typeface of one's own (session RD6, 2026-12-29)
 
 Three settings of the panel "Display", for the books whose pages flow.
@@ -5020,3 +5001,70 @@ A tool of the reader, "Read aloud" (Ctrl+Shift+U), for the books whose pages flo
 **Checked**: 14 tests on a stand-in of `speechSynthesis`, 7 on the sentences, and the interface's; what the real engine and the real voices did is in READER.md, "Tried, and not tried"; ten pictures looked at, light, dark and light oak, 1,280 by 820 to 480 by 300, in English and in German.
 
 **Not tried**: **nobody heard it**, the sound was off for the night, and only the events were followed; Armarius itself on a Mac; a real book; Japanese, Chinese, Arabic or Hebrew said by a voice; an AZW3 or a MOBI. The words of the 16 other languages were read by no native speaker.
+
+### A note shown in its place (session RD4, 2026-12-29)
+
+A call to a note pressed in a book shows the note beside it, over the page, with "Go to the note" and a cross; Escape, a click beside, another page or another panel close it, and the focus goes back to the call. A link that calls no note goes where it went.
+
+- **What is a call**: a link the book says is one (`epub:type="noteref"`, `role="doc-noteref"`, an FB2's note), or a short one: a number, a letter, a star. The short one shows a note only when it leads to an `aside`, to a part said to be notes, or to a paragraph that begins with the same mark and that something else calls a note: a name (`fn12`, `_ftn1`, `notes.xhtml`) or a link back. Eight links that look like calls and are none have a test: a chapter named by its number, an article of a law, a page from an index, a year…
+- **Nothing of the note's markup reaches the window.** The plan was to clean it as a page is. A page is in a frame of its own; the note is in the application's window, where a style kept by that cleaning (`position: fixed`, a background) or a form would dress or imitate the application. So the note is read as a tree of words and of some thirty tags and drawn anew, with no attribute but a language and a direction. A new book, `hostileNotes` in `scripts/hostile-books.mjs`, holds scripts, frames, `on…` attributes, styles, a form, addresses elsewhere: in Chromium nothing ran and nothing was asked of the network, and only the words and one word in bold were left.
+- **The arrow back to the text goes**, and so does the link on the note's own number: closing the note does it.
+- **Measured**: the first file 539.00 kB, from 538.99; the reader's own file, read when a book is opened, 29.21 kB from 20.22.
+
+**Chosen without asking** (the maintainer asleep): "Go to the note" is not offered when the page hides the note; a note of more than 30,000 letters (4,000 when only guessed) is no note, and the link is followed; the note takes the typeface and the size chosen for reading, a little smaller, on the window's own ground; under 150 pixels of room beside the call, it takes the whole page's height.
+
+**Seen on GitHub's machine, not here**: what listens to the calls was read late, as the panels are. A call pressed before it was there was followed as any link. It is in the reader's own file now, and listens from the moment the book is open.
+
+**Seen by looking**: a note called twice showed its own number as a link, for it leads back to its first call. Put right, with its test.
+
+**Tests**: 31 in `src/footnotes.test.ts` on EPUBs and an FB2 read by the engine's own code, 7 in `src/readerFootnote.test.tsx` on the stand-in, 3 on the notes that misbehave. 18 pictures looked at.
+
+**Not tried**: Armarius's own window, on any system; WebKit (`webkit-run.mjs` does not open the new book); a note in a MOBI or an AZW3; a real book. The words of the 16 other languages were read by no native speaker.
+
+### A reading life, in the Rust (2026-12-29)
+
+Session RL1 of the audit, against the contract of [READING-LIFE.md](READING-LIFE.md). Nothing of it shows yet: the window is RL2's. What changed in the contract is there, under "Changed while built".
+
+**First, what 0.9.3 does of a status it does not know** `[seen]`, in the code of the tag. Not what the contract thought: a book with `reading.status: "aside"` is shown as not read, and an e-reader that has the book begun writes "reading" over it each time it is plugged in. What it does not know at the top of a card, it keeps. So "set aside" is a key of its own (`aside`, the moment it was), and `reading` goes on saying how far the book was read.
+
+- **The marks** (`folder/marks.rs`): read, on a day when one is given; set aside and taken up again; the days finished; the stars alone. Each is one gesture of Ctrl+Z, and none renames a folder. A book marked read by hand has no day unless one is given; read to its end in Armarius, it has that day; on an e-reader, the day the reader says, unless that is after today.
+- **"To read"** (`folder/shelves.rs`): a shelf whose identity is `to-read`, made by the first book put on it. A book that becomes read leaves it; Ctrl+Z puts it back at its place.
+- **KOReader's "abandoned"** is set aside, when it is later than the library's own word: a book taken up again here stays so though the reader goes on saying "abandoned".
+- **The journal** (`folder/journal.rs`): a line a stretch, in this computer's file of the year. A line cut by a loss of power costs that line alone. **The year** is made of the days on the cards, which the index has, and of every computer's files.
+- **The goals** (`folder/goals.rs`): `goals.json`, never written over when it cannot be read or is a later version's.
+- **The index** (`folder/find.rs`): a table of the days finished, the order `finished`, books set aside among the filters and the counts. `SEARCH_VERSION` is 7: the first opening after the update reads every card again.
+
+**Decided alone**: a book read is never "set aside"; "not read" takes the days off too, and the card with them is kept in `history/`; a book read again to its end does not get its second day by itself (the window asks); two books made one keep the days of both; a day, a week and a month are those of the computer that asks, the time zone being asked of SQLite rather than of one library more; `shelf_order` is no gesture of Ctrl+Z, as a shelf's name; the computer's identity is a small file of its own (`folder/this_computer.rs`), which goes once RD1 is in.
+
+**Measured**, a library of 10,000 made-up books.
+
+| On GitHub's machines (job `budgets`) | `main` and three other branches, seven runs of the same night | This branch, three runs | Ceiling |
+|---|---|---|---|
+| Search, one word | 0.21 to 0.34 ms | 0.13 to 0.21 ms | 0.7 |
+| Opening with nothing to do | 0.14 to 0.26 ms | 0.09 to 0.12 ms | 0.5 |
+| One book changed | 1.1 to 1.5 ms | 1.0 to 1.3 ms | 2.3 |
+| Wall by series, the first time | 5.4 to 7.5 ms | 4.6 to 6.2 ms | 14.2 |
+| Every card read, the index written | 5.5 to 7.1 s | 4.5 to 6.1 s | |
+| 5,000 books' tag renamed | 24.3 to 39.3 s | 21.3 to 27.7 s | 81.5 |
+
+On the maintainer's computer, the two programs at the same moment, each on its own copy of the library and its own cores, then the cores exchanged; other sessions were building.
+
+| Here, before and after | First pair | Cores exchanged |
+|---|---|---|
+| Every card read, the index written | 17.8 s, 18.1 s | 12.8 s, 13.2 s |
+| A thousand books given a tag | 22.5 s, 22.5 s | 21.4 s, 20.3 s |
+| Wall by series, the first time | 12.1 ms, 12.4 ms | 8.8 ms, 10.6 ms |
+| Search, one word | 0.62 ms, 0.40 ms | 0.60 ms, 1.1 ms |
+| The median of 175 lines, after over before | 0.97 | 1.19 |
+
+The lines under 5 ms go from half to three times, both ways, on code nobody touched: they say nothing here.
+
+The index's writing is some 2 to 3 % dearer; this branch made nothing faster, its runs fell on quicker machines. The 17 ceilings hold. No book of this library has a day finished: a library where many do was not measured.
+
+**Tests**: 22 new, beside the code; 929 pass, and clippy.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, three findings, all right. Days typed by hand were nowhere once a book was marked "not read" and its card written again since (Ctrl+Z then refuses): a change that takes days off keeps the earlier card in `history/`. A card whose `finished` or `aside` had another shape than expected made the book unreadable: any shape is read, and kept as text. The contract said that Ctrl+Z puts a book back on "To read" whoever marked it read: what the reader and an e-reader mark was never a gesture, and it says so now. What was put right was read once more: `PASS`, one finding, right too. With a day written since, "Undo" on the book's page removed the entry that held the days without giving them back; it puts them beside the later day now. That last correction, with its test, was not read again.
+
+**Not tried**: the window; a real e-reader; a sync tool between two computers; 0.9.3 itself on a card of today (code that reads and writes a card as it does was); a journal of several years, whose time to read is not measured.
+
+**Seen, and left**: a card marked read by an earlier version from an e-reader has the date of its last reading, which could give the day it was finished: nothing is made of it, a date of last reading being no more than that. Two books made one leave "To read" as it was.
