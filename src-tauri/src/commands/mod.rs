@@ -1,4 +1,5 @@
-//! The window's commands that are not in `lib.rs`: a file for each field (docs/AFTER-1.0.md, "Where
-//! sessions meet").
+//! The window's commands kept out of `lib.rs`, by what they are about: a file for each field
+//! (docs/AFTER-1.0.md, "Where sessions meet").
 
+pub mod fields;
 pub mod served;

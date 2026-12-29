@@ -58,7 +58,8 @@ export function focusWhenThere(find: () => HTMLElement | null, wait = WAIT, brin
 /** The head of what is shown: a book's page, or the page in the window's body. */
 function headOf(view: View, scrollRef: RefObject<HTMLElement | null>): HTMLElement | null {
   const page = view.kind === "book" ? document.querySelector<HTMLElement>(".book-layer") : scrollRef.current;
-  return page?.querySelector<HTMLElement>("h1") ?? null;
+  // ("In the text": in its box, once the index is on)
+  return page?.querySelector<HTMLElement>("#text-box") ?? page?.querySelector<HTMLElement>("h1") ?? null;
 }
 
 /**

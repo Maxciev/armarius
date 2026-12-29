@@ -33,7 +33,7 @@
 
 use super::apply::{tidy_back, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry, history};
-use super::{bin, edit, index, names, shelves};
+use super::{bin, edit, fields, find, index, names, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -107,6 +107,16 @@ pub enum Way {
     /// where it was; done again, it goes to the bin again.
     #[serde(rename_all = "camelCase")]
     Spare { id: i64, book: String, title: String, name: String, entry: Option<String> },
+    /// Values of fields of one's own given to a book (`edit::give_each`): each field as it was, and
+    /// the entry of `history/` that holds the card before. The card is not put back whole, as
+    /// `Card` does: a value of the user's own renames neither the folder nor the files.
+    #[serde(rename_all = "camelCase")]
+    Values { id: i64, book: String, title: String, back: Vec<OwnValue>, seen: String, kept: String },
+    /// A field of one's own the gesture made or brought back (`on`), or removed. Its values are on
+    /// the books' cards, each with its own way. One made goes only once no book has a value in it:
+    /// a value typed since keeps it.
+    #[serde(rename_all = "camelCase")]
+    Field { field: String, name: String, on: bool },
 }
 
 /// The stars a card had, when it said they changed, and the entry of `history/` that holds it.
@@ -116,6 +126,36 @@ pub struct Rated {
     back: Option<f64>,
     back_changed: Option<String>,
     kept: String,
+}
+
+/// What a card said of one field of one's own: its value, when it changed and where it came from.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnValue {
+    field: String,
+    value: Option<serde_json::Value>,
+    changed: Option<String>,
+    sources: Option<Vec<crate::sorting::Message>>,
+}
+
+impl OwnValue {
+    fn on(card: &Card, field: &str) -> OwnValue {
+        let name = fields::on_card(field);
+        OwnValue { field: field.into(), value: card.fields.get(field).cloned(), changed: card.changed.get(&name).cloned(), sources: card.sources.get(&name).cloned() }
+    }
+
+    fn put_back(&self, card: &mut Card) {
+        let name = fields::on_card(&self.field);
+        match &self.value {
+            Some(value) => card.fields.insert(self.field.clone(), value.clone()),
+            None => card.fields.remove(&self.field),
+        };
+        match &self.sources {
+            Some(sources) => card.sources.insert(name.clone(), sources.clone()),
+            None => card.sources.remove(&name),
+        };
+        changed_back(card, &name, &self.changed);
+    }
 }
 
 /// Puts back when the card said the field changed.
@@ -154,10 +194,17 @@ impl Way {
         way
     }
 
+    /// Values given to these fields of one's own, from the card `before`, which the entry `kept` of
+    /// `history/` holds, to the card `after`.
+    pub fn values<'a>(id: i64, before: &Card, after: &Card, kept: String, of: impl Iterator<Item = &'a str>) -> Way {
+        Way::Values { id, book: after.id.clone(), title: after.title.clone(), back: of.map(|field| OwnValue::on(before, field)).collect(), seen: seen(after), kept }
+    }
+
     /// How many books it touches.
-    fn books(&self) -> usize {
+    pub fn books(&self) -> usize {
         match self {
             Way::Shelf { books, .. } => books.len(),
+            Way::Field { .. } => 0,
             _ => 1,
         }
     }
@@ -207,6 +254,10 @@ pub enum Kind {
     Rename,
     /// What was read, brought from the file of another service (`readings.rs`).
     Readings,
+    /// calibre's columns made fields of one's own, with their values (`columns.rs`).
+    ColumnsBrought,
+    /// A field of one's own removed.
+    FieldRemoved,
 }
 
 impl Kind {
@@ -397,6 +448,8 @@ pub struct Turned {
     pub gone: Vec<i64>,
     /// A shelf changed: the window asks for the shelves again.
     pub shelves: bool,
+    /// The library's fields changed: the window asks for them again.
+    pub fields: bool,
     /// The books left alone, changed since the gesture (or gone).
     pub left: Vec<LeftAlone>,
     /// A gesture that cannot be taken back: said, and passed.
@@ -410,6 +463,7 @@ enum Effect {
     Changed(Box<Book>),
     Gone(i64),
     Shelf,
+    Field,
 }
 
 /// What the system's recycle bin is asked to do: put back the folder that was at a path, or take
@@ -469,13 +523,14 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         match turn_way(library, data, &way, back, now, bins) {
             Ok((next, effects, left)) => {
                 entry.steps[at] = Step { way: next, state: if back { State::Undone } else { State::Done } };
-                turned.count += way.books() - left.len();
+                turned.count += way.books().saturating_sub(left.len());
                 turned.left.extend(left);
                 for effect in effects {
                     match effect {
                         Effect::Changed(book) => turned.changed.push(*book),
                         Effect::Gone(id) => turned.gone.push(id),
                         Effect::Shelf => turned.shelves = true,
+                        Effect::Field => turned.fields = true,
                     }
                 }
             }
@@ -496,8 +551,10 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
 
 fn title_of(way: &Way) -> String {
     match way {
-        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } | Way::Spare { title, .. } => title.clone(),
-        Way::Shelf { name, .. } => name.clone(),
+        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } | Way::Spare { title, .. } | Way::Values { title, .. } => {
+            title.clone()
+        }
+        Way::Shelf { name, .. } | Way::Field { name, .. } => name.clone(),
     }
 }
 
@@ -556,6 +613,22 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
                 shelves::put(library, data, shelf, &moved, target, now)?;
             }
             Ok((way.clone(), vec![Effect::Shelf], left))
+        }
+        Way::Values { id, book, title: _, back: were, seen, kept } => {
+            let (location, mut open) = held(library, data, *id, book, seen)?;
+            let next = values_back(&mut open, *id, were, kept, now)?;
+            drop(open);
+            Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
+        }
+        Way::Field { field, name, on } => {
+            let present = if back { !on } else { *on };
+            // (the books are taken back before it: a value still there was typed since)
+            if *on && !present && find::field_books(data, field)? > 0 {
+                return Err(AppError::new("changedSince", name));
+            }
+            fields::turn(library, field, present, now)?;
+            index::fields_changed(library, data)?;
+            Ok((way.clone(), vec![Effect::Field], vec![]))
         }
         Way::Files { id, book, title, files, on, entries, back_changed } => {
             let (location, mut open) = Open::book(library, data, *id)?;
@@ -682,6 +755,21 @@ fn mark_back(open: &mut Open, id: i64, mark: &Option<Reading>, back_changed: &Op
         Some(again) => Way::rated(id, &before, &open.card, again),
         None => Way::reading(id, &before, &open.card),
     })
+}
+
+/// Puts back these fields of one's own on the card held, as `mark_back` does a mark of reading.
+fn values_back(open: &mut Open, id: i64, were: &[OwnValue], kept: &str, now: i64) -> AppResult<Way> {
+    let again = open.keep(now, false)?;
+    let left = open.card.clone();
+    let before = std::cell::RefCell::new(left.clone());
+    open.write(|card| {
+        before.replace(card.clone());
+        for was in were.iter().filter(|was| card.fields.get(&was.field) == left.fields.get(&was.field)).cloned().collect::<Vec<_>>() {
+            was.put_back(card);
+        }
+    })?;
+    forget_entry(&open.dir, kept);
+    Ok(Way::values(id, &before.into_inner(), &open.card, again, were.iter().map(|was| was.field.as_str())))
 }
 
 /// Two entries of a card's files that are one file: the same content, else the same name.

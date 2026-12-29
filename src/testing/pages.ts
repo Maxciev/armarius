@@ -8,6 +8,8 @@ import "../components/SortPage";
 import "../components/ReaderPage";
 import "../components/MissingPage";
 import "../components/HomePage";
+import "../components/TextPage";
+import "../components/AlsoInText";
 import "../components/BookReader";
 import "../reader/Contents";
 import "../reader/Display";

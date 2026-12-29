@@ -32,6 +32,7 @@ const loadSortPage = () => import("./SortPage");
 const loadReaderPage = () => import("./ReaderPage");
 const loadMissingPage = () => import("./MissingPage");
 const loadTagsPage = () => import("./TagsPage");
+const loadTextPage = () => import("./TextPage");
 // (the home page too: when Armarius opens on it, its file is read as soon as that is known, with
 // the library, see `useOpening`)
 export const loadHomePage = () => import("./HomePage");
@@ -45,12 +46,28 @@ export const ReaderPage = lazy(() => loadReaderPage().then((m) => ({ default: m.
 export const MissingPage = lazy(() => loadMissingPage().then((m) => ({ default: m.MissingPage })));
 export const TagsPage = lazy(() => loadTagsPage().then((m) => ({ default: m.TagsPage })));
 export const HomePage = lazy(() => loadHomePage().then((m) => ({ default: m.HomePage })));
+export const TextPage = lazy(() => loadTextPage().then((m) => ({ default: m.TextPage })));
+// (the Library's line of the text, read when the text's index is first there to answer)
+export const AlsoInText = lazy(() => import("./AlsoInText").then((m) => ({ default: m.AlsoInText })));
 const PaletteLoaded = lazy(() => loadPalette().then((m) => ({ default: m.Palette })));
 
 /** Reads the pages loaded when asked, once the window is idle; returns what stops it. */
 export function readAhead(): () => void {
   const read = () => {
-    for (const load of [loadSettingsPage, loadSortPage, loadReaderPage, loadMissingPage, loadTagsPage, loadHomePage, loadPalette, loadEditDialog, loadGroupedWall, loadFieldInputs, loadFieldFilters])
+    for (const load of [
+      loadSettingsPage,
+      loadSortPage,
+      loadReaderPage,
+      loadMissingPage,
+      loadTagsPage,
+      loadTextPage,
+      loadHomePage,
+      loadPalette,
+      loadEditDialog,
+      loadGroupedWall,
+      loadFieldInputs,
+      loadFieldFilters,
+    ])
       load().catch(() => {
         // (asked again when the page is)
       });
