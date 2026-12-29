@@ -37,6 +37,7 @@ pub mod convert;
 #[cfg(desktop)]
 pub mod desktop;
 pub mod device;
+pub mod dictionary;
 pub mod discover;
 pub mod durable;
 pub mod error;
@@ -3126,6 +3127,8 @@ pub fn run() {
             commands::reader::set_computer_name,
             commands::reader::system_fonts,
             // the text of the whole library
+            commands::reader::define,
+            commands::reader::set_dictionary,
             commands::text::text_index,
             commands::text::set_text_index,
             commands::text::text_index_pause,
