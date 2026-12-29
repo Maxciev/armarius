@@ -207,14 +207,33 @@ function booksIn(library) {
   return new Map(cards.map((entry) => [cardOf(entry.parentPath).id, entry.parentPath]));
 }
 
+/** The books whose title was changed on the phone: their files have other names there. */
+const retitled = new Set();
+
+/** A book's files and its cover, by their names (not its card, nor what is kept of it as it was). */
+const namesIn = (dir) =>
+  readdirSync(dir, { withFileTypes: true })
+    .flatMap((entry) => (entry.isFile() && entry.name !== "book.json" ? [entry.name] : []))
+    .sort();
+
 /** What the phone has of these books is what the computer has: each file and each cover, byte for byte. */
 function same(theirs, mine, ids) {
   let files = 0;
   for (const id of ids) {
     const [there, here] = [theirs.get(id), mine.get(id)];
     must(here, `the book ${id} is not there`);
-    const names = readdirSync(there).filter((name) => name !== "book.json");
-    must(JSON.stringify(readdirSync(here).sort()) === JSON.stringify([...names, "book.json"].sort()), `${here}: ${readdirSync(here)}`);
+    const names = namesIn(there);
+    if (retitled.has(id)) {
+      const prints = (dir) =>
+        namesIn(dir)
+          .map((name) => print(join(dir, name)))
+          .sort()
+          .join();
+      must(prints(here) === prints(there), `${here}: other files than the computer's: ${namesIn(here)}`);
+      files += names.length;
+      continue;
+    }
+    must(namesIn(here).join("/") === names.join("/"), `${here}: ${namesIn(here)}, and there: ${names}`);
     for (const name of names) must(print(join(there, name)) === print(join(here, name)), `${join(here, name)} is another file`);
     must(cardOf(here).title === cardOf(there).title, `${here}: another title`);
     files += names.length;
@@ -369,6 +388,31 @@ try {
     return report.changed;
   });
 
+  await step("a title changed on the phone renames its files there, and the computer's next change takes none away", async () => {
+    const mine = (await phone.books()).find((book) => book.title !== "The lamp put out");
+    const [id, was] = [...booksIn(taken)].find(([, dir]) => cardOf(dir).title === mine.title);
+    const named = namesIn(was);
+    const theirs = (await computer.books()).find((book) => book.title === mine.title);
+    // (all the rest as the card has it)
+    const edit = (dir, change) => {
+      const { title, authors, series = null, cycle = null, tags = [], languages = [], published = null, publisher = null, rating = null } = cardOf(dir);
+      return { title, authors, series, cycle, tags, languages, published, publisher, description: null, rating, fields: {}, ...change };
+    };
+    await phone.invoke("book_update", { id: mine.id, edit: edit(was, { title: "A title of the phone's own" }) });
+    retitled.add(id);
+    must(namesIn(booksIn(taken).get(id)).join("/") !== named.join("/"), "the edit renamed no file: this step shows nothing");
+    for (const rating of [1, 2]) {
+      await computer.invoke("book_update", { id: theirs.id, edit: edit(booksIn(library).get(id), { rating }) });
+      const report = await again();
+      must(report.changed === 1 && report.taken === 0, JSON.stringify(report));
+      const dir = booksIn(taken).get(id);
+      must(cardOf(dir).title === "A title of the phone's own" && cardOf(dir).rating === rating, "a change is lost");
+      must(cardOf(dir).files.length > 0 && cardOf(dir).files.every((file) => existsSync(join(dir, file.name))), "the card names a file that is not there");
+      same(booksIn(library), booksIn(taken), [id]);
+    }
+    return namesIn(booksIn(taken).get(id)).join(", ");
+  });
+
   await step("the whole library is begun, and the phone's program ended in the middle", async () => {
     line.cutsAt = null;
     await phone.eval(`void window.__TAURI_INTERNALS__.invoke("taking_start", ${JSON.stringify({ address, password: null, shelves: null })}).catch(() => {})`);
@@ -426,9 +470,16 @@ try {
   await step("the library given was not touched but by its own Armarius", async () => {
     const after = filesOf(library);
     const changed = [...new Set([...before.keys(), ...after.keys()])].filter((name) => before.get(name) !== after.get(name));
-    // (the title changed on the computer: that book's card, and what is kept of it as it was)
-    must(changed.filter((name) => name.endsWith("book.json") && !name.includes("history")).length === 1, changed.join("; "));
-    must(!changed.some((name) => /\.(epub|jpg|pdf)$/i.test(name)), changed.join("; "));
+    // (the two books changed on the computer: their cards, what is kept of them as they were, and the
+    // names one takes with its new title. No file is another one.)
+    const cards = [...booksIn(library).values()].map((dir) => relative(library, join(dir, "book.json")));
+    must(cards.filter((name) => before.get(name) !== after.get(name)).length === 2, changed.join("; "));
+    const books = (all) =>
+      [...all]
+        .flatMap(([name, print]) => (/\.(epub|jpg|pdf)$/i.test(name) && !name.includes("history") ? [print] : []))
+        .sort()
+        .join();
+    must(books(before) === books(after), changed.join("; "));
   });
   await phone.invoke("taking_forget");
   must(!JSON.stringify(await phone.invoke("taking_state")).includes("127.0.0.1"), "the computer is not forgotten");

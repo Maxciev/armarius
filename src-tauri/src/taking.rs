@@ -18,6 +18,9 @@
 //! - What was changed here stays: a card changed on both sides takes each field from the side that
 //!   changed it, and this device's where both did; a file, or a cover, changed here is not replaced.
 //!   What is on the disk says it, by its print: only bytes the computer gave are replaced or taken away.
+//! - A file is known by its bytes before its name (`pairing`): a title changed renames a book's files,
+//!   here as there. One renamed is still the one it was, and keeps the name it has here.
+//! - What is there and cannot be read is not taken for nothing: the book waits for the next time.
 //! - A file the computer's card names and its disk has not is not one its user removed: nothing here
 //!   follows it, and the book is asked again the next time.
 //! - Nothing leaves this device but the questions, and no book leaves it: one the computer no longer
@@ -32,6 +35,7 @@ use crate::library::{self, LibraryView};
 use crate::oauth::percent_encode;
 use crate::{durable, net};
 use base64::Engine;
+use pairing::Does;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -89,9 +93,9 @@ pub struct CardGiven {
     pub card: Value,
     /// Those that are there.
     pub files: Vec<FileGiven>,
-    /// Those the card names and the disk has not.
+    /// Those the card names and the disk has not, as the card remembers them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub missing: Vec<String>,
+    pub missing: Vec<FileGiven>,
     /// Whether the cover is there; the card says whether the book has one.
     pub cover: bool,
 }
@@ -149,7 +153,13 @@ struct Record {
     stamp: String,
     /// The files as they were given.
     given: Vec<FileGiven>,
+    /// The card as it was given, each file with the print it came with: by it a file is known here
+    /// under whatever name (`pairing`).
     card: Card,
+    /// The print of the cover as it was last given: with none here and none on the card here, it was
+    /// deleted here.
+    #[serde(default)]
+    cover: Option<String>,
     /// The prints of all the computer ever gave of this book, files and covers, written before they
     /// take their place: bytes of another print are this device's own.
     prints: BTreeSet<String>,
@@ -711,11 +721,12 @@ impl Taking<'_> {
         card::write_json(&record_path(self.data, &record.id), record)
     }
 
-    /// The book as given now, to be kept: with nothing of it missing, its stamp says so.
-    fn as_given(&self, given: &CardGiven, card: Card, has_cover: bool, prints: BTreeSet<String>) -> Record {
-        let whole = given.missing.is_empty() && (has_cover || !(given.cover || card.cover.is_some()));
+    /// The book as given now, to be kept: with nothing of it missing, its stamp says so. `card` has
+    /// its files with the prints they came with.
+    fn as_given(&self, given: &CardGiven, card: Card, cover: Option<String>, prints: BTreeSet<String>) -> Record {
+        let whole = given.missing.is_empty() && (cover.is_some() || !(given.cover || card.cover.is_some()));
         let stamp = if whole { given.stamp.clone() } else { String::new() };
-        Record { id: card.id.clone(), library: self.source.to_string(), stamp, given: given.files.clone(), card, prints }
+        Record { id: card.id.clone(), library: self.source.to_string(), stamp, given: given.files.clone(), card, cover, prints }
     }
 
     /// A book that is not here: its folder is made whole apart, then takes its place.
@@ -730,7 +741,7 @@ impl Taking<'_> {
         }
         card.files = coming.files.iter().map(|(_, file)| file.clone()).collect();
         // (before the cover is said to be the one that came: a cover said and not given is missing)
-        let record = self.as_given(given, card.clone(), coming.cover.is_some(), coming.prints());
+        let record = self.as_given(given, card.clone(), coming.cover.as_deref().map(print_of_bytes), coming.prints());
         card.cover = coming.cover.as_ref().map(|_| COVER_FILE.to_string());
         if let Some(cover) = &coming.cover {
             durable::write(&made.join(COVER_FILE), cover).map_err(unwritten)?;
@@ -760,33 +771,9 @@ impl Taking<'_> {
         let mine = Card::read(dir)?;
         // (without what it was given as, everything that differs is taken as changed here)
         let mut record = record.unwrap_or_else(|| Record { id: theirs.id.clone(), library: self.source.to_string(), card: Card { id: theirs.id.clone(), ..Default::default() }, ..Default::default() });
-        // (by a name as a folder of Windows or of the Mac knows it: "A.epub" is "a.epub")
-        let entry = |card: &Card, name: &str| card.files.iter().find(|file| names::key(&file.name) == names::key(name)).cloned();
-        let of_the_card = |card: &Card, name: &str| entry(card, name).map_or_else(|| name.to_string(), |file| file.name);
-        // What the disk has under a name, by its print: read whole, since a size says little.
-        let on_disk = |name: &str| own_file(dir, name).map(|path| create::hash_file(&path).map(|(print, _)| print)).transpose();
-        let was_given = |file: &FileGiven| record.given.contains(file);
-
-        // The files to bring: one the computer changed, unless it is here already, or this device has its
-        // own; one the card here has and the disk has not. (One given before that the card here has no
-        // more was removed here.)
-        let mut wanted = Vec::new();
-        let mut here_already = Vec::new();
-        for (n, file) in given.files.iter().enumerate() {
-            let named = entry(&mine, &file.name);
-            let name = of_the_card(&mine, &file.name);
-            if was_given(file) {
-                if named.is_some() && own_file(dir, &name).is_none() {
-                    wanted.push(n);
-                }
-                continue;
-            }
-            match on_disk(&name)? {
-                Some(print) if file.sha256.as_ref() == Some(&print) => here_already.push((n, name, print)),
-                Some(print) if !record.prints.contains(&print) => {}
-                _ => wanted.push(n),
-            }
-        }
+        // The files to bring: read before anything is held, since they may be long to come.
+        let looked = pairing::plan(dir, &mine, given, &record)?;
+        let wanted: Vec<usize> = (0..given.files.len()).filter(|n| matches!(looked.does[*n].0, Does::Comes { .. })).collect();
         let coming = self.bring(given, &theirs, &wanted, at)?;
 
         let mut open = Open::at(dir)?;
@@ -795,60 +782,70 @@ impl Taking<'_> {
         }
         let mine = open.card.clone();
         let mut changed = false;
+        // (looked at again, the book held: it may have been renamed or changed while the files came.
+        // The cover before anything is written: one that cannot be read now is not one that is not there.)
+        let plan = pairing::plan(dir, &mine, given, &record)?;
+        let cover_here = cover_print(dir)?;
         // (first what is about to come: stopped in the middle, it is still known as the computer's)
         let known = record.prints.len();
         record.prints.extend(coming.prints());
-        record.prints.extend(here_already.iter().map(|(_, _, print)| print.clone()));
+        record.prints.extend(plan.does.iter().filter_map(|(does, _)| if let Does::IsHere { print, .. } = does { Some(print.clone()) } else { None }));
         if record.prints.len() > known {
             self.keep(&record)?;
         }
 
-        let mut placed: Vec<card::BookFile> = Vec::new();
-        for (n, name, print) in here_already {
-            let file = &given.files[n];
-            let said = entry(&theirs, &file.name).unwrap_or_default();
-            placed.push(card::BookFile { name, size: file.size, sha256: Some(print), ..said });
-        }
-        for (n, file) in &coming.files {
-            let name = of_the_card(&mine, &file.name);
-            match on_disk(&name)? {
-                // (changed here while it came)
-                Some(print) if !record.prints.contains(&print) => continue,
-                Some(_) if name != file.name => fs::remove_file(dir.join(&name))?,
-                _ => {}
-            }
-            durable::rename(&coming.file(*n), &dir.join(&file.name)).map_err(unwritten)?;
-            placed.push(file.clone());
-            changed = true;
-        }
+        // The files as the card here is to have them, and as they were given: with the print each came with.
         let mut files: Vec<card::BookFile> = Vec::new();
-        for file in &given.files {
-            let now = placed.iter().find(|placed| names::key(&placed.name) == names::key(&file.name)).cloned();
-            files.extend(now.or_else(|| entry(&mine, &file.name)));
+        let mut as_given: Vec<card::BookFile> = Vec::new();
+        // (one to bring that was not known to be when the files were asked: the next time)
+        let mut late: HashSet<&str> = HashSet::new();
+        for (n, (does, last)) in plan.does.iter().enumerate() {
+            let file = &given.files[n];
+            let said = theirs.files.iter().find(|said| said.name == file.name).cloned().unwrap_or_else(|| card::BookFile { name: file.name.clone(), size: file.size, ..Default::default() });
+            let mut print = file.sha256.clone();
+            match does {
+                Does::Stays { mine: at } => {
+                    files.push(mine.files[*at].clone());
+                    print = if record.given.contains(file) { last.clone() } else { print };
+                }
+                Does::Removed => print = if record.given.contains(file) { last.clone() } else { print },
+                Does::IsHere { name, print } => files.push(card::BookFile { name: name.clone(), size: file.size, sha256: Some(print.clone()), ..said.clone() }),
+                Does::Comes { name, mine: at } => {
+                    let Some((_, came)) = coming.files.iter().find(|(of, _)| *of == n) else {
+                        late.insert(&file.name);
+                        files.extend(at.map(|at| mine.files[at].clone()));
+                        continue;
+                    };
+                    // (the name of the same file, by other capitals)
+                    if let Some(old) = at.map(|at| &mine.files[at].name).filter(|old| *old != name)
+                        && let Some(old) = own_file(dir, old)
+                    {
+                        fs::remove_file(old)?;
+                    }
+                    durable::rename(&coming.file(n), &dir.join(name)).map_err(unwritten)?;
+                    files.push(card::BookFile { name: name.clone(), ..came.clone() });
+                    print = came.sha256.clone();
+                    changed = true;
+                }
+            }
+            as_given.push(card::BookFile { sha256: print, ..said });
         }
+        files.extend(plan.stays.iter().map(|at| mine.files[*at].clone()));
         // What the computer gives no more goes, unless it is this device's, or only missing there. (To
         // the library's bin: it may be the last one there is. Not what is on the disk under its name if
         // the card gives that name to a file that stays: all of those are known first.)
-        let mut leaving: Vec<&card::BookFile> = Vec::new();
-        for file in mine.files.iter().filter(|file| given.files.iter().all(|other| names::key(&other.name) != names::key(&file.name))) {
-            let missing = given.missing.iter().any(|name| names::key(name) == names::key(&file.name));
-            let print = if missing { None } else { on_disk(&file.name)?.or_else(|| file.sha256.clone()) };
-            if print.is_some_and(|print| record.prints.contains(&print)) {
-                leaving.push(file);
-            } else {
-                files.push(file.clone());
-            }
-        }
         let staying = Card { files: files.clone(), ..mine.clone() };
-        for file in leaving {
-            bin::file_away(self.library, dir, &staying, file, &mine.title)?;
+        for (at, _) in &plan.leaves {
+            bin::file_away(self.library, dir, &staying, &mine.files[*at], &mine.title)?;
             changed = true;
         }
 
-        let cover_here = fs::read(dir.join(COVER_FILE)).ok().as_deref().map(print_of_bytes);
-        if cover_here.as_ref().is_none_or(|print| record.prints.contains(print)) {
+        let cover_given = coming.cover.as_deref().map(print_of_bytes);
+        // (deleted here, and still the one that was given: another one comes)
+        let deleted = cover_here.is_none() && mine.cover.is_none() && record.cover.is_some() && record.cover == cover_given;
+        if !deleted && cover_here.as_ref().is_none_or(|print| record.prints.contains(print)) {
             match &coming.cover {
-                Some(bytes) if Some(print_of_bytes(bytes)) != cover_here => {
+                Some(bytes) if cover_given != cover_here => {
                     durable::write(&dir.join(COVER_FILE), bytes).map_err(unwritten)?;
                     changed = true;
                 }
@@ -875,10 +872,21 @@ impl Taking<'_> {
             open.write(|card| *card = written(card).unwrap_or_else(|_| next.clone()))?;
             changed = true;
         }
-        // (a file missing there is still one that was given: removed here meanwhile, it does not come back)
-        let missing = record.given.iter().filter(|file| given.missing.iter().any(|name| names::key(name) == names::key(&file.name))).cloned().collect::<Vec<_>>();
-        let mut now = self.as_given(given, theirs, coming.cover.is_some(), record.prints);
-        now.given.extend(missing);
+        // (a file missing there is still one that was given: removed here meanwhile, it does not come
+        // back. One that is late is still what it was the last time.)
+        let unsaid = |name: &str| as_given.iter().all(|file| names::key(&file.name) != names::key(name));
+        let still: Vec<card::BookFile> = record.card.files.iter().filter(|file| unsaid(&file.name) && (late.contains(&*file.name) || pairing::missing_there(given, file))).cloned().collect();
+        let (no_cover, last_cover) = (!given.cover && theirs.cover.is_none(), record.cover);
+        let mut now = self.as_given(given, theirs, cover_given, record.prints);
+        now.given.retain(|file| !late.contains(&*file.name));
+        now.given.extend(record.given.into_iter().filter(|file| still.iter().any(|still| still.name == file.name)));
+        now.card.files = as_given.into_iter().chain(still).collect();
+        if !late.is_empty() {
+            now.stamp.clear();
+        }
+        if !no_cover && now.cover.is_none() {
+            now.cover = last_cover;
+        }
         self.keep(&now)?;
         drop(open);
         if let Ok(folder) = dir.strip_prefix(self.library) {
@@ -889,9 +897,20 @@ impl Taking<'_> {
     }
 }
 
+/// The print of a book's cover; None when it has none. One that cannot be read is an error.
+fn cover_print(dir: &Path) -> AppResult<Option<String>> {
+    match fs::read(dir.join(COVER_FILE)) {
+        Ok(bytes) => Ok(Some(print_of_bytes(&bytes))),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
 fn print_of_bytes(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
 }
+
+mod pairing;
 
 #[cfg(test)]
 mod tests;

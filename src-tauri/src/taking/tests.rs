@@ -5,7 +5,7 @@
 use super::*;
 use crate::folder::bin::tests::folder_bytes;
 use crate::folder::card::{BookFile, CARD_FORMAT, SeriesRef};
-use crate::folder::shelves;
+use crate::folder::{edit, shelves};
 use crate::served::Server;
 use crate::settings::Served;
 use serde_json::json;
@@ -666,4 +666,239 @@ fn an_address_is_taken_as_it_is_typed_or_copied() {
         assert_eq!(tidied(typed).unwrap_err().code, "takingBadAddress", "{typed}");
     }
     assert!(same_address("192.168.1.20", "http://192.168.1.20:8380/") && !same_address("192.168.1.20", "192.168.1.21"));
+}
+
+// ---------------------------------------------------------------- What is done here by the usual gestures
+
+/// The book's title changed by hand, as the window does: its files and its folder take the names it
+/// then calls for (`apply::tidy`).
+fn retitle(two: &Two, data: &Path, n: usize, title: &str) {
+    let library = if data == two.phone { two.phone.join(LIBRARY_DIR) } else { two.library.clone() };
+    let card = Card::read(&two.at(data, n)).unwrap();
+    let edit = edit::Edit { title: title.into(), authors: card.authors, series: card.series, tags: card.tags, languages: card.languages, rating: card.rating, ..Default::default() };
+    std::thread::sleep(Duration::from_millis(5));
+    edit::update(&library, data, index::ids_by_uuid(data).unwrap()[&id(n)], &edit, 1_795_000_100).unwrap();
+}
+
+/// The files the card names, each with its bytes; all of them are there.
+fn held(dir: &Path) -> Vec<(String, Vec<u8>)> {
+    Card::read(dir).unwrap().files.into_iter().map(|file| (file.name.clone(), fs::read(dir.join(&file.name)).unwrap())).collect()
+}
+
+fn in_the_bin(two: &Two) -> usize {
+    bin::list(&two.phone.join(LIBRARY_DIR)).unwrap().len()
+}
+
+fn remove_file_of(two: &Two, data: &Path, n: usize, name: &str) {
+    fs::remove_file(two.at(data, n).join(name)).unwrap();
+    two.change(data, n, |card| card.files.retain(|file| file.name != name));
+}
+
+#[test]
+fn a_book_whose_title_is_changed_here_keeps_its_files() {
+    let two = two("retitled");
+    two.take();
+    retitle(&two, &two.phone, 0, "My own title");
+    let mine = vec![("My own title - Author 0.epub".to_string(), bytes(0, 5_000)), ("My own title - Author 0.pdf".to_string(), bytes(100, 400_000))];
+    assert!(held(&two.here(0)) == mine, "the edit gives the files their usual names");
+    // the card alone changes there, twice
+    for rating in [3.0, 4.0] {
+        two.change(&two.computer, 0, |card| card.rating = Some(rating));
+        assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+        let card = Card::read(&two.here(0)).unwrap();
+        assert_eq!((card.title.as_str(), card.rating), ("My own title", Some(rating)));
+        assert!(held(&two.here(0)) == mine, "{:?}", names_in(&two.here(0)));
+        assert_eq!(in_the_bin(&two), 0);
+    }
+    // a file changed there replaces the one it was, under the name it has here
+    put(&two, &two.computer, &bytes(300, 100_000));
+    two.take();
+    assert!(held(&two.here(0)) == [mine[0].clone(), (mine[1].0.clone(), bytes(300, 100_000))], "{:?}", names_in(&two.here(0)));
+    assert_eq!(in_the_bin(&two), 0);
+    // one lost there takes nothing away; one its user removed goes to the bin, and the other stays
+    let there = two.at(&two.computer, 0);
+    fs::remove_file(there.join("Été 100% #1.epub")).unwrap();
+    remove_file_of(&two, &two.computer, 0, "Book 0.pdf");
+    two.take();
+    assert!(held(&two.here(0)) == mine[..1], "{:?}", names_in(&two.here(0)));
+    assert_eq!(in_the_bin(&two), 1);
+}
+
+#[test]
+fn a_file_changed_and_renamed_here_stays() {
+    let two = two("changed-renamed");
+    two.take();
+    put(&two, &two.phone, b"changed here");
+    retitle(&two, &two.phone, 0, "My own title");
+    let own = ("My own title - Author 0.pdf".to_string(), b"changed here".to_vec());
+    two.change(&two.computer, 0, |card| card.rating = Some(3.0));
+    two.take();
+    assert!(held(&two.here(0)).len() == 2 && held(&two.here(0)).contains(&own));
+    // another one there comes beside it; removed there, only that one goes
+    put(&two, &two.computer, &bytes(300, 100_000));
+    two.take();
+    let files = held(&two.here(0));
+    assert!(files.len() == 3 && files.contains(&own) && files.contains(&("Book 0.pdf".into(), bytes(300, 100_000))));
+    remove_file_of(&two, &two.computer, 0, "Book 0.pdf");
+    two.take();
+    assert!(held(&two.here(0)).len() == 2 && held(&two.here(0)).contains(&own));
+}
+
+#[test]
+fn a_book_whose_title_is_changed_there_brings_no_file_again() {
+    let two = two("retitled-there");
+    two.take();
+    // (removed here: the new name it takes there does not bring it back)
+    remove_file_of(&two, &two.phone, 0, "Été 100% #1.epub");
+    retitle(&two, &two.computer, 0, "Another title");
+    let line = between(&two.address, |_, _| None);
+    assert_eq!(counts(&two.take_from(&line.address, None).unwrap()), (0, 1, 6, 0));
+    assert!(line.asked.lock().unwrap().iter().all(|said| !said.contains("/sync/file/")));
+    assert_eq!(Card::read(&two.here(0)).unwrap().title, "Another title");
+    assert!(held(&two.here(0)) == [("Book 0.pdf".to_string(), bytes(100, 400_000))]);
+    // renamed once more, and lost there before it was taken: the copy here may be the last
+    retitle(&two, &two.computer, 0, "A third title");
+    fs::remove_file(two.at(&two.computer, 0).join("A third title - Author 0.pdf")).unwrap();
+    two.take();
+    assert!(held(&two.here(0)) == [("Book 0.pdf".to_string(), bytes(100, 400_000))]);
+    assert_eq!(in_the_bin(&two), 0);
+}
+
+#[test]
+fn a_file_that_took_the_name_of_another_is_still_itself() {
+    for removed in [false, true] {
+        let two = two(if removed { "took-removed" } else { "took" });
+        // two files of one format, by their usual names
+        let there = two.at(&two.computer, 1);
+        let (first, second) = ("Book 1 - Author 1.epub", "Book 1 - Author 1 (2).epub");
+        let files = [file(&there, first, "EPUB", &bytes(11, 3_000)), file(&there, second, "EPUB", &bytes(12, 3_000))];
+        fs::remove_file(there.join("Été 100% #1.epub")).unwrap();
+        two.change(&two.computer, 1, |card| card.files = files.to_vec());
+        two.take();
+        // the first removed here: at the next edit, the second takes its name
+        remove_file_of(&two, &two.phone, 1, first);
+        retitle(&two, &two.phone, 1, "Book 1");
+        two.change(&two.phone, 1, |card| card.rating = Some(1.0));
+        let edited = edit::Edit { title: "Book 1".into(), authors: vec!["Author 1".into()], rating: Some(2.0), ..Default::default() };
+        edit::update(&two.phone.join(LIBRARY_DIR), &two.phone, index::ids_by_uuid(&two.phone).unwrap()[&id(1)], &edited, 1_795_000_200).unwrap();
+        assert!(held(&two.here(1)) == [(first.to_string(), bytes(12, 3_000))]);
+        if removed {
+            // the first removed there too: it is not the one that has its name here
+            remove_file_of(&two, &two.computer, 1, first);
+            two.take();
+            assert!(held(&two.here(1)) == [(first.to_string(), bytes(12, 3_000))]);
+            assert_eq!(in_the_bin(&two), 0);
+        } else {
+            // the first is another one there: it comes, and writes over nothing
+            let new = file(&there, first, "EPUB", &bytes(13, 2_000));
+            two.change(&two.computer, 1, |card| card.files[0] = new.clone());
+            two.take();
+            let mut here = held(&two.here(1));
+            here.sort();
+            // (the name of the second is still the computer's second's)
+            assert!(here == [("Book 1 - Author 1 (3).epub".to_string(), bytes(13, 2_000)), (first.to_string(), bytes(12, 3_000))], "{:?}", names_in(&two.here(1)));
+        }
+    }
+}
+
+#[test]
+fn a_cover_deleted_here_does_not_come_back_until_it_is_another_one() {
+    let two = two("cover-deleted");
+    two.take();
+    let library = two.phone.join(LIBRARY_DIR);
+    let refused = |_: &Path| Err("no bin here".to_string());
+    edit::delete_cover_noted(&library, &two.phone, index::ids_by_uuid(&two.phone).unwrap()[&id(1)], None, 1_795_000_100, &refused, &mut Vec::new()).unwrap();
+    for rating in [3.0, 4.0] {
+        two.change(&two.computer, 1, |card| card.rating = Some(rating));
+        assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+        let card = Card::read(&two.here(1)).unwrap();
+        assert_eq!((two.here(1).join(COVER_FILE).exists(), card.cover, card.rating), (false, None, Some(rating)));
+    }
+    fs::write(two.at(&two.computer, 1).join(COVER_FILE), picture(200)).unwrap();
+    two.change(&two.computer, 1, |card| card.rating = Some(5.0));
+    two.take();
+    assert_eq!(fs::read(two.here(1).join(COVER_FILE)).unwrap(), picture(200));
+    // (one the disk lost, and that the card here still names, was not deleted by anybody)
+    fs::remove_file(two.here(1).join(COVER_FILE)).unwrap();
+    two.change(&two.computer, 1, |card| card.rating = Some(1.0));
+    two.take();
+    assert_eq!(fs::read(two.here(1).join(COVER_FILE)).unwrap(), picture(200));
+}
+
+/// A file no other program can read as long as this is kept.
+struct Unreadable {
+    #[cfg(windows)]
+    _open: File,
+    #[cfg(unix)]
+    path: PathBuf,
+}
+
+impl Unreadable {
+    fn make(path: &Path) -> Unreadable {
+        // (4: nobody reads it, and it can still be written over, as on the other systems)
+        #[cfg(windows)]
+        return Unreadable { _open: std::os::windows::fs::OpenOptionsExt::share_mode(File::options().read(true), 4).open(path).unwrap() };
+        #[cfg(unix)]
+        {
+            fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
+            Unreadable { path: path.to_path_buf() }
+        }
+    }
+}
+
+#[cfg(unix)]
+impl Drop for Unreadable {
+    fn drop(&mut self) {
+        let _ = fs::set_permissions(&self.path, std::os::unix::fs::PermissionsExt::from_mode(0o644));
+    }
+}
+
+#[test]
+fn a_cover_that_cannot_be_read_for_a_moment_is_not_taken_for_none() {
+    let two = two("cover-held");
+    two.take();
+    let cover = two.here(1).join(COVER_FILE);
+    fs::write(&cover, picture(10)).unwrap();
+    fs::write(two.at(&two.computer, 1).join(COVER_FILE), picture(200)).unwrap();
+    two.change(&two.computer, 1, |card| card.rating = Some(3.0));
+    let unreadable = Unreadable::make(&cover);
+    // (the superuser reads everything: nothing to see there)
+    if fs::read(&cover).is_ok() {
+        return;
+    }
+    let report = two.take_from(&two.address, None).unwrap();
+    assert_eq!((report.stopped.is_none(), report.failed.len(), report.changed), (true, 1, 0), "{report:?}");
+    drop(unreadable);
+    assert_eq!(fs::read(&cover).unwrap(), picture(10), "the cover chosen here");
+    // the next time, the book is brought up to date, and its cover stays
+    assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+    assert_eq!((fs::read(&cover).unwrap(), Card::read(&two.here(1)).unwrap().rating), (picture(10), Some(3.0)));
+}
+
+#[test]
+fn a_book_changed_here_while_its_files_come_is_looked_at_again() {
+    let two = two("meanwhile");
+    two.take();
+    put(&two, &two.computer, &bytes(300, 100_000));
+    let here = two.here(0);
+    let once = std::cell::Cell::new(true);
+    let report = take(&two.phone, &two.address, PASSWORD, None, 0, &AtomicBool::new(false), &|came| {
+        if let Came::Progress(progress) = came
+            && progress.title == "Book 0"
+            && once.take()
+        {
+            // the PDF on its way takes another name here, and the disk loses the EPUB
+            fs::rename(here.join("Book 0.pdf"), here.join("Renamed.pdf")).unwrap();
+            Open::at(&here).unwrap().write(|card| card.files[1].name = "Renamed.pdf".into()).unwrap();
+            fs::remove_file(here.join("Été 100% #1.epub")).unwrap();
+        }
+    })
+    .unwrap();
+    assert!(!once.get() && report.failed.is_empty(), "{report:?}");
+    assert_eq!(names_in(&here), ["Renamed.pdf", "book.json", "cover.jpg", "history"]);
+    assert!(fs::read(here.join("Renamed.pdf")).unwrap() == bytes(300, 100_000));
+    // the EPUB was not known to be wanted when the files were asked: it comes the next time
+    assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+    assert!(held(&here) == [("Été 100% #1.epub".to_string(), bytes(0, 5_000)), ("Renamed.pdf".to_string(), bytes(300, 100_000))]);
+    assert_eq!((counts(&two.take()), in_the_bin(&two)), ((0, 0, 6, 0), 0));
 }
