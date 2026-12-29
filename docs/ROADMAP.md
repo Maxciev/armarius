@@ -241,7 +241,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 ### In the reader
 
 - A dictionary.
-- (CBR: read since 2026-12-24, its pictures given to the engine as a zip made in memory; see [CONVERSION.md](CONVERSION.md).) Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width. (An EPUB of pages that does not say so, a comic passed through calibre, is read one page a screen since 2026-12-07; an AZW3 of the same kind is not yet.)
+- (CBR: read since 2026-12-24, its pictures given to the engine as a zip made in memory; see [CONVERSION.md](CONVERSION.md).) Comics: pictures whose names end in capitals (`.JPG`) or that a Mac left beside the others (`__MACOSX`), which the engine does not read as it should; a wide picture that already holds two pages, shown alone.
 - The place another computer reached, said when a book opens there, with "Back to where I was here". (The place is kept with the library since 2026-12-28.)
 - A picture a book keeps elsewhere on the internet, fetched on the reader's word, for that book. Never in 1.0: such a picture is not fetched, so a few books show one picture less (the review of 2026-12-21, question 6; the journal, "What a book asks").
 

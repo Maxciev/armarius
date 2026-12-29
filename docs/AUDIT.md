@@ -3706,14 +3706,14 @@ The rules, beside those of `CLAUDE.md`:
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | RD0 | The reader cut into parts (**done**, 2026-12-28) | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
-| RD1 | What the reader keeps, in the Rust (**written, not merged**) | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
+| RD1 | What the reader keeps, in the Rust (**done**, 2026-12-29) | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | RD2 | Searching in a book (**done**, 2026-12-29) | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
 | RD3 | Highlights, notes, bookmarks (**done**, 2026-12-29) | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
 | RD4 | Footnotes in place (**done**, 2026-12-29) | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
 | RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
 | RD6 | A scrolled view, justification, a typeface of one's own (**done**, 2026-12-29) | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
 | RD7 | Reading aloud (**done**, 2026-12-29) | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
-| RD8 | Comics: pages, direction, size | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
+| RD8 | Comics: pages, direction, size (**done**, 2026-12-29) | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
 | TX1 | The text's index, in the Rust (**done**, 2026-12-29) | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
 | TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
@@ -3779,7 +3779,7 @@ READER.md's contract, but the dictionary and a comic's details (RD5 and RD8). No
 
 **Done when**: tests show a note made, changed, removed and restored; a note too long refused; two versions of a file put together (a note changed on each side, one removed on one side); a file with a key and a kind of note this version does not know written back whole; the notes of two books merged kept; the place of another computer answered when it is later, this one's when it is not; nothing written in the library when only tabs or the look change; a library folder that cannot be written leaving the reader working (the place stays in `reading.json`); a process killed while it writes `notes.json` leaving the earlier file whole (`outside_tests/cut_while_writing.rs`). The commands are in `generate_handler!`. READER.md says what changed.
 
-**Written on 2026-12-29, not merged** (the journal, "What the reader keeps, in the Rust"): three readings by someone else answered `STOP`; what is open is the words of a note written in both books, which a merge made by hand can lose. Each line of "Done when" has its test, on made-up libraries: two computers are two data folders, the other program is the test. What changed in the contract is in READER.md, "Changed while built": `bookNotInLibrary` for a book that is not there, three errors more, an event `places-changed`. Not tried: a real sync tool, a share, the commands from the application's own window. Left to EV1: a sync tool's copy of `notes.json` is still settled by keeping one of the two.
+**Done on 2026-12-29** (the journal, "What the reader keeps, in the Rust"), read four times by someone else before it was merged. Each line of "Done when" has its test, on made-up libraries: two computers are two data folders, the other program is the test. What changed in the contract is in READER.md, "Changed while built": `bookNotInLibrary` for a book that is not there, three errors more, an event `places-changed`. Not tried: a real sync tool, a share, the commands from the application's own window. Left to EV1: a sync tool's copy of `notes.json` is still settled by keeping one of the two.
 
 ### RD2. Searching in a book
 
@@ -3808,7 +3808,7 @@ READER.md, decisions 2 to 5. On the real commands of RD1, stood in for in the te
 
 **Done when**: tests show each gesture reaching its command, a highlight drawn again when its section is shown again (`create-overlay`), a note found again in another format and one not found kept, a removal undone; the pictures, the five colours on the three papers readable (`readable.test.ts` extended); nothing of it in the first file.
 
-**Done on 2026-12-29** (the journal, "Highlights, notes and bookmarks in the reader"), on stand-ins of RD1's commands: RD1 is not merged. `src/notes.ts`, `src/reader/Notes*.tsx`, `NoteBox.tsx`, `notesKept.ts`, `findNote.ts`, `drawNote.ts`, `src/components/BookNotes.tsx`.
+**Done on 2026-12-29** (the journal, "Highlights, notes and bookmarks in the reader"), on stand-ins of RD1's commands, RD1 not being merged then. `src/notes.ts`, `src/reader/Notes*.tsx`, `NoteBox.tsx`, `notesKept.ts`, `findNote.ts`, `drawNote.ts`, `src/components/BookNotes.tsx`.
 
 - **Nothing shows while the program does not know `notes_get`**: no button, no key in Settings, nothing on a book's page. A test holds it.
 - A note is found again by its letters and digits, not by the engine's `search` (READER.md, "Changed while built").
@@ -3870,6 +3870,16 @@ READER.md, decision 12. **First, tried**: `speechSynthesis` in the three windows
 READER.md, decision 13. "Display", for a book whose pages do not flow: one page, two, or as the window allows; left to right or right to left; fitted to the page, to the width, or larger (Ctrl and the wheel, Ctrl+0), the page then moved by the wheel and the arrows. Kept by book (`reading_save_book`). `ComicInfo.xml` read in the Rust (`reading_hints`). The foot counts two pages when two are shown; a comic ended on its last spread is read. An AZW3 of pictures is one page a screen as an EPUB of pictures is.
 
 **Done when**: tests show each choice reaching the engine, the direction from `ComicInfo.xml` when nothing was chosen, the keys and strips swapped from right to left, a comic's end marking it read; a PDF made larger and moved; the vendor's changes marked and listed.
+
+**Done on 2026-12-29** (the journal, "A comic on two pages").
+
+- "Display", for a comic, a PDF or an EPUB of pages: one page, two or as the window allows; the direction; the whole page, the full width or larger, up to four times. Kept for that book alone. Ctrl and the wheel, Ctrl+0.
+- `ComicInfo.xml` gives the direction until one is chosen (CBZ and CBR). An AZW3 of pictures is read one page a screen.
+- 18 tests on the stand-in (`readerPages.test.tsx`), 10 on the engine's own file (`fixedLayout.test.ts`), 3 in the Rust.
+- Tried in Edge and in WebKit. In the window of a development build: two CBZ, a PDF, an AZW3, all made up.
+- The first file: 541.42 kB to 541.64 (ceiling 600).
+- Put right on the way: a book was marked read after ten turns only, which a short comic on two pages never reached.
+- Not done: drawing highlights on such pages (READER.md, decision 5, weighed).
 
 ### RD9. The reader, joined, tried in the window, and said
 

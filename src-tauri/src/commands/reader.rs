@@ -1,9 +1,10 @@
 //! What the reader keeps (docs/READER.md): the tabs and the look, the place reached, with the
-//! library's other computers', a book's highlights and notes, this computer's name, the
-//! typefaces the system has.
+//! library's other computers', what was chosen for one book, its highlights and notes, this
+//! computer's name, the typefaces the system has; and what a book's file says of the way it is to
+//! be shown.
 
 use crate::error::{AppError, AppResult};
-use crate::folder::{computers, notes};
+use crate::folder::{self, computers, notes};
 use crate::{data_dir, faults, fonts, in_time, in_turn, join_error, library_folder, now_secs, reading};
 use std::path::Path;
 use std::time::Duration;
@@ -89,7 +90,9 @@ fn tell_library(data: &Path) {
     }
 }
 
-/// Armarius closes: the places not in the library yet are written, if it answers in time.
+/// Armarius closes: the places not in the library yet are written, if it answers in time. (Told by
+/// the system on a computer only.)
+#[cfg(desktop)]
 pub fn leave_places(app: &AppHandle) {
     if let Ok(data) = data_dir(app) {
         in_time(LIBRARY_WAIT, "places-left", move || tell_library(&data), |()| {});
@@ -141,4 +144,14 @@ pub async fn set_computer_name(app: AppHandle, name: String) -> AppResult<comput
 #[tauri::command]
 pub async fn system_fonts() -> AppResult<Vec<String>> {
     tauri::async_runtime::spawn_blocking(fonts::families).await.map_err(|e| AppError::new("internal", e))
+}
+
+/// What the book's file in this format says of the way it is to be shown.
+#[tauri::command]
+pub async fn reading_hints(app: AppHandle, id: i64, format: String) -> AppResult<reading::Hints> {
+    on_library(&app, move |library, data| {
+        let details = folder::edit::details(library, data, id)?;
+        reading::hints(Path::new(&details.folder), &details.files, &format)
+    })
+    .await
 }

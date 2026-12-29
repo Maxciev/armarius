@@ -45,7 +45,19 @@ Each is marked `Armarius:` in the code.
    or back before the first, does nothing (it failed, and nothing turned any more); the part of the
    book read counts what shows, as for a page; a first scroll at the top of a chapter is said as the
    others are; a picture is no higher than the window.
-9. Line endings normalised.
+9. `fixed-layout.js`, books of pages (comics, PDFs, EPUBs of pages): one page, two, or as the window
+   allows (`spread`), and the direction (`direction`), given and changed while the book is open; a
+   number given to `zoom` is so many times the size fitted to the page (it was a scale of the file's
+   own points, another for each scan); a page larger than the view is reached whole (what went over
+   the left was cut off), is moved by `next`, `prev` (with a distance) and `aside`, begins at its top
+   and keeps its middle when its size changes; the left page stays on the left in a window written
+   from right to left; pages asked for while others are being read take their place; gone to the
+   second of two pages shown one at a time, it says so. Of two pages shown, the place is the first's,
+   and `last` says the second: `view.js` counts what is read to its end. A part of a Kindle file that
+   holds nothing is no page.
+10. `pdf.js`: a page is drawn again only at another size, the last asked alone, on 32 million points
+    at most; the one there is stretched meanwhile.
+11. Line endings normalised.
 
 `view.d.ts`, `epubcfi.d.ts` and `overlayer.d.ts` are Armarius's own: the types of the part it uses.
 

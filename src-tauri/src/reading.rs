@@ -260,6 +260,28 @@ impl ToLibrary {
     }
 }
 
+/// The book's file in this format, and where it is: only one of the book's own folder.
+fn own<'a>(folder: &Path, files: &'a [BookFile], format: &str) -> AppResult<(&'a BookFile, PathBuf)> {
+    let found = files.iter().find(|f| f.format.eq_ignore_ascii_case(format)).ok_or_else(|| AppError::new("bookFileMissing", format))?;
+    let path = own_file(folder, &found.name).ok_or_else(|| AppError::new("bookFileMissing", &found.name))?;
+    Ok((found, path))
+}
+
+/// What a book's file says of the way it is to be shown.
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Hints {
+    pub direction: Option<Direction>,
+}
+
+/// What the book's file in this format says of it: which way a comic turns (`bookfile::comic`). A
+/// file of another kind says nothing here: the reading engine reads what it says itself.
+pub fn hints(folder: &Path, files: &[BookFile], format: &str) -> AppResult<Hints> {
+    let (found, path) = own(folder, files, format)?;
+    let comic = ["CBZ", "CBR"].iter().any(|kind| found.format.eq_ignore_ascii_case(kind));
+    Ok(Hints { direction: if comic { crate::bookfile::comic::direction(&path) } else { None } })
+}
+
 /// The bytes of the book's file in this format, for the reading engine. `files` are those the
 /// book's card names; only a file of the book's own folder is ever read (`card::own_file`).
 ///
@@ -267,8 +289,7 @@ impl ToLibrary {
 /// it gets the comic's pictures, byte for byte and in the order of the pages, in a zip made in
 /// memory (`convert::cbr`). Nothing is written, in the library or elsewhere.
 pub fn file(folder: &Path, files: &[BookFile], format: &str) -> AppResult<Vec<u8>> {
-    let found = files.iter().find(|f| f.format.eq_ignore_ascii_case(format)).ok_or_else(|| AppError::new("bookFileMissing", format))?;
-    let path = own_file(folder, &found.name).ok_or_else(|| AppError::new("bookFileMissing", &found.name))?;
+    let (found, path) = own(folder, files, format)?;
     if found.format.eq_ignore_ascii_case("CBR") {
         // (said as a comic that cannot be read, not as a conversion that failed)
         return crate::convert::cbr::pages_of(&path).map_err(|e| if e.code == "convertFailed" { AppError::new("comicUnread", e.detail) } else { e });
@@ -400,6 +421,49 @@ mod tests {
         assert_eq!(file(&book, &files, "FB2").unwrap_err().code, "bookFileMissing");
         assert_eq!(file(&book, &files, "AZW3").unwrap_err().code, "bookFileMissing");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_book_has_a_display_of_its_own() {
+        let data = scratch("books");
+        save_look(&data, serde_json::json!({ "paper": "eink" })).unwrap();
+        let said = |text: &str| serde_json::from_str::<BookLook>(text);
+        let look = said(r#"{ "pages": "two", "direction": "rtl", "fit": "width" }"#).unwrap();
+        assert_eq!(look, BookLook { pages: Some(Pages::Two), direction: Some(Direction::Rtl), fit: Some(Fit::To(FitTo::Width)) });
+        save_book(&data, "a", &look).unwrap();
+        save_book(&data, "b", &said(r#"{ "fit": 1.5 }"#).unwrap()).unwrap();
+        assert_eq!(load(&data).books["a"], serde_json::json!({ "pages": "two", "direction": "rtl", "fit": "width" }));
+        assert_eq!(load(&data).books["b"], serde_json::json!({ "fit": 1.5 }));
+        // nothing chosen: as the other books
+        save_book(&data, "a", &BookLook::default()).unwrap();
+        assert!(!load(&data).books.contains_key("a"));
+        // what is no size is refused, and so is what the window never says
+        assert!(save_book(&data, "a", &BookLook { fit: Some(Fit::Times(0.0)), ..Default::default() }).is_err());
+        assert!(save_book(&data, "", &look).is_err());
+        assert!(said(r#"{ "pages": "four" }"#).is_err());
+        // a choice this version does not know is kept as it is, with the rest
+        fs::write(path(&data), r#"{ "tabs": ["a"], "books": { "c": { "pages": "four" } } }"#).unwrap();
+        save_book(&data, "a", &look).unwrap();
+        let memory = load(&data);
+        assert_eq!((memory.tabs.len(), &memory.books["c"]["pages"]), (1, &serde_json::json!("four")));
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn a_comic_alone_says_which_way_it_turns() {
+        use crate::convert::cbr::tests::zip_of;
+        let book = scratch("hints");
+        let manga = zip_of(&[("1.jpg", b"a page"), ("ComicInfo.xml", b"<ComicInfo><Manga>YesAndRightToLeft</Manga></ComicInfo>")]);
+        for name in ["Manga.cbz", "Manga.epub"] {
+            fs::write(book.join(name), &manga).unwrap();
+        }
+        let named = |name: &str, format: &str| vec![BookFile { name: name.into(), format: format.into(), size: 1, sha256: None, converted: None }];
+        let said = hints(&book, &named("Manga.cbz", "CBZ"), "cbz").unwrap();
+        assert_eq!(serde_json::to_value(said).unwrap(), serde_json::json!({ "direction": "rtl" }));
+        assert_eq!(serde_json::to_value(hints(&book, &named("Manga.epub", "EPUB"), "EPUB").unwrap()).unwrap(), serde_json::json!({ "direction": null }));
+        assert_eq!(hints(&book, &named("Manga.cbz", "CBZ"), "CBR").unwrap_err().code, "bookFileMissing");
+        assert_eq!(hints(&book, &named("../Manga.cbz", "CBZ"), "CBZ").unwrap_err().code, "bookFileMissing");
+        let _ = fs::remove_dir_all(&book);
     }
 
     #[test]

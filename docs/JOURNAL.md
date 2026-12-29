@@ -4997,6 +4997,30 @@ Three settings of the panel "Display", for the books whose pages flow.
 
 **Not tried**: a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.
 
+### A comic on two pages (session RD8, 2026-12-29)
+
+In "Display", for a book whose pages do not flow (a comic, a PDF, an EPUB of pages): one page, two, or as the window allows; from left to right or from right to left; the whole page, the full width, or larger. Kept for that book alone, on this computer (`reading.json`, `books`). Until something is chosen, a book is shown as before.
+
+**What it does**:
+
+- The first page is alone, then two by two. The foot says "2–3 / 40", and the part read goes to the end of the second page: a comic that ends on two pages was left at one page from its end, and is now marked read.
+- From right to left, the first of two pages is on the right, and the arrows, the strips at the sides and the clicks by an edge are swapped. A comic's `ComicInfo.xml` says it (`Manga`), read by the Rust from a CBZ or a CBR; "Yes" alone says nothing of the direction, and is not used.
+- Larger goes from 1.25 to 4 times the whole page, with Ctrl and the wheel or in "Display"; Ctrl+0 shows the whole page again. The wheel, the space bar and the arrows up and down move the page, and turn it from its edge by another gesture; the arrows left and right move it sideways first.
+- A PDF is drawn again at each size, the last asked alone, and stretched meanwhile.
+- An AZW3 or a MOBI made of pictures is read one page a screen, as an EPUB of pictures is since 2026-12-07.
+
+**Seen by trying, and put right**: in WebKit the places of a page wider than the window were counted from its middle; in a PDF whose size changed several times in a row, words of one size stayed among those of the next (59 pieces of text where there are 39); a place found by the search in a PDF made larger could be out of sight; in the window, a comic of nine pages read to its end was not marked read, for ten turns were asked. Two pages now count for two, and a comic or a PDF shorter than that is read once every page was turned.
+
+**The figures**: the first file, 541.42 kB to 541.64; `BookReader`, read with a book, 41.33 to 42.82.
+
+**Decided alone**: a size is so many times the whole page, not a percentage of the picture's own size, since scans differ; when the direction chosen is not the book's, the sides it gives its pages (left, right) are no longer followed; the strips and the edges turn the page even when it is larger; `reading_save_book` is written here with the text of RD1, whose branch waits. Highlights on such pages were weighed and not built (READER.md, decision 5).
+
+**Checked**: 18 tests on the stand-in, 10 on the engine's own file, 2 on a place brought into view, 3 in the Rust; the real engine in Edge 159 and in Playwright's WebKit; eight pictures looked at, light, dark and light oak, 1,280 by 820, 900 by 600 and 400 by 600, in English and in German. In the window of a development build on Windows, on a library of four made-up books: the two comics, the PDF, an AZW3 of pictures made by Armarius's own converter; the choices there after a reload; a comic ended on pages 8 and 9 of 9, marked read on its card.
+
+**Not tried**: a real comic, a real manga, a real AZW3 of pictures; a trackpad's pinch, a touch screen; a comic of several hundred pages; a Mac's or a Linux's own window. The words of the 16 other languages were read by no native speaker.
+
+**Seen, and left**: the engine takes no picture whose name ends in capitals (`.JPG`), counts as pages those a Mac leaves in `__MACOSX`, and puts beside a neighbour a wide picture that holds two pages already (the roadmap has the line).
+
 ### A book read aloud (session RD7, 2026-12-29)
 
 A tool of the reader, "Read aloud" (Ctrl+Shift+U), for the books whose pages flow. It opens a strip under the page: the sentence before, play and pause, the sentence after, the voice, the speed (0.75 to 2.5), a cross. The sentence said is marked in blue, the page turns with it, the chapters follow each other.
@@ -5222,6 +5246,19 @@ Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026
 
 **Not done by a session, and left to the maintainer** (line K5 of the check-list): the site sent to its host, then the answer sent, in that order, since the answer says the page was reworded. **Not seen**: "Audience" and Search Console in Google's console, said in order by the maintainer; the video on YouTube. **Not read by anyone who speaks them**: the German and the Spanish of the four lines. If Google asks for a build, none that has the button can be downloaded: giving one is a publication.
 
+### The connector's English, read again (2026-12-29)
+
+What the entry "The window's English, read again" had left: the words the connector gives an assistant, written in the Rust (`src-tauri/src/connector/`, and the refusals of a proposal in `src-tauri/src/sorting/`). Claude and the others show some of them to the user: a tool's title, before it is called. **109 texts** changed; no tool's name, no argument, no key of an answer, no error's code. Five lines of `en.json` follow, in the list of calls of Settings › Assistant.
+
+- **"Card" is "details"**: "Read a book's card" is "Read a book's details". "Where a batch is" is "Check a batch's progress"; "The themes there are", "List the themes"; "the theme tried", "the theme being tried".
+- **A refused argument says what it must be**: "`seriesIndex` must be a number", where "`seriesIndex` is a number" read as if it were one.
+- **"The most" is "the limit"; "the user's word", their "decision"; the "journal of faults", the "error log"**, as in the window. The "door" stays in the code and in Armarius's own log; an assistant is told of a "connection".
+- **`validated` stays**: it is a value the assistants read, not a word shown. So does one refusal, "rules: 200 wait for the user's word at most", in `folder/rules.rs`: a file read by someone else at each change, for one word.
+
+**Checked**: the Rust tests (962), clippy, the window's tests (1,413), types, lint, formats. The tests that quoted the old words follow.
+
+**Not tried**: a real assistant with the new words. The bench of CONNECTOR.md ("Measured with Claude Code") was run with the old ones; it spends the maintainer's plan, and was not run again. Nor was `connector-run.mjs`, which needs an application built. The passages of CONNECTOR.md that quote an old error are the account of that day, and stay.
+
 ### What the reader keeps, in the Rust (2026-12-28 and 29)
 
 Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a comic's details. Nothing under `src/`: the window's part of the notes is RD3's, merged before it, and shows itself now that the commands are there.
@@ -5236,7 +5273,7 @@ Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a c
 
 **A fault found on the way, by reading**: two books made one, taken back, then made one again by hand. The taking back marks the notes brought as removed in the book kept, and that mark, the later, won over the notes of the book that was leaving. A note the leaving book has now wins over a removal in the other.
 
-**Not merged**: read three times by someone else, three `STOP`. After the second the session stopped, as CLAUDE.md asks; the maintainer asked for what was open to be put right and read once more (2026-12-29). It stopped again after the third: the pull request is a draft.
+**Read four times by someone else**: three `STOP`, then `PASS`. After the second and after the third the session stopped, as CLAUDE.md asks, and the maintainer asked each time for what was open to be put right and read once more (2026-12-29).
 
 **The first reading** (`risk-reviewer`): `STOP`, and four findings, all right, each put right with its test.
 - The same fault the other way round: the merge taken back, then made with the other book kept, removed the notes from both. A merge now never removes a note either book shows.
@@ -5254,13 +5291,20 @@ Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a c
 - **Another colour, or what a kind of note not known here says, was not looked at.** The colour given later is right; when it is the other book's, that version is added beside the kept one. What this version does not know is never judged by its date: both are kept.
 - A merge of several books noted by an earlier version could keep an exact place that belongs to another file. No place is taken for exact there: the note is found by its text. (No test of its own.)
 
-**A test that plays gestures at random** (`no_order_of_merges_and_of_their_undoing_loses_a_text`): three books, 40 gestures each time (a note written, changed, removed, brought back; a merge of two or three books; Ctrl+Z, whole, stopped, or with a step that fails; Ctrl+Shift+Z), 4,000 times. After each, every passage and every word shown before is shown somewhere, and a merge taken back at once leaves the book kept as it was. On the code before, it fails by itself on the fault above. It plays the notes alone: no file, no bin, no index.
+**A test that plays gestures at random** (`no_order_of_merges_and_of_their_undoing_loses_a_text`): three books, 40 gestures each time (a note written, changed, removed, brought back; a merge of two or three books; Ctrl+Z, whole, stopped, or with a step that fails; Ctrl+Shift+Z), 4,000 times. After each, every passage and every word shown before is shown somewhere, and a merge taken back at once leaves the book kept as it was. On the code before, it fails by itself on the fault above. It plays the notes alone: no file, no bin, no index. Played 100,000 times once, with no text lost.
+
+**The fourth reading**: `PASS`, and four remarks. Three put right after it, not read again:
+- A merge stopped halfway, the files copied, when the kept book's `notes.json` did not read and the other book had no notes: the last look read it for nothing. It no longer does (a test).
+- What closes the places at Armarius's end is a computer's alone, and is now left out of a phone's build, which would have warned of code never called.
+- The documents still told the state before the third correction.
+
+**Known, and left**: a note is saved whole. Words another computer wrote on the same note while its box is open here are replaced by those saved here, and nothing says so.
 
 **Joined with what was merged meanwhile**: `folder/this_computer.rs`, RL1's stand-in for a computer's identity, is gone, as it said it would be: `journal.rs` asks `computers::own_folder`, and its test moved there.
 
 **A crate named**: `windows` 0.62 for DirectWrite, which was in the program already through Tauri; the lock file gains no package.
 
-**Tests**: twenty-eight new ones (nine for the notes, four for the computers, two for the reading, two for the typefaces, ten for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
+**Tests**: twenty-nine new ones (nine for the notes, four for the computers, two for the reading, two for the typefaces, eleven for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
 
 **Not tried**: a real sync tool; a library on a share; the commands asked from Armarius's own window; the list of typefaces beside the one the system shows. A cut of the power (the test kills the process).
 

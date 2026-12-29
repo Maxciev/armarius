@@ -37,7 +37,7 @@ To lay the window out otherwise (covers, columns, order), read layout_get, then 
 
 To organize books, when the user asks for it:
 1. Find them with books_find (`organized`: false gives those not organized yet).
-2. organize_start asks the online sources about them, fifty at most; give a guess for a book whose card does not say what it is.
+2. organize_start asks the online sources about them, fifty at most; give a guess for a book whose details do not say what it is.
 3. organize_status until `finished` is true: some seconds a book. Each call waits for you, fifteen seconds at most: call again at once.
 4. organize_book for each book it lists: a flag says what is in doubt, or no source knew it. The first lines of its own file are in `evidence`: a title page often says the series, the number or the original title no source gave.
 5. organize_propose what you are sure of, with a reason for each field; organize_ask_again when the sources were asked under a wrong title, or know the book by its original one. A book that is in a series and has no number there (an omnibus, a companion) is proposed with `seriesIndex`: null, never 1.
@@ -281,7 +281,7 @@ mod tests {
     fn an_error_says_what_to_do_and_no_folder_of_the_users() {
         let error = said(&AppError::new("badCard", r"C:\Users\ada\Books\A\B\book.json: no id"));
         assert_eq!((error["code"].as_str(), error["detail"].as_str()), (Some("badCard"), Some("")));
-        assert!(error["message"].as_str().unwrap().contains("card") && !error.to_string().contains("ada"));
+        assert!(error["message"].as_str().unwrap().contains("details") && !error.to_string().contains("ada"));
         assert_eq!(said(&AppError::new("connectorAreaOff", "firstLines"))["detail"], "firstLines");
     }
 }

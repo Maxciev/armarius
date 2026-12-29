@@ -684,6 +684,15 @@ mod tests {
     }
 
     #[test]
+    fn a_book_without_notes_goes_into_one_whose_notes_do_not_read() {
+        let (place, first, second) = two_morts("unread");
+        let file = notes_file(&place, first);
+        fs::write(&file, "{ cut").unwrap();
+        merge_recorded(&place, first, second, &|_| Err("no bin here".into()));
+        assert_eq!((index::load(&place.data).unwrap().len(), fs::read(&file).unwrap()), (1, b"{ cut".to_vec()));
+    }
+
+    #[test]
     fn a_merge_taken_back_then_made_the_other_way_round_keeps_the_notes() {
         let (place, first, second) = with_a_note("round");
         merge_recorded(&place, first, second, &|_| Err("no bin here".into()));

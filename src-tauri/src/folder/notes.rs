@@ -502,6 +502,10 @@ fn holds(mine: &Notes, note: &Value) -> bool {
 /// no book is known to have them): asked last, before the first goes.
 pub(super) fn all_in(dir: Option<&Path>, from: &Path) -> AppResult<bool> {
     let theirs = read(from)?.known(&from.join(NOTES_FILE))?;
+    // (nothing to look for: the kept one's file, which may not read, is not asked for)
+    if theirs.list.iter().all(is_gone) {
+        return Ok(true);
+    }
     Ok(all_shown(&dir.map_or(Ok(Notes::default()), read)?, &theirs))
 }
 
