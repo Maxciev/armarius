@@ -345,7 +345,7 @@ pub(super) fn when_changed<'a>(card: &'a Map<String, Value>, field: &str) -> Opt
 fn base_of(dir: &Path, mine: &Map<String, Value>, theirs: &Map<String, Value>) -> Option<Map<String, Value>> {
     let differ: Vec<&String> = mine.keys().chain(theirs.keys()).filter(|k| !BOOKKEEPING.contains(&k.as_str()) && mine.get(*k) != theirs.get(*k)).collect();
     let mut best: Option<(usize, Map<String, Value>)> = None;
-    for base in card::history(dir).into_iter().rev().filter_map(|entry| fs::read(&entry.card).ok().and_then(|bytes| card_fields(&bytes))) {
+    for base in card::history(dir).into_iter().rev().filter(|entry| !card::is_a_version(&entry.stamp)).filter_map(|entry| fs::read(&entry.card).ok().and_then(|bytes| card_fields(&bytes))) {
         if base.get("id") != mine.get("id") {
             continue;
         }

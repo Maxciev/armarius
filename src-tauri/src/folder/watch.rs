@@ -1091,6 +1091,9 @@ mod tests {
         };
 
         let mut other = super::super::card::Card::read(&library.join(folder)).unwrap();
+        // (its change keeps the card as it was, under its moment)
+        std::fs::create_dir_all(library.join(folder).join("history")).unwrap();
+        std::fs::copy(library.join(folder).join("book.json"), library.join(folder).join("history/20261206T090000Z-book.json")).unwrap();
         other.publisher = Some("Ace".into());
         other.changed.insert("publisher".into(), "2026-12-06T09:00:00Z".into());
         std::fs::write(library.join(folder).join("book (conflicted copy).json"), super::super::card::json_bytes(&other).unwrap()).unwrap();

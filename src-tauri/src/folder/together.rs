@@ -129,15 +129,9 @@ impl Past {
     pub(super) fn who<'a>(&'a self, mine: &'a Fields, theirs: &'a Fields, field: &str, explained: &HashSet<usize>) -> Who<'a> {
         let (own, other) = (self.line(mine, field).0, self.line(theirs, field).0);
         let met = own.iter().enumerate().find_map(|(i, said)| other.iter().position(|then| then == said).map(|j| (i, j)));
-        // a side that never had the field did not change it
-        let bare = |line: &[Said]| line == [(None, None)];
-        let since = |line: &[Said]| line.iter().all(|(_, date)| date.is_some());
-        let (i, j) = match met {
-            Some(met) => met,
-            None if bare(&own) && since(&other) => (0, other.len()),
-            None if bare(&other) && since(&own) => (own.len(), 0),
-            None => return Who::Unknown,
-        };
+        // (a field one side has and the other never had is no proof either: a change taken back in
+        // "To organize" leaves nothing of it, not even an entry)
+        let Some((i, j)) = met else { return Who::Unknown };
         let taken_back = |said: &Said| self.entries.iter().enumerate().any(|(n, entry)| !entry.version && !explained.contains(&n) && self::said(&entry.card, field) == *said);
         if own[..i].iter().chain(&other[..j]).any(taken_back) {
             return Who::Unknown;
@@ -766,9 +760,19 @@ fn same_files(a: &Card, b: &Card) -> bool {
     of(a).is_some_and(|files| of(b) == Some(files))
 }
 
+/// Whether the folder's name was given by `mine` and not by `theirs`: its title or its authors
+/// differ, and `mine` is proven to have changed them. A folder still coming, whose card and
+/// history came before its book, looks as one that a renaming left does: there the card without
+/// a book is the one that has the new name.
+fn has_the_new_name(mine: &Fields, theirs: &Fields, past: &Past) -> bool {
+    let explained = past.explained(mine, theirs);
+    let named: Vec<&str> = ["title", "authors"].into_iter().filter(|field| mine.get(*field) != theirs.get(*field)).collect();
+    !named.is_empty() && named.iter().all(|field| past.who(mine, theirs, field, &explained) == Who::One(Side::Original))
+}
+
 /// A book whose folder took another name on one computer while its card changed on the other: the
-/// folder of the new name holds the book, the one of the old name the other computer's card and
-/// nothing of the book (`is_a_remnant`). The second card is put with the first, its earlier
+/// folder of the new name (`has_the_new_name`) holds the book, the one of the old name the other
+/// computer's card and nothing of the book (`is_a_remnant`). The second card is put with the first, its earlier
 /// versions and its notes too, and what is left of its folder goes to the bin. None when it is
 /// not that (two whole folders, one still coming), or in doubt: nothing is changed.
 fn two_folders(library: &Path, data: &Path, a: &str, b: &str, now: i64, system: Bin) -> AppResult<Option<Joined>> {
@@ -795,6 +799,9 @@ fn two_folders(library: &Path, data: &Path, a: &str, b: &str, now: i64, system: 
         // (their names are those of the folder that holds them)
         theirs.insert("files".into(), mine.get("files").cloned().unwrap_or_default());
         let past = Past::of(&[&dir, &old], &mine["id"]);
+        if !has_the_new_name(&mine, &theirs, &past) {
+            return Ok(None);
+        }
         let Ok(made) = card_of(&mine, &theirs, &past, &|files| files_there(&dir, files), dir.join(COVER_FILE).is_file()) else { return Ok(None) };
         let made = made_card(made)?;
         let id = number_of(data, &open.card.id)?;
@@ -1162,6 +1169,67 @@ pub(crate) mod tests {
         }
     }
 
+    /// The folder of a new name whose card and history came before its book, the folder of the old
+    /// name still whole: nothing is touched, and the book has its file once all has come. (The
+    /// reading of someone else, 2026-12-29: the old folder took the new title, the new one went to
+    /// the bin, and the book that came after had no card.)
+    #[test]
+    fn a_folder_still_coming_is_not_taken_for_one_left() {
+        for case in ["nothing-here", "tags-here", "as-watched"] {
+            let two = two(&format!("coming-{case}"));
+            two.b.edit(NOW, |edit| edit.title = "Mort, a Discworld novel".into());
+            if case != "nothing-here" {
+                two.a.edit(NOW + 60, |edit| edit.tags = vec!["death".into()]);
+            }
+            let new = two.b.dir().strip_prefix(&two.b.library).unwrap().to_path_buf();
+            for (path, bytes) in tree(&two.b.library.join(&new)).iter().filter(|(path, _)| !path.ends_with(".epub")) {
+                let at = two.a.library.join(&new).join(path);
+                fs::create_dir_all(at.parent().unwrap()).unwrap();
+                fs::write(at, bytes).unwrap();
+            }
+            let before = tree(&two.a.library);
+            if case == "as-watched" {
+                let folder = new.to_string_lossy().replace('\\', "/");
+                index::read_places(&two.a.library, &two.a.data, std::slice::from_ref(&folder), &[]).unwrap();
+                let done = put_these(&two.a.library, &two.a.data, &BTreeSet::new(), &BTreeSet::from([folder]), &BTreeSet::new(), false, NOW + DAY, &no_bin).unwrap();
+                assert_eq!(done.changed.merged, 0);
+            } else {
+                assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 0);
+            }
+            assert_eq!(tree(&two.a.library), before, "{case}");
+            // the rest comes
+            two.carry(&two.b, &two.a);
+            two.a.put_all(NOW + DAY);
+            let books = index::load(&two.a.data).unwrap();
+            assert_eq!((books.len(), books[0].title.as_str()), (1, "Mort, a Discworld novel"), "{case}");
+            assert!(is_whole(&two.a.dir()), "{case}: the book has its file");
+            assert!(!two.a.library.join("Terry Pratchett/Mort").exists(), "{case}");
+            two.end();
+        }
+    }
+
+    /// A change of "To organize" taken back after two versions were put together takes back that
+    /// change, and nothing the other computer changed; the two versions stay as they were.
+    #[test]
+    fn a_change_taken_back_after_the_putting_together_leaves_the_other_computers() {
+        for first in ["here", "there"] {
+            let two = two(&format!("reverted-{first}"));
+            let (here, there) = if first == "here" { (NOW, NOW + 60) } else { (NOW + 60, NOW) };
+            two.a.edit(here, |edit| edit.publisher = Some("Gollancz".into()));
+            two.b.edit(there, |edit| edit.tags = vec!["death".into()]);
+            two.carry(&two.b, &two.a);
+            assert_eq!(two.a.put_all(NOW + DAY).changed.merged, 1);
+            // (and another change since, so that no entry holds this one alone)
+            two.a.edit(NOW + 2 * DAY, |edit| edit.rating = Some(4.0));
+            let versions = two.a.versions(CARD_FILE);
+            super::super::apply::revert_entry(&two.a.library, &two.a.data, two.a.id(), Some(&card::stamp(here))).unwrap();
+            let card = two.a.card();
+            assert_eq!((card.get("publisher"), tags(&card), card["rating"].as_f64()), (None, vec!["death".to_string()], Some(4.0)), "{first}");
+            assert_eq!(two.a.versions(CARD_FILE), versions);
+            two.end();
+        }
+    }
+
     /// A book changed many times: its earlier versions beyond what the library keeps go, and the
     /// folder of the old name too.
     #[test]
@@ -1421,8 +1489,10 @@ pub(crate) mod tests {
         };
         let card = |publisher: &str, date: &str| json!({ "publisher": publisher, "changed": { "publisher": date } });
         let none = json!({});
-        // one never had it: the other gave it
-        assert_eq!((who(&[], card("X", a), none.clone()), who(&[], none.clone(), card("X", a))), ("mine", "theirs"));
+        // one never had it, and the other gave it: only the entry of that change says so
+        assert_eq!((who(&[], card("X", a), none.clone()), who(&[], none.clone(), card("X", a))), ("unknown", "unknown"));
+        let given = [("20261201T100000Z", none.clone())];
+        assert_eq!((who(&given, card("X", a), none.clone()), who(&given, none.clone(), card("X", a))), ("mine", "theirs"));
         // a value with no date on either side proves nothing, dates alone neither
         assert_eq!(who(&[], json!({ "publisher": "X" }), none.clone()), "unknown");
         assert_eq!(who(&[], card("X", a), card("Y", b)), "unknown");
@@ -1433,7 +1503,7 @@ pub(crate) mod tests {
         // an entry that holds the value and that no change explains: it was taken back
         assert_eq!(who(&[("20261205T000000Z", card("X", a))], none.clone(), card("X", a)), "unknown");
         // one kept before two versions were put together says nothing
-        assert_eq!(who(&[("20261205T000000Z-copy", card("X", a))], none, card("X", a)), "theirs");
+        assert_eq!(who(&[("20261201T100000Z", none.clone()), ("20261205T000000Z-copy", card("X", a))], none, card("X", a)), "theirs");
     }
 
     /// The names of the tools, and not those of a copy made by hand.

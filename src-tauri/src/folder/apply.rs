@@ -732,6 +732,38 @@ fn take_back_value(target: &mut Map<String, Value>, key: &str, before: Option<&V
     }
 }
 
+/// Puts back in `after`, as `before` has them, the fields it dates of another moment than the
+/// change made at `at`: another change made them, on another computer.
+fn changed_elsewhere(at: &str, before: &Map<String, Value>, after: &mut Map<String, Value>) {
+    let when = |map: &Map<String, Value>, field: &str| super::found::when_changed(map, field).map(str::to_string);
+    let dated: BTreeSet<String> = after.get("changed").and_then(Value::as_object).into_iter().flat_map(|changed| changed.keys().cloned()).collect();
+    let fields: Vec<String> = before.keys().chain(after.keys()).chain(&dated).cloned().collect::<BTreeSet<_>>().into_iter().collect();
+    for field in fields.iter().filter(|field| !matches!(field.as_str(), "changed" | "sources")) {
+        let then = when(after, field);
+        if then == when(before, field) || then.as_deref().is_none_or(|then| card::is_at(then, at)) {
+            continue;
+        }
+        match before.get(field) {
+            Some(value) => after.insert(field.clone(), value.clone()),
+            None => after.remove(field),
+        };
+    }
+    for keeping in ["sources", "changed"] {
+        let was = before.get(keeping).and_then(Value::as_object).cloned().unwrap_or_default();
+        let Some(kept) = after.get(keeping).and_then(Value::as_object).cloned() else { continue };
+        let elsewhere = |field: &String| when(after, field) != when(before, field) && when(after, field).is_some_and(|then| !card::is_at(&then, at));
+        let mut out = kept.clone();
+        for field in kept.keys().filter(|field| elsewhere(field)) {
+            match was.get(field) {
+                Some(value) => out.insert(field.clone(), value.clone()),
+                None => out.remove(field),
+            };
+        }
+        // (the dates last: `elsewhere` reads them)
+        after.insert(keeping.into(), Value::Object(out));
+    }
+}
+
 fn json_map(path: &Path) -> AppResult<Map<String, Value>> {
     let bad = |e: String| AppError::new("badCard", format!("{}: {e}", path.display()));
     match serde_json::from_slice::<Value>(&fs::read(path)?).map_err(|e| bad(e.to_string()))? {
@@ -757,13 +789,18 @@ fn card_map(card: &Card) -> AppResult<Map<String, Value>> {
 /// or stars set since stay too, though no entry was kept for them; the days finished it took off
 /// come back beside those written since. Its cover comes back only when
 /// no change since replaced it; the first cover of a book that had none goes to its reserve.
-fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> AppResult<Book> {
+///
+/// Where two computers changed the book at once (`together.rs`), the entries of both follow one
+/// another: the change is read from the first entry that has it, by its date, and what another
+/// date says was changed elsewhere is not this change's.
+pub(super) fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
     let dir = open.dir.clone();
     let entries = history(&dir);
     let at = match stamp {
         Some(stamp) => entries.iter().position(|e| e.stamp == stamp),
-        None => entries.len().checked_sub(1),
+        // (not the other computer's version, kept when two were put together: no change made it)
+        None => entries.iter().rposition(|e| !card::is_the_other_version(&e.stamp)),
     }
     .ok_or_else(|| AppError::new("nothingToUndo", &open.card.title))?;
     let entry = &entries[at];
@@ -771,13 +808,22 @@ fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> Ap
     if before.get("id").and_then(Value::as_str) != Some(open.card.id.as_str()) {
         return Err(AppError::new("badCard", entry.card.display()));
     }
-    let mut after = match entries.get(at + 1) {
-        Some(next) => json_map(&next.card)?,
-        None => card_map(&open.card)?,
-    };
+    let made_at = entry.stamp.split('-').next().unwrap_or_default();
+    let has_it = |map: &Map<String, Value>| map.get("changed").and_then(Value::as_object).is_some_and(|changed| changed.values().filter_map(Value::as_str).any(|when| card::is_at(when, made_at)));
+    let mut later = Vec::new();
+    for entry in &entries[at + 1..] {
+        later.push(json_map(&entry.card)?);
+    }
+    let now = card_map(&open.card)?;
+    let next = entries[at + 1..].iter().position(|e| !card::is_a_version(&e.stamp)).map(|n| &later[n]);
+    let mut after = later.iter().find(|map| has_it(map)).or_else(|| Some(&now).filter(|map| has_it(map))).or(next).unwrap_or(&now).clone();
+    if has_it(&after) {
+        changed_elsewhere(made_at, &before, &mut after);
+    }
     let lost = days_lost(&entry.stamp, &before, &after);
     leave_marks_since(&entry.stamp, &mut before, &mut after);
-    for later in &entries[at + 1..] {
+    // (the two versions kept before they were put together stay as they were)
+    for later in entries[at + 1..].iter().filter(|e| !card::is_a_version(&e.stamp)) {
         let mut kept = json_map(&later.card)?;
         let was = kept.clone();
         take_back(&mut kept, &before, &after);

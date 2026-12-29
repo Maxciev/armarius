@@ -533,6 +533,16 @@ pub(super) fn is_a_version(stamp: &str) -> bool {
     VERSIONS.iter().any(|which| stamp.contains(&format!("-{which}")))
 }
 
+/// Whether an entry is the version a sync tool had left beside the card.
+pub(super) fn is_the_other_version(stamp: &str) -> bool {
+    stamp.contains("-copy")
+}
+
+/// Whether `when`, a date as `Card::changed` holds them, is the moment `at` of a stamp.
+pub(super) fn is_at(when: &str, at: &str) -> bool {
+    when.replace(['-', ':'], "") == at
+}
+
 /// Keeps in `history/` the two versions of a file of the book in `dir` (`name`: its card, its
 /// notes) that are about to be put together. One kept there already as such, by a pass a cut
 /// ended or by another computer, is not kept twice. The stamps of the two; the oldest entries
