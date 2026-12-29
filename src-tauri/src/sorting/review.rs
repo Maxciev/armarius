@@ -357,8 +357,8 @@ pub fn cand_dir(data: &Path, id: &str) -> PathBuf {
 /// that did not answer. "Nothing found" is not a failure and is not reported.
 pub(crate) fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> {
     let mut out = Vec::new();
-    // ISFDB is asked for several pages: it failed when nothing but errors came of them. It takes no
-    // key, so a refusal is of Armarius itself
+    // ISFDB gives a record an author: it failed when nothing but errors came of them (no file of it on
+    // this computer). The refusals are of batches made when its site was asked: it takes no key
     let pages = found["isfdb"].as_array().map(Vec::as_slice).unwrap_or_default();
     if let Some(error) = pages.first().and_then(|page| page["error"].as_str()).filter(|error| *error != "cancelled" && pages.iter().all(|page| !page["error"].is_null())) {
         let code = match error {

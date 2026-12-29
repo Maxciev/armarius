@@ -4,8 +4,8 @@
 //! only when a source knows its title and one of its authors.
 //!
 //! The sources asked are those "To organize" asks for a title and its authors, less the two that
-//! cannot serve here: Hardcover, which needs an account, and ISFDB, which refuses Armarius (a check
-//! that a person is there). The first that knows the book ends the check. Google Books comes last: it
+//! cannot serve here: Hardcover, which needs an account, and ISFDB, whose site refuses
+//! programs (its file, `releases::isfdb`, is not read here yet). The first that knows the book ends the check. Google Books comes last: it
 //! mostly answers "too many requests" without the user's own key.
 //!
 //! Nothing here writes the library. The tools and the check's thread are in `connector::discover`.

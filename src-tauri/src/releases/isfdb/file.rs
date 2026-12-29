@@ -27,7 +27,7 @@ pub const VERSION: i64 = 1;
 const AT: &str = "https://armarius.app/releases/isfdb/";
 /// A newer file is looked for once a day at most.
 const EVERY: Duration = Duration::from_secs(24 * 3600);
-/// The most the file may weigh, packed and unpacked (15 and 40 MB on 2026-12-26).
+/// The most the file may weigh, packed and unpacked (25 and 51 MB on 2026-12-26).
 const MOST_PACKED: u64 = 64 << 20;
 const MOST_UNPACKED: u64 = 256 << 20;
 /// The name of the database in the packed file.
