@@ -4,7 +4,7 @@ import { sayFailed } from "../messages";
 import { sayWhereItWent } from "../libraryBin";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Book, Gone, LibraryView, OverlapsFound } from "../types";
+import type { Book, DuplicateGroup, Gone, LibraryView, OverlapsFound } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
@@ -20,6 +20,10 @@ interface Props {
   onOpenBook: (book: Book) => void;
   /** A book was removed from the library (its folder is in the recycle bin). */
   onRemoved: (title: string) => void;
+  /** The cases "Duplicates" lists: two books that are the same text are said to be there too. */
+  duplicates: DuplicateGroup[];
+  /** The texts were compared, or two books set apart: what "Duplicates" lists may have changed. */
+  onCompared: () => void;
 }
 
 // what was found last, kept while Armarius is open: coming back from a book's page shows it again
@@ -31,13 +35,14 @@ let last: OverlapsFound | null = null;
  * the books; it removes nothing by itself: the user reads, looks at each book, and decides. A
  * book can be removed from here, once the user said yes: its folder goes to the recycle bin.
  */
-export function Overlaps({ lib, events, onRead, onOpenBook, onRemoved }: Props) {
+export function Overlaps({ lib, events, onRead, onOpenBook, onRemoved, duplicates, onCompared }: Props) {
   const { t, i18n } = useTranslation();
   const [found, setFound] = useState<OverlapsFound | null>(last);
   const [running, setRunning] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const nf = new Intl.NumberFormat(i18n.language);
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
+  const listed = (a: Book, b: Book) => duplicates.some((group) => [a, b].every((book) => group.books.some((twin) => twin.book.id === book.id)));
 
   // books that left the library since are no longer shown: asked of the index when found, and when books go
   const [here, setHere] = useState<Set<number> | null>(null);
@@ -67,6 +72,7 @@ export function Overlaps({ lib, events, onRead, onOpenBook, onRemoved }: Props) 
     const unlisten = await listen<[number, number]>("overlaps", (e) => setRunning({ done: e.payload[0], total: e.payload[1] }));
     try {
       setFound(await invoke<OverlapsFound>("overlaps_find"));
+      onCompared();
     } catch (e) {
       // stopped by the user: nothing to say
       if (!(e && typeof e === "object" && "code" in e && e.code === "cancelled")) setError(e);
@@ -82,6 +88,7 @@ export function Overlaps({ lib, events, onRead, onOpenBook, onRemoved }: Props) 
     try {
       await invoke("duplicates_apart", { ids: [whole.id, part.id] });
       setFound((current) => (current ? { ...current, wholes: current.wholes.map((w) => (w.book.id === whole.id ? { ...w, parts: w.parts.filter((p) => p.book.id !== part.id) } : w)) } : current));
+      onCompared();
     } catch (e) {
       setError(e);
     }
@@ -188,6 +195,8 @@ export function Overlaps({ lib, events, onRead, onOpenBook, onRemoved }: Props) 
                     </span>
                   </span>
                   <span className="small">{part.sameText ? t("overlap.sameText") : t("overlap.share", { percent: percent.format(part.share) })}</span>
+                  {part.names.length ? <span className="small">{t("overlap.names", { names: part.names.join(" · ") })}</span> : null}
+                  {part.sameText && listed(whole.book, part.book) ? <span className="muted small">{t("overlap.alsoDuplicate", { duplicates: t("nav.duplicates") })}</span> : null}
                   <span className="overlap-links">
                     {links(part.book)}
                     <button type="button" className="link small" onClick={() => dismiss(whole.book, part.book)}>

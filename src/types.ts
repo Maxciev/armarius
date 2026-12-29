@@ -496,6 +496,8 @@ export interface OverlapPart {
   ofWhole: number;
   /** The two are the same text (another title, another edition). */
   sameText: boolean;
+  /** What of the other is found in this one, by its names in the other's contents, six at most; none when they say nothing. */
+  names: string[];
 }
 
 export interface OverlapsFound {
@@ -518,9 +520,9 @@ export interface DuplicateTwin {
 /** Books taken for the same one, and the one Armarius would keep. */
 export interface DuplicateGroup {
   books: DuplicateTwin[];
-  /** sameFile, sameTitleAuthor, sameIsbn */
+  /** sameFile, sameTitleAuthor, sameIsbn, sameText (as the texts were when they were last compared) */
   reasons: string[];
-  /** titlesDiffer, seriesDiffer */
+  /** titlesDiffer (one file), textTitlesDiffer (one text in two files), seriesDiffer */
   cautions: string[];
   /** The book proposed to be kept. */
   keep: number;

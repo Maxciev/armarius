@@ -1640,7 +1640,7 @@
     "closeHint": "Kliknij obraz, aby wrócić."
   },
   "dup": {
-    "intro": "Armarius porównuje łącznie tytuł i autora albo samą zawartość plików; nigdy sam tytuł.",
+    "intro": "Armarius porównuje łącznie tytuł i autora albo samą zawartość plików; nigdy sam tytuł. Po porównaniu tekstu Twoich książek pojawiają się tu także te, które mają ten sam tekst.",
     "count_one": "{{n}} duplikat do sprawdzenia",
     "count_few": "{{n}} duplikaty do sprawdzenia",
     "count_many": "{{n}} duplikatów do sprawdzenia",
@@ -1648,7 +1648,9 @@
     "reasonSameFile": "Ten sam plik",
     "reasonSameTitleAuthor": "Ten sam tytuł i ten sam autor",
     "reasonSameIsbn": "Ten sam tytuł i ten sam ISBN",
+    "reasonSameText": "Ten sam tekst",
     "cautionTitlesDiffer": "Ten sam plik występuje pod dwoma tytułami: jedna z tych książek prawdopodobnie nie ma właściwego pliku. Sprawdź, zanim cokolwiek usuniesz.",
+    "cautionTextTitlesDiffer": "Ten sam tekst występuje pod dwoma tytułami: to inne wydanie albo książka, która nie ma właściwego pliku. Zajrzyj do obu, zanim zrobisz z nich jedną.",
     "cautionSeriesDiffer": "Ich dane nie podają tej samej serii.",
     "keepThis": "Zachowaj tę",
     "proposed": "Propozycja: {{why}}",
@@ -1789,7 +1791,9 @@
     "count_other": "{{n}} książki zawiera inne",
     "holds": "Jej tekst zawiera, w części lub w całości:",
     "share": "Znajduje się tam {{percent}} jej tekstu",
+    "names": "Części, które się tam znajdują: {{names}}",
     "sameText": "Ten sam tekst pod innym tytułem lub w innym wydaniu",
+    "alsoDuplicate": "Te dwie książki są też na liście „{{duplicates}}”, gdzie można zrobić z nich jedną.",
     "open": "Otwórz jej stronę",
     "dismiss": "Nie pokazuj więcej tych dwóch książek razem",
     "note": "Nic nie jest usuwane, dopóki o to nie poprosisz: czytaj, porównuj i samodzielnie zdecyduj, czy któraś książka jest zbędna. Książka, którą usuniesz, trafia do kosza na komputerze.",

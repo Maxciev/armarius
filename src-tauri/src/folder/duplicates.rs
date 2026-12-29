@@ -2,7 +2,9 @@
 //!
 //! Two books are taken for the same one when:
 //! - they hold a file with the very same bytes (certain, whatever their titles say), or
-//! - they have the same title and an author in common, or the same title and the same ISBN.
+//! - they have the same title and an author in common, or the same title and the same ISBN, or
+//! - their texts were found to be the same when the library was last compared (`overlap.rs`,
+//!   "Books found in others"): another title, another edition. Nothing is compared here.
 //!
 //! Never the title alone: "Exile" by R. A. Salvatore and "Exile" by Aaron Allston are two books.
 //! Never the ISBN alone either: files carry wrong ISBNs often enough ("Hyperion" and "The Fall of
@@ -15,6 +17,7 @@
 use super::card::{self, COVER_FILE, Card};
 use super::index;
 use super::merge::{self, Picks};
+use super::overlap;
 use super::undo::Way;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -54,9 +57,10 @@ pub struct Twin {
 #[serde(rename_all = "camelCase")]
 pub struct Group {
     pub books: Vec<Twin>,
-    /// Why: `sameFile`, `sameTitleAuthor`, `sameIsbn`.
+    /// Why: `sameFile`, `sameTitleAuthor`, `sameIsbn`, `sameText`.
     pub reasons: Vec<String>,
-    /// What deserves a second look: `titlesDiffer`, `seriesDiffer`.
+    /// What deserves a second look: `titlesDiffer` (one file under two titles), `textTitlesDiffer`
+    /// (one text under two titles, in two files), `seriesDiffer`.
     pub cautions: Vec<String>,
     /// The book proposed to be kept (its index id).
     pub keep: i64,
@@ -160,6 +164,17 @@ fn worth(twin: &Twin) -> u32 {
 
 /// The books of the library that are there twice, the surest first.
 pub fn find(library: &Path, data: &Path) -> AppResult<Vec<Group>> {
+    // (what was compared cannot be read: the duplicates told by their cards are, all the same)
+    let same = overlap::same_texts(data).unwrap_or_default();
+    find_among(library, data, &same)
+}
+
+/// The same, without the books that are there only because their texts are the same.
+pub(crate) fn find_but_same_texts(library: &Path, data: &Path) -> AppResult<Vec<Group>> {
+    find_among(library, data, &[])
+}
+
+fn find_among(library: &Path, data: &Path, same: &[overlap::Same]) -> AppResult<Vec<Group>> {
     let books = index::load(data)?;
     let by_id: HashMap<i64, &Book> = books.iter().map(|b| (b.id, b)).collect();
     let ignored = read_ignored(library);
@@ -214,6 +229,16 @@ pub fn find(library: &Path, data: &Path) -> AppResult<Vec<Group>> {
         }
     }
 
+    // the same text, when it was last compared, in files the two books still have
+    let by_uuid: HashMap<&str, i64> = books.iter().filter_map(|b| Some((b.uuid.as_deref()?, b.id))).collect();
+    for [(a, a_file), (b, b_file)] in same {
+        let (Some(a), Some(b)) = (by_uuid.get(a.as_str()), by_uuid.get(b.as_str())) else { continue };
+        let mut has = |id: i64, file: &str| card_of(id).is_some_and(|card| overlap::still_has(&card, file));
+        if has(*a, a_file) && has(*b, b_file) {
+            tie(*a, *b, "sameText");
+        }
+    }
+
     // what the user said is not the same book stays apart
     pairs.retain(|(a, b), _| match (by_id.get(a), by_id.get(b)) {
         (Some(a), Some(b)) => !is_ignored(a, b),
@@ -253,7 +278,9 @@ pub fn find(library: &Path, data: &Path) -> AppResult<Vec<Group>> {
         let reasons: BTreeSet<&str> = pairs.iter().filter(|((a, _), _)| ids.contains(a)).flat_map(|(_, why)| why.iter().copied()).collect();
         let mut cautions = Vec::new();
         if twins.iter().map(|t| title_key(&t.book.title)).collect::<BTreeSet<_>>().len() > 1 {
-            cautions.push("titlesDiffer".to_string());
+            // (one file under two titles is a mistake in one of them; one text in two files may be
+            // another edition, under the title it had there)
+            cautions.push(if reasons.contains("sameFile") { "titlesDiffer" } else { "textTitlesDiffer" }.to_string());
         }
         if twins.iter().filter_map(|t| t.book.series.as_deref()).map(titles::norm).collect::<BTreeSet<_>>().len() > 1 {
             cautions.push("seriesDiffer".to_string());

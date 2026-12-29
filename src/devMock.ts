@@ -109,6 +109,7 @@ export function installDevMock() {
     emit("enhance-queue", lineView());
   };
   const duplicatesGone = new Set<number>();
+  let textsCompared = false;
   let releasesRun: { stopped: boolean } | null = null;
   // "To sort": one batch read from public/dev/sort-batch.json (written by examples/sort_dump.rs)
   let sortBatch: {
@@ -1185,6 +1186,9 @@ export function installDevMock() {
               keep: books[0].id,
               keepWhy: ["organized", "read"],
             },
+            ...(textsCompared && books.length >= 12
+              ? [{ books: [twin(books[9], 812000), twin(books[10], 1340000)], reasons: ["sameText"], cautions: ["textTitlesDiffer"], keep: books[10].id, keepWhy: ["cover"] }]
+              : []),
           ];
         }
         // Finding: no index here, the window's own plain search answers; the shelves live until
@@ -1291,6 +1295,7 @@ export function installDevMock() {
           return { ...book, read: Number(args?.percent) >= 99 ? "read" : "reading" };
         }
         case "overlaps_find": {
+          textsCompared = true;
           const view = await libraryView();
           const books = (view?.books as { id: number }[] | undefined) ?? [];
           for (const done of [0, 400, 900, 1300, 1704]) {
@@ -1303,12 +1308,18 @@ export function installDevMock() {
               {
                 book: books[4],
                 parts: [
-                  { book: books[5], share: 0.91, ofWhole: 0.34, sameText: false },
-                  { book: books[6], share: 0.78, ofWhole: 0.27, sameText: false },
-                  { book: books[7], share: 0.42, ofWhole: 0.11, sameText: false },
+                  {
+                    book: books[5],
+                    share: 0.91,
+                    ofWhole: 0.34,
+                    sameText: false,
+                    names: ["The Clock That Waited", "Brass Lungs", "A Key for Sunday", "The Winding", "Half Past Nothing", "Little Gears"],
+                  },
+                  { book: books[6], share: 0.78, ofWhole: 0.27, sameText: false, names: ["The Caverns of Brass"] },
+                  { book: books[7], share: 0.42, ofWhole: 0.11, sameText: false, names: [] },
                 ],
               },
-              { book: books[9], parts: [{ book: books[10], share: 0.97, ofWhole: 0.95, sameText: true }] },
+              { book: books[9], parts: [{ book: books[10], share: 0.97, ofWhole: 0.95, sameText: true, names: [] }] },
             ],
             compared: books.length - 11,
             skipped: 11,
