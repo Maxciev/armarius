@@ -827,7 +827,7 @@ mod tests {
     #[test]
     fn two_albums_are_not_the_same_text_for_their_publisher_s_pages() {
         let pages = story("catalogue", 60);
-        assert_eq!(beside("albums", std::slice::from_ref(&pages), &[pages.clone()]), (vec![(false, Vec::new())], 0));
+        assert_eq!(beside("albums", std::slice::from_ref(&pages), std::slice::from_ref(&pages)), (vec![(false, Vec::new())], 0));
     }
 
     #[test]
