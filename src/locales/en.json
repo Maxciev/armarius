@@ -565,6 +565,11 @@
       "sharing": "Sharing",
       "about": "About"
     },
+    "computer": {
+      "title": "This computer",
+      "name": "Name of this computer",
+      "hint": "When a book was read further here, the library’s other computers say so with this name. Left empty, it is the system’s name."
+    },
     "advanced": "Advanced"
   },
   "buy": {

@@ -7,6 +7,7 @@ import type { LibraryChanged, LibraryView, ScanReport, Settings, WatchFrequency 
 import { SETTINGS_PARTS, type SettingsPart } from "../view";
 import { LibraryFolder } from "./LibraryFolder";
 import type { Adoption } from "./LibraryChooser";
+import { ThisComputer } from "./ThisComputer";
 import { UpdateSettings } from "./UpdateNotice";
 import type { Updates } from "../updates";
 import { errorMessage } from "../library";
@@ -114,7 +115,10 @@ export function SettingsPage({
       break;
     case "library":
       shown = (
-        <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} hardcover={!!settings?.hardcoverShelves} />
+        <>
+          <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} hardcover={!!settings?.hardcoverShelves} />
+          {lib ? <ThisComputer /> : null}
+        </>
       );
       break;
     case "readers":

@@ -336,6 +336,7 @@ export function installDevMock() {
     },
     shelves: () => keptShelves,
   });
+  let computerName = "Desk";
   let shelfCount = 0;
   const shownShelf = async (shelf: Shelf): Promise<Shelf> => {
     if (!shelf.search) return { ...shelf };
@@ -1753,6 +1754,8 @@ export function installDevMock() {
       if (!cmd.startsWith("plugin:")) await libraryView();
       const ofLife = life.answer(cmd, args);
       if (ofLife !== undefined) return ofLife;
+      if (cmd === "set_computer_name") computerName = String(args?.name).trim() || "Desk";
+      if (cmd === "set_computer_name" || cmd === "computer") return { id: "0123456789abcdef", name: computerName };
       throw { code: "internal", detail: `command not available outside the app: ${cmd}` };
     },
     convertFileSrc: (path) => `/dev/thumbs/${path.split(/[\\/]/).pop()}`,
