@@ -1012,7 +1012,7 @@ export const BEGINNINGS = [
   { name: "reader-read-only", at: "?readonly", does: [page("reader")] },
   { name: "reader-none", at: "?noreader", does: [page("reader")] },
   { name: "reader-stuck", at: "?stuck&noreader", does: [page("reader")] },
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ name: `settings-${n}`, does: [page("settings"), part(n)] })),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ name: `settings-${n}`, does: [page("settings"), part(n)] })),
   { name: "wallpaper", keeps: { "armarius.theme": "compose:oak:same" }, does: [page("settings"), part(1), given('input[type=file][accept^="image"]', "/dev/thumbs/1.jpg")] },
   {
     name: "theme-refused",
@@ -1023,7 +1023,10 @@ export const BEGINNINGS = [
       given('input[type=file][accept^=".json"]', "/dev/library.json"),
     ],
   },
-  { name: "settings-hardcover", at: "?hardcover-key", does: [page("settings"), part(4)] },
+  { name: "people", at: "?people", does: [page("settings"), part(4), `await __words.at(".people li")`] },
+  { name: "people-who", at: "?people", does: [press(".who-reads"), `await __words.at(".context-menu")`] },
+  { name: "people-readers", at: "?people", does: [page("settings"), part(3), `await __words.at(".owner-field select")`] },
+  { name: "settings-hardcover", at: "?hardcover-key", does: [page("settings"), part(5)] },
   { name: "settings-nothing-found", at: "?nothingfound", does: [page("settings"), part(3)] },
   // books sent by mail (docs/MAIL.md): the account to set up, saved, refused; a Kindle written to by
   // mail in a cover's menu, the bar of the books chosen, a file's menu, and on the reader's page
@@ -1053,14 +1056,14 @@ export const BEGINNINGS = [
     does: [page("organize"), press(".batch-row .secondary"), press(".order-list tbody:nth-of-type(7) .order-book"), press(".order-list tbody:nth-of-type(3) input")],
   },
   { name: "order-differ", at: "?assistant=order", does: [page("organize"), press(".batch-row .secondary"), press(".order-panel .chip:nth-of-type(2)")] },
-  // the connector for an assistant (docs/CONNECTOR.md): off is `settings-6`
-  { name: "assistant", at: "?connector", does: [page("settings"), part(6), `await __words.at(".connector-hosts")`] },
-  { name: "assistant-form", at: "?connector=nobody", does: [page("settings"), part(6), press('[aria-labelledby="t-connect"] .chip:nth-of-type(3)'), `await __words.at(".connector-fields")`] },
-  { name: "assistant-closed", at: "?connector=closed", does: [page("settings"), part(6), `await __words.at("main.content .banner-error")`] },
+  // the connector for an assistant (docs/CONNECTOR.md): off is `settings-7`
+  { name: "assistant", at: "?connector", does: [page("settings"), part(7), `await __words.at(".connector-hosts")`] },
+  { name: "assistant-form", at: "?connector=nobody", does: [page("settings"), part(7), press('[aria-labelledby="t-connect"] .chip:nth-of-type(3)'), `await __words.at(".connector-fields")`] },
+  { name: "assistant-closed", at: "?connector=closed", does: [page("settings"), part(7), `await __words.at("main.content .banner-error")`] },
   // the library given to the house (docs/NETWORK.md): on and called, on and called by nobody, its port held
-  { name: "sharing", at: "?served", does: [page("settings"), part(7), `await __words.at('[aria-labelledby="t-called"] li')`] },
-  { name: "sharing-nobody", at: "?served=nobody", does: [page("settings"), part(7), `await __words.at('[aria-labelledby="t-called"] .muted')`] },
-  { name: "sharing-taken", at: "?served=taken", does: [page("settings"), part(7), `await __words.at("main.content .banner-error")`] },
+  { name: "sharing", at: "?served", does: [page("settings"), part(8), `await __words.at('[aria-labelledby="t-called"] li')`] },
+  { name: "sharing-nobody", at: "?served=nobody", does: [page("settings"), part(8), `await __words.at('[aria-labelledby="t-called"] .muted')`] },
+  { name: "sharing-taken", at: "?served=taken", does: [page("settings"), part(8), `await __words.at("main.content .banner-error")`] },
   { name: "mail-set-up", at: "?mail", does: [page("settings"), part(3)] },
   { name: "mail-change", at: "?mail", does: [page("settings"), part(3), press('[aria-labelledby="t-mail"] .key-form button:nth-of-type(2)')] },
   { name: "mail-add-reader", at: "?mail", does: [page("settings"), part(3), press('[aria-labelledby="t-reader-colors"] > .key-form button')] },
@@ -1573,7 +1576,7 @@ export async function wordsInWindow(options, { start, stop, untilLoaded, sizeWin
       for (const lang of langs) {
         await leave();
         await step(page("settings"));
-        await step(part(5));
+        await step(part(6));
         await step(
           `const e = await __words.at(".language select"); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(e, ${JSON.stringify(lang)}); e.dispatchEvent(new Event("change", { bubbles: true }))`,
         );

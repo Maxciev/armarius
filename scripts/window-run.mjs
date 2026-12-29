@@ -92,6 +92,7 @@
 //         read" ordered; a book set aside; the book added read to its end, its time noted; "My reading"
 //         and its goals; a made-up Goodreads export brought in, then taken back; the shelves of a
 //         stand-in for Hardcover brought in, then told what is read here (scripts/hardcover-stand-in.mjs);
+//         a second person added, at the window, whose marks are her own, then removed;
 //       - the reader (docs/READER.md), the steps `reader-*` (scripts/reader-steps.mjs), on two books the run
 //         makes: a word looked for and gone to; a note beside its call; a word defined by the stand-in,
 //         asked only once the dictionary is on; a passage highlighted with the mouse, its note, its

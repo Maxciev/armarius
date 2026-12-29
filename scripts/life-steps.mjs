@@ -314,4 +314,58 @@ export async function lifeSteps(kit) {
     await toLibrary();
     return `${list_.length} books proposed to Hardcover, ${sent} writings`;
   });
+
+  await step(
+    "life-people",
+    "a second person added in Settings, put at the window from the foot of the menu: her marks are her own, in her file; then the first again, and she is removed",
+    async () => {
+      await toLibrary();
+      await clearSaid();
+      const [hers, his] = await fresh(2);
+      await page.eval(`${W}.invoke("book_set_read", { id: ${his}, read: true }).then(() => 0)`);
+      await says(his, `l.read === "read"`);
+      if (await page.eval(`!!document.querySelector(".who-reads")`)) throw new Error("with one person, the menu asks who is reading");
+      await settingsPart("people");
+      if (!(await until(`document.querySelectorAll(".person-add input").length === 2`))) throw new Error("no form to add a person");
+      await picture("life-people-alone");
+      await set(".person-add label:nth-of-type(1) input", "Maxime");
+      await set(".person-add label:nth-of-type(2) input", "Zoé");
+      await press(".person-add button", "people.add");
+      if (!(await until(`document.querySelectorAll(".people > li").length === 2 && document.querySelector(".who-reads")`, 10_000))) throw new Error(`not added: ${await page.eval(`${W}.toasts()`)}`);
+      await clearSaid();
+      await picture("life-people");
+      const zoe = (await page.eval(`${W}.invoke("people")`)).find((p) => p.name === "Zoé").id;
+      const sit = async (who, person) => {
+        await page.clickOn(".who-reads");
+        if (!(await until(`document.querySelector('.context-menu button[data-key="${who}"]')`))) throw new Error("no menu at who is reading");
+        await sleep(300);
+        if (who === zoe) await picture("life-people-who");
+        await page.clickOn(`.context-menu button[data-key="${who}"]`);
+        if (!(await until(`${W}.invoke("get_settings").then((s) => s.person === ${JSON.stringify(person)})`, 10_000))) throw new Error(`not at the window: ${await page.eval(`${W}.toasts()`)}`);
+      };
+      await toLibrary();
+      await sit(zoe, zoe);
+      await says(his, `!l.read`);
+      if (!(await until(`document.querySelectorAll("main .read-mark").length === 0`, 10_000))) throw new Error("the wall still shows his marks");
+      await coverMenu(hers, "markRead");
+      await says(hers, `l.read === "read"`);
+      const card = cardOf(await line(hers));
+      const marks = JSON.parse(readFileSync(join(copy.library, ".armarius", "people", zoe, "marks.json"), "utf8")).marks;
+      if (card.reading || marks[card.id]?.status !== "read") throw new Error(`the card says ${JSON.stringify(card.reading)}, her file ${JSON.stringify(marks[card.id])}`);
+      await clearSaid();
+      await sleep(500);
+      await picture("life-people-hers");
+      await sit("first", null);
+      await says(his, `l.read === "read"`);
+      await says(hers, `!l.read`);
+      await settingsPart("people");
+      await until(`document.querySelector(".person-remove")`);
+      await page.clickOn(".person-remove");
+      if (!(await until(`document.querySelectorAll(".people > li").length === 0 && !document.querySelector(".who-reads")`, 15_000))) throw new Error("she was not removed");
+      if (!existsSync(join(copy.library, ".armarius", "people", zoe, "marks.json"))) throw new Error("her marks went with her");
+      await clearSaid();
+      await toLibrary();
+      return "two people, a book each";
+    },
+  );
 }

@@ -35,6 +35,7 @@ import { applied, unchanged, type Change } from "./editBooks";
 import type { Field } from "./ownFields";
 import { TO_READ, today } from "./readingLife";
 import { LifeStandIn } from "./readingLifeLocally";
+import { PeopleStandIn } from "./peopleLocally";
 
 type Internals = {
   invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -319,6 +320,7 @@ export function installDevMock() {
               ...r,
               color: readerColors.get(r.key) ?? null,
               owner: readerOwners.get(r.key) ?? null,
+              person: readerPeople.get(r.key) ?? null,
               address,
               mailFormats: address ? mailFormatsOf(r.profile) : [],
               sync: r.profile === "kobo" ? koboSync : null,
@@ -336,6 +338,28 @@ export function installDevMock() {
     },
     shelves: () => keptShelves,
   });
+  // the people of the library (?people in the address: Maxime, Zoé and Léa, the Kobo being Zoé's)
+  const readerPeople = new Map<string, string | null>();
+  const people = new PeopleStandIn({
+    books: () => heldBooks,
+    put: (book) => {
+      lifeEdits.set(book.id, { read: book.read, finished: book.finished, rating: book.rating });
+      heldBooks = heldBooks.map((b) => (b.id === book.id ? book : b));
+    },
+    life,
+    readers: () => [...readerPeople].map(([key, person]) => ({ key, person })),
+    putReader: (key, { person, owner }) => {
+      readerPeople.set(key, person ?? null);
+      if (owner) readerOwners.set(key, owner);
+      else readerOwners.delete(key);
+    },
+  });
+  if (new URLSearchParams(location.search).has("people")) {
+    people.answer("person_change", { id: "first", change: { name: "Maxime" } });
+    for (const name of ["Zoé", "Léa"]) people.answer("person_add", { name });
+    people.answer("reader_set_person", { key: "A1-KOBOeReader", person: "person-1" });
+  }
+  let computerName = "Desk";
   let shelfCount = 0;
   const shownShelf = async (shelf: Shelf): Promise<Shelf> => {
     if (!shelf.search) return { ...shelf };
@@ -436,6 +460,7 @@ export function installDevMock() {
       : { on: true, areas: { ...CONNECTOR_OFF.areas, organize: true, discover: new URLSearchParams(location.search).has("discover") } }) as ConnectorSettings,
     served: (servedAsked === null ? SERVED_OFF : { ...SERVED_OFF, on: true, reach: servedAsked === "nobody" ? "computer" : "network" }) as Served,
     hasServedPassword: servedAsked !== null,
+    person: people.person,
   };
   let signInGivenUp: (() => void) | null = null;
   // what the last reading of the folder found, and the library's bin ("My library")
@@ -1753,6 +1778,15 @@ export function installDevMock() {
       if (!cmd.startsWith("plugin:")) await libraryView();
       const ofLife = life.answer(cmd, args);
       if (ofLife !== undefined) return ofLife;
+      if (cmd === "set_computer_name") computerName = String(args?.name).trim() || "Desk";
+      if (cmd === "set_computer_name" || cmd === "computer") return { id: "0123456789abcdef", name: computerName };
+      const ofPeople = people.answer(cmd, args);
+      if (cmd === "set_person") {
+        settings.person = people.person;
+        emit("library-changed", { whole: true });
+        return { ...settings };
+      }
+      if (ofPeople !== undefined) return ofPeople;
       throw { code: "internal", detail: `command not available outside the app: ${cmd}` };
     },
     convertFileSrc: (path) => `/dev/thumbs/${path.split(/[\\/]/).pop()}`,

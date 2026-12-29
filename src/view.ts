@@ -29,7 +29,7 @@ export type View =
   | { kind: "book"; id: number; back: View };
 
 /** The parts of Settings, in the order of its list. */
-export const SETTINGS_PARTS = ["look", "library", "readers", "sources", "language", "assistant", "sharing", "about"] as const;
+export const SETTINGS_PARTS = ["look", "library", "readers", "people", "sources", "language", "assistant", "sharing", "about"] as const;
 export type SettingsPart = (typeof SETTINGS_PARTS)[number];
 
 /** A page under a book's page: every page but a book's. */

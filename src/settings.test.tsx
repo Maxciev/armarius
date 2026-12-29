@@ -71,6 +71,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "the text's index", find: () => screen.queryByRole("heading", { name: "The index of the books’ text" }) },
     { name: "every folder renamed", find: () => screen.queryByRole("button", { name: "Rename every folder…" }) },
     { name: "another library chosen", find: () => screen.queryByRole("heading", { name: "My library" }) },
+    { name: "this computer's name", find: () => screen.queryByRole("textbox", { name: "Name of this computer" }) },
   ],
   "E-readers": [
     { name: "a reader's colour", find: () => screen.queryByRole("radiogroup", { name: "Kobo Clara" }) },
@@ -79,6 +80,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "a reader added by hand", find: () => screen.queryByRole("button", { name: "Add an e-reader by hand…" }) },
     { name: "the mail account", find: () => screen.queryByRole("region", { name: "By mail" }) },
   ],
+  People: [{ name: "someone added", find: () => screen.queryByRole("textbox", { name: "First name of who joins" }) }],
   Sources: [
     { name: "Hardcover", find: () => screen.queryByRole("button", { name: "Sign in to Hardcover" }) },
     // (a password field has no role: it is found by its label)
