@@ -1562,6 +1562,16 @@
       "tight": "Sık",
       "usual": "Normal",
       "loose": "Geniş"
+    },
+    "display": {
+      "ownFont": "Başka…",
+      "fontName": "Bu bilgisayardaki bir yazı tipinin adı",
+      "fontHint": "Kullanmak için Enter tuşuna basın.",
+      "fontMissing": "Bu bilgisayarda “{{name}}” adlı bir yazı tipi yok: kitabın kendi yazı tipi gösteriliyor.",
+      "alignment": "Hizalama",
+      "justified": "İki yana yaslı",
+      "ragged": "Yaslanmamış",
+      "scrolled": "Kaydırmalı"
     }
   },
   "enhance": {

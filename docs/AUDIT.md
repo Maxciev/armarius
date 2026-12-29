@@ -3711,7 +3711,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD3 | Highlights, notes, bookmarks | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
 | RD4 | Footnotes in place (**done**, 2026-12-29) | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
 | RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
-| RD6 | A scrolled view, justification, a typeface of one's own | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
+| RD6 | A scrolled view, justification, a typeface of one's own (**done**, 2026-12-29) | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
 | RD7 | Reading aloud | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
 | RD8 | Comics: pages, direction, size | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
@@ -3831,6 +3831,14 @@ READER.md, decision 9. **First, read** on Wiktionary's own pages what its API gi
 READER.md, decisions 10 and 11. The look gains `flow` ("pages", "scrolled"), `justify` (on) and `ownFont` (a name, or none); `readLook` keeps them. Scrolled: the wheel and the keys scroll, the end of a chapter leads to the next, the side strips and the click on an edge are off. A typeface the system does not have is said so (`document.fonts.check`) and the book's own is used.
 
 **Done when**: tests show each setting kept and applied, the wheel scrolling and no longer turning, a look saved by 0.9.3 read as before; the pictures of a page justified and not, scrolled, in a typeface typed.
+
+**Done on 2026-12-29** (the journal, "A chapter scrolled, the text justified or not, a typeface of one's own").
+
+- "Scrolled" is a third choice beside one page and two; "Alignment" and "Another…" typeface are under "Typeface". Each is kept with the look; one saved by 0.9.3 is read as before (`readerDisplay.test.tsx`, 13 tests).
+- `document.fonts.check` answers yes for a typeface that does not exist, in Edge 159 and in WebKit: a few letters are measured instead (`typefaces.ts`).
+- Four faults of the engine put right in a chapter scrolled, marked and listed in the vendor's README.
+- The first file: 538.99 kB before and after (ceiling 600); with the files read beside it, 840.08 to 840.82.
+- Left: the list of the computer's typefaces (`system_fonts`, RD1) under the box where a name is typed.
 
 ### RD7. Reading aloud
 

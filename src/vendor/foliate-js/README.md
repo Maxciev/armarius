@@ -41,7 +41,11 @@ Each is marked `Armarius:` in the code.
 7. `pdf.js`, `pdf-text.js` (Armarius's own): the text of a PDF's page is asked of pdf.js without
    drawing the page, to search in it; a page says (`text-layer`) when its text is there.
    `fixed-layout.js`: the pages shown say their number.
-8. Line endings normalised.
+8. `paginator.js`, a chapter scrolled (`flow="scrolled"`): going on after the end of the last chapter,
+   or back before the first, does nothing (it failed, and nothing turned any more); the part of the
+   book read counts what shows, as for a page; a first scroll at the top of a chapter is said as the
+   others are; a picture is no higher than the window.
+9. Line endings normalised.
 
 `view.d.ts` and `epubcfi.d.ts` are Armarius's own: the types of the part it uses.
 

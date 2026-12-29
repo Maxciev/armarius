@@ -732,7 +732,10 @@ export class Paginator extends HTMLElement {
             this.#header.replaceChildren()
             this.#footer.replaceChildren()
 
-            return { flow, margin, gap, columnWidth }
+            // Armarius: with the size of the window, for a picture to be seen whole in it, and
+            // the line it stands on
+            const whole = 0.97
+            return { flow, margin, gap, columnWidth, width: width * whole, height: height * whole }
         }
 
         const divisor = Math.min(maxColumnCount, Math.ceil(size / maxInlineSize))
@@ -901,6 +904,8 @@ export class Paginator extends HTMLElement {
         if (element[scrollProp] === offset) {
             this.#scrollBounds = [offset, this.atStart ? 0 : size, this.atEnd ? 0 : size]
             this.#afterScroll(reason)
+            // Armarius: nothing moved, so no `scroll` comes of it: the next one is the reader's
+            this.#justAnchored = false
             return
         }
         // FIXME: vertical-rl only, not -lr
@@ -913,9 +918,12 @@ export class Paginator extends HTMLElement {
             this.#afterScroll(reason)
         })
         else {
+            const before = element[scrollProp]
             element[scrollProp] = offset
             this.#scrollBounds = [offset, this.atStart ? 0 : size, this.atEnd ? 0 : size]
             this.#afterScroll(reason)
+            // Armarius: (as above: it was at the end already)
+            if (element[scrollProp] === before) this.#justAnchored = false
         }
     }
     async #scrollToPage(page, reason, smooth) {
@@ -966,7 +974,12 @@ export class Paginator extends HTMLElement {
 
         const index = this.#index
         const detail = { reason, range, index }
-        if (this.scrolled) detail.fraction = this.start / this.viewSize
+        if (this.scrolled) {
+            detail.fraction = this.start / this.viewSize
+            // Armarius: how much of the chapter shows, as for a page: the end of the book is
+            // then reached at the bottom of its last chapter
+            detail.size = Math.min(1 - detail.fraction, this.size / this.viewSize)
+        }
         else if (this.pages > 0) {
             const { page, pages } = this
             this.#header.style.visibility = page > 1 ? 'visible' : 'hidden'
@@ -1069,8 +1082,11 @@ export class Paginator extends HTMLElement {
         this.#locked = true
         const prev = dir === -1
         const shouldGo = await (prev ? this.#scrollPrev(distance) : this.#scrollNext(distance))
-        if (shouldGo) await this.#goTo({
-            index: this.#adjacentIndex(dir),
+        // Armarius: scrolled, the first chapter's top and the last one's end lead nowhere (it
+        // failed, and no page could be turned any more)
+        const index = shouldGo ? this.#adjacentIndex(dir) : null
+        if (index != null) await this.#goTo({
+            index,
             anchor: prev ? () => 1 : () => 0,
         })
         if (shouldGo || !this.hasAttribute('animated')) await wait(100)

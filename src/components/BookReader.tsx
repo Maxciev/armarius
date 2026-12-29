@@ -57,7 +57,17 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
   // (kept once gone to: its words are for a tool)
   const [start, setStart] = useState(asking);
   if (asking && asking !== start) setStart(asking);
-  const { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, turn, side, goTo, hear } = useEngine({ book, format, place, look, start, onArrived, onPlace, onAway, onBookChanged });
+  const { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, scrolled, turn, line, side, goTo, hear } = useEngine({
+    book,
+    format,
+    place,
+    look,
+    start,
+    onArrived,
+    onPlace,
+    onAway,
+    onBookChanged,
+  });
   const [full, toggleFull] = useFullScreen({ wide, onWide, showing });
   const [panel, setPanel] = useState<string | null>(null);
   const [kept, setKept] = useState<Reader["kept"]>({});
@@ -94,8 +104,8 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
     else return false;
     return true;
   };
-  useKeys({ hear, showing, tools, onTool: use, onFull: toggleFull, onEscape: escape, side, turn });
-  usePointer({ hear, stage, look, onLook, fixed, panel: !!opened && !opened.panel?.beside, side, turn });
+  useKeys({ hear, showing, tools, onTool: use, onFull: toggleFull, onEscape: escape, side, turn, line });
+  usePointer({ hear, view, stage, look, onLook, fixed, scrolled, panel: !!opened && !opened.panel?.beside, side, turn, line });
 
   useEffect(readPartsAhead, []);
   // a panel opened takes the focus, so that the keyboard scrolls it and goes through it at once
@@ -130,7 +140,7 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
             </button>
           </div>
         ) : null}
-        {ready ? (
+        {ready && !scrolled ? (
           <>
             <button
               type="button"

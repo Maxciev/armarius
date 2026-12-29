@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 /** Book 003 open in the reader alone, at 40 %. */
-async function reading(start: ReadingStart | null = null, place: ReadingPlace | null = { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }) {
+async function reading(start: ReadingStart | null = null, place: ReadingPlace | null = { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }, look = DEFAULT_LOOK) {
   const backend = new Backend();
   backend.answer("book_file", () => new ArrayBuffer(8));
   backend.install();
@@ -84,7 +84,7 @@ async function reading(start: ReadingStart | null = null, place: ReadingPlace | 
   const [onPlace, onAway] = [vi.fn(), vi.fn()];
   const drawn = (start: ReadingStart | null) => (
     <BookReader
-      {...{ book, format: "EPUB", place, start, onArrived, look: DEFAULT_LOOK, wide: false, shown: true }}
+      {...{ book, format: "EPUB", place, start, onArrived, look, wide: false, shown: true }}
       onLook={nothing}
       onPlace={onPlace}
       onAway={onAway}
@@ -94,7 +94,9 @@ async function reading(start: ReadingStart | null = null, place: ReadingPlace | 
     />
   );
   const { container, rerender, unmount } = render(drawn(start));
-  await screen.findByRole("button", { name: "Next page" });
+  // (a chapter scrolled has no strips to turn its pages)
+  if (look.flow === "scrolled") await waitFor(() => expect(viewOf(container).history.places.length).toBeGreaterThan(0));
+  else await screen.findByRole("button", { name: "Next page" });
   return { user, container, unmount, backend, view: viewOf(container), onArrived, onPlace, onAway, ask: (start: ReadingStart | null) => rerender(drawn(start)) };
 }
 
@@ -322,6 +324,15 @@ describe("a place asked for is looked at, not read", () => {
     expect(await kept(onPlace)).toEqual([]);
     await act(() => view.at(0.8));
     expect(await kept(onPlace)).toEqual([0.8]);
+  });
+
+  it("in a chapter scrolled, is read on by ten heights of the window, not by ten turns of the wheel", async () => {
+    const { view, onPlace } = await reading({ fraction: 0.02 }, undefined, { ...DEFAULT_LOOK, flow: "scrolled" });
+    Object.assign(view.renderer, { viewSize: 20_000, size: 600 });
+    for (let turn = 0; turn <= 40; turn++) await act(() => view.scrollTo(turn * 100));
+    expect(await kept(onPlace)).toEqual([]);
+    for (let height = 1; height <= 4; height++) await act(() => view.scrollTo(4000 + height * 600));
+    expect(await kept(onPlace)).toEqual([0.35]);
   });
 
   it("is not read by going from one place found to the next, however many", async () => {

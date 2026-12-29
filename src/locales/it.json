@@ -1643,6 +1643,16 @@
       "tight": "Stretta",
       "usual": "Normale",
       "loose": "Ampia"
+    },
+    "display": {
+      "ownFont": "Un altro…",
+      "fontName": "Nome di un carattere di questo computer",
+      "fontHint": "Premi Invio per usarlo.",
+      "fontMissing": "Questo computer non ha un carattere chiamato «{{name}}»: viene mostrato quello del libro.",
+      "alignment": "Allineamento",
+      "justified": "Giustificato",
+      "ragged": "Non giustificato",
+      "scrolled": "A scorrimento"
     }
   },
   "enhance": {

@@ -4963,7 +4963,7 @@ Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "C
 The page "In the text" on the real index, and a place found opened in the reader on its very word. How it stands: [TEXT.md](TEXT.md), "The two joined".
 
 - **The window's types were the Rust's**: nothing to bring together there. Three things were: the box is sent with its last space; the words handed to the reader are those of the book (`match`), not those typed; an address is asked only of the format it was found in.
-- **Opening a place found replaced the page where the reader had stopped**, as session TX2 had seen. A place asked for is now looked at: the page left stays the one kept until ten pages in a row have been turned forward, or the reader comes back to it. Six tests, which fail with the reader as it was.
+- **Opening a place found replaced the page where the reader had stopped**, as session TX2 had seen. A place asked for is now looked at: the page left stays the one kept until ten pages in a row have been turned forward, or the reader comes back to it. Six tests, which fail with the reader as it was. RD6's scrolled chapter, merged meanwhile, says each turn of the wheel: ten of them, less than a window's height, would have ended the look. Its heights gone by are counted instead, with a test.
 - **The whole road in the real window** (`window-run pages --only "text-*"`, on 1,000 made-up books of 60,000 words): the index made from its page in 12 to 14 s, 176 MB; "feauront" in 296 books, as many as their files hold; the place at 30 % opened at 30 %, the same words around; the page left kept; the Library's line; the index removed, its file gone. Light, dark and light oak, 1,280 by 820, 900 by 600 and 400 by 600, English and German: the pictures looked at.
 - **The guess is generous**: 40 s announced for 12 to 14, and 157 MB for 176. Left as it is.
 
@@ -4976,6 +4976,26 @@ The page "In the text" on the real index, and a place found opened in the reader
 **Chosen without asking** (the maintainer asleep): ten pages, the number that already counts as reading; the ceiling's short books; the Library's line still asks a whole search for its total (26 ms).
 
 **Not tried**: a real library or a real book; a place in a PDF or an AZW3 in the window; the window while an index is made on a laptop on its battery; the Mac and Linux.
+
+### A chapter scrolled, the text justified or not, a typeface of one's own (session RD6, 2026-12-29)
+
+Three settings of the panel "Display", for the books whose pages flow.
+
+- **Scrolled**, a third choice beside one page and two: a chapter in one piece. The web view scrolls it; at its end, the wheel leads to the next chapter by another gesture (200 ms without a turn), so that no chapter is run past. The arrows scroll 80 pixels, the page keys and the space bar 88 % of the window; an arrow kept down stops at the end. The strips at the sides and the click by an edge are off. A height of the window gone by counts as a page turned, for "reading" on the card. A text written from top to bottom goes sideways, by the wheel too.
+- **Not justified**: neither what Armarius justifies nor what the book does. The book's `text-align: justify` becomes a value the page can change (`justifyByChoice`), so its centred titles stay where they are; forcing the whole page would have moved them. No word is cut at a line's end then: a word is cut to fill a justified line.
+- **A typeface of the computer**, typed by its name, used at Enter or when the box is left. One that is not there is said, and the book's own is shown.
+
+**What was thought and is wrong** `[measured]`: `document.fonts.check`, named by the audit, answers yes for "No Such Face", in Edge 159 and in WebKit alike. Letters are measured in that typeface with another behind it: as wide as the other alone, it is not there. Eleven names tried in each engine, all right.
+
+**Four faults of the engine, met only when scrolled**, put right and marked: going on after the last chapter failed and no page could be turned any more; the last chapter's end was not the end of the book, so a book was never "read"; the first scroll at the top of a chapter was not said, so its place not kept; a picture could be higher than the window.
+
+**The figures**: the first file, 538.99 kB before and after; with the files read beside it (the words are there), 840.08 kB to 840.82. The reader's own, read with a book: `BookReader` 19.29 to 20.85, `Display` 3.78 to 5.45.
+
+**Decided alone**: the choice "Scrolled" put with one page and two rather than in a group of its own; no word cut when not justified; the words under `reading.display` and not `reader.display`, `reader` being the e-reader's page.
+
+**Checked**: 13 tests, and the 1,254 of the interface; the real engine in Edge 159 and in Playwright's WebKit, on two made-up EPUBs (READER.md, "Tried, and not tried"); the window of a development build (WebView2 159) on a made-up library of 30 books: the wheel, the page keys, the next chapter; ten pictures looked at, light, dark and light oak, 1,280 by 820 to 400 by 600 and 480 by 300, English and German. The place is the same after three openings, and after going from pages to scrolled and back.
+
+**Not tried**: a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.
 
 ### A note shown in its place (session RD4, 2026-12-29)
 

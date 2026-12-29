@@ -10,3 +10,4 @@ export function cleanMarkup(text: string, type: string): string;
 
 /** Has the engine clean every page of the book and its style sheets, and refuse its script files. */
 export function guardBook(book: { transformTarget?: EventTarget }): void;
+export function justifyByChoice(text: string): string;

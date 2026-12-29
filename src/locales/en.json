@@ -1562,6 +1562,16 @@
       "tight": "Tight",
       "usual": "Usual",
       "loose": "Loose"
+    },
+    "display": {
+      "ownFont": "Another…",
+      "fontName": "Name of a typeface on this computer",
+      "fontHint": "Press Enter to use it.",
+      "fontMissing": "This computer has no typeface called “{{name}}”: the book’s own is shown.",
+      "alignment": "Alignment",
+      "justified": "Justified",
+      "ragged": "Not justified",
+      "scrolled": "Scrolled"
     }
   },
   "enhance": {
