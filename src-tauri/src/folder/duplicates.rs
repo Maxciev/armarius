@@ -4,7 +4,9 @@
 //! - they hold a file with the very same bytes (certain, whatever their titles say), or
 //! - they have the same title and an author in common, or the same title and the same ISBN, or
 //! - their texts were found to be the same when the library was last compared (`overlap.rs`,
-//!   "Books found in others"): another title, another edition. Nothing is compared here.
+//!   "Books found in others"): another title, another edition. Nothing is compared here. Such a
+//!   pair is a case of its own: it never brings a third book in, since a book that has the wrong
+//!   file would join two that have nothing in common.
 //!
 //! Never the title alone: "Exile" by R. A. Salvatore and "Exile" by Aaron Allston are two books.
 //! Never the ISBN alone either: files carry wrong ISBNs often enough ("Hyperion" and "The Fall of
@@ -154,6 +156,15 @@ fn root(parents: &mut HashMap<i64, i64>, id: i64) -> i64 {
     top
 }
 
+/// Whether the cards say these are two books, whatever their titles or their texts say: a book and
+/// its translation, two numbers of one series.
+fn two_books(a: &Book, b: &Book) -> bool {
+    let translated = !a.languages.is_empty() && !b.languages.is_empty() && a.languages.iter().all(|l| !b.languages.contains(l));
+    let two_volumes =
+        matches!((&a.series, &b.series), (Some(x), Some(y)) if titles::norm(x) == titles::norm(y)) && matches!((a.series_index, b.series_index), (Some(i), Some(j)) if (i - j).abs() > f64::EPSILON);
+    translated || two_volumes
+}
+
 /// How much a book is worth keeping, next to another taken for the same.
 fn worth(twin: &Twin) -> u32 {
     let formats = twin.files.len() as u32;
@@ -208,12 +219,7 @@ fn find_among(library: &Path, data: &Path, same: &[overlap::Same]) -> AppResult<
     for same in by_title.values().filter(|same| same.len() > 1) {
         for (n, a) in same.iter().enumerate() {
             for b in &same[n + 1..] {
-                // a book and its translation are two books
-                let translated = !a.languages.is_empty() && !b.languages.is_empty() && a.languages.iter().all(|l| !b.languages.contains(l));
-                // two numbers of one series are two books, whatever their titles say
-                let two_volumes = matches!((&a.series, &b.series), (Some(x), Some(y)) if titles::norm(x) == titles::norm(y))
-                    && matches!((a.series_index, b.series_index), (Some(i), Some(j)) if (i - j).abs() > f64::EPSILON);
-                if translated || two_volumes {
+                if two_books(a, b) {
                     continue;
                 }
                 if !author_keys(&a.authors).is_disjoint(&author_keys(&b.authors)) {
@@ -226,16 +232,6 @@ fn find_among(library: &Path, data: &Path, same: &[overlap::Same]) -> AppResult<
                     tie(a.id, b.id, "sameIsbn");
                 }
             }
-        }
-    }
-
-    // the same text, when it was last compared, in files the two books still have
-    let by_uuid: HashMap<&str, i64> = books.iter().filter_map(|b| Some((b.uuid.as_deref()?, b.id))).collect();
-    for [(a, a_file), (b, b_file)] in same {
-        let (Some(a), Some(b)) = (by_uuid.get(a.as_str()), by_uuid.get(b.as_str())) else { continue };
-        let mut has = |id: i64, file: &str| card_of(id).is_some_and(|card| overlap::still_has(&card, file));
-        if has(*a, a_file) && has(*b, b_file) {
-            tie(*a, *b, "sameText");
         }
     }
 
@@ -257,10 +253,32 @@ fn find_among(library: &Path, data: &Path, same: &[overlap::Same]) -> AppResult<
         members.entry(root(&mut parents, id)).or_default().insert(id);
     }
 
+    let mut cases: Vec<(BTreeSet<i64>, BTreeSet<&'static str>)> = members
+        .into_values()
+        .map(|ids| {
+            let why = pairs.iter().filter(|((a, _), _)| ids.contains(a)).flat_map(|(_, why)| why.iter().copied()).collect();
+            (ids, why)
+        })
+        .collect();
+
+    // the same text, when it was last compared, in files the two books still have: a case of these
+    // two alone, unless they are shown together already
+    let by_uuid: HashMap<&str, &Book> = books.iter().filter_map(|b| Some((b.uuid.as_deref()?, b))).collect();
+    for [(a, a_file), (b, b_file)] in same {
+        let (Some(a), Some(b)) = (by_uuid.get(a.as_str()), by_uuid.get(b.as_str())) else { continue };
+        let mut has = |id: i64, file: &str| card_of(id).is_some_and(|card| overlap::still_has(&card, file));
+        if is_ignored(a, b) || two_books(a, b) || !has(a.id, a_file) || !has(b.id, b_file) {
+            continue;
+        }
+        if !cases.iter().any(|(ids, _)| ids.contains(&a.id) && ids.contains(&b.id)) {
+            cases.push((BTreeSet::from([a.id, b.id]), BTreeSet::from(["sameText"])));
+        }
+    }
+
     let mut groups = Vec::new();
-    for ids in members.values() {
+    for (ids, reasons) in cases {
         let mut twins = Vec::new();
-        for id in ids {
+        for id in &ids {
             let Some(book) = by_id.get(id) else { continue };
             let card = card_of(*id);
             let dir = library.join(&book.path);
@@ -275,12 +293,11 @@ fn find_among(library: &Path, data: &Path, same: &[overlap::Same]) -> AppResult<
         if twins.len() < 2 {
             continue;
         }
-        let reasons: BTreeSet<&str> = pairs.iter().filter(|((a, _), _)| ids.contains(a)).flat_map(|(_, why)| why.iter().copied()).collect();
         let mut cautions = Vec::new();
         if twins.iter().map(|t| title_key(&t.book.title)).collect::<BTreeSet<_>>().len() > 1 {
             // (one file under two titles is a mistake in one of them; one text in two files may be
             // another edition, under the title it had there)
-            cautions.push(if reasons.contains("sameFile") { "titlesDiffer" } else { "textTitlesDiffer" }.to_string());
+            cautions.push(if reasons.contains("sameText") { "textTitlesDiffer" } else { "titlesDiffer" }.to_string());
         }
         if twins.iter().filter_map(|t| t.book.series.as_deref()).map(titles::norm).collect::<BTreeSet<_>>().len() > 1 {
             cautions.push("seriesDiffer".to_string());
