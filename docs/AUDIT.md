@@ -3717,7 +3717,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
 | TX1 | The text's index, in the Rust (**done**, 2026-12-29) | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
 | TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
-| TX3 | The text, joined, measured, and said | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
+| TX3 | The text, joined, measured, and said (**done**, 2026-12-29) | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
 | TX4 | Books found in others, named; the same text as a duplicate | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
 | NW1 | The server and the catalogue, in the Rust (**done**, 2026-12-28) | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | NW2 | Sharing, in the window (**done on 2026-12-28**) | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |

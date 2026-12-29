@@ -390,7 +390,8 @@ fn measure_text(library_dir: &Path, data: &Path, new: bool, runs: usize, ceiling
     let mut often: Vec<(usize, String)> = often.into_iter().map(|(word, times)| (times, word)).collect();
     often.sort_by(|a, b| b.cmp(a));
     let (the, of) = (often[0].1.clone(), often[1].1.clone());
-    let line = words_of(&english[english.len() / 2][3].text);
+    let longest = english[english.len() / 2].iter().max_by_key(|part| part.text.len()).expect("a part");
+    let line = words_of(&longest.text);
     let phrase = line[100..103].join(" ");
     let mut wrong: Vec<char> = middle.chars().collect();
     wrong[3] = if wrong[3] == 'q' { 'x' } else { 'q' };

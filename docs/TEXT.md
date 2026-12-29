@@ -114,11 +114,13 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 - An answer given while the index is made is asked again once, when it is whole; not at each book read, which would move the answer under the eyes.
 - An event `text-index` that comes before the answer to `set_text_index(true)` is kept: it is newer than that answer.
 
-**For TX3 to settle**:
+**The two joined (TX3, 2026-12-29).** The window's types were the Rust's, field for field. What was brought together:
 
-- The words of a place. A place opens the book by the reader's `readBook(book, { format, href, fraction })` (session RD0): at the part's address, or at `fraction` when the address is not in the file. `find` is not given: nothing uses it before RD2. The reader writes the page it shows as the place reached, so the place where the user had stopped reading is lost by opening another: it should perhaps not write until a page is turned.
-- The Library's line asks a whole `text_find` for its `total` alone, 400 ms after the library's own answer. The Rust reads the words around the places of 25 books for it: a question that only counts would spare that, if the figures ask for it.
-- If a quiet reading again after `library-changed` passes through `"making"`, the Library's line goes and comes back, and "under way" shows for a moment. (TX1: it does from the twenty-first book on; below, the state stays "ready".)
+- **The box is sent with its last space**, so that a word typed whole is not looked for as the beginning of others; the space is not shown in "12 books contain…".
+- **`find` is `match`**, the words as they are in the book, not as they were typed: the reader's search compares letters. None is handed over when `match` is empty.
+- **A place asked for is looked at, not read.** The page where the book was left stays the one kept, in the reader's memory and on the card, until the reader has gone forward ten pages from the place opened (what already counts as reading, `TURNS_TO_COUNT`), or has come back to the page left: "Back to where I was" leads there, for a book already open and for one that was not. A book never opened is not begun by it. A book closed to make room for others while it is looked at comes back at the place looked at. This holds for every place asked through `readBook`, whoever asks.
+- **An address is asked only of the file it was found in**: opened in another of its formats, the book goes to `fraction`.
+- **The Library's line still asks a whole `text_find` for its total.** At 10,000 books a word answers in 26 ms, 400 ms after the last key: a question that only counts would spare nothing one can see.
 
 ## Measured
 
