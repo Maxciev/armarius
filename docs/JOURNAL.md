@@ -5221,3 +5221,16 @@ Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026
 **Looked at**: the English privacy page in the browser at the width of its pane, the French one at 400 wide; the four pages read as built, the link of the second paragraph leading to its part in each.
 
 **Not done by a session, and left to the maintainer** (line K5 of the check-list): the site sent to its host, then the answer sent, in that order, since the answer says the page was reworded. **Not seen**: "Audience" and Search Console in Google's console, said in order by the maintainer; the video on YouTube. **Not read by anyone who speaks them**: the German and the Spanish of the four lines. If Google asks for a build, none that has the button can be downloaded: giving one is a publication.
+
+### The connector's English, read again (2026-12-29)
+
+What the entry "The window's English, read again" had left: the words the connector gives an assistant, written in the Rust (`src-tauri/src/connector/`, and the refusals of a proposal in `src-tauri/src/sorting/`). Claude and the others show some of them to the user: a tool's title, before it is called. **109 texts** changed; no tool's name, no argument, no key of an answer, no error's code. Five lines of `en.json` follow, in the list of calls of Settings › Assistant.
+
+- **"Card" is "details"**: "Read a book's card" is "Read a book's details". "Where a batch is" is "Check a batch's progress"; "The themes there are", "List the themes"; "the theme tried", "the theme being tried".
+- **A refused argument says what it must be**: "`seriesIndex` must be a number", where "`seriesIndex` is a number" read as if it were one.
+- **"The most" is "the limit"; "the user's word", their "decision"; the "journal of faults", the "error log"**, as in the window. The "door" stays in the code and in Armarius's own log; an assistant is told of a "connection".
+- **`validated` stays**: it is a value the assistants read, not a word shown. So does one refusal, "rules: 200 wait for the user's word at most", in `folder/rules.rs`: a file read by someone else at each change, for one word.
+
+**Checked**: the Rust tests (962), clippy, the window's tests (1,413), types, lint, formats. The tests that quoted the old words follow.
+
+**Not tried**: a real assistant with the new words. The bench of CONNECTOR.md ("Measured with Claude Code") was run with the old ones; it spends the maintainer's plan, and was not run again. Nor was `connector-run.mjs`, which needs an application built. The passages of CONNECTOR.md that quote an old error are the account of that day, and stay.
