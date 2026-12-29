@@ -499,6 +499,10 @@ fn turned_off_it_is_closed_at_once() {
     let at = house.at();
     let mut idle = TcpStream::connect(at).unwrap();
     let mut takes = TcpStream::connect(at).unwrap();
+    // (said now: a Mac takes no such thing of a connection that was cut)
+    for stream in [&idle, &takes] {
+        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    }
     takes.write_all(format!("GET /file/{}/epub HTTP/1.1\r\nHost: {at}\r\n{}\r\n", id(0), basic(PASSWORD)).as_bytes()).unwrap();
     let mut piece = [0u8; 1024];
     takes.read_exact(&mut piece).unwrap();
@@ -517,7 +521,6 @@ fn turned_off_it_is_closed_at_once() {
     // the port is free, whoever was connected is hung up on
     drop(TcpListener::bind(at).unwrap());
     for stream in [&mut idle, &mut takes] {
-        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         let mut left = 0;
         let ended = loop {
             match stream.read(&mut piece) {
