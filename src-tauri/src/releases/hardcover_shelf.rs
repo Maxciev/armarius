@@ -15,6 +15,7 @@
 use super::hardcover::{gql, writers};
 use super::http::Http;
 use crate::error::{AppError, AppResult};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::time::Duration;
@@ -78,7 +79,7 @@ const CHANGE_READ: &str = r#"mutation($id: Int!, $read: DatesReadInput!) {
 }"#;
 
 /// Once the book was read, or is being read.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct Reading {
     pub id: i64,
     pub started: Option<String>,
@@ -87,7 +88,7 @@ pub struct Reading {
 }
 
 /// A book of the member's shelves.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Entry {
     pub id: i64,
     pub book: i64,
@@ -104,7 +105,7 @@ pub struct Entry {
 }
 
 /// What is to be written there of one book: what is None is left as it is.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct Written {
     /// Whose shelves were read.
     pub me: i64,
@@ -138,7 +139,8 @@ fn text(value: &Value) -> Option<String> {
 fn readings(entry: &Value) -> Vec<Reading> {
     let day = |value: &Value| text(value).and_then(|text| text.get(..10).map(str::to_string));
     let list = entry["user_book_reads"].as_array().map(Vec::as_slice).unwrap_or_default();
-    list.iter()
+    let mut reads: Vec<Reading> = list
+        .iter()
         .filter_map(|read| {
             // (1: the day; 2: the month; 3: the year)
             let known = match read["finished_at_precision"].as_i64() {
@@ -149,18 +151,23 @@ fn readings(entry: &Value) -> Vec<Reading> {
             let finished = day(&read["finished_at"]).and_then(|day| day.get(..known).map(str::to_string));
             Some(Reading { id: read["id"].as_i64()?, started: day(&read["started_at"]), finished })
         })
-        .collect()
+        .collect();
+    // (the site says them in no order: two answers are compared)
+    reads.sort_by_key(|read| read.id);
+    reads
 }
 
 fn entry(row: &Value) -> Option<Entry> {
     let isbn = |name: &str| text(&row["edition"][name]);
+    let (id, edition) = (row["id"].as_i64()?, text(&row["edition"]["title"]));
     Some(Entry {
-        id: row["id"].as_i64()?,
+        id,
         book: row["book_id"].as_i64()?,
         status: row["status_id"].as_i64().unwrap_or(0),
         rating: number(&row["rating"]).filter(|stars| *stars > 0.0),
-        title: text(&row["book"]["title"])?,
-        edition: text(&row["edition"]["title"]),
+        // (one without a title is on the shelves all the same: it is not to be put there again)
+        title: text(&row["book"]["title"]).or_else(|| edition.clone()).unwrap_or_else(|| format!("#{id}")),
+        edition,
         isbn: isbn("isbn_13").or_else(|| isbn("isbn_10")),
         authors: writers(&row["book"]["contributions"]),
         reads: readings(row),
@@ -215,10 +222,11 @@ pub fn books_of(http: &Http, token: &str, isbns: &[String]) -> AppResult<HashMap
     Ok(found)
 }
 
-/// Whether this error leaves in doubt what became of the request, or says that Hardcover was not
-/// able to answer it: the network, or an "HTTP 5xx".
+/// Whether this error leaves in doubt what became of the request: all but the plain refusals (an
+/// "HTTP 4xx", or a stop before it was sent). An answer cut in the middle says nothing of what was
+/// written.
 fn lost(error: &AppError) -> bool {
-    error.code == "network" || (error.code == "source" && error.detail.contains(": HTTP 5"))
+    error.code == "network" || (error.code == "source" && !error.detail.contains(": HTTP 4"))
 }
 
 /// Asks until Hardcover answers, a few times at most: when it says it was asked too much (it did
@@ -249,13 +257,62 @@ fn told(http: &Http, token: &str, again: bool, query: &str, name: &str, variable
 }
 
 /// The member's entry for this book as it is now; `id`: which one, when there are several.
-fn now(http: &Http, token: &str, me: i64, book: i64, id: Option<i64>) -> AppResult<Option<Entry>> {
-    let answer = patiently(http, true, || asked(http, token, ONE, json!({ "me": me, "book": book })))?;
+fn now(http: &Http, token: &str, again: bool, me: i64, book: i64, id: Option<i64>) -> AppResult<Option<Entry>> {
+    let answer = patiently(http, again, || asked(http, token, ONE, json!({ "me": me, "book": book })))?;
     let mut entries = rows(&answer)?.iter().filter_map(entry);
     Ok(match id {
         Some(id) => entries.find(|entry| entry.id == id),
         None => entries.next(),
     })
+}
+
+impl Entry {
+    /// Whether these two answers say the same of the member's book.
+    fn same(&self, other: &Entry) -> bool {
+        (self.id, self.book, self.status, self.rating, &self.reads) == (other.id, other.book, other.status, other.rating, &other.reads)
+    }
+}
+
+/// Whether the member's book is as it was.
+fn unchanged(one: Option<&Entry>, other: Option<&Entry>) -> bool {
+    match (one, other) {
+        (Some(one), Some(other)) => one.same(other),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+/// Gives the readings Hardcover ended or made by itself, those of `reads` that were not finished in
+/// `seen`, the days the library has, or none; `days` keeps those that are left.
+fn put_right<'a>(http: &Http, token: &str, again: bool, seen: &[Reading], reads: impl Iterator<Item = &'a Reading>, days: &mut Vec<String>) -> AppResult<()> {
+    for read in reads {
+        let was = seen.iter().find(|known| known.id == read.id);
+        if read.finished.is_none() || was.is_some_and(|known| known.finished.is_some()) {
+            continue;
+        }
+        // (one Hardcover made has no beginning that is known; one that was there keeps its own)
+        let begun = read.started.as_ref().filter(|_| was.is_some());
+        let day = days.pop_if(|day| begun.is_none_or(|begun| begun <= day));
+        let mut change = json!({ "finished_at": day });
+        if day.is_some() {
+            change["finished_at_precision"] = json!(1);
+        }
+        if was.is_none() {
+            change["started_at"] = Value::Null;
+        }
+        told(http, token, again, CHANGE_READ, "update_user_book_read", json!({ "id": read.id, "read": change }))?;
+    }
+    Ok(())
+}
+
+/// Ends a writing that was cut before the day Hardcover gave by itself was put right; `by_itself`
+/// says whether a day may be that one. What else the member did there since is left as it is.
+/// (`http` is the client of a look, which has its own patience.)
+pub fn end(http: &Http, token: &str, written: &Written, by_itself: &dyn Fn(&str) -> bool) -> AppResult<()> {
+    let entry = now(http, token, false, written.me, written.book, written.seen.as_ref().map(|seen| seen.id))?;
+    let Some(entry) = entry.filter(|entry| entry.status == READ) else { return Ok(()) };
+    let reads = entry.reads.iter().filter(|read| read.finished.as_deref().is_some_and(by_itself));
+    put_right(http, token, false, written.seen.as_ref().map(|seen| seen.reads.as_slice()).unwrap_or_default(), reads, &mut written.finished.clone())
 }
 
 /// Why a book was not written, or not wholly.
@@ -279,8 +336,8 @@ impl From<AppError> for Unwritten {
 /// dates it. That reading is given the day the library has; or no day, when the library has none: a
 /// book read ten years ago was not finished today. So `http` is not to be stopped in the middle.
 pub fn write(http: &Http, token: &str, written: &Written) -> Result<(), Unwritten> {
-    let known = now(http, token, written.me, written.book, written.seen.as_ref().map(|seen| seen.id))?;
-    if known != written.seen {
+    let known = now(http, token, true, written.me, written.book, written.seen.as_ref().map(|seen| seen.id))?;
+    if !unchanged(known.as_ref(), written.seen.as_ref()) {
         return Err(AppError::new("source", "hardcover: the book has changed there since it was shown").into());
     }
     let mut object = serde_json::Map::new();
@@ -307,37 +364,23 @@ pub fn write(http: &Http, token: &str, written: &Written) -> Result<(), Unwritte
             Err(error) if !lost(&error) => return Err(error.into()),
             // the answer was lost, and perhaps it alone: what is there says it
             done => {
-                let entry = now(http, token, written.me, written.book, known.as_ref().map(|known| known.id)).map_err(|error| Unwritten { error, dated: status == READ })?;
+                let entry = now(http, token, true, written.me, written.book, known.as_ref().map(|known| known.id)).map_err(|error| Unwritten { error, dated: written.status == Some(READ) })?;
                 match entry {
-                    Some(entry) if known.as_ref() != Some(&entry) => (entry.id, entry.reads, status),
+                    Some(entry) if !unchanged(known.as_ref(), Some(&entry)) => (entry.id, entry.reads, status),
                     _ => return Err(done.err().unwrap_or_else(|| AppError::new("source", "hardcover: the book was not written")).into()),
                 }
             }
         }
     };
     let mut days = written.finished.clone();
-    let mut give = |read: &Reading| days.pop_if(|day| read.started.as_ref().is_none_or(|started| started <= day));
     let seen = written.seen.as_ref().map(|seen| seen.reads.as_slice()).unwrap_or_default();
     if written.status == Some(READ) {
-        let was = |read: &Reading| seen.iter().find(|known| known.id == read.id);
-        for read in reads.iter().filter(|read| read.finished.is_some() && was(read).is_none_or(|known| known.finished.is_none())) {
-            // (one Hardcover made has no beginning that is known; one that was there keeps its own)
-            let made = was(read).is_none();
-            let day = give(&Reading { started: read.started.clone().filter(|_| !made), ..read.clone() });
-            let mut change = json!({ "finished_at": day });
-            if day.is_some() {
-                change["finished_at_precision"] = json!(1);
-            }
-            if made {
-                change["started_at"] = Value::Null;
-            }
-            told(http, token, true, CHANGE_READ, "update_user_book_read", json!({ "id": read.id, "read": change })).map_err(|error| Unwritten { error, dated: true })?;
-        }
+        put_right(http, token, true, seen, reads.iter(), &mut days).map_err(|error| Unwritten { error, dated: true })?;
     } else if status == READ {
         // a reading said there without its day gets it, rather than one reading more (of a book that
         // is not read there, one without its day is under way, or was left)
         for read in seen.iter().filter(|read| read.finished.is_none()) {
-            let Some(day) = give(read) else { continue };
+            let Some(day) = days.pop_if(|day| read.started.as_ref().is_none_or(|started| started <= day)) else { continue };
             told(http, token, true, CHANGE_READ, "update_user_book_read", json!({ "id": read.id, "read": { "finished_at": day, "finished_at_precision": 1 } }))?;
         }
     }

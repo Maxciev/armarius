@@ -996,7 +996,7 @@ async fn readings_send(app: AppHandle, state: State<'_, ReadingsState>, books: V
         let written: Vec<_> = shown.into_iter().filter(|(id, _)| chosen.contains(id)).map(|(_, written)| written).collect();
         // (a book half told would be shown as finished today: nothing stops it but between two)
         let http = releases::http::Http::once(Arc::new(AtomicBool::new(false)));
-        folder::readings::hardcover::send(&http, &cancel, &token, &written, &|done, total| {
+        folder::readings::hardcover::send(data, &http, &cancel, &token, &written, now_secs(), &|done, total| {
             let _ = emitter.emit("readings-send", (done, total));
         })
     })

@@ -13,7 +13,7 @@ use crate::folder::card::Card;
 use crate::folder::{days, marks};
 use crate::releases::hardcover_shelf::{self as site, Entry, Written};
 use crate::releases::http::Http;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -56,10 +56,63 @@ fn lines(entries: &[Entry]) -> (Vec<Line>, HashMap<String, Vec<String>>) {
     (entries.iter().map(line).collect(), originals)
 }
 
+/// The writings that may have been cut with the site's own day in the place of ours: written on this
+/// computer's disk before each of them, taken off once it is whole. Armarius may be closed, or the
+/// network cut, between the two requests; the next look ends what is left here.
+const TELLING: &str = "hardcover-telling.json";
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+struct Telling {
+    written: Written,
+    /// The day it was sent.
+    on: String,
+}
+
+fn telling(data: &Path) -> Vec<Telling> {
+    std::fs::read(data.join(TELLING)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
+}
+
+fn keep_telling(data: &Path, telling: &[Telling]) -> AppResult<()> {
+    let path = data.join(TELLING);
+    if !telling.is_empty() {
+        return crate::folder::card::write_json(&path, &telling);
+    }
+    match std::fs::remove_file(&path) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+        _ => Ok(()),
+    }
+}
+
+/// Ends what a sending left half told on this member's shelves. Gives the books, by their number,
+/// for which it could not be done: what is said there of the day they were finished is not to be
+/// believed, and is looked at again the next time.
+fn end_telling(data: &Path, http: &Http, token: &str, me: i64) -> AppResult<HashSet<i64>> {
+    let (mut left, mut in_doubt) = (Vec::new(), HashSet::new());
+    let all = telling(data);
+    if all.is_empty() {
+        return Ok(in_doubt);
+    }
+    for one in all {
+        // (the site's day is that of its own clock: the day before or after ours, now and then)
+        let by_itself = |day: &str| days::apart(day, &one.on).is_some_and(|days| days <= 1);
+        if one.written.me != me {
+            left.push(one);
+        } else if site::end(http, token, &one.written, &by_itself).is_err() {
+            in_doubt.insert(one.written.book);
+            left.push(one);
+        }
+    }
+    keep_telling(data, &left)?;
+    Ok(in_doubt)
+}
+
 /// Asks Hardcover what is on the member's shelves, and says what it would change here; writes
-/// nothing. `progress`: books read, in all.
+/// nothing, but for the end of a sending that was cut (`end_telling`). `progress`: books read, in all.
 pub fn look(library: &Path, data: &Path, http: &Http, token: &str, now: i64, progress: &dyn Fn(usize, usize)) -> AppResult<Look> {
-    let entries = site::mine(http, token, site::me(http, token)?, progress)?;
+    let me = site::me(http, token)?;
+    let in_doubt = end_telling(data, http, token, me)?;
+    let mut entries = site::mine(http, token, me, progress)?;
+    entries.retain(|entry| !in_doubt.contains(&entry.book));
     let (lines, originals) = lines(&entries);
     // (its lists are not counted: that asks for a leave of its own)
     let left = Left { reviews: entries.iter().filter(|entry| entry.review).count(), shelves: 0 };
@@ -142,9 +195,10 @@ fn news(book: &Owned, me: i64, number: i64, there: Option<&Entry>, now: i64) -> 
 }
 
 /// Says what Hardcover would be told of the library's books: those read, being read, set aside, to
-/// read or given stars. The site is only read.
+/// read or given stars. The site is only read, but for the end of a sending that was cut.
 pub fn to_send(library: &Path, data: &Path, http: &Http, token: &str, now: i64, progress: &dyn Fn(usize, usize)) -> AppResult<ToSend> {
     let me = site::me(http, token)?;
+    let in_doubt = end_telling(data, http, token, me)?;
     let entries = site::mine(http, token, me, progress)?;
     let (lines, originals) = lines(&entries);
     let shelf = Shelf::read(library, data)?;
@@ -181,8 +235,9 @@ pub fn to_send(library: &Path, data: &Path, http: &Http, token: &str, now: i64, 
             continue;
         };
         let entry = entry.or_else(|| by_number.get(&number).copied()).map(|n| &entries[n]);
-        // two books here that are one there: the first; and one the member put out of sight stays so
-        if !done.insert(number) || entry.is_some_and(|entry| status(entry).is_none()) {
+        // two books here that are one there: the first; and one the member put out of sight stays so,
+        // as one that is still half told
+        if !done.insert(number) || in_doubt.contains(&number) || entry.is_some_and(|entry| status(entry).is_none()) {
             to_send.same += 1;
             continue;
         }
@@ -213,7 +268,7 @@ pub struct Told {
 /// `stop` is looked at between two books: `http` has to be one that nothing stops in the middle of
 /// one. When Hardcover refuses all of it (the leave, the key, the network), it is not asked again for
 /// the rest; that is the error when nothing was written.
-pub fn send(http: &Http, stop: &AtomicBool, token: &str, written: &[Written], progress: &dyn Fn(usize, usize)) -> AppResult<Told> {
+pub fn send(data: &Path, http: &Http, stop: &AtomicBool, token: &str, written: &[Written], now: i64, progress: &dyn Fn(usize, usize)) -> AppResult<Told> {
     let mut told = Told::default();
     let stopped = || stop.load(Ordering::SeqCst);
     if !written.is_empty() && !stopped() {
@@ -228,7 +283,20 @@ pub fn send(http: &Http, stop: &AtomicBool, token: &str, written: &[Written], pr
             told.stopped = true;
             break;
         }
-        let Err(site::Unwritten { error, dated }) = site::write(http, token, one) else {
+        // a book that becomes read there is noted first, until its day is put right
+        let mut noted = telling(data);
+        noted.retain(|other| (other.written.me, other.written.book) != (one.me, one.book));
+        if one.status == Some(site::READ) {
+            let others = noted.clone();
+            noted.push(Telling { written: one.clone(), on: days::day_of(now) });
+            keep_telling(data, &noted)?;
+            noted = others;
+        }
+        let done = site::write(http, token, one);
+        if one.status == Some(site::READ) && !done.as_ref().is_err_and(|unwritten| unwritten.dated) {
+            keep_telling(data, &noted)?;
+        }
+        let Err(site::Unwritten { error, dated }) = done else {
             told.sent += 1;
             continue;
         };
