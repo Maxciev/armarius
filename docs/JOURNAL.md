@@ -5772,3 +5772,11 @@ The 37 of the first series took 94.4 s without the file and 91.2 s with it, once
 **Not tried**: the file downloaded from armarius.app, where it is not yet (a stand-in on the computer answered: brought once, replaced, damaged, refused); Armarius's own window (the credit was looked at in a browser: light, dark and light oak, at 1,280 and 900 and 400 wide, in English and in German, not in every pairing); the other series of the library; a Mac or Linux. **The licence, CC BY 4.0, was read in another project's words, not at the foot of isfdb.org, which no session can open**: the maintainer reads it before anything is published (F24 of the check-list). Until the file is published, nothing changes on screen.
 
 **Left**: "Organizing" still asks ISFDB's site, and gets nothing from it (the roadmap).
+
+### The website's pages in Brazilian Portuguese (2026-12-29)
+
+The website has Brazilian Portuguese since 2026-12-29 (`armarius-site`, pull request 17). The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in it when the window is in that language. The website's folder is `pt-br`, in lower case, where the window's language is `pt-BR`: the guide's address puts the language in lower case.
+
+**Before merging**: `armarius.app/pt-br/guide/` and `armarius.app/pt-br/privacidade/` answered 404 when this was written, the website not yet uploaded with its Portuguese. The pull request stays a draft until both answer 200.
+
+**Not tried**: the built application and its window.

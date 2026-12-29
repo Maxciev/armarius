@@ -166,13 +166,14 @@ describe("Settings, one part at a time", () => {
       ["fr", "armarius.app/fr/guide"],
       ["de", "armarius.app/de/guide"],
       ["es", "armarius.app/es/guide"],
+      ["pt-BR", "armarius.app/pt-br/guide"],
       ["it", "armarius.app/guide"],
     ]) {
       await act(() => i18n.changeLanguage(language));
       await user.click(screen.getByRole("button", { name: `${i18n.t("settings.guide")} ${address}` }));
       await waitFor(() => expect(opened().slice(-1)).toEqual([`https://${address}/`]));
     }
-    expect(opened()).toHaveLength(5);
+    expect(opened()).toHaveLength(6);
   });
 
   // (docs/MAIL.md, "For the website": Google asks that the page be found in the application)
@@ -197,11 +198,12 @@ describe("Settings, one part at a time", () => {
   });
 
   it("knows the privacy page's address in each language the website has", () => {
-    expect(["en", "fr", "de", "es", "it"].map(privacyAt)).toEqual([
+    expect(["en", "fr", "de", "es", "pt-BR", "it"].map(privacyAt)).toEqual([
       "https://armarius.app/privacy/",
       "https://armarius.app/fr/confidentialite/",
       "https://armarius.app/de/datenschutz/",
       "https://armarius.app/es/privacidad/",
+      "https://armarius.app/pt-br/privacidade/",
       "https://armarius.app/privacy/",
     ]);
   });
