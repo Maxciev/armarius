@@ -67,14 +67,14 @@ pub fn answer(shared: &Shared, request: &Request) -> AppResult<Response> {
 }
 
 /// The page asked for, from 1; None when what is said is no page.
-fn page_asked(request: &Request) -> Option<usize> {
+pub fn page_asked(request: &Request) -> Option<usize> {
     request.param("page").map_or(Some(1), |said| said.parse().ok().filter(|page| (1..=1_000_000).contains(page)))
 }
 
 // ---------------------------------------------------------------- Writing a feed
 
-/// A text as XML holds it, without the characters it cannot, cut at so many.
-fn text(raw: &str, most: usize) -> String {
+/// A text as XML holds it (and HTML), without the characters it cannot, cut at so many.
+pub fn text(raw: &str, most: usize) -> String {
     let mut out = String::with_capacity(raw.len().min(most) + 16);
     for c in raw.chars().filter(|c| matches!(c, '\t' | '\n' | ' '..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..) && !('\u{7F}'..='\u{9F}').contains(c)).take(most) {
         match c {
@@ -90,7 +90,7 @@ fn text(raw: &str, most: usize) -> String {
 }
 
 /// A name, on one line.
-fn line(raw: &str) -> String {
+pub fn line(raw: &str) -> String {
     text(raw.split_whitespace().collect::<Vec<_>>().join(" ").as_str(), NAME)
 }
 
@@ -161,7 +161,7 @@ impl Feed {
 }
 
 /// The address of a page of a feed.
-fn of_page(at: &str, page: usize) -> String {
+pub fn of_page(at: &str, page: usize) -> String {
     match page {
         1 => at.to_string(),
         _ => format!("{at}{}page={page}", if at.contains('?') { '&' } else { '?' }),

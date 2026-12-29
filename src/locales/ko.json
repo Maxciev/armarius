@@ -242,6 +242,7 @@
     "connectorEnough": "도우미가 한도에 도달했습니다: {{detail}}",
     "servedPortTaken": "이 컴퓨터의 다른 프로그램이 이미 이 포트를 쓰고 있습니다. 설정 › 공유에서 다른 포트를 고르세요.",
     "servedNoPassword": "공유하려면 비밀번호가 필요합니다. 설정 › 공유에서 정하세요.",
+    "servedPasswordShort": "이 비밀번호는 너무 짧습니다. {{detail}}자 이상으로 정하세요.",
     "servedFailed": "공유를 시작할 수 없습니다. {{detail}}",
     "proposalRefused": "받아들여지지 않았습니다: {{detail}}",
     "batchChanged": "그사이 도우미가 이 책의 제안을 바꾸었습니다. 살펴본 뒤 다시 시도해 주세요.",
@@ -1126,7 +1127,16 @@
     "nothingGiven": "제공하는 것이 없습니다. 위에서 하나 이상 켜세요.",
     "today": "오늘 접속한 기기",
     "calls_other": "요청 {{count, number}}건",
-    "nobody": "아직 없습니다."
+    "nobody": "아직 없습니다.",
+    "web": {
+      "empty": "이 서재에는 아직 책이 없습니다.",
+      "gone": "이 주소에는 아무것도 없습니다.",
+      "failed": "Armarius가 이것을 읽지 못했습니다. 잠시 후 다시 시도하세요.",
+      "noFile": "이 책에는 다운로드할 파일이 없습니다.",
+      "back": "책으로 돌아가기",
+      "needsScript": "여기서 읽으려면 JavaScript가 필요하지만 이 브라우저에서는 실행되지 않습니다. 책은 다운로드할 수 있습니다.",
+      "size": "{{size}}MB"
+    }
   },
   "readerBooks": {
     "title": "전자책 단말기에 있는 책",
