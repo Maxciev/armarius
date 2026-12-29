@@ -17,7 +17,7 @@ import { authorNames, normalize, personOf, personsOf, seriesPlace } from "./libr
  * author's books as a shelf shows them (the series first, each in its order, then the others,
  * oldest first), which has one way only.
  */
-export const ORDERS = ["added", "title", "author", "published", "series", "cycle", "rating", "seriesIndex", "cycleIndex", "languages", "tags", "formats", "reading"] as const;
+export const ORDERS = ["added", "title", "author", "published", "series", "cycle", "rating", "seriesIndex", "cycleIndex", "languages", "tags", "formats", "reading", "finished"] as const;
 export type BuiltInOrder = (typeof ORDERS)[number];
 /** One of Armarius's own orders, or a field of the library's (`ownFields.ts`). */
 export type Order = BuiltInOrder | FieldColumn;
@@ -154,6 +154,8 @@ interface Columns {
   languages: string | null;
   tags: string | null;
   formats: string | null;
+  /** the last day it was finished */
+  finished: string | null;
   /** (the reading order's) 1 for a book in no series, which comes after the others */
   noSeries: number;
   /** (the reading order's) the date, the books with none last */
@@ -186,6 +188,7 @@ function columns(book: Book): Columns {
     languages: book.languages.join(" ") || null,
     tags: book.tags.join(", ") || null,
     formats: book.formats.join(" ") || null,
+    finished: book.finished ?? null,
     noSeries: series ? 0 : 1,
     publishedLast: book.pubdate || "9999",
     year: Number.isFinite(year) ? year : null,
@@ -252,6 +255,11 @@ function parts(order: BuiltInOrder, down: boolean): Part[] {
       return [
         { holds: some("cycleIndex"), terms: [["cycleIndex", down], ...up("cycle", "seriesPlace", "title", "book")] },
         { holds: none("cycleIndex"), terms: up("cycle", "seriesPlace", "title", "book") },
+      ];
+    case "finished":
+      return [
+        { holds: some("finished"), terms: [["finished", down], ...up("title", "author", "book")] },
+        { holds: none("finished"), terms: up("title", "author", "book") },
       ];
     case "reading":
       return [{ holds: all, terms: up("noSeries", "series", "seriesPlace", "publishedLast", "title", "book") }];

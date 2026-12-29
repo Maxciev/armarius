@@ -8,6 +8,7 @@ import { Footnote } from "./Footnote";
 import { late } from "./late";
 import type { NotesKept } from "./notesKept";
 import type { Passage, Reader, ReaderPart } from "./reader";
+import { Stretches } from "./Stretches";
 import { SearchAsked } from "./SearchAsked";
 import { ALOUD, VOICES, voicesFor } from "./voices";
 
@@ -80,6 +81,9 @@ export const TOOLS: readonly ReaderTool[] = [
   },
   // (a call to a note pressed in the page: nothing in the bar. Not read late: a call pressed before it is there would be followed)
   { name: "footnote", label: "reader.footnote.label", offered: ({ format }) => format !== "CBZ" && format !== "CBR", over: Footnote },
+  // (nothing in the bar for these two: the time read, and the end of the book)
+  { name: "stretches", label: "readingLife.time", over: Stretches },
+  { name: "ended", label: "readingLife.ask", over: late(() => import("./Ended")) },
   { name: "look", label: "reading.look", button: "end", early: true, panel: { body: late(() => import("./Display")), className: "reading-look" } },
   // the book's highlights, notes and bookmarks: what reads them and draws them over the page, always
   // there; what is offered once the program is known to keep them

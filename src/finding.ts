@@ -10,7 +10,9 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Book, Gone, LibraryView } from "./types";
 import { bookLanguageKeys, languageCounts, normalize, personOf, year } from "./library";
 import { normalizeLanguage } from "./metadata/languages";
-import i18n from "i18next";
+import i18n, { type TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import { TO_READ } from "./readingLife";
 import { sayFailed } from "./messages";
 import { sayDone } from "./undo";
 import type { KnownReader } from "./readers";
@@ -19,8 +21,8 @@ import { newBooks, touches, useLibraryEvents, COUNTED, type LibraryEvents } from
 
 /** What narrows the books shown, beside what is typed. Every filter set must hold. */
 export interface Filters {
-  /** "unread": not finished (begun or not). */
-  read?: "read" | "unread" | "reading";
+  /** "unread": not finished (begun or not, set aside or not). */
+  read?: "read" | "unread" | "reading" | "aside";
   /** In one of these languages. */
   languages?: string[];
   /** Carrying every one of these tags. */
@@ -83,6 +85,8 @@ export interface Facets {
   rated: number;
   read: number;
   reading: number;
+  /** Set aside. */
+  aside?: number;
   organized: number;
   /** The values of the library's own fields (a text, a list, a choice; "yes" and "no"), the forty most used of each; absent when they are not counted. */
   fields?: Record<string, Count[]>;
@@ -96,6 +100,8 @@ export interface ShelfSearch {
 export interface Shelf {
   id: string;
   name: string;
+  /** "To read": the one shelf whose order is made by hand (`readingLife.ts`). */
+  kind?: "toRead";
   /** The search of a smart shelf (it fills by itself); null for a shelf made by hand. */
   search: ShelfSearch | null;
   /** Shown in the menu. */
@@ -263,7 +269,7 @@ function answers(book: Book, piece: Piece, now: number): boolean | null {
       if (["any", "yes"].includes(value)) return stars !== null;
       return compares(value, stars, (wanted, actual) => actual >= wanted && actual < wanted + 1);
     case "read":
-      if (value === "reading") return book.read === "reading";
+      if (value === "reading" || value === "aside") return book.read === value;
       if (value === "read" || YES.includes(value)) return book.read === "read";
       if (value === "unread" || NO.includes(value)) return book.read !== "read";
       return null;
@@ -290,7 +296,7 @@ function answers(book: Book, piece: Piece, now: number): boolean | null {
 function passes(book: Book, filters: Filters, onReader: Set<number> | null, addedSince: string | null): boolean {
   if (filters.read === "read" && book.read !== "read") return false;
   if (filters.read === "unread" && book.read === "read") return false;
-  if (filters.read === "reading" && book.read !== "reading") return false;
+  if ((filters.read === "reading" || filters.read === "aside") && book.read !== filters.read) return false;
   if (filters.languages?.length && !bookLanguageKeys(book).some((key) => filters.languages!.includes(key))) return false;
   if (filters.tags?.length && !filters.tags.every((tag) => book.tags.includes(tag))) return false;
   if (filters.formats?.length && !filters.formats.some((format) => book.formats.includes(format.toUpperCase()))) return false;
@@ -375,6 +381,7 @@ export function facetsLocally(books: Book[], own?: OwnAnswers): Facets {
     rated: books.filter((b) => b.rating).length,
     read: books.filter((b) => b.read === "read").length,
     reading: books.filter((b) => b.read === "reading").length,
+    aside: books.filter((b) => b.read === "aside").length,
     organized: books.filter((b) => b.organized).length,
     ...(own ? { fields: own.facets(books) } : {}),
   };
@@ -561,6 +568,8 @@ export interface Shelves {
   change: (id: string, change: { name?: string; pinned?: boolean; search?: ShelfSearch }) => Promise<Shelf | null>;
   /** Puts books on a shelf made by hand, or takes them off it. */
   put: (id: string, books: number[], on: boolean) => Promise<Shelf | null>;
+  /** Puts a shelf's books in this order. */
+  order: (id: string, books: number[]) => Promise<Shelf | null>;
   /** Removes a shelf: where its file went (`false` when it could not be removed). */
   remove: (id: string) => Promise<Gone | false>;
   /** Reads the shelves again (a gesture taken back changed one). */
@@ -582,8 +591,15 @@ export function sayPut(shelf: Shelf, asked: number[], on: boolean): void {
   if (missed) sayFailed(i18n.t("shelves.notKnown", { name: shelf.name }));
 }
 
+/** The name "To read" has in its file, for a version of Armarius that does not know the shelf. */
+const TO_READ_IN_FILE = "To read";
+const named = (shelf: Shelf, t: TFunction): Shelf => (shelf.kind === "toRead" && shelf.name === TO_READ_IN_FILE ? { ...shelf, name: t("readingLife.toRead") } : shelf);
+
 export function useShelves(lib: LibraryView | null, events: LibraryEvents, onError: (error: unknown) => void): Shelves {
-  const [list, setList] = useState<Shelf[]>([]);
+  const [kept, setList] = useState<Shelf[]>([]);
+  // ("To read" is written so in its file: here, in the language shown)
+  const { t } = useTranslation();
+  const list = useMemo(() => kept.map((shelf) => named(shelf, t)), [kept, t]);
   const turn = useRef(0);
   const hasLib = !!lib;
   if (!hasLib && list.length) setList([]);
@@ -604,7 +620,9 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
       });
   }, []);
   useLibraryEvents(events, (event) => {
-    if (!newBooks(event) && !smart) return;
+    // (a book that became read leaves "To read" by itself: the Rust side takes it off)
+    const left = event.kind === "books" && event.changes.some(({ now }) => now.read === "read" && list.some((shelf) => shelf.id === TO_READ && shelf.books.includes(now.id)));
+    if (!newBooks(event) && !smart && !left) return;
     reload();
   });
   /** Runs a change and puts the shelf it gives back in its place in the list. */
@@ -615,7 +633,7 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
         // (what is being read from the folder at this moment would be older than this)
         turn.current += 1;
         setList((shelves) => [...shelves.filter((s) => s.id !== shelf.id), shelf].sort((a, b) => normalize(a.name).localeCompare(normalize(b.name)) || a.id.localeCompare(b.id)));
-        return shelf;
+        return named(shelf, i18n.t);
       } catch (e) {
         onError(e);
         return null;
@@ -629,6 +647,7 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
       create: (name, search, books) => settle("shelf_create", { name, search: search ? { query: search.query.trim(), filters: tidy(search.filters) } : null, books }),
       change: (id, change) => settle("shelf_change", { id, change: change.search ? { ...change, search: { query: change.search.query.trim(), filters: tidy(change.search.filters) } } : change }),
       put: (id, books, on) => settle("shelf_put", { id, books, on }),
+      order: (id, books) => settle("shelf_order", { id, books }),
       reload,
       remove: async (id) => {
         try {

@@ -86,7 +86,7 @@ describe("a book's page", () => {
     const book = backend.books.find((b) => b.title === "Book 002")!;
     expect(book.read).toBeUndefined();
     await user.click(screen.getByRole("button", { name: "Mark as read" }));
-    await waitFor(() => expect(backend.asked("book_set_read")).toEqual([{ id: book.id, read: true }]));
+    await waitFor(() => expect(backend.asked("book_set_read")).toEqual([{ id: book.id, read: true, on: null }]));
     expect(await screen.findByRole("button", { name: "Mark as unread" })).toBeTruthy();
     // the message at the bottom of the page says what was done, with its Undo
     expect(await within(document.querySelector<HTMLElement>(".said-place")!).findByRole("button", { name: "Undo" })).toBeTruthy();
@@ -182,22 +182,14 @@ describe("a book's page", () => {
   });
 
   it("sets the rating with a click, and the star set takes it away", async () => {
-    const backend = new Backend(madeUpBooks(24));
-    backend.answer("book_update", (args) => {
-      const edit = args.edit as { rating: number | null };
-      backend.books = backend.books.map((b) => (b.id === args.id ? { ...b, rating: edit.rating ? edit.rating * 2 : null } : b));
-      return backend.books.find((b) => b.id === args.id);
-    });
-    const { user } = await openBook("Book 002", backend);
+    const { backend, user } = await openBook("Book 002");
     const rating = screen.getByRole("radiogroup", { name: "My rating" });
     await user.click(within(rating).getByRole("radio", { name: "4 stars" }));
-    await waitFor(() => expect(backend.asked("book_update")).toHaveLength(1));
-    const edit = backend.asked("book_update")[0].edit as Record<string, unknown>;
-    // the rest of the card is sent back as it was: its authors and tags as lists
-    expect(edit).toMatchObject({ title: "Book 002", authors: ["Bruno Vale"], tags: ["history"], rating: 4 });
+    // (the rating alone: nothing else of the card is written)
+    await waitFor(() => expect(backend.asked("book_rate")).toEqual([{ id: 2, rating: 4 }]));
     await waitFor(() => expect(within(rating).getByRole("radio", { name: "4 stars" }).getAttribute("aria-checked")).toBe("true"));
     await user.click(within(rating).getByRole("radio", { name: "4 stars" }));
-    await waitFor(() => expect((backend.asked("book_update")[1]?.edit as Record<string, unknown>)?.rating).toBeNull());
+    await waitFor(() => expect(backend.asked("book_rate")[1]).toEqual({ id: 2, rating: null }));
   });
 
   it("shows the other volumes of its series, and opens one", async () => {

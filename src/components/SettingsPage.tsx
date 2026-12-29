@@ -887,6 +887,7 @@ function SourcesPart({ settings, onChange }: { settings: Settings | null; onChan
 function LanguagePart() {
   const { t, i18n } = useTranslation();
   const opening = useWindowSetting("opening");
+  const askRating = useWindowSetting("askRating");
   return (
     <>
       <section className="panel settings" aria-labelledby="t-language">
@@ -913,6 +914,14 @@ function LanguagePart() {
             </button>
           ))}
         </div>
+      </section>
+      {/* a book finished: its rating and its day asked on a small card, or never */}
+      <section className="panel settings" aria-labelledby="t-ask-rating">
+        <h2 id="t-ask-rating">{t("readingLife.title")}</h2>
+        <label className="check">
+          <input type="checkbox" checked={askRating} onChange={(e) => keepSettings({ askRating: e.currentTarget.checked })} /> {t("readingLife.ask")}
+        </label>
+        <p className="muted small">{t("readingLife.askHint")}</p>
       </section>
     </>
   );

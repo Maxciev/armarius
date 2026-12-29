@@ -143,6 +143,7 @@ const LOOKS_AT: Record<Exclude<BuiltInOrder, "reading">, (book: Book) => string 
   languages: (book) => book.languages[0],
   tags: (book) => book.tags.join(", "),
   formats: (book) => book.formats.join(", "),
+  finished: (book) => book.finished ?? null,
 };
 
 const compare = (a: string | number, b: string | number) => (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), "en", { numeric: true }));

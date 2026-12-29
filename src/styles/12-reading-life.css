@@ -1,0 +1,376 @@
+/* A reading life: the card of a book finished, the days on its page, "To read", "My reading", the goals. */
+
+/* ---------- A book finished: its rating and its day asked, at the foot of what is shown ---------- */
+.rating-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.rating-card h2 {
+  margin: 0;
+  font-size: var(--text-l);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.rating-card-ask {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+}
+.rating-card-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.rating-card-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+/* (in the reader: over the foot of the page, in its middle; the page beside it still turns) */
+.reading-ended {
+  position: absolute;
+  z-index: 2;
+  inset: var(--space-8);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+/* (above the strip of "Read aloud") */
+.reading-stage:has(> .reading-aloud) .reading-ended {
+  bottom: calc(52px + var(--space-5));
+}
+.reading-ended > .rating-card {
+  pointer-events: auto;
+}
+
+/* ---------- On a book's page ---------- */
+.finished-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-4);
+}
+.finished-days-name {
+  color: var(--muted);
+}
+.finished-day {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.finished-day-off {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.finished-day-off:hover:not(:disabled) {
+  color: var(--ink);
+}
+.finished-day-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.book-main > .rating-card {
+  margin-bottom: var(--space-10);
+}
+
+/* ---------- "To read", ordered by hand ---------- */
+.to-read {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 860px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.to-read-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  min-height: 84px;
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+}
+.to-read-place {
+  flex: none;
+  min-width: 1.6em;
+  color: var(--muted);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.to-read-cover {
+  flex: none;
+  width: 44px;
+  height: 66px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  object-fit: cover;
+}
+.to-read-what {
+  flex: 1 1 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.to-read-what .link {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.to-read-what .ellipsis {
+  max-width: 100%;
+}
+.to-read-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ---------- The goals ---------- */
+.goal-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.goal-lines > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.goal-bar {
+  display: block;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+  overflow: hidden;
+}
+.goal-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.goal-met {
+  font-weight: 600;
+}
+.page-head + .goal-lines {
+  margin-bottom: var(--space-12);
+}
+.reading-goals {
+  align-items: flex-start;
+}
+.reading-goals > :is(form, .goal-lines) {
+  width: 100%;
+}
+.reading-goals > form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 420px;
+}
+.goal-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.goal-box input {
+  width: 7em;
+}
+.goal-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+/* ---------- "My reading" ---------- */
+.my-reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.my-reading > .page-head {
+  margin-bottom: 0;
+}
+.my-reading h2 {
+  margin: 0 0 var(--space-3);
+}
+.my-reading-year {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-4);
+}
+/* the year's three figures: the one chosen is what the months show */
+.year-measures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.year-measure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 104px;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.year-measure:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.year-measure[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--bg);
+  color: var(--ink);
+}
+.year-measure-name {
+  font-size: var(--text-m);
+}
+.year-measure-total {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+.year-chart {
+  margin: 0;
+}
+/* upright bars, 24 pixels at most, on one line */
+.year-columns {
+  display: grid;
+  max-width: 720px;
+}
+.year-column {
+  display: grid;
+  /* (the room of the tallest's figure, the bars, the name) */
+  grid-template-rows: 24px 160px auto;
+  justify-items: center;
+  min-width: 0;
+}
+.year-bar {
+  grid-row: 2;
+  align-self: end;
+  position: relative;
+  display: block;
+  width: 60%;
+  max-width: 24px;
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  background: var(--accent);
+}
+.year-said {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--surface-ink, var(--ink));
+  font-size: var(--text-s);
+  white-space: nowrap;
+  visibility: hidden;
+}
+.year-column[data-tallest] .year-said,
+.year-column:hover .year-said {
+  visibility: visible;
+}
+.year-columns:hover .year-column[data-tallest]:not(:hover) .year-said {
+  visibility: hidden;
+}
+.year-label {
+  grid-row: 3;
+  justify-self: stretch;
+  border-top: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-size: var(--text-s);
+  text-align: center;
+}
+.year-figures {
+  margin-top: var(--space-6);
+}
+.year-figures table {
+  margin-top: var(--space-4);
+  border-collapse: collapse;
+}
+.year-figures :is(th, td) {
+  padding: var(--space-1) var(--space-8) var(--space-1) 0;
+  font-weight: 400;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+.year-figures thead th {
+  color: var(--muted);
+}
+.year-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--space-10) var(--space-8);
+  margin-top: var(--space-6);
+}
+.most-read-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-12);
+}
+.most-read h3 {
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+.most-read ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.most-read li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-5);
+}
+.most-read .goal-bar {
+  grid-column: 1 / -1;
+}
+.most-read-number {
+  font-variant-numeric: tabular-nums;
+}

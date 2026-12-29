@@ -51,6 +51,8 @@ export const FIELD_LABELS: Record<string, string> = {
   rating: "book.rating",
   files: "book.files",
   reading: "book.readingLabel",
+  aside: "readingLife.aside",
+  finished: "readingLife.finishedDays",
   sortTitle: "found.fieldSortTitle",
   authorSort: "found.fieldAuthorSort",
   cover: "found.fieldCover",
@@ -92,7 +94,15 @@ export function valueText(name: string, value: unknown): string | null {
   // the languages by their names ("anglais", not "eng")
   if (name === "languages" && Array.isArray(value)) return value.length ? value.map((code) => languageName(String(code))).join(", ") : null;
   if (Array.isArray(value)) {
-    const items = value.map((item) => (item && typeof item === "object" && "name" in item ? String((item as { name: unknown }).name) : typeof item === "object" ? JSON.stringify(item) : String(item)));
+    const items = value.map((item) =>
+      item && typeof item === "object" && "name" in item
+        ? String((item as { name: unknown }).name)
+        : typeof item === "object"
+          ? JSON.stringify(item)
+          : name === "finished"
+            ? (dateText(String(item)) ?? String(item))
+            : String(item),
+    );
     return items.length ? items.join(", ") : null;
   }
   if (typeof value === "object" && value && "name" in value) {

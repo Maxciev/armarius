@@ -14,6 +14,7 @@ import { sayWhereItWent } from "./libraryBin";
 import { say as sayInList, sayFailed } from "./messages";
 import { readerLabel } from "./readers";
 import { sendByMail, sendChosen, type MailAccountWays, type SendTarget } from "./sending";
+import { setAside } from "./readingLife";
 import { sayDone, sayWhat } from "./undo";
 import { doing, over } from "./underWay";
 import type { Change } from "./editBooks";
@@ -169,6 +170,16 @@ export function useBookActions({ changed, dropped, say, fail, settings, mailAcco
         const { count } = await toEach(books, read ? "read" : "unread");
         if (count) await sayDone(sayWhat({ kind: read ? "read" : "unread", count, name: books.length === 1 ? books[0].title : "" }));
         return count;
+      },
+
+      /** Sets a book aside, or takes it up again. */
+      async setAside(book: Book, aside: boolean) {
+        try {
+          changed([await setAside(book.id, aside)]);
+          await sayDone(sayWhat({ kind: aside ? "aside" : "notAside", count: 1, name: book.title }));
+        } catch (e) {
+          fail(e);
+        }
       },
 
       /**

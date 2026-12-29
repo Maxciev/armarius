@@ -43,7 +43,7 @@ function keptFilters(filters: Filters): Filters {
 function rememberedFilters(): Filters {
   try {
     const raw = JSON.parse(localStorage.getItem(FILTERS_KEPT) ?? "{}") as Filters;
-    const read = raw.read === "read" || raw.read === "unread" || raw.read === "reading" ? raw.read : undefined;
+    const read = raw.read === "read" || raw.read === "unread" || raw.read === "reading" || raw.read === "aside" ? raw.read : undefined;
     const languages = Array.isArray(raw.languages) ? raw.languages.filter((code): code is string => typeof code === "string") : undefined;
     return keptFilters({ read, languages });
   } catch {

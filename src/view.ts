@@ -19,6 +19,8 @@ export type View =
   /** The shelves the user made (by hand, or a search kept), and the page of one of them. */
   | { kind: "shelves" }
   | { kind: "userShelf"; id: string }
+  /** "My reading": a year of what was read, and the goals (docs/READING-LIFE.md). */
+  | { kind: "myReading" }
   | { kind: "missing" }
   | { kind: "sort" }
   | { kind: "reader" }

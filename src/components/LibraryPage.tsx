@@ -4,7 +4,7 @@
 // author's or a cycle's books, a shelf the user made), and
 // the bar of the books chosen. What they show is held by `useLibraryPage.ts`; which page is drawn is `App.tsx`'s routing.
 
-import { Fragment, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { Fragment, Suspense, lazy, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { asking, asksIndexOnly, filterCount, type Facets, type Shelf, type Shelves } from "../finding";
@@ -62,7 +62,7 @@ function ViewChips({ library: { asTable, showAs } }: { library: LibraryPageState
 }
 
 /** The orders the menu offers, the same for the wall and the table: the wall's four, then a series' and a rating's; the library's own fields come after them. */
-const ORDER_CHOICES: Order[] = ["added", "title", "author", "published", "series", "rating"];
+const ORDER_CHOICES: Order[] = ["added", "title", "author", "published", "series", "rating", "finished"];
 
 const ORDER_LABELS: Record<Exclude<BuiltInOrder, "reading">, string> = {
   added: "library.sort.added",
@@ -77,6 +77,7 @@ const ORDER_LABELS: Record<Exclude<BuiltInOrder, "reading">, string> = {
   languages: "sort.fields.languages",
   tags: "sort.fields.tags",
   formats: "table.formats",
+  finished: "readingLife.sortFinished",
 };
 /** An order's name, as the menu and the table say it: a field's, as the user named it. */
 export function orderName(t: TFunction, order: Order): string {
@@ -93,7 +94,7 @@ export function waysOf(order: Order): { down: string; up: string; usualDown: boo
   if (kind === "date") return { down: "library.way.newest", up: "library.way.oldest", usualDown: true };
   if (kind === "yesNo") return { down: "fields.yesFirst", up: "fields.noFirst", usualDown: true };
   if (kind === "number") return { down: "fields.highest", up: "fields.lowest", usualDown: true };
-  if (order === "added" || order === "published") return { down: "library.way.newest", up: "library.way.oldest", usualDown: order === "added" };
+  if (order === "added" || order === "published" || order === "finished") return { down: "library.way.newest", up: "library.way.oldest", usualDown: order !== "published" };
   if (order === "rating") return { down: "library.way.highest", up: "library.way.lowest", usualDown: true };
   return { down: "library.way.za", up: "library.way.az", usualDown: false };
 }
@@ -517,37 +518,53 @@ interface UserShelfProps extends Books {
   setView: (view: View) => void;
   openShelfSearch: (shelf: Shelf) => void;
   onMenu: (shelf: Shelf, at: Point) => void;
+  /** Opens a book in the reader. */
+  onRead: (book: Book) => void;
 }
 
+// ("To read", the one shelf whose order is made by hand: read ahead with the pages, see `readAhead`)
+export const loadToReadList = () => import("./ToReadList");
+const ToReadList = lazy(() => loadToReadList().then((m) => ({ default: m.ToReadList })));
+
 /** A shelf the user made, by hand or as a search kept. */
-export function UserShelfPage({ shelf, shelves, readers, view, setView, openShelfSearch, onMenu, ...books }: UserShelfProps) {
+export function UserShelfPage({ shelf, shelves, readers, view, setView, openShelfSearch, onMenu, onRead, ...books }: UserShelfProps) {
   const { t } = useTranslation();
   const { library } = books;
   const { renameShelf, setRenameShelf, userShelfIds } = library;
+  const toRead = shelf.kind === "toRead";
   return (
     <ShelfPage
       shelf={shelf}
       shelves={shelves}
       readers={readers}
-      count={userShelfIds?.length ?? shelf.books.length}
+      count={toRead ? shelf.books.length : (userShelfIds?.length ?? shelf.books.length)}
       controls={
-        <>
-          <ViewChips library={library} />
-          <OrderMenu library={library} withRelevance={false} />
-        </>
+        toRead ? null : (
+          <>
+            <ViewChips library={library} />
+            <OrderMenu library={library} withRelevance={false} />
+          </>
+        )
       }
+      empty={toRead ? t("readingLife.toReadEmpty") : undefined}
       onBack={() => setView({ kind: "shelves" })}
       onOpenSearch={() => openShelfSearch(shelf)}
       renaming={renameShelf?.id === shelf.id && renameShelf.view === view}
       onRenaming={(on) => setRenameShelf(on ? { id: shelf.id, view } : null)}
       onMenu={onMenu}
-      bare={library.asTable ? null : <BareCase />}
+      bare={library.asTable || toRead ? null : <BareCase />}
       onRemoved={(name) => {
         say(t("shelves.removed", { name }));
         setView({ kind: "shelves" });
       }}
     >
-      {!userShelfIds ? null : <WallOrTable ids={userShelfIds} {...books} />}
+      {toRead ? (
+        <Suspense fallback={null}>
+          <ToReadList shelf={shelf} shelves={shelves} lib={books.lib} lines={books.lines} onOpen={books.listProps.onOpen} onRead={onRead} onMenu={books.listProps.onMenu} />
+        </Suspense>
+      ) : !userShelfIds ? null : (
+        <WallOrTable ids={userShelfIds} {...books} />
+      )}
     </ShelfPage>
   );
 }

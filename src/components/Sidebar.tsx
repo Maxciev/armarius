@@ -191,6 +191,9 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, 
             <li>
               <NavEntry rail={rail} icon="text" name={t("text.title")} active={page.kind === "text"} onClick={() => setView({ kind: "text" })} disabled={!lib} />
             </li>
+            <li>
+              <NavEntry rail={rail} icon="myReading" name={t("readingLife.title")} active={page.kind === "myReading"} onClick={() => setView({ kind: "myReading" })} disabled={!lib} />
+            </li>
             <ShelvesNav
               shelves={shelves}
               active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null}

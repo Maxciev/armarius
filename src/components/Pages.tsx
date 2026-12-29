@@ -13,7 +13,8 @@ import { UpdateBanner } from "./UpdateNotice";
 import { AddResult } from "./AddResult";
 import { AdoptResult } from "./AdoptResult";
 import { loadEditDialog } from "./EditBooks";
-import { loadFieldInputs } from "./BookPage";
+import { loadFieldInputs, loadFinishedDays, loadRatingCard } from "./BookPage";
+import { loadToReadList } from "./LibraryPage";
 import { loadFieldFilters } from "./FindControls";
 
 // (the wall grouped, read when the wall is first grouped: session 35)
@@ -49,6 +50,8 @@ export const HomePage = lazy(() => loadHomePage().then((m) => ({ default: m.Home
 export const TextPage = lazy(() => loadTextPage().then((m) => ({ default: m.TextPage })));
 // (the Library's line of the text, read when the text's index is first there to answer)
 export const AlsoInText = lazy(() => import("./AlsoInText").then((m) => ({ default: m.AlsoInText })));
+const loadMyReading = () => import("./MyReading");
+export const MyReading = lazy(() => loadMyReading().then((m) => ({ default: m.MyReading })));
 const PaletteLoaded = lazy(() => loadPalette().then((m) => ({ default: m.Palette })));
 
 /** Reads the pages loaded when asked, once the window is idle; returns what stops it. */
@@ -61,6 +64,10 @@ export function readAhead(): () => void {
       loadMissingPage,
       loadTagsPage,
       loadTextPage,
+      loadMyReading,
+      loadToReadList,
+      loadRatingCard,
+      loadFinishedDays,
       loadHomePage,
       loadPalette,
       loadEditDialog,

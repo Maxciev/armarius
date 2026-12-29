@@ -37,6 +37,8 @@ export interface Passage {
 
 export interface Reader {
   book: Book;
+  /** Its card changed: the library shows it, and `book` is the new one. */
+  onBook: (book: Book) => void;
   /** The format it is read in; null when it has none the reader shows. */
   format: string | null;
   /** The engine's view: null until the book's file is read, and there as soon as `ready`. */

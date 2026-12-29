@@ -1337,7 +1337,7 @@ async fn gesture_last(app: AppHandle, back: bool) -> AppResult<Option<folder::un
 }
 
 /// Takes back a gesture (`back`: the one numbered, else the newest still done), or does one
-/// again (the newest taken back). How far it is arrives as "gesture-turning" events (books done,
+/// again (the last one taken back). How far it is arrives as "gesture-turning" events (books done,
 /// books in all), a few times a second; it can be stopped between two books.
 #[tauri::command]
 async fn gesture_turn(app: AppHandle, state: State<'_, GestureState>, back: bool, number: Option<u64>) -> AppResult<folder::undo::Turned> {

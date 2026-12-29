@@ -127,9 +127,21 @@ By RL1, on 2026-12-29:
 - **`reading_note`** keeps nothing, and says nothing, for a book that is not the library's.
 - **The window's calls that name a book's days in a conflict of two cards** can meet two fields more, `aside` and `finished`.
 
+By RL2, on 2026-12-29, nothing in the contract; what it left to the window:
+
+- **The card asks the day as "Today" at the end of a book read here, and as "No day" where the book is marked read by hand** (decision 1: a book read ten years ago). "Not now" changes nothing: a book finished in the reader keeps the day it was just given.
+- **A book read once more to its end**: the card proposes the day, and it is written on "Save" only. It counts as read once more after ten pages turned; opened at its end, it is not. With the card turned off (`askRating`), the second day is not written: it is given by hand on the book's page.
+- **The rating and the day are two gestures**: two presses of Ctrl+Z. Ctrl+Shift+Z does again the last one taken back, so in the order they were made (it took the newest, and was refused: `folder/undo.rs`, `next`).
+- **"To read"** is ordered by two arrows a line, which a keyboard has too; there is no dragging inside the list. Its name is shown in the language of the window as long as nobody renamed it.
+- **A stretch** ends after two minutes without a page turned (they are counted: the last page was being read), when another tab or page is shown, and when the window is minimised, unless the book is read aloud: it is listened to then.
+- **The kind sentence** is said once a year, or once a week, for a goal of that size, on each computer; it stays until Armarius is closed.
+- **Pages of a PDF or of a comic** are the file's own.
+
 ## Tried, and not tried
 
 By RL1: tests alone, on made-up libraries and made-up readers. Not tried: the window, a real e-reader, two computers writing the same library through a sync tool, 0.9.3 itself opening a card of today (a stand-in of how it reads and writes one was).
+
+By RL2: the real program on Windows, on a made-up library of 1,000 books (`window-run.mjs pages`, the steps `life-*`): a book marked read, rated and dated, taken back and done again; "To read" ordered, left by a book read, given back by Ctrl+Z; a book set aside; a book read to its end, its time and its pages in the journal's file; the year; the goals. Not tried: a reading of more than a minute; a PDF or a comic to its end in the real window; the Mac's window and Linux's; a library with years of reading.
 
 ### What only hands can do
 
