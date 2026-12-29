@@ -86,7 +86,7 @@ export class FakeView extends HTMLElement {
   }
   /** The page there is shown, as one turned to: the engine says so. */
   at(fraction: number) {
-    this.lastLocation = { fraction };
+    this.lastLocation = { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})` };
     this.dispatchEvent(new CustomEvent("relocate", { detail: { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})`, tocItem: { label: "One", href: "one.xhtml" } } }));
   }
   async init({ lastLocation }: { lastLocation?: string | null }) {

@@ -50,7 +50,7 @@ vi.mock("./reader/tools", async (original) => {
       name: "made",
       label: "reading.read",
       button: "end",
-      key: { key: "F", ctrl: true },
+      key: { key: "Y", ctrl: true },
       offered: (reader) => !reader.fixed && given.offered,
       panel: { body: late(async () => ({ default: Words })), className: "reading-look" },
       over: Over,
@@ -120,10 +120,13 @@ describe("a tool put in the list", () => {
         .getAllByRole("button")
         .map((button) => button.textContent),
     );
-    expect(sides).toEqual([["Contents"], ["Display", "Read", "Text size", "Hide the menu", "Full screen"]]);
+    expect(sides).toEqual([
+      ["Contents", "Search"],
+      ["Display", "Read", "Text size", "Hide the menu", "Full screen"],
+    ]);
     const button = screen.getByRole("button", { name: "Read" });
-    expect(button.getAttribute("title")).toBe("Read (Ctrl+F)");
-    expect(button.getAttribute("aria-keyshortcuts")).toBe("Control+F");
+    expect(button.getAttribute("title")).toBe("Read (Ctrl+Y)");
+    expect(button.getAttribute("aria-keyshortcuts")).toBe("Control+Y");
 
     await user.click(button);
     expect(button.getAttribute("aria-pressed")).toBe("true");
@@ -142,13 +145,13 @@ describe("a tool put in the list", () => {
     const doc = layPage(view, "<p>The lamp stood on the sill.</p>");
     const next = screen.getByRole("button", { name: "Next page" });
     next.focus();
-    await user.keyboard("{Control>}f{/Control}");
+    await user.keyboard("{Control>}y{/Control}");
     expect(screen.getByRole("group", { name: "Read" })).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("group", { name: "Read" })).toBeNull();
     expect(document.activeElement).toBe(next);
 
-    fireEvent.keyDown(doc.body, { key: "f", ctrlKey: true });
+    fireEvent.keyDown(doc.body, { key: "y", ctrlKey: true });
     expect(screen.getByRole("group", { name: "Read" })).toBeTruthy();
     // one panel at a time: another tool's takes its place
     await user.click(screen.getByRole("button", { name: "Display" }));
@@ -174,7 +177,7 @@ describe("a tool put in the list", () => {
     const { user } = await reading();
     expect(screen.queryByRole("button", { name: "Read" })).toBeNull();
     expect(screen.getByRole("button", { name: "Display" })).toBeTruthy();
-    await user.keyboard("{Control>}f{/Control}");
+    await user.keyboard("{Control>}y{/Control}");
     expect(screen.queryByRole("group", { name: "Read" })).toBeNull();
     expect(screen.queryByText(/^over /)).toBeNull();
   });
@@ -321,13 +324,19 @@ describe("a place asked for is looked at, not read", () => {
     expect(await kept(onPlace)).toEqual([0.8]);
   });
 
+  it("is not read by going from one place found to the next, however many", async () => {
+    const { view, onPlace } = await reading({ fraction: 0.5 });
+    for (let place = 1; place <= 15; place++) await act(() => view.goToFraction(0.5 + place / 100));
+    expect(await kept(onPlace)).toEqual([]);
+  });
+
   it("in a book open already: the page reached just before is kept, not the place asked, twice over", async () => {
     const { view, onPlace, ask, unmount, onAway } = await reading();
     await act(() => view.at(0.45));
     ask({ fraction: 0.7 });
-    await waitFor(() => expect(view.lastLocation).toEqual({ fraction: 0.7 }));
+    await waitFor(() => expect(view.lastLocation?.fraction).toBe(0.7));
     ask({ fraction: 0.2 });
-    await waitFor(() => expect(view.lastLocation).toEqual({ fraction: 0.2 }));
+    await waitFor(() => expect(view.lastLocation?.fraction).toBe(0.2));
     expect(await kept(onPlace)).toEqual([0.45]);
     expect(onAway).not.toHaveBeenCalled();
     // (closed meanwhile, it says where it was: its tab goes back there, see the tabs)

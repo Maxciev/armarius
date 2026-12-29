@@ -3079,7 +3079,7 @@ ConvertTo-Json -Compress @($out)`;
     await sleep(1500);
   };
   const toText = async () => {
-    await page.key("Escape");
+    // (no Escape: it would empty the page's own box)
     await nav("text.title");
     if (!(await until(`document.querySelector("#text-box")`))) throw new Error('the box of "In the text" was not drawn');
   };
@@ -3144,14 +3144,30 @@ ConvertTo-Json -Compress @($out)`;
       const one = all.sort((x, y) => y.far - x.far)[0];
       document.querySelectorAll("[data-run-place]").forEach((e) => e.removeAttribute("data-run-place"));
       one.b.dataset.runPlace = "";
-      return { far: one.far, name: one.b.querySelector("bdi")?.textContent ?? null, words: one.b.querySelector("mark").textContent };
+      return { far: one.far, name: one.b.querySelector("bdi")?.textContent ?? null, words: one.b.querySelector("mark").textContent, around: one.b.querySelector(".text-place-words").textContent };
     })()`);
     await page.clickOn("[data-run-place]");
     await untilRead();
+    // the reader's own search opens with the words, at the first of them from there on
+    const here = `${readBar} .reading-search-place[aria-current]`;
+    if (!(await until(`document.querySelector("${here}")`, 30_000)))
+      throw new Error(`“${chosen.words}” was not found in the reader: ${await page.eval(`document.querySelector("${readBar} .reading-search-state")?.textContent ?? "no search"`)}`);
+    await sleep(800);
     await picture("text-opened");
-    const [at, chapter] = [await percentRead(), await page.eval(`document.querySelector("${readBar}").textContent`)];
-    if (Math.abs(at - chosen.far) > 2) throw new Error(`the place at ${chosen.far} % was opened at ${at} %`);
-    if (chosen.name && !chapter.includes(chosen.name)) throw new Error(`the chapter "${chosen.name}" is not the one shown`);
+    const plain = (text) => text.replace(/[\s…]+/g, " ").trim();
+    const [at, seen] = [
+      await percentRead(),
+      await page.eval(
+        `(() => { const e = document.querySelector("${here}"); return { chapter: e.closest("section").querySelector("h3").textContent, words: e.querySelector("mark").textContent, line: e.textContent }; })()`,
+      ),
+    ];
+    if (seen.words !== chosen.words) throw new Error(`opened at “${seen.words}”, not at “${chosen.words}”`);
+    if (chosen.name && seen.chapter !== chosen.name) throw new Error(`opened in "${seen.chapter}", not in "${chosen.name}"`);
+    // (the same place: the few letters before the word are those the page "In the text" showed)
+    const before = plain(chosen.around.slice(0, chosen.around.indexOf(chosen.words))).slice(-12);
+    if (!plain(seen.line).includes(before)) throw new Error(`opened at “${plain(seen.line)}”, not where “${plain(chosen.around)}” was shown`);
+    if (at < chosen.far - 1) throw new Error(`the place at ${chosen.far} % was opened at ${at} %`);
+    await press(`${readBar} .reading-search-close`);
     // some pages around it: the page where the book was left is still the one kept, and leads back
     for (let i = 0; i < 2; i++) {
       await press(`${readBar} .reading-turn-right`);
@@ -3159,7 +3175,7 @@ ConvertTo-Json -Compress @($out)`;
     }
     const after = await keptNow();
     if (JSON.stringify(after) !== JSON.stringify(left)) throw new Error(`the page where the book was left was replaced: ${JSON.stringify(left)}, then ${JSON.stringify(after)}`);
-    const back = `document.querySelector("${readBar} .reading-bar button:not([hidden])") && ${W}.find("${readBar} button", ${JSON.stringify(words.like("reading.back"))})`;
+    const back = `${W}.find("${readBar} button", ${JSON.stringify(words.like("reading.back"))})`;
     for (let i = 0; i < 6 && (await percentRead()) !== Math.round(left.fraction * 100); i++) {
       if (!(await page.eval(`!!(${back})`))) break;
       await press(`${readBar} button`, "reading.back");
@@ -3167,7 +3183,7 @@ ConvertTo-Json -Compress @($out)`;
     }
     if ((await percentRead()) !== Math.round(left.fraction * 100)) throw new Error(`"${words.text("reading.back")}" led to ${await percentRead()} %, not to ${Math.round(left.fraction * 100)} %`);
     await picture("text-back-where-left");
-    return `“${title}”: “${chosen.words}” in ${chosen.name ?? "a part with no name"}, ${chosen.far} %; left at ${Math.round(left.fraction * 100)} %`;
+    return `“${title}”: “${chosen.words}” in ${chosen.name ?? "a part with no name"}, ${chosen.far} %, shown at ${at} %; left at ${Math.round(left.fraction * 100)} %`;
   });
 
   await textStep("text-line", "the Library's line, which leads to the same words", async () => {
