@@ -5279,3 +5279,9 @@ What the entry "The window's English, read again" had left: the words the connec
 **Checked**: the Rust tests (962), clippy, the window's tests (1,413), types, lint, formats. The tests that quoted the old words follow.
 
 **Not tried**: a real assistant with the new words. The bench of CONNECTOR.md ("Measured with Claude Code") was run with the old ones; it spends the maintainer's plan, and was not run again. Nor was `connector-run.mjs`, which needs an application built. The passages of CONNECTOR.md that quote an old error are the account of that day, and stay.
+
+### Google's checklist is answered (2026-12-29)
+
+The maintainer sent the site to its host, then answered Google's mail with the text of `docs/MAIL.md` ("Google's checklist"), in that order, on 2026-12-29. `[seen]` The four privacy pages online say that sending by mail is part of Armarius 1.0, and are dated 29 December. The answer was not seen leaving by a session. What is awaited now is Google's own answer, by mail (line K5 of the check-list).
+
+**Met on the way: the host's key had changed.** FileZilla refused to connect to `ftp.cluster129.hosting.ovh.net` without a yes: "the server's host key does not match the cached key". OVH's status page has it, dated 2026-12-28, 20:25 UTC: "The SSH host keys of all Web Hosting clusters were renewed." The key before, `SHA256:xhieLpln…`, is the one another customer of that cluster wrote on OVH's forum on 2026-11-16 and the one Shodan saw on 2026-12-15; the one served since, asked four times from the maintainer's computer, is `SHA256:DTQYo+GOA5ncfUmCJVivj459wuB7bSFU66FLvYhys+I` (ed25519). OVH says that the keys changed and does not publish the new one: nobody outside the maintainer's network confirmed it. A tool that sends the site by itself would have stopped there too.
