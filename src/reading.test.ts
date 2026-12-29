@@ -76,7 +76,7 @@ describe("what can be read here", () => {
 describe("what is remembered from one opening to the next", () => {
   it("starts with nothing open and the usual look", () => {
     for (const nothing of [null, undefined, "x", 3, {}]) {
-      expect(readMemory(nothing)).toEqual({ tabs: [], active: null, places: {}, look: DEFAULT_LOOK });
+      expect(readMemory(nothing)).toEqual({ tabs: [], active: null, places: {}, look: DEFAULT_LOOK, books: {} });
     }
   });
 

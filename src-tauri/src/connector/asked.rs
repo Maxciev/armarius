@@ -57,7 +57,7 @@ pub(super) fn may_be_asked(what: &str, text: &str) -> AppResult<()> {
         return Err(bad(format!("{what} holds an address: the sources are asked by a name or a title, and nothing else")));
     }
     if !is_a_name(text) {
-        return Err(bad(format!("{what} holds a sign that no name nor title does: give it as a book's cover does, on one line")));
+        return Err(bad(format!("{what} holds a character that no name or title has: write it as on a book's cover, on one line")));
     }
     Ok(())
 }
@@ -103,7 +103,7 @@ impl Asked {
         names.retain(|at| at.elapsed() < HOUR);
         let Some(first) = names.first().filter(|_| names.len() >= NAMES_AN_HOUR) else { return Ok(()) };
         let left = (HOUR - first.elapsed()).as_secs() / 60 + 1;
-        Err(enough(format!("the sources are asked about {NAMES_AN_HOUR} names of series an hour at most: the next one in {left} min. Those asked already are still answered")))
+        Err(enough(format!("the sources are asked about {NAMES_AN_HOUR} names of series an hour at most: the next one in {left} min. Names already asked about are still answered")))
     }
 
     /// A name is being asked.
@@ -116,7 +116,7 @@ impl Asked {
         if lock(&self.again).get(batch).is_none_or(|times| *times < AGAIN_A_BATCH) {
             return Ok(());
         }
-        Err(enough(format!("the sources were asked again {AGAIN_A_BATCH} times about this batch, the most: say what you know of its books with organize_propose, or leave them to the user")))
+        Err(enough(format!("the sources were asked again {AGAIN_A_BATCH} times about this batch, which is the limit: say what you know of its books with organize_propose, or leave them to the user")))
     }
 
     /// They are being asked again.

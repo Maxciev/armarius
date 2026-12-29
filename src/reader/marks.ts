@@ -47,6 +47,19 @@ function passages(view: View, doc: Document, index: number, cfis: readonly strin
   });
 }
 
+/** Moves a page larger than the window so that a passage of it is seen; one that is seen already stays. */
+export function bring(moved: HTMLElement, passage: Range, frame: HTMLElement) {
+  const page = frame.getBoundingClientRect();
+  // (a page drawn smaller or larger than it is: its own measures are not the window's)
+  const scale = page.width / frame.offsetWidth || 1;
+  const at = passage.getBoundingClientRect();
+  const view = moved.getBoundingClientRect();
+  const [left, right] = [at.left, at.right].map((x) => page.left + x * scale - view.left);
+  const [top, bottom] = [at.top, at.bottom].map((y) => page.top + y * scale - view.top);
+  if (left < 0 || right > moved.clientWidth) moved.scrollLeft += (left + right - moved.clientWidth) / 2;
+  if (top < 0 || bottom > moved.clientHeight) moved.scrollTop += (top + bottom - moved.clientHeight) / 2;
+}
+
 function markPage(view: View, doc: Document, index: number, found: readonly string[], shown: string | null) {
   const page = doc.defaultView as Marking | null;
   if (!page?.CSS?.highlights || !page.Highlight) return;
@@ -70,12 +83,20 @@ function markPage(view: View, doc: Document, index: number, found: readonly stri
 export function keepMarks(view: View, found: readonly string[], shown: string | null): () => void {
   const pages = () => view.renderer.getContents();
   let over = false;
+  /** The place gone to was brought into view: once, or a page made larger later would jump back to it. */
+  let brought = false;
   const mark = () => {
     if (over) return;
     for (const { doc, index, overlayer } of pages()) {
       if (index === undefined || !doc) continue;
-      if (view.isFixedLayout) markPage(view, doc, index, found, shown);
-      else if (overlayer) {
+      if (view.isFixedLayout) {
+        markPage(view, doc, index, found, shown);
+        const [range] = brought || !shown ? [] : passages(view, doc, index, [shown]);
+        const frame = doc.defaultView?.frameElement;
+        if (!range || !frame) continue;
+        brought = true;
+        if (view.renderer.scrolled) bring(view.renderer, range, frame as HTMLElement);
+      } else if (overlayer) {
         const [range] = passages(view, doc, index, shown ? [shown] : []);
         if (range) overlayer.add(NAME, range, drawShown);
         else overlayer.remove(NAME);

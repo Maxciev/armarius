@@ -1297,6 +1297,11 @@ export function installDevMock() {
         }
         case "reading_save_look":
           return keepReading({ look: args?.look });
+        case "reading_save_book":
+          return keepReading({ books: { ...(readingNotes().books as object), [String(args?.key)]: args?.book } });
+        // (?rtl in the address: the comic's own details say from right to left)
+        case "reading_hints":
+          return { direction: new URLSearchParams(location.search).has("rtl") ? "rtl" : null };
         case "book_file": {
           const hostile = new URLSearchParams(location.search).has("hostile");
           // (a CBR is given as the zip of its pictures, as the program gives it)

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book } from "../types";
 import { errorMessage } from "../library";
-import type { ReadingLook, ReadingPlace, ReadingStart } from "../reading";
+import type { BookLook, ReadingLook, ReadingPlace, ReadingStart } from "../reading";
 import { Bar } from "../reader/Bar";
 import { Foot } from "../reader/Foot";
 import { readPartsAhead } from "../reader/late";
@@ -27,6 +27,9 @@ interface Props {
   onArrived: () => void;
   look: ReadingLook;
   onLook: (look: ReadingLook) => void;
+  /** What was chosen for this book alone, when its pages do not flow. */
+  own?: BookLook;
+  onOwn?: (own: BookLook) => void;
   /** The page changed: the place to remember. */
   onPlace: (place: ReadingPlace) => void;
   /** The book is closed at a place it was asked to be opened at and that was only looked at. */
@@ -44,6 +47,9 @@ interface Props {
   shown: boolean;
 }
 
+const AS_IT_IS: BookLook = {};
+const unkept = () => {};
+
 /**
  * A book of the library, read here: one page at a time on paper that looks like an e-ink
  * screen. The place reached is remembered at every page; nothing in the library changes, except
@@ -52,16 +58,34 @@ interface Props {
  * It holds the stage and what is open over it; the engine, the keys, the bar, the foot and the
  * tools are each a file of `src/reader/`. A tool is added there, in `tools.ts`, not here.
  */
-export function BookReader({ book, format, place, start: asking, onArrived, look, onLook, onPlace, onAway, onBookChanged, wide, onWide, onClose, shown: showing }: Props) {
+export function BookReader({
+  book,
+  format,
+  place,
+  start: asking,
+  onArrived,
+  look,
+  onLook,
+  own = AS_IT_IS,
+  onOwn = unkept,
+  onPlace,
+  onAway,
+  onBookChanged,
+  wide,
+  onWide,
+  onClose,
+  shown: showing,
+}: Props) {
   const { t } = useTranslation();
   // (kept once gone to: its words are for a tool)
   const [start, setStart] = useState(asking);
   if (asking && asking !== start) setStart(asking);
-  const { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, scrolled, turn, line, side, goTo, hear } = useEngine({
+  const { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, scrolled, turn, line, side, arrow, goTo, hear } = useEngine({
     book,
     format,
     place,
     look,
+    own,
     start,
     onArrived,
     onPlace,
@@ -78,7 +102,29 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
   const panelOpener = useRef<HTMLElement | null>(null);
 
   const ready = status === "ready";
-  const reader: Reader = { book, onBook: onBookChanged, format, view, ready, toc, fixed, shown: showing, rtl, at, look, onLook, start: arrived, panel, open: setPanel, goTo, turn, kept, keep };
+  const reader: Reader = {
+    book,
+    onBook: onBookChanged,
+    format,
+    view,
+    ready,
+    toc,
+    fixed,
+    shown: showing,
+    rtl,
+    at,
+    look,
+    onLook,
+    own,
+    onOwn,
+    start: arrived,
+    panel,
+    open: setPanel,
+    goTo,
+    turn,
+    kept,
+    keep,
+  };
   const tools = TOOLS.filter((tool) => tool.offered?.(reader) ?? true);
   const opened = tools.find((tool) => tool.panel && tool.name === panel);
   const [passage, leavePassage] = usePassage({ hear, view, stage, offered: tools.some((tool) => offeredFor(tool, reader).length > 0) });
@@ -104,8 +150,8 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
     else return false;
     return true;
   };
-  useKeys({ hear, showing, tools, onTool: use, onFull: toggleFull, onEscape: escape, side, turn, line });
-  usePointer({ hear, view, stage, look, onLook, fixed, scrolled, panel: !!opened && !opened.panel?.beside, side, turn, line });
+  useKeys({ hear, showing, tools, onTool: use, onFull: toggleFull, onEscape: escape, arrow, turn, line });
+  usePointer({ hear, view, stage, look, onLook, own, onOwn, fixed, scrolled, panel: !!opened && !opened.panel?.beside, side, turn, line });
 
   useEffect(readPartsAhead, []);
   // a panel opened takes the focus, so that the keyboard scrolls it and goes through it at once
@@ -119,7 +165,7 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
     <div className="reading">
       <Bar reader={reader} tools={tools} onUse={use} canBack={canBack} wide={wide} onWide={onWide} full={full} onFull={toggleFull} />
 
-      <div className="reading-stage" data-paper={look.paper} data-fixed={fixed || undefined} data-format={format?.toLowerCase()} ref={stage}>
+      <div className="reading-stage" data-paper={look.paper} data-fixed={fixed || undefined} data-moved={(fixed && !!own.fit) || undefined} data-format={format?.toLowerCase()} ref={stage}>
         <div className="reading-page" ref={host} />
         {status === "opening" ? (
           <p className="reading-note" role="status">
