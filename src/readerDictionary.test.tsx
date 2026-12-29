@@ -38,6 +38,7 @@ const PAGE = `<p>Lamp by the window, and nobody to light it.</p><p lang="la">lux
 async function reading({ on = true, format = "EPUB" } = {}) {
   const backend = new Backend();
   backend.dictionary.on = on;
+  backend.notes.on = false;
   backend.answer("book_file", () => new ArrayBuffer(8));
   backend.install();
   const nothing = () => {};

@@ -55,7 +55,8 @@ export function NoteBeside({ view, box: about, label, close, className, children
     const call = about ?? { left: 0, right: clientWidth, top: clientHeight, bottom: clientHeight };
     element.style.maxHeight = "";
     const [over, under] = [call.top - 2 * GAP, clientHeight - call.bottom - 2 * GAP];
-    const tall = element.offsetHeight;
+    // (a height is seldom whole: rounded down, its last line would have to be scrolled to)
+    const tall = Math.max(element.offsetHeight, Math.ceil(element.getBoundingClientRect().height));
     const room = Math.max(over, under);
     const high = Math.min(tall, room >= Math.min(tall, LOW) ? room : clientHeight - 2 * GAP);
     const top = high > room ? GAP : tall <= under || under >= over ? call.bottom + GAP : call.top - GAP - high;

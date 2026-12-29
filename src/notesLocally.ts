@@ -1,9 +1,8 @@
 // Stands in for the Rust side of the notes (`folder/notes.rs`, the contract of docs/READER.md),
 // for the window opened in a browser (`devMock.ts`) and for the tests (`testing/backend.ts`).
 //
-// `on` is false as long as the program does not know the commands: they are then refused as Tauri
-// refuses one that is not there, with a sentence. `?notes` in the address of the window in a
-// browser, or `backend.notes.on = true` in a test, stands for the program that has them.
+// `on` false stands for a program that does not know the commands: they are then refused as Tauri
+// refuses one that is not there, with a sentence.
 
 import { inBookOrder, type Note, type NoteDraft } from "./notes";
 
@@ -11,7 +10,7 @@ const COMMANDS = ["notes_get", "note_put", "note_remove", "note_restore"];
 const MOST = { text: 2_000, words: 20_000, cfi: 4_000 };
 
 export class NotesStandIn {
-  on = false;
+  on = true;
   /** The notes of each book, those removed included. */
   readonly of = new Map<number, Note[]>();
   /** A book whose `notes.json` cannot be read, or not written: the fault answered. */

@@ -134,6 +134,7 @@ describe("while the program does not know the notes", () => {
 
   it("a book's page says nothing of notes, and Settings lists none of their keys", async () => {
     const backend = new Backend();
+    backend.notes.on = false;
     backend.install();
     const { unmount } = render(<Shortcuts />);
     await waitFor(() => expect(backend.asked("notes_get")).toHaveLength(1));
@@ -501,7 +502,6 @@ describe("a book whose pages do not flow", () => {
 describe("a book's page", () => {
   it("says how many notes the book has, opens it on them, and counts them again when they change", async () => {
     const backend = new Backend(madeUpBooks(24));
-    backend.notes.on = true;
     const book = backend.books.find((b) => b.title === "Book 003")!;
     backend.notes.add(book.id, { text: "The lamp" });
     backend.answer("book_file", () => new ArrayBuffer(8));

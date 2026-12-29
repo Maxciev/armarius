@@ -459,9 +459,8 @@ export function installDevMock() {
   window.setInterval(() => {
     if (text.on && !text.paused) void textBooks().then((books) => text.state(books).state === "making" && text.read(books, Math.ceil(books.length / 30)));
   }, 500);
-  // a book's highlights, notes and bookmarks: not known to the program, unless ?notes is in the address
+  // a book's highlights, notes and bookmarks
   const notes = new NotesStandIn();
-  notes.on = new URLSearchParams(location.search).has("notes");
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       if (notes.answers(cmd)) return notes.answer(cmd, args, await textBooks());
@@ -1326,6 +1325,8 @@ export function installDevMock() {
         }
         case "reading_save_look":
           return keepReading({ look: args?.look });
+        case "system_fonts":
+          return ["Arial", "Cambria", "Candara", "Comic Sans MS", "Constantia", "Courier New", "Garamond", "Georgia", "Palatino Linotype", "Segoe UI", "Times New Roman", "Verdana"];
         case "reading_save_book":
           return keepReading({ books: { ...(readingNotes().books as object), [String(args?.key)]: args?.book } });
         // (?rtl in the address: the comic's own details say from right to left)
