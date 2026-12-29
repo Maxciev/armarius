@@ -23,7 +23,7 @@ use super::card::{self, BookFile, COVER_FILE, Card, Open, extension_of, own_file
 use super::create::{copy_checked, hash_file};
 use super::found::{self, Side};
 use super::undo::{Way, changed_back, files_back};
-use super::{bin, edit, index, lock, names};
+use super::{bin, edit, index, lock, marks, names};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::durable;
@@ -102,8 +102,9 @@ const NOT_CHOSEN: [&str; 5] = ["id", "format", "files", "cover", "renaming"];
 /// The fields of a card that are Armarius's own record of the book, not what the user reads of it:
 /// not offered as a choice, and taken as the choice made before the user's says (`proposed`: the
 /// date added the earlier; when it was organized, and where it came from, the book that has one,
-/// else the one changed last).
-const NOT_ASKED: [&str; 3] = ["added", "organized", "origin"];
+/// else the one changed last). The days finished are those of both, and "set aside" goes with the
+/// reading chosen (`merge_noted`).
+const NOT_ASKED: [&str; 5] = ["added", "organized", "origin", "aside", "finished"];
 
 fn fields_of(card: &Card) -> AppResult<Map<String, Value>> {
     match serde_json::to_value(card).map_err(|e| AppError::new("internal", e))? {
@@ -307,6 +308,15 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     chosen.identifiers = first.identifiers.clone();
     for (kind, value) in &second.identifiers {
         chosen.identifiers.entry(kind.clone()).or_insert_with(|| value.clone());
+    }
+    chosen.finished = marks::days_of(open.card.finished.iter().chain(&theirs.finished).cloned());
+    chosen.aside = match sides.get("reading") {
+        Some(Side::Copy) => theirs.aside.clone(),
+        Some(Side::Original) => open.card.aside.clone(),
+        None => open.card.aside.clone().or_else(|| theirs.aside.clone()),
+    };
+    if marks::is_read(&chosen) {
+        chosen.aside = None;
     }
     let has_cover = dir.join(COVER_FILE).is_file();
     let other_cover = from.join(COVER_FILE).is_file()
@@ -700,6 +710,26 @@ mod tests {
             let back = edit::undo(&place.library, &place.data, first).unwrap();
             assert_eq!(back.read.as_deref(), since.then_some("read"), "set since: {since}");
         }
+    }
+
+    /// Two copies read at two times are one book read twice; what is set aside goes with the reading.
+    #[test]
+    fn two_books_made_one_keep_the_days_of_both() {
+        let (place, first, second) = two_morts("days");
+        let (library, data) = (&place.library, &place.data);
+        for (id, days) in [(first, ["2024-08-02", "2026-03-14"]), (second, ["2020-01-01", "2026-03-14"])] {
+            marks::set_finished(library, data, id, &days.map(str::to_string), 1_795_430_000, &mut Vec::new()).unwrap();
+        }
+        // (the second is read: the reading further on is taken, and the book is not set aside)
+        marks::set_aside(library, data, first, true, 1_795_430_000, &mut Vec::new()).unwrap();
+        let compared = compare(library, data, first, second).unwrap();
+        assert!(compared.fields.iter().all(|f| !["aside", "finished"].contains(&f.name.as_str())), "no choice offered");
+        merge_noted(library, data, first, second, &Picks::default(), 1_795_500_000, &|_: &Path| Err("no bin".to_string()), &mut Vec::new()).unwrap();
+        let details = edit::details(library, data, first).unwrap();
+        assert_eq!((details.finished, details.book.read.as_deref()), (vec!["2020-01-01".into(), "2024-08-02".into(), "2026-03-14".to_string()], Some("read")));
+        edit::undo(library, data, first).unwrap();
+        let details = edit::details(library, data, first).unwrap();
+        assert_eq!((details.finished.len(), details.book.read.as_deref()), (2, Some("aside")));
     }
 
     /// A file another program lets be read, and neither moved nor deleted (a reader on Windows).

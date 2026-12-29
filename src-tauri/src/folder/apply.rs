@@ -658,7 +658,7 @@ const NOT_TAKEN_BACK: [&str; 4] = ["id", "format", "files", "renaming"];
 /// What is said of a book beside its card's edits: the mark of reading (the place reached with it)
 /// and the stars. Set by a button or an e-reader, they keep no entry in `history/`; the stars a list
 /// of readings brings keep one, of the same second as they are.
-const SAID_APART: [&str; 2] = ["reading", "rating"];
+const SAID_APART: [&str; 4] = ["reading", "aside", "finished", "rating"];
 
 /// Takes out of `before` and `after` the marks set after the change that the entry `stamp` of
 /// `history/` was kept for: they are not that change's, though the card it is compared with has
