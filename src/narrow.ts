@@ -7,7 +7,8 @@
 // the window any size: half a small screen is some 735 pixels, a third 480, and it can be 300 high
 // (`src-tauri/src/desktop.rs`). Everywhere else the user makes the window as small as `SMALLEST`:
 // one column of covers. The pages hold there by the stylesheet alone, each rule beside the block
-// it changes, in a query of one of the three sizes below (`narrow.test.tsx`): nothing of them is
+// it changes, in a query of one of the three sizes below, or of the last two together
+// (`narrow.test.tsx`): nothing of them is
 // read at 900 by 600 and over, where the pages stay as they were drawn.
 
 import { createContext, useContext, useEffect, useState, type RefObject } from "react";

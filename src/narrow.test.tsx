@@ -153,13 +153,14 @@ describe("the stylesheet in a tile", () => {
   const rules = styleFiles().flatMap((file) => rulesOf(file.text).map((rule) => ({ ...rule, file: file.name })));
   const under = (width: number) => `@media (max-width: ${width - 0.02}px)`;
   const low = `@media (max-height: ${LOW_UNDER - 0.02}px)`;
+  const smallest = `${under(STACKED_UNDER)} and (max-height: ${LOW_UNDER - 0.02}px)`;
   const said = (media: string, selector: string) => Object.assign({}, ...rules.filter((r) => r.media === media && r.selector === selector).map((r) => r.decls)) as Record<string, string>;
 
   it("changes at the sizes of narrow.ts, all under 900 by 600", () => {
     const strays = rules
       .filter((r) => {
         const [, side, size] = /max-(width|height): ([\d.]+)px/.exec(r.media ?? "") ?? [];
-        return side && Number(size) <= (side === "width" ? TILE_UNDER : LOW_UNDER) && ![under(TILE_UNDER), under(STACKED_UNDER), low].includes(r.media!);
+        return side && Number(size) <= (side === "width" ? TILE_UNDER : LOW_UNDER) && ![under(TILE_UNDER), under(STACKED_UNDER), low, smallest].includes(r.media!);
       })
       .map((r) => `${r.file}: ${r.media} ${r.selector}`);
     // (the two covers compared, one under the other since long before the tiles)
