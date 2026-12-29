@@ -2072,6 +2072,8 @@
     "editMany": "Edited: {{books}}",
     "tagRenamed": "Tag renamed “{{name}}”: {{books}}",
     "merge": "Merged: “{{name}}”",
+    "mergedByItself": "Changed on two computers, put together: {{books}}",
+    "mergedByItselfOne": "Changed on two computers, put together: “{{name}}”",
     "attach": "File attached: “{{name}}”",
     "rename": "Renamed: {{folders}}",
     "readings": "Reading history brought in: {{books}}"

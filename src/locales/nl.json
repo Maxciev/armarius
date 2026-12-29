@@ -2072,6 +2072,8 @@
     "editMany": "Bewerkt: {{books}}",
     "tagRenamed": "Label hernoemd tot ‘{{name}}’: {{books}}",
     "merge": "Eén gemaakt: ‘{{name}}’",
+    "mergedByItself": "Wijzigingen van twee computers samengevoegd: {{books}}",
+    "mergedByItselfOne": "Wijzigingen van twee computers samengevoegd: ‘{{name}}’",
     "attach": "Bestand toegevoegd: ‘{{name}}’",
     "rename": "Hernoemd: {{folders}}",
     "readings": "Leeswerk overgenomen: {{books}}"

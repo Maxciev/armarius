@@ -320,6 +320,26 @@ impl Open {
         Ok(stamp)
     }
 
+    /// The bytes of the card's file, as this writer read or wrote them.
+    pub(super) fn bytes(&self) -> &[u8] {
+        &self.seen
+    }
+
+    /// Writes `card` in place of the one read, only if the file is still as it was read: false when
+    /// another program changed it, and nothing is written. (`write` makes a change again on what
+    /// that program left; a whole card made from the one read cannot be.)
+    pub(super) fn replace(&mut self, card: &Card) -> AppResult<bool> {
+        let path = self.dir.join(CARD_FILE);
+        let bytes = json_bytes(card)?;
+        let seen = &self.seen;
+        if !durable::write_unless_changed(&path, &bytes, || fs::read(&path).ok().as_ref() == Some(seen))? {
+            return Ok(false);
+        }
+        self.seen = bytes;
+        self.card = card.clone();
+        Ok(true)
+    }
+
     /// Writes the card that `change` makes of the card on the disk; nothing when it makes no
     /// change. Returns whether it wrote.
     ///
@@ -502,6 +522,55 @@ fn keep_bytes(dir: &Path, card: &[u8], now: i64, with_cover: bool) -> AppResult<
         forget_entry(dir, &old.stamp);
     }
     Ok(name)
+}
+
+/// What ends the stamp of the two versions of a file kept before they are put together
+/// (`together.rs`): the one under the file's own name, and the one a sync tool left beside it.
+const VERSIONS: [&str; 2] = ["own", "copy"];
+
+/// Whether an entry of `history/` is one of two versions kept before they were put together.
+pub(super) fn is_a_version(stamp: &str) -> bool {
+    VERSIONS.iter().any(|which| stamp.contains(&format!("-{which}")))
+}
+
+/// Keeps in `history/` the two versions of a file of the book in `dir` (`name`: its card, its
+/// notes) that are about to be put together. One kept there already as such, by a pass a cut
+/// ended or by another computer, is not kept twice. The stamps of the two; the oldest entries
+/// beyond what the library keeps go, never these two.
+pub(super) fn keep_versions(dir: &Path, name: &str, own: &[u8], copy: &[u8], now: i64) -> AppResult<[String; 2]> {
+    let history = dir.join(HISTORY_DIR);
+    fs::create_dir_all(&history)?;
+    let ending = format!("-{name}");
+    let stamps = || -> Vec<String> {
+        let mut all: Vec<String> = fs::read_dir(&history).into_iter().flatten().flatten().filter_map(|e| Some(e.file_name().to_string_lossy().strip_suffix(&ending)?.to_string())).collect();
+        all.sort_by(|a, b| stamp_order(a).cmp(&stamp_order(b)));
+        all
+    };
+    let mut kept = Vec::new();
+    for (which, bytes) in VERSIONS.iter().zip([own, copy]) {
+        let there = stamps();
+        let same = there.iter().find(|stamp| is_a_version(stamp) && fs::read(history.join(format!("{stamp}{ending}"))).is_ok_and(|there| there == bytes));
+        if let Some(stamp) = same {
+            kept.push(stamp.clone());
+            continue;
+        }
+        let base = format!("{}-{which}", stamp(now));
+        let stamp = (1..).map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") }).find(|stamp| !there.contains(stamp)).unwrap_or(base);
+        durable::write(&history.join(format!("{stamp}{ending}")), bytes)?;
+        kept.push(stamp);
+        super::cut_point();
+    }
+    let most = dir.parent().and_then(Path::parent).map_or(HISTORY_KEPT, history_kept);
+    let all = stamps();
+    for old in all.iter().take(all.len().saturating_sub(most)).filter(|stamp| !kept.contains(stamp)) {
+        if name == CARD_FILE {
+            forget_entry(dir, old);
+        } else {
+            let _ = fs::remove_file(history.join(format!("{old}{ending}")));
+        }
+    }
+    let [own, copy] = kept.try_into().map_err(|_| AppError::new("internal", "two versions kept"))?;
+    Ok([own, copy])
 }
 
 /// Removes one entry of `history/`, and the folder when it was the last.

@@ -123,6 +123,12 @@ pub enum Way {
     /// `Card` does: a value of the user's own renames neither the folder nor the files.
     #[serde(rename_all = "camelCase")]
     Values { id: i64, book: String, title: String, back: Vec<OwnValue>, seen: String, kept: String },
+    /// Two versions of a file of the book (`file`: its card, its notes) put together without asking
+    /// (`together.rs`): the entry `kept` of `history/` holds the one that was under its name, `seen`
+    /// is the file as it was left. Neither the folder nor the files are renamed, whatever the card
+    /// says; the other version stays in `history/`.
+    #[serde(rename_all = "camelCase")]
+    Together { id: i64, book: String, title: String, file: String, kept: String, seen: String },
     /// A field of one's own the gesture made or brought back (`on`), or removed. Its values are on
     /// the books' cards, each with its own way. One made goes only once no book has a value in it:
     /// a value typed since keeps it.
@@ -262,6 +268,12 @@ impl Way {
         Way::Values { id, book: after.id.clone(), title: after.title.clone(), back: of.map(|field| OwnValue::on(before, field)).collect(), seen: seen(after), kept }
     }
 
+    /// Two versions of `file` put together in the book of this card: the entry of `history/` that
+    /// holds the one that was there, and the bytes now.
+    pub(super) fn together(id: i64, card: &Card, file: &str, kept: String, now: &[u8]) -> Way {
+        Way::Together { id, book: card.id.clone(), title: card.title.clone(), file: file.into(), kept, seen: letters_of(now) }
+    }
+
     /// The book it touches (its card's id), or those of a shelf.
     fn of(&self) -> &[String] {
         match self {
@@ -274,6 +286,7 @@ impl Way {
             | Way::Folder { book, .. }
             | Way::Spare { book, .. }
             | Way::Values { book, .. }
+            | Way::Together { book, .. }
             | Way::Notes { book, .. } => std::slice::from_ref(book),
         }
     }
@@ -296,10 +309,13 @@ impl Way {
 /// What a card is, in a few letters: the same card gives the same letters on every run and
 /// every version (FNV-1a over its bytes as Armarius writes them).
 pub fn seen(card: &Card) -> String {
-    let bytes = card::json_bytes(card).unwrap_or_default();
+    letters_of(&card::json_bytes(card).unwrap_or_default())
+}
+
+fn letters_of(bytes: &[u8]) -> String {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in bytes {
-        hash ^= u64::from(byte);
+        hash ^= u64::from(*byte);
         hash = hash.wrapping_mul(0x0100_0000_01b3);
     }
     format!("{hash:016x}")
@@ -348,6 +364,9 @@ pub enum Kind {
     ColumnsBrought,
     /// A field of one's own removed.
     FieldRemoved,
+    /// Two versions of a book, or of several, that two computers changed at once, put together
+    /// without asking (`together.rs`).
+    Merged,
 }
 
 impl Kind {
@@ -714,6 +733,7 @@ fn title_of(way: &Way) -> String {
         | Way::Folder { title, .. }
         | Way::Notes { title, .. }
         | Way::Spare { title, .. }
+        | Way::Together { title, .. }
         | Way::Values { title, .. } => title.clone(),
         Way::Shelf { name, .. } | Way::Field { name, .. } => name.clone(),
     }
@@ -852,6 +872,10 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             let next = values_back(&mut open, *id, were, kept, now)?;
             drop(open);
             Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
+        }
+        Way::Together { book, title, file, kept, seen, .. } => {
+            let (next, book) = version_back(library, data, book, title, file, kept, seen, now)?;
+            Ok((next, vec![Effect::Changed(Box::new(book))], vec![]))
         }
         Way::Field { field, name, on } => {
             let present = if back { !on } else { *on };
@@ -1078,6 +1102,37 @@ fn held(library: &Path, data: &Path, id: i64, book: &str, seen_then: &str) -> Ap
         return Err(AppError::new("changedSince", &open.card.title));
     }
     Ok((location, open))
+}
+
+/// Puts back the version of `file` the entry `kept` holds, if the file is still as it was left
+/// (`seen_then`). The files of the book stay as the card says now, and nothing is renamed.
+#[allow(clippy::too_many_arguments)]
+fn version_back(library: &Path, data: &Path, book: &str, title: &str, file: &str, kept: &str, seen_then: &str, now: i64) -> AppResult<(Way, Book)> {
+    let id = index::by_card_id(data, book)?.ok_or_else(|| AppError::new("bookNotInLibrary", title))?.id;
+    let (location, mut open) = Open::book(library, data, id)?;
+    let next = if file == notes::NOTES_FILE {
+        let again = notes::put_back(&open.dir, kept, |bytes| letters_of(bytes) == seen_then, now)?;
+        Way::together(id, &open.card, file, again, &fs::read(open.dir.join(file))?)
+    } else {
+        let changed = || AppError::new("changedSince", title);
+        if letters_of(open.bytes()) != seen_then {
+            return Err(changed());
+        }
+        let entry = history(&open.dir).into_iter().find(|e| e.stamp == kept).ok_or_else(|| AppError::new("historyGone", title))?;
+        let before = Card::parse(&open.dir, &fs::read(&entry.card)?)?;
+        if before.id != open.card.id {
+            return Err(AppError::new("badCard", entry.card.display()));
+        }
+        let mut back = Card { files: open.card.files.clone(), renaming: open.card.renaming.clone(), ..before };
+        changed_back(&mut back, "files", &open.card.changed.get("files").cloned());
+        let again = open.keep(now, false)?;
+        if !open.replace(&back)? {
+            return Err(changed());
+        }
+        Way::together(id, &open.card, file, again, open.bytes())
+    };
+    drop(open);
+    Ok((next, index::refresh(library, data, id, &location.folder)?))
 }
 
 /// Puts back the card (and the cover) the entry `kept` of the book's `history/` holds, keeping

@@ -244,6 +244,7 @@ fn watch_folder(app: &AppHandle, data: &Path) -> folder::watch::WatchState {
             Told::Notes(books) => emitter.emit("notes-changed", books),
             Told::Reached => emitter.emit("places-changed", ()),
             Told::Fields => emitter.emit("fields-changed", ()),
+            Told::Shelves => emitter.emit("shelves-changed", ()),
             Told::State(state) => {
                 for fault in [&state.not_watched, &state.reading_failed].into_iter().flatten() {
                     faults::note_error("watch", fault);
@@ -353,9 +354,11 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     let read = data.clone();
     let emitter = app.clone();
     let mut rescan = tauri::async_runtime::spawn_blocking(move || {
-        rescan(&read, |step| {
+        let (rescan, done) = rescan(&read, |step| {
             let _ = emitter.emit("library-reading", step);
-        })
+        })?;
+        tell_together(&emitter, done);
+        Ok::<_, AppError>(rescan)
     })
     .await
     .map_err(join_error)??;
@@ -365,11 +368,15 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
 }
 
 /// The work of "Read the folder again": the whole folder read (thumbnails made before it ends),
-/// each step told to `progress`, then the library as the window shows it.
-fn rescan(data: &Path, progress: impl Fn(library::Progress) + Sync) -> AppResult<Rescan> {
-    let report = folder::index::scan_in_steps(&library_folder(data)?, data, folder::index::Thumbs::Now, progress)?;
+/// each step told to `progress`, what it found two versions of put together, then the library as
+/// the window shows it.
+fn rescan(data: &Path, progress: impl Fn(library::Progress) + Sync) -> AppResult<(Rescan, folder::together::Done)> {
+    let library = library_folder(data)?;
+    let mut report = folder::index::scan_in_steps(&library, data, folder::index::Thumbs::Now, progress)?;
+    let done = put_together(data, &library);
+    report.conflicts.retain(|path| library.join(path).is_file());
     let view = library::load(data)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
-    Ok(Rescan { view, report })
+    Ok((Rescan { view, report }, done))
 }
 
 #[cfg(desktop)]
@@ -1391,11 +1398,46 @@ fn cancel_gesture_turn(state: State<'_, GestureState>) {
 // ---------------------------------------------------------------- What a reading found
 
 /// What the last reading of the whole folder found that is no book (conflict copies, files a cut
-/// left half written, books' folders with no card, cards that cannot be read), as it is now.
+/// left half written, books' folders with no card, cards that cannot be read), as it is now. The
+/// window asks once the library is open: the versions two computers left apart that can be put
+/// together without asking are first (`folder::together`), and what is answered is the rest.
 #[tauri::command]
 async fn library_found(app: AppHandle) -> AppResult<folder::found::Found> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::found::found(&library_folder(&data)?, &data)).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        let done = put_together(&data, &library);
+        tell_together(&app, done);
+        folder::found::found(&library, &data)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Puts together what the last reading of the folder found two versions of. A failure is noted in
+/// the journal of faults: the versions are where they were.
+fn put_together(data: &Path, library: &Path) -> folder::together::Done {
+    let _held = folder::watch::hold();
+    folder::together::put_all(library, data, now_secs(), &folder::bin::system).unwrap_or_else(|error| {
+        faults::note_error("together", &error);
+        folder::together::Done::default()
+    })
+}
+
+/// Tells the window what was put together, as the watching of the folder does.
+fn tell_together(app: &AppHandle, done: folder::together::Done) {
+    if !done.changed.is_empty() {
+        let _ = app.emit("library-changed", done.changed);
+    }
+    if !done.notes.is_empty() {
+        let _ = app.emit("notes-changed", done.notes);
+    }
+    if done.fields {
+        let _ = app.emit("fields-changed", ());
+    }
+    if done.shelves {
+        let _ = app.emit("shelves-changed", ());
+    }
 }
 
 /// Settles a conflict copy as the user chose: one of the two kept, or both changes of a card;
@@ -3295,7 +3337,7 @@ mod tests {
         // 30 books whose cards are all to be read again, and whose thumbnails are to be made
         let (tmp, data, books) = library::tests::older_library("rescan", 30);
         let told = std::sync::Mutex::new(Vec::new());
-        let done = rescan(&data, |step| told.lock().unwrap().push((step.step, step.done, step.total))).unwrap();
+        let (done, _) = rescan(&data, |step| told.lock().unwrap().push((step.step, step.done, step.total))).unwrap();
         let told = told.into_inner().unwrap();
         // what the opening's reading sends the window, from its start to its end: the index opened,
         // the authors' folders listed (one here), the folders found, the cards read, the books

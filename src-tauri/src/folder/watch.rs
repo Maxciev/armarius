@@ -35,10 +35,10 @@
 //! view says why (`WatchState`).
 
 use super::MARKER_FILE;
-use super::card::{CARD_FILE, COVER_FILE};
+use super::card::{CARD_FILE, COVER_FILE, HISTORY_DIR};
 use super::fields::{self, FIELDS_FILE};
 use super::index::{self, Changed};
-use super::{computers, notes};
+use super::{bin, computers, goals, notes, shelves, together};
 use crate::durable::PART;
 use crate::error::{AppError, AppResult};
 use notify::{Config, Event, EventKindMask, RecommendedWatcher, RecursiveMode, Watcher};
@@ -76,6 +76,16 @@ pub enum Place {
     Reached(String),
     /// The library's fields of one's own (`fields.rs`).
     Fields,
+    /// What a sync tool left beside a book's card or its notes: another version of it, to be put
+    /// together with it (`together.rs`).
+    Copy(String),
+    /// Something of a book one version of which waits, not told of by itself: its earlier
+    /// versions, its files.
+    Waited(String),
+    /// A shelf's file.
+    Shelves,
+    /// Another of Armarius's own small files, which may be the other version of one.
+    Own,
 }
 
 /// What a changed path touches, or None when it touches nothing Armarius follows. `library` is the
@@ -104,6 +114,17 @@ pub fn place(library: &Path, data: &Path, path: &Path) -> Option<Place> {
     if parts == [".armarius", FIELDS_FILE] {
         return Some(Place::Fields);
     }
+    if let [own, folder @ .., file] = parts.as_slice()
+        && own == ".armarius"
+        && file.ends_with(".json")
+    {
+        match folder.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+            ["shelves"] => return Some(Place::Shelves),
+            ["readers"] => return Some(Place::Own),
+            [] if together::is_version_of(file, FIELDS_FILE) || together::is_version_of(file, goals::GOALS_FILE) => return Some(Place::Own),
+            _ => {}
+        }
+    }
     if first.starts_with('.') || first == MARKER_FILE || last.ends_with(PART) {
         return None;
     }
@@ -116,8 +137,13 @@ pub fn place(library: &Path, data: &Path, path: &Path) -> Option<Place> {
             match name.as_str() {
                 CARD_FILE | COVER_FILE => Some(Place::Book(folder)),
                 notes::NOTES_FILE => Some(Place::Notes(folder)),
-                _ => None,
+                _ if together::is_version_of(&parts[2], CARD_FILE) || together::is_version_of(&parts[2], notes::NOTES_FILE) => Some(Place::Copy(format!("{folder}/{}", parts[2]))),
+                _ => together::waits(library, &folder).then_some(Place::Waited(folder)),
             }
+        }
+        4 if parts[2] == HISTORY_DIR => {
+            let folder = format!("{first}/{}", parts[1]);
+            together::waits(library, &folder).then_some(Place::Waited(folder))
         }
         // (a book's `history` and `extras`, and anything deeper, are not in the index)
         _ => None,
@@ -137,11 +163,26 @@ pub struct Places {
     pub whole: bool,
     /// The library's fields are to be read.
     pub fields: bool,
+    /// The other versions that came, and the books one of which waits that something came for.
+    pub copies: BTreeSet<String>,
+    pub waited: BTreeSet<String>,
+    /// A shelf's file changed; another of Armarius's own files did.
+    pub shelves: bool,
+    pub own: bool,
 }
 
 impl Places {
     fn is_empty(&self) -> bool {
-        self.books.is_empty() && self.authors.is_empty() && self.notes.is_empty() && self.reached.is_empty() && !self.whole && !self.fields
+        self.books.is_empty()
+            && self.authors.is_empty()
+            && self.notes.is_empty()
+            && self.reached.is_empty()
+            && !self.whole
+            && !self.fields
+            && self.copies.is_empty()
+            && self.waited.is_empty()
+            && !self.shelves
+            && !self.own
     }
 
     /// Adds the places of another reading to these.
@@ -152,6 +193,10 @@ impl Places {
         self.reached.extend(other.reached);
         self.whole |= other.whole;
         self.fields |= other.fields;
+        self.copies.extend(other.copies);
+        self.waited.extend(other.waited);
+        self.shelves |= other.shelves;
+        self.own |= other.own;
     }
 }
 
@@ -212,6 +257,10 @@ impl Settle {
             Place::Notes(folder) => self.places.notes.insert(folder),
             Place::Reached(computer) => self.places.reached.insert(computer),
             Place::Fields => !std::mem::replace(&mut self.places.fields, true),
+            Place::Copy(path) => self.places.copies.insert(path),
+            Place::Waited(folder) => self.places.waited.insert(folder),
+            Place::Shelves => !std::mem::replace(&mut self.places.shelves, true),
+            Place::Own => !std::mem::replace(&mut self.places.own, true),
         };
         self.touched(now);
     }
@@ -373,6 +422,8 @@ pub enum Told {
     /// The library's fields of one's own changed otherwise than by this Armarius
     /// ("fields-changed").
     Fields,
+    /// The shelves' files changed otherwise than by this Armarius ("shelves-changed").
+    Shelves,
 }
 
 /// A library folder being watched; the watching stops when this is dropped.
@@ -408,11 +459,13 @@ pub struct Timing {
     pub longest: Duration,
     pub pause: Pause,
     pub held: fn() -> bool,
+    /// The system's bin, where a version put together with the other goes.
+    pub bin: fn(&Path) -> Result<(), String>,
 }
 
 impl Default for Timing {
     fn default() -> Self {
-        Timing { quiet: QUIET, longest: LONGEST, pause: Pause::default(), held }
+        Timing { quiet: QUIET, longest: LONGEST, pause: Pause::default(), held, bin: bin::system }
     }
 }
 
@@ -433,6 +486,22 @@ fn read(library: &Path, data: &Path, places: &Places) -> AppResult<Changed> {
 /// Which of the books in these folders have notes the window does not know as they are now.
 fn noted(library: &Path, data: &Path, folders: &BTreeSet<String>) -> Vec<i64> {
     folders.iter().filter(|folder| !notes::told_already(&library.join(folder))).filter_map(|folder| Some(index::book_at(data, folder).ok()??.id)).collect()
+}
+
+/// Puts together what the places gathered brought two versions of (`together.rs`). A failure is
+/// noted in the journal of faults: the versions are where they were, and the next pass finds them.
+fn put_together(library: &Path, data: &Path, places: &Places, bin: fn(&Path) -> Result<(), String>) -> together::Done {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let done = if places.whole {
+        together::put_all(library, data, now, &bin)
+    } else {
+        let books: BTreeSet<String> = places.books.iter().chain(&places.notes).chain(&places.waited).cloned().collect();
+        together::put_these(library, data, &places.copies, &books, &places.authors, places.shelves || places.own, now, &bin)
+    };
+    done.unwrap_or_else(|error| {
+        crate::faults::note_error("together", &error);
+        together::Done::default()
+    })
 }
 
 /// Brings the index in line with the library's fields when their file changed; true when what
@@ -514,7 +583,8 @@ fn follow(library: &Path, data: &Path, events: mpsc::Receiver<notify::Result<Eve
                 let Some(places) = settle.take(now, (timing.held)()) else {
                     continue;
                 };
-                let (notes, reached) = (places.notes.clone(), places.reached.clone());
+                let gathered = places.clone();
+                let (notes, reached) = (&gathered.notes, &gathered.reached);
                 // (the fields first: the books that come may have values in one that comes with them)
                 let of_fields = if places.fields { read_fields(&folder, &data_dir) } else { Ok(false) };
                 let read = of_fields.and_then(|news| {
@@ -547,7 +617,20 @@ fn follow(library: &Path, data: &Path, events: mpsc::Receiver<notify::Result<Eve
                 if !changed.is_empty() {
                     tell(Told::Changed(changed));
                 }
-                let noted = noted(&folder, &data_dir, &notes);
+                let done = put_together(&folder, &data_dir, &gathered, timing.bin);
+                if !done.changed.is_empty() {
+                    tell(Told::Changed(done.changed));
+                }
+                if !done.notes.is_empty() {
+                    tell(Told::Notes(done.notes));
+                }
+                if done.fields {
+                    tell(Told::Fields);
+                }
+                if gathered.shelves && shelves::news(&folder) {
+                    tell(Told::Shelves);
+                }
+                let noted = noted(&folder, &data_dir, notes);
                 if !noted.is_empty() {
                     tell(Told::Notes(noted));
                 }
@@ -565,6 +648,11 @@ fn follow(library: &Path, data: &Path, events: mpsc::Receiver<notify::Result<Eve
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A disk without a recycle bin: what goes, goes to the library's own.
+    fn no_bin(_: &Path) -> Result<(), String> {
+        Err("no recycle bin on this disk".into())
+    }
 
     fn at(start: Instant, ms: u64) -> Instant {
         start + Duration::from_millis(ms)
@@ -603,6 +691,14 @@ mod tests {
             assert_eq!(p(own), None, "{own}");
         }
         assert_eq!(p(".armarius/fields.json"), Some(Place::Fields));
+        // the other version a sync tool leaves of a file, and Armarius's own small files
+        for copy in ["book (conflicted copy).json", "book-LAPTOP.json", "book (1).json", "notes.sync-conflict-20261229-101112-ABCDEFG.json"] {
+            assert_eq!(p(&format!("Le Guin/Earthsea/{copy}")), Some(Place::Copy(format!("Le Guin/Earthsea/{copy}"))));
+        }
+        assert_eq!(p("Le Guin/Earthsea/book - Copy.json"), None, "a copy made by hand");
+        assert_eq!(p(".armarius/shelves/to-read.json"), Some(Place::Shelves));
+        assert_eq!((p(".armarius/readers/kobo.json"), p(".armarius/goals (1).json"), p(".armarius/goals.json")), (Some(Place::Own), Some(Place::Own), None));
+        assert_eq!((p(".armarius/bin/x/book.json"), p(".armarius/history/x-own1-goals.json")), (None, None));
         assert_eq!(p(".armarius/fields.json.part"), None);
         assert_eq!(place(lib, data, Path::new("/elsewhere/A/B")), None);
         assert_eq!(place(lib, Path::new("/books/Data"), Path::new("/books/Data/index.db-wal")), None, "a data folder kept in the library");
@@ -791,7 +887,7 @@ mod tests {
         }
 
         let (send, heard) = mpsc::channel();
-        let timing = Timing { quiet: Duration::from_millis(200), longest: Duration::from_secs(600), pause: Pause::default(), held: || false };
+        let timing = Timing { quiet: Duration::from_millis(200), longest: Duration::from_secs(600), pause: Pause::default(), held: || false, bin: no_bin };
         follow(&library, &data, events, timing, Arc::default(), changes_to(send)).unwrap();
         let titles = || heard.recv_timeout(Duration::from_secs(60)).expect("told").books.into_iter().map(|b| b.title).collect::<BTreeSet<_>>();
         assert_eq!(titles(), (0..40).map(|n| format!("Book {n}")).collect(), "the 40 in one reading, and not what Armarius wrote");
@@ -822,7 +918,7 @@ mod tests {
         let own = computers::this(&data).unwrap().id;
         let (system, events) = mpsc::channel();
         let (send, heard) = mpsc::channel();
-        let timing = Timing { quiet: Duration::from_millis(100), longest: Duration::from_secs(600), pause: Pause::default(), held: || false };
+        let timing = Timing { quiet: Duration::from_millis(100), longest: Duration::from_secs(600), pause: Pause::default(), held: || false, bin: no_bin };
         follow(&library, &data, events, timing, Arc::default(), move |told| {
             let _ = send.send(format!("{told:?}"));
         })
@@ -862,7 +958,7 @@ mod tests {
         index::scan(&library, &data, |_, _| {}).unwrap();
         let (send, heard) = mpsc::channel();
         static WRITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || WRITING.load(Ordering::SeqCst) };
+        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || WRITING.load(Ordering::SeqCst), bin: no_bin };
         let watching = watch(&library, &data, timing, changes_to(send)).unwrap();
         // (the system may tell of the watching's own start a moment later)
         std::thread::sleep(Duration::from_millis(500));
@@ -935,6 +1031,7 @@ mod tests {
             longest: Duration::from_secs(3),
             pause: Pause { first: Duration::from_millis(500), most: Duration::from_secs(2), calm: Duration::from_secs(60) },
             held: || false,
+            bin: no_bin,
         };
         let watching = watch(&library, &data, timing, move |told| {
             let _ = send.send(matches!(told, Told::Fields));
@@ -950,6 +1047,74 @@ mod tests {
         std::fs::write(fields::path(&library), text.replace("Bought", "Bought at")).unwrap();
         assert_eq!(heard.recv_timeout(Duration::from_secs(10)), Ok(true));
         assert!(heard.recv_timeout(Duration::from_secs(2)).is_err(), "and once");
+        drop(watching);
+        index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// A sync tool brings the other version of a card, then a shelf: put together and told,
+    /// without anything asked; a shelf this Armarius writes is no news.
+    #[test]
+    fn a_version_that_comes_is_put_together_and_a_shelf_is_told() {
+        let tmp = std::env::temp_dir().join(format!("armarius-watch-together-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        super::super::ensure_marker(&library, 0).unwrap();
+        let folder = "Ursula K. Le Guin/Rocannon";
+        write_book(&library, folder, "r", "Rocannon's World");
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        shelves::list(&library, &data, 100).unwrap();
+        let (send, heard) = mpsc::channel();
+        let timing = Timing {
+            quiet: Duration::from_millis(300),
+            longest: Duration::from_secs(3),
+            pause: Pause { first: Duration::from_millis(500), most: Duration::from_secs(2), calm: Duration::from_secs(60) },
+            held: || false,
+            bin: no_bin,
+        };
+        let watching = watch(&library, &data, timing, move |told| {
+            let _ = send.send(told);
+        })
+        .unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        while heard.try_recv().is_ok() {}
+        let next = |wanted: &dyn Fn(&Told) -> bool, within: u64| {
+            let until = Instant::now() + Duration::from_secs(within);
+            while Instant::now() < until {
+                if let Ok(told) = heard.recv_timeout(Duration::from_millis(200))
+                    && wanted(&told)
+                {
+                    return Some(told);
+                }
+            }
+            None
+        };
+
+        let mut other = super::super::card::Card::read(&library.join(folder)).unwrap();
+        other.publisher = Some("Ace".into());
+        other.changed.insert("publisher".into(), "2026-12-06T09:00:00Z".into());
+        std::fs::write(library.join(folder).join("book (conflicted copy).json"), super::super::card::json_bytes(&other).unwrap()).unwrap();
+        let Some(Told::Changed(changed)) = next(&|told| matches!(told, Told::Changed(changed) if changed.merged > 0), 15) else { panic!("nothing put together") };
+        assert_eq!((changed.merged, changed.left, changed.books.len()), (1, 0, 1));
+        assert_eq!(super::super::card::Card::read(&library.join(folder)).unwrap().publisher.as_deref(), Some("Ace"));
+        assert!(!library.join(folder).join("book (conflicted copy).json").exists());
+
+        // one that nothing proves stays, and is said once
+        other.publisher = Some("Gollancz".into());
+        std::fs::write(library.join(folder).join("book (1).json"), super::super::card::json_bytes(&other).unwrap()).unwrap();
+        let Some(Told::Changed(changed)) = next(&|told| matches!(told, Told::Changed(changed) if changed.left > 0), 15) else { panic!("nothing said of the one left") };
+        assert_eq!((changed.merged, changed.left), (0, 1));
+        assert!(library.join(folder).join("book (1).json").exists());
+
+        std::fs::write(library.join(folder).join("notes.json"), b"{}").unwrap();
+        assert!(next(&|told| matches!(told, Told::Changed(changed) if changed.left > 0), 2).is_none(), "said once");
+
+        let shelf = shelves::create(&library, &data, "To take away", None, &[], 100).unwrap();
+        assert!(next(&|told| matches!(told, Told::Shelves), 2).is_none(), "this Armarius's own");
+        let path = library.join(shelves::SHELVES_DIR).join(format!("{}.json", shelf.id));
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, text.replace("To take away", "On holiday")).unwrap();
+        assert!(next(&|told| matches!(told, Told::Shelves), 10).is_some(), "another computer's");
         drop(watching);
         index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
@@ -978,6 +1143,7 @@ mod tests {
             longest: Duration::from_secs(3),
             pause: Pause { first: Duration::from_millis(500), most: Duration::from_secs(2), calm: Duration::from_secs(60) },
             held: || false,
+            bin: no_bin,
         };
         let watching = watch(&library, &data, timing, move |told| {
             let _ = send.send(told);
@@ -1006,7 +1172,7 @@ mod tests {
             match heard.recv_timeout(Duration::from_millis(200)) {
                 Ok(Told::Changed(changed)) => came.extend(changed.books.into_iter().map(|b| b.title)),
                 Ok(Told::State(state)) => recovered = state.reading_failed.is_none(),
-                Ok(Told::Fields | Told::Notes(_) | Told::Reached) | Err(_) => {}
+                Ok(Told::Fields | Told::Notes(_) | Told::Reached | Told::Shelves) | Err(_) => {}
             }
         }
         assert_eq!(came, ["The Word for World Is Forest"]);
@@ -1112,7 +1278,7 @@ mod tests {
         index::scan(&library, &data, |_, _| {}).unwrap();
         let (send, heard) = mpsc::channel();
         static REMOVING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || REMOVING.load(Ordering::SeqCst) };
+        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || REMOVING.load(Ordering::SeqCst), bin: no_bin };
         let watching = watch(&library, &data, timing, changes_to(send)).unwrap();
         std::thread::sleep(Duration::from_millis(500));
         while heard.try_recv().is_ok() {}

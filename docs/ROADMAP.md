@@ -257,7 +257,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 **(begun 2026-12-28)**: the home network in [NETWORK.md](NETWORK.md); the merges, people and phones in [EVERYWHERE.md](EVERYWHERE.md). WebDAV, S3 and SFTP are not begun.
 
-- **Sync that merges.** One journal per device for status, rating and progress; two versions of a card merged field by field. Then WebDAV, S3-compatible storage and SFTP, with rclone as an optional engine.
+- **Armarius carries the folder itself.** WebDAV, S3-compatible storage and SFTP, with rclone as an optional engine. (Two versions of one thing are put together since EV1, whatever tool carries them.)
 - **On the home network.** A Kobo's own sync is written and marked "a trial": to be seen on a real Kobo. (The OPDS catalogue, the library in a browser and KOReader's progress are done, see the journal.)
 - **Without the cable.** Each family its own way: a Kobo's Dropbox or Google Drive folder; PocketBook's and Vivlio's cloud; the OPDS catalogue for Boox and KOReader. (By mail, from the user's own mail account, to a Kindle's or a PocketBook's address: done on 2026-12-22, see "Books sent by mail" above.) To study: KOReader's own progress sync, and Kobo's sync as other libraries answer it.
 - **Phones and tablets.** (The Rust compiles for Android, see the journal; nothing was started on a phone.) The same application on Android and iOS, reading on the e-ink paper of the desktop reader; a KOReader plugin for e-ink readers.
