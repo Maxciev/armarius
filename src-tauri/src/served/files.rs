@@ -20,7 +20,7 @@ pub struct Given {
     pub kind: &'static str,
     pub size: u64,
     name: String,
-    path: PathBuf,
+    pub path: PathBuf,
 }
 
 /// The files of the book in this folder that can be given, in the card's order.

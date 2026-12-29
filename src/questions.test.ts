@@ -60,7 +60,7 @@ describe("the stand-ins answer as the index", () => {
     const [kindle, kobo] = ["kindle", "kobo"].map((key) => readers.find((r) => r.key === key));
     expect(kindle).toMatchObject({ address: "someone@kindle.com", mailFormats: BY_MAIL });
     expect(kobo).toMatchObject({ address: null, mailFormats: [] });
-    for (const reader of readers) expect(Object.keys(reader).sort()).toEqual(["address", "books", "color", "key", "mailFormats", "name", "owner", "profile", "seenAt"]);
+    for (const reader of readers) expect(Object.keys(reader).sort()).toEqual(["address", "books", "color", "key", "mailFormats", "name", "owner", "profile", "seenAt", "sync"]);
   });
 
   it("the books of a list, in order", () => {

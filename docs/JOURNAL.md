@@ -5163,6 +5163,21 @@ The index's writing is some 2 to 3 % dearer; this branch made nothing faster, it
 - **The window's words**: the line under "Your reading position" says to use the same user name on each device and to take the books from Armarius, in the 17 languages.
 - **Not tried**: KOReader itself, on a reader or a computer; the house's network; how the last page of a real book is said.
 
+### A Kobo's own sync (session NW5, 2026-12-29)
+
+A trial: **no Kobo has done it yet**. What is known of the calls, and what each does here, is in [NETWORK.md](NETWORK.md).
+
+- **What it does**: in Settings › E-readers, a Kobo plugged in is told to sync with Armarius. Its "Sync" button then brings it the books of one shelf, or of the library, as KEPUB with their covers and series, and says back how far each was read. `served/kobo.rs` (the calls), `device/kobo_sync.rs` (the settings file), `KoboSync.tsx`.
+- **Read first**, in what Calibre-Web, Komga and Omnibus wrote, and it changed the plan. The settings file keeps more addresses than the one line the plan named, written by the Kobo itself from what the server answers: turned off, all of ours go. A sync needs a call that came with the software of November 2025. And when a book is opened the Kobo asks for its highlights: **an answer of "none" erases those it holds** (88 lost on someone's Kobo, Calibre-Web's issue 2610). Armarius answers "not changed", never "none".
+- **The settings file**: one line changed, the rest byte for byte; a copy first, in the data folder; read again after the writing.
+- **Decided alone**, for the maintainer to say otherwise: a shelf deleted takes nothing off the Kobo; a library that is away is a call refused, not an empty library; PDFs and comics are not sent; a book removed on the Kobo stays in the library and is not sent again; a book of the shop's read while the sync is on has its place answered as received, and the shop never hears of it; the shop's parts (audiobooks, points, wish list) are said off; the line is in Settings › E-readers, not on the reader's page, for the shelf is changed without the reader.
+- **Two faults found by the tests, put right**: "Update the address" with the reader away was said done; a book finished before the answer was confirmed was told back to the Kobo that had said so.
+- **Read by someone else** before the merge: `STOP`, five findings, all right and all put right, each with its test. Two could have emptied a Kobo: a library opened again while the index was still another's, and a card a sync tool held while the library was read. The three others: an older part read on the Kobo went over a newer one on the card; the window did not say that a book finished leaves "To read", and so the Kobo; an address left by a forgotten sync could be put back as if it were the shop's. Read again: `PASS`, with three smaller cases, put right too (a folder renamed while its card cannot be read; the other lines of a forgotten sync; a book finished on the Kobo, then marked not read here, said finished again).
+- **The first file**: 541.41 kB with it (English is read at the start).
+- **No crate added.** The list of the shop's addresses is Calibre-Web's (GPL-3, as Armarius is), and says so.
+- **Tests**: 31 in the Rust with a Kobo played on `127.0.0.1` and a settings file in a made-up folder, five in the window (`koboSync.test.tsx`). Looked at in the browser mode, on made-up books: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English, German and Arabic.
+- **Not tried**: a Kobo, of any age; the house's network; what a Kobo does with its highlights once the sync is turned off (the window says it may erase those of the books received this way, `[thought]`). The words of the languages other than English and French were read by no native speaker.
+
 ### Books found in others, named (session TX4, 2026-12-29)
 
 "Books found in others" says what two books share by its name, and two books that are the same text are listed in "Duplicates", where they are merged as the others. What it follows: [TEXT.md](TEXT.md), decision 11.
@@ -5227,6 +5242,23 @@ The Rust compiles and links for Android. What a phone does not have is out of it
 **Read by someone else** (the text of `risk-reviewer`, for the bin, the secure store, the e-readers and what the window may ask): `PASS`, nothing found. It adds that no test would fail if the window lost the leave to ask for the update; the leaves Tauri writes at the build give it on the three systems.
 
 **Not tried**: running it. "It compiles for Android" is not "it runs on a phone": no application was put together nor started, on a phone nor on an emulator. iOS; another processor. No Android tool was put on the maintainer's computer: every build for Android was made by GitHub.
+
+### What is done again, and what is given up (2026-12-29)
+
+The two older faults of `folder/undo.rs` that the reader of RL2's change had found.
+
+- **A removal half taken back was done again after a later gesture.** 300 books removed, Ctrl+Z stopped after 100, a title edited: once the edit was done again or passed, Ctrl+Shift+Z sent the 100 books to the bin again. A gesture noted (`record`) dropped only those wholly taken back. It now also gives up the part taken back of a gesture stopped halfway; the rest stays, for Ctrl+Z.
+- **"Redo" on an older message lost that redo.** Two gestures on one book taken back, "Redo" pressed on the message of the later one: refused, rightly ("changed since"), but given up for good. A gesture asked for by its message, when it is not the next one, now keeps its turn when it is refused. Refused in its turn, it is given up as before, so that a book another program changed does not hold back the others.
+- **The same with "Undo" on an older message**, which was not asked for: the same line, the same loss, the same correction.
+- **Two things at once.** A book can be edited while a long removal is taken back. The journal's file may now change its name meanwhile: the end of the taking back finds it by its number. Nothing of that removal is done again then, the books that came back after the edit included.
+
+**Tests**: in `folder/undo.rs`, `a_removal_half_taken_back_is_not_what_is_done_again` goes further, and four are new (Redo and Undo on an older message, a gesture noted while another is taken back, a book changed by another program). In the window, one in `undo.test.tsx`. The two stand-ins refuse as the Rust does (`src/gesturesLocally.ts`), but the whole gesture where the Rust refuses the one book; neither knows a gesture half taken back.
+
+**Left as it is**: a gesture on several books, "Redo" pressed on its message before its turn, some books done again and one refused; Ctrl+Z then Ctrl+Shift+Z at once: the book refused is given up, for the gesture is the last one taken back.
+
+**Read by someone else** (`risk-reviewer`): `PASS`. Of its four findings, one was put right: books back before the edit, in the taking back under way, could still go to the bin again. Three are older, and left: "Undo" on the older message of an attached file takes the file that replaced it (to the library's bin); a gesture made while a removal is being done again leaves that removal without its Ctrl+Z (the books are in the bin); a merge taken back in part, then done again after another gesture, puts the other book in the bin without bringing its formats. All three were found by reading, and not tried.
+
+**Not tried**: the application's window; a real library. Tests on made-up books only.
 
 ### A reading life, in the window (session RL2, 2026-12-29)
 

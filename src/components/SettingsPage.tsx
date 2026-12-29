@@ -45,6 +45,7 @@ import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design
 import { READER_COLORS, addedByHand, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
 import { AssistantPart } from "./Assistant";
 import { SharingPart } from "./Sharing";
+import { KoboSync } from "./KoboSync";
 import { MySetup } from "./MySetup";
 import { AddReader, AddressField, KindleNote, MailAccountPart } from "./ByMail";
 import { Shortcuts } from "./Shortcuts";
@@ -594,6 +595,7 @@ function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; on
                     {t("settings.readerColorAuto")}
                   </button>
                 </div>
+                {reader.sync ? <KoboSync reader={reader} onChanged={onReadersChanged} /> : null}
               </li>
             );
           })}

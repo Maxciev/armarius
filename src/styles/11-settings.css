@@ -457,3 +457,36 @@
     min-width: 0;
   }
 }
+
+/* A Kobo's own sync, under its line in Settings › E-readers. */
+.kobo-sync {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+.kobo-sync-title {
+  font-weight: 600;
+}
+.kobo-sync :is(p, ul) {
+  margin: 0;
+}
+.kobo-sync ul {
+  list-style: disc;
+  padding-inline-start: var(--space-8);
+}
+.kobo-sync li {
+  display: list-item;
+}
+.kobo-sync li + li {
+  margin-top: var(--space-2);
+}
+.kobo-sync select {
+  max-width: 100%;
+  font: inherit;
+  font-size: var(--text-m);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-2) var(--space-4);
+}

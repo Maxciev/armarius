@@ -1622,7 +1622,18 @@ async fn readers_known(app: AppHandle) -> AppResult<Vec<device::shelf::KnownRead
 /// Makes the library forget a reader.
 #[tauri::command]
 async fn reader_forget(app: AppHandle, key: String) -> AppResult<()> {
-    in_turn(data_dir(&app), move |data| device::shelf::forget(&library_folder(data)?, &key)).await
+    in_turn(data_dir(&app), move |data| {
+        // (a Kobo that syncs has its settings put back when it is here; one that was sold, say, calls
+        // for nothing from now on)
+        if device::kobo_sync::all(data)?.contains_key(&key) {
+            if let Some(plugged) = device::detect(data).into_iter().find(|device| device.key == key) {
+                device::kobo_sync::turn_off(data, &plugged, now_secs())?;
+            }
+            device::kobo_sync::forget(data, &key)?;
+        }
+        device::shelf::forget(&library_folder(data)?, &key)
+    })
+    .await
 }
 
 /// Chooses the colour of a reader's mark on the covers (None: the one the app gives).
@@ -3209,7 +3220,9 @@ pub fn run() {
             #[cfg(desktop)]
             commands::served::set_served,
             #[cfg(desktop)]
-            commands::served::served_state
+            commands::served::served_state,
+            #[cfg(desktop)]
+            commands::served::reader_sync
         ]))
         .build(context)
         .expect("error while running tauri application")

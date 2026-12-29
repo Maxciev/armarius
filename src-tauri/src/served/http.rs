@@ -261,7 +261,7 @@ impl Response {
         self.headers.push(("X-Content-Type-Options", "nosniff".into()));
         self.headers.push(("Cross-Origin-Resource-Policy", "same-origin".into()));
         self.headers.push(("Referrer-Policy", "no-referrer".into()));
-        if self.status != 304 {
+        if !matches!(self.status, 204 | 304) {
             self.headers.push(("Content-Length", length.to_string()));
         }
         for (name, value) in &self.headers {
@@ -355,6 +355,7 @@ fn reason(status: u16) -> &'static str {
     match status {
         200 => "OK",
         201 => "Created",
+        204 => "No Content",
         206 => "Partial Content",
         304 => "Not Modified",
         400 => "Bad Request",

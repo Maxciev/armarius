@@ -29,6 +29,7 @@ import { TO_READ } from "../readingLife";
 import { LifeStandIn } from "../readingLifeLocally";
 import { DictionaryStandIn } from "../dictionaryLocally";
 import { NotesStandIn } from "../notesLocally";
+import { notItsTurn } from "../gesturesLocally";
 import {
   askedBytes,
   askLocally,
@@ -495,6 +496,18 @@ export class Backend {
         const address = args.address as string | null;
         return this.changeReader(args.key, { address, mailFormats: address ? BY_MAIL : [] });
       }
+      // (as the Rust side: on, off and the address written anew need the reader plugged in)
+      case "reader_sync": {
+        const { key, on, shelf } = args as { key: string; on: boolean; shelf: string | null };
+        const was = this.reader(key);
+        if (!was.sync) throw { code: "readerNotKobo", detail: was.name };
+        const shelfOnly = on && was.sync.on && shelf !== was.sync.shelf;
+        const there = this.plugged.some((device) => device.key === key);
+        if (on && !shelfOnly && !(this.served.on && this.served.reach === "network")) throw { code: "servedOff", detail: "" };
+        if (!shelfOnly && !there && (on || was.sync.on)) throw { code: "readerNotThere", detail: was.name };
+        this.changeReader(key, { sync: on ? { on, shelf, asked: was.sync.asked } : { on, shelf: null, asked: null } });
+        return this.reader(key);
+      }
       case "reader_add": {
         const reader: KnownReader = {
           key: `mail:${this.readers.length + 1}`,
@@ -910,6 +923,10 @@ export class Backend {
     const none = { number: null, what: null, count: 0, changed: [], gone: [], shelves: false, left: [], kept: false, stopped: false };
     const found = this.lastGesture(back, number);
     if (!found) return none;
+    if (notItsTurn(this.gestures, found, back)) {
+      const title = this.books.find((b) => found.ids.includes(b.id))?.title ?? found.what.name;
+      return { ...none, number: found.number, what: found.what, left: [{ title, error: { code: "changedSince", detail: title } }] };
+    }
     const to = back ? found.before : found.after;
     this.books = to.books.map((b) => ({ ...b }));
     this.shelves = to.shelves.map((s) => ({ ...s, books: [...s.books] }));

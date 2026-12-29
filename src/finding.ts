@@ -593,13 +593,14 @@ export function sayPut(shelf: Shelf, asked: number[], on: boolean): void {
 
 /** The name "To read" has in its file, for a version of Armarius that does not know the shelf. */
 const TO_READ_IN_FILE = "To read";
-const named = (shelf: Shelf, t: TFunction): Shelf => (shelf.kind === "toRead" && shelf.name === TO_READ_IN_FILE ? { ...shelf, name: t("readingLife.toRead") } : shelf);
+/** A shelf as it is shown: "To read" in the language of the window. */
+export const shelfNamed = (shelf: Shelf, t: TFunction): Shelf => (shelf.kind === "toRead" && shelf.name === TO_READ_IN_FILE ? { ...shelf, name: t("readingLife.toRead") } : shelf);
 
 export function useShelves(lib: LibraryView | null, events: LibraryEvents, onError: (error: unknown) => void): Shelves {
   const [kept, setList] = useState<Shelf[]>([]);
   // ("To read" is written so in its file: here, in the language shown)
   const { t } = useTranslation();
-  const list = useMemo(() => kept.map((shelf) => named(shelf, t)), [kept, t]);
+  const list = useMemo(() => kept.map((shelf) => shelfNamed(shelf, t)), [kept, t]);
   const turn = useRef(0);
   const hasLib = !!lib;
   if (!hasLib && list.length) setList([]);
@@ -633,7 +634,7 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
         // (what is being read from the folder at this moment would be older than this)
         turn.current += 1;
         setList((shelves) => [...shelves.filter((s) => s.id !== shelf.id), shelf].sort((a, b) => normalize(a.name).localeCompare(normalize(b.name)) || a.id.localeCompare(b.id)));
-        return named(shelf, i18n.t);
+        return shelfNamed(shelf, i18n.t);
       } catch (e) {
         onError(e);
         return null;

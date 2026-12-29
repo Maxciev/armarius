@@ -1,26 +1,29 @@
 //! The library given to the house (docs/NETWORK.md): a server of Armarius's own, that lives while
 //! Armarius is open, off until the user turns it on. A catalogue for reading applications (`opds`),
-//! the library in a browser (`pages`), the books' files and covers (`files`), and the place reached
-//! kept between KOReader's devices (`kosync`).
+//! the library in a browser (`pages`), the books' files and covers (`files`), the place reached
+//! kept between KOReader's devices (`kosync`), and what a Kobo asks its maker's shop (`kobo`).
 //!
 //! Who is answered is `guard`'s to say, and is asked first, whatever is asked for. No call writes in
-//! the library, but for the part read that a KOReader says, on its book's card, by the road an
-//! e-reader's takes; nor in the data folder, but for what `kosync` keeps and a fault in its journal.
+//! the library, but for the part read that a KOReader or a Kobo says, on its book's card, by the road
+//! an e-reader's takes; nor in the data folder, but for what `kosync` and `kobo` keep and a fault in
+//! its journal.
 //! No answer and no refusal says a path of the disk.
 //!
-//! Each kind of caller has its file here, and its first part of an address in `Shared::route`:
-//! a Kobo (NW5) comes beside `opds`, `pages` and `kosync`.
+//! Each kind of caller has its file here, and its first part of an address in `Shared::route`. A Kobo
+//! cannot give a password: a token of its own stands for it (`Shared::of_a_kobo`).
 
 mod files;
 mod guard;
 mod house;
 mod http;
+mod kobo;
 mod kosync;
 mod opds;
 mod pages;
 #[cfg(test)]
 mod tests;
 
+use crate::device::kobo_sync;
 use crate::error::{AppError, AppResult};
 use crate::faults;
 use crate::folder::card::iso;
@@ -47,7 +50,7 @@ const TELLS: Duration = Duration::from_secs(5);
 const KEPT_FOR: i64 = 24 * 3600;
 const KEPT: usize = 100;
 /// How long a call waits for an index being made ready.
-const INDEX_READY: Duration = Duration::from_secs(10);
+const INDEX_READY: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 10 });
 
 /// What a caller came for.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,7 +59,11 @@ pub enum What {
     Catalogue,
     Pages,
     Koreader,
+    Kobo,
 }
+
+/// What a caller came for, and its name.
+type Came = (What, Option<String>);
 
 /// A caller of the day.
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -64,7 +71,7 @@ pub enum What {
 pub struct ServedCaller {
     pub address: String,
     pub what: What,
-    /// The program's name, when it gives one of its own.
+    /// The program's name, when it gives one of its own; a Kobo's, as Armarius knows it.
     pub name: Option<String>,
     pub calls: u64,
     /// When it last called (RFC 3339).
@@ -119,6 +126,8 @@ struct Shared {
     listens: Mutex<Option<SocketAddr>>,
     /// What the KOReaders said.
     kosync: Mutex<kosync::Kept>,
+    /// What the Kobos were given.
+    kobo: Mutex<kobo::Kept>,
     told: Mutex<Telling>,
     /// Held from a state read until the window is told it: told in another order, the window would
     /// keep the older one.
@@ -141,17 +150,23 @@ impl Shared {
 
     /// The answer to a question, from this address, that reached that one; and what it came for,
     /// when it was one to answer.
-    fn answer(&self, stream: &mut TcpStream, request: &mut Request, from: IpAddr, reached: IpAddr) -> Result<(Response, Option<What>), Option<Response>> {
+    fn answer(&self, stream: &mut TcpStream, request: &mut Request, from: IpAddr, reached: SocketAddr) -> Result<(Response, Option<Came>), Option<Response>> {
         // 1. by a name of this computer
-        if !guard::named(request.header("host").unwrap_or_default(), reached, self.name.as_deref()) {
+        if !guard::named(request.header("host").unwrap_or_default(), reached.ip(), self.name.as_deref()) {
             return Err(Some(Response::says(421, "This is not a name of this computer: use the address Armarius shows.")));
+        }
+        if kobo::asked(request) {
+            return self.of_a_kobo(stream, request, from, reached);
+        }
+        if let Some(answer) = kobo::of_highlights(self, request) {
+            return Ok((answer, None));
         }
         // (a KOReader that registers gives it in what it sends: a few hundred bytes, read before)
         let koreader = kosync::asked(request);
         if kosync::registers(request) {
             http::read_body(stream, request)?;
         }
-        // 2. with the password (a Kobo cannot give one: its token will be looked at here)
+        // 2. with the password
         let refused = {
             let password = self.password.read().unwrap_or_else(PoisonError::into_inner).clone();
             lock(&self.waits).refuse(from, request, password.as_deref(), Instant::now())
@@ -162,7 +177,27 @@ impl Shared {
         http::read_body(stream, request)?;
         // 3. what is given, and turned on
         let settings = self.settings.read().unwrap_or_else(PoisonError::into_inner).clone();
-        Ok(self.route(request, &settings))
+        let (answer, what) = self.route(request, &settings);
+        // (KOReader's calls name the library it calls with, not KOReader)
+        Ok((answer, what.map(|what| (what, if what == What::Koreader { None } else { program(request) }))))
+    }
+
+    /// The same for a Kobo: its token, in the address, stands for the password, and opens nothing but
+    /// what it is for. (The password does not open it either: a token says which reader calls.)
+    fn of_a_kobo(&self, stream: &mut TcpStream, request: &mut Request, from: IpAddr, reached: SocketAddr) -> Result<(Response, Option<Came>), Option<Response>> {
+        if let Some(waits) = lock(&self.waits).waits(from, Instant::now()) {
+            return Err(Some(waits));
+        }
+        let known = kobo_sync::by_token(&self.data, request.parts().get(1).copied().unwrap_or_default()).map_err(|error| Some(failed(&error)))?;
+        if !lock(&self.waits).counts(from, known.is_some(), Instant::now()) {
+            return Err(Some(Response::says(401, "This e-reader does not sync with Armarius.")));
+        }
+        let Some((key, synced)) = known else { return Err(None) };
+        if kobo::brings(request) {
+            http::read_body(stream, request)?;
+        }
+        let caller = kobo::Caller { key: &key, synced: &synced, at: format!("http://{reached}") };
+        Ok((kobo::answer(self, request, &caller), Some((What::Kobo, Some(synced.name.clone())))))
     }
 
     fn route(&self, request: &Request, settings: &Served) -> (Response, Option<What>) {
@@ -381,17 +416,15 @@ fn serve(shared: &Arc<Shared>, mut stream: TcpStream, from: IpAddr) {
     let read = http::read_head(&mut stream);
     let (request, answered) = match read {
         Ok(mut request) => {
-            let answered = shared.answer(&mut stream, &mut request, from, reached.ip());
+            let answered = shared.answer(&mut stream, &mut request, from, reached);
             (request, answered)
         }
         Err(refused) => (Request::default(), Err(refused)),
     };
     let whole = request.method != "HEAD";
     match answered {
-        Ok((answer, what)) => {
-            if let Some(what) = what {
-                // (KOReader's calls name the library it calls with, not KOReader)
-                let name = if what == What::Koreader { None } else { program(&request) };
+        Ok((answer, came)) => {
+            if let Some((what, name)) = came {
                 shared.note(from, what, name);
                 shared.tell_soon();
             }
@@ -434,6 +467,7 @@ impl Server {
             failed: Mutex::default(),
             listens: Mutex::default(),
             kosync: Mutex::default(),
+            kobo: Mutex::default(),
             told: Mutex::default(),
             telling: Mutex::default(),
             tell: Box::new(tell),
@@ -503,6 +537,14 @@ impl Server {
 
     pub fn state(&self) -> ServedState {
         self.shared.state()
+    }
+
+    /// The address an e-reader of the house reaches this server at, as it is today; None when it is
+    /// off, or answers this computer alone. (Where a run chose the place, its address is given.)
+    pub fn for_a_reader(&self) -> Option<String> {
+        let open = self.only_at.is_some() || self.shared.settings.read().unwrap_or_else(PoisonError::into_inner).reach == Reach::Network;
+        let listens = (*lock(&self.shared.listens)).filter(|_| open)?;
+        house::addresses(listens).into_iter().next()
     }
 }
 

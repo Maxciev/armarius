@@ -13,12 +13,12 @@ Read in the code on 2026-12-28 `[seen]`.
 - **What a caller may read is already written**: `find::ask` and `find::lines` (the books, as the window asks them), `Card::read`, `card::own_file` (the only safe way to a file a card names), the thumbnails' folder.
 - **What an e-reader says of a reading** enters by `device/shelf.rs`, `sync_reading`: read stays read, the part read follows the reader, the stars go to a book that has none.
 - **KOReader's files** are read whole (`device/koreader.rs`); nothing is written to KOReader. Armarius keeps a SHA-256 of each file, not the print KOReader makes of a book.
-- **A Kobo** is known by its `.kobo` folder; its database is read on a copy and written in one transaction after a backup (`device/kobo.rs`). Its settings file is never touched. Armarius makes KEPUB files (`convert`, `examples/kepub_check.rs`).
+- **A Kobo** is known by its `.kobo` folder; its database is read on a copy and written in one transaction after a backup (`device/kobo.rs`). Its settings file was never touched before NW5. Armarius makes KEPUB files (`convert`, `examples/kepub_check.rs`).
 - **A password** is kept in the system's secure store (`vault.rs`, `settings.rs`), never sent back to the window.
 
 ## What is known of each caller
 
-The lines on a Kobo are **[thought]**, from what the main session knows of it: the session that builds on one reads the program's own page or source first, and puts this page right, with the page read and its date. The lines on OPDS were read by NW1, those on KOReader's sync by NW4.
+The lines on OPDS were read by NW1, those on KOReader's sync by NW4, those on a Kobo by NW5: in the sources of the programs that call or are called, and nowhere on a device.
 
 **OPDS.** Read on 2026-12-28: the specification (OPDS 1.2, opds-community/specs, `opds-1.2.md`), the source of KOReader (`plugins/opds.koplugin/opdsbrowser.lua`, `opdsparser.lua`), the source of Librera (`com/foobnix/opds/OPDS.java`, `Link.java`) and Readest's notes on OPDS. A catalogue is Atom feeds over HTTP: feeds that lead to feeds (navigation) and feeds of books (acquisition), a link by file with its kind, a picture and a thumbnail, a search described by an OpenSearch file, pages by `rel="next"`: as was thought. What the three programs add:
 
@@ -37,7 +37,16 @@ Moon+ Reader, KyBook, Panels, Marvin and Thorium are said to read OPDS too `[tho
 - **A refusal** is `{ code, message }`. KOReader shows the message of a 401 at "Login" and of a 402 at "Register". After a 401 it does not try again; after another fault it keeps the place and says it later.
 - **It waits little**: 2 seconds for an answer to a place, 5 in all.
 
-**A Kobo's own sync.** A Kobo asks its maker's shop at the address its settings file names (`.kobo/Kobo/Kobo eReader.conf`, `[OneStoreServices]`, `api_endpoint`). Calibre-Web, Komga and others answer in the shop's place: `v1/initialization` (the addresses of everything else), `v1/library/sync` (what is new, changed or gone since a token the Kobo sends back, in pieces), a book's details, its file, its cover at the size asked, its reading state read and written (`v1/library/<book>/state`), and a dozen other calls answered with nothing. Calibre-Web passes what it does not know on to the shop; Armarius would not (see the decisions). A Kobo wants KEPUB to count pages and time its own way. Whether a Kobo takes plain `http://` on the house's network: read it first.
+**A Kobo's own sync.** Kobo publishes nothing of it. Read on 2026-12-29, in what those who answer a Kobo wrote: Calibre-Web (`cps/kobo.py`, `kobo_auth.py`, `services/SyncToken.py`, and its issues 1484, 2603, 2610, 2637, 3492), Komga (`KoboController.kt`, its DTOs, `KoboMissingPortFilter.kt`, its guide), Omnibus (`server/src/backend/kobo/`, `docs/kobo.md`), Calibre-Web-Automated's and Fliks's pages. What they agree on:
+
+- **The settings file** is `.kobo/Kobo/Kobo eReader.conf`, the line `api_endpoint=https://storeapi.kobo.com` of `[OneStoreServices]`, added when it is not there. **The same section keeps other addresses**, which the Kobo writes itself from what the server answers (`image_host`, `image_url_template`, `image_url_quality_template`, `reading_services_host`…): putting `api_endpoint` back alone leaves covers and the shop's page asking the old server. An update of the Kobo, or a return to its first state, may write the file anew.
+- **Plain `http://` is taken**: Komga's guide gives such an address for a house.
+- **The Kobo leaves the port out of `Host`**: an address built from it leads nowhere, and touching a book only draws the page again. Addresses are built from the one the call reached.
+- **It has to be signed in** to an account of its maker: without one it offers no sync at all.
+- **The calls**: `v1/initialization` (some 150 addresses and settings), `v1/auth/device` and `v1/auth/refresh` (the second since the software 4.38 of November 2025: a sync without it fails), `v1/library/sync` (what is new, changed or gone since the token of the last answer, in pieces, `x-kobo-sync: continue` while there is more), `v1/library/<book>/metadata`, `…/state` read and written, `DELETE v1/library/<book>`, `v1/library/tags` (its collections), a cover at the size asked, a file by the address its details give, and a dozen others answered with nothing.
+- **What was read** comes as "ReadyToRead", "Reading" or "Finished", with a part and a place in the Kobo's own marks (`kobo.12.3`), which only its KEPUB has. A book never opened is said "ReadyToRead". A finished book's place is the first page's, not the last's.
+- **A file changed after the Kobo took it is not taken again**; its details and its cover are.
+- **Highlights go by another road** (`reading_services_host`, a host without a path), and it is a dangerous one. When a book is opened, the Kobo asks there for its highlights, and **an answer of "none" erases those it holds**. Its maker answers "none" for a book it did not sell: measured by someone on a Kobo of theirs, 88 highlights before a sync and none after (Calibre-Web, issue 2610). Omnibus answers "not changed" (304) as long as it was told nothing, and the Kobo keeps its own.
 
 ## Decisions
 
@@ -54,7 +63,7 @@ Taken by the main session on 2026-12-28.
 9. **The catalogue** (`/opds`): new books, authors (by their first letter when they are many), series, tags, shelves, and a search that asks what the window's box asks. Fifty books a page. Each file of a book as it is in the library, unchanged.
 10. **The library in a browser** (`/`): pages made by the Rust, that need no script to browse: the covers, the search, a book's page with its files to take. **Reading in the browser** (`/read/<book>`) is one page with the engine Armarius reads with, for the formats it reads without pdf.js (EPUB, KEPUB, AZW3, MOBI, FB2, CBZ); a PDF opens in the browser's own reader. The words are in the 17 languages, in the browser's language.
 11. **KOReader's sync** (`/kosync`): any user name, with the server's password. Armarius keeps what each device says, gives it back to the others, and writes the part read on the book's card when it knows which book the document is: it makes KOReader's print of each file it gives through the catalogue. A document it does not know is kept all the same, so two KOReaders still agree. The part is written as being read, never as read: the last page is also where one looks at the index. A document named by its file's name is kept and is on no card.
-12. **A Kobo syncs with Armarius** (`/kobo/<token>`): asked reader by reader, the Kobo plugged in. Armarius writes its own address in the Kobo's settings file, keeps the line that was there, and puts it back when the sync is turned off. The Kobo then receives **the books of one shelf** the user names (or the whole library), as KEPUB, with their covers and series, and says back what was read. **While it is on, the Kobo no longer talks to its maker's shop**: Armarius answers nothing in the shop's place and passes nothing on, and the window says so before. It is marked "a trial" in the window until a real Kobo has been seen doing it.
+12. **A Kobo syncs with Armarius** (`/kobo/<token>`): asked reader by reader, the Kobo plugged in. Armarius writes its own address in the Kobo's settings file, keeps the line that was there, and puts it back when the sync is turned off. The Kobo then receives **the books of one shelf** the user names (or the whole library), as KEPUB, with their covers and series, and says back what was read. **While it is on, the Kobo no longer syncs with its maker's shop**: Armarius answers nothing in the shop's place and passes nothing on, so a book bought there does not come until the sync is turned off, and the window says so before. (The pages of the maker's site, its dictionaries and the Kobo's own updates are still the maker's: Armarius does not touch their addresses.) It is marked "a trial" in the window until a real Kobo has been seen doing it.
 13. **The computer's address must not change** for a Kobo to find it again; the window says how it is today and that the box of the house can be told to keep it.
 14. **No session writes on a real e-reader, nor listens on the house's network**: every trial is on `127.0.0.1`, on a made-up library, with a Kobo made from a folder (`ARMARIUS_DEVICE_DIR`).
 15. **No version holds the server before it is reviewed** (session NWR, by the model that audits), as the connector's door was.
@@ -74,9 +83,11 @@ Left out: the internet (a name, a certificate, a relay); an announcement on the 
 /web/<file>                  what those pages load: a style, a script, the reader's engine
 /kosync/users/create  /kosync/users/auth  /kosync/syncs/progress[/<document>]
 /kobo/<token>/v1/…           a Kobo's own calls
+/kobo/<token>/file/<card>    a book as KEPUB; /kobo/<token>/cover/… its cover
+/api/v3/content/…  /api/UserStorage/…   where a Kobo asks for its highlights
 ```
 
-Everything but `/kobo/<token>/` asks the password. A Kobo cannot give one: its token, 32 hexadecimal characters made for that reader, is in the address, and is that reader's alone.
+Everything but `/kobo/<token>/` and the highlights' two asks the password. A Kobo cannot give one: its token (`armarius-` and 32 hexadecimal characters, made for that reader) is in the address, and is that reader's alone. A call for highlights carries no token either: it is answered "not changed", which says nothing of the library, and only while the sync of a Kobo is on.
 
 ## The contract between the Rust and the window
 
@@ -148,6 +159,23 @@ By NW4, on 2026-12-29.
 - **Ctrl+Z**: a part written on a card after a gesture on that book makes Ctrl+Z leave the book as it is, as a reading by the cable or in Armarius's own reader does. An edit is still undone from the book's page.
 - **Left out**: removing an account and changing its password, which KOReader never asks for.
 
+By NW5, on 2026-12-29. The contract's types, command and errors are as written above.
+
+- **The settings file** (`device/kobo_sync.rs`): one line is written, `api_endpoint`, the rest of the file byte for byte as it was. A copy of the whole file goes first in the data folder (`reader-backups/<reader>/`: the first ever made, and the last five). Turned off, every address of ours in that section goes back to what it was, those the Kobo wrote itself among them; a line someone else wrote since stays.
+- **The address written is the one of the day.** "Update the address" writes it again, with the reader plugged in. The same shelf asked again is that; another shelf asked for needs no reader.
+- **What is given is kept in the data folder** (`kobo-sync.json`, `kobo-given/`), nothing in the library's. Each answer has its mark (`ARMARIUS-<run>-<n>`): one the Kobo did not receive is said again; a mark not known, the shop's say, and all is said from the start.
+- **A hundred books an answer at most, or five seconds of reading cards**, then `x-kobo-sync: continue`.
+- **A shelf deleted takes nothing off the Kobo**, nor does a library that is not there, or another one open: the call fails (503) and the Kobo tries again another day. A book taken off the shelf, or gone from the library, is said gone. **It is said gone only when it is sure**: the index must be this library's (another one opened, then this one again, leaves the other's index until the folder is read: 503), and a book the index does not list must have no card in its folder any more (a card a sync tool holds leaves the index for a moment). While the last reading left a card it could not read, no book out of the index is said gone: "My library" shows such a card, and it is to be put right first.
+- **"To read" empties itself**: a book finished on the Kobo leaves that shelf, and so the Kobo. The window says it beside the choice of the shelf, with what else leaves.
+- **KEPUB**: the library's own when there is one; otherwise made when the Kobo asks, one at a time, and kept in the data folder (50 files, 500 MB at most). A book that cannot be made into one is given as its EPUB. PDFs and comics are not given.
+- **A book removed on the Kobo** stays in the library, and is not given again until it leaves the shelf and comes back, or the sync is turned off and on. The Kobo's collections stay on it; the shelf is not made into one.
+- **What was read** goes on the card by the road the cable takes (`take_reading`). "ReadyToRead" writes nothing. A date after today is today's; no part said leaves the one known; a part older than the card's, or 0 % where some was read, is not written. The other way, a new book comes with its state; afterwards the Kobo is told only of a book read elsewhere.
+- **Highlights**: 304, always. Those the Kobo sends are taken as received for a book of the library and refused (503) for another, so that it keeps them to send them to its maker later `[thought]`. Armarius keeps none.
+- **What a Kobo asks that Armarius does not know** is answered `{}`. The place of a book of the shop's, read while the sync is on, is answered as received and is lost to the shop.
+- **The shop's parts are said off** in the addresses given: audiobooks, codes, subscriptions, points, wish list.
+- **Forgetting a reader** puts its settings back when it is plugged in. One forgotten while away keeps calling Armarius, which refuses it, until its sync is turned on and off again: the address left there is known by its token's first letters, whatever the computer's address is by then, and the shop's is put back.
+- **In the window**: Settings › E-readers, under a Kobo's line. What it costs is said before "Turn on" can be pressed.
+
 ### Left unsaid, and what the window supposes (NW2, 2026-12-28)
 
 The Rust is right where it answers otherwise; NW6 brings the window to it.
@@ -167,6 +195,7 @@ The Rust is right where it answers otherwise; NW6 brings the window to it.
 - **NW1, 2026-12-28**: a client inside the tests, on `127.0.0.1` and on made-up libraries of 1 to 120 books: every feed read to its end, a search, files whole and by parts, each refusal, the server turned off under a download, the library and the data folder compared before and after. No reading application was pointed at it, and nothing listened on the house's network: that a feed pleases KOReader, Librera and Readest is concluded from their sources, not seen.
 - **NW3, 2026-12-29**: each page read as text by the tests, in four languages. In Chromium on this computer, on 125 made-up books: browsed, searched, books read as EPUB, FB2 and CBZ, one in Arabic, and pages turned by keys, buttons and touch on a phone's screen that was simulated. The books made to misbehave, as EPUB, MOBI, AZW3 and laid out in advance: no script ran and nothing was asked of the network, with the frame closed to scripts and with it open as it is for Safari. **Not tried**: Safari and Firefox, a real phone, a large book over a slow Wi-Fi, a PDF in each browser's own reader. A comic in EPUB that does not say its pages are pictures is read as text there; the window sees it (`src/pageBook.ts`).
 - **The window (NW2)**, on stand-ins only: no server answered it, nothing was typed on another device, and the system's question about its firewall was not seen. It says what decisions 3 and 5 ask it to say.
+- **NW5, 2026-12-29**: a Kobo played by the tests, on `127.0.0.1`, with a settings file in a made-up folder: every call as those who answer a Kobo describe them. **Not tried**: a Kobo. That it takes the line, asks in this order, keeps its highlights and finds the shop again afterwards is concluded from what others wrote, not seen.
 - **NW4, 2026-12-29**: the four calls as KOReader's source makes them, said by the tests on `127.0.0.1`; the print checked against seven published figures made with KOReader's own code. **Not tried**: KOReader itself, on a reader or on a computer.
 
 ### What only hands can do
@@ -174,5 +203,5 @@ The Rust is right where it answers otherwise; NW6 brings the window to it.
 - The catalogue from a phone's reading application and from KOReader on a real reader, on the house's network: found, browsed, a book taken, its cover.
 - The system's question about the firewall, on each system.
 - KOReader's sync between two real devices; the part read coming back on the card.
-- A real Kobo: the sync turned on, a shelf received, a book read on it and the part read back in the library, the sync turned off and the shop there again. Until then the window says "a trial".
+- A real Kobo: the sync turned on, a shelf received, a book read on it and the part read back in the library, a highlight made before still there after a sync, the sync turned off and the shop there again. Until then the window says "a trial".
 - The library in a phone's browser; a book read there.
