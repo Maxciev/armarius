@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { EnhanceProgress } from "./types";
 import { sayFailed } from "./messages";
+import { onPhone } from "./phone";
 import i18n from "i18next";
 
 export interface CoverSize {
@@ -53,7 +54,8 @@ function set(next: EnhanceLine | null | undefined) {
 }
 
 function start() {
-  if (started) return;
+  // (a phone sharpens no cover: its line stays empty)
+  if (started || onPhone()) return;
   started = true;
   // (outside the application's window there is nothing to listen to; and the line is sent whole at
   // each change, so one not read now is shown at the next)
