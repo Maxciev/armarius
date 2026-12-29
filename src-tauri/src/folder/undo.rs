@@ -147,6 +147,13 @@ pub struct Marks {
     /// The place the book had on the shelf "To read", which the gesture took it off.
     #[serde(skip_serializing_if = "Option::is_none")]
     to_read: Option<usize>,
+    /// The gesture took days off the card: the entry of `history/` that holds them, while they are
+    /// off. (Ctrl+Z is refused once the card changed again: they would be nowhere.)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kept: Option<String>,
+    /// It keeps such an entry each time it is done.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    keeps: bool,
 }
 
 /// What a card said of one field of one's own: its value, when it changed and where it came from.
@@ -203,7 +210,7 @@ impl Way {
     /// A mark of reading changed, from the card `before` to the card `after`.
     pub fn reading(id: i64, before: &Card, after: &Card) -> Way {
         let when = |field: &str| before.changed.get(field).cloned();
-        let marks = Marks { aside: before.aside.clone(), aside_changed: when("aside"), finished: before.finished.clone(), finished_changed: when("finished"), to_read: None };
+        let marks = Marks { aside: before.aside.clone(), aside_changed: when("aside"), finished: before.finished.clone(), finished_changed: when("finished"), ..Default::default() };
         Way::Reading {
             id,
             book: after.id.clone(),
@@ -213,6 +220,14 @@ impl Way {
             seen: seen(after),
             rated: None,
             marks: Some(Box::new(marks)),
+        }
+    }
+
+    /// The gesture took days off the card, which this entry of `history/` holds.
+    pub fn kept_days(&mut self, entry: Option<String>) {
+        if let Way::Reading { marks: Some(marks), .. } = self {
+            marks.keeps |= entry.is_some();
+            marks.kept = entry;
         }
     }
 
@@ -791,6 +806,8 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
 /// turn it the other way.
 fn mark_back(open: &mut Open, id: i64, mark: &Option<Reading>, back_changed: &Option<String>, marks: Option<&Marks>, rated: Option<&Rated>, now: i64) -> AppResult<Way> {
     let again = rated.map(|_| open.keep(now, false)).transpose()?;
+    let days_off = marks.is_some_and(|marks| marks.keeps && open.card.finished.iter().any(|day| !marks.finished.contains(day)));
+    let days_kept = days_off.then(|| open.keep(now, false)).transpose()?;
     let left = open.card.clone();
     let before = std::cell::RefCell::new(left.clone());
     open.write(|card| {
@@ -822,11 +839,19 @@ fn mark_back(open: &mut Open, id: i64, mark: &Option<Reading>, back_changed: &Op
     if let Some(rated) = rated {
         forget_entry(&open.dir, &rated.kept);
     }
+    if let Some(kept) = marks.and_then(|marks| marks.kept.as_ref()) {
+        forget_entry(&open.dir, kept);
+    }
     let before = before.into_inner();
-    Ok(match again {
+    let mut next = match again {
         Some(again) => Way::rated(id, &before, &open.card, again),
         None => Way::reading(id, &before, &open.card),
-    })
+    };
+    next.kept_days(days_kept);
+    if let (Way::Reading { marks: Some(next), .. }, Some(marks)) = (&mut next, marks) {
+        next.keeps = marks.keeps;
+    }
+    Ok(next)
 }
 
 /// Puts back these fields of one's own on the card held, as `mark_back` does a mark of reading.

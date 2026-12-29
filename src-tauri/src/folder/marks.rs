@@ -78,19 +78,28 @@ fn given(day: &str, now: i64) -> AppResult<String> {
 }
 
 /// Writes a mark into the book's card, and notes how it is taken back. A card `change` leaves as it
-/// is is not written, and gives no way. A book finished leaves the shelf "To read".
+/// is is not written, and gives no way. A change that takes days off the card keeps it in `history/`
+/// first: typed by the user, they are nowhere else. A book finished leaves the shelf "To read".
 pub(super) fn marked(library: &Path, data: &Path, id: i64, now: i64, noted: &mut Vec<Way>, change: impl Fn(&mut Card)) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
     // (`write` makes the change again on the card another program left: the last is the one written over)
     let earlier = RefCell::new(open.card.clone());
+    let mut wanted = open.card.clone();
+    change(&mut wanted);
+    let days_off = open.card.finished.iter().any(|day| !wanted.finished.contains(day));
+    let kept = days_off.then(|| open.keep(now, false)).transpose()?;
     let wrote = open.write(|card| {
         earlier.replace(card.clone());
         change(card);
     })?;
+    if let Some(kept) = kept.as_ref().filter(|_| !wrote) {
+        card::forget_entry(&open.dir, kept);
+    }
     let (before, after) = (earlier.into_inner(), open.card.clone());
     drop(open);
     if wrote {
         let mut way = Way::reading(id, &before, &after);
+        way.kept_days(kept);
         if was_finished(&before, &after) {
             way.left_to_read(shelves::leave_to_read(library, &after.id, now));
         }
@@ -389,6 +398,35 @@ mod tests {
         assert_eq!(smart.kind, None);
     }
 
+    /// Days typed by hand, then taken off with "not read": kept in `history/`, for when the card
+    /// changed again and Ctrl+Z is refused.
+    #[test]
+    fn days_taken_off_are_kept_in_the_history() {
+        let (place, ids) = place("kept", &["Mort"]);
+        let (library, data, id) = (&place.library, &place.data, ids[0]);
+        let history = || edit::details(library, data, id).unwrap().history;
+        let typed = vec!["2019-05-02".to_string(), "2024-08-02".to_string()];
+        place.does(Kind::Finished, |ways| set_finished(library, data, id, &typed, NOW, ways));
+        assert_eq!(history(), 0, "days added take nothing off");
+        place.does(Kind::Unread, |ways| set_read(library, data, id, false, None, NOW, ways));
+        assert_eq!(history(), 1);
+        // taken back and done again: one entry while they are off, none while they are there
+        for _ in 0..2 {
+            place.turn(true);
+            assert_eq!((days(&place.card("Mort")), history()), (typed.clone(), 0));
+            place.turn(false);
+            assert_eq!((days(&place.card("Mort")).len(), history()), (0, 1));
+        }
+        // on the book's page, the same step gives them back
+        edit::undo(library, data, id).unwrap();
+        assert_eq!(days(&place.card("Mort")), typed);
+        set_finished(library, data, id, &typed[1..], NOW + 5, &mut Vec::new()).unwrap();
+        // the card written since by something else: the days are still in the folder
+        edit::mark_reading(library, data, id, 100, NOW + 10).unwrap();
+        let entry = card::history(&library.join("Author/Mort")).pop().unwrap();
+        assert!(fs::read_to_string(entry.card).unwrap().contains("2019-05-02"));
+    }
+
     /// A gesture an earlier version noted says nothing of `aside` nor of the days: taking it back
     /// leaves them as they are.
     #[test]
@@ -444,5 +482,18 @@ mod tests {
         index::scan(&place.library, &place.data, |_, _| {}).unwrap();
         let details = edit::details(&place.library, &place.data, ids[0]).unwrap();
         assert_eq!((details.finished, details.book.finished.as_deref(), details.book.read), (vec!["2024-05-06".into(), "2026-01-02".into()], Some("2026-01-02"), None));
+        // a shape that is not expected there: the book is still read, and nothing it said is lost
+        let file = dir.join(card::CARD_FILE);
+        let plain: serde_json::Map<String, serde_json::Value> = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        for (finished, aside, kept) in
+            [("\"2026-01-02\"", "null", vec!["2026-01-02"]), ("null", "false", vec![]), ("[2024, null, \"2026-01-02\"]", "true", vec!["2024", "2026-01-02"]), ("{\"a\":1}", "12", vec!["{\"a\":1}"])]
+        {
+            let mut odd = plain.clone();
+            odd.insert("finished".into(), serde_json::from_str(finished).unwrap());
+            odd.insert("aside".into(), serde_json::from_str(aside).unwrap());
+            fs::write(&file, serde_json::to_vec(&odd).unwrap()).unwrap();
+            let card = place.card("Mort");
+            assert_eq!((card.finished.clone(), card.aside.is_some()), (kept.iter().map(|k| k.to_string()).collect::<Vec<_>>(), aside == "true" || aside == "12"), "{finished}");
+        }
     }
 }

@@ -112,11 +112,11 @@ readings_bring's books gain the same three
 By RL1, on 2026-12-29:
 
 - **`aside` is kept at the card's top**, not in `reading.status` (decision 2). For the window nothing changes: `Book.read` says "aside". A book read is never set aside: `book_set_aside(id, true)` on one writes nothing, and becoming read takes the word away. `book_set_aside(id, false)` gives back "being read" when the book was.
-- **`book_set_read`**: with `on` on a book read already, the day is added: read once more. With `read: false` the days finished go too; Ctrl+Z gives them back.
+- **`book_set_read`**: with `on` on a book read already, the day is added: read once more. With `read: false` the days finished go too; Ctrl+Z gives them back, and the book's earlier card, with them, is in its `history/` (so in `book_undo`), as each time days are taken off.
 - **`book_mark_reading` writes today when the book becomes read by it, not when a book read already is read again**: the window adds that day itself (`book_finished` with the days there are and today).
 - **`book_finished` does not change the status.** A day that is none, or after today, is refused: `badDate`, as in `book_set_read`.
 - **`book_rate(id, 0)` is `null`.** `Book.rating` is still in half stars, 0 to 10, as it was; what `book_rate` takes is in stars.
-- **A book that becomes read leaves "To read" whoever says it** (the window, the reader, an e-reader, a file of readings), and one on it that is read once more too. Ctrl+Z puts it back at its place and answers `shelves: true`. When two books are made one, the shelf is left as it is.
+- **A book that becomes read leaves "To read" whoever says it** (the window, the reader, an e-reader, a file of readings), and one on it that is read once more too. Ctrl+Z of a mark made in the window, or of a file of readings, puts it back at its place and answers `shelves: true`. What Armarius's reader (`book_mark_reading`) and an e-reader mark is no gesture of Ctrl+Z, as before: the book is put back on the shelf by hand. Their answers do not say that the shelf changed: the window reads the shelves again when a book becomes read. When two books are made one, the shelf is left as it is.
 - **The shelf's name in its file is "To read"**, for a version that does not know its `kind`: the window shows its own word.
 - **`shelf_order` is no gesture of Ctrl+Z** (as a shelf's name). A book of the shelf it does not name keeps its place; one that is not on the shelf is not put on it. `shelfSmart` for a shelf that is a search.
 - **Four kinds of gesture more**: `aside`, `notAside`, `finished`, `rated`.
