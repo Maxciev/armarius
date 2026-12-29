@@ -5,6 +5,7 @@
 //! checked cycle by cycle when the saga as a whole would drown the real gaps.
 
 pub mod hardcover;
+pub mod hardcover_shelf;
 pub mod http;
 pub mod isfdb;
 pub mod wikidata;

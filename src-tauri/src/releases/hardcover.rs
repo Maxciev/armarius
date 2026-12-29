@@ -45,7 +45,7 @@ pub(crate) fn is_side_edition(title: &str) -> bool {
     }
 }
 
-fn gql(http: &Http, token: &str, query: &str, variables: Value) -> AppResult<Value> {
+pub(super) fn gql(http: &Http, token: &str, query: &str, variables: Value) -> AppResult<Value> {
     let auth = format!("Bearer {token}");
     let body = json!({ "query": query, "variables": variables });
     let answer = http.json("hardcover", INTERVAL, "POST", URL, &[], &[("Authorization", &auth), ("Content-Type", "application/json")], Body::Json(&body), "hardcoverToken")?;
@@ -152,7 +152,7 @@ pub fn find(http: &Http, token: &str, query: &str, authors: &[String], owned: &[
 }
 
 /// The writers among a book's contributors (not its translator, narrator or illustrator).
-fn writers(contributions: &Value) -> Vec<String> {
+pub(super) fn writers(contributions: &Value) -> Vec<String> {
     contributions
         .as_array()
         .map(|list| {

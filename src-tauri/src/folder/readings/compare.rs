@@ -74,19 +74,21 @@ fn same_author(theirs: &[BTreeSet<String>], ours: &[BTreeSet<String>]) -> bool {
 
 /// A book of the library, with what the comparison needs.
 pub(super) struct Owned {
-    id: i64,
+    pub id: i64,
     uuid: String,
-    title: String,
+    pub title: String,
     authors: Vec<String>,
+    pub folder: String,
     /// Set aside, being read or read.
-    read: Option<Status>,
+    pub read: Option<Status>,
     /// On the shelf "To read".
-    wanted: bool,
+    pub wanted: bool,
     /// The days it was finished.
-    finished: Vec<String>,
+    pub finished: Vec<String>,
     /// Of a book being read, the day it last was, when the card says it.
     last: Option<String>,
-    rated: bool,
+    /// Its stars.
+    pub rated: Option<f64>,
     series: Option<(String, f64)>,
     /// The title as compared, without the volume it is of its work.
     own: String,
@@ -95,9 +97,16 @@ pub(super) struct Owned {
     split: bool,
 }
 
+impl Owned {
+    /// Not one volume of a work sold in several.
+    pub fn whole(&self) -> bool {
+        self.part.is_none() && !self.split
+    }
+}
+
 /// The library's books, and where each is under its titles.
 pub(super) struct Shelf {
-    books: Vec<Owned>,
+    pub books: Vec<Owned>,
     people: Vec<Vec<BTreeSet<String>>>,
     own: HashMap<String, Vec<usize>>,
     loose: HashMap<String, Vec<usize>>,
@@ -155,16 +164,17 @@ impl Shelf {
                 };
                 // (the index does not have it, and few books are being read at once)
                 let folder: String = r.get(9)?;
-                let last = (read == Some(Status::Reading)).then(|| Card::read(&library.join(folder)).ok()).flatten();
+                let last = (read == Some(Status::Reading)).then(|| Card::read(&library.join(&folder)).ok()).flatten();
                 Ok(Owned {
                     id: r.get(0)?,
                     wanted: wanted.contains(&r.get::<_, String>(1)?),
                     uuid: r.get(1)?,
                     authors: r.get::<_, Option<String>>(3)?.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default(),
+                    folder,
                     read,
                     last: last.and_then(|card| card.reading?.date?.get(..10).map(str::to_string)),
                     finished: r.get::<_, Option<String>>(8)?.map(|days| days.split(',').map(str::to_string).collect()).unwrap_or_default(),
-                    rated: r.get::<_, Option<i64>>(5)?.is_some_and(|stars| stars > 0),
+                    rated: r.get::<_, Option<i64>>(5)?..filter(|stars| *stars > 0).map(|stars| stars as f64 / 2.0),
                     series,
                     own: norm(&plain),
                     part,
@@ -373,6 +383,16 @@ fn matched(shelf: &Shelf, line: &Line, ids: &[i64], originals: &HashMap<String, 
     }
 }
 
+/// Of each line, the books of the library it surely names: whole books, not the volumes of a work
+/// sold in several.
+pub(super) fn surely(shelf: &Shelf, lines: &[Line], by_isbn: &[Vec<i64>], originals: &HashMap<String, Vec<String>>) -> Vec<Vec<usize>> {
+    let places = |(line, ids)| match matched(shelf, line, ids, originals) {
+        Some((places, _, true)) if line.part.is_none() => places.into_iter().filter(|at| shelf.books[*at].whole()).collect(),
+        _ => Vec::new(),
+    };
+    lines.iter().zip(by_isbn).map(places).collect()
+}
+
 /// Compares the lines with the library. `originals`: the original titles known of an ISBN.
 pub(super) fn compare(shelf: &Shelf, kind: Service, lines: &[Line], by_isbn: &[Vec<i64>], originals: &HashMap<String, Vec<String>>, now: i64) -> Look {
     let mut matches: Vec<Option<Match>> = lines.iter().zip(by_isbn).map(|(line, ids)| matched(shelf, line, ids, originals)).collect();
@@ -444,7 +464,7 @@ pub(super) fn compare(shelf: &Shelf, kind: Service, lines: &[Line], by_isbn: &[V
                 aside: known == Some(Status::Aside) && matches!(book.read, None | Some(Status::Reading)),
                 to_read: known == Some(Status::ToRead) && book.read.is_none() && !book.wanted,
                 finished,
-                rating: said.rating.filter(|_| !book.rated),
+                rating: said.rating.filter(|_| book.rated.is_none()),
                 by: said.by.unwrap_or(By::Title),
                 sure: true,
                 begun: known == Some(Status::Aside) && book.read == Some(Status::Reading),
@@ -487,11 +507,12 @@ mod tests {
             uuid: format!("u{id}"),
             title: title.into(),
             authors: vec![author.into()],
+            folder: String::new(),
             read,
             wanted: false,
             finished: Vec::new(),
             last: None,
-            rated: false,
+            rated: None,
             series: None,
             own: norm(&plain),
             part,
@@ -673,7 +694,7 @@ mod tests {
     #[test]
     fn a_mark_never_goes_back_and_a_rating_is_kept() {
         let mut rated = owned(1, "Mort", "Terry Pratchett", Some(Status::Read));
-        rated.rated = true;
+        rated.rated = Some(4.0);
         let look = looked(
             vec![rated, owned(2, "Thud!", "Terry Pratchett", Some(Status::Read))],
             &file(&[("", "Mort", "Pratchett Terry", "En cours", "2.0"), ("", "Thud!", "Pratchett Terry", "A lire", "5.0")]),
@@ -793,7 +814,7 @@ mod tests {
         let line = |title: &'static str, stars: &'static str| storygraph::tests::line([title, "Terry Pratchett", "", "read", "", "", stars, "", ""]);
         let text = [storygraph::tests::HEAD.to_string(), line("Thud!", "3.25"), line("Mort", "4.5"), line("Sourcery", "2.75")].concat();
         let mut rated = owned(3, "Sourcery", "Terry Pratchett", None);
-        rated.rated = true;
+        rated.rated = Some(4.0);
         let look = looked(vec![owned(1, "Mort", "Terry Pratchett", None), owned(2, "Thud!", "Terry Pratchett", None), rated], text.as_bytes(), &[]);
         assert_eq!(look.found.iter().map(|f| (f.id, f.rating)).collect::<Vec<_>>(), [(2, Some(3.5)), (1, Some(4.5)), (3, None)]);
         assert_eq!(look.rounded, 1, "of the stars that are brought alone");

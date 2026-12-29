@@ -216,6 +216,9 @@ pub struct PublicSettings {
     pub hardcover_sign_in: bool,
     /// True when the reader is signed in to Hardcover.
     pub hardcover_signed_in: bool,
+    /// True when the reader's own shelves at Hardcover can be asked for: a personal key, or a
+    /// sign-in that allows it.
+    pub hardcover_shelves: bool,
     /// Their name there, when Hardcover gave it.
     pub hardcover_account: Option<String>,
     /// True when Hardcover no longer renews the connection: the reader has to sign in again.
@@ -546,6 +549,20 @@ fn saved_hardcover_token(settings: &Settings, now: u64) -> Option<String> {
     signed_in.or_else(|| settings.hardcover_token.clone()).map(|t| bare_token(&t)).filter(|t| !t.is_empty())
 }
 
+/// What to send Hardcover for the member's own shelves: the environment variable, the connection
+/// when it was given that leave, then the personal key, which most often has every leave.
+/// `hardcoverNoLeave` for someone who is signed in without it, `hardcoverNotSignedIn` for no one.
+pub fn hardcover_shelves_token(settings: &Settings) -> AppResult<String> {
+    env_token().map_or_else(|| saved_shelves_token(settings, now()), Ok)
+}
+
+fn saved_shelves_token(settings: &Settings, now: u64) -> AppResult<String> {
+    let session = settings.hardcover_session.as_ref().filter(|s| s.usable(now));
+    let allowed = session.filter(|s| s.allows(hardcover_auth::READ_SHELVES)).map(|s| s.access_token.clone());
+    let key = || settings.hardcover_token.as_deref().map(bare_token).filter(|key| !key.is_empty());
+    allowed.or_else(key).ok_or_else(|| AppError::new(if session.is_some() { "hardcoverNoLeave" } else { "hardcoverNotSignedIn" }, ""))
+}
+
 /// The Google Books key to use: the GOOGLE_BOOKS_API_KEY variable first, then the saved setting.
 pub fn google_books_key(settings: &Settings) -> Option<String> {
     std::env::var("GOOGLE_BOOKS_API_KEY").ok().filter(|k| !k.trim().is_empty()).or_else(|| settings.google_books_key.clone().filter(|k| !k.trim().is_empty()))
@@ -564,6 +581,9 @@ pub fn public(settings: &Settings) -> PublicSettings {
         hardcover_key_saved: settings.hardcover_token.as_deref().is_some_and(|key| !key.trim().is_empty()),
         hardcover_sign_in: hardcover_auth::client_id().is_some(),
         hardcover_signed_in: signed_in,
+        hardcover_shelves: env_token().is_some()
+            || settings.hardcover_token.as_deref().is_some_and(|key| !bare_token(key).is_empty())
+            || session.is_some_and(|s| holds(s) && s.allows(hardcover_auth::READ_SHELVES)),
         hardcover_account: session.filter(|_| signed_in).and_then(|s| s.username.clone()),
         hardcover_sign_in_ended: session.is_some_and(|_| !signed_in),
         mail: settings.mail.clone(),
@@ -638,7 +658,7 @@ mod tests {
     fn the_connection_to_hardcover_is_kept_like_a_key() {
         let data = folder("session");
         let vault = Memory::default();
-        let session = Session { access_token: "hc_at_1".into(), refresh_token: Some("hc_rt_1".into()), expires_at: 5_000, username: Some("reader".into()), ended: false };
+        let session = Session { access_token: "hc_at_1".into(), refresh_token: Some("hc_rt_1".into()), expires_at: 5_000, username: Some("reader".into()), ended: false, scope: None };
         let settings = set_session_with(&data, Some(session.clone()), &vault).unwrap();
         assert_eq!(settings.hardcover_session.as_ref(), Some(&session));
         // in the store, not in the file
@@ -741,7 +761,7 @@ mod tests {
     fn a_key_removed_while_the_store_refuses_stays_removed() {
         let data = folder("removed");
         let store = Memory::default();
-        let session = Session { access_token: "hc_at_1".into(), refresh_token: Some("hc_rt_1".into()), expires_at: 5_000, username: Some("reader".into()), ended: false };
+        let session = Session { access_token: "hc_at_1".into(), refresh_token: Some("hc_rt_1".into()), expires_at: 5_000, username: Some("reader".into()), ended: false, scope: None };
         set_secret_with(&data, Secret::Hardcover, Some("hc-key".into()), &store).unwrap();
         set_secret_with(&data, Secret::GoogleBooks, Some("g-key".into()), &store).unwrap();
         set_session_with(&data, Some(session.clone()), &store).unwrap();
@@ -779,7 +799,7 @@ mod tests {
         let vault = Memory::default();
         let account =
             MailAccount { address: "ada@gmail.com".into(), host: "smtp.gmail.com".into(), port: 465, security: MailSecurity::Tls, username: "ada@gmail.com".into(), sign_in: Some(MailSignIn::Google) };
-        let leave = Session { access_token: "at-1".into(), refresh_token: Some("rt-1".into()), expires_at: 5_000, username: Some("ada@gmail.com".into()), ended: false };
+        let leave = Session { access_token: "at-1".into(), refresh_token: Some("rt-1".into()), expires_at: 5_000, username: Some("ada@gmail.com".into()), ended: false, scope: None };
         let file = || fs::read_to_string(path(&data)).unwrap();
 
         // signed in: the password there was is removed, the leave is in the store and nowhere else
