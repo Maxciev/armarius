@@ -5678,7 +5678,7 @@ Settings › My library has a last part, "This computer": one field, its name. I
 
 **Found on the way**: the sentence first written for it said that a note carries the computer's name too. It does not: a note's `from` is the program it was made with (`armarius`, `kobo`, `koreader`), and the window shows no computer beside one. The sentence now speaks of the page alone.
 
-**Tests**: the name given, taken back, not asked again when nothing changed; a refusal said, the former name put back. `window-run pages` gains the step `life-computer`, which reads `.armarius/computers/<id>/computer.json` in the library's folder. Run in the program built for release from this branch, on a copy of a made-up library of 1,000 books, light, 900 by 600: no error in the page.
+**Tests**: the name given, taken back, not asked again when nothing changed; a refusal said, the former name put back. `window-run pages` gains the step `life-computer`, which reads `.armarius/computers/<id>/computer.json` in the library's folder. Run in the program built for release from this branch, on a copy of a made-up library of 1,000 books, in dark and in French, 900 by 600: no error in the page.
 
 **Looked at** in a browser on the stand-in: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German (18 pictures). The field goes under its label at 400.
 
