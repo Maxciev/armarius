@@ -59,6 +59,8 @@ export interface Engine extends Pick<Reader, "view" | "toc" | "fixed" | "rtl" | 
   side: (to: "left" | "right") => void;
   /** There is a place to go back to (a link was followed). */
   canBack: boolean;
+  /** What was last asked (`start`), once its place was gone to (`Reader.start`). */
+  arrived: ReadingStart | null;
   hear: Hear;
 }
 
@@ -94,6 +96,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
   const [rtl, setRtl] = useState(false);
   const [at, setAt] = useState<Where>({ fraction: place?.fraction ?? 0, label: "", href: null });
   const [canBack, setCanBack] = useState(false);
+  const [arrived, setArrived] = useState<ReadingStart | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const started = useRef(place);
   const turns = useRef(0);
@@ -252,7 +255,9 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
           // the place could not be found again (the file changed): the part read is used instead
           if (exact && !shown.lastLocation && left) await shown.goToFraction(left.fraction);
         }
-        if (!closed) setStatus("ready");
+        if (closed) return;
+        setArrived(asked);
+        setStatus("ready");
       } catch (e) {
         if (!closed) {
           console.error("book could not be opened", e);
@@ -283,7 +288,9 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
     if (status !== "ready" || !view || !start || start === reached.current) return;
     reached.current = start;
     latest.current.onArrived();
-    reach(view, start).catch((e) => sayFailed(t("said.notReached"), e, { about: book.title }));
+    reach(view, start)
+      .catch((e) => sayFailed(t("said.notReached"), e, { about: book.title }))
+      .finally(() => reached.current === start && setArrived(start));
   }, [start, status, view, latest, t, book.title]);
 
   // the look chosen applies at once, to every book open (a paper, to the books it was chosen for: `lookKept`)
@@ -300,5 +307,5 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
     document.head.append(style);
   }, []);
 
-  return { host, status, error, view, toc, fixed, rtl, at, canBack, scrolled, turn, line, side, goTo, hear };
+  return { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, scrolled, turn, line, side, goTo, hear };
 }

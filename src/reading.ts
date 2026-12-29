@@ -20,7 +20,7 @@ export interface ReadingStart {
   href?: string;
   /** A part of the book, 0 to 1. */
   fraction?: number;
-  /** Words to find there. Handed to the reader's tools (`Reader.start`); none uses it yet. */
+  /** Words to find there: "Search" opens with them, and the first place at or after the one given is gone to. */
   find?: string;
 }
 

@@ -944,7 +944,29 @@
     "pdfConvert": "Convert to {{formats}}",
     "pdfKeep": "Send the PDF",
     "pdfComics": "A PDF that contains only page images (a comic, a scan) has no text to reflow: it becomes a CBZ instead, with its pages as they are, one per screen.",
-    "ofOwner": "{{owner}}’s {{device}}"
+    "ofOwner": "{{owner}}’s {{device}}",
+    "search": {
+      "label": "Search",
+      "words": "Words to find in this book",
+      "go": "Find",
+      "whole": "Whole words",
+      "capitals": "Match capitals",
+      "running": "Searching…",
+      "stop": "Stop",
+      "found": "Places found: {{n}}",
+      "stopped": "Stopped. Places found so far: {{n}}",
+      "more": "{{n}} places shown, and there are more: add a word to narrow the search.",
+      "nothing": "Nothing found.",
+      "failed": "The search could not go through the whole book.",
+      "at": "{{n}} of {{total}}",
+      "previous": "Previous place",
+      "next": "Next place",
+      "list": "List of places",
+      "close": "Close the search",
+      "page": "Page {{n}}",
+      "part": "Part {{n}}",
+      "shortcut": "Search in the book"
+    }
   },
   "mail": {
     "title": "By mail",

@@ -12,6 +12,8 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import textLayerBuilderCSS from './vendor/pdfjs/text_layer_builder.css?raw'
 // https://raw.githubusercontent.com/mozilla/pdf.js/refs/tags/v5.5.207/web/annotation_layer_builder.css
 import annotationLayerBuilderCSS from './vendor/pdfjs/annotation_layer_builder.css?raw'
+// Armarius: a page's text, to search in it
+import { textDocument } from './pdf-text.js'
 
 const pdfjsPath = path => new URL(`/pdfjs/${path}`, location.href).toString()
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc
@@ -53,6 +55,8 @@ const render = async (page, doc, zoom) => {
         container, viewport,
     })
     await textLayer.render()
+    // Armarius: the text is there, or there again at another size: what marks it marks it again
+    doc.dispatchEvent(new Event('text-layer'))
 
     // hide "offscreen" canvases appended to docuemnt when rendering text layer
     // https://github.com/mozilla/pdf.js/blob/642b9a5ae67ef642b9a8808fd9efd447e8c350e2/web/pdf_viewer.css#L51-L58
@@ -183,6 +187,8 @@ export const makePDF = async file => {
             cache.set(i, url)
             return url
         },
+        // Armarius: the page's text asked of pdf.js, without drawing the page
+        createDocument: async () => textDocument((await (await pdf.getPage(i + 1)).getTextContent()).items),
         size: 1000,
     }))
     book.isExternal = uri => /^\w+:/i.test(uri)

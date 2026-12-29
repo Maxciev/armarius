@@ -5,6 +5,7 @@
 
 import { late } from "./late";
 import type { Passage, Reader, ReaderPart } from "./reader";
+import { SearchAsked } from "./SearchAsked";
 
 /** A key held with others. On a Mac, `ctrl` is ⌘. */
 export interface ToolKey {
@@ -36,8 +37,12 @@ export interface ReaderTool {
   button?: "start" | "end";
   /** Its key. It is also written in the list Settings shows (`SHORTCUTS` in `keys.ts`). */
   key?: ToolKey;
-  /** Its panel, opened by its button and its key. `nav`: a list of places, for a screen reader. */
-  panel?: { body: ReaderPart; className: string; nav?: boolean };
+  /**
+   * Its panel, opened by its button and its key. `nav`: a list of places, for a screen reader.
+   * `beside`: it stays open while one reads, with no shade over the page, and the page keeps its
+   * wheel and its clicks; it takes the focus where it wants, and has its own way to be closed.
+   */
+  panel?: { body: ReaderPart; className: string; nav?: boolean; beside?: boolean };
   /** What its button and its key do, for a tool with no panel; and whether it is on. */
   act?: (reader: Reader) => void;
   on?: (reader: Reader) => boolean;
@@ -49,5 +54,15 @@ export interface ReaderTool {
 
 export const TOOLS: readonly ReaderTool[] = [
   { name: "contents", label: "reading.contents", button: "start", panel: { body: late(() => import("./Contents")), className: "reading-contents", nav: true } },
+  {
+    name: "search",
+    label: "reader.search.label",
+    button: "start",
+    key: { key: "F", ctrl: true },
+    // (a comic has no words)
+    offered: ({ format }) => format !== "CBZ" && format !== "CBR",
+    panel: { body: late(() => import("./Search")), className: "reading-search", beside: true },
+    over: SearchAsked,
+  },
   { name: "look", label: "reading.look", button: "end", early: true, panel: { body: late(() => import("./Display")), className: "reading-look" } },
 ];

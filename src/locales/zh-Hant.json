@@ -890,7 +890,29 @@
     "pdfConvert": "轉換為 {{formats}}",
     "pdfKeep": "傳送 PDF",
     "pdfComics": "只含頁面圖片的 PDF（漫畫、掃描檔）沒有可重排的文字：改為產生 CBZ，頁面保持原樣，每個畫面一頁。",
-    "ofOwner": "{{owner}}的{{device}}"
+    "ofOwner": "{{owner}}的{{device}}",
+    "search": {
+      "label": "搜尋",
+      "words": "在本書中尋找的詞",
+      "go": "尋找",
+      "whole": "全字相符",
+      "capitals": "區分大小寫",
+      "running": "正在搜尋…",
+      "stop": "停止",
+      "found": "找到的位置：{{n}}",
+      "stopped": "已停止。目前找到的位置：{{n}}",
+      "more": "已顯示 {{n}} 處，還有更多：請多加一個詞來縮小範圍。",
+      "nothing": "沒有找到。",
+      "failed": "未能搜尋整本書。",
+      "at": "{{n}} / {{total}}",
+      "previous": "上一處",
+      "next": "下一處",
+      "list": "位置清單",
+      "close": "關閉搜尋",
+      "page": "第 {{n}} 頁",
+      "part": "第 {{n}} 部分",
+      "shortcut": "在書中搜尋"
+    }
   },
   "mail": {
     "title": "透過郵件",

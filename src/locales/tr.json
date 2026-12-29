@@ -944,7 +944,29 @@
     "pdfConvert": "{{formats}} biçimine dönüştür",
     "pdfKeep": "PDF'yi gönder",
     "pdfComics": "Yalnızca sayfa resimleri içeren bir PDF'nin (bir çizgi roman, bir tarama) akıtılacak metni yoktur: bunun yerine sayfaları olduğu gibi, ekran başına bir sayfa olan bir CBZ'ye dönüşür.",
-    "ofOwner": "{{owner}} – {{device}}"
+    "ofOwner": "{{owner}} – {{device}}",
+    "search": {
+      "label": "Ara",
+      "words": "Bu kitapta bulunacak sözcükler",
+      "go": "Bul",
+      "whole": "Tam sözcükler",
+      "capitals": "Büyük/küçük harfe duyarlı",
+      "running": "Aranıyor…",
+      "stop": "Durdur",
+      "found": "Bulunan yer: {{n}}",
+      "stopped": "Durduruldu. Şimdiye dek bulunan yer: {{n}}",
+      "more": "{{n}} yer gösteriliyor, daha fazlası var: aramayı daraltmak için bir sözcük ekleyin.",
+      "nothing": "Hiçbir şey bulunamadı.",
+      "failed": "Kitabın tamamı aranamadı.",
+      "at": "{{n}} / {{total}}",
+      "previous": "Önceki yer",
+      "next": "Sonraki yer",
+      "list": "Yerlerin listesi",
+      "close": "Aramayı kapat",
+      "page": "Sayfa {{n}}",
+      "part": "Bölüm {{n}}",
+      "shortcut": "Kitapta ara"
+    }
   },
   "mail": {
     "title": "E-postayla",

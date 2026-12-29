@@ -52,8 +52,8 @@ export interface Reader {
   look: ReadingLook;
   onLook: (look: ReadingLook) => void;
   /**
-   * What was asked when the book was last opened from elsewhere (`readBook`): a new object each
-   * time it is asked again. The reader goes to its place; its words (`find`) are for a tool.
+   * What was asked when the book was last opened from elsewhere (`readBook`), once its place was
+   * gone to: a new object each time it is asked again. Its words (`find`) are for "Search".
    */
   start: ReadingStart | null;
   /** The panel open, by its tool's name; null for none. */

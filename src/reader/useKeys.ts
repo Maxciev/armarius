@@ -45,7 +45,8 @@ export function useKeys({ hear, showing, tools, onTool, onFull, onEscape, side, 
       onTool(tool);
       return;
     }
-    if (e.ctrlKey || e.altKey || e.metaKey || typing(e.target)) return;
+    // (Escape leaves a panel from its box too; the one that ends a Japanese word being typed is the keyboard's)
+    if (e.ctrlKey || e.altKey || e.metaKey || (typing(e.target) && (e.key !== "Escape" || e.isComposing))) return;
     // (the space bar presses the button it is on)
     if (e.key === " " && e.target instanceof HTMLElement && e.target.closest("button, a")) return;
     if (e.key === "Escape") {
