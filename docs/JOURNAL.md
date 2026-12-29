@@ -5852,6 +5852,14 @@ Settings › My library has a last part, "This computer": one field, its name. I
 
 **Not tried**: two real computers; a name that a sync tool brings to the other one. The 15 sentences in the languages other than English and French were read by no native speaker.
 
+### The website's pages in Brazilian Portuguese (2026-12-29)
+
+The website has Brazilian Portuguese since 2026-12-29 (`armarius-site`, pull request 17). The guide (`Guide.tsx`) and the privacy page (`Privacy.tsx`) now open in it when the window is in that language. The website's folder is `pt-br`, in lower case, where the window's language is `pt-BR`: the guide's address puts the language in lower case.
+
+**Before merging**: `armarius.app/pt-br/guide/` and `armarius.app/pt-br/privacidade/` answered 404 when this was written; the maintainer uploaded the website the same evening, and both answered 200 before the merge.
+
+**Not tried**: the built application and its window.
+
 ### Safari on GitHub's Macs, too slow to start (2026-12-29)
 
 The job `macos` of the workflow "Window" failed three times that day before any page was opened (runs 52483890350, 52529462734, 52569020135): "The session timed out while connecting to a Safari instance". A fourth failure (52575447455) and a fifth (52581220443) had another cause, found on the way.
