@@ -14,6 +14,10 @@ export interface BookMenuActions {
   open: (book: Book) => void;
   read: (book: Book) => void;
   setRead: (books: Book[], read: boolean) => void;
+  /** Puts books on "To read", or takes them off it; which of them are on it. */
+  toRead?: { on: (book: Book) => boolean; run: (books: Book[], on: boolean) => void };
+  /** Sets a book aside, or takes it up again. */
+  aside?: (book: Book, aside: boolean) => void;
   organize: (books: Book[]) => void;
   enhance: (books: Book[]) => void;
   reveal: (book: Book) => void;
@@ -66,6 +70,12 @@ export function bookMenu(t: TFunction, { books, editable, choosable, chosen }: B
     items.push({ key: "edit", label: t("editMany.open"), keys: "E", onSelect: () => editBooks(books) });
     if (!one || one.read !== "read") items.push({ key: "markRead", label: t("book.markRead"), onSelect: () => act.setRead(books, true) });
     if (!one || one.read === "read") items.push({ key: "markUnread", label: t("book.markUnread"), onSelect: () => act.setRead(books, false) });
+    if (act.toRead) {
+      const all = books.every(act.toRead.on);
+      items.push({ key: "toRead", label: t(all ? "readingLife.readNextOff" : "readingLife.readNext"), onSelect: () => act.toRead!.run(books, !all) });
+    }
+    if (one && one.read !== "read" && act.aside)
+      items.push({ key: "aside", label: t(one.read === "aside" ? "readingLife.resume" : "readingLife.setAside"), onSelect: () => act.aside!(one, one.read !== "aside") });
     items.push({ key: "organize", label: t(one ? "collect.thisBook" : "collect.theseBooks"), onSelect: () => act.organize(books) });
     if (books.length === 2) items.push({ key: "merge", label: t("merge.open"), onSelect: () => mergeTwo(books) });
     if (act.shelve) items.push({ key: "shelves", label: t("menu.shelves"), onSelect: () => act.shelve!(books) });

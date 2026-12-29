@@ -1,0 +1,186 @@
+// A reading life (docs/READING-LIFE.md) in the application's own window: the steps `life-*` of
+// `window-run.mjs pages`, which mark a book read and rate it, order "To read", set a book aside,
+// read a book to its end, and look at "My reading" and its goals. Each step is checked in the index
+// or in the files, never by what the page says alone.
+
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+/** Seconds a book is kept open: a stretch under twenty is not kept. */
+const READ_FOR = 26;
+
+/** The steps, in the run's own hands (`kit`: its page, its step, its presses, its pictures). `book()`: the book added, which the reader opens. */
+export async function lifeSteps(kit) {
+  const { W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: added } = kit;
+  const line = (id) => page.eval(`${W}.lines([${id}]).then((l) => l[0])`);
+  const cardOf = (one) => JSON.parse(readFileSync(join(copy.library, one.path, "book.json"), "utf8"));
+  const clearSaid = () => page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+  /** Until the index says this of a book (`l`, its line). */
+  const says = async (id, what, for_ = 15_000) => {
+    if (!(await until(`${W}.lines([${id}]).then(([l]) => ${what})`, for_))) throw new Error(`the book holds ${JSON.stringify(await line(id))}, not ${what}; said: ${await page.eval(`${W}.toasts()`)}`);
+  };
+  const set = (selector, value) =>
+    page.eval(
+      `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return false; Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), "value").set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+    );
+  /** Today, as this computer's clock says it. */
+  const today = await page.eval(`(() => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); })()`);
+  /** The books of the wall that are neither read nor begun. */
+  const fresh = async (n) => {
+    const all = await page.eval(`${W}.lines(${W}.wall().slice(0, 40)).then((ls) => ls.filter((l) => !l.read).map((l) => l.id))`);
+    if (all.length < n) throw new Error(`only ${all.length} books of the wall are not read`);
+    return all.slice(0, n);
+  };
+  const list = () => page.eval(`${W}.invoke("shelves").then((all) => all.find((s) => s.id === "to-read")?.books ?? null)`);
+  const listed = (ids) => until(`${W}.invoke("shelves").then((all) => JSON.stringify(all.find((s) => s.id === "to-read")?.books) === ${JSON.stringify(JSON.stringify(ids))})`, 15_000);
+
+  await step("life-rated", "a book marked read on its page: its rating and its day asked, then all taken back by Ctrl+Z and done again", async () => {
+    await toLibrary();
+    await clearSaid();
+    const id = (await fresh(2))[1];
+    const before = await line(id);
+    await page.clickOn(`[data-book="${id}"] .cover`);
+    if (!(await until(`${W}.find(".book-page button", ${JSON.stringify(words.like("book.markRead"))})`))) throw new Error("the book's page has no “Mark as read”");
+    await press(".book-page button", "book.markRead");
+    if (!(await until(`document.querySelector(".rating-card")`, 10_000))) throw new Error("no card asks the rating");
+    await says(id, `l.read === "read" && !l.finished`);
+    await picture("life-card");
+    await page.clickOn(".rating-card .book-rating button:nth-of-type(4)");
+    await press(".rating-card .chip", "readingLife.today");
+    await press(".rating-card button", "book.save");
+    const all = `l.read === "read" && l.rating === 8 && l.finished === ${JSON.stringify(today)}`;
+    await says(id, all);
+    const card = cardOf(await line(id));
+    if (JSON.stringify(card.finished) !== JSON.stringify([today]) || card.rating !== 4) throw new Error(`the card: ${JSON.stringify({ finished: card.finished, rating: card.rating })}`);
+    if (!(await until(`document.querySelectorAll(".book-page .finished-day").length === 1 && !document.querySelector(".rating-card")`, 10_000)))
+      throw new Error("the book's page does not say its day");
+    await picture("life-day");
+    // (three gestures: read, the day, the stars)
+    const rating = `(l.rating ?? null) === ${JSON.stringify(before.rating ?? null)}`;
+    const back = [`l.read === "read" && l.finished && ${rating}`, `l.read === "read" && !l.finished && ${rating}`, `!l.read && !l.finished && ${rating}`];
+    for (const what of back) {
+      await undoKey();
+      await says(id, what);
+      await sleep(400);
+    }
+    for (const what of [back[1], back[0], all]) {
+      await undoKey(true);
+      await says(id, what);
+      await sleep(400);
+    }
+    return `“${before.title}”: 4 stars, ${today}`;
+  });
+
+  await step("life-to-read", "three books put on “To read”, moved by the arrows, one read and gone from it, then back by Ctrl+Z", async () => {
+    await toLibrary();
+    await clearSaid();
+    const [a, b, c] = await fresh(3);
+    for (const id of [a, b, c]) {
+      await coverMenu(id, "toRead");
+      if (!(await until(`${W}.invoke("shelves").then((all) => all.find((s) => s.id === "to-read")?.books.includes(${id}))`, 15_000))) throw new Error("the book was not put on “To read”");
+      await clearSaid();
+    }
+    if (!(await until(`${W}.find(".sidebar .nav-shelf", ${JSON.stringify(words.like("readingLife.toRead"))})`))) throw new Error("“To read” is not in the menu");
+    await press(".sidebar .nav-shelf", "readingLife.toRead");
+    if (!(await until(`document.querySelectorAll(".to-read-row .to-read-what").length === 3`, 15_000))) throw new Error("the list does not show its three books");
+    const first = await list();
+    await page.clickOn(`.to-read-row[data-row="${first[2]}"] button[data-by="-1"]`);
+    const moved = [first[0], first[2], first[1]];
+    if (!(await listed(moved))) throw new Error(`the order is ${await list()}, not ${moved}`);
+    await picture("life-to-read");
+    await toLibrary();
+    await coverMenu(moved[1], "markRead");
+    if (!(await listed([moved[0], moved[2]]))) throw new Error(`a book read is still on the list: ${await list()}`);
+    if (!(await until(`${W}.find(".sidebar .nav-shelf", ${JSON.stringify(words.like("readingLife.toRead"))})?.textContent.includes("2")`, 10_000)))
+      throw new Error("the menu still counts three books");
+    await undoKey();
+    if (!(await listed(moved))) throw new Error(`Ctrl+Z left the list ${await list()}, not ${moved}`);
+    const file = JSON.parse(readFileSync(join(copy.library, ".armarius", "shelves", "to-read.json"), "utf8"));
+    if (file.kind !== "toRead") throw new Error(`to-read.json: ${JSON.stringify(file).slice(0, 200)}`);
+    return `${moved.length} books`;
+  });
+
+  await step("life-aside", "a book set aside from its cover's menu, asked of the filters and of the search, then taken up again", async () => {
+    await toLibrary();
+    await clearSaid();
+    const id = (await fresh(5))[4];
+    await coverMenu(id, "aside");
+    await says(id, `l.read === "aside"`);
+    const count = (question) =>
+      page.eval(
+        `${W}.invoke("library_ask", { question: ${JSON.stringify({ query: "", filters: {}, order: "added", descending: true, relevance: false, ...question })} }).then((b) => new DataView(b).getUint32(4, true))`,
+      );
+    if ((await count({ filters: { read: "aside" } })) !== 1 || (await count({ query: "read:aside" })) !== 1) throw new Error("the index does not find the book set aside");
+    if (!cardOf(await line(id)).aside) throw new Error("the card does not say it");
+    await sleep(500);
+    await picture("life-aside");
+    await coverMenu(id, "aside");
+    await says(id, `l.read !== "aside"`);
+  });
+
+  let written = "";
+  await step("life-read", "a book read in the reader to its end: the time and the pages noted, its rating asked under the page", async () => {
+    await toLibrary();
+    await clearSaid();
+    const id = added();
+    if ((await line(id)).read === "read") throw new Error("the book added is read already");
+    await page.clickOn(`[data-book="${id}"] .cover`);
+    if (!(await until(`document.querySelector(".book-page .book-read button")`))) throw new Error("the book's page has no “Read”");
+    await press(".book-page .book-read button");
+    if (!(await until(`document.querySelector(".reading-turn-right")`, 30_000))) throw new Error("the reader did not open the book");
+    await sleep(2000);
+    const from = Date.now();
+    for (let i = 0; i < 12; i++) {
+      await press(".reading-turn-right");
+      await sleep(1000);
+    }
+    while (Date.now() - from < READ_FOR * 1000) await sleep(500);
+    await page.eval(`document.querySelector("foliate-view").goToFraction(1).then(() => 0)`);
+    if (!(await until(`document.querySelector(".reading-ended .rating-card")`, 20_000))) throw new Error(`no card at the book's end: ${JSON.stringify(await line(id))}`);
+    await says(id, `l.read === "read" && l.finished === ${JSON.stringify(today)}`);
+    await picture("life-ended");
+    await page.clickOn(".rating-card .book-rating button:nth-of-type(5)");
+    await press(".rating-card button", "book.save");
+    await says(id, `l.rating === 10 && l.finished === ${JSON.stringify(today)}`);
+    // (the page left: what was read is noted)
+    await toLibrary();
+    const computers = join(copy.library, ".armarius", "computers");
+    const journals = () => (existsSync(computers) ? readdirSync(computers).map((one) => join(computers, one, "journal", `${today.slice(0, 4)}.jsonl`)) : []).filter((file) => existsSync(file));
+    for (let i = 0; i < 40 && !journals().length; i++) await sleep(250);
+    if (journals().length !== 1) throw new Error("the time read was not noted in the library");
+    const lines = readFileSync(journals()[0], "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    const seconds = lines.reduce((sum, l) => sum + l.seconds, 0);
+    const pages = lines.reduce((sum, l) => sum + l.pages, 0);
+    if (seconds < 20 || seconds > 120 || pages < 1) throw new Error(`noted: ${JSON.stringify(lines)}`);
+    written = `${lines.length} stretch, ${seconds} s, ${pages} pages`;
+    return written;
+  });
+
+  await step("life-year", "“My reading”: the year's figures, a goal set, kept with the library and shown on the home page", async () => {
+    await clearSaid();
+    await nav("readingLife.title");
+    if (!(await until(`document.querySelectorAll(".year-books [data-book], .year-books .book-card").length >= 2`, 20_000))) throw new Error("the year does not show the books finished");
+    const year = await page.eval(`${W}.invoke("reading_year", { year: null })`);
+    const month = year.months[Number(today.slice(5, 7)) - 1];
+    if (year.books.length !== 2 || month.books !== 2 || (written && month.seconds < 20)) throw new Error(`the year: ${JSON.stringify({ books: year.books, month })}`);
+    await picture("life-year");
+    await press(".reading-goals button", "readingLife.setGoal");
+    if (!(await set(`.goal-box:nth-of-type(1) input`, "2"))) throw new Error("no box for the books a year");
+    await set(`.goal-box:nth-of-type(2) input`, "60");
+    await press(".reading-goals button", "book.save");
+    if (!(await until(`document.querySelectorAll(".reading-goals .goal-lines li").length === 2 && document.querySelector(".reading-goals .goal-met")`, 10_000)))
+      throw new Error("the goals are not shown, one of them met");
+    const goals = JSON.parse(readFileSync(join(copy.library, ".armarius", "goals.json"), "utf8"));
+    if (goals.goals.first.booksAYear !== 2 || goals.goals.first.minutesAWeek !== 60) throw new Error(`goals.json: ${JSON.stringify(goals)}`);
+    await page.eval(`(document.querySelector(".reading-goals").scrollIntoView({ block: "center" }), 0)`);
+    await picture("life-goals");
+    await nav("nav.home");
+    if (!(await until(`document.querySelectorAll(".goal-lines li").length === 2`, 10_000))) throw new Error("the home page does not say the goals");
+    await picture("life-home");
+    await toLibrary();
+    return `${year.books.length} books, ${month.seconds} s, ${month.pages} pages`;
+  });
+}

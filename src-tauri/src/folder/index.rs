@@ -4,7 +4,7 @@
 //! it from the folder.
 
 use super::card::{self, CARD_FILE, COVER_FILE, Card};
-use super::{find, names, read_marker, stat, stat_of};
+use super::{find, marks, names, read_marker, stat, stat_of};
 use crate::calibre::{Book, CustomSeries};
 use crate::error::{AppError, AppResult};
 use crate::library;
@@ -378,8 +378,21 @@ pub fn view(id: i64, folder: &str, card: &Card, has_cover: bool) -> Book {
         path: folder.to_string(),
         uuid: Some(card.id.clone()),
         thumb: has_cover.then(|| thumb_name(&card.id)),
-        read: card.reading.as_ref().map(|r| r.status.clone()).filter(|s| s == "read" || s == "reading"),
+        read: marks::state(card).map(str::to_string),
+        finished: marks::days(card).last().cloned(),
         organized: card.organized.is_some(),
+        fields: card.fields.iter().filter(|(_, value)| is_value(value)).map(|(id, value)| (id.clone(), value.clone())).collect(),
+    }
+}
+
+/// A value of a field of one's own the window knows how to show: what another program wrote there
+/// of another shape stays on the card.
+fn is_value(value: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match value {
+        Value::String(_) | Value::Number(_) | Value::Bool(_) => true,
+        Value::Array(values) => values.iter().all(Value::is_string),
+        _ => false,
     }
 }
 
@@ -801,6 +814,12 @@ where
         // (the indexes of order made once at the end, not book by book: see `find::unindexed`)
         find::unindexed(&tx)?;
     }
+    // (which fields of one's own the library has, before the books that have values: one that
+    // came or went since says of which other books the words are to be written again. A file that
+    // cannot be read now leaves what the index knew)
+    if let Ok(fields) = super::fields::list(library) {
+        find::fields_are(&tx, &fields)?;
+    }
     if fresh {
         tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('library', ?1)", [&marker.id])?;
     }
@@ -888,6 +907,7 @@ where
     let strays = Strays { conflicts: report.conflicts.clone(), unfinished: report.unfinished.clone(), unreadable: report.unreadable.clone(), copies };
     tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?])?;
     tx.commit()?;
+    follow_fields(library, &mut conn)?;
     if to_write > 0 || report.removed > 0 {
         books_changed(data);
     }
@@ -1733,6 +1753,41 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
         }
     }
     Ok(changed)
+}
+
+/// Brings the index in line with the library's fields of one's own (`fields.rs`): the words of a
+/// field removed leave the search, those of one that came or came back enter it, each book that
+/// has a value there being read again. Nothing is read when no such field changed, nor when the
+/// index is of another library: the reading of this one says it.
+pub fn fields_changed(library: &Path, data: &Path) -> AppResult<()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut conn = open(data)?;
+    let known: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'library'", [], |r| r.get(0)).optional()?;
+    if known.is_none() || known != read_marker(library).map(|marker| marker.id) {
+        return Ok(());
+    }
+    follow_fields(library, &mut conn)
+}
+
+/// `fields_changed`, on an index known to be this library's. A file that cannot be read now
+/// (being written, damaged) leaves what the index knew.
+fn follow_fields(library: &Path, conn: &mut Connection) -> AppResult<()> {
+    let Ok(fields) = super::fields::list(library) else { return Ok(()) };
+    if find::fields_known(conn, &fields) {
+        return Ok(());
+    }
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    find::fields_are(&tx, &fields)?;
+    tx.commit()?;
+    find::say_again(library, conn)
+}
+
+/// The books that came from calibre: each one's number, its card's id and calibre's number.
+pub fn from_calibre(data: &Path) -> AppResult<Vec<(i64, String, i64)>> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare_cached("SELECT id, uuid, calibre_id FROM books WHERE calibre_id IS NOT NULL ORDER BY id")?;
+    Ok(stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<_, _>>()?)
 }
 
 /// The keys of the folders under an author's, as a range of `folder_key`: from `author/` up to

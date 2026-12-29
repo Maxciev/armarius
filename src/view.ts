@@ -11,12 +11,16 @@ export type View =
   | { kind: "authors" }
   /** The tags, each with its books (a tag opened is the Library filtered on it). */
   | { kind: "tags" }
+  /** Words looked for inside the books themselves (docs/TEXT.md). */
+  | { kind: "text" }
   | { kind: "serie"; name: string; cycle?: string }
   /** The books of one author, or of one cycle that belongs to no series. */
   | { kind: "shelf"; by: ShelfBy; name: string }
   /** The shelves the user made (by hand, or a search kept), and the page of one of them. */
   | { kind: "shelves" }
   | { kind: "userShelf"; id: string }
+  /** "My reading": a year of what was read, and the goals (docs/READING-LIFE.md). */
+  | { kind: "myReading" }
   | { kind: "missing" }
   | { kind: "sort" }
   | { kind: "reader" }
@@ -25,7 +29,7 @@ export type View =
   | { kind: "book"; id: number; back: View };
 
 /** The parts of Settings, in the order of its list. */
-export const SETTINGS_PARTS = ["look", "library", "readers", "sources", "language", "assistant", "about"] as const;
+export const SETTINGS_PARTS = ["look", "library", "readers", "sources", "language", "assistant", "sharing", "about"] as const;
 export type SettingsPart = (typeof SETTINGS_PARTS)[number];
 
 /** A page under a book's page: every page but a book's. */

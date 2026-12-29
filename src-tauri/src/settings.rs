@@ -107,6 +107,42 @@ impl Default for ConnectorAreas {
     }
 }
 
+/// Who the library is given to (docs/NETWORK.md, decision 3).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum Reach {
+    /// The programs of this computer only.
+    #[default]
+    Computer,
+    /// The house's network.
+    Network,
+}
+
+/// The library given to reading applications, browsers and e-readers: off until the user turns it
+/// on, and never without a password (kept where the keys are).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Served {
+    pub on: bool,
+    pub port: u16,
+    pub reach: Reach,
+    /// The catalogue of reading applications (OPDS).
+    pub catalogue: bool,
+    /// The library in a browser.
+    pub pages: bool,
+    /// The place reached, kept between KOReader's devices.
+    pub koreader: bool,
+}
+
+/// The port until the user names another.
+const SERVED_PORT: u16 = 8380;
+
+impl Default for Served {
+    fn default() -> Self {
+        Served { on: false, port: SERVED_PORT, reach: Reach::Computer, catalogue: true, pages: true, koreader: true }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -145,6 +181,22 @@ pub struct Settings {
     pub removed_keys: std::collections::BTreeSet<String>,
     #[serde(default)]
     pub connector: ConnectorSettings,
+    #[serde(default)]
+    pub text_index: TextIndexSettings,
+    #[serde(default)]
+    pub served: Served,
+    /// The password the library is given with, kept where the keys are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub served_password: Option<String>,
+}
+
+/// The index of the library's text (docs/TEXT.md): off until the user turns it on; `paused`, its
+/// making is stopped until they take it up again.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TextIndexSettings {
+    pub on: bool,
+    pub paused: bool,
 }
 
 /// What the interface may see: never the key itself.
@@ -179,6 +231,9 @@ pub struct PublicSettings {
     pub watch_frequency: WatchFrequency,
     pub preferred_store: Option<String>,
     pub connector: ConnectorSettings,
+    pub served: Served,
+    /// Whether the password it is given with is saved: never the password.
+    pub has_served_password: bool,
 }
 
 fn path(data: &Path) -> PathBuf {
@@ -191,6 +246,7 @@ const GOOGLE_BOOKS: &str = "google-books";
 const HARDCOVER_SESSION: &str = "hardcover-session";
 const MAIL_PASSWORD: &str = "mail-password";
 const MAIL_SESSION: &str = "mail-session";
+const SERVED_PASSWORD: &str = "served-password";
 
 /// One of the user's keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -198,6 +254,7 @@ pub enum Secret {
     Hardcover,
     GoogleBooks,
     MailPassword,
+    ServedPassword,
 }
 
 impl Secret {
@@ -207,6 +264,7 @@ impl Secret {
             Secret::Hardcover => HARDCOVER,
             Secret::GoogleBooks => GOOGLE_BOOKS,
             Secret::MailPassword => MAIL_PASSWORD,
+            Secret::ServedPassword => SERVED_PASSWORD,
         }
     }
 }
@@ -234,7 +292,9 @@ pub fn load_with(data: &Path, vault: &dyn Vault) -> Settings {
     let before = settings.removed_keys.len();
     settings.removed_keys.retain(|name| vault.remove(name).is_err());
     let mut moved = settings.removed_keys.len() != before;
-    for (name, field) in [(HARDCOVER, &mut settings.hardcover_token), (GOOGLE_BOOKS, &mut settings.google_books_key), (MAIL_PASSWORD, &mut settings.mail_password)] {
+    for (name, field) in
+        [(HARDCOVER, &mut settings.hardcover_token), (GOOGLE_BOOKS, &mut settings.google_books_key), (MAIL_PASSWORD, &mut settings.mail_password), (SERVED_PASSWORD, &mut settings.served_password)]
+    {
         if settings.removed_keys.contains(name) {
             continue; // and never taken back from it
         }
@@ -291,7 +351,7 @@ pub fn save(data: &Path, settings: &Settings) -> AppResult<()> {
 pub fn save_with(data: &Path, settings: &Settings, vault: &dyn Vault) -> AppResult<()> {
     let mut out = settings.clone();
     let kept = |name: &str| vault.get(name).ok().flatten();
-    for (name, field) in [(HARDCOVER, &mut out.hardcover_token), (GOOGLE_BOOKS, &mut out.google_books_key), (MAIL_PASSWORD, &mut out.mail_password)] {
+    for (name, field) in [(HARDCOVER, &mut out.hardcover_token), (GOOGLE_BOOKS, &mut out.google_books_key), (MAIL_PASSWORD, &mut out.mail_password), (SERVED_PASSWORD, &mut out.served_password)] {
         if field.as_deref().is_some_and(|value| kept(name).as_deref() == Some(value.trim())) {
             *field = None;
         }
@@ -323,6 +383,7 @@ pub fn set_secret_with(data: &Path, secret: Secret, value: Option<String>, vault
         Secret::Hardcover => settings.hardcover_token = value,
         Secret::GoogleBooks => settings.google_books_key = value,
         Secret::MailPassword => settings.mail_password = value,
+        Secret::ServedPassword => settings.served_password = value,
     }
     save_with(data, &settings, vault)?;
     Ok(settings)
@@ -382,6 +443,38 @@ fn tidy_account(account: MailAccount) -> AppResult<MailAccount> {
     let username = Some(account.username.trim()).filter(|name| !name.is_empty()).unwrap_or(&address).to_string();
     // (signing in at a provider is `set_mail_signed_in`'s to say)
     Ok(MailAccount { address, host, username, sign_in: None, ..account })
+}
+
+/// The fewest characters of the password the library is given with. Ten wrong ones a minute are
+/// answered to one address (`served/guard.rs`): a device of the house would try the 457,000 words of
+/// four letters in a month, and those of eight in no lifetime.
+const LEAST_PASSWORD: usize = 8;
+
+/// Saves how the library is given, and its password: None keeps the one saved, an empty one removes
+/// it. `servedNoPassword` when it would be on without one, `servedPasswordShort` when the one chosen
+/// has fewer than `LEAST_PASSWORD` characters, nothing being changed then. Returns the settings as
+/// they now are.
+pub fn set_served(data: &Path, served: Served, password: Option<String>) -> AppResult<Settings> {
+    set_served_with(data, served, password, vault::keys().as_ref())
+}
+
+pub fn set_served_with(data: &Path, served: Served, password: Option<String>, vault: &dyn Vault) -> AppResult<Settings> {
+    let there = |password: Option<&str>| password.is_some_and(|password| !password.trim().is_empty());
+    let mut settings = load_with(data, vault);
+    if served.on && !there(password.as_deref().or(settings.served_password.as_deref())) {
+        return Err(AppError::new("servedNoPassword", ""));
+    }
+    // (one saved before there was a least length goes on being asked)
+    if password.as_deref().is_some_and(|password| there(Some(password)) && password.trim().chars().count() < LEAST_PASSWORD) {
+        return Err(AppError::new("servedPasswordShort", LEAST_PASSWORD));
+    }
+    if password.is_some() {
+        settings = set_secret_with(data, Secret::ServedPassword, password, vault)?;
+    }
+    // (no port is a port of the system's choosing, which no reading application could keep)
+    settings.served = Served { port: if served.port == 0 { SERVED_PORT } else { served.port }, ..served };
+    save_with(data, &settings, vault)?;
+    Ok(settings)
 }
 
 /// Saves the reader's connection to Hardcover (or forgets it, with nothing): in the secure
@@ -480,6 +573,8 @@ pub fn public(settings: &Settings) -> PublicSettings {
         watch_frequency: settings.watch_frequency,
         preferred_store: settings.preferred_store.clone(),
         connector: settings.connector.clone(),
+        served: settings.served.clone(),
+        has_served_password: settings.served_password.as_deref().is_some_and(|password| !password.trim().is_empty()),
     }
 }
 
@@ -570,6 +665,45 @@ mod tests {
         assert_eq!(load_with(&data, &Unavailable).hardcover_session, Some(session));
         assert_eq!(set_session_with(&data, None, &Unavailable).unwrap().hardcover_session, None);
         assert_eq!(load_with(&data, &Unavailable).hardcover_session, None);
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn the_library_is_given_with_a_password_or_not_at_all() {
+        let data = folder("served");
+        let store = Memory::default();
+        // (settings of a version before it: off, for this computer only)
+        fs::write(path(&data), r#"{"watchFrequency": "daily"}"#).unwrap();
+        let first = load_with(&data, &store).served;
+        assert_eq!((first.on, first.port, first.reach), (false, 8380, Reach::Computer));
+
+        // turned on without a password, or with one of spaces: refused, and nothing written
+        let on = Served { on: true, reach: Reach::Network, ..first.clone() };
+        let before = fs::read(path(&data)).unwrap();
+        for none in [None, Some(String::new()), Some("  ".into())] {
+            assert_eq!(set_served_with(&data, on.clone(), none, &store).unwrap_err().code, "servedNoPassword");
+        }
+        assert_eq!(fs::read(path(&data)).unwrap(), before);
+
+        // one too short to hold against guesses, however it is made longer with spaces: the same
+        for short in ["seven77", "  seven77  ", "\u{e9}t\u{e9}s"] {
+            let refused = set_served_with(&data, first.clone(), Some(short.into()), &store).unwrap_err();
+            assert_eq!((refused.code, refused.detail.as_str()), ("servedPasswordShort", "8"), "{short}");
+        }
+        assert_eq!((fs::read(path(&data)).unwrap(), store.get(SERVED_PASSWORD).unwrap()), (before, None));
+
+        // the password alone, then turned on with the one saved: in the store, never in the file
+        set_served_with(&data, first.clone(), Some("pass word".into()), &store).unwrap();
+        let settings = set_served_with(&data, Served { port: 0, ..on.clone() }, None, &store).unwrap();
+        assert_eq!((settings.served, settings.served_password.as_deref()), (on.clone(), Some("pass word")));
+        assert_eq!(store.get(SERVED_PASSWORD).unwrap().as_deref(), Some("pass word"));
+        assert!(!fs::read_to_string(path(&data)).unwrap().contains("pass word"));
+        assert!(!serde_json::to_string(&public(&load_with(&data, &store))).unwrap().contains("pass word"));
+
+        // it cannot be removed while the library is given; it can once it is not
+        assert_eq!(set_served_with(&data, on.clone(), Some(String::new()), &store).unwrap_err().code, "servedNoPassword");
+        assert_eq!(set_served_with(&data, first, Some(String::new()), &store).unwrap().served_password, None);
+        assert_eq!(store.get(SERVED_PASSWORD).unwrap(), None);
         let _ = fs::remove_dir_all(&data);
     }
 

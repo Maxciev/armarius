@@ -50,7 +50,7 @@ vi.mock("./reader/tools", async (original) => {
       name: "made",
       label: "reading.read",
       button: "end",
-      key: { key: "F", ctrl: true },
+      key: { key: "Y", ctrl: true },
       offered: (reader) => !reader.fixed && given.offered,
       panel: { body: late(async () => ({ default: Words })), className: "reading-look" },
       over: Over,
@@ -73,7 +73,7 @@ afterEach(() => {
 });
 
 /** Book 003 open in the reader alone, at 40 %. */
-async function reading(start: ReadingStart | null = null, place: ReadingPlace | null = { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }) {
+async function reading(start: ReadingStart | null = null, place: ReadingPlace | null = { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }, look = DEFAULT_LOOK) {
   const backend = new Backend();
   backend.answer("book_file", () => new ArrayBuffer(8));
   backend.install();
@@ -81,19 +81,23 @@ async function reading(start: ReadingStart | null = null, place: ReadingPlace | 
   const onArrived = vi.fn();
   const book = madeUpBooks()[2];
   const nothing = () => {};
+  const [onPlace, onAway] = [vi.fn(), vi.fn()];
   const drawn = (start: ReadingStart | null) => (
     <BookReader
-      {...{ book, format: "EPUB", place, start, onArrived, look: DEFAULT_LOOK, wide: false, shown: true }}
+      {...{ book, format: "EPUB", place, start, onArrived, look, wide: false, shown: true }}
       onLook={nothing}
-      onPlace={nothing}
+      onPlace={onPlace}
+      onAway={onAway}
       onBookChanged={nothing}
       onWide={nothing}
       onClose={nothing}
     />
   );
-  const { container, rerender } = render(drawn(start));
-  await screen.findByRole("button", { name: "Next page" });
-  return { user, container, view: viewOf(container), onArrived, ask: (start: ReadingStart | null) => rerender(drawn(start)) };
+  const { container, rerender, unmount } = render(drawn(start));
+  // (a chapter scrolled has no strips to turn its pages)
+  if (look.flow === "scrolled") await waitFor(() => expect(viewOf(container).history.places.length).toBeGreaterThan(0));
+  else await screen.findByRole("button", { name: "Next page" });
+  return { user, container, unmount, backend, view: viewOf(container), onArrived, onPlace, onAway, ask: (start: ReadingStart | null) => rerender(drawn(start)) };
 }
 
 /** Selects the first words of a page, as the mouse does: the button down, the words, the button up. */
@@ -118,10 +122,13 @@ describe("a tool put in the list", () => {
         .getAllByRole("button")
         .map((button) => button.textContent),
     );
-    expect(sides).toEqual([["Contents"], ["Display", "Read", "Text size", "Hide the menu", "Full screen"]]);
+    expect(sides).toEqual([
+      ["Contents", "Search"],
+      ["Display", "Read", "Text size", "Hide the menu", "Full screen"],
+    ]);
     const button = screen.getByRole("button", { name: "Read" });
-    expect(button.getAttribute("title")).toBe("Read (Ctrl+F)");
-    expect(button.getAttribute("aria-keyshortcuts")).toBe("Control+F");
+    expect(button.getAttribute("title")).toBe("Read (Ctrl+Y)");
+    expect(button.getAttribute("aria-keyshortcuts")).toBe("Control+Y");
 
     await user.click(button);
     expect(button.getAttribute("aria-pressed")).toBe("true");
@@ -140,13 +147,13 @@ describe("a tool put in the list", () => {
     const doc = layPage(view, "<p>The lamp stood on the sill.</p>");
     const next = screen.getByRole("button", { name: "Next page" });
     next.focus();
-    await user.keyboard("{Control>}f{/Control}");
+    await user.keyboard("{Control>}y{/Control}");
     expect(screen.getByRole("group", { name: "Read" })).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("group", { name: "Read" })).toBeNull();
     expect(document.activeElement).toBe(next);
 
-    fireEvent.keyDown(doc.body, { key: "f", ctrlKey: true });
+    fireEvent.keyDown(doc.body, { key: "y", ctrlKey: true });
     expect(screen.getByRole("group", { name: "Read" })).toBeTruthy();
     // one panel at a time: another tool's takes its place
     await user.click(screen.getByRole("button", { name: "Display" }));
@@ -172,7 +179,7 @@ describe("a tool put in the list", () => {
     const { user } = await reading();
     expect(screen.queryByRole("button", { name: "Read" })).toBeNull();
     expect(screen.getByRole("button", { name: "Display" })).toBeTruthy();
-    await user.keyboard("{Control>}f{/Control}");
+    await user.keyboard("{Control>}y{/Control}");
     expect(screen.queryByRole("group", { name: "Read" })).toBeNull();
     expect(screen.queryByText(/^over /)).toBeNull();
   });
@@ -289,7 +296,94 @@ describe("a book opened at a place given", () => {
   });
 });
 
+describe("a place asked for is looked at, not read", () => {
+  const LEFT = { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 };
+  /** The places kept so far: they are written 400 ms after the page is shown. */
+  const kept = async (onPlace: ReturnType<typeof vi.fn>) => {
+    await act(() => new Promise((over) => setTimeout(over, 450)));
+    return onPlace.mock.calls.map(([place]) => (place as ReadingPlace).fraction);
+  };
+  const back = () => screen.getByRole("button", { name: "Back to where I was" });
+
+  it("the page where the book was left stays the one kept, and a button leads back to it", async () => {
+    const { user, view, onPlace, backend } = await reading({ fraction: 0.7 });
+    // (some pages around it, and one back: still a look)
+    for (const fraction of [0.71, 0.72, 0.71, 0.72]) await act(() => view.at(fraction));
+    expect(await kept(onPlace)).toEqual([]);
+    await user.click(back());
+    expect(view.history.places).toEqual([LEFT.cfi]);
+    // (there, what is read is kept as ever)
+    await act(() => view.at(0.41));
+    expect(await kept(onPlace)).toEqual([0.41]);
+    expect(backend.asked("book_mark_reading")).toEqual([]);
+  });
+
+  it("is kept once it is read on from", async () => {
+    const { view, onPlace } = await reading({ fraction: 0.7 });
+    for (let page = 1; page <= 9; page++) await act(() => view.at(0.7 + page / 100));
+    expect(await kept(onPlace)).toEqual([]);
+    await act(() => view.at(0.8));
+    expect(await kept(onPlace)).toEqual([0.8]);
+  });
+
+  it("in a chapter scrolled, is read on by ten heights of the window, not by ten turns of the wheel", async () => {
+    const { view, onPlace } = await reading({ fraction: 0.02 }, undefined, { ...DEFAULT_LOOK, flow: "scrolled" });
+    Object.assign(view.renderer, { viewSize: 20_000, size: 600 });
+    for (let turn = 0; turn <= 40; turn++) await act(() => view.scrollTo(turn * 100));
+    expect(await kept(onPlace)).toEqual([]);
+    for (let height = 1; height <= 4; height++) await act(() => view.scrollTo(4000 + height * 600));
+    expect(await kept(onPlace)).toEqual([0.35]);
+  });
+
+  it("is not read by going from one place found to the next, however many", async () => {
+    const { view, onPlace } = await reading({ fraction: 0.5 });
+    for (let place = 1; place <= 15; place++) await act(() => view.goToFraction(0.5 + place / 100));
+    expect(await kept(onPlace)).toEqual([]);
+  });
+
+  it("in a book open already: the page reached just before is kept, not the place asked, twice over", async () => {
+    const { view, onPlace, ask, unmount, onAway } = await reading();
+    await act(() => view.at(0.45));
+    ask({ fraction: 0.7 });
+    await waitFor(() => expect(view.lastLocation?.fraction).toBe(0.7));
+    ask({ fraction: 0.2 });
+    await waitFor(() => expect(view.lastLocation?.fraction).toBe(0.2));
+    expect(await kept(onPlace)).toEqual([0.45]);
+    expect(onAway).not.toHaveBeenCalled();
+    // (closed meanwhile, it says where it was: its tab goes back there, see the tabs)
+    unmount();
+    expect(onAway.mock.calls).toEqual([[{ format: "EPUB", cfi: "epubcfi(/6/20)", fraction: 0.2 }]]);
+    expect(onPlace.mock.calls.length).toBe(1);
+  });
+
+  it("a book never opened is not begun by it", async () => {
+    const { onPlace } = await reading({ fraction: 0.7 }, null);
+    expect(await kept(onPlace)).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Back to where I was" })).toBeNull();
+  });
+
+  it("an address of another of the book's files is not asked of this one", async () => {
+    const { container } = await reading({ format: "AZW3", href: "one.xhtml", fraction: 0.7 });
+    expect(engine.gone).toEqual([]);
+    expect(container.querySelector(".reading-percent")?.textContent).toMatch(/^70\s?%$/);
+  });
+});
+
 describe("the place a book is asked at, kept by the tabs", () => {
+  it("a place looked at in a book closed because others were shown is gone back to; not once its tab is closed", () => {
+    new Backend().install();
+    const [lines, events] = [new Lines(async () => []), new LibraryEvents()];
+    const { result } = renderHook(() => useReadingTabs(null, { current: null }, lines, events, () => {}));
+    const [, , book] = madeUpBooks();
+    const place = { format: "EPUB", cfi: "epubcfi(/6/20)", fraction: 0.2 };
+    act(() => result.current.readBook(book));
+    act(() => result.current.lookedAt("uuid-3", place));
+    expect(result.current.askedStarts).toEqual({ "uuid-3": { format: "EPUB", href: place.cfi, fraction: 0.2 } });
+    act(() => result.current.closeTab("uuid-3"));
+    act(() => result.current.lookedAt("uuid-3", place));
+    expect(result.current.askedStarts).toEqual({});
+  });
+
   it("is kept until the reader has gone there, and only when one was asked", () => {
     new Backend().install();
     const [lines, events] = [new Lines(async () => []), new LibraryEvents()];

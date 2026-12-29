@@ -146,23 +146,35 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   // The place a book was asked to be opened at, until the reader has gone there (`arrived`).
   const [askedStarts, setAskedStarts] = useState<Record<string, ReadingStart>>({});
   /**
-   * Opens a book in a tab, at the page where it was left, or at the place given. `at.format`: the
+   * Opens a book in a tab, at the page where it was left, or at the place given, which does not
+   * take the place of that page until it is read on from (`useEngine.ts`, `Visit`). `at.format`: the
    * one chosen on its page, when it has several the reader shows; a book open in another is opened
    * again in this one, at the same part of the book.
    */
   const readBook = useCallback((book: Book, at?: ReadingStart) => {
     if (!readableFormat(book)) return;
     const key = readingKey(book);
+    closed.current.delete(key);
     // (only a format the book has, and the reader shows: this is also given to what calls it with a book alone)
     const format = typeof at?.format === "string" ? at.format.toUpperCase() : null;
     const chosen = format && readableFormat(book, format) === format ? format : null;
     if (chosen) setAskedFormats((asked) => (asked[key] === chosen ? asked : { ...asked, [key]: chosen }));
-    if (at && (typeof at.fraction === "number" || typeof at.href === "string" || typeof at.find === "string")) setAskedStarts((asked) => ({ ...asked, [key]: { ...at } }));
+    if (at && (typeof at.fraction === "number" || typeof at.href === "string" || typeof at.find === "string" || at.notes)) setAskedStarts((asked) => ({ ...asked, [key]: { ...at } }));
     setReading((memory) => (memory ? { ...memory, tabs: memory.tabs.includes(key) ? memory.tabs : [...memory.tabs, key], active: key } : memory));
   }, []);
   /** The reader took the place asked for: a book opened again later is where it was left. */
   const arrived = useCallback((key: string) => setAskedStarts((asked) => without(asked, key)), []);
+  /** Tabs closed by the user: what their reader says on its way out is not for later. */
+  const closed = useRef(new Set<string>());
+  /**
+   * A book closed because others were shown since (`KEPT_OPEN`), at a place that was only looked
+   * at and so is not kept: its tab, shown again, goes back there.
+   */
+  const lookedAt = useCallback((key: string, { format, cfi, fraction }: ReadingPlace) => {
+    if (!closed.current.has(key)) setAskedStarts((asked) => (key in asked ? asked : { ...asked, [key]: { format, href: cfi ?? undefined, fraction } }));
+  }, []);
   const closeTab = useCallback((key: string) => {
+    closed.current.add(key);
     setAskedFormats((asked) => without(asked, key));
     setAskedStarts((asked) => without(asked, key));
     setReading((memory) => {
@@ -199,6 +211,7 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
     askedFormats,
     askedStarts,
     arrived,
+    lookedAt,
     readBook,
     closeTab,
     savePlace,

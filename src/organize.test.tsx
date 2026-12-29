@@ -68,6 +68,55 @@ describe("the page of “To organize”", () => {
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Duplicates" }));
   });
 
+  it("names what two books share, and lists the same text under “Duplicates” once it was compared", async () => {
+    const backend = new Backend(madeUpBooks(6));
+    const twin = (book: Book) => ({ book, files: [{ format: "EPUB", size: 1e6 }], hasDescription: false });
+    const [larger, smaller, unnamed, first, second] = backend.books;
+    let compared = false;
+    let apart = false;
+    backend.answer("overlaps_find", () => {
+      compared = true;
+      return {
+        wholes: [
+          {
+            book: larger,
+            parts: [
+              { book: smaller, share: 0.9, ofWhole: 0.4, sameText: false, names: ["Runaround", "Liar!"] },
+              { book: unnamed, share: 0.5, ofWhole: 0.2, sameText: false, names: [] },
+            ],
+          },
+          { book: first, parts: [{ book: second, share: 1, ofWhole: 0.98, sameText: true, names: [] }] },
+        ],
+        compared: 6,
+        skipped: 0,
+      };
+    });
+    backend.answer("duplicates_find", () => (compared && !apart ? [{ books: [twin(first), twin(second)], reasons: ["sameText"], cautions: ["textTitlesDiffer"], keep: first.id, keepWhy: [] }] : []));
+    backend.answer("duplicates_apart", () => {
+      apart = true;
+      return null;
+    });
+    const user = await openPage(backend);
+    expect(screen.queryByRole("heading", { name: "Duplicates" })).toBeNull();
+
+    await user.click(await screen.findByRole("button", { name: "Compare the text of my books" }));
+    // the two that are the same text are a duplicate like the others, and the page says so
+    const duplicates = (await screen.findByRole("heading", { name: "Duplicates" })).closest("section")!;
+    expect(within(duplicates).getByText(/Same text/)).toBeTruthy();
+    expect(within(duplicates).getByText(/^The same text is under two titles/)).toBeTruthy();
+    const overlaps = screen.getByRole("heading", { name: "Books found in others" }).closest("section")!;
+    const parts = [...overlaps.querySelectorAll<HTMLElement>(".overlap-parts li")];
+    expect(parts).toHaveLength(3);
+    expect(parts[0].textContent).toContain("Parts found there: Runaround · Liar!");
+    expect(parts[1].textContent).not.toContain("Parts found there");
+    expect(parts.map((part) => part.textContent?.includes("These two are also listed under “Duplicates”"))).toEqual([false, false, true]);
+
+    // not to be shown together: "Duplicates" no longer lists them either
+    await user.click(within(parts[2]).getByRole("button", { name: "Do not show these two together" }));
+    expect(backend.asked("duplicates_apart")).toEqual([{ ids: [first.id, second.id] }]);
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Duplicates" })).toBeNull());
+  });
+
   it("says when every book is organized, and offers nothing to do", async () => {
     const backend = new Backend(madeUpBooks(6).map((b): Book => ({ ...b, organized: true })));
     await openPage(backend);

@@ -199,10 +199,12 @@ interface PageProps {
   children: ReactNode;
   /** Under the words of a shelf with no book: the bookcase, bare (none in a table). */
   bare?: ReactNode;
+  /** What is said of it with no book, instead of the usual words. */
+  empty?: string;
 }
 
 /** The page of one shelf: its books, and what can be done with the shelf itself. */
-export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, onOpenSearch, onRemoved, renaming, onRenaming: setRenaming, onMenu, children, bare }: PageProps) {
+export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, onOpenSearch, onRemoved, renaming, onRenaming: setRenaming, onMenu, children, bare, empty }: PageProps) {
   const { t, i18n } = useTranslation();
   const remove = async () => {
     if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name }), { yes: t("shelves.remove"), no: t("book.cancel"), danger: true }))) return;
@@ -272,7 +274,7 @@ export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, on
         children
       ) : (
         <>
-          <p className="muted">{shelf.search ? t("library.noMatch") : t("shelves.emptyShelf")}</p>
+          <p className="muted">{empty ?? (shelf.search ? t("library.noMatch") : t("shelves.emptyShelf"))}</p>
           {bare}
         </>
       )}

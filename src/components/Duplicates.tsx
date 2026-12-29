@@ -19,12 +19,14 @@ interface Props {
   onLibraryChanged: () => void;
   /** Opens a book in Armarius's reader: the surest way to tell two books apart. */
   onRead: (book: Book) => void;
-  /** How many cases were found: the page says it in its first lines. */
-  onFound?: (cases: number) => void;
+  /** The cases found: the page says how many in its first lines. */
+  onFound?: (cases: DuplicateGroup[]) => void;
+  /** Changed when the texts of the books were compared, or two books set apart: looked for again. */
+  compared?: number;
 }
 
-const REASONS: Record<string, string> = { sameFile: "dup.reasonSameFile", sameTitleAuthor: "dup.reasonSameTitleAuthor", sameIsbn: "dup.reasonSameIsbn" };
-const CAUTIONS: Record<string, string> = { titlesDiffer: "dup.cautionTitlesDiffer", seriesDiffer: "dup.cautionSeriesDiffer" };
+const REASONS: Record<string, string> = { sameFile: "dup.reasonSameFile", sameTitleAuthor: "dup.reasonSameTitleAuthor", sameIsbn: "dup.reasonSameIsbn", sameText: "dup.reasonSameText" };
+const CAUTIONS: Record<string, string> = { titlesDiffer: "dup.cautionTitlesDiffer", textTitlesDiffer: "dup.cautionTextTitlesDiffer", seriesDiffer: "dup.cautionSeriesDiffer" };
 const WHYS: Record<string, string> = { organized: "dup.whyOrganized", read: "dup.whyRead", formats: "dup.whyFormats", cover: "dup.whyCover", summary: "dup.whySummary" };
 
 const keyOf = (group: DuplicateGroup) => group.books.map((twin) => twin.book.id).join("-");
@@ -35,7 +37,7 @@ const keyOf = (group: DuplicateGroup) => group.books.map((twin) => twin.book.id)
  * chosen in the comparison; the others' folders go to the recycle bin) or says they are not the
  * same book. Nothing is removed without the user's word.
  */
-export function Duplicates({ lib, events, onLibraryChanged, onRead, onFound }: Props) {
+export function Duplicates({ lib, events, onLibraryChanged, onRead, onFound, compared }: Props) {
   const { t, i18n } = useTranslation();
   const [groups, setGroups] = useState<DuplicateGroup[] | null>(null);
   // case → the book the user chose to keep, when it is not the one proposed
@@ -51,18 +53,18 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead, onFound }: P
     try {
       const found = (await invoke<DuplicateGroup[] | null>("duplicates_find")) ?? [];
       setGroups(found);
-      told.current?.(found.length);
+      told.current?.(found);
     } catch (e) {
       setError(e);
       setGroups([]);
-      told.current?.(0);
+      told.current?.([]);
     }
   }, [told]);
   // (looked for again when the library is read again, and when books come or go)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- looked for again when the library changes
     load();
-  }, [load, lib.importedAt]);
+  }, [load, lib.importedAt, compared]);
   useLibraryEvents(events, (event) => {
     if (newBooks(event)) void load();
   });

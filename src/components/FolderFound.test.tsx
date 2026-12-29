@@ -6,8 +6,11 @@
 import "../testing/window";
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import "../i18n";
-import { FolderFound } from "./FolderFound";
+import i18n from "i18next";
+import { FolderFound, Value, cardLabel } from "./FolderFound";
+import { tellFields } from "../ownFields";
 import { Backend } from "../testing/backend";
 import { foundStandIn } from "../devFound";
 import type { Found } from "../types";
@@ -53,5 +56,42 @@ describe("the folder's page", () => {
     expect(screen.getByRole("button", { name: "Add it as a book" }).className).toBe("primary");
     // and every button of the page has a kind
     for (const button of screen.getAllByRole("button")) expect(button.className, button.textContent ?? "").toMatch(/\b(primary|secondary)\b/);
+  });
+
+  it("says that two versions of the list of one's own fields lose none of them, whichever is kept", async () => {
+    const seen = (path: string) => ({ path, size: 900, modified: Date.UTC(2026, 11, 28, 10) });
+    const asked: unknown[] = [];
+    const copy = ".armarius/fields.sync-conflict-20261228-100000-ABCDEFG.json";
+    const conflict = { copy: seen(copy), of: "other", original: seen(".armarius/fields.json"), book: null, fields: [], same: 0, copyUnreadable: false, originalUnreadable: false };
+    new Backend()
+      .answer("library_found", () => ({ conflicts: [conflict], unfinished: [], unreadable: [], copies: [], left: [] }))
+      .answer("library_settle_conflict", (args) => {
+        asked.push(args);
+        return { changed: { books: [], gone: [], whole: false }, gone: "systemBin" };
+      })
+      .install();
+    render(<FolderFound readings={0} onChanged={() => {}} onBinned={() => {}} />);
+    const one = await screen.findByRole("article", { name: "Two versions of the list of your own fields" });
+    expect(one.textContent).toContain("the fields that only the other has are added to it");
+    await userEvent.setup().click(within(one).getByRole("button", { name: "Keep that one" }));
+    expect(asked).toEqual([{ copy, keep: "copy", picks: {} }]);
+  });
+
+  it("says a field of the user's own by its name and in its words, where two cards differ", () => {
+    tellFields([
+      { id: "f-00000001", name: "Bought at", kind: "text" },
+      { id: "f-00000002", name: "Lent", kind: "yesNo" },
+    ]);
+    const label = (name: string) => cardLabel(i18n.t.bind(i18n), name);
+    // (a field removed since is not said by its number)
+    expect(["fields.f-00000001", "fields.f-99999999", "tags"].map(label)).toEqual(["Bought at", "A field this library no longer has", "Tags"]);
+    render(
+      <>
+        <Value name="fields.f-00000001" value="Paris" />
+        <Value name="fields.f-00000002" value={false} />
+        <Value name="fields.f-00000002" value={null} />
+      </>,
+    );
+    expect([...document.querySelectorAll("span")].map((span) => span.textContent)).toEqual(["Paris", "No", "none"]);
   });
 });

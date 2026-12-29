@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { Fragment, Suspense, lazy, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -24,9 +24,22 @@ import { PAGE_FORMATS, useConvert } from "../useConvert";
 import { useBooksAsked } from "../asking";
 import { useLinesOf, type LineSource } from "../lines";
 import { StarsChoice } from "./StarsChoice";
+import { TO_READ, rateBook, setAside, setFinished } from "../readingLife";
+import { useWindowSetting } from "../windowSettings";
+import { draftedChanges, draftsOf, fieldOfCard, fieldText, useFields, type Drafts, type Field, type FieldWords } from "../ownFields";
 import type { LibraryEvents } from "../libraryEvents";
 import { identifierName } from "../identifiers";
 import { coverLabel, LANGUAGE_CODES, languageName, renderMessage, renderSource, safeSummary, seriesText, summaryToText, textToSummary, type CoverSearch } from "../sorting";
+
+// (the boxes of the library's own fields: read ahead with the pages, see `readAhead`)
+export const loadFieldInputs = () => import("./FieldInputs");
+const FieldInputs = lazy(loadFieldInputs);
+// (the days it was finished, and the card that asks its rating)
+export const loadFinishedDays = () => import("./FinishedDays");
+const FinishedDays = lazy(() => loadFinishedDays().then((m) => ({ default: m.FinishedDays })));
+export const loadRatingCard = () => import("./RatingCard");
+const RatingCard = lazy(() => loadRatingCard().then((m) => ({ default: m.RatingCard })));
+const BookNotes = lazy(() => import("./BookNotes"));
 
 /** A summary longer than this, in letters, is folded: its first lines, and "Read on". */
 const SUMMARY_FOLDED_OVER = 700;
@@ -102,9 +115,11 @@ interface Form {
   publisher: string;
   rating: number;
   summary: string;
+  /** What is typed in the library's own fields. */
+  own: Drafts;
 }
 
-function toForm(d: BookDetails): Form {
+function toForm(d: BookDetails, fields: readonly Field[]): Form {
   const b = d.book;
   const cycle = cycleOf(b);
   const date = b.pubdate?.slice(0, 10) ?? "";
@@ -122,6 +137,7 @@ function toForm(d: BookDetails): Form {
     publisher: d.publisher ?? "",
     rating: (b.rating ?? 0) / 2,
     summary: d.description ? summaryToText(d.description) : "",
+    own: draftsOf(fields, b.fields),
   };
 }
 
@@ -136,8 +152,8 @@ function number(text: string): number | null {
   return text.trim() && Number.isFinite(n) ? n : null;
 }
 
-function toEdit(form: Form, d: BookDetails): BookEdit {
-  const initial = toForm(d);
+function toEdit(form: Form, d: BookDetails, fields: readonly Field[]): BookEdit {
+  const initial = toForm(d, fields);
   const lines = (text: string, separator: RegExp) =>
     text
       .split(separator)
@@ -160,6 +176,8 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
     // the summary is sent only when it was edited: the card may hold richer formatting
     description: form.summary.trim() === initial.summary.trim() ? null : textToSummary(form.summary),
     rating: form.rating || null,
+    // (only those changed: a field left as it was is not written again)
+    fields: draftedChanges(fields, d.book.fields, form.own),
   };
 }
 
@@ -185,6 +203,7 @@ export function BookPage({
   events,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const fields = useFields();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
@@ -347,6 +366,9 @@ export function BookPage({
   const [menu, setMenu] = useState<Menu | null>(null);
   // a shelf being named, from "New shelf…" of the menu
   const [naming, setNaming] = useState(false);
+  // the book was marked as read here: its rating asked, and the day
+  const askRating = useWindowSetting("askRating");
+  const [asking, setAsking] = useState(false);
   // a long summary, unfolded
   const [wholeSummary, setWholeSummary] = useState(false);
   // (looked for while the page is shown: plugging a reader in is enough for "Send to")
@@ -398,7 +420,7 @@ export function BookPage({
 
   const save = async () => {
     if (!form) return;
-    if (await change(() => invoke("book_update", { id, edit: toEdit(form, details) }), t("book.saved"))) {
+    if (await change(() => invoke("book_update", { id, edit: toEdit(form, details, fields) }), t("book.saved"))) {
       setForm(null);
       onSaved(form.title.trim());
     }
@@ -495,17 +517,16 @@ export function BookPage({
     }
   };
 
-  /**
-   * The rating set with a click on its stars; the star already set takes it away. The rest of the
-   * card is sent back as it is (its authors and tags as lists: a tag holding a comma stays whole).
-   */
-  const rate = (n: number) => {
-    const rating = n === Math.round(stars) ? 0 : n;
-    const edit: BookEdit = { ...toEdit(toForm(details), details), authors: b.authors, tags: b.tags, rating: rating || null };
-    void change(() => invoke("book_update", { id, edit }), t("book.saved"));
-  };
+  /** The rating set with a click on its stars; the star already set takes it away. */
+  const rate = (n: number) => void change(() => rateBook(id, n === Math.round(stars) ? null : n), sayWhat({ kind: "rated", count: 1, name: b.title }));
 
-  const setRead = () => change(() => invoke("book_set_read", { id, read: b.read !== "read" }), sayWhat({ kind: b.read === "read" ? "unread" : "read", count: 1, name: b.title }));
+  // (no day is written: a book marked by hand was often finished long ago. The card asks which)
+  const setRead = async () => {
+    const read = b.read !== "read";
+    setAsking(false);
+    const done = await change(() => invoke("book_set_read", { id, read, on: null }), sayWhat({ kind: read ? "read" : "unread", count: 1, name: b.title }));
+    setAsking(done && read && askRating);
+  };
 
   // the files the reader shows, and the one "Read" opens: left in, chosen since, or the most comfortable
   const readable = readableFormats(b);
@@ -513,9 +534,30 @@ export function BookPage({
 
   /** The book's menu "⋯": what is done less often than reading it. */
   const bookMenu = (): MenuItem[] => {
-    const items: MenuItem[] = [{ key: "organize", label: t("collect.thisBook"), disabled: busy, onSelect: () => onSort(b) }];
+    const items: MenuItem[] = [];
     if (shelves) {
-      const manual = shelves.list.filter((s) => !s.search);
+      const on = !!shelves.list.find((s) => s.id === TO_READ)?.books.includes(id);
+      items.push({
+        key: "toRead",
+        label: t(on ? "readingLife.readNextOff" : "readingLife.readNext"),
+        onSelect: () =>
+          void shelves.put(TO_READ, [id], !on).then((done) => {
+            if (done) sayPut(done, [id], !on);
+          }),
+      });
+    }
+    if (b.read !== "read") {
+      const aside = b.read !== "aside";
+      items.push({
+        key: "aside",
+        label: t(aside ? "readingLife.setAside" : "readingLife.resume"),
+        disabled: busy,
+        onSelect: () => void change(() => setAside(id, aside), sayWhat({ kind: aside ? "aside" : "notAside", count: 1, name: b.title })),
+      });
+    }
+    items.push({ key: "organize", label: t("collect.thisBook"), disabled: busy, separated: items.length > 0, onSelect: () => onSort(b) });
+    if (shelves) {
+      const manual = shelves.list.filter((s) => !s.search && s.id !== TO_READ);
       manual.forEach((shelf, i) => {
         const on = shelf.books.includes(id);
         items.push({
@@ -574,7 +616,7 @@ export function BookPage({
     return items;
   };
 
-  const field = (key: keyof Form, label: string, hint?: string, wide?: boolean) => (
+  const field = (key: Exclude<keyof Form, "own">, label: string, hint?: string, wide?: boolean) => (
     <label className={wide ? "book-field book-field-wide" : "book-field"}>
       <span>{label}</span>
       <input
@@ -591,7 +633,11 @@ export function BookPage({
     </label>
   );
 
-  const sources = Object.entries(details.sources).filter(([name]) => FIELD_LABELS[name]);
+  const labelOf = (name: string) => (FIELD_LABELS[name] ? t(FIELD_LABELS[name]) : fieldOfCard(name, fields)?.name);
+  const sources = Object.entries(details.sources).filter(([name]) => labelOf(name));
+  // the library's own fields this book has something in
+  const words: FieldWords = { yes: t("readerBooks.yes"), no: t("readerBooks.no"), language: i18n.language };
+  const ownLines = fields.map((f) => ({ field: f, said: fieldText(f, b.fields?.[f.id], words) })).filter((line) => line.said);
   const added = b.added ? new Date(b.added.replace(" ", "T")) : null;
   const addedOn = added && !Number.isNaN(added.getTime()) ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(added) : "";
   const shownCover = cover ?? thumbUrl(lib, b);
@@ -686,6 +732,11 @@ export function BookPage({
                 <span aria-hidden="true">▾</span>
               </button>
             ) : null}
+            {details.notes === undefined ? null : (
+              <Suspense fallback={null}>
+                <BookNotes book={id} count={details.notes} onOpen={readNow ? () => onRead(b, { notes: true }) : undefined} onChanged={() => void load()} />
+              </Suspense>
+            )}
             <button type="button" className="secondary" onClick={setRead} disabled={busy}>
               {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
             </button>
@@ -857,6 +908,11 @@ export function BookPage({
               <StarsChoice value={Math.round(form.rating)} onChange={(n) => setForm({ ...form, rating: n ?? 0 })} labelledBy="t-rating" />
             </div>
             {field("tags", t("book.formTags"), t("book.formTagsHint"), true)}
+            {fields.length ? (
+              <Suspense fallback={null}>
+                <FieldInputs fields={fields} books={[b]} drafts={form.own} onDraft={(own, typed) => setForm((f) => (f ? { ...f, own: { ...f.own, [own]: typed ?? "" } } : f))} />
+              </Suspense>
+            ) : null}
             <label className="book-field book-field-wide">
               <span>{t("book.formSummary")}</span>
               <textarea dir="auto" rows={10} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.currentTarget.value })} />
@@ -873,12 +929,25 @@ export function BookPage({
           </form>
         ) : (
           <main className="book-main">
+            {asking && b.read === "read" ? (
+              <Suspense fallback={null}>
+                <RatingCard
+                  book={b}
+                  day="none"
+                  onChanged={(now) => {
+                    onChanged(now);
+                    void load();
+                  }}
+                  onClose={() => setAsking(false)}
+                />
+              </Suspense>
+            ) : null}
             <header className="book-heading">
               <div className="book-title-line">
                 <h1>
                   <bdi>{b.title}</bdi>
                 </h1>
-                <button type="button" className="secondary book-edit" onClick={() => setForm(toForm(details))} disabled={busy}>
+                <button type="button" className="secondary book-edit" onClick={() => setForm(toForm(details, fields))} disabled={busy}>
                   {t("book.edit")}
                 </button>
               </div>
@@ -937,6 +1006,12 @@ export function BookPage({
                   </button>
                 ))}
               </div>
+              {b.read === "aside" ? <p className="muted book-aside">{t("readingLife.aside")}</p> : null}
+              {b.read === "read" || details.finished?.length ? (
+                <Suspense fallback={null}>
+                  <FinishedDays days={details.finished ?? []} busy={busy} onDays={(days) => void change(() => setFinished(id, days), sayWhat({ kind: "finished", count: 1, name: b.title }))} />
+                </Suspense>
+              ) : null}
               {b.tags.length ? (
                 <ul className="book-tags" aria-label={t("sort.fields.tags")}>
                   {b.tags.map((tag) => (
@@ -953,6 +1028,26 @@ export function BookPage({
                     </li>
                   ))}
                 </ul>
+              ) : null}
+              {ownLines.length ? (
+                <dl className="book-own">
+                  {ownLines.map(({ field: f, said }) => (
+                    <div key={f.id}>
+                      <dt>
+                        <bdi>{f.name}</bdi>
+                      </dt>
+                      <dd dir="auto">
+                        {f.stars && said.startsWith("★") ? (
+                          <span role="img" aria-label={t("book.stars", { count: said.length, n: nf.format(said.length) })}>
+                            {said}
+                          </span>
+                        ) : (
+                          said
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               ) : null}
             </header>
 
@@ -1013,7 +1108,7 @@ export function BookPage({
                   <ul className="book-sources">
                     {sources.map(([name, source]) => (
                       <li key={name}>
-                        <span>{t(FIELD_LABELS[name])}</span> <span className="muted">— {renderSource(t, source)}</span>
+                        <span>{labelOf(name)}</span> <span className="muted">— {renderSource(t, source)}</span>
                       </li>
                     ))}
                   </ul>

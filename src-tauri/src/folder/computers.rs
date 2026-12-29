@@ -8,6 +8,7 @@
 //! ```text
 //! <library>/.armarius/computers/<identity>/computer.json   { id, name, system, seen }
 //! <library>/.armarius/computers/<identity>/places.json     { version, places: { <card's id>: Place } }
+//! <library>/.armarius/computers/<identity>/journal/        what was read, and when (`journal.rs`)
 //! ```
 //!
 //! so that no sync tool ever meets two versions of one of these files. Nothing is written there
@@ -112,6 +113,13 @@ pub fn set_name(data: &Path, library: Option<&Path>, name: &str, now: i64) -> Ap
         let _ = say(library, &computer, now);
     }
     Ok(computer)
+}
+
+/// This computer's own folder in the library (not made here). A library that is not there (its disk
+/// unplugged) is an error: its folder is never made again under its name.
+pub fn own_folder(library: &Path, data: &Path) -> AppResult<PathBuf> {
+    read_marker(library).ok_or_else(|| AppError::new("libraryUnreachable", library.display()))?;
+    Ok(folder(library, &this(data)?.id))
 }
 
 fn folder(library: &Path, id: &str) -> PathBuf {
@@ -306,6 +314,24 @@ mod tests {
         assert_eq!(set_name(&two.here, None, &"n".repeat(500), NOW).unwrap().name.len(), NAME_LENGTH);
         // an empty name is the system's again
         assert_eq!(set_name(&two.here, None, " ", NOW).unwrap(), first);
+    }
+
+    #[test]
+    fn a_computer_keeps_its_folder() {
+        let two = two_computers("folder");
+        // no library there: nothing is made
+        let away = two.tmp.join("away");
+        assert_eq!(own_folder(&away, &two.here).unwrap_err().code, "libraryUnreachable");
+        assert!(!away.exists());
+        let mine = own_folder(&two.library, &two.here).unwrap();
+        assert_eq!(own_folder(&two.library, &two.here).unwrap(), mine);
+        assert_ne!(own_folder(&two.library, &two.there).unwrap(), mine);
+        // what else the file says is kept, and an identity made elsewhere is taken
+        fs::write(two.here.join(OWN_FILE), r#"{"id":"0123456789abcdef","name":"The study"}"#).unwrap();
+        assert!(own_folder(&two.library, &two.here).unwrap().ends_with("0123456789abcdef"));
+        fs::write(two.here.join(OWN_FILE), r#"{"id":"../..","name":"The study"}"#).unwrap();
+        assert!(!own_folder(&two.library, &two.here).unwrap().to_string_lossy().contains(".."));
+        assert!(fs::read_to_string(two.here.join(OWN_FILE)).unwrap().contains("The study"));
     }
 
     #[test]

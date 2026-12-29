@@ -16,6 +16,7 @@ mod hostile_files;
 mod library_opening;
 mod network;
 mod organizing;
+mod own_fields;
 mod startup;
 
 use crate::folder::card::{CARD_FORMAT, COVER_FILE, Card};

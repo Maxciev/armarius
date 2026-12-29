@@ -17,6 +17,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+# the words of the library in a browser, taken from the window's (build.rs)
+serde_json = "1"
 
 [dependencies]
 tauri = { version = "2", features = ["protocol-asset"] }
@@ -48,6 +50,8 @@ html-escape = "0.3.1"
 fs4 = { version = "0.13", default-features = false, features = ["sync"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 sha2 = "0.11.1"
+# KOReader names a book, and says a password, by its MD5: read, never trusted (see `served/kosync.rs`)
+md-5 = "0.11.0"
 # already built for the connector's protocol: a picture, as an assistant is sent it
 base64 = "0.23"
 zip = { version = "9.8.2", default-features = false, features = ["deflate"] }

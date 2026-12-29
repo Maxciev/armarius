@@ -11,12 +11,22 @@ use super::find::{self, Filters};
 use super::{index, lock};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 const SHELVES_DIR: &str = ".armarius/shelves";
 const NAME_LENGTH: usize = 80;
+
+/// The shelf "To read" (READING-LIFE.md, decision 3): the library's own, an ordered list, made the
+/// first time a book is put on it. Its identity is its name, so that two computers that each make it
+/// make the same one.
+pub const TO_READ: &str = "to-read";
+/// What its file says it is, for the window to name it in the user's language.
+const TO_READ_KIND: &str = "toRead";
+/// Its name in the file, for an Armarius that does not know the kind.
+const TO_READ_NAME: &str = "To read";
 
 /// The search a smart shelf keeps.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -32,6 +42,9 @@ pub struct Search {
 struct Kept {
     id: String,
     name: String,
+    /// "toRead" for the shelf of the books to read; absent for the user's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kind: Option<String>,
     /// The books put on the shelf by hand (their cards' ids), in the order they were put.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     books: Vec<String>,
@@ -53,6 +66,9 @@ struct Kept {
 pub struct Shelf {
     pub id: String,
     pub name: String,
+    /// "toRead" for the shelf of the books to read; absent for the user's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     /// The search of a smart shelf; absent for a shelf made by hand.
     pub search: Option<Search>,
     pub pinned: bool,
@@ -119,7 +135,7 @@ fn shown(library: &Path, data: &Path, kept: Kept, ids: &HashMap<String, i64>, no
         Some(search) => find::find(data, Some(library), &search.query, &search.filters, now).map(|found| found.ids).unwrap_or_default(),
         None => kept.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect(),
     };
-    Shelf { id: kept.id, name: kept.name, search: kept.search, pinned: kept.pinned, books, created: kept.created }
+    Shelf { id: kept.id, name: kept.name, kind: kept.kind, search: kept.search, pinned: kept.pinned, books, created: kept.created }
 }
 
 fn show(library: &Path, data: &Path, kept: Kept, now: i64) -> AppResult<Shelf> {
@@ -149,6 +165,7 @@ pub fn create(library: &Path, data: &Path, name: &str, search: Option<Search>, b
     let kept = Kept {
         id: uuid::Uuid::new_v4().to_string(),
         name: clean_name(name)?,
+        kind: None,
         books: if search.is_some() { Vec::new() } else { books.iter().filter_map(|id| uuids.get(id).cloned()).collect() },
         search,
         pinned: true,
@@ -188,10 +205,78 @@ pub fn change(library: &Path, data: &Path, id: &str, change: Change, now: i64) -
     show(library, data, kept, now)
 }
 
-/// Puts books on a shelf made by hand, or takes them off it.
+/// Makes the shelf "To read", empty, unless there is one.
+fn make_to_read(library: &Path, now: i64) -> AppResult<()> {
+    let _held = lock::hold([lock::shelf(TO_READ)]);
+    let file = path(library, TO_READ)?;
+    if file.exists() {
+        return Ok(());
+    }
+    let when = card::iso(now);
+    let kept = Kept { id: TO_READ.into(), name: TO_READ_NAME.into(), kind: Some(TO_READ_KIND.into()), pinned: true, created: when.clone(), changed: when, ..Default::default() };
+    fs::create_dir_all(library.join(SHELVES_DIR))?;
+    // (one a sync tool brings at this moment is not written over)
+    card::write_json_unless_changed(&file, &kept, None)?;
+    Ok(())
+}
+
+/// Takes a book (its card's id) off the shelf "To read", since it was read: the place it had there;
+/// None when it was not on it, or the shelf could not be written.
+pub fn leave_to_read(library: &Path, book: &str, now: i64) -> Option<usize> {
+    // (looked at first: most books read are on no such shelf, and its file is then left alone)
+    read(library, TO_READ).ok()?.books.iter().position(|uuid| uuid == book)?;
+    let place = Cell::new(None);
+    rewrite(library, TO_READ, now, |kept| {
+        place.set(kept.books.iter().position(|uuid| uuid == book));
+        kept.books.retain(|uuid| uuid != book);
+        Ok(())
+    })
+    .ok()?;
+    place.get()
+}
+
+/// Puts a book back on the shelf "To read" where it was; false when there is no such shelf any more,
+/// or the book is on it already.
+pub fn back_to_read(library: &Path, book: &str, place: usize, now: i64) -> bool {
+    let put = Cell::new(false);
+    let written = rewrite(library, TO_READ, now, |kept| {
+        put.set(!kept.books.iter().any(|uuid| uuid == book));
+        if put.get() {
+            kept.books.insert(place.min(kept.books.len()), book.to_string());
+        }
+        Ok(())
+    });
+    written.is_ok() && put.get()
+}
+
+/// Puts the books of a shelf made by hand in this order. A book of the shelf not named here (put on
+/// it since the window read it, or whose folder is not there now) keeps its place, and one named
+/// that is not on the shelf is not put on it.
+pub fn order(library: &Path, data: &Path, id: &str, books: &[i64], now: i64) -> AppResult<Shelf> {
+    let uuids: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
+    let mut seen = HashSet::new();
+    let wanted: Vec<&String> = books.iter().filter_map(|id| uuids.get(id)).filter(|uuid| seen.insert(*uuid)).collect();
+    let kept = rewrite(library, id, now, |kept| {
+        if kept.search.is_some() {
+            return Err(AppError::new("shelfSmart", &kept.name));
+        }
+        let there: HashSet<&String> = kept.books.iter().collect();
+        let mut next = wanted.iter().filter(|uuid| there.contains(**uuid)).map(|uuid| (*uuid).clone());
+        let named: HashSet<&String> = wanted.iter().copied().collect();
+        kept.books = kept.books.iter().map(|uuid| if named.contains(uuid) { next.next().unwrap_or_else(|| uuid.clone()) } else { uuid.clone() }).collect();
+        Ok(())
+    })?;
+    show(library, data, kept, now)
+}
+
+/// Puts books on a shelf made by hand, or takes them off it. The shelf "To read" is made when it is
+/// not there.
 pub fn put(library: &Path, data: &Path, id: &str, books: &[i64], on: bool, now: i64) -> AppResult<Shelf> {
     let uuids: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
     let chosen: Vec<&String> = books.iter().filter_map(|id| uuids.get(id)).collect();
+    if on && id == TO_READ {
+        make_to_read(library, now)?;
+    }
     let kept = rewrite(library, id, now, |kept| {
         if kept.search.is_some() {
             return Err(AppError::new("shelfSmart", &kept.name));
@@ -215,6 +300,10 @@ pub fn put(library: &Path, data: &Path, id: &str, books: &[i64], on: bool, now: 
 /// The books put by hand on a shelf (their cards' ids), as its file holds them now: what the
 /// journal of gestures looks at before books are put on it or taken off (`undo.rs`).
 pub fn hand_books(library: &Path, id: &str) -> AppResult<Vec<String>> {
+    // (not made yet: it has none)
+    if id == TO_READ && !path(library, id)?.exists() {
+        return Ok(Vec::new());
+    }
     read(library, id).map(|kept| kept.books)
 }
 

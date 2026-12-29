@@ -24,7 +24,7 @@ use super::card::{self, BookFile, COVER_FILE, Card, Open, extension_of, own_file
 use super::create::{copy_checked, hash_file};
 use super::found::{self, Side};
 use super::undo::{Way, changed_back, files_back};
-use super::{bin, edit, index, lock, names, notes};
+use super::{bin, edit, index, lock, marks, names, notes};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::durable;
@@ -103,12 +103,13 @@ const NOT_CHOSEN: [&str; 5] = ["id", "format", "files", "cover", "renaming"];
 /// The fields of a card that are Armarius's own record of the book, not what the user reads of it:
 /// not offered as a choice, and taken as the choice made before the user's says (`proposed`: the
 /// date added the earlier; when it was organized, and where it came from, the book that has one,
-/// else the one changed last).
-const NOT_ASKED: [&str; 3] = ["added", "organized", "origin"];
+/// else the one changed last). The days finished are those of both, and "set aside" goes with the
+/// reading chosen (`merge_noted`).
+const NOT_ASKED: [&str; 5] = ["added", "organized", "origin", "aside", "finished"];
 
 fn fields_of(card: &Card) -> AppResult<Map<String, Value>> {
     match serde_json::to_value(card).map_err(|e| AppError::new("internal", e))? {
-        Value::Object(fields) => Ok(fields),
+        Value::Object(fields) => Ok(super::fields::apart(fields)),
         _ => Err(AppError::new("internal", "a card that is no object")),
     }
 }
@@ -178,6 +179,12 @@ fn brought<'a>(keep: &Card, other: &'a Card) -> Vec<&'a BookFile> {
         }
     }
     out
+}
+
+/// The formats of which the book kept has a file of its own, not the other's.
+pub(super) fn another_file(keep: &Card, other: &Card) -> Vec<String> {
+    let same = |a: &BookFile, b: &BookFile| a.format.eq_ignore_ascii_case(&b.format) && a.sha256.is_some() && a.sha256 == b.sha256;
+    keep.files.iter().filter(|own| !other.files.iter().any(|f| same(own, f))).map(|own| own.format.clone()).collect()
 }
 
 fn place(data: &Path, id: i64) -> AppResult<index::Location> {
@@ -286,9 +293,7 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     let sources: Vec<(PathBuf, &BookFile)> = brought(&open.card, &theirs).into_iter().map(|f| Ok((own_file(&from, &f.name).ok_or_else(|| missing(f))?, f))).collect::<AppResult<_>>()?;
     let added = copy_in(&dir, &stem, &sources)?;
     let formats: Vec<String> = added.iter().map(|f| f.format.clone()).collect();
-    // the formats of which the book kept has a file of its own, not the other's
-    let same = |a: &BookFile, b: &BookFile| a.format.eq_ignore_ascii_case(&b.format) && a.sha256.is_some() && a.sha256 == b.sha256;
-    let another_file: Vec<String> = open.card.files.iter().filter(|own| !theirs.files.iter().any(|f| same(own, f))).map(|own| own.format.clone()).collect();
+    let another_file = another_file(&open.card, &theirs);
     super::cut_point();
     note_files_in(&mut open, keep, added, now, noted)?;
     super::cut_point();
@@ -307,12 +312,21 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
         };
         sides.insert(field.name.clone(), if pick == Pick::Keep { Side::Original } else { Side::Copy });
     }
-    let mut chosen: Card = serde_json::from_value(Value::Object(found::merged(&mine, &other_fields, None, &sides)?)).map_err(|e| AppError::new("internal", e))?;
+    let mut chosen: Card = serde_json::from_value(Value::Object(super::fields::together(found::merged(&mine, &other_fields, None, &sides)?))).map_err(|e| AppError::new("internal", e))?;
     // the identifiers of both: the one chosen, then what the other adds
     let (first, second) = if sides.get("identifiers") == Some(&Side::Copy) { (&theirs, &open.card) } else { (&open.card, &theirs) };
     chosen.identifiers = first.identifiers.clone();
     for (kind, value) in &second.identifiers {
         chosen.identifiers.entry(kind.clone()).or_insert_with(|| value.clone());
+    }
+    chosen.finished = marks::days_of(open.card.finished.iter().chain(&theirs.finished).cloned());
+    chosen.aside = match sides.get("reading") {
+        Some(Side::Copy) => theirs.aside.clone(),
+        Some(Side::Original) => open.card.aside.clone(),
+        None => open.card.aside.clone().or_else(|| theirs.aside.clone()),
+    };
+    if marks::is_read(&chosen) {
+        chosen.aside = None;
     }
     let has_cover = dir.join(COVER_FILE).is_file();
     let other_cover = from.join(COVER_FILE).is_file()
@@ -710,6 +724,128 @@ mod tests {
         assert_eq!(texts(&place, first), ["in between"]);
     }
 
+    fn put(place: &Place, id: i64, draft: &notes::NoteDraft, now: i64) -> notes::Note {
+        notes::put(&place.library, &place.data, id, draft, now).unwrap()
+    }
+
+    fn notes_file(place: &Place, id: i64) -> PathBuf {
+        place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder).join(notes::NOTES_FILE)
+    }
+
+    fn refuses(_: &Path) -> Result<(), String> {
+        Err("no bin here".into())
+    }
+
+    #[test]
+    fn a_merge_done_again_brings_the_notes_whatever_became_of_their_step() {
+        // the taking back could not write the notes of the book kept (another program's file)
+        let (place, first, second) = with_a_note("step-left");
+        merge_recorded(&place, first, second, &refuses);
+        let file = notes_file(&place, first);
+        let bytes = fs::read(&file).unwrap();
+        fs::write(&file, "{ cut").unwrap();
+        assert_eq!(turn(&place, true).left.len(), 1);
+        fs::write(&file, bytes).unwrap();
+        put(&place, other_than(&place, first), &notes::tests::highlight("in between", 0.5), 1_795_500_100);
+        assert!(turn(&place, false).left.is_empty());
+        assert_eq!(index::load(&place.data).unwrap().len(), 1);
+        assert_eq!(texts(&place, first), ["the second's", "in between"]);
+        // and that step is one to take back again
+        assert!(turn(&place, true).left.is_empty());
+        assert_eq!(texts(&place, first), Vec::<String>::new());
+        assert_eq!(texts(&place, other_than(&place, first)), ["the second's", "in between"]);
+    }
+
+    #[test]
+    fn a_merge_whose_taking_back_was_stopped_brings_the_notes_when_done_again() {
+        let (place, first, second) = with_a_note("step-done");
+        merge_recorded(&place, first, second, &refuses);
+        // stopped once the other book is back
+        let cancel = AtomicBool::new(false);
+        let bins = undo::Bins { take: &refuses, restore: &refuses };
+        let stop = |_: usize, _: usize| cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(undo::turn(&place.library, &place.data, None, true, 1_795_500_050, &cancel, &stop, &bins).unwrap().stopped);
+        put(&place, other_than(&place, first), &notes::tests::highlight("in between", 0.5), 1_795_500_100);
+        assert!(turn(&place, false).left.is_empty());
+        assert_eq!(index::load(&place.data).unwrap().len(), 1);
+        assert_eq!(texts(&place, first), ["the second's", "in between"]);
+        // what the merge had brought the first time is still known as brought
+        assert!(turn(&place, true).left.is_empty());
+        assert_eq!(texts(&place, first), Vec::<String>::new());
+    }
+
+    /// The journal's only gesture, as a version that knew nothing of notes wrote it; without the
+    /// steps of the book kept too when `bare`.
+    fn as_an_earlier_version(place: &Place, bare: bool) {
+        let file = fs::read_dir(place.data.join("gestures")).unwrap().flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e == "json")).unwrap();
+        let mut entry: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        entry["steps"].as_array_mut().unwrap().retain(|step| {
+            let way = step["way"].to_string();
+            !way.contains("brought") && (!bare || way.contains("entry\"") && !way.contains("entries"))
+        });
+        fs::write(&file, serde_json::to_vec(&entry).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_merge_noted_by_an_earlier_version_brings_the_notes_when_done_again() {
+        for bare in [false, true] {
+            let (place, first, second) = two_morts(if bare { "earlier-bare" } else { "earlier" });
+            merge_recorded(&place, first, second, &refuses);
+            as_an_earlier_version(&place, bare);
+            assert!(turn(&place, true).left.is_empty());
+            put(&place, other_than(&place, first), &notes::tests::highlight("in between", 0.5), 1_795_500_100);
+            let again = turn(&place, false);
+            if bare {
+                // nothing says which book was kept: the one with notes stays
+                assert_eq!((again.left.len(), index::load(&place.data).unwrap().len()), (1, 2));
+                assert_eq!(texts(&place, other_than(&place, first)), ["in between"]);
+            } else {
+                assert!(again.left.is_empty());
+                assert_eq!((index::load(&place.data).unwrap().len(), texts(&place, first)), (1, vec!["in between".to_string()]));
+            }
+        }
+    }
+
+    #[test]
+    fn words_written_on_one_note_in_both_books_are_both_kept() {
+        let (place, first, second) = with_a_note("both");
+        let words = |id: i64| notes::get(&place.library, &place.data, id).unwrap().into_iter().map(|n| n.words).collect::<Vec<_>>();
+        let write = |id: i64, words: &str, now: i64| {
+            let note = notes::get(&place.library, &place.data, id).unwrap().remove(0);
+            put(&place, id, &notes::NoteDraft { id: Some(note.id), words: words.into(), ..notes::tests::highlight("the second's", 0.2) }, now)
+        };
+        merge_recorded(&place, first, second, &refuses);
+        write(first, "in the one kept", 1_795_500_010);
+        assert!(turn(&place, true).left.is_empty());
+        let second = other_than(&place, first);
+        write(second, "in the other", 1_795_500_100);
+        assert!(turn(&place, false).left.is_empty());
+        let both = |id: i64| words(id).into_iter().collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>();
+        assert_eq!(both(first), ["in the one kept", "in the other"]);
+        // each goes back to its book
+        assert!(turn(&place, true).left.is_empty());
+        let second = other_than(&place, first);
+        assert_eq!((words(first), words(second)), (vec!["in the one kept".to_string()], vec!["in the other".to_string()]));
+        // and once more, by hand and again: no third
+        merge_recorded(&place, first, second, &refuses);
+        assert_eq!(both(first), ["in the one kept", "in the other"]);
+        assert_eq!(words(first).len(), 2);
+        assert!(turn(&place, true).left.is_empty() && turn(&place, false).left.is_empty());
+        assert_eq!(words(first).len(), 2);
+    }
+
+    #[test]
+    fn a_note_removed_after_a_merge_was_taken_back_stays_removed_when_it_is_done_again() {
+        let (place, first, second) = with_a_note("removed-since");
+        merge_recorded(&place, first, second, &refuses);
+        assert!(turn(&place, true).left.is_empty());
+        let second = other_than(&place, first);
+        let note = notes::get(&place.library, &place.data, second).unwrap().remove(0);
+        notes::remove(&place.library, &place.data, second, &note.id, 1_795_500_100).unwrap();
+        assert!(turn(&place, false).left.is_empty());
+        assert_eq!((index::load(&place.data).unwrap().len(), texts(&place, first).len()), (1, 0));
+    }
+
     #[test]
     fn a_file_attached_and_a_format_replaced_come_back() {
         let (place, first, _) = two_morts("attach");
@@ -833,6 +969,26 @@ mod tests {
             let back = edit::undo(&place.library, &place.data, first).unwrap();
             assert_eq!(back.read.as_deref(), since.then_some("read"), "set since: {since}");
         }
+    }
+
+    /// Two copies read at two times are one book read twice; what is set aside goes with the reading.
+    #[test]
+    fn two_books_made_one_keep_the_days_of_both() {
+        let (place, first, second) = two_morts("days");
+        let (library, data) = (&place.library, &place.data);
+        for (id, days) in [(first, ["2024-08-02", "2026-03-14"]), (second, ["2020-01-01", "2026-03-14"])] {
+            marks::set_finished(library, data, id, &days.map(str::to_string), 1_795_430_000, &mut Vec::new()).unwrap();
+        }
+        // (the second is read: the reading further on is taken, and the book is not set aside)
+        marks::set_aside(library, data, first, true, 1_795_430_000, &mut Vec::new()).unwrap();
+        let compared = compare(library, data, first, second).unwrap();
+        assert!(compared.fields.iter().all(|f| !["aside", "finished"].contains(&f.name.as_str())), "no choice offered");
+        merge_noted(library, data, first, second, &Picks::default(), 1_795_500_000, &|_: &Path| Err("no bin".to_string()), &mut Vec::new()).unwrap();
+        let details = edit::details(library, data, first).unwrap();
+        assert_eq!((details.finished, details.book.read.as_deref()), (vec!["2020-01-01".into(), "2024-08-02".into(), "2026-03-14".to_string()], Some("read")));
+        edit::undo(library, data, first).unwrap();
+        let details = edit::details(library, data, first).unwrap();
+        assert_eq!((details.finished.len(), details.book.read.as_deref()), (2, Some("aside")));
     }
 
     /// A file another program lets be read, and neither moved nor deleted (a reader on Windows).

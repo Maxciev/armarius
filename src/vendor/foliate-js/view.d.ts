@@ -26,6 +26,8 @@ export interface Relocation {
   tocItem?: TocItem | null;
   location?: { current: number; next: number; total: number };
   section?: { current: number; total: number };
+  /** What shows of the page, in one that flows. */
+  range?: Range | null;
 }
 
 /** What is drawn over the text: the place it covers (a CFI), and whatever else its maker keeps with it. */
@@ -38,6 +40,14 @@ export interface Annotation {
 export interface Resolved {
   index: number;
   anchor?: (doc: Document) => Range | Element | number;
+}
+
+/** What is drawn over a page that flows, each thing by its name. */
+export interface Overlayer {
+  add(name: string, range: Range, draw: Draw, options?: Record<string, unknown>): void;
+  remove(name: string): void;
+  /** What covers a point of the page, the last drawn first. */
+  hitTest(point: { x: number; y: number }): [name: string, range: Range] | [];
 }
 
 /** Draws what covers those boxes (`overlayer.js` has the usual ones: `Overlayer.highlight`, `underline`…). */
@@ -53,10 +63,14 @@ export interface SearchOptions {
   /** How the places found are marked on the page; an outline when it says nothing. */
   draw?: Draw;
   drawOptions?: Record<string, unknown>;
+  /** Which nodes of a page are looked in (a `NodeFilter`'s answer), in place of all but scripts and styles. */
+  acceptNode?: (node: Node) => number;
 }
 
 export interface Found {
   cfi: string;
+  /** Its chapter, as the contents say it: in a search of the whole book. */
+  label?: string;
   excerpt: { pre: string; match: string; post: string };
 }
 
@@ -64,7 +78,7 @@ export interface Found {
  * What a search answers, one after the other: how far it is (the whole book), what a chapter holds
  * (the whole book), a place (one part of the book), and at the end "done".
  */
-export type SearchAnswer = { progress: number } | { label: string; subitems: Found[] } | Found | "done";
+export type SearchAnswer = { progress: number } | { index: number; label: string; subitems: Found[] } | Found | "done";
 
 /** The text of the page cut into what is said aloud (`tts.js`): each call answers SSML, or nothing at the end. */
 export interface Speech {
@@ -112,10 +126,19 @@ export interface FoliateRenderer extends HTMLElement {
   size?: number;
   sideProp?: "width" | "height";
   scrolled?: boolean;
+  /** A chapter scrolled: the pixels from its top to the top and to the foot of what shows, and its whole height (`vertical-rl`: widths). */
+  start?: number;
+  end?: number;
+  viewSize?: number;
   /** The pages laid out now. `overlayer`: what is drawn over one that flows. */
-  getContents: () => { index?: number; doc: Document; overlayer?: unknown }[];
+  getContents: () => { index?: number; doc: Document; overlayer?: Overlayer }[];
+  /** A book of pages: the two (or the one) shown together that hold this part of the book. */
+  getSpreadOf?: (section: FoliateBook["sections"][number]) => { index: number } | undefined;
   /** Turns to the page that holds this. */
   scrollToAnchor?: (anchor: Range | Element | number, select?: boolean) => Promise<void>;
+  /** The part of the book after the one shown, or before it. Nothing while a page is being turned. */
+  nextSection?: () => Promise<void>;
+  prevSection?: () => Promise<void>;
   setStyles?: (css: string | [string, string]) => void;
   /** The page shown of the chapter (from 1), and the chapter's pages plus two (one blank at each end). */
   page?: number;
@@ -129,7 +152,8 @@ export class View extends HTMLElement {
   renderer: FoliateRenderer;
   isFixedLayout: boolean;
   lastLocation: Relocation | null;
-  history: EventTarget & { back: () => void; canGoBack: boolean };
+  /** The places gone to; "popstate" (its `detail.state`) says the one gone back to. */
+  history: EventTarget & { back: () => void; canGoBack: boolean; pushState: (place: string | { fraction: number }) => void };
   open(book: FoliateBook | Blob): Promise<void>;
   close(): void;
   init(options: { lastLocation?: string | null; showTextStart?: boolean }): Promise<void>;
@@ -138,11 +162,16 @@ export class View extends HTMLElement {
   goToFraction(fraction: number): Promise<void>;
   goLeft(): Promise<void>;
   goRight(): Promise<void>;
-  next(): Promise<void>;
-  prev(): Promise<void>;
+  /** `distance`: how far a chapter scrolled goes, in pixels; the height of what shows when it says nothing. Past its end, the next chapter. */
+  next(distance?: number): Promise<void>;
+  prev(distance?: number): Promise<void>;
   /** The place of a passage of a part of the book, exact in this file alone. */
   getCFI(index: number, range?: Range): string;
   resolveCFI(cfi: string): Resolved;
+  /** Where each part of the book begins, 0 to 1, and the end of the last. */
+  getSectionFractions(): number[];
+  /** The line of the contents a passage is under. */
+  getProgressOf(index: number, range?: Range): { tocItem?: TocItem | null };
   /** Has an annotation drawn over its page, if it is laid out ("draw-annotation"); answers where it is. */
   addAnnotation(annotation: Annotation): Promise<{ index: number; label: string } | undefined>;
   deleteAnnotation(annotation: Annotation): Promise<{ index: number; label: string } | undefined>;

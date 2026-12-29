@@ -190,6 +190,8 @@ Set after version 1.0 on 2026-12-06: none of this is needed for its four promise
 Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a session before 1.0.
 
 - A notification when a new volume appears; more sources for the watch.
+- Two sources compared for a series, work by work and not number by number (2026-12-28; the journal, "The right list of a series, and the books that hold several volumes"): Hardcover alone decides when a key is there, and it flags a volume as a compilation, stops a list at volume 3 of 5, knows an omnibus under one of its two titles. ISFDB's omnibus volumes ("[O/1-3]") are not read yet.
+- A book that holds several volumes and that no source knows under the title owned: said by the user, in "Organize this series".
 - Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
 - "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings (with the connector: sessions C4 and C6), a whole cycle renumbered at once (with the connector: sessions C15 and C16).
 - A converted copy made again when its source or the card changes.
@@ -208,7 +210,6 @@ Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a sessio
 - In a window made as small as it can be, 400 by 300 (2026-12-28; the journal, "The window made as small as one column of covers"): the wall is one cover a screen, where a list (a small cover and its title on a line) would show ten; the bar of the books chosen takes three rows, 141 points of the 300; a message covers a third of the page.
 - In the table: columns to reorder, the publisher as a column.
 - The catalogue out as a file: the books shown, with the columns shown, as CSV, and as a list to print (2026-12-28).
-- **Fields of one's own** **(begun 2026-12-28, [OWN-FIELDS.md](OWN-FIELDS.md))**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.
 
 ### E-readers still to try
 
@@ -239,29 +240,18 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### In the reader
 
-- Searching inside a book, highlights, notes and bookmarks. foliate's modules for searching and for drawing over the text are already in the repository, not yet used. (The Rust that keeps highlights, notes and bookmarks in the book's folder, `notes.json`, is there since 2026-12-28; nothing in the window shows them yet.)
-- A highlight or a note found again, by its text, in a new file of the same book.
-- Footnotes shown in place; a dictionary; a scrolled view; justification; a typeface of one's own.
+- A dictionary.
 - (CBR: read since 2026-12-24, its pictures given to the engine as a zip made in memory; see [CONVERSION.md](CONVERSION.md).) Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width. (An EPUB of pages that does not say so, a comic passed through calibre, is read one page a screen since 2026-12-07; an AZW3 of the same kind is not yet.)
-- Reading aloud.
 - The place another computer reached, said when a book opens there, with "Back to where I was here". (The place is kept with the library since 2026-12-28.)
 - A picture a book keeps elsewhere on the internet, fetched on the reader's word, for that book. Never in 1.0: such a picture is not fetched, so a few books show one picture less (the review of 2026-12-21, question 6; the journal, "What a book asks").
 
 ### From readers, and out to notes
 
-- Highlights and notes made on a Kobo (its database) and in KOReader (its files) land in the same list; "set aside"; progress from readers other than Kobo and KOReader.
+- Highlights and notes made on a Kobo (its database) and in KOReader (its files) land in the same list; progress from readers other than Kobo and KOReader.
 - Out to Obsidian: one Markdown note per book in the vault's folder, updated between markers. The same for Logseq and any folder of Markdown; then by demand Readwise, Joplin, Notion.
-
-### The whole library's text
-
-- Searching the text of every book, without a connection. To decide: an index of the whole text or of the first and last pages only (the journal has the numbers).
-- "Books found in others": which stories two books share, by name; "the same text" turned into a duplicate that can be merged.
 
 ### A reading life
 
-- "You finished this book: your rating?"; a list of books to read.
-- Statistics: books, pages and time, by month and by year.
-- Goals the reader sets, and kind words when they are met; off unless turned on, never a reproach.
 - Coming from elsewhere: Goodreads and StoryGraph exports, Hardcover both ways. (Babelio's export: done on 2026-12-27, see the journal.)
 
 ## Version 2: everywhere
@@ -269,7 +259,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 **(begun 2026-12-28)**: the home network in [NETWORK.md](NETWORK.md); the merges, people and phones in [EVERYWHERE.md](EVERYWHERE.md). WebDAV, S3 and SFTP are not begun.
 
 - **Sync that merges.** One journal per device for status, rating and progress; two versions of a card merged field by field. Then WebDAV, S3-compatible storage and SFTP, with rclone as an optional engine.
-- **On the home network.** An OPDS catalogue any reading app can browse, and the library read in a browser.
+- **On the home network.** A Kobo's own sync. (The OPDS catalogue, the library in a browser and KOReader's progress are done, see the journal.)
 - **Without the cable.** Each family its own way: a Kobo's Dropbox or Google Drive folder; PocketBook's and Vivlio's cloud; the OPDS catalogue for Boox and KOReader. (By mail, from the user's own mail account, to a Kindle's or a PocketBook's address: done on 2026-12-22, see "Books sent by mail" above.) To study: KOReader's own progress sync, and Kobo's sync as other libraries answer it.
 - **Phones and tablets.** The same application on Android and iOS, reading on the e-ink paper of the desktop reader; a KOReader plugin for e-ink readers.
 - **A family.** Each person their own reading, ratings and shelves in the same library (each reader already has its owner and its colour).

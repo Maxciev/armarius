@@ -237,7 +237,9 @@ pub fn advice(error: &AppError) -> String {
         "connectorOff" => "The connector is turned off in Armarius. Ask the user to turn it on in Settings, Assistant.",
         "connectorAreaOff" => "The user has not allowed this. Ask them to turn it on in Settings, Assistant, if they want it.",
         "connectorBadArgument" => "The arguments are not right: see `detail`, correct them and call again.",
-        "connectorNoWindow" => "Armarius's window did not answer. Ask the user to bring it to the front, then call again.",
+        "connectorNoWindow" => {
+            "Armarius's window did not answer. If Armarius was only just opened, its window may still be on its way: call again. If it says so again, ask the user to bring it to the front, then call again."
+        }
         "connectorNotYet" => "This version of Armarius cannot do this.",
         "connectorBusy" => "You have too many calls under way: `detail` is the most. Wait for the answers of those, then call again.",
         "connectorEnough" => "Not done: `detail` says which bound was reached, and what makes room. Do not call again before that; tell the user if they wait for it.",

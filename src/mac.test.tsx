@@ -51,6 +51,7 @@ describe("the shortcuts, as they are shown", () => {
       expect(listed()).toEqual([
         "Ctrl + K: Every page and every action, by name",
         "Ctrl + F / /: Search",
+        "Ctrl + Shift + F: Search in the text of the books",
         "Alt + ←: Back",
         "Alt + →: Forward",
         "Esc: Close, or select no book",
@@ -67,6 +68,8 @@ describe("the shortcuts, as they are shown", () => {
         "← →: The page on that side",
         "↓ / Space: Next page",
         "↑ / Shift + Space: Previous page",
+        "Ctrl + F: Search in the book",
+        "Ctrl + Shift + U: Read aloud",
         "F11: Full screen",
         en.shortcuts.mouse,
       ]);

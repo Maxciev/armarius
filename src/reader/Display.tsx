@@ -1,11 +1,17 @@
 import { useTranslation } from "react-i18next";
 import { FONTS, FONT_FACES, MARGINS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, SPACINGS } from "../reading";
+import { bookLanguageKeys } from "../library";
+import { languageName } from "../sorting";
+import { OwnFont } from "./OwnFont";
 import type { Reader } from "./reader";
+import { canSpeak, VOICES, voicesFor } from "./voices";
 
 /** The panel "Display": the paper, and for a book whose pages flow, the text and the white around it. */
 export default function Display({ reader }: { reader: Reader }) {
   const { t, i18n } = useTranslation();
-  const { look, onLook, fixed } = reader;
+  const { look, onLook, fixed, book, kept } = reader;
+  const silent = !fixed && !!kept[VOICES] && !voicesFor(book, kept[VOICES]).length;
+  const scrolled = look.flow === "scrolled";
   const size = new Intl.NumberFormat(i18n.language, { style: "percent" }).format(look.size / 100);
   return (
     <>
@@ -81,9 +87,20 @@ export default function Display({ reader }: { reader: Reader }) {
                   className="chip"
                   aria-checked={look.font === font}
                   onClick={() => onLook({ ...look, font })}
-                  style={font === "book" ? undefined : { fontFamily: FONT_FACES[font].stack }}
+                  style={font === "book" || font === "own" ? undefined : { fontFamily: FONT_FACES[font].stack }}
                 >
-                  {font === "book" ? t("reading.fonts.book") : FONT_FACES[font].name}
+                  {font === "book" ? t("reading.fonts.book") : font === "own" ? t("reading.display.ownFont") : FONT_FACES[font].name}
+                </button>
+              ))}
+            </div>
+            {look.font === "own" ? <OwnFont look={look} onLook={onLook} /> : null}
+          </div>
+          <div className="reading-choice">
+            <span className="foot-label">{t("reading.display.alignment")}</span>
+            <div className="chips" role="radiogroup" aria-label={t("reading.display.alignment")}>
+              {[true, false].map((justify) => (
+                <button key={String(justify)} type="button" role="radio" className="chip" aria-checked={look.justify === justify} onClick={() => onLook({ ...look, justify })}>
+                  {t(justify ? "reading.display.justified" : "reading.display.ragged")}
                 </button>
               ))}
             </div>
@@ -102,12 +119,16 @@ export default function Display({ reader }: { reader: Reader }) {
             <span className="foot-label">{t("reading.pages")}</span>
             <div className="chips" role="radiogroup" aria-label={t("reading.pages")}>
               {([1, 2] as const).map((pages) => (
-                <button key={pages} type="button" role="radio" className="chip" aria-checked={look.pages === pages} onClick={() => onLook({ ...look, pages })}>
+                <button key={pages} type="button" role="radio" className="chip" aria-checked={!scrolled && look.pages === pages} onClick={() => onLook({ ...look, flow: "pages", pages })}>
                   {t(pages === 1 ? "reading.onePage" : "reading.twoPages")}
                 </button>
               ))}
+              <button type="button" role="radio" className="chip" aria-checked={scrolled} onClick={() => onLook({ ...look, flow: "scrolled" })}>
+                {t("reading.display.scrolled")}
+              </button>
             </div>
           </div>
+          {silent ? <p className="muted small">{canSpeak() ? t("reading.aloud.noVoice", { language: bookLanguageKeys(book).map(languageName).join(", ") }) : t("reading.aloud.noSpeech")}</p> : null}
         </>
       )}
     </>

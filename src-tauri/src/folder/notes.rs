@@ -22,6 +22,7 @@ use crate::durable;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -453,53 +454,109 @@ pub(super) fn can_bring(dir: &Path, from: &Path) -> AppResult<()> {
     Ok(())
 }
 
+/// The id of the `n`th note a merge makes of the note `id` when both books show it and the words of
+/// the other are not in the kept one's (`bring`): always the same one, so that the merge taken back
+/// and done again finds it.
+fn twin(id: &str, n: u32) -> String {
+    Sha256::digest(format!("{id}/{n}")).iter().take(8).map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// The most twins of one note looked for.
+const TWINS: u32 = 9;
+
+/// The note of these from which a merge made the note `id`: itself, or the one it is a twin of.
+fn source<'a>(notes: &'a Notes, id: &str) -> Option<&'a Value> {
+    let itself = notes.list.iter().find(|note| id_of(note) == Some(id));
+    itself.or_else(|| notes.list.iter().find(|note| id_of(note).is_some_and(|of| (1..=TWINS).any(|n| twin(of, n) == id))))
+}
+
+/// Whether what `note` holds of the reader's is in `kept`, another version of it: the same passage,
+/// and all its words.
+fn says(kept: &Value, note: &Value) -> bool {
+    let text = |note: &Value, key: &str| note.get(key).and_then(Value::as_str).unwrap_or_default().trim().to_string();
+    !is_gone(kept) && text(kept, "text") == text(note, "text") && text(kept, "words").contains(&text(note, "words"))
+}
+
+/// Whether `mine` shows this note, or a twin of it, with all that it says.
+fn holds(mine: &Notes, note: &Value) -> bool {
+    let Some(id) = id_of(note) else { return mine.list.contains(note) };
+    let says = |id: &str| mine.list.iter().any(|own| id_of(own) == Some(id) && says(own, note));
+    says(id) || (1..=TWINS).any(|n| says(&twin(id, n)))
+}
+
+/// Whether every note the book in `from` has, but those removed, is in the book in `dir` (None:
+/// no book is known to have them): asked last, before the first goes.
+pub(super) fn all_in(dir: Option<&Path>, from: &Path) -> AppResult<bool> {
+    let theirs = read(from)?.known(&from.join(NOTES_FILE))?;
+    let mine = dir.map_or(Ok(Notes::default()), read)?;
+    Ok(theirs.list.iter().filter(|note| !is_gone(note)).all(|note| holds(&mine, note)))
+}
+
 /// Puts the notes of the book in `from` with those of the book in `dir`, whose lock the caller
-/// holds. A place is exact in the file it was taken in: where the book kept has another file of
-/// that format (`another_file` names those), the place is let go, and the note is found by its text and
-/// its part of the book. `again` is what an earlier merge had brought and "Undo" took back.
+/// holds. Nothing either book shows is lost, whatever was done to the two since an earlier merge
+/// that was taken back:
+/// - a note the book kept shows stays as it is. When the other's version of it has words that are
+///   not in it, that version is added beside it, as a note of its own (`twin`);
+/// - a note the other shows and the kept one has as removed comes back;
+/// - a removal in the other takes nothing from the book kept.
+///
+/// A place is exact in the file it was taken in: where the book kept has another file of that
+/// format (`another_file` names those), the place is let go, and the note is found by its text and
+/// its part of the book. `again` is what an earlier merge had brought and "Undo" took back: a note
+/// of it the other book has no more in any form comes back too. The notes brought, those of `again`
+/// that are there still included.
 pub(super) fn bring(dir: &Path, from: Option<&Path>, another_file: &[String], again: &Brought, now: i64) -> AppResult<Brought> {
-    let mut theirs = match from {
+    let theirs = match from {
         Some(from) => read(from)?.known(&from.join(NOTES_FILE))?,
         None => Notes::default(),
     };
     if theirs.list.is_empty() && again.is_empty() {
         return Ok(Brought::new());
     }
-    for note in &mut theirs.list {
-        let format = note.get("format").and_then(Value::as_str).unwrap_or_default();
-        if another_file.iter().any(|other| other.eq_ignore_ascii_case(format))
-            && let Some(fields) = note.as_object_mut()
-        {
-            fields.insert("cfi".into(), Value::Null);
-        }
-    }
+    let live =
+        |notes: &Notes| -> BTreeMap<String, String> { notes.list.iter().filter(|note| !is_gone(note)).filter_map(|note| Some((id_of(note)?.to_string(), changed_of(note).to_string()))).collect() };
     rewrite(dir, false, |mine| {
-        let mut theirs = theirs.clone();
-        let live =
-            |notes: &Notes| -> BTreeMap<String, String> { notes.list.iter().filter(|note| !is_gone(note)).filter_map(|note| Some((id_of(note)?.to_string(), changed_of(note).to_string()))).collect() };
         let had = live(mine);
         for (id, when) in again {
-            if let Some(own) = mine.find(id).filter(|own| is_gone(own) && changed_of(own) == when) {
+            if let Some(own) = mine.find(id).filter(|own| is_gone(own) && changed_of(own) == when && source(&theirs, id).is_none()) {
                 set_gone(own, false, now);
             }
         }
-        // (a note the other book has and this one has as removed: an earlier merge brought it, and
-        // was taken back. The other book is leaving: its note comes, later than the removal)
-        for note in theirs.list.iter_mut().filter(|note| !is_gone(note)) {
-            if let Some(own) = id_of(note).filter(|id| !had.contains_key(*id)).and_then(|id| mine.find(id)) {
-                let when = after(changed_of(own), now);
-                if let Some(fields) = note.as_object_mut() {
-                    fields.insert("changed".into(), when.into());
+        let mut coming = Notes { rest: theirs.rest.clone(), list: Vec::new() };
+        for note in &theirs.list {
+            let mut note = note.clone();
+            let id = id_of(&note).map(str::to_string);
+            let kept = id.as_ref().is_some_and(|id| had.contains_key(id));
+            if holds(mine, &note) || (is_gone(&note) && kept) {
+                continue;
+            }
+            // under its own id, or beside the one the book kept shows
+            let id = match id {
+                Some(id) if kept => (1..).map(|n| twin(&id, n)).find(|id| !had.contains_key(id)),
+                id => id,
+            };
+            let removed = id.as_ref().and_then(|id| mine.find(id)).map(|own| changed_of(own).to_string());
+            let format = note.get("format").and_then(Value::as_str).unwrap_or_default();
+            let elsewhere = another_file.iter().any(|other| other.eq_ignore_ascii_case(format));
+            let gone = is_gone(&note);
+            if let Some(fields) = note.as_object_mut() {
+                if elsewhere {
+                    fields.insert("cfi".into(), Value::Null);
+                }
+                if let Some(id) = id {
+                    fields.insert("id".into(), id.into());
+                }
+                // (it comes, later than the removal the taking back of an earlier merge left)
+                if let Some(removed) = removed.filter(|_| !gone) {
+                    fields.insert("changed".into(), after(&removed, now).into());
                 }
             }
+            coming.list.push(note);
         }
-        // (and the other way round: a removal in the book that leaves, which an earlier merge taken
-        // back may have left there, takes no note from the one kept)
-        theirs.list.retain(|note| !(is_gone(note) && id_of(note).is_some_and(|id| had.contains_key(id))));
-        if !theirs.list.is_empty() {
-            *mine = merged(mine, &theirs);
+        if !coming.list.is_empty() {
+            *mine = merged(mine, &coming);
         }
-        Ok(live(mine).into_iter().filter(|(id, _)| !had.contains_key(id)).collect())
+        Ok(live(mine).into_iter().filter(|(id, when)| !had.contains_key(id) || again.get(id) == Some(when)).collect())
     })
 }
 
@@ -508,8 +565,11 @@ pub(super) fn bring(dir: &Path, from: Option<&Path>, another_file: &[String], ag
 /// `other`, shows again: one that did not come back (its bin was emptied), or came back without
 /// them, leaves them here, their only place. Those taken out.
 pub(super) fn take_back(dir: &Path, other: Option<&Path>, brought: &Brought, now: i64) -> AppResult<Brought> {
+    if brought.is_empty() {
+        return Ok(Brought::new());
+    }
     let theirs = other.map_or(Ok(Notes::default()), read)?;
-    let there = |id: &String| theirs.list.iter().any(|note| id_of(note) == Some(id) && !is_gone(note));
+    let there = |id: &String| source(&theirs, id).is_some_and(|note| !is_gone(note));
     rewrite(dir, false, |notes| {
         let mut out = Brought::new();
         for (id, when) in brought.iter().filter(|(id, _)| there(id)) {

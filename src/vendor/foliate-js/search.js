@@ -3,16 +3,40 @@ const CONTEXT_LENGTH = 50
 
 const normalizeWhitespace = str => str.replace(/\s+/g, ' ')
 
+// Armarius: a word typed on a keyboard is found as a book prints it (’ for ', “ for ")
+const plainQuotes = str => str.replace(/[‘’ʼ′]/g, "'").replace(/[“”„″]/g, '"')
+
+// Armarius: the text around what is found is taken from the pieces of text beside it too: a word
+// in italics is a piece alone, and had no words around
+const textBefore = (strs, index, offset) => {
+    let text = strs[index].slice(0, offset)
+    while (normalizeWhitespace(text).trimStart().length <= CONTEXT_LENGTH && index > 0) {
+        text = (strs.apart?.(index) ? ' ' : '') + text
+        text = strs[--index] + text
+    }
+    return text
+}
+const textAfter = (strs, index, offset) => {
+    let text = strs[index].slice(offset)
+    while (normalizeWhitespace(text).trimEnd().length <= CONTEXT_LENGTH && index < strs.length - 1) {
+        text += strs.apart?.(index + 1) ? ' ' : ''
+        text += strs[++index]
+    }
+    return text
+}
+
 const makeExcerpt = (strs, { startIndex, startOffset, endIndex, endOffset }) => {
     const start = strs[startIndex]
     const end = strs[endIndex]
-    const match = start === end
+    // Armarius: the pieces compared and cut by their number (two pieces of the same words were
+    // taken for one, and those between them were left out)
+    const match = startIndex === endIndex
         ? start.slice(startOffset, endOffset)
         : start.slice(startOffset)
-            + strs.slice(start + 1, end).join('')
+            + strs.slice(startIndex + 1, endIndex).join('')
             + end.slice(0, endOffset)
-    const trimmedStart = normalizeWhitespace(start.slice(0, startOffset)).trimStart()
-    const trimmedEnd = normalizeWhitespace(end.slice(endOffset)).trimEnd()
+    const trimmedStart = normalizeWhitespace(textBefore(strs, startIndex, startOffset)).trimStart()
+    const trimmedEnd = normalizeWhitespace(textAfter(strs, endIndex, endOffset)).trimEnd()
     const ellipsisPre = trimmedStart.length < CONTEXT_LENGTH ? '' : '…'
     const ellipsisPost = trimmedEnd.length < CONTEXT_LENGTH ? '' : '…'
     const pre = `${ellipsisPre}${trimmedStart.slice(-CONTEXT_LENGTH)}`
@@ -47,6 +71,7 @@ const simpleSearch = function* (strs, query, options = {}) {
 }
 
 const segmenterSearch = function* (strs, query, options = {}) {
+    query = plainQuotes(normalizeWhitespace(query))
     const { locales = 'en', granularity = 'word', sensitivity = 'base' } = options
     let segmenter, collator
     try {
@@ -86,7 +111,7 @@ const segmenterSearch = function* (strs, query, options = {}) {
             value.strIndex = strIndex
             substrArr.push(value)
         }
-        const substr = substrArr.map(x => x.segment).join('')
+        const substr = plainQuotes(substrArr.map(x => x.segment).join(''))
         if (collator.compare(query, substr) === 0) {
             const endIndex = strIndex
             const lastSeg = substrArr[substrArr.length - 1]
@@ -100,7 +125,25 @@ const segmenterSearch = function* (strs, query, options = {}) {
     }
 }
 
+// Armarius: whole words. The segmenter's words are kept for the languages that write them with no
+// space between them; elsewhere a word is whole when no letter and no figure touches it: "été" is
+// in "l’été", which is one word for the segmenter
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
+const LETTER_BEFORE = /[\p{L}\p{N}\p{M}]$/u
+const LETTER_AFTER = /^[\p{L}\p{N}\p{M}]/u
+const wholeWords = function* (strs, results) {
+    for (const result of results) {
+        const { startIndex, startOffset, endIndex, endOffset } = result.range
+        if (LETTER_BEFORE.test(strs[startIndex].slice(0, startOffset).slice(-2))) continue
+        if (LETTER_AFTER.test(strs[endIndex].slice(endOffset, endOffset + 2))) continue
+        yield result
+    }
+}
+
 export const search = (strs, query, options) => {
+    // Armarius: see `wholeWords`
+    if (options.granularity === 'word' && !UNSPACED.test(query))
+        return wholeWords(strs, search(strs, query, { ...options, granularity: 'grapheme' }))
     const { granularity = 'grapheme', sensitivity = 'base' } = options
     if (!Intl?.Segmenter || granularity === 'grapheme'
     && (sensitivity === 'variant' || sensitivity === 'accent'))

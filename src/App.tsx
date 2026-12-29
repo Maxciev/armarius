@@ -4,6 +4,7 @@ import "./styles/index.css";
 import type { Book, LibraryChanged } from "./types";
 import { errorMessage, isKeyError } from "./library";
 import { tidy, useFacets, useShelves, type Shelf } from "./finding";
+import { useAskFields } from "./ownFields";
 import { useGroupCounts } from "./asking";
 import { useLinesOf } from "./lines";
 import { Typed, TypedContext } from "./typed";
@@ -55,10 +56,11 @@ import { MergeBooks } from "./components/MergeBooks";
 import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
 import { useConnectorBridge } from "./connector";
-import { HomePage, MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, TagsPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
+import { HomePage, MissingPage, MyReading, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, TagsPage, TextPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
 import { FirstLook } from "./components/FirstLook";
 import { Beginning } from "./components/Beginning";
 import { useOpening } from "./useHomePage";
+import { textWords, useTextBridge } from "./textSearch";
 
 // The window: which page is shown (the routing), the keys, and what every page shares (the library
 // held, the books being read, the look, the palette, the right-click menu). The Library page is
@@ -111,6 +113,7 @@ function App() {
     askedFormats,
     askedStarts,
     arrived,
+    lookedAt,
     readBook,
     closeTab,
     savePlace,
@@ -127,6 +130,8 @@ function App() {
   const facets = useFacets(lib, events);
   const bookCount = facets?.books ?? lib?.books ?? 0;
   const shelves = useShelves(lib, events, fail);
+  // the library's own fields, for whatever draws with them (see `ownFields.ts`)
+  useAskFields(!!lib, events);
   /** The books of these numbers, for an action on them: their lines, those not kept asked of the index. */
   const booksOf = useCallback((ids: readonly number[]) => lines.all(ids), [lines]);
 
@@ -193,6 +198,21 @@ function App() {
   /** The file of the theme worn: what it asks of the window beside its colours. */
   const worn = useMemo(() => themeFile(theme), [theme]);
 
+  // the state of the text's index, and what is being read for it (see `textSearch.ts`)
+  useTextBridge(lib?.folder ?? null);
+  /** "In the text", on these words when some are given, its box ready to be typed in. */
+  const openText = useCallback(
+    (words?: string) => {
+      if (words !== undefined) textWords.set(words);
+      // (from the library's box too: the keyboard goes to the page's)
+      (document.activeElement as HTMLElement | null)?.blur();
+      setView({ kind: "text" });
+      const box = document.querySelector<HTMLInputElement>("main.content #text-box");
+      box?.focus();
+      box?.select();
+    },
+    [setView],
+  );
   // the release watch (see `useWatch.ts`)
   const { releases, watchRunning, startWatch, releasesMap, missingCount } = useWatch(lib, events, fail);
   // the settings, and the books of a series or of an author with what "Where to buy" needs (see `useShared.ts`)
@@ -289,6 +309,8 @@ function App() {
       travel,
       ready: !!lib,
       chooseAll: () => view.kind !== "book" && chooseAll(),
+      // (a card being typed in is not left)
+      text: () => !cardBusy() && openText(),
       undo: (back) => void turnGesture(back),
       remove: (target) => void keyedBooks(target).then((all) => all.length && actions.remove(all)),
       edit: (target) => void keyedBooks(target).then(editBooks),
@@ -356,6 +378,7 @@ function App() {
                           groupCounts={groupCounts}
                           addBooks={addBooks}
                           canAdd={canAdd}
+                          openText={openText}
                           {...books}
                         />
                       ) : status === "loading" ? (
@@ -424,9 +447,9 @@ function App() {
                       ) : !lib ? (
                         <Welcome
                           adoption={adoption}
-                          onAdopt={(target) => {
+                          onAdopt={(target, columns) => {
                             setFirstLook(true);
-                            void startAdopt(target);
+                            void startAdopt(target, columns);
                           }}
                         />
                       ) : page.kind === "home" ? (
@@ -476,6 +499,14 @@ function App() {
                             )}
                           </WithWords>
                         </Suspense>
+                      ) : page.kind === "text" ? (
+                        <Suspense fallback={<PageFrame title={t("text.title")} />}>
+                          <TextPage {...{ lib, lines, events, library, facets, readers }} onOpenBook={openBook} onRead={readBook} />
+                        </Suspense>
+                      ) : page.kind === "myReading" ? (
+                        <Suspense fallback={<PageFrame title={t("readingLife.title")} />}>
+                          <MyReading {...{ lib, lines, events }} onOpen={openBook} onMenu={(book, at) => void openBookMenu(book, at, false)} />
+                        </Suspense>
                       ) : page.kind === "serie" && current ? (
                         <SeriesPage
                           lib={lib}
@@ -509,6 +540,7 @@ function App() {
                           setView={setView}
                           openShelfSearch={openShelfSearch}
                           onMenu={openShelfMenu}
+                          onRead={readBook}
                           lib={lib}
                           {...books}
                         />
@@ -533,7 +565,18 @@ function App() {
                           </WithWords>
                         </Suspense>
                       ) : (
-                        <LibraryPage lib={lib} facets={facets} readers={readers} shelves={shelves} bookCount={bookCount} groupCounts={groupCounts} addBooks={addBooks} canAdd={canAdd} {...books} />
+                        <LibraryPage
+                          lib={lib}
+                          facets={facets}
+                          readers={readers}
+                          shelves={shelves}
+                          bookCount={bookCount}
+                          groupCounts={groupCounts}
+                          addBooks={addBooks}
+                          canAdd={canAdd}
+                          openText={openText}
+                          {...books}
+                        />
                       )}
                     </ErrorBoundary>
                   </main>
@@ -580,6 +623,7 @@ function App() {
                           saveLook={saveLook}
                           savePlace={savePlace}
                           arrived={arrived}
+                          lookedAt={lookedAt}
                           bookChanged={bookChanged}
                           readingWide={readingWide}
                           setReadingWide={setReadingWide}
@@ -610,6 +654,7 @@ function App() {
                       setAskBatchFolder(true);
                       setView({ kind: "sort" });
                     }}
+                    openText={() => openText()}
                     shelves={shelves.list}
                     onBook={openBook}
                     onAuthor={openAuthor}

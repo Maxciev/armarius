@@ -68,6 +68,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
   ],
   "My library": [
     { name: "the folder read again", find: () => screen.queryByRole("button", { name: "Read the folder again" }) },
+    { name: "the text's index", find: () => screen.queryByRole("heading", { name: "The index of the books’ text" }) },
     { name: "every folder renamed", find: () => screen.queryByRole("button", { name: "Rename every folder…" }) },
     { name: "another library chosen", find: () => screen.queryByRole("heading", { name: "My library" }) },
   ],
@@ -92,6 +93,11 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
   Assistant: [
     { name: "the connector", find: () => screen.queryByRole("checkbox", { name: "Let an assistant work with Armarius" }) },
     { name: "what it may do", find: () => screen.queryByRole("list", { name: "What it may do" }) },
+  ],
+  Sharing: [
+    { name: "the library given to the house", find: () => screen.queryByRole("checkbox", { name: "Share my library" }) },
+    { name: "who can reach it", find: () => screen.queryByRole("radiogroup", { name: "Who can access it" }) },
+    { name: "what it gives", find: () => screen.queryByRole("list", { name: "What is shared" }) },
   ],
   About: [
     { name: "the updates", find: () => screen.queryByRole("heading", { name: "Updates" }) },

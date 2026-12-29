@@ -18,11 +18,24 @@ Read in the code on 2026-12-28 `[seen]`.
 
 ## What is known of each caller
 
-Read nowhere yet by a session: every line here is **[thought]**, from what the main session knows of these programs. The session that builds on a line reads the program's own page or source first, and puts this page right, with the page read and its date.
+The lines on a Kobo are **[thought]**, from what the main session knows of it: the session that builds on one reads the program's own page or source first, and puts this page right, with the page read and its date. The lines on OPDS were read by NW1, those on KOReader's sync by NW4.
 
-**OPDS.** A catalogue is Atom feeds over HTTP (OPDS 1.2): feeds that lead to feeds (navigation) and feeds of books (acquisition), a link by file with its kind, a picture and a thumbnail, a search described by an OpenSearch file, pages by `rel="next"`. Read by KOReader, Moon+ Reader, Librera, KyBook, Panels, Marvin, Thorium, Readest and others. Most sign in with the web's plain password (HTTP Basic). OPDS 2.0 (JSON) is read by fewer; it can come later.
+**OPDS.** Read on 2026-12-28: the specification (OPDS 1.2, opds-community/specs, `opds-1.2.md`), the source of KOReader (`plugins/opds.koplugin/opdsbrowser.lua`, `opdsparser.lua`), the source of Librera (`com/foobnix/opds/OPDS.java`, `Link.java`) and Readest's notes on OPDS. A catalogue is Atom feeds over HTTP: feeds that lead to feeds (navigation) and feeds of books (acquisition), a link by file with its kind, a picture and a thumbnail, a search described by an OpenSearch file, pages by `rel="next"`: as was thought. What the three programs add:
 
-**KOReader's progress sync.** A small protocol of KOReader's own (its server is `koreader-sync-server`): `POST /users/create`, `GET /users/auth`, `PUT /syncs/progress`, `GET /syncs/progress/<document>`, with the headers `x-auth-user` and `x-auth-key`, the key being the MD5 of the password. A document is named by a print KOReader makes of the file (the MD5 of 1,024 bytes taken at twelve places: 0, then 1,024 × 4ⁿ), or by the MD5 of its file name, as the user set it. What is kept is a place in KOReader's own words (a path in the page, or a page number), a part of the book from 0 to 1, the device's name and a time.
+- **KOReader** sends the password with its first call. It asks for OPDS 2.0 first and reads 1.x as well. It takes a file by its `type` and does not know `application/kepub+zip`, so a KEPUB is given as the EPUB it is. It asks `HEAD` for a file's name, in `Content-Disposition`. It follows `rel="next"` by itself, and takes the search from the OpenSearch file or from an Atom link holding `{searchTerms}`.
+- **Librera** asks first without a password, then again after the 401: a call without one is no wrong password. It shows one author only, the last. It keeps a feed ten minutes.
+- **Readest** keeps a cover until its book's `updated` changes. It is a web page in a window of its own, so its calls may carry an `Origin`: a call is refused by its `Host`, never by its `Origin`. It reads strict XML.
+
+Moon+ Reader, KyBook, Panels, Marvin and Thorium are said to read OPDS too `[thought]`: no page of theirs was read. OPDS 2.0 (JSON) can come later.
+
+**KOReader's progress sync.** Read on 2026-12-29: its server's source (koreader/koreader-sync-server: `syncs_controller.lua`, `routes.lua`, `errors.lua`), KOReader's (`plugins/kosync.koplugin/main.lua`, `KOSyncClient.lua`, `api.json`, `frontend/util.lua`), and a description of the protocol by someone else, with figures to check against (pid1/kosync-conformance). The four calls are as was thought: `POST /users/create`, `GET /users/auth`, `PUT /syncs/progress`, `GET /syncs/progress/<document>`, in JSON. What the sources add:
+
+- **The key** is the MD5 of the password, in small letters, in `x-auth-key`, with the name in `x-auth-user`. "Register" sends both in the body instead. The password itself never leaves KOReader; the key is worth as much as it for these calls.
+- **A document's print** (`util.partialMD5`): the MD5 of 1,024 bytes taken at twelve places, 0 then 1,024 × 4ⁿ for n from 0 to 10, as far as the file goes. The code reads as if the first place were 256; it is 0, for the shift it uses counts in 32 bits. The published figures say so, and the tests hold them. The user may choose the MD5 of the file's name instead: nothing in the call tells one from the other.
+- **What is said**: `document` (letters, digits and `_`), `progress` (a path in the page, or a page's number), `percentage` (0 to 1), `device`, `device_id`, sometimes the title and the file's name. The answer gives the server's own time. The last one said wins, though it goes back.
+- **A document nobody spoke of** is answered 200 with `{}`: a 404 is shown as a fault.
+- **A refusal** is `{ code, message }`. KOReader shows the message of a 401 at "Login" and of a 402 at "Register". After a 401 it does not try again; after another fault it keeps the place and says it later.
+- **It waits little**: 2 seconds for an answer to a place, 5 in all.
 
 **A Kobo's own sync.** A Kobo asks its maker's shop at the address its settings file names (`.kobo/Kobo/Kobo eReader.conf`, `[OneStoreServices]`, `api_endpoint`). Calibre-Web, Komga and others answer in the shop's place: `v1/initialization` (the addresses of everything else), `v1/library/sync` (what is new, changed or gone since a token the Kobo sends back, in pieces), a book's details, its file, its cover at the size asked, its reading state read and written (`v1/library/<book>/state`), and a dozen other calls answered with nothing. Calibre-Web passes what it does not know on to the shop; Armarius would not (see the decisions). A Kobo wants KEPUB to count pages and time its own way. Whether a Kobo takes plain `http://` on the house's network: read it first.
 
@@ -37,10 +50,10 @@ Taken by the main session on 2026-12-28.
 5. **Plain HTTP**, and it is said: on the house's network a certificate nobody trusts would stop most reading applications. Whoever is on that network can read what passes. It is not for the internet, and the window says that too; nothing here opens a port on the router.
 6. **A call is answered only for a name of this computer** (its addresses, its name, `localhost`): a page of the Web that points a name of its own at this computer is refused.
 7. **The server writes nothing in the library**, with one exception: what a reader says of a reading, by the road the cable takes (`sync_reading`). No call adds, changes or removes a book. No path of the disk ever goes out; a file is found by the card.
-8. **The crate is `tiny_http`** `[thought]`: small, with threads and no runtime, as the rest of the Rust calls the network. NW1 checks its licences and what it adds to the program before building on it; if it fails, the few lines of HTTP this asks are written on `std::net`, as the sign-in's are.
+8. **No crate: HTTP is written on `std::net`** (`served/http.rs`), as the sign-in's is. `tiny_http` was thought of, and read on 2026-12-28 (0.12.0 and 0.12.2): its licences would do (MIT or Apache-2.0, three small crates with it), but a caller has no time limit and its connection cannot be reached to set one, the size of a question has none either and it is read before any password, connections have no ceiling and those open go on once the server is stopped. Two faults of 2026 (CVE-2026-66753, CVE-2026-66752) are in every version before 0.12.2, published this very day.
 9. **The catalogue** (`/opds`): new books, authors (by their first letter when they are many), series, tags, shelves, and a search that asks what the window's box asks. Fifty books a page. Each file of a book as it is in the library, unchanged.
 10. **The library in a browser** (`/`): pages made by the Rust, that need no script to browse: the covers, the search, a book's page with its files to take. **Reading in the browser** (`/read/<book>`) is one page with the engine Armarius reads with, for the formats it reads without pdf.js (EPUB, KEPUB, AZW3, MOBI, FB2, CBZ); a PDF opens in the browser's own reader. The words are in the 17 languages, in the browser's language.
-11. **KOReader's sync** (`/kosync`): any user name, with the server's password. Armarius keeps what each device says, gives it back to the others, and writes the part read on the book's card when it knows which book the document is: it makes KOReader's print of each file it gives through the catalogue. A document it does not know is kept all the same, so two KOReaders still agree.
+11. **KOReader's sync** (`/kosync`): any user name, with the server's password. Armarius keeps what each device says, gives it back to the others, and writes the part read on the book's card when it knows which book the document is: it makes KOReader's print of each file it gives through the catalogue. A document it does not know is kept all the same, so two KOReaders still agree. The part is written as being read, never as read: the last page is also where one looks at the index. A document named by its file's name is kept and is on no card.
 12. **A Kobo syncs with Armarius** (`/kobo/<token>`): asked reader by reader, the Kobo plugged in. Armarius writes its own address in the Kobo's settings file, keeps the line that was there, and puts it back when the sync is turned off. The Kobo then receives **the books of one shelf** the user names (or the whole library), as KEPUB, with their covers and series, and says back what was read. **While it is on, the Kobo no longer talks to its maker's shop**: Armarius answers nothing in the shop's place and passes nothing on, and the window says so before. It is marked "a trial" in the window until a real Kobo has been seen doing it.
 13. **The computer's address must not change** for a Kobo to find it again; the window says how it is today and that the box of the house can be told to keep it.
 14. **No session writes on a real e-reader, nor listens on the house's network**: every trial is on `127.0.0.1`, on a made-up library, with a Kobo made from a folder (`ARMARIUS_DEVICE_DIR`).
@@ -56,7 +69,9 @@ Left out: the internet (a name, a certificate, a relay); an announcement on the 
 /opds/tags[/<tag>]  /opds/shelves[/<id>]  /opds/search?q=…  /opds/opensearch.xml
 /file/<card>/<format>        a book's file, by the card's identity
 /cover/<card>  /thumb/<card> its cover, whole or small
-/                            the library in a browser; /book/<card>; /search?q=…; /read/<card>
+/                            the library in a browser, ?by=added|title|author&page=…
+/search?q=…  /book/<card>  /read/<card>[/<format>]
+/web/<file>                  what those pages load: a style, a script, the reader's engine
 /kosync/users/create  /kosync/users/auth  /kosync/syncs/progress[/<document>]
 /kobo/<token>/v1/…           a Kobo's own calls
 ```
@@ -96,11 +111,63 @@ KnownReader gains   sync: { on: boolean, shelf: string | null, asked: string | n
 
 ### Changed while built
 
-Nothing yet.
+By NW1, on 2026-12-28. The types and the names of the contract are as written above.
+
+- **What the contract left unsaid** is as the window supposed it: before anything is turned on, `{ on: false, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true }`; any user name; `last` in RFC 3339, UTC; `addresses` bare, without a slash at the end; `set_served` saves a password whether the server is on or not, and answers once the server listens or has failed to.
+- **An empty password** takes away the one saved; it is refused (`servedNoPassword`) while the server is on. A port 0 is 8380.
+- **A port taken** leaves the setting on and is said in the state. On Windows a port the system keeps for itself, or refuses, is said the same way.
+- **`ARMARIUS_SERVE_AT` says where, not whether**: the server still has to be on, with a password. An address that is not this computer's own is `servedFailed`.
+- **Decision 4**: a call without a password is asked for one and is not counted as a wrong one (Librera's way). Accents typed apart or together, in UTF-8 or Latin-1, are the same password.
+- **Decision 6**: a name of this computer is the address the call reached, `localhost` when it came from this computer, or the computer's name, alone or with `.local`, `.lan`, `.home`, `.home.arpa`. Another is answered 421.
+- **Only the house is answered**: a call from a public address is hung up on, whatever it asks, so that a port opened by mistake on the router gives nothing.
+- **IPv4 only**, and one question a connection.
+- **A second file of the same format** is at `/file/<card>/<format>-2`. A book without a file that can be given has no line.
+- **Authors** come by letter when they are more than a hundred, with `other` for what begins with none.
+- **`pages` and `koreader`** are kept and do nothing until NW3 and NW4: `/` is answered 404. Files, covers and thumbnails are given while the catalogue or the pages are on. `what` was "catalogue" or "pages" then.
+- **`today`** is the last 24 hours, not the day since midnight, a hundred callers at most.
+
+By NW3, on 2026-12-29.
+
+- **The pages** (`served/pages.rs`): sixty covers a page, the last added first, or by title or author; the search asks what the window's box asks; an author, a series and a tag on a book's page lead to what the search finds of them. All of it is links and one form. A title, a name or a summary is written as text: a summary's markup is taken out, never passed on.
+- **Their words** are the window's own, wherever they are in the locale files, taken by name by `build.rs`; `served.web` holds only what the window did not say already. The language is the first of `Accept-Language` that the window has, else English.
+- **`/read/<card>/<format>`** reads one file of the book; without a format, the most comfortable (EPUB, KEPUB, AZW3, MOBI, AZW, PRC, FB2, FBZ, CBZ, then PDF). A CBR is only taken. Where the book was left, the size of the letters and the paper are kept by that browser alone: nothing goes back to the library.
+- **The engine is given as it is in `src/vendor/foliate-js`**, with no build of its own. The program is 321 KB larger: 260 of the engine, 29 of the pages' own files, 32 of words.
+- **What a book can do on that page**, which has the password: the window's own cleaning is used (`src/bookGuard.js`, one file for both), its pages are in a frame that runs no script (but in Safari, where the engine needs it), and the page's policy lets no script run but this server's and nothing be asked elsewhere.
+- **A least length for the password: 8 characters** (`servedPasswordShort`, the number in `detail`), the spaces around it not counted. Ten tries a minute from one address leave 8 characters out of reach; fewer are often a word or a date. One saved before is kept.
+- **Passwords with accents** were settled by NW1 (above, "Decision 4").
+- **`what`** is "pages" for a browser that takes a file or a cover, "catalogue" for anything else, when both are on.
+
+By NW4, on 2026-12-29.
+
+- **KOReader's calls** (`served/kosync.rs`) are known by the key, and by it alone: the key opens neither the catalogue nor the pages, and the password in HTTP Basic does not open `/kosync`. A wrong key and a wrong password are counted together (ten, then a minute). `what` is "koreader", and `name` is null: KOReader's calls name the library they are made with, not KOReader.
+- **A name, a place.** Any user name is taken, whatever its capitals, and each has its own places, as on KOReader's server: two people reading one book do not move each other's page. The devices of one person therefore need the same name; the window says so. The card has one reading: the last one said, whoever said it.
+- **What is kept**, in the data folder: `kosync-places.json` (5,000 places at most, the oldest let go of) and `kosync-books.json` (the prints of the files given, 20,000 at most). Neither is in the library's folder.
+- **The print is made when a file is given** by `/file/…`, to whoever takes it, while KOReader's sync is on. A book put on the reader by cable, or taken before the sync was turned on, is not known: its place goes between the devices, and is not written on the card until it is taken from here once. When two books hold the same file, the part read goes on the card of the one taken first, as long as it is in the library.
+- **The card** is written by the road a reader's reading takes (`device::shelf::take_reading`): read stays read, the part follows the reader forwards and back, nothing goes in the book's history. A part under 0.5 % writes nothing. The window is told of the book by `library-changed`. When the card cannot be written the place is kept all the same, and the fault noted.
+- **A place said late**: the call does not say when the pages were read, and a KOReader that found Armarius closed says its place at the next occasion. A new part therefore counts as read now: a book set aside, or marked not read, in the meantime is being read again. One marked read stays read.
+- **Ctrl+Z**: a part written on a card after a gesture on that book makes Ctrl+Z leave the book as it is, as a reading by the cable or in Armarius's own reader does. An edit is still undone from the book's page.
+- **Left out**: removing an account and changing its password, which KOReader never asks for.
+
+### Left unsaid, and what the window supposes (NW2, 2026-12-28)
+
+The Rust is right where it answers otherwise; NW6 brings the window to it.
+
+1. Before anything is turned on: `{ on: false, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true }` (`SERVED_OFF`).
+2. **Any user name** is taken, by the catalogue and the pages as by KOReader's sync: the window says "any user name and your password".
+3. `last` is a date and time a browser reads (RFC 3339). One that cannot be read is not shown.
+4. `addresses` are bare, without a slash at the end: the window adds `/opds`, `/` and `/kosync`, for what is given only.
+5. `set_served` with a password and `on: false` saves the password: the window saves it first, then turns on with `password: null`.
+6. `set_served` answers once the server listens or has failed to. A port taken is in the state (`failed`), the setting staying on.
+7. The window lets through a port from 1024 to 65535, and any password that is not made of spaces only. **No least length is written anywhere**, and nothing says what becomes of a password with letters outside ASCII, which programs do not all send the same way in HTTP Basic. (Both settled since: see NW3 above.)
+8. `today` is the Rust's to empty at midnight: the window shows what it is given.
+9. The window's words are `served.*` in the locale files, and all of English is read at the start. The browser pages' words (NW3) are better under `served.web`, for `build.rs` to take that part alone.
 
 ## Tried, and not tried
 
-Nothing yet.
+- **NW1, 2026-12-28**: a client inside the tests, on `127.0.0.1` and on made-up libraries of 1 to 120 books: every feed read to its end, a search, files whole and by parts, each refusal, the server turned off under a download, the library and the data folder compared before and after. No reading application was pointed at it, and nothing listened on the house's network: that a feed pleases KOReader, Librera and Readest is concluded from their sources, not seen.
+- **NW3, 2026-12-29**: each page read as text by the tests, in four languages. In Chromium on this computer, on 125 made-up books: browsed, searched, books read as EPUB, FB2 and CBZ, one in Arabic, and pages turned by keys, buttons and touch on a phone's screen that was simulated. The books made to misbehave, as EPUB, MOBI, AZW3 and laid out in advance: no script ran and nothing was asked of the network, with the frame closed to scripts and with it open as it is for Safari. **Not tried**: Safari and Firefox, a real phone, a large book over a slow Wi-Fi, a PDF in each browser's own reader. A comic in EPUB that does not say its pages are pictures is read as text there; the window sees it (`src/pageBook.ts`).
+- **The window (NW2)**, on stand-ins only: no server answered it, nothing was typed on another device, and the system's question about its firewall was not seen. It says what decisions 3 and 5 ask it to say.
+- **NW4, 2026-12-29**: the four calls as KOReader's source makes them, said by the tests on `127.0.0.1`; the print checked against seven published figures made with KOReader's own code. **Not tried**: KOReader itself, on a reader or on a computer.
 
 ### What only hands can do
 

@@ -2,7 +2,8 @@
 // its covers are drawn here. A picture of a page that holds these, and nothing else, says nothing
 // of the user's own library. Nothing here asks the Rust side for anything.
 
-import type { Grouping, Order } from "./questions";
+import { isFieldColumn } from "./ownFields";
+import type { BuiltInOrder, Grouping, Order } from "./questions";
 import type { Book } from "./types";
 
 type Drawn = "sun" | "stripes" | "hills" | "rings" | "tower" | "leaf" | "grid" | "wave";
@@ -129,7 +130,7 @@ export const MADE_UP: readonly MadeUp[] = ROWS.map(([title, author, series, year
 const year = (book: Book) => book.pubdate!.slice(0, 4);
 
 /** What each order looks at; nothing for a book that has none. */
-const LOOKS_AT: Record<Exclude<Order, "reading">, (book: Book) => string | number | null> = {
+const LOOKS_AT: Record<Exclude<BuiltInOrder, "reading">, (book: Book) => string | number | null> = {
   added: (book) => book.added,
   title: (book) => book.sort,
   author: (book) => book.authorSort,
@@ -142,13 +143,15 @@ const LOOKS_AT: Record<Exclude<Order, "reading">, (book: Book) => string | numbe
   languages: (book) => book.languages[0],
   tags: (book) => book.tags.join(", "),
   formats: (book) => book.formats.join(", "),
+  finished: (book) => book.finished ?? null,
 };
 
 const compare = (a: string | number, b: string | number) => (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), "en", { numeric: true }));
 
 /** The made-up books in this order, one way or the other; those it has nothing to look at of, last. */
 export function madeUpIn(order: Order, descending: boolean): MadeUp[] {
-  const of = LOOKS_AT[order === "reading" ? "series" : order];
+  // (they have no field of the user's: in the order of those just added)
+  const of = LOOKS_AT[order === "reading" ? "series" : isFieldColumn(order) ? "added" : order];
   return [...MADE_UP].sort((a, b) => {
     const [x, y] = [of(a), of(b)];
     if (x === null || y === null) return Number(x === null) - Number(y === null);

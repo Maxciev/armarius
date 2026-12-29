@@ -6,8 +6,8 @@ import type { Hear } from "./useEngine";
 /** How long a selection stays as it is before it is taken for made, in milliseconds. */
 const SETTLED = 150;
 
-/** What shows of a passage, in pixels from the corner of the stage; null when none of it does. */
-function boxOf(range: Range, doc: Document, stage: HTMLElement, view: Reader["view"]): Passage["box"] | null {
+/** What shows of a passage (or of an element) of a page, in pixels from the corner of the stage; null when none of it does. */
+export function boxOf(range: Pick<Range, "getClientRects">, doc: Document, stage: HTMLElement, view: Reader["view"]): Passage["box"] | null {
   const frame = doc.defaultView?.frameElement as HTMLElement | null | undefined;
   if (!frame) return null;
   const at = frame.getBoundingClientRect();
@@ -16,7 +16,9 @@ function boxOf(range: Range, doc: Document, stage: HTMLElement, view: Reader["vi
   const scale = frame.offsetWidth ? at.width / frame.offsetWidth : 1;
   // a chapter is one long row of pages: a passage that begins or goes on over the page has a part
   // that is in the stage, beside the page shown, and does not show
-  const page = { left: 0, top: 0, right: on.width, bottom: on.height };
+  // (the view is not the whole stage when a panel stands beside it)
+  const of = (view ?? stage).getBoundingClientRect();
+  const page = { left: of.left - on.left, top: of.top - on.top, right: of.right - on.left, bottom: of.bottom - on.top };
   const { size, sideProp, scrolled } = view?.renderer ?? {};
   if (size && !scrolled) {
     const [from, to] = sideProp === "height" ? (["top", "bottom"] as const) : (["left", "right"] as const);
@@ -47,7 +49,8 @@ function passageOf(doc: Document, index: number, stage: HTMLElement | null, view
 
 /**
  * The passage selected in a page, once the button is up and the selection still; null when none is,
- * when no tool offers anything for one (`offered`), and once the page is turned.
+ * when no tool offers anything for one (`offered`), and once the page is turned. In a chapter
+ * scrolled, it is found again where it is once the text is still.
  */
 export function usePassage({ hear, view, stage, offered }: { hear: Hear; view: Reader["view"]; stage: RefObject<HTMLElement | null>; offered: boolean }): [Passage | null, () => void] {
   const [passage, setPassage] = useState<Passage | null>(null);
@@ -79,9 +82,18 @@ export function usePassage({ hear, view, stage, offered }: { hear: Hear; view: R
   }, [hear, stage, latest]);
   useEffect(() => {
     if (!view) return;
-    const turned = () => setPassage(null);
+    const { renderer } = view;
+    const turned = () => {
+      const [page] = renderer.scrolled && latest.current.offered ? renderer.getContents() : [];
+      setPassage(page ? passageOf(page.doc, page.index ?? 0, stage.current, view) : null);
+    };
+    const moving = () => renderer.scrolled && setPassage(null);
     view.addEventListener("relocate", turned);
-    return () => view.removeEventListener("relocate", turned);
-  }, [view]);
+    renderer.addEventListener("scroll", moving);
+    return () => {
+      view.removeEventListener("relocate", turned);
+      renderer.removeEventListener("scroll", moving);
+    };
+  }, [view, stage, latest]);
   return [offered ? passage : null, () => setPassage(null)];
 }

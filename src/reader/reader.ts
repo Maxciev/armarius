@@ -37,6 +37,8 @@ export interface Passage {
 
 export interface Reader {
   book: Book;
+  /** Its card changed: the library shows it, and `book` is the new one. */
+  onBook: (book: Book) => void;
   /** The format it is read in; null when it has none the reader shows. */
   format: string | null;
   /** The engine's view: null until the book's file is read, and there as soon as `ready`. */
@@ -46,14 +48,16 @@ export interface Reader {
   toc: TocItem[];
   /** Its pages do not flow: a PDF, a comic, an EPUB of pages. Known once `ready`. */
   fixed: boolean;
+  /** Its tab is the one shown: a book left for the library, or another book, stays open behind. */
+  shown: boolean;
   /** It is read from right to left. */
   rtl: boolean;
   at: Where;
   look: ReadingLook;
   onLook: (look: ReadingLook) => void;
   /**
-   * What was asked when the book was last opened from elsewhere (`readBook`): a new object each
-   * time it is asked again. The reader goes to its place; its words (`find`) are for a tool.
+   * What was asked when the book was last opened from elsewhere (`readBook`), once its place was
+   * gone to: a new object each time it is asked again. Its words (`find`) are for "Search".
    */
   start: ReadingStart | null;
   /** The panel open, by its tool's name; null for none. */

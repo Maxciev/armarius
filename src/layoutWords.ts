@@ -3,19 +3,19 @@
 // press on the bar changes these and nothing else, seen on the page or not.
 
 import type { TFunction } from "i18next";
-import { GROUP_LABELS, ORDER_LABELS, waysOf } from "./components/LibraryPage";
-import { LIBRARY_LOOK } from "./components/BookTable";
+import { GROUP_LABELS, orderName, waysOf } from "./components/LibraryPage";
+import { labelIn, libraryLook } from "./components/BookTable";
 import { READER_LOOK } from "./components/ReaderBooks";
-import type { Order } from "./questions";
+import { knownFields } from "./ownFields";
 import { windowSettings, type SettingName, type WindowSettings } from "./windowSettings";
 
 type Values = Partial<WindowSettings>;
 
 /** The columns that come and those that go. */
-function columns(t: TFunction, labels: Record<string, string>, before: readonly string[], after: readonly string[]): string {
+function columns<C extends string>(label: (column: C) => string, before: readonly C[], after: readonly C[]): string {
   const come = after.filter((one) => !before.includes(one));
   const go = before.filter((one) => !after.includes(one));
-  const said = (mark: string, of: string[]) => (of.length ? `${mark} ${of.map((one) => t(labels[one])).join(", ")}` : "");
+  const said = (mark: string, of: C[]) => (of.length ? `${mark} ${of.map(label).join(", ")}` : "");
   return [said("+", come), said("−", go)].filter(Boolean).join(" ");
 }
 
@@ -23,12 +23,15 @@ function columns(t: TFunction, labels: Record<string, string>, before: readonly 
 export function layoutSaid(t: TFunction, language: string, tried: Values): string[] {
   const before = windowSettings();
   const after = { ...before, ...tried };
+  const look = libraryLook(knownFields());
+  // (what the library does not have is not shown, so not said)
+  const shown = (all: WindowSettings["columns"]) => all.filter((column) => look.set.all.includes(column));
   const yesNo = (is: boolean) => t(is ? "readerBooks.yes" : "readerBooks.no");
   const hour = (time: string) => new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" }).format(new Date(2026, 0, 1, Number(time.slice(0, 2)), Number(time.slice(3))));
   const listed = (page: string, by: "size" | "name") => `${t(page)}: ${t(by === "size" ? "series.mostBooks" : "series.name")}`;
   const ordered = () => {
     const ways = waysOf(after.order);
-    return t("library.sortByShownWay", { shown: t(ORDER_LABELS[after.order as Exclude<Order, "reading">]), way: t(after.descending ? ways.down : ways.up) });
+    return t("library.sortByShownWay", { shown: orderName(t, after.order), way: t(after.descending ? ways.down : ways.up) });
   };
   const evening = () => {
     const hours = after.evening === "scheduled" ? ` (${hour(after.eveningFrom)} – ${hour(after.eveningTo)})` : "";
@@ -47,13 +50,14 @@ export function layoutSaid(t: TFunction, language: string, tried: Values): strin
     order: ordered,
     descending: ordered,
     group: () => t("library.groupByShown", { shown: t(after.group === "none" ? "library.group.off" : GROUP_LABELS[after.group]) }),
-    columns: () => `${t("table.columns")}: ${columns(t, LIBRARY_LOOK.labels, before.columns, after.columns)}`,
+    columns: () => `${t("table.columns")}: ${columns((column) => labelIn(look, column, t), shown(before.columns), shown(after.columns))}`,
     widths: () => t("trial.widths"),
-    readerColumns: () => `${t("table.columns")} (${t("nav.reader")}): ${columns(t, READER_LOOK.labels, before.readerColumns, after.readerColumns)}`,
+    readerColumns: () => `${t("table.columns")} (${t("nav.reader")}): ${columns((column) => labelIn(READER_LOOK, column, t), before.readerColumns, after.readerColumns)}`,
     readerWidths: () => `${t("trial.widths")} (${t("nav.reader")})`,
     seriesOrder: () => listed("nav.series", after.seriesOrder),
     authorsOrder: () => listed("nav.authors", after.authorsOrder),
     tagsOrder: () => listed("nav.tags", after.tagsOrder),
+    askRating: () => `${t("readingLife.ask")}: ${yesNo(after.askRating)}`,
     opening: () => `${t("settings.opening")}: ${t(`settings.openingWays.${after.opening}`)}`,
   };
   // (two settings said in one line are one line)

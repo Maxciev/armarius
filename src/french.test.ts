@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "./i18n";
 import { fmtBytes } from "./library";
-import { valueText } from "./components/FolderFound";
+import { cardLabel, valueText } from "./components/FolderFound";
 
 type Tree = { [key: string]: string | Tree };
 function strings(tree: Tree, prefix = ""): [string, string][] {
@@ -38,6 +38,12 @@ describe("the French window", () => {
     expect(valueText("languages", ["eng", "fra"])).toBe("anglais, français");
     expect(valueText("languages", ["por"])).toBe("portugais");
     expect(valueText("languages", [])).toBeNull();
+  });
+
+  it("writes the days a book was finished as days", () => {
+    expect(valueText("finished", ["2024-03-02", "2026-12-28"])).toBe("2 mars 2024, 28 déc. 2026");
+    expect(cardLabel(i18n.t, "finished")).toBe(i18n.t("readingLife.finishedDays"));
+    expect(cardLabel(i18n.t, "aside")).toBe(i18n.t("readingLife.aside"));
   });
 });
 

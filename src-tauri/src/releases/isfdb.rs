@@ -490,6 +490,8 @@ fn pick(roots: &[Node], names: &[String], authors: &[String], language: &str, ow
             })
             .collect(),
         min_readers: None,
+        // its omnibus volumes ("[O/1-3]") are not read yet
+        bundles: Vec::new(),
     })
 }
 

@@ -156,8 +156,11 @@ fn sidecar(store: &Store, found: &Found) -> Option<Sidecar> {
     let read = match summary["status"].as_str().unwrap_or("") {
         "complete" => Some(ReadState { status: "read", percent: Some(100), date: finished.or(last_read) }),
         "reading" => Some(ReadState { status: "reading", percent, date: last_read }),
-        // set aside ("abandoned", once "on hold"), or to be read: the library has no word for it
-        "abandoned" | "on hold" | "tbr" => None,
+        // (set aside; dated by the file, written as the book was closed: the day alone would come
+        // before the hours it was read that day)
+        "abandoned" | "on hold" => Some(ReadState { status: "aside", percent, date: last_read.or(finished) }),
+        // to be read: the shelf "To read" is the user's own
+        "tbr" => None,
         // opened, and no status given: being read once a page was turned
         _ => percent.filter(|p| *p > 0).map(|p| ReadState { status: "reading", percent: Some(p), date: last_read }),
     };
@@ -684,7 +687,8 @@ line ]] still]==], --[[ a comment
         let eric = &found[3];
         // no title in the file: the file's name; stars out of 1 to 5 are not stars
         assert_eq!((eric.title.as_str(), eric.read.as_ref().map(|r| (r.status, r.percent)), eric.rating), ("Eric", Some(("reading", Some(5))), None));
-        assert_eq!((found[0].read.as_ref(), found[2].read.as_ref()), (None, None));
+        // set aside there: dated by the file, which KOReader writes as the book is closed
+        assert_eq!((found[0].read.as_ref().map(|r| (r.status, r.percent, r.date.is_some())), found[2].read.as_ref()), (Some(("aside", Some(30), true)), None));
         let _ = fs::remove_dir_all(&root);
     }
 }

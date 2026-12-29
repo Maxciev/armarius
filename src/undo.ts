@@ -35,7 +35,13 @@ export interface GestureWhat {
     | "merge"
     | "attach"
     | "rename"
-    | "readings";
+    | "readings"
+    | "columnsBrought"
+    | "fieldRemoved"
+    | "aside"
+    | "notAside"
+    | "finished"
+    | "rated";
   count: number;
   name: string;
 }
@@ -54,6 +60,8 @@ export interface Turned {
   changed: Book[];
   gone: number[];
   shelves: boolean;
+  /** The library's own fields changed (one brought back, those calibre's columns made gone). */
+  fields?: boolean;
   left: { title: string; error: { code: string; detail: string } }[];
   kept: boolean;
   stopped: boolean;
@@ -105,14 +113,26 @@ export function sayWhat(what: GestureWhat): string {
       return t("gesture.attach", { name: what.name });
     case "readings":
       return t("gesture.readings", { books });
+    case "columnsBrought":
+      return t("gesture.columns", { books });
+    case "fieldRemoved":
+      return t("gesture.fieldRemoved", { name: what.name });
+    case "aside":
+      return t("readingLife.didAside", { name: what.name });
+    case "notAside":
+      return t("readingLife.didNotAside", { name: what.name });
+    case "finished":
+      return t("readingLife.didFinished", { name: what.name });
+    case "rated":
+      return t("readingLife.didRated", { name: what.name });
     case "rename":
       return t("gesture.rename", { folders: t("count.folders", { count: what.count }) });
   }
 }
 
 /**
- * Takes back a gesture (`back`: the one numbered, else the newest still done), or does the newest
- * taken back again; then says what was done, what was left alone and why. Nothing when one is
+ * Takes back a gesture (`back`: the one numbered, else the newest still done), or does one
+ * again (the one numbered, else the last one taken back); then says what was done, what was left alone and why. Nothing when one is
  * being taken back already.
  */
 export async function turnGesture(back: boolean, number?: number): Promise<Turned | null> {
@@ -159,9 +179,10 @@ function sayTurned(turned: Turned, back: boolean) {
     return;
   }
   const number = turned.number;
-  if (turned.count > 0)
+  // (a field removed and brought back is on no book's line)
+  if (turned.count > 0 || turned.fields)
     say(t(back ? "gesture.undone" : "gesture.redone", { what }), {
-      next: back ? { label: t("gesture.redo"), run: () => void turnGesture(false) } : { label: t("gesture.undo"), run: () => void turnGesture(true, number) },
+      next: back ? { label: t("gesture.redo"), run: () => void turnGesture(false, number) } : { label: t("gesture.undo"), run: () => void turnGesture(true, number) },
     });
   if (turned.left.length) {
     const detail = turned.left.map(({ title, error }) => `“${title}” (${errorMessage(error)})`).join("; ");

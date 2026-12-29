@@ -30,7 +30,7 @@ pub(crate) fn give_back_here() {
 pub mod avif;
 pub mod bookfile;
 pub mod calibre;
-pub mod commands;
+mod commands;
 pub mod connector;
 pub mod convert;
 pub mod desktop;
@@ -53,6 +53,7 @@ pub mod profile;
 pub mod reading;
 pub mod releases;
 pub mod series_search;
+pub mod served;
 pub mod settings;
 pub mod setup;
 pub mod sorting;
@@ -208,7 +209,8 @@ impl ResultsKept {
 struct FolderWatch(std::sync::Mutex<Option<folder::watch::Watching>>);
 
 /// Watches the library folder, if it is not watched already: what comes, changes or goes in it
-/// from outside reaches the window as "library-changed" events, and the watching's state as
+/// from outside reaches the window as "library-changed" events (the fields of one's own as
+/// "fields-changed"), and the watching's state as
 /// "library-watch" events each time it changes (a reading failed, the folder went). Another
 /// library stops the watching of the one before; a folder that cannot be watched is tried again
 /// at the next opening of the library. Says whether the folder is watched, and if not why.
@@ -230,6 +232,7 @@ fn watch_folder(app: &AppHandle, data: &Path) -> folder::watch::WatchState {
             Told::Changed(changed) => emitter.emit("library-changed", changed),
             Told::Notes(books) => emitter.emit("notes-changed", books),
             Told::Reached => emitter.emit("places-changed", ()),
+            Told::Fields => emitter.emit("fields-changed", ()),
             Told::State(state) => {
                 for fault in [&state.not_watched, &state.reading_failed].into_iter().flatten() {
                     faults::note_error("watch", fault);
@@ -371,12 +374,13 @@ async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
     tauri::async_runtime::spawn_blocking(move || folder::adopt::inspect(Path::new(&target))).await.map_err(join_error)?
 }
 
-/// The custom columns of calibre's that the library does not take in, for as long as calibre's
-/// database is in its folder (Settings › My library); none otherwise. Nothing is changed.
+/// The custom columns of calibre's that are not the cycle, each with the field it becomes or became,
+/// for as long as calibre's database is in the library's folder (Settings › My library); none
+/// otherwise. Nothing is changed.
 #[tauri::command]
 async fn calibre_columns(app: AppHandle) -> AppResult<Vec<calibre::Column>> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || Ok(folder::adopt::calibre_columns(&library_folder(&data)?))).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || Ok(folder::columns::list(&library_folder(&data)?))).await.map_err(join_error)?
 }
 
 /// The folders likely to hold a library, proposed at the first opening: calibre's first, then
@@ -392,9 +396,10 @@ async fn library_proposed(app: AppHandle) -> AppResult<Vec<folder::proposed::Pro
 /// a calibre library, loose book files get a folder of their own. Nothing is copied or deleted.
 /// Progress arrives as "library-adopt" events; the library, before its first card is written, as
 /// a "library-adopt-view" event, and its books as they are taken in as "library-changed" events,
-/// as changes from outside do (session N3 of the audit).
+/// as changes from outside do (session N3 of the audit). `columns`: the labels of calibre's custom
+/// columns to bring in with the books, as fields of one's own; none when absent.
 #[tauri::command]
-async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: String) -> AppResult<folder::adopt::Report> {
+async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: String, columns: Option<Vec<String>>) -> AppResult<folder::adopt::Report> {
     let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
     };
@@ -407,9 +412,10 @@ async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: Str
         let _running = running;
         // (what this writes in the folder is not read again by the watcher meanwhile)
         let _held = folder::watch::hold();
-        folder::adopt::adopt(
+        folder::adopt::adopt_with(
             &data,
             Path::new(&target),
+            &columns.unwrap_or_default(),
             now_secs(),
             &cancel,
             |p| {
@@ -758,13 +764,6 @@ async fn book_delete_cover(app: AppHandle, id: i64, spare: Option<String>) -> Ap
     .map_err(join_error)?
 }
 
-/// Marks a book as read, or as not read.
-#[tauri::command]
-async fn book_set_read(app: AppHandle, id: i64, read: bool) -> AppResult<calibre::Book> {
-    let kind = if read { folder::undo::Kind::Read } else { folder::undo::Kind::Unread };
-    one_gesture(&app, kind, move |library, data, ways| folder::edit::set_read_noted(library, data, id, read, now_secs(), ways)).await
-}
-
 /// Undoes the last change made to the book.
 #[tauri::command]
 async fn book_undo(app: AppHandle, id: i64) -> AppResult<calibre::Book> {
@@ -834,7 +833,7 @@ async fn several_books(
             let mut done = run(&library, &data, &cancel, &progress)?;
             let title = done.changed.first().map(|b| b.title.clone()).unwrap_or_default();
             let ways = std::mem::take(&mut done.ways);
-            let count = ways.len();
+            let count = ways.iter().map(folder::undo::Way::books).sum();
             let named = name.unwrap_or_else(|| if count == 1 { title } else { String::new() });
             note_gesture(&data, &library, kind, count, &named, ways);
             Ok(done)
@@ -1320,7 +1319,7 @@ async fn gesture_last(app: AppHandle, back: bool) -> AppResult<Option<folder::un
 }
 
 /// Takes back a gesture (`back`: the one numbered, else the newest still done), or does one
-/// again (the newest taken back). How far it is arrives as "gesture-turning" events (books done,
+/// again (the last one taken back). How far it is arrives as "gesture-turning" events (books done,
 /// books in all), a few times a second; it can be stopped between two books.
 #[tauri::command]
 async fn gesture_turn(app: AppHandle, state: State<'_, GestureState>, back: bool, number: Option<u64>) -> AppResult<folder::undo::Turned> {
@@ -2771,7 +2770,10 @@ pub fn run() {
                 if let Some(connector) = books.state::<ConnectorHeld>().0.get() {
                     connector.books_came();
                 }
+                commands::text::library_changed();
             });
+            // the index of the library's text goes on being made, when the user turned it on
+            commands::text::start(app.handle());
             // an assistant's relay that finds no door sees by this that Armarius is open
             if let Ok(data) = data_dir(app.handle()) {
                 connector::presence::say(app.config().identifier.clone(), data);
@@ -2783,6 +2785,8 @@ pub fn run() {
                 connector_of(&door, &door.state::<ConnectorHeld>(), data).follow(&settings::load_file(data).connector);
                 Ok(())
             })));
+            // the library given to the house, when the user turned it on
+            commands::served::start(app.handle());
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
@@ -2807,6 +2811,7 @@ pub fn run() {
         .manage(RenameState::default())
         .manage(ReadingsState::default())
         .manage(ConnectorHeld::default())
+        .manage(commands::served::ServedHeld::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         // (a command that panics on the window's thread answers it with a failure: see `faults::guarded`)
         .invoke_handler(faults::guarded(tauri::generate_handler![
@@ -2830,6 +2835,23 @@ pub fn run() {
             book_remove,
             books_to_each,
             books_edit,
+            // the fields of one's own (`commands/fields.rs`)
+            commands::fields::fields,
+            commands::fields::field_create,
+            commands::fields::field_change,
+            commands::fields::field_remove,
+            commands::fields::field_books,
+            commands::fields::calibre_columns_bring,
+            commands::reading_life::book_set_read,
+            commands::reading_life::book_set_aside,
+            commands::reading_life::book_finished,
+            commands::reading_life::book_rate,
+            commands::reading_life::shelf_order,
+            commands::reading_life::reading_note,
+            commands::reading_life::reading_year,
+            commands::reading_life::goals,
+            commands::reading_life::set_goals,
+            commands::reading_life::goals_now,
             tag_renaming,
             tag_rename,
             cancel_books_to_each,
@@ -2921,7 +2943,6 @@ pub fn run() {
             cancel_mail_send,
             mail_sign_in,
             cancel_mail_sign_in,
-            book_set_read,
             cancel_device_send,
             convert_plans,
             convert_offers,
@@ -2983,7 +3004,15 @@ pub fn run() {
             commands::reader::note_restore,
             commands::reader::computer,
             commands::reader::set_computer_name,
-            commands::reader::system_fonts
+            commands::reader::system_fonts,
+            // the text of the whole library
+            commands::text::text_index,
+            commands::text::set_text_index,
+            commands::text::text_index_pause,
+            commands::text::text_find,
+            commands::text::text_places,
+            commands::served::set_served,
+            commands::served::served_state
         ]))
         .build(context)
         .expect("error while running tauri application")
@@ -3004,9 +3033,10 @@ pub fn run() {
             {
                 connector.follow(&settings::ConnectorSettings::default());
             }
-            // the place reached is left for the user's other computers
             if matches!(event, tauri::RunEvent::Exit) {
+                // the place reached is left for the user's other computers
                 commands::reader::leave_places(app);
+                commands::served::stop(app);
             }
             // (what starts Armarius again, when it is to be, comes right after this event)
             #[cfg(target_os = "linux")]

@@ -9,7 +9,7 @@ use super::apply::{Fetch, save_spare, spare_covers, tidy, write_cover};
 use super::bin::{self, Gone};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, SeriesRef, history};
 use super::undo::Way;
-use super::{find, index};
+use super::{days, fields, find, index, marks, shelves};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -17,6 +17,7 @@ use crate::sorting::collect::{Net, collect_covers};
 use crate::sorting::evidence::{CoverSize, Evidence, Override};
 use crate::sorting::{Cover, Message, SortConfig, arbitrate, review};
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -41,6 +42,8 @@ pub struct Details {
     pub notes: usize,
     /// The book's folder on disk.
     pub folder: String,
+    /// The days it was read to its end, the oldest first.
+    pub finished: Vec<String>,
 }
 
 /// The editable part of a card, as the edit form sends it back.
@@ -60,7 +63,17 @@ pub struct Edit {
     pub description: Option<String>,
     /// Stars, 0 to 5 by halves; 0 or None for no rating.
     pub rating: Option<f64>,
+    /// Fields of one's own, by their identity: a value, or null to empty one. A field not named is
+    /// left alone.
+    pub fields: Given,
 }
+
+/// Values given to fields of one's own (`fields.rs`), None emptying one.
+pub type Given = BTreeMap<String, Option<serde_json::Value>>;
+
+/// The names of the fields of a card that changed: its own, and "fields.<identity>" for each of
+/// the user's.
+type Fields = Vec<Cow<'static, str>>;
 
 fn located(data: &Path, id: i64) -> AppResult<index::Location> {
     index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))
@@ -73,6 +86,7 @@ pub fn details(library: &Path, data: &Path, id: i64) -> AppResult<Details> {
     let book = index::view(id, &location.folder, &card, dir.join(COVER_FILE).is_file());
     Ok(Details {
         book,
+        finished: marks::days(&card),
         description: card.description,
         publisher: card.publisher,
         identifiers: card.identifiers,
@@ -139,14 +153,19 @@ pub fn update_noted(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64,
         return Err(AppError::new("emptyTitle", ""));
     }
     let published = tidy_date(&edit.published)?;
-    write_noted(library, data, id, now, noted, |card| edited(card, edit, &title, &published, now))
+    // (looked at before the book is held: a value refused writes nothing)
+    let own = match edit.fields.is_empty() {
+        true => Given::new(),
+        false => fields::checked(library, &edit.fields, Some(&Card::read(&library.join(&located(data, id)?.folder))?.fields))?,
+    };
+    write_noted(library, data, id, now, noted, |card| edited(card, edit, &title, &published, &own, now))
 }
 
 /// The path of every change made by hand to a card: the book held (one writer at a time), the
 /// card as it is kept in `history/`, the change written (its folder renamed when its author or
 /// title changed), the way back noted, the index told. `change` puts the change into a card and
 /// says which fields changed; a card it does not change is not rewritten, and gives no way.
-fn write_noted(library: &Path, data: &Path, id: i64, now: i64, noted: &mut Vec<Way>, change: impl Fn(&mut Card) -> Vec<&'static str>) -> AppResult<Book> {
+fn write_noted(library: &Path, data: &Path, id: i64, now: i64, noted: &mut Vec<Way>, change: impl Fn(&mut Card) -> Fields) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
     if change(&mut open.card.clone()).is_empty() {
         return Ok(index::view(id, &location.folder, &open.card, open.dir.join(COVER_FILE).is_file()));
@@ -161,75 +180,76 @@ fn write_noted(library: &Path, data: &Path, id: i64, now: i64, noted: &mut Vec<W
 
 /// Puts an edit made by hand into a card (the title and the date already tidied). Returns the
 /// fields that changed, each marked as changed now by hand.
-fn edited(card: &mut Card, edit: &Edit, title: &str, published: &Option<String>, now: i64) -> Vec<&'static str> {
-    let mut changed: Vec<&'static str> = Vec::new();
+fn edited(card: &mut Card, edit: &Edit, title: &str, published: &Option<String>, own: &Given, now: i64) -> Fields {
+    let mut changed = Fields::new();
     if title != card.title {
         card.title = title.to_string();
-        changed.push("title");
+        changed.push("title".into());
     }
     let authors = tidy_list(&edit.authors);
     if authors != card.authors {
         card.authors = authors;
         card.author_sort = Some(card::author_sort(&card.authors)).filter(|s| !s.is_empty());
-        changed.push("authors");
+        changed.push("authors".into());
     }
     let languages = tidy_list(&edit.languages);
     if languages != card.languages {
         card.languages = languages;
-        changed.push("languages");
+        changed.push("languages".into());
     }
-    if changed.contains(&"title") || changed.contains(&"languages") {
+    if changed.iter().any(|field| field == "title" || field == "languages") {
         card.sort_title = Some(card::title_sort(&card.title, card.language()));
     }
     // (a number left empty is no number: the book is in the series, and is not its first)
     let series = tidy_series(&edit.series);
     if series != card.series {
         card.series = series;
-        changed.push("series");
+        changed.push("series".into());
     }
     let cycle = tidy_series(&edit.cycle);
     if cycle != card.cycle {
         card.cycle = cycle;
-        changed.push("cycle");
+        changed.push("cycle".into());
     }
     let tags = tidy_list(&edit.tags);
     if tags != card.tags {
         card.tags = tags;
-        changed.push("tags");
+        changed.push("tags".into());
     }
     // a date kept as it was typed stays as it was stored (the card may hold the exact day)
     if *published != card.published {
         card.published = published.clone();
-        changed.push("published");
+        changed.push("published".into());
     }
     let publisher = edit.publisher.as_deref().map(tidy_text).filter(|p| !p.is_empty());
     if publisher != card.publisher {
         card.publisher = publisher;
-        changed.push("publisher");
+        changed.push("publisher".into());
     }
     if let Some(description) = &edit.description {
         let description = Some(description.trim().to_string()).filter(|d| !d.is_empty());
         if description != card.description {
             card.description = description;
-            changed.push("description");
+            changed.push("description".into());
         }
     }
     let rating = stars(edit.rating);
     if rating != card.rating {
         card.rating = rating;
-        changed.push("rating");
+        changed.push("rating".into());
     }
+    changed.extend(fields::put(&mut card.fields, own).into_iter().map(Cow::from));
     by_hand(card, &changed, now);
     changed
 }
 
 /// Stars as a card keeps them: 0.5 to 5 by halves; None for 0 or none.
-fn stars(rating: Option<f64>) -> Option<f64> {
+pub(super) fn stars(rating: Option<f64>) -> Option<f64> {
     rating.filter(|r| r.is_finite() && *r > 0.0).map(|r| (r.clamp(0.5, 5.0) * 2.0).round() / 2.0)
 }
 
 /// Marks the fields as changed now, by hand.
-fn by_hand(card: &mut Card, changed: &[&'static str], now: i64) {
+fn by_hand(card: &mut Card, changed: &[Cow<'static, str>], now: i64) {
     for field in changed {
         card.changed.insert(field.to_string(), card::iso(now));
         card.sources.insert(field.to_string(), vec![Message::new("manual")]);
@@ -256,6 +276,8 @@ pub struct Change {
     pub publisher: Option<String>,
     /// Stars, 0 to 5 by halves; 0 for none.
     pub rating: Option<f64>,
+    /// Fields of one's own, by their identity: a value for all, or null to empty one.
+    pub fields: Given,
 }
 
 /// A series given to several books, numbered from `start` (the first book `start`, the next
@@ -268,9 +290,10 @@ pub struct SeriesFrom {
 }
 
 /// Puts the change into the card of the book that comes `at`-th (from 0) among those changed;
-/// the fields that changed, each marked as changed now by hand.
-fn changed_by(card: &mut Card, change: &Change, at: usize, now: i64) -> Vec<&'static str> {
-    let mut changed: Vec<&'static str> = Vec::new();
+/// the fields that changed, each marked as changed now by hand. `own` is `change.fields`, looked
+/// at (`fields::checked`).
+fn changed_by(card: &mut Card, change: &Change, own: &Given, at: usize, now: i64) -> Fields {
+    let mut changed = Fields::new();
     let removed = tidy_list(&change.tags_removed);
     // (the tags added take the place of the first tag taken away, a tag renamed keeping its own;
     // after the book's own when it had none of those taken away)
@@ -289,7 +312,7 @@ fn changed_by(card: &mut Card, change: &Change, at: usize, now: i64) -> Vec<&'st
     }
     if tags != card.tags {
         card.tags = tags;
-        changed.push("tags");
+        changed.push("tags".into());
     }
     if let Some(from) = &change.series {
         let name = tidy_text(&from.name);
@@ -298,7 +321,7 @@ fn changed_by(card: &mut Card, change: &Change, at: usize, now: i64) -> Vec<&'st
         let series = (!name.is_empty()).then_some(SeriesRef { name, index: Some(start + at as f64) });
         if series != card.series {
             card.series = series;
-            changed.push("series");
+            changed.push("series".into());
         }
     }
     if let Some(authors) = change.authors.as_deref().map(tidy_list).filter(|a| !a.is_empty())
@@ -306,30 +329,31 @@ fn changed_by(card: &mut Card, change: &Change, at: usize, now: i64) -> Vec<&'st
     {
         card.authors = authors;
         card.author_sort = Some(card::author_sort(&card.authors)).filter(|s| !s.is_empty());
-        changed.push("authors");
+        changed.push("authors".into());
     }
     if let Some(language) = &change.language {
         let languages = tidy_list(std::slice::from_ref(language));
         if languages != card.languages {
             card.languages = languages;
             card.sort_title = Some(card::title_sort(&card.title, card.language()));
-            changed.push("languages");
+            changed.push("languages".into());
         }
     }
     if let Some(publisher) = &change.publisher {
         let publisher = Some(tidy_text(publisher)).filter(|p| !p.is_empty());
         if publisher != card.publisher {
             card.publisher = publisher;
-            changed.push("publisher");
+            changed.push("publisher".into());
         }
     }
     if let Some(rating) = change.rating {
         let rating = stars(Some(rating));
         if rating != card.rating {
             card.rating = rating;
-            changed.push("rating");
+            changed.push("rating".into());
         }
     }
+    changed.extend(fields::put(&mut card.fields, own).into_iter().map(Cow::from));
     by_hand(card, &changed, now);
     changed
 }
@@ -337,7 +361,8 @@ fn changed_by(card: &mut Card, change: &Change, at: usize, now: i64) -> Vec<&'st
 /// Writes the change into one book's card, the `at`-th of those changed, by the path of an edit
 /// by hand (`write_noted`): the earlier card kept, the way back noted.
 pub fn change_noted(library: &Path, data: &Path, id: i64, change: &Change, at: usize, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
-    write_noted(library, data, id, now, noted, |card| changed_by(card, change, at, now))
+    let own = fields::checked(library, &change.fields, None)?;
+    write_noted(library, data, id, now, noted, |card| changed_by(card, change, &own, at, now))
 }
 
 /// Gives the book a new cover (a JPEG already checked), saying where it comes from; the earlier
@@ -588,40 +613,35 @@ pub fn set_read(library: &Path, data: &Path, id: i64, read: bool, now: i64) -> A
 }
 
 /// `set_read`, noting how it is taken back: the mark the card had before (no entry of
-/// `history/` is kept for a mark of reading, as before).
+/// `history/` is kept for a mark of reading, as before). No day is said: `marks::set_read` takes one.
 pub fn set_read_noted(library: &Path, data: &Path, id: i64, read: bool, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
-    let (location, mut open) = Open::book(library, data, id)?;
-    let before = open.card.clone();
-    let wrote = open.write(|card| {
-        card.reading = read.then(|| Reading { status: "read".into(), percent: None, date: Some(card::iso(now)), source: None });
-        card.changed.insert("reading".into(), card::iso(now));
-    })?;
-    if wrote {
-        noted.push(Way::reading(id, &before, &open.card));
-    }
-    index::refresh(library, data, id, &location.folder)
+    marks::set_read(library, data, id, read, None, now, noted)
 }
 
 /// The name under which Armarius's own reader signs what it notes on a card.
 pub const OWN_READER: &str = "Armarius";
 
 /// Notes how far the book was read in Armarius's own reader: "reading" with the part read, and
-/// "read" once the end is reached. A book already read stays read (reading it again undoes
-/// nothing), and a card that would not change is not rewritten.
+/// "read" once the end is reached, today among the days it was finished. A book already read stays
+/// read (reading it again undoes nothing), one set aside is taken up again, and a card that would
+/// not change is not rewritten.
 pub fn mark_reading(library: &Path, data: &Path, id: i64, percent: u8, now: i64) -> AppResult<Book> {
-    let (location, mut open) = Open::book(library, data, id)?;
     let percent = percent.min(100);
-    open.write(|card| {
-        let was_read = card.reading.as_ref().is_some_and(|r| r.status == "read");
-        let same_place = card.reading.as_ref().is_some_and(|r| r.status == "reading" && r.percent == Some(percent));
-        if !was_read && !same_place {
-            let finished = percent >= 99;
-            card.reading =
-                Some(Reading { status: if finished { "read" } else { "reading" }.into(), percent: (!finished).then_some(percent), date: Some(card::iso(now)), source: Some(OWN_READER.into()) });
-            card.changed.insert("reading".into(), card::iso(now));
+    let today = days::day_of(now);
+    marks::marked(library, data, id, now, &mut Vec::new(), |card| {
+        let same_place = marks::state(card) == Some("reading") && card.reading.as_ref().is_some_and(|r| r.percent == Some(percent));
+        if marks::is_read(card) || same_place {
+            return;
         }
-    })?;
-    index::refresh(library, data, id, &location.folder)
+        let reading = |status: &str, percent| Reading { status: status.into(), percent, date: Some(card::iso(now)), source: Some(OWN_READER.into()) };
+        if percent >= 99 {
+            marks::finish(card, reading("read", None), Some(today.clone()), now);
+        } else {
+            card.reading = Some(reading("reading", Some(percent)));
+            card.changed.insert("reading".into(), card::iso(now));
+            marks::no_longer_aside(card, now);
+        }
+    })
 }
 
 /// Undoes the last change made to the book (by hand or from "To sort").
@@ -755,6 +775,70 @@ pub fn edit_each(library: &Path, data: &Path, books: &[Chosen], change: &Change,
     })
 }
 
+/// The values calibre's columns give one book (`columns.rs`): each field's identity, the column's
+/// label ("#bought") and the value.
+pub struct FromColumns {
+    pub values: Vec<(String, String, serde_json::Value)>,
+}
+
+/// Puts on the card the values it has room for: a field with a value, or that was ever changed by
+/// hand (emptied, then), is left alone; so is a book that came from another calibre library than
+/// `calibre_id`, whose numbers are not these. Says whether some were put.
+fn from_columns(card: &mut Card, from: &FromColumns, calibre_id: Option<&str>, now: i64) -> bool {
+    let its = card.origin.as_ref().and_then(|o| o.calibre.as_ref()).and_then(|c| c.library.as_deref());
+    if its.is_some() && calibre_id.is_some() && its != calibre_id {
+        return false;
+    }
+    let mut put = false;
+    for (field, label, value) in &from.values {
+        let name = fields::on_card(field);
+        if card.fields.contains_key(field) || card.changed.contains_key(&name) {
+            continue;
+        }
+        card.fields.insert(field.clone(), value.clone());
+        card.changed.insert(name.clone(), card::iso(now));
+        card.sources.insert(name, vec![Message::new("calibreColumn").with("column", label.as_str())]);
+        put = true;
+    }
+    put
+}
+
+/// Writes into each book the values calibre's columns give it, one write a book, stopped and noted
+/// as `edit_each` is. The card before has its entry in `history/`, as an edit by hand; no folder nor
+/// file is renamed (a library calibre still opens keeps the names calibre knows).
+pub fn give_each(
+    library: &Path,
+    data: &Path,
+    books: &[(Chosen, FromColumns)],
+    calibre_id: Option<&str>,
+    now: i64,
+    cancel: &std::sync::atomic::AtomicBool,
+    progress: &dyn Fn(usize, usize),
+) -> EachDone {
+    let chosen: Vec<Chosen> = books.iter().map(|(book, _)| book.clone()).collect();
+    each(library, data, &chosen, cancel, progress, |at, book, ways| {
+        let from = &books[at].1;
+        let (location, mut open) = Open::book(library, data, book.id)?;
+        if !from_columns(&mut open.card.clone(), from, calibre_id, now) {
+            return Ok(Did::Left);
+        }
+        let kept = open.keep(now, false)?;
+        // (`write` makes the change again on the card another program left: the last is the one written over)
+        let earlier = std::cell::RefCell::new(open.card.clone());
+        let wrote = open.write(|card| {
+            earlier.replace(card.clone());
+            from_columns(card, from, calibre_id, now);
+        })?;
+        if !wrote {
+            card::forget_entry(&open.dir, &kept);
+            return Ok(Did::Left);
+        }
+        ways.push(Way::values(book.id, &earlier.into_inner(), &open.card, kept, from.values.iter().map(|(field, _, _)| field.as_str())));
+        drop(open);
+        Ok(Did::Changed(Box::new(index::refresh(library, data, book.id, &location.folder)?)))
+    })
+}
+
 /// What another service says of one book's reading (`readings.rs`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Brought {
@@ -768,10 +852,11 @@ pub struct Brought {
 /// The service does not say when the book was read, so no date is written.
 fn brought_into(card: &mut Card, brought: Brought, source: &str, now: i64) -> Vec<&'static str> {
     let mut changed = Vec::new();
-    let known = card.reading.as_ref().map(|r| r.status.as_str());
+    let known = marks::state(card);
     if let Some(status) = brought.status.filter(|status| if *status == "read" { known != Some("read") } else { known.is_none() }) {
         card.reading = Some(Reading { status: status.into(), percent: None, date: None, source: Some(source.into()) });
         changed.push("reading");
+        marks::no_longer_aside(card, now);
     }
     if let Some(rating) = stars(brought.rating).filter(|_| card.rating.is_none()) {
         card.rating = Some(rating);
@@ -791,7 +876,11 @@ pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], sour
     let chosen: Vec<Chosen> = books.iter().map(|(book, _)| book.clone()).collect();
     each(library, data, &chosen, cancel, progress, |at, book, ways| {
         let (location, mut open) = Open::book(library, data, book.id)?;
-        let way = bring(&mut open, book.id, books[at].1, source, now)?;
+        let was = open.card.clone();
+        let mut way = bring(&mut open, book.id, books[at].1, source, now)?;
+        if let Some(way) = way.as_mut().filter(|_| marks::was_finished(&was, &open.card)) {
+            way.left_to_read(shelves::leave_to_read(library, &open.card.id, now));
+        }
         let wrote = way.is_some();
         ways.extend(way);
         let now = index::refresh(library, data, book.id, &location.folder)?;
@@ -936,6 +1025,7 @@ mod tests {
             publisher: d.publisher.clone(),
             description: None,
             rating: None,
+            fields: Default::default(),
         }
     }
 

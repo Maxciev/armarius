@@ -29,8 +29,8 @@ pub struct CustomSeries {
     pub index: Option<f64>,
 }
 
-/// A calibre custom column Armarius does not take in: any kind but "series" (`CustomSeries`),
-/// which is read. Its values stay in calibre's own file, untouched (session 63 of the audit).
+/// A calibre custom column that is not the cycle (`CustomSeries`): one Armarius takes in as a field
+/// of one's own when asked (`folder/columns.rs`). Its values stay in calibre's own file, untouched.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Column {
@@ -38,8 +38,15 @@ pub struct Column {
     pub label: String,
     /// The name calibre shows.
     pub name: String,
-    /// calibre's kind: text, comments, int, float, bool, datetime, rating, enumeration, composite.
+    /// calibre's kind: text, comments, int, float, bool, datetime, rating, enumeration, series,
+    /// composite.
     pub kind: String,
+    /// The kind of field it becomes (`folder::fields::Kind`); absent for one that is not taken in
+    /// (composite).
+    #[serde(rename = "as")]
+    pub becomes: Option<String>,
+    /// The field it became already, by its identity.
+    pub field: Option<String>,
     /// How many books have a value in it; absent for a column calibre works out from the others
     /// (composite), which holds none.
     pub books: Option<usize>,
@@ -76,12 +83,18 @@ pub struct Book {
     /// a cover, and for a book read from a calibre library (which has no thumbnail).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumb: Option<String>,
-    /// "reading" or "read"; absent for a book not begun.
+    /// "reading", "read" or "aside"; absent for a book not begun.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read: Option<String>,
+    /// The last day it was read to its end (`YYYY-MM-DD`), when one is known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finished: Option<String>,
     /// The user validated this book's details in "To organize".
     #[serde(default)]
     pub organized: bool,
+    /// The values of the fields of one's own (`folder/fields.rs`), by the field's identity.
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub fields: serde_json::Map<String, serde_json::Value>,
 }
 
 pub fn open_read_only(db: &Path) -> AppResult<Connection> {
@@ -110,32 +123,77 @@ fn multi(conn: &Connection, sql: &str) -> AppResult<HashMap<i64, Vec<String>>> {
     Ok(out)
 }
 
-fn table_exists(conn: &Connection, name: &str) -> bool {
+pub(crate) fn table_exists(conn: &Connection, name: &str) -> bool {
     conn.query_row("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1", [name], |_| Ok(())).is_ok()
 }
 
-fn has_column(conn: &Connection, table: &str, column: &str) -> bool {
+pub(crate) fn has_column(conn: &Connection, table: &str, column: &str) -> bool {
     conn.prepare(&format!("SELECT {column} FROM {table} LIMIT 0")).is_ok()
 }
 
-/// The library's custom columns that are not taken in (`Column`), in calibre's order: every kind
-/// but "series", leaving out those no book has a value in and those calibre is deleting. Nothing
-/// when the library has none, or a database too old to say.
-pub fn columns_left(conn: &Connection) -> Vec<Column> {
-    let deleting = if has_column(conn, "custom_columns", "mark_for_delete") { " AND NOT mark_for_delete" } else { "" };
-    let sql = format!("SELECT id, label, name, datatype FROM custom_columns WHERE datatype <> 'series'{deleting} ORDER BY id");
+/// A custom column, as calibre's database describes it.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct CustomColumn {
+    pub id: i64,
+    /// Without its `#`.
+    pub label: String,
+    pub name: String,
+    pub datatype: String,
+    /// It holds several values a book, as tags do.
+    pub several: bool,
+    /// Its values are people's names.
+    pub names: bool,
+    /// Its long texts are HTML.
+    pub html: bool,
+    /// What an enumeration offers.
+    pub choices: Vec<String>,
+}
+
+/// The library's custom columns, in calibre's order, but the one that is the cycle (named so,
+/// else the first of the kind "series", as `create::card_from_calibre` takes it) and those
+/// calibre is deleting. Nothing when the library has none, or a database too old to say.
+pub(crate) fn columns(conn: &Connection) -> Vec<CustomColumn> {
+    let cycle: Option<i64> = conn.query_row("SELECT id FROM custom_columns WHERE datatype = 'series' ORDER BY label <> 'cycle', id LIMIT 1", [], |r| r.get(0)).ok();
+    let there = |column: &str| has_column(conn, "custom_columns", column);
+    let sql = format!(
+        "SELECT id, label, name, datatype, {}, {} FROM custom_columns{} ORDER BY id",
+        if there("is_multiple") { "is_multiple" } else { "0" },
+        if there("display") { "display" } else { "NULL" },
+        if there("mark_for_delete") { " WHERE NOT mark_for_delete" } else { "" },
+    );
     let Ok(mut stmt) = conn.prepare(&sql) else { return Vec::new() };
-    let Ok(rows) = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?))) else {
+    let Ok(rows) = stmt.query_map([], |r| {
+        let display: Option<String> = r.get(5).unwrap_or(None);
+        let display: serde_json::Value = display.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+        let choices = display["enum_values"].as_array().map(|all| all.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
+        Ok(CustomColumn {
+            id: r.get(0)?,
+            label: r.get(1)?,
+            name: r.get(2)?,
+            datatype: r.get(3)?,
+            several: r.get::<_, Option<bool>>(4).unwrap_or(None).unwrap_or(false),
+            names: display["is_names"].as_bool().unwrap_or(false),
+            html: display["interpret_as"].as_str().is_none_or(|how| how == "html"),
+            choices,
+        })
+    }) else {
         return Vec::new();
     };
+    rows.flatten().filter(|column| Some(column.id) != cycle).collect()
+}
+
+/// The library's custom columns that are not read as the cycle (`Column`), in calibre's order,
+/// leaving out those no book has a value in and those calibre is deleting.
+pub fn columns_left(conn: &Connection) -> Vec<Column> {
     let count = |sql: String| conn.query_row(&sql, [], |r| r.get::<_, i64>(0)).map(|n| n.max(0) as usize).unwrap_or(0);
-    rows.flatten()
-        .map(|(id, label, name, kind)| {
+    columns(conn)
+        .into_iter()
+        .map(|column| {
             // values shared by several books have a table of links; a value of each book's own is
             // kept beside the book; a worked out column has no table at all
-            let link = format!("books_custom_column_{id}_link");
-            let values = format!("custom_column_{id}");
-            let books = if kind == "composite" {
+            let link = format!("books_custom_column_{}_link", column.id);
+            let values = format!("custom_column_{}", column.id);
+            let books = if column.datatype == "composite" {
                 None
             } else if table_exists(conn, &link) {
                 Some(count(format!("SELECT count(DISTINCT book) FROM {link}")))
@@ -144,7 +202,8 @@ pub fn columns_left(conn: &Connection) -> Vec<Column> {
             } else {
                 Some(0)
             };
-            Column { label, name, kind, books }
+            let becomes = crate::folder::columns::kind_of(&column.datatype, column.several).map(|kind| kind.name().to_string());
+            Column { label: column.label, name: column.name, kind: column.datatype, becomes, field: None, books }
         })
         .filter(|column| column.books != Some(0))
         .collect()
@@ -247,7 +306,9 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             uuid,
             thumb: None,
             read: None,
+            finished: None,
             organized: false,
+            fields: Default::default(),
         });
     }
     Ok(books)
@@ -318,6 +379,10 @@ pub fn read_details(db: &Path) -> AppResult<HashMap<i64, Details>> {
 
 /// The identifier calibre gave this library (kept in each card, to know where a book came from).
 pub fn library_id(db: &Path) -> Option<String> {
-    let conn = open_read_only(db).ok()?;
+    library_id_in(&open_read_only(db).ok()?)
+}
+
+/// `library_id`, from a database already open.
+pub(crate) fn library_id_in(conn: &Connection) -> Option<String> {
     conn.query_row("SELECT uuid FROM library_id LIMIT 1", [], |r| r.get::<_, String>(0)).ok()
 }

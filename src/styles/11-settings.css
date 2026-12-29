@@ -170,7 +170,8 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.settings .check input {
+.settings .check input,
+.readings-list .check input {
   accent-color: var(--accent);
 }
 .settings .check {
@@ -275,6 +276,26 @@
   border-radius: var(--radius-m);
   background: var(--warn-bg);
   color: var(--warn-ink);
+  font-size: var(--text-s);
+}
+/* Settings › Sharing (`Sharing.tsx`), drawn as the assistant's part: the port on a line of its own, and what a device came for */
+.served-port {
+  display: grid;
+  gap: var(--space-2);
+}
+.served-port input {
+  width: 7ch;
+  box-sizing: content-box;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-2) var(--space-3);
+}
+.served-what {
+  display: block;
+  color: var(--muted);
   font-size: var(--text-s);
 }
 .evening-hours {
