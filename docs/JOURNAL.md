@@ -5260,6 +5260,20 @@ The two older faults of `folder/undo.rs` that the reader of RL2's change had fou
 
 **Not tried**: the application's window; a real library. Tests on made-up books only.
 
+### Three older faults of Ctrl+Z on files, removals and merges (2026-12-29)
+
+The three faults of `folder/undo.rs` that the reader of "What is done again, and what is given up" had found by reading. All three were real: each has its test, which fails on `main`.
+
+- **"Undo" on the older message of an attached file took the file that had replaced it.** A PDF attached, another attached in its place, "Undo" on the first message: the second PDF, which had taken the name of the first, went to the library's bin while the card still named it. A file the card no longer names is now refused ("changed since"), and the gesture keeps its turn. When the first PDF had itself replaced one, that one came back beside the second: two PDFs. Of the two halves of a replacement, one is now turned only once the other is.
+- **A gesture noted while a removal was being done again left that removal without its Ctrl+Z.** The books were in the bin, and no gesture took them back. The removal is now noted again under its own number, so in its place in the order. It is not when fifty gestures were noted since, and the oldest goes if the journal is full.
+- **A merge taken back in part, then done again after another gesture, put the other book in the bin without bringing its formats.** The other book now goes there only once the book kept has again all the merge gave it (its formats, its card). The order of the brief (a Ctrl+Z refused for the other book alone) does not lead there: refused in its turn, that step is given up for good. It takes "Undo" on the merge's message while a later gesture stands. **Met on the way, more common**: the same loss with no other gesture, when the library's bin was emptied between Ctrl+Z and Ctrl+Shift+Z. The same correction, with a test of its own.
+
+**Tests**: six, two in `folder/undo.rs` and four in `folder/merge.rs`, all failing before the correction. 1,036 pass in the Rust. In the window, 1,467 of 1,468 on a computer busy with other builds: the last (`keyboard.test.tsx`, a focus waited for) passed three times out of three when run alone. The stand-ins of the window hold no files, and do not refuse the first case (`src/gesturesLocally.ts` says so).
+
+**Seen by reading, not tried, and left**: a merge taken back when the other book cannot come out of its bin still takes the formats it brought off the book kept (they go to the library's bin, and Ctrl+Shift+Z brings them back only while nothing else was done); several files of one gesture brought back out of the library's bin, one of them failing, leave those already out in the folder without the card naming them.
+
+**Not tried**: the application's window; a real library; the system's real bin (a stand-in that refuses once). Tests on made-up books only.
+
 ### A reading life, in the window (session RL2, 2026-12-29)
 
 READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.

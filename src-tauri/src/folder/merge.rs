@@ -636,6 +636,126 @@ mod tests {
         assert_eq!(fs::read(dir.join(&pdf.name)).unwrap(), b"another edition, as a PDF");
     }
 
+    /// Attaches a PDF of these bytes to the book, as a gesture of its own: its number.
+    fn attached(place: &Place, id: i64, bytes: &[u8]) -> u64 {
+        let given = place.tmp.join("given.pdf");
+        fs::write(&given, bytes).unwrap();
+        let mut ways = Vec::new();
+        attach_noted(&place.library, &place.data, id, &given, true, 1_795_500_000, &mut ways).unwrap();
+        undo::record(&place.data, &place.library, What { kind: Kind::Attach, count: 1, name: "Mort".into() }, ways, 1_795_500_000).unwrap().unwrap()
+    }
+
+    fn turn_with(place: &Place, number: Option<u64>, back: bool, bins: &Bins) -> undo::Turned {
+        undo::turn(&place.library, &place.data, number, back, 2_000_000_000, &AtomicBool::new(false), &|_, _| {}, bins).unwrap()
+    }
+
+    /// Found by the reader of #308: "Undo" on the message of a file attached, once another took its
+    /// place and its name, took that one to the library's bin while the card still named it.
+    #[test]
+    fn undo_on_an_older_attachment_leaves_the_file_that_took_its_place() {
+        let (place, id, _) = two_morts("attach-early");
+        let first = attached(&place, id, b"the first PDF");
+        attached(&place, id, b"the second PDF");
+        let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+        let own = vec!["Mort - Terry Pratchett.pdf".to_string()];
+        let binned = bin::list(&place.library).unwrap().len();
+        // (pressed twice: refused, it keeps its turn)
+        for _ in 0..2 {
+            let turned = turn_with(&place, Some(first), true, &refusing());
+            assert_eq!(pdfs(&dir), (own.clone(), own.clone()));
+            assert_eq!(fs::read(dir.join(&own[0])).unwrap(), b"the second PDF");
+            assert_eq!((turned.count, turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>()), (0, vec!["changedSince"]));
+            assert_eq!(bin::list(&place.library).unwrap().len(), binned);
+        }
+        // Ctrl+Z twice: the first PDF, then none
+        assert!(turn(&place, true).left.is_empty());
+        assert_eq!(fs::read(dir.join(&own[0])).unwrap(), b"the first PDF");
+        assert!(turn(&place, true).left.is_empty());
+        assert_eq!(pdfs(&dir), (vec![], vec![]));
+    }
+
+    /// The same when that file had itself taken the place of another: the earliest does not come
+    /// back beside the one there now.
+    #[test]
+    fn undo_on_an_older_replacement_brings_no_second_file_of_the_format() {
+        let (place, id, _) = two_morts("replace-early");
+        let dir = with_a_pdf_named(&place, id, "scan0001.pdf");
+        let first = attached(&place, id, b"the first PDF");
+        attached(&place, id, b"the second PDF");
+        let own = vec!["Mort - Terry Pratchett.pdf".to_string()];
+        let turned = turn_with(&place, Some(first), true, &refusing());
+        assert_eq!(pdfs(&dir), (own.clone(), own.clone()));
+        assert_eq!(fs::read(dir.join(&own[0])).unwrap(), b"the second PDF");
+        assert_eq!((turned.count, turned.left.len()), (0, 2));
+        // Ctrl+Z twice: the first PDF, then the one the book had
+        assert!(turn(&place, true).left.is_empty());
+        assert_eq!(fs::read(dir.join(&own[0])).unwrap(), b"the first PDF");
+        assert!(turn(&place, true).left.is_empty());
+        assert_eq!(pdfs(&dir), (vec!["scan0001.pdf".into()], vec!["scan0001.pdf".into()]));
+        assert_eq!(fs::read(dir.join("scan0001.pdf")).unwrap(), b"the earlier PDF");
+    }
+
+    /// The formats of each book of the library, by its title.
+    fn formats(place: &Place) -> BTreeMap<String, Vec<String>> {
+        index::load(&place.data).unwrap().into_iter().map(|b| (b.title, b.formats)).collect()
+    }
+
+    /// Two Morts made one as a gesture, the second (which has an AZW3) taken by this system's bin.
+    fn made_one(place: &Place, first: i64, second: i64, take: &dyn Fn(&Path) -> Result<(), String>) -> u64 {
+        let mut ways = Vec::new();
+        merge_noted(&place.library, &place.data, first, second, &Picks::default(), 1_795_500_000, take, &mut ways).unwrap();
+        undo::record(&place.data, &place.library, What { kind: Kind::Merge, count: 2, name: "Mort".into() }, ways, 1_795_500_000).unwrap().unwrap()
+    }
+
+    /// Found by the reader of #308: a merge taken back but for the other book, which the system's bin
+    /// did not give back at first, then done again after another gesture, sent that book to the bin
+    /// without bringing its formats.
+    #[test]
+    fn a_merge_half_given_up_does_not_take_the_other_book_without_its_formats() {
+        let (place, first, second) = two_morts("merge-half");
+        let system = place.tmp.join("system bin");
+        fs::create_dir_all(&system).unwrap();
+        let in_it = |path: &Path| system.join(path.file_name().unwrap());
+        let take = |path: &Path| fs::rename(path, in_it(path)).map_err(|e| e.to_string());
+        let closed = std::cell::Cell::new(true);
+        let restore = |path: &Path| if closed.replace(false) { Err("busy".to_string()) } else { fs::rename(in_it(path), path).map_err(|e| e.to_string()) };
+        let bins = Bins { take: &take, restore: &restore };
+        let sent = || _ = undo::record(&place.data, &place.library, What { kind: Kind::Sent, count: 1, name: String::new() }, vec![], 1_795_500_000).unwrap();
+
+        let merge = made_one(&place, first, second, &take);
+        sent();
+        // "Undo" on the message of the merge: all but the other book, which keeps its turn
+        let turned = turn_with(&place, Some(merge), true, &bins);
+        assert_eq!((turned.count, turned.left.len()), (2, 1));
+        assert_eq!(formats(&place), [("Mort".to_string(), vec!["EPUB".to_string()])].into());
+        // another gesture ends the "do again" of what is back; Ctrl+Z until the other book is back
+        sent();
+        while turn_with(&place, None, true, &bins).what.unwrap().kind != Kind::Merge {}
+        let both: BTreeMap<_, _> = [("Mort".to_string(), vec!["EPUB".to_string()]), ("Mort (a novel)".to_string(), vec!["AZW3".to_string(), "EPUB".to_string()])].into();
+        assert_eq!(formats(&place), both);
+
+        // Ctrl+Shift+Z: its AZW3 is not brought any more, so it stays
+        let turned = turn_with(&place, None, false, &bins);
+        assert_eq!(formats(&place), both);
+        assert_eq!((turned.count, turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>()), (0, vec!["changedSince"]));
+    }
+
+    /// The same with no other gesture, when the formats brought are no longer in the library's bin.
+    #[test]
+    fn a_merge_done_again_without_its_formats_leaves_the_other_book() {
+        let (place, first, second) = two_morts("merge-emptied");
+        made_one(&place, first, second, &|_| Err("no bin here".into()));
+        assert!(turn(&place, true).left.is_empty());
+        let both = formats(&place);
+        assert_eq!(both.len(), 2);
+        let entries: Vec<String> = bin::list(&place.library).unwrap().into_iter().map(|b| b.entry).collect();
+        assert_eq!(bin::empty(&place.library, &entries).unwrap(), 1);
+        let turned = turn(&place, false);
+        assert_eq!(formats(&place), both);
+        // the formats, the card (which would name them), and so the other book
+        assert_eq!((turned.count, turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>()), (0, vec!["notInBin", "changedSince", "changedSince"]));
+    }
+
     /// The names of the book's PDFs, on its card and in its folder.
     fn pdfs(dir: &Path) -> (Vec<String>, Vec<String>) {
         let mut there: Vec<String> = fs::read_dir(dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".pdf")).collect();
