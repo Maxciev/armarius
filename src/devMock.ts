@@ -421,6 +421,7 @@ export function installDevMock() {
     hardcoverSignIn: !new URLSearchParams(location.search).has("hardcover-key"),
     hardcoverSignedIn: false,
     hardcoverAccount: null as string | null,
+    hardcoverShelves: false,
     hardcoverSignInEnded: false,
     watchFrequency: "weekly",
     preferredStore: null as string | null,
@@ -1423,7 +1424,9 @@ export function installDevMock() {
         // a file exported from Goodreads (`folder/readings/`): seven books of the library, one more once the BnF is asked
         case "readings_look": {
           const books = ((await libraryView())?.books ?? []) as Book[];
-          if (args?.online)
+          // (without a file: the user's shelves at Hardcover)
+          const asked = args?.path === null;
+          if (args?.online || asked)
             for (let done = 0; done <= 16; done += 8) {
               emit("readings-look", [done, 16]);
               await new Promise((over) => setTimeout(over, 700));
@@ -1448,17 +1451,42 @@ export function installDevMock() {
             { title: "Un autre livre", author: "Durand Zoé" },
           ];
           return {
-            kind: "goodreads",
+            kind: asked ? "hardcover" : "goodreads",
             lines: 12,
             found,
             same: 2,
             missing,
-            left: { reviews: 4, shelves: 7 },
-            rounded: 1,
-            askable: args?.online ? 0 : 2,
+            left: { reviews: 4, shelves: asked ? 0 : 7 },
+            rounded: asked ? 0 : 1,
+            askable: args?.online || asked ? 0 : 2,
             unanswered: false,
             stopped: false,
           };
+        }
+        // what Hardcover would be told, one of each kind
+        case "readings_send_look": {
+          for (let done = 0; done <= 16; done += 8) {
+            emit("readings-look", [done, 16]);
+            await new Promise((over) => setTimeout(over, 700));
+          }
+          const books = ((await libraryView())?.books ?? []) as Book[];
+          const told = [
+            { status: "read", rating: 4.5, finished: ["2024-08-02", "2026-03-14"], there: null },
+            { status: "read", rating: null, finished: ["2025-11-30"], there: "reading" },
+            { status: "reading", rating: null, finished: [], there: "toRead" },
+            { status: "toRead", rating: null, finished: [], there: null },
+            { status: null, rating: 3, finished: [], there: "read" },
+            { status: "aside", rating: null, finished: [], there: "reading" },
+          ];
+          return { books: told.map((one, n) => ({ id: books[45 + n].id, title: books[45 + n].title, ...one })), same: 12, missing: 3 };
+        }
+        case "readings_send": {
+          const all = (args?.books as unknown[]).length;
+          for (let done = 0; done < all; done++) {
+            emit("readings-send", [done, all]);
+            await new Promise((over) => setTimeout(over, 500));
+          }
+          return { sent: all, failed: 0, stopped: false, dated: [] };
         }
         case "cancel_readings_look":
           return null;
@@ -1522,7 +1550,7 @@ export function installDevMock() {
           await new Promise((done) => setTimeout(done, 600));
           return true;
         case "set_hardcover_token":
-          settings.hardcoverKeySaved = !!args?.token;
+          settings.hardcoverKeySaved = settings.hardcoverShelves = !!args?.token;
           settings.hasHardcoverToken = settings.hardcoverKeySaved || settings.hardcoverSignedIn;
           return { ...settings };
         case "hardcover_sign_in": {

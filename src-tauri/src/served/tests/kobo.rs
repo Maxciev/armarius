@@ -196,6 +196,8 @@ fn a_shelf_is_given_in_pieces_each_known_by_its_mark() {
     kobo.mark = "eyJ0eXAi.OjEsInB0".into();
     let (first, more) = kobo.piece(&house);
     assert_eq!((first.len(), more), (100, true));
+    // (the window shows when it last synced)
+    assert_eq!(house.synced.load(Ordering::Relaxed), 1);
     let begun = kobo.mark.clone();
     let (second, more) = kobo.piece(&house);
     assert_eq!((second.len(), more), (10, false));

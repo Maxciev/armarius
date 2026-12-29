@@ -90,7 +90,8 @@
 //       - a reading life (docs/READING-LIFE.md), the steps `life-*` (scripts/life-steps.mjs), once the book
 //         added is read: a book marked read, rated and given its day, taken back and done again; "To
 //         read" ordered; a book set aside; the book added read to its end, its time noted; "My reading"
-//         and its goals; a made-up Goodreads export brought in, then taken back;
+//         and its goals; a made-up Goodreads export brought in, then taken back; the shelves of a
+//         stand-in for Hardcover brought in, then told what is read here (scripts/hardcover-stand-in.mjs);
 //       - a shelf made and a book put on it, through the cover's menu; then, with the mouse, a
 //         cover dragged onto it, then three books chosen (Ctrl, Shift and a click) dragged onto it:
 //         the picture under the pointer and the shelf marked are checked before the button is let
@@ -128,6 +129,12 @@
 //         then taken back; one theme tried after the other, a thousand asked for at once, while the
 //         bar of the page they are seen on turns everything off; turned on again, everything turned off
 //         by its button: the assistant is cut off, and the next one refused;
+//       - the library given to the house (docs/NETWORK.md), the steps `served-*` (scripts/served-steps.mjs):
+//         in Settings › Sharing a password chosen (one too short refused) and sharing turned on, Armarius
+//         listening on 127.0.0.1 alone (ARMARIUS_SERVE_AT) whatever reach is chosen; then the players of
+//         scripts/served-run.mjs: a reading application, a browser, two KOReaders; the run's own Kobo told
+//         to sync with a shelf, played, its settings file put back as it was; who called, shown; turned off,
+//         nothing answers any more;
 //       - "You might like" (docs/CONNECTOR.md), the steps `discover-*`: the box off, its switch
 //         turned on, the request copied (kept by the run, not put on the computer's clipboard); an
 //         assistant of the run's proposes books, the sources stood in for: those they know shown
@@ -259,17 +266,20 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Assistant, theme } from "./connector-run.mjs";
 import { CAN_COME, calibreBeside, columnsInto, fieldSteps, fieldsToAssistant } from "./fields-steps.mjs";
 import { guide } from "./guide.mjs";
 import { lifeSteps } from "./life-steps.mjs";
+import { servedSteps } from "./served-steps.mjs";
 import { lookInWebView2 } from "./look.mjs";
 import { providersStandIn } from "./mail-providers-stand-in.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
 import { ownReader } from "./own-reader.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
+import { hardcoverStandIn } from "./hardcover-stand-in.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -1462,6 +1472,17 @@ function helpers() {
  * release, on a copy of a made-up library. Each step checks what it did, through the window and
  * the index; the first that fails stops the run with the code 1, its picture kept.
  */
+/** A port nothing uses, as the system gives one. */
+const freePort = () =>
+  new Promise((done, failed) => {
+    const asked = createServer();
+    asked.on("error", failed);
+    asked.listen(0, "127.0.0.1", () => {
+      const { port } = asked.address();
+      asked.close(() => done(port));
+    });
+  });
+
 async function pages(options) {
   if (!options.work) usage("--work is needed");
   const app = resolve(options.app ?? DEFAULT_APP);
@@ -1543,8 +1564,21 @@ async function pages(options) {
   const [GMAIL, OUTLOOK] = ["someone@gmail.com", "someone@outlook.com"];
   const ids = { google: "window-run-google", microsoft: "window-run-microsoft" };
   const providers = providersStandIn(ids, { google: GMAIL, microsoft: OUTLOOK });
-  sources.takes = providers.takes;
-  const env = { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: reader, ARMARIUS_MAIL_AT: mail.at, ARMARIUS_GOOGLE_CLIENT_ID: ids.google, ARMARIUS_MICROSOFT_CLIENT_ID: ids.microsoft };
+  // and a member's shelves at Hardcover, opened by a key of the run's
+  const HARDCOVER_KEY = "window-run-key";
+  const hardcover = hardcoverStandIn(HARDCOVER_KEY);
+  const takes = (...asked) => providers.takes(...asked) || hardcover.takes(...asked);
+  sources.takes = takes;
+  // and a port of this computer alone for the library given to the house (docs/NETWORK.md)
+  const servedAt = `127.0.0.1:${await freePort()}`;
+  const env = {
+    ARMARIUS_SERVE_AT: servedAt,
+    ARMARIUS_SOURCES_AT: sources.url,
+    ARMARIUS_DEVICE_DIR: reader,
+    ARMARIUS_MAIL_AT: mail.at,
+    ARMARIUS_GOOGLE_CLIENT_ID: ids.google,
+    ARMARIUS_MICROSOFT_CLIENT_ID: ids.microsoft,
+  };
   const place = { data: copy.data, webview: copy.webview, env };
   const s = await start(app, place, port);
   const { page } = s;
@@ -2078,7 +2112,7 @@ ConvertTo-Json -Compress @($out)`;
 
   // ---- A reading life (docs/READING-LIFE.md; scripts/life-steps.mjs)
   await page.key("Escape");
-  await lifeSteps({ W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: () => added.id });
+  await lifeSteps({ W, page, step, press, until, picture, undoKey, toLibrary, nav, coverMenu, words, copy, sleep, book: () => added.id, hardcover, key: HARDCOVER_KEY });
 
   await step("rename", "every folder renamed Author/Title (Settings, My library), then taken back by Ctrl+Z", async () => {
     await page.key("Escape");
@@ -3046,7 +3080,7 @@ ConvertTo-Json -Compress @($out)`;
     return `proposed again: ${codes.join(", ")}`;
   });
   sources.knows = null;
-  sources.takes = providers.takes;
+  sources.takes = takes;
 
   await step("connector-trials", "themes tried one after the other, a thousand at once: another assistant is answered, and the bar's button turns everything off", async () => {
     await tick("themes");
@@ -3114,6 +3148,9 @@ ConvertTo-Json -Compress @($out)`;
     return next.said;
   });
   for (const one of assistants) one.child.kill();
+
+  // ---- The library given to the house (docs/NETWORK.md; scripts/served-steps.mjs)
+  await servedSteps({ W, page, step, press, until, picture, toLibrary, fill, words, copy, server: `http://${servedAt}`, reader, book: () => added });
 
   // ---- In the text (docs/TEXT.md), on a library whose books hold some
   const inText = wordOfTheText(copy.library);

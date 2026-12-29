@@ -192,6 +192,8 @@ export interface Settings {
   /** True when signing in to Hardcover is offered (Armarius is registered there). */
   hardcoverSignIn: boolean;
   hardcoverSignedIn: boolean;
+  /** True when the reader's own shelves there can be asked for: a personal key, or a sign-in that allows it. */
+  hardcoverShelves: boolean;
   /** The reader's name at Hardcover, when it is known. */
   hardcoverAccount: string | null;
   /** True when Hardcover no longer renews the connection: the reader has to sign in again. */
@@ -709,7 +711,7 @@ export interface ImportProgress {
 // ---------------------------------------------------------------- What was read, from elsewhere
 
 /** Whose file it is (`readings::Service`). */
-export type ReadingKind = "babelio" | "goodreads" | "storygraph";
+export type ReadingKind = "babelio" | "goodreads" | "storygraph" | "hardcover";
 
 /** A book the file of another service says something new of (`readings::Found`). */
 export interface ReadingFound {
@@ -751,6 +753,30 @@ export interface ReadingsLook {
   askable: number;
   unanswered: boolean;
   stopped: boolean;
+}
+
+/** How far a book is, on either side (`readings::Status`). */
+export type ReadingMark = "toRead" | "aside" | "reading" | "read";
+
+/** A book Hardcover would be told of (`readings::hardcover::Sent`). */
+export interface ReadingSent {
+  id: number;
+  title: string;
+  /** How far it is here; null when that is not what is new. */
+  status: ReadingMark | null;
+  rating: number | null;
+  /** The days it was finished that are not there. */
+  finished: string[];
+  /** How far it is there; null for a book not on the user's shelves. */
+  there: ReadingMark | null;
+}
+
+/** What Hardcover would be told (`readings_send_look`). */
+export interface ReadingsToSend {
+  books: ReadingSent[];
+  same: number;
+  /** Books with a mark here that Hardcover does not know by their ISBN, or that have none. */
+  missing: number;
 }
 
 // ---------------------------------------------------------------- What a reading found

@@ -1,6 +1,7 @@
 // Says whether what a branch changes has to be read by a reviewer that did not write it, before it
 // is merged (CLAUDE.md, "Read by someone else"): what writes, moves or removes the user's books,
-// what writes on an e-reader, what is published and signed.
+// what writes on an e-reader, what writes in the user's account at another service, what is
+// published and signed.
 //
 //   node scripts/risk.mjs            the branch, and what is not committed yet, against origin/main
 //   node scripts/risk.mjs <commit>   against another commit
@@ -49,6 +50,7 @@ export const ZONES = {
     ].map((name) => `${RUST}folder/${name}.rs`),
   ],
   "an e-reader": [`${RUST}device.rs`, `${RUST}device/`, `${RUST}bookfile/embed.rs`],
+  "the user's account at another service": [`${RUST}releases/hardcover_shelf.rs`, `${RUST}folder/readings/hardcover.rs`],
   "what is published": [
     "scripts/release.mjs",
     ".github/workflows/release.yml",

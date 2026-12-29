@@ -103,6 +103,8 @@ pub enum Told {
     State(ServedState),
     /// The part read was written on the cards of these books (their numbers in the index).
     Books(Vec<i64>),
+    /// An e-reader asked for what is new: when it last did is part of what the window shows of it.
+    Readers,
 }
 
 #[derive(Default)]

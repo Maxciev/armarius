@@ -5229,6 +5229,23 @@ A trial: **no Kobo has done it yet**. What is known of the calls, and what each 
 - **Tests**: 31 in the Rust with a Kobo played on `127.0.0.1` and a settings file in a made-up folder, five in the window (`koboSync.test.tsx`). Looked at in the browser mode, on made-up books: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English, German and Arabic.
 - **Not tried**: a Kobo, of any age; the house's network; what a Kobo does with its highlights once the sync is turned off (the window says it may erase those of the books received this way, `[thought]`). The words of the languages other than English and French were read by no native speaker.
 
+### The library given to the house, joined and tried (session NW6, 2026-12-29)
+
+The Rust (NW1, NW3 to NW5) and the window (NW2, on stand-ins) had never been run together. They are now, in the application built for release, on `127.0.0.1` alone and a made-up library of 1,000 books.
+
+- **`scripts/served-run.mjs`** plays the callers from outside, each as its own source says it does: a reading application that follows the catalogue's links to the end, a browser, two KOReaders, a Kobo made from a folder. `against` runs them on any server of this computer (any other address is refused); `time` measures.
+- **`window-run.mjs pages` gains the steps `served-*`** (`scripts/served-steps.mjs`): in Settings, a password of seven characters refused, one with accents taken, sharing turned on; the players; the run's own Kobo told to sync with a shelf of three books, its settings file changed by one line and put back byte for byte; who called, shown; turned off, nothing answers. The port is one the system gives (`ARMARIUS_SERVE_AT`).
+- **Found by it, put right**:
+  - Settings went on saying "The Kobo has not synced yet" after a sync: nothing told the window, which reads the e-readers again only after something done there. It hears `readers-changed` now.
+  - "Turn on" could not be pressed where the server listens on this computer alone: the window judged by how the address looks. It goes by the reach chosen in Settings.
+  - The least length of a password was said only once one had been refused. The window says it beforehand, in the 17 languages.
+- **The README** says what is given, to whom and when ("What works today", "Privacy").
+- **How long an answer takes**, at 10,000 made-up books, the server built for release, ten passages, twice (the slower median of the two): the first feed 4.4 ms, a page of 50 new books 66.1, authors 14.4, series 3.8, tags 4.6, a search in the catalogue 8.4, the first page in a browser 5.5, a search there 4.5, a book's page 4.4, a small cover 4.5. These hold the connection's opening, one a question.
+- **Ceilings proposed, not set**: by the rule of the others (twice the slowest median of ten runs on GitHub's runners), which these figures of one computer are not. In their place meanwhile: 140 ms for the page of new books, 30 ms for the rest. To set them, `served-run.mjs time` has to run in the job `budgets` ten times.
+- **Seen, and left**: twice the program of the run, Node, was gone without a word, its exit code 127 the one time it was kept: once in a run of the window, once in 30 runs of the players on the server alone, which went on answering. Two sessions before met the same code (75f was one), when there was no server. The cause is not known.
+- **Tests**: four of the script, three of the window, one assertion in the Rust. Six whole runs of the steps: light and dark at 1,280 by 820 in English; light, dark and light oak at 900 by 600 in German; the pictures looked at.
+- **Not tried**: a real reading application, a phone, KOReader, a Kobo; the house's network and the firewall's question; the steps on a Mac or on Linux; 400 by 600 in the window itself (NW2 and NW5 looked at it in a browser).
+
 ### Books found in others, named (session TX4, 2026-12-29)
 
 "Books found in others" says what two books share by its name, and two books that are the same text are listed in "Duplicates", where they are merged as the others. What it follows: [TEXT.md](TEXT.md), decision 11.
@@ -5364,6 +5381,47 @@ READING-LIFE.md, decision 10. "Bring in what you read" (Settings › My library)
 
 **Not tried**: a file just exported by a member of either site (line F19 of the check-list); a library of 10,000 books with a file as long; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
 
+### Hardcover, both ways (session RL4, 2026-12-29)
+
+READING-LIFE.md, decisions 10 to 12. In Settings › My library, "Read my Hardcover shelves" brings in what a member's shelves say, as a file does; "Send to Hardcover" lists what the books here have that the shelves there do not, and writes what is ticked.
+
+**Read first**, in Hardcover's public pages: its books, its readings, its leaves, its limits. Two things changed the plan.
+
+- **The sign-in cannot open the shelves yet.** They ask for `read:library` and `write:library`, an application may ask no more than its registration has, and ours has neither. Asking anyway would break the sign-in of everyone. So the leave asked is unchanged, a personal key does it, and Settings › Sources offers one under the sign-in, where there was no field any more.
+- **Hardcover dates a reading by itself** when a book becomes read, and its pages do not say with which day. A book read years ago must not be said finished today: a reading made there gets our day, or none, before the next book is begun.
+
+**What is written only adds**: a book goes forward alone, stars given there stay, a day that is there is not written twice. A book is told of when it is surely one of the shelves, or by its ISBN; never by its title alone. `scripts/risk.mjs` has a new part, "the user's account at another service", which names the two files that do it.
+
+**Decided alone, for the maintainer to say otherwise**:
+
+- Set aside here is "Paused" there, not "Did not finish": it says less.
+- A book set aside here and being read there is shown, not ticked.
+- Stars alone put no book on the shelves there.
+- Two books here that are one there: the first is told.
+- A book hidden there ("Ignored") is left alone.
+- Lists are not read (a leave of their own); reviews are counted.
+- The key just pasted is the one checked, though the catalogue goes on being asked through the sign-in.
+
+**Read by someone else** (`risk-reviewer`), and it was worth it: `PASS` by the letter of its rules, which speak of books, with five findings on the account at Hardcover, all taken as faults and put right with their tests.
+
+- A reading under way there lost the day it was begun; and a book being read there a second time was closed, for having been read here once.
+- "Stop", or a network cut, in the middle of a book left it finished today, and nothing put it right after. "Stop" is now heard between two books, a lost answer is looked into, and what could not be put right is named.
+- An old day went on the reading under way there, closed before it was begun.
+- What the member noted there while the list was open could be deleted. The book is now read again just before; and nothing is deleted any more.
+- Shelves given in part were taken for the whole: it is an error now.
+
+The stand-in had none of these: every reading in it was without a beginning, and nobody else wrote on it. 
+
+The second reading said `STOP`, for two cases left. Armarius closed during a sending (three requests a book, a second apart: 300 books take a quarter of an hour) left the book in hand finished today, with nothing to remember it by: it is noted on the disk before, and ended at the next look (`hardcover-telling.json`). And an answer cut in the middle was taken for a refusal: only a plain refusal is one now. Read once more: `PASS`, with four remarks. Three were put right: the note is written after the book was checked, not before; one that cannot be read stops the look; the message says that Armarius puts the day right, and sends nobody to the site to do it. The fourth is said in READING-LIFE.md: the note is known to one computer.
+
+**In the real program** on Windows (`window-run.mjs pages`, `life-hardcover`, on a copy of a made-up library of 1,000 books, 30.0 s): a key pasted in Settings and accepted by the stand-in (`scripts/hardcover-stand-in.mjs`); two books brought in, one read with its day and its stars, one on "To read", and nothing written there; then two books read here told, one on the shelves and one found by its ISBN, both left without a day, since none is known here; nothing proposed the second time; no error in the page. A run has a secure store of its own: the maintainer's key and sign-in were looked at after it, and had not been written since.
+
+**Looked at**: the key's field, the panel, the list of what comes and the list of what goes, light, dark and light oak, at 1,280 by 820 and 900 by 600, and light at 400 by 600, in English and in German, on made-up books in the browser mode. At 400 the titles were squeezed in a column of their own, in RL3's list too: put right.
+
+**Tests**: fourteen in the Rust on a stand-in that keeps its shelves, dates by itself, loses its answers, cuts them and dies on request (`outside_tests/hardcover.rs`); five in the window; one for the choice between key and sign-in.
+
+**Not tried**: a real account, in either direction (lines F25 and F26 of the check-list); which day Hardcover writes by itself; shelves of thousands of books; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
+
 ### A word looked up (session RD5, 2026-12-29)
 
 READER.md, decision 9. One to three words selected in a book: "Define" beside them, and a small panel with the meanings, the page they come from and its licence. Off until it is turned on in Settings › Sources; while it is off the button is there, and the panel says so and leads to the setting.
@@ -5478,3 +5536,25 @@ These rules were proposed in the session's brief and are decided here; the maint
 **Not tried**: ISFDB answering, in any way; Armarius's own window; the other 268 series; a library in another language; a check without a Hardcover key on ISFDB's omnibus volumes, beyond the tests on saved pages; the time to match the results again when the page opens.
 
 **Seen, and left**: a book ISFDB announces for a month of this year, without a day, is told missing instead of coming once the results are matched again (`refresh`): the month is not kept. The line above a series says "numbers from Hardcover's list", true of an added volume by its number, not by its source. The website's privacy page was not read for what the README now says of ISFDB.
+
+### A message stood on "Accept this book" (2026-12-29)
+
+Found by the maintainer in "To organize": a cover deleted is said at the bottom of the page ("Cover deleted", with "Undo"), on the bar that holds "Skip" and "Accept this book", which is what is pressed next. The message had to be closed by its cross first, or waited out for 15 s.
+
+**The cause** `[seen]`: a message is lifted above what stands at the page's foot (`useLift` in `Messages.tsx`), but only above what the page holds itself: the bar of the books chosen and the reader's foot. The bar of a book to organize is deep inside the page (`SortBook.tsx`), and was not looked for.
+
+**What changes**: that bar says it stands at the foot of its page (`pageFoot.ts`, by its `ref`), and a message is said 10 px above it, as above the two others. Three things differ from them, since this bar is held at the foot of what scrolls and is not laid over the page:
+
+- It moves when the page is scrolled to its end, without changing size: where it is is measured again at each scroll, while a message is shown and such a bar exists.
+- In a window taller than the book's card it ends higher than the page. It is cleared only where the message would stand on it; a message that fits under it stays at the page's end.
+- Under a book's page or the reader (the page is `inert`) it is not minded.
+
+How tall the message is, is measured on the message, not on its place: a window lower than 600 px stretches the place down from the page's top, so that its height would change with the lift, and the lift with it, without end `[thought]` (seen on reading the first version again, before it was tried; the version merged cannot do it, as nothing it watches changes with the lift).
+
+**In the window** `[measured]`, on the made-up library of the browser (`devMock.ts`), a batch of 49 books, 1,280 by 820, Omarchy's theme, in French: the bar is at 694 to 810 and the message at 620 to 684 (it was on the bar, 14 px above the page's end); the page scrolled to its end, the bar at 637 to 754 and the message at 564 to 627, moved 2 to 8 ms after the scroll was told (four times); the message closed, the place back where it was. At 1,280 by 560, where the place is stretched: the bar at 438 to 554, the message at 364 to 428, and one place only over a second. Looked at in light, dark and the light oak bookcase, in English and German, at 1,280 by 820, 900 by 600 and 400 by 600: at the two narrow sizes the list is above the book and the bar comes only once scrolled to, and the message goes above it then.
+
+**Tests**: nine of the window, in `saidAtFoot.test.tsx`; the first, on the whole window with a batch open, fails on `main` (the place is not lifted). Where things are is given by the test: jsdom lays nothing out.
+
+**Not tried**: the application's own window; a cover really deleted (the message was said from the page's console, in the words of the real one); a window taller than the book's card, beyond the test; right-to-left languages; the two other bars at the foot, whose code is the same as before but for the constant's name.
+
+**Seen, and left**: the message above the bar covers the last line of what is above it (a button, a row of the list) for as long as it shows; the page scrolls under it.
