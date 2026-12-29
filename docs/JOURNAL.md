@@ -5234,6 +5234,44 @@ READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
 
 **Seen, and left**: "Continue reading" on the home page shows the tabs open, a book just finished among them until its tab is closed.
 
+### What is done again, and what is given up (2026-12-29)
+
+The two older faults of `folder/undo.rs` that the reader of RL2's change had found.
+
+- **A removal half taken back was done again after a later gesture.** 300 books removed, Ctrl+Z stopped after 100, a title edited: once the edit was done again or passed, Ctrl+Shift+Z sent the 100 books to the bin again. A gesture noted (`record`) dropped only those wholly taken back. It now also gives up the part taken back of a gesture stopped halfway; the rest stays, for Ctrl+Z.
+- **"Redo" on an older message lost that redo.** Two gestures on one book taken back, "Redo" pressed on the message of the later one: refused, rightly ("changed since"), but given up for good. A gesture asked for by its message, when it is not the next one, now keeps its turn when it is refused. Refused in its turn, it is given up as before, so that a book another program changed does not hold back the others.
+- **The same with "Undo" on an older message**, which was not asked for: the same line, the same loss, the same correction.
+- **Two things at once.** A book can be edited while a long removal is taken back. The journal's file may now change its name meanwhile: the end of the taking back finds it by its number. Nothing of that removal is done again then, the books that came back after the edit included.
+
+**Tests**: in `folder/undo.rs`, `a_removal_half_taken_back_is_not_what_is_done_again` goes further, and four are new (Redo and Undo on an older message, a gesture noted while another is taken back, a book changed by another program). In the window, one in `undo.test.tsx`. The two stand-ins refuse as the Rust does (`src/gesturesLocally.ts`), but the whole gesture where the Rust refuses the one book; neither knows a gesture half taken back.
+
+**Left as it is**: a gesture on several books, "Redo" pressed on its message before its turn, some books done again and one refused; Ctrl+Z then Ctrl+Shift+Z at once: the book refused is given up, for the gesture is the last one taken back.
+
+**Read by someone else** (`risk-reviewer`): `PASS`. Of its four findings, one was put right: books back before the edit, in the taking back under way, could still go to the bin again. Three are older, and left: "Undo" on the older message of an attached file takes the file that replaced it (to the library's bin); a gesture made while a removal is being done again leaves that removal without its Ctrl+Z (the books are in the bin); a merge taken back in part, then done again after another gesture, puts the other book in the bin without bringing its formats. All three were found by reading, and not tried.
+
+**Not tried**: the application's window; a real library. Tests on made-up books only.
+
+### A word looked up (session RD5, 2026-12-29)
+
+READER.md, decision 9. One to three words selected in a book: "Define" beside them, and a small panel with the meanings, the page they come from and its licence. Off until it is turned on in Settings › Sources; while it is off the button is there, and the panel says so and leads to the setting.
+
+**What Wiktionary gives**, read before a line was written. The plan said "Wiktionary's own API, in the book's language". There is one that gives meanings apart, and only the English Wiktionary has it. Every edition gives the text of a page, titles and lists, and each lays its pages out in its own way: numbered lists in French, Dutch or Turkish, `[1]` under "Bedeutungen:" in German, `(1.1)` under "znaczenia:" in Polish, a list inside the first line for some Italian words. `dictionary.rs` has a table of fourteen editions. What it reads was looked at on some fifty real pages, three or four a language, fetched by a script that gave no name (429 at first: 10 requests a minute for such a one; then one every seven seconds). The tests are on made-up pages of the same shape, for the licence of the real ones.
+
+- **The book's Wiktionary first, then the English one** when it does not know the word. The meanings are in English then: the address under them says so.
+- **The word as written, then in small letters** ("Lampe" at the head of a sentence): both are shown when both exist, but in German, where a capital says something. Then without what an apostrophe joins ("l’ampoule").
+- **The language**: that of the words when the page says one for them (a phrase in Latin), else the book's card, else the page, else the window.
+- **Sent**: the word. Not the book, not the sentence. What is no word, or longer than three, is not asked. No error says the word, for errors are written in the journal of faults; it was one of the tests.
+
+**Decided alone, for the maintainer to say otherwise**: the English one as a second source, without asking; "Define" shown while the dictionary is off, rather than hidden, for nobody would find it otherwise; the panel leads to the setting and does not turn it on itself; a form of a word is not followed to the word ("went" says "past of go", and stops there), but in Japanese, where a page may give nothing else than the reading.
+
+**The first file**: 541.42 kB before, 542.26 kB after, on the same tree. The panel is read late: 2.85 kB.
+
+**Tests**: eight in the Rust (`dictionary.rs`, `commands/reader.rs`) on a made-up Wiktionary that notes what it is asked: a word defined, unknown, the source busy, silent, or answering something else, nothing asked while it is off. Ten in the window (`readerDictionary.test.tsx`).
+
+**Looked at**, in a browser on made-up books and a made-up dictionary: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German. The pictures moved the address of the source and its licence out of the text, where a long answer hid them, to the foot of the panel.
+
+**Not tried**: Armarius itself asking the real Wiktionary (its own way of asking was tried on the made-up one only, the real pages were fetched by the script); the application's own window, on any system; WebKit; a book from right to left; the words of the 16 other languages were read by no native speaker. Wiktionary may change how an edition lays its pages out: a word is then "not known" there, and the English one is asked.
+
 ### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
 
 Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026-12-28, with a list sent by a machine: ten parts to read oneself against, and the review goes on only once the mail is answered. It is not a refusal and names no fault. The maintainer gave the mail to a session, which read it against the site, the source and three pictures of the console; `docs/MAIL.md` has the whole of it ("Google's checklist").
@@ -5259,19 +5297,8 @@ What the entry "The window's English, read again" had left: the words the connec
 
 **Not tried**: a real assistant with the new words. The bench of CONNECTOR.md ("Measured with Claude Code") was run with the old ones; it spends the maintainer's plan, and was not run again. Nor was `connector-run.mjs`, which needs an application built. The passages of CONNECTOR.md that quote an old error are the account of that day, and stay.
 
-### What is done again, and what is given up (2026-12-29)
+### Google's checklist is answered (2026-12-29)
 
-The two older faults of `folder/undo.rs` that the reader of RL2's change had found.
+The maintainer sent the site to its host, then answered Google's mail with the text of `docs/MAIL.md` ("Google's checklist"), in that order, on 2026-12-29. `[seen]` The four privacy pages online say that sending by mail is part of Armarius 1.0, and are dated 29 December. The answer was not seen leaving by a session. What is awaited now is Google's own answer, by mail (line K5 of the check-list).
 
-- **A removal half taken back was done again after a later gesture.** 300 books removed, Ctrl+Z stopped after 100, a title edited: once the edit was done again or passed, Ctrl+Shift+Z sent the 100 books to the bin again. A gesture noted (`record`) dropped only those wholly taken back. It now also gives up the part taken back of a gesture stopped halfway; the rest stays, for Ctrl+Z.
-- **"Redo" on an older message lost that redo.** Two gestures on one book taken back, "Redo" pressed on the message of the later one: refused, rightly ("changed since"), but given up for good. A gesture asked for by its message, when it is not the next one, now keeps its turn when it is refused. Refused in its turn, it is given up as before, so that a book another program changed does not hold back the others.
-- **The same with "Undo" on an older message**, which was not asked for: the same line, the same loss, the same correction.
-- **Two things at once.** A book can be edited while a long removal is taken back. The journal's file may now change its name meanwhile: the end of the taking back finds it by its number. Nothing of that removal is done again then, the books that came back after the edit included.
-
-**Tests**: in `folder/undo.rs`, `a_removal_half_taken_back_is_not_what_is_done_again` goes further, and four are new (Redo and Undo on an older message, a gesture noted while another is taken back, a book changed by another program). In the window, one in `undo.test.tsx`. The two stand-ins refuse as the Rust does (`src/gesturesLocally.ts`), but the whole gesture where the Rust refuses the one book; neither knows a gesture half taken back.
-
-**Left as it is**: a gesture on several books, "Redo" pressed on its message before its turn, some books done again and one refused; Ctrl+Z then Ctrl+Shift+Z at once: the book refused is given up, for the gesture is the last one taken back.
-
-**Read by someone else** (`risk-reviewer`): `PASS`. Of its four findings, one was put right: books back before the edit, in the taking back under way, could still go to the bin again. Three are older, and left: "Undo" on the older message of an attached file takes the file that replaced it (to the library's bin); a gesture made while a removal is being done again leaves that removal without its Ctrl+Z (the books are in the bin); a merge taken back in part, then done again after another gesture, puts the other book in the bin without bringing its formats. All three were found by reading, and not tried.
-
-**Not tried**: the application's window; a real library. Tests on made-up books only.
+**Met on the way: the host's key had changed.** FileZilla refused to connect to `ftp.cluster129.hosting.ovh.net` without a yes: "the server's host key does not match the cached key". OVH's status page has it, dated 2026-12-28, 20:25 UTC: "The SSH host keys of all Web Hosting clusters were renewed." The key before, `SHA256:xhieLpln…`, is the one another customer of that cluster wrote on OVH's forum on 2026-11-16 and the one Shodan saw on 2026-12-15; the one served since, asked four times from the maintainer's computer, is `SHA256:DTQYo+GOA5ncfUmCJVivj459wuB7bSFU66FLvYhys+I` (ed25519). OVH says that the keys changed and does not publish the new one: nobody outside the maintainer's network confirmed it. A tool that sends the site by itself would have stopped there too.

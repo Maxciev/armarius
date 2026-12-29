@@ -120,7 +120,12 @@ describe("while the program does not know the notes", () => {
       doc.dispatchEvent(new Event("selectionchange"));
       await new Promise((done) => setTimeout(done, 400));
     });
-    expect(screen.queryByRole("toolbar")).toBeNull();
+    // (what the bar offers is the dictionary's: it asks nothing of the notes)
+    expect(
+      within(screen.getByRole("toolbar"))
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Define"]);
     await user.keyboard("{Control>}b{/Control}{Control>}{Shift>}N{/Shift}{/Control}");
     expect(container.querySelector(".reading-panel, .reading-note-box")).toBeNull();
     for (const cmd of ["note_put", "note_remove", "note_restore"]) expect(backend.asked(cmd)).toEqual([]);
