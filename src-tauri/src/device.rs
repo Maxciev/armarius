@@ -1703,8 +1703,15 @@ mod tests {
 
         // its record damaged and written again, it is nobody's until the user says whose it is
         let record = fs::read_dir(library.join(shelf::READERS_DIR)).unwrap().next().unwrap().unwrap().path();
-        for sent in [false, true] {
-            fs::write(&record, "{").unwrap();
+        // (and so when it is not there at all, with what the reader says read meanwhile on no card)
+        for (sent, there) in [(false, true), (true, true), (false, false), (true, false)] {
+            if there {
+                fs::write(&record, "{").unwrap()
+            } else {
+                fs::remove_file(&record).unwrap()
+            }
+            assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_900).unwrap().is_empty());
+            assert_eq!(card().reading, None);
             assert_eq!(shelf::owner(&library, &device.key), Whose::Nobody);
             if sent {
                 shelf::remember_sent(&library, &data, &device, &[], 0).unwrap()

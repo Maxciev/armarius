@@ -1205,6 +1205,13 @@ fn a_person_is_known_by_the_name_they_give() {
     };
     assert_eq!((listed("ann"), listed("zoé")), (true, false));
 
+    // the list of people not there for a moment: what she reads then is not the first's
+    let (list, aside) = (house.library.join(".armarius/people.json"), house.root.join("people.json"));
+    fs::rename(&list, &aside).unwrap();
+    put("zoe", 0.7);
+    assert_eq!((first(), listed("zoe")), (Some(30), false));
+    fs::rename(&aside, &list).unwrap();
+
     // given another name in the window, she is still known by the one her e-reader signs in with
     let named = people::Change { name: Some("Zélie".into()), ..Default::default() };
     people::change(&house.library, &zoe, &named, 0).unwrap();

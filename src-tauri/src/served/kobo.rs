@@ -431,7 +431,14 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
     // (one whose marks are in a file of theirs: a book they read has a card that did not change)
     let whose = shelf::owner(&library, caller.key);
     let theirs = if let Whose::Other(person) = &whose { Some(people::marks_of(&library, person)?) } else { None };
-    let print = |card: &str| theirs.as_ref().map(|marks| marks.print(card)).unwrap_or_default();
+    // (nobody's, for a moment or for good: nothing is known of what was read, and what it was told
+    // stays told. Else it would be told all of it again, over what it says itself since)
+    let nobodys = whose == Whose::Nobody;
+    let print = |card: &str, held: Option<&Held>| match (&theirs, held) {
+        (Some(marks), _) => marks.print(card),
+        (None, Some(held)) if nobodys => held.said.clone(),
+        (None, _) => String::new(),
+    };
     let (mut entries, mut said, mut more) = (Vec::new(), Vec::new(), false);
     let until = Instant::now() + LOOKS;
     // (a card that could not be read, in a folder renamed since, may be of any book not listed)
@@ -451,7 +458,7 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
     }
     for seen in wanted.iter().filter(|book| !given.refused.contains(&book.card)) {
         let held = given.books.get(&seen.card).filter(|held| held.sure);
-        if held.is_some_and(|held| held.times == seen.times && held.said == print(&seen.card)) {
+        if held.is_some_and(|held| held.times == seen.times && held.said == print(&seen.card, Some(held))) {
             if let Some(held) = given.books.get_mut(&seen.card).filter(|held| held.folder != seen.folder) {
                 held.folder.clone_from(&seen.folder);
             }
@@ -464,7 +471,8 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
         // (a card that cannot be read now, a sync tool holding it, is for the next time)
         let Ok(Some(book)) = read_book(&library, &whose, seen) else { continue };
         let details = details(caller, &book);
-        let is = Held { times: seen.times, folder: seen.folder.clone(), mark: mark_of(&book), said: print(&seen.card), read: marks::is_read(&book.card), sure: true };
+        let read = marks::is_read(&book.card) || (nobodys && held.is_some_and(|held| held.read));
+        let is = Held { times: seen.times, folder: seen.folder.clone(), mark: mark_of(&book), said: print(&seen.card, held), read, sure: true };
         let place = given.places.get(&seen.card);
         match held {
             None => entries.push(json!({ "NewEntitlement": { "BookEntitlement": entitlement(&book.card, now, false), "BookMetadata": details, "ReadingState": state(&book.card, place) } })),

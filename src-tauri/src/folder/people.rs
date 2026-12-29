@@ -156,11 +156,22 @@ fn bytes_of(path: &Path) -> AppResult<Option<Vec<u8>>> {
     }
 }
 
+/// The list of people. One that is not there while someone has a folder of theirs (each has one from
+/// the day they are added), or that was read since Armarius was opened, is away: that is an error, and
+/// is not "nobody but the first". Whatever asks who there is asks here.
 fn read(library: &Path) -> AppResult<(File, Option<Vec<u8>>)> {
     let path = path(library);
-    let bytes = bytes_of(&path)?;
-    let file = bytes.as_deref().map(|bytes| serde_json::from_slice(bytes).map_err(|e| unreadable(&path, e))).transpose()?;
-    Ok((file.unwrap_or_default(), bytes))
+    let Some(bytes) = bytes_of(&path)? else {
+        if held(&path) || !folders(library)?.is_empty() {
+            return Err(unreadable(&path, AWAY));
+        }
+        return Ok((File::default(), None));
+    };
+    let file: File = serde_json::from_slice(&bytes).map_err(|e| unreadable(&path, e))?;
+    if file.people.iter().any(|kept| is_id(&kept.id)) {
+        hold(path);
+    }
+    Ok((file, Some(bytes)))
 }
 
 fn is_color(text: &str) -> bool {
@@ -228,11 +239,13 @@ fn free(file: &File, name: &str, but: Option<&str>) -> AppResult<()> {
     }
 }
 
-/// Adds a person. One removed who had this name comes back, with their marks.
+/// Adds a person. One removed who had this name comes back, with their marks. Each has a file of
+/// marks from that day on, empty as it is: it says that there is someone when the list is away.
 pub fn add(library: &Path, name: &str, now: i64) -> AppResult<Vec<Person>> {
     let name = clean(name)?;
     let id = uuid::Uuid::new_v4().simple().to_string()[..16].to_string();
-    rewrite(library, |file| {
+    let added = std::cell::RefCell::new(String::new());
+    let people = rewrite(library, |file| {
         free(file, &name, None)?;
         let was = file.people.iter_mut().filter(|kept| kept.gone && is_id(&kept.id) && same_name(&kept.name, &name)).max_by(|a, b| a.changed.cmp(&b.changed));
         let id = match was {
@@ -247,8 +260,24 @@ pub fn add(library: &Path, name: &str, now: i64) -> AppResult<Vec<Person>> {
             }
         };
         file.takes(&id, &name);
+        added.replace(id);
         Ok(())
-    })
+    })?;
+    // (after the list: a folder of nobody's would make a library of one person wait for a list. One
+    // that cannot be made now is with the first mark)
+    let _ = begin(library, &added.into_inner());
+    Ok(people)
+}
+
+/// Gives this person their file, when they have none.
+fn begin(library: &Path, person: &str) -> AppResult<()> {
+    let path = marks_path(library, person)?;
+    let _held = lock::hold([lock::marks(&path)]);
+    if parsed(library, person)?.1.is_none() {
+        fs::create_dir_all(path.parent().expect("a person's folder"))?;
+        card::write_json_unless_changed(&path, &Marks::default(), None)?;
+    }
+    has_marks(library, person)
 }
 
 /// What can be changed of a person; what is absent stays as it is.
@@ -332,7 +361,11 @@ fn is_there(file: &File, id: &str) -> bool {
 /// Whose marks are to be shown on this computer: the person chosen here, if this library has them;
 /// else its first. None is the first. What cannot be read is an error, and no answer.
 pub fn chosen(library: &Path, data: &Path) -> AppResult<Option<String>> {
-    let (file, _) = read(library)?;
+    let file = match read(library) {
+        Ok((file, _)) => file,
+        // (whoever there is, the first is who is here when nobody else was chosen)
+        Err(error) => return if settings::person(data)?.is_none() { Ok(None) } else { Err(error) },
+    };
     // (alone, whoever this computer's settings name is not asked: they may be damaged)
     if !file.people.iter().any(|kept| is_id(&kept.id) && !kept.gone) {
         return Ok(None);
@@ -373,20 +406,10 @@ pub fn follow(library: &Path, data: &Path) -> AppResult<Vec<i64>> {
 /// when it is no one's, as every name was theirs before there were others. A name someone removed
 /// had is nobody's.
 pub fn named(library: &Path, name: &str) -> Whose {
-    match known(library) {
-        Ok(file) => of_name(&file, name),
+    match read(library) {
+        Ok((file, _)) => of_name(&file, name),
         Err(_) => Whose::Nobody,
     }
-}
-
-/// The people, for who asks by a name or an e-reader: a list that is not there while someone has a
-/// folder of theirs is away, and is not "nobody but the first".
-fn known(library: &Path) -> AppResult<File> {
-    let (file, seen) = read(library)?;
-    if seen.is_none() && !folders(library)?.is_empty() {
-        return Err(unreadable(&path(library), AWAY));
-    }
-    Ok(file)
 }
 
 fn of_name(file: &File, name: &str) -> Whose {
@@ -404,17 +427,17 @@ fn of_name(file: &File, name: &str) -> Whose {
 /// Whose an e-reader is: the person it was given to; else, by the first name its record has (all
 /// there was before people), the person who has that name.
 pub fn of_reader(library: &Path, person: Option<&str>, owner: Option<&str>) -> Whose {
-    match (person, known(library)) {
+    match (person, read(library)) {
         (Some(FIRST), _) => Whose::First,
         (_, Err(_)) => Whose::Nobody,
-        (Some(id), Ok(file)) => {
+        (Some(id), Ok((file, _))) => {
             if is_there(&file, id) {
                 Whose::Other(id.into())
             } else {
                 Whose::Nobody
             }
         }
-        (None, Ok(file)) => owner.map_or(Whose::First, |name| of_name(&file, name)),
+        (None, Ok((file, _))) => owner.map_or(Whose::First, |name| of_name(&file, name)),
     }
 }
 
@@ -614,8 +637,16 @@ fn remember(path: &Path, stat: Option<(SystemTime, u64)>, marks: &Arc<Marks>) {
     }
 }
 
-/// The files where marks were read, or written, since Armarius was opened.
+/// The files where marks, or people, were read or written since Armarius was opened.
 static HELD: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
+fn held(path: &Path) -> bool {
+    HELD.lock().unwrap_or_else(PoisonError::into_inner).contains(path)
+}
+
+fn hold(path: PathBuf) {
+    HELD.lock().unwrap_or_else(PoisonError::into_inner).insert(path);
+}
 
 /// Forgets what this file held.
 fn forget(path: &Path) {
@@ -640,15 +671,14 @@ fn has_file(library: &Path, person: &str) -> bool {
 fn parsed(library: &Path, person: &str) -> AppResult<(Marks, Option<Vec<u8>>)> {
     let path = marks_path(library, person)?;
     let Some(bytes) = bytes_of(&path)? else {
-        let held = HELD.lock().unwrap_or_else(PoisonError::into_inner).contains(&path);
-        if held || read(library)?.0.people.iter().any(|kept| kept.id == person && kept.marks) {
+        if held(&path) || read(library)?.0.people.iter().any(|kept| kept.id == person && kept.marks) {
             return Err(unreadable(&path, AWAY));
         }
         return Ok((Marks::default(), None));
     };
     let marks: Marks = serde_json::from_slice(&bytes).map_err(|e| unreadable(&path, e))?;
     if !marks.marks.is_empty() {
-        HELD.lock().unwrap_or_else(PoisonError::into_inner).insert(path);
+        hold(path);
     }
     Ok((marks, Some(bytes)))
 }
@@ -765,7 +795,7 @@ impl OpenMark {
             super::cut_point();
             if card::write_json_unless_changed(&path, &marks, seen.as_deref())? {
                 super::cut_point();
-                HELD.lock().unwrap_or_else(PoisonError::into_inner).insert(path.clone());
+                hold(path.clone());
                 remember(&path, stat(&path), &Arc::new(marks));
                 // (the mark is written: a list that cannot be now says it at the next one)
                 let _ = has_marks(&self.library, &self.person);
@@ -1052,27 +1082,25 @@ mod tests {
         place.rate("Mort", 1.0);
         let (library, data, id) = (&place.library, &place.data, place.id("Mort"));
         let (before, list) = (place.files(), fs::read(path(library)).unwrap());
-        let refused = || {
+        let refused = |why: &str| {
             let mut ways = Vec::new();
             let edited = edit::Edit { title: "Mort!".into(), rating: Some(1.0), ..Default::default() };
             let codes = [
                 marks::set_read(library, data, id, true, None, NOW, &mut ways).unwrap_err().code,
                 marks::rate(library, data, id, Some(2.0), NOW, &mut ways).unwrap_err().code,
                 edit::update_noted(library, data, id, &edited, NOW, &mut ways).unwrap_err().code,
-                goals::set_of(library, at_window(library, data).map_err(|e| assert_eq!(e.code, "personChanged")).ok().flatten().as_deref(), goals::Goals::default(), NOW)
-                    .map(|_| "personChanged")
-                    .unwrap(),
+                goals::set_of(library, at_window(library, data).map_err(|e| assert_eq!(e.code, why)).ok().flatten().as_deref(), goals::Goals::default(), NOW).map(|_| why).unwrap(),
             ];
-            assert_eq!((codes, ways.len()), (["personChanged"; 4], 0));
+            assert_eq!((codes, ways.len()), ([why; 4], 0));
         };
         // removed on another computer, then not there for a moment, then the settings begun again
         remove(library, &zoe, NOW).unwrap();
-        refused();
+        refused("personChanged");
         fs::remove_file(path(library)).unwrap();
-        refused();
+        refused("peopleUnreadable");
         fs::write(path(library), &list).unwrap();
         fs::write(data.join("settings.json"), "{}").unwrap();
-        refused();
+        refused("personChanged");
         assert_eq!(place.card("Mort").rating, Some(5.0));
         let _ = fs::remove_file(library.join(".armarius/goals.json"));
         assert!(place.files() == before, "nothing written");
@@ -1321,6 +1349,7 @@ mod tests {
 
     /// As when Armarius is opened again: nothing is remembered of what the files held.
     fn opened_again(library: &Path, person: &str) {
+        forget(&path(library));
         forget(&marks_path(library, person).unwrap());
     }
 
@@ -1418,6 +1447,61 @@ mod tests {
         assert_eq!((named(library, "Zoé"), of_reader(library, None, Some("Zoé")), of_reader(library, Some(&zoe), None)), (Whose::Nobody, Whose::Nobody, Whose::Nobody));
         fs::rename(&aside, path(library)).unwrap();
         assert_eq!(named(library, "Zoé"), Whose::Other(zoe));
+    }
+
+    /// The list of people away, whoever was added: a person who said nothing yet is not nobody. Every
+    /// question that reads the list fails, and nothing begins it again without them.
+    #[test]
+    fn a_list_away_is_not_a_library_with_nobody_else() {
+        let place = place("list-away", &["Dune", "Mort"]);
+        let (library, data) = (&place.library, &place.data);
+        let zoe = place.person("Zoé");
+        let aside = place.tmp.join("aside");
+        // the list alone, then with everyone's folder while Armarius is open
+        for both in [false, true] {
+            place.sits(Some(&zoe));
+            fs::rename(path(library), &aside).unwrap();
+            if both {
+                fs::rename(library.join(PEOPLE_DIR), place.tmp.join("folders")).unwrap();
+            } else {
+                opened_again(library, &zoe);
+            }
+            let files = place.files();
+            let name = |name: &str| Change { name: Some(name.into()), ..Default::default() };
+            let refused = [
+                list(library).unwrap_err().code,
+                were_any(library).unwrap_err().code,
+                name_of(library, Some(&zoe)).unwrap_err().code,
+                add(library, "Léa", NOW).unwrap_err().code,
+                change(library, FIRST, &name("Max"), NOW).unwrap_err().code,
+                remove(library, &zoe, NOW).unwrap_err().code,
+                can_join(library).unwrap_err().code,
+                chosen(library, data).unwrap_err().code,
+                at_window(library, data).unwrap_err().code,
+                follow(library, data).unwrap_err().code,
+                marks::rate(library, data, place.id("Mort"), Some(3.0), NOW, &mut Vec::new()).unwrap_err().code,
+            ];
+            assert!(refused.iter().all(|code| *code == "peopleUnreadable"), "{both} {refused:?}");
+            assert_eq!((named(library, "Zoé"), of_reader(library, None, Some("Zoé")), of_reader(library, None, None)), (Whose::Nobody, Whose::Nobody, Whose::Nobody));
+            assert_eq!(index::shown(data).unwrap().as_deref(), Some(zoe.as_str()), "her marks stay on the screen");
+            assert!(place.files() == files && !path(library).exists(), "nothing written");
+            fs::rename(&aside, path(library)).unwrap();
+            if both {
+                fs::rename(place.tmp.join("folders"), library.join(PEOPLE_DIR)).unwrap();
+            }
+            assert_eq!(names(&list(library).unwrap()), ["", "Zoé"]);
+        }
+        // the first at the window goes on: their marks are the cards', whoever else there is
+        place.sits(None);
+        fs::rename(path(library), &aside).unwrap();
+        assert_eq!(place.rate("Mort", 4.0).rating, Some(8));
+        assert_eq!(place.card("Mort").rating, Some(4.0));
+        fs::rename(&aside, path(library)).unwrap();
+        // and her file is awaited though she said nothing yet
+        let hers = marks_path(library, &zoe).unwrap();
+        fs::remove_file(&hers).unwrap();
+        opened_again(library, &zoe);
+        assert_eq!(marks_of(library, &zoe).unwrap_err().code, "peopleUnreadable");
     }
 
     /// A file lost for good does not hold the library for ever: the person removed, then added again,

@@ -5817,7 +5817,7 @@ The second reading said `PASS`, with two points put right: a file taken away for
 
 **Begun again, at the maintainer's word**: the five put right, and one more reading. Each was first shown by a test that failed (four tests, 1,169 in all pass). A first name is of who had it last; `people.json` says who has a file of marks, so that one that is away is awaited, also by an Armarius just opened; a person whose file is lost for good is removed, then added again, and begins anew.
 
-**The fourth reading: `STOP`**, five findings, each tried by the reader on a made-up library or followed in the code, and checked here. None is put right:
+**The fourth reading: `STOP`**, five findings, each tried by the reader on a made-up library or followed in the code, and checked here:
 
 - `people.json` away for a moment: another person's Kobo is the first person's (`shelf::owner` asks `were_any`, which reads a missing list as "nobody else"). At its next sync by the network it is told to let go of that person's books. The rule was written for the names (`known`), and this way in was missed.
 - The e-reader's own record away: the same, and it lasts once the reader is plugged in.
@@ -5825,7 +5825,28 @@ The second reading said `PASS`, with two points put right: a file taken away for
 - A person added while `people.json` is away begins the list again without the others.
 - A first name typed for a reader that is someone's changes the name shown, not whose it is.
 
-Four of the five are one fault, a file that is away read as one that never was, found in a new place at each reading **[seen]**. Whoever takes this up should first list every place that reads one of these files, and give each a test with the file away, before correcting any.
+Four of the five are one fault, a file that is away read as one that never was, found in a new place at each reading **[seen]**.
+
+**A last series, at the maintainer's word**, begun by the list of every place that reads one of these files, before anything was corrected. What each does when the file is away:
+
+| File | Who reads it | Before | Now |
+|---|---|---|---|
+| `people.json` | `list`, `name_of`, `were_any`, `rewrite` (add, name, remove), `with_marks` (two books made one) | nobody but the first | an error |
+| | `named`, `of_reader` | nobody's, unless its people had said nothing yet | nobody's |
+| | `chosen` (who is at the window) | the first, shown at the next reading of the folder | an error when someone was chosen here; the first when nobody was |
+| | `parsed` (a person's marks) | nothing said, when their file was away too | an error |
+| `marks.json` | `marks_of`, `OpenMark` | an error, unless they had said nothing yet | an error |
+| A reader's record | `owner` | the first's | nobody's |
+| | `earlier` (plugged in, sent to) | begun again as the first's | begun again as nobody's |
+| | `put_version` (two versions) | the last seen won | two persons are left to the user; "nobody's" gives way to what the other says |
+| | `remembered`, for the colour, the name, the address, what was mailed | an error | an error |
+| | `of_person`, `known` (the lists) | passed over | passed over: a person's former name still says the reader is theirs |
+
+The list found three things the readings had not. A person who had said nothing yet left no trace when `people.json` was away: each has a file from the day they are added. Whoever was chosen at the window became the first person at the next reading of the folder. And a Kobo that is nobody's for a moment, following the whole library, was told again that books were read which it knew were: what it was told now stays told. Two writers of one record inside Armarius also wait for each other now.
+
+Six tests, five of them new, one of them longer; each failed before the correction (the Kobo's by "deleted" for the two books it held).
+
+**What it costs**: in a library that has had several people, a new e-reader is nobody's until someone says whose it is, for nothing tells it from one whose record is away. Until EV3's window asks, the first name typed in Settings › E-readers says it.
 
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
 

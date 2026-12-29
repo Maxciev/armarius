@@ -617,6 +617,51 @@ fn a_kobo_is_told_of_its_owners_reading_and_says_theirs() {
     assert_eq!((0..3).map(|n| (card_of(&house, n), hers(n))).collect::<Vec<_>>(), before);
 }
 
+/// The list of people, the reader's record or her marks not there for a moment: her Kobo loses no
+/// book, says nothing on the first person's cards, and is not told again of what it knows.
+#[test]
+fn a_kobo_whose_owner_is_not_known_for_a_moment_keeps_its_books() {
+    use crate::device::shelf;
+    use crate::folder::{marks, people};
+    let house = house("kobo-moment", 4);
+    let zoe = person(&house, "Zoé");
+    crate::folder::card::write_json(&house.data.join("settings.json"), &json!({ "person": zoe })).unwrap();
+    people::follow(&house.library, &house.data).unwrap();
+    let now = crate::now_secs();
+    for n in [0, 1] {
+        marks::set_read(&house.library, &house.data, index_of(&house, n), true, None, now, &mut Vec::new()).unwrap();
+    }
+    let read = shelves::Search { query: "read:yes".into(), ..Default::default() };
+    let smart = shelves::create(&house.library, &house.data, "Hers", Some(read), &[], now).unwrap().id;
+    let own = shelves::at_window(&house.library, &house.data, shelves::TO_READ).unwrap();
+    shelves::put(&house.library, &house.data, &own, &[index_of(&house, 2)], true, now).unwrap();
+    let aside = house.root.join("aside");
+    for (shelf, holds) in [(Some(smart.as_str()), 2), (Some(shelves::TO_READ), 1), (None, 4)] {
+        let mut kobo = kobo(&house, shelf);
+        shelf::remember(&house.library, &house.data, &kobo.device, &[], 0).unwrap();
+        shelf::set_person(&house.library, &kobo.device.key, Some(&zoe)).unwrap();
+        assert_eq!(kobo.sync(&house).iter().filter(|line| line.starts_with("new")).count(), holds, "{shelf:?}");
+        assert!(kobo.sync(&house).is_empty());
+        let mut records = fs::read_dir(house.library.join(shelf::READERS_DIR)).unwrap().map(|entry| entry.unwrap().path());
+        let record = records.find(|path| fs::read_to_string(path).unwrap().contains(&kobo.device.key)).unwrap();
+        for away in [house.library.join(".armarius/people.json"), house.library.join(people::PEOPLE_DIR), record] {
+            let cards = (0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>();
+            fs::rename(&away, &aside).unwrap();
+            // (it may be refused, and asks again; it is never told that a book is gone)
+            let answer = kobo.ask(&house, "GET", "/v1/library/sync?Filter=ALL", &format!("{TOKEN}: {}\r\n", kobo.mark), "");
+            if answer.status == 200 {
+                assert_eq!(answer.text(), "[]", "{shelf:?} {}", away.display());
+                kobo.mark = answer.header(TOKEN).to_string();
+            }
+            kobo.ask(&house, "PUT", &format!("/v1/library/{}/state", id(2)), "", &says(2, "Finished", json!(0), "2026-12-22T10:00:00Z").to_string());
+            assert_eq!((0..4).map(|n| card_of(&house, n)).collect::<Vec<_>>(), cards);
+            fs::rename(&aside, &away).unwrap();
+            assert!(kobo.sync(&house).is_empty(), "{shelf:?} {}", away.display());
+        }
+        kobo_sync::turn_off(&house.data, &kobo.device, 0).unwrap();
+    }
+}
+
 /// Whoever has a Kobo's address is held to ten wrong passwords a minute like anybody (the review of
 /// 2026-12-29, finding 1): what stands for the password of one thing says nothing of the other.
 #[test]
