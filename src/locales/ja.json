@@ -2045,6 +2045,7 @@
     "sendHint": "Hardcover は、そこでのプライバシー設定で許可された人にこれを表示します。Ctrl+Z では取り消せません。",
     "sendApply": "{{books}}を送信",
     "sendDone": "Hardcover に送信しました：{{books}}",
+    "sendDated": "Hardcover で読み終えた日が今日になっている可能性があります：{{titles}}。サイトで確認してください。",
     "sendNotStopped": "Hardcover への送信を停止できませんでした"
   },
   "rules": {

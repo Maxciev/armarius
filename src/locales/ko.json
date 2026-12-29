@@ -2045,6 +2045,7 @@
     "sendHint": "Hardcover는 그곳의 개인정보 설정이 허용하는 사람에게 이를 보여 줍니다. Ctrl+Z로 되돌릴 수 없습니다.",
     "sendApply": "{{books}} 보내기",
     "sendDone": "Hardcover로 보냄: {{books}}",
+    "sendDated": "Hardcover에 다 읽은 날이 오늘로 표시될 수 있습니다: {{titles}}. 사이트에서 확인하세요.",
     "sendNotStopped": "Hardcover로 보내기를 중지할 수 없음"
   },
   "rules": {

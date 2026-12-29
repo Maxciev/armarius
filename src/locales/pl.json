@@ -2321,6 +2321,7 @@
     "sendHint": "Hardcover pokazuje to osobom, którym pozwalają na to Twoje tamtejsze ustawienia prywatności. Ctrl+Z tego nie cofa.",
     "sendApply": "Wyślij: {{books}}",
     "sendDone": "Wysłano do Hardcover: {{books}}",
+    "sendDated": "Hardcover może pokazywać dzisiejszy dzień jako dzień ukończenia: {{titles}}. Sprawdź to na jego stronie.",
     "sendNotStopped": "Nie udało się zatrzymać wysyłania do Hardcover"
   },
   "rules": {

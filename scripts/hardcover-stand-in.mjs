@@ -42,7 +42,7 @@ export function hardcoverStandIn(key) {
   let last = 100;
   const number = () => ++last;
   const reading = (id) => {
-    for (const one of stand.shelves) for (const read of one.user_book_reads) if (read.id === id) return [one, read];
+    for (const one of stand.shelves) for (const read of one.user_book_reads) if (read.id === id) return read;
     throw new Error(`no reading ${id}`);
   };
   const turned = (one, status) => {
@@ -55,11 +55,11 @@ export function hardcoverStandIn(key) {
   const answer = (query, v) => {
     if (query.includes("me {")) return { me: [{ id: 7, username: "window-run" }] };
     if (query.includes("user_books_aggregate")) return { user_books_aggregate: { aggregate: { count: stand.shelves.length } } };
-    if (query.includes("user_books(")) return { user_books: stand.shelves.slice(v.offset, v.offset + v.limit) };
+    if (query.includes("user_books(")) return { user_books: stand.shelves.filter((one) => (v.book ? one.book_id === v.book : one.id > v.after)).slice(0, v.limit) };
     if (query.includes("editions(")) return { editions: v.isbns.filter((isbn) => stand.editions.has(isbn)).map((isbn) => ({ isbn_13: isbn, book_id: stand.editions.get(isbn) })) };
     const name = /(\w+)\((?:object|id|user_book_id): \$/.exec(query)?.[1];
     const done = (id, more = {}) => ({ [name]: { id, error: null, ...more } });
-    if (["insert_user_book", "update_user_book", "insert_user_book_read", "update_user_book_read", "delete_user_book_read"].includes(name)) stand.written.push(name);
+    if (["insert_user_book", "update_user_book", "insert_user_book_read", "update_user_book_read"].includes(name)) stand.written.push(name);
     if (name === "insert_user_book") {
       const { book_id, status_id, rating = null } = v.object;
       const one = { id: number(), book_id, status_id, rating, has_review: false, user_book_reads: [], edition: null, book: { title: `Book ${book_id}`, contributions: [] } };
@@ -79,12 +79,7 @@ export function hardcoverStandIn(key) {
       return done(read.id);
     }
     if (name === "update_user_book_read") {
-      Object.assign(reading(v.id)[1], v.read);
-      return done(v.id);
-    }
-    if (name === "delete_user_book_read") {
-      const [one, read] = reading(v.id);
-      one.user_book_reads = one.user_book_reads.filter((other) => other !== read);
+      Object.assign(reading(v.id), v.read);
       return done(v.id);
     }
     throw new Error(`not stood in for: ${query}`);

@@ -53,11 +53,12 @@ export function ReadingsSend({ look, onClose }: Props) {
     doing({ kind, done: 0, total: chosen.size }, stop);
     const unlisten = await listen<[number, number]>("readings-send", (e) => doing({ kind, done: e.payload[0], total: e.payload[1] }, stop));
     try {
-      const told = await invoke<{ sent: number; failed: number; stopped: boolean }>("readings_send", {
+      const told = await invoke<{ sent: number; failed: number; stopped: boolean; dated: string[] }>("readings_send", {
         books: look.books.filter((one) => chosen.has(one.id)).map(({ id }) => ({ id })),
       });
-      // (one message is shown at a time: it says both)
-      const done = t("readings.sendDone", { books: books(told.sent) });
+      // (one message is shown at a time: it says all of it)
+      const dated = told.dated.length ? ` · ${t("readings.sendDated", { titles: lf.format(told.dated) })}` : "";
+      const done = `${t("readings.sendDone", { books: books(told.sent) })}${dated}`;
       if (told.failed) sayFailed(done, { code: "hardcoverNotSent", detail: books(told.failed) });
       else say(done);
     } catch (e) {

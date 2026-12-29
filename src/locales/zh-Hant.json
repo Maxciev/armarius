@@ -2045,6 +2045,7 @@
     "sendHint": "Hardcover 會將其顯示給您在那裡的隱私設定所允許的人。Ctrl+Z 無法收回。",
     "sendApply": "傳送 {{books}}",
     "sendDone": "已傳送到 Hardcover：{{books}}",
+    "sendDated": "Hardcover 可能把今天顯示為您讀完的日期：{{titles}}。請在其網站上查看。",
     "sendNotStopped": "無法停止向 Hardcover 傳送"
   },
   "rules": {

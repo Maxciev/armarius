@@ -1465,7 +1465,7 @@ export function installDevMock() {
             emit("readings-send", [done, all]);
             await new Promise((over) => setTimeout(over, 500));
           }
-          return { sent: all, failed: 0, stopped: false };
+          return { sent: all, failed: 0, stopped: false, dated: [] };
         }
         case "cancel_readings_look":
           return null;

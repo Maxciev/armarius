@@ -208,7 +208,7 @@ describe("the shelves at Hardcover", () => {
     };
     const { user, backend } = await openHardcover((backend) => {
       backend.answer("readings_send_look", () => look);
-      backend.answer("readings_send", () => ({ sent: 1, failed: 1, stopped: false }));
+      backend.answer("readings_send", () => ({ sent: 1, failed: 1, stopped: false, dated: ["Mort"] }));
     });
     await user.click(screen.getByRole("button", { name: "Send to Hardcover…" }));
     await screen.findByText("New for Hardcover: 4 books.");
@@ -227,7 +227,9 @@ describe("the shelves at Hardcover", () => {
     await user.click(await screen.findByRole("button", { name: "Stop: Sending to Hardcover" }));
     expect(backend.asked("cancel_readings_look")).toHaveLength(1);
     await act(release);
-    expect((await screen.findByRole("alert")).textContent).toContain("Sent to Hardcover: 1 book");
+    const alert = (await screen.findByRole("alert")).textContent;
+    expect(alert).toContain("Sent to Hardcover: 1 book");
+    expect(alert).toContain("may now show today as the day you finished: Mort");
     expect(backend.asked("readings_send")).toEqual([{ books: [{ id: 1 }, { id: 4 }] }]);
     screen.getByText(/Not sent: 1 book\. Look again/);
     // asked again before anything more is sent

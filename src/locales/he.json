@@ -2242,6 +2242,7 @@
     "sendHint": "Hardcover מציג זאת לאנשים שהגדרות הפרטיות שלך שם מתירות. Ctrl+Z לא מבטל זאת.",
     "sendApply": "שליחת {{books}}",
     "sendDone": "נשלח אל Hardcover: {{books}}",
+    "sendDated": "ייתכן ש-Hardcover מציג את היום כיום הסיום של: {{titles}}. כדאי לבדוק באתר.",
     "sendNotStopped": "לא ניתן היה לעצור את השליחה אל Hardcover"
   },
   "rules": {

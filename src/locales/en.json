@@ -2137,6 +2137,7 @@
     "sendHint": "Hardcover shows this to the people your privacy settings there allow. Ctrl+Z does not take it back.",
     "sendApply": "Send {{books}}",
     "sendDone": "Sent to Hardcover: {{books}}",
+    "sendDated": "Hardcover may now show today as the day you finished: {{titles}}. Check it on its site.",
     "sendNotStopped": "Sending to Hardcover could not be stopped"
   },
   "rules": {

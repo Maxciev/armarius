@@ -8,7 +8,7 @@
 
 use super::compare::{self, Owned, Shelf, compare, with_isbn};
 use super::{Left, Line, Look, Service, Status, table};
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::folder::card::Card;
 use crate::folder::{days, marks};
 use crate::releases::hardcover_shelf::{self as site, Entry, Written};
@@ -16,6 +16,7 @@ use crate::releases::http::Http;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// How far the book is there; None for a book the member wants to see no more.
 fn status(entry: &Entry) -> Option<Status> {
@@ -58,7 +59,7 @@ fn lines(entries: &[Entry]) -> (Vec<Line>, HashMap<String, Vec<String>>) {
 /// Asks Hardcover what is on the member's shelves, and says what it would change here; writes
 /// nothing. `progress`: books read, in all.
 pub fn look(library: &Path, data: &Path, http: &Http, token: &str, now: i64, progress: &dyn Fn(usize, usize)) -> AppResult<Look> {
-    let entries = site::mine(http, token, progress)?;
+    let entries = site::mine(http, token, site::me(http, token)?, progress)?;
     let (lines, originals) = lines(&entries);
     // (its lists are not counted: that asks for a leave of its own)
     let left = Left { reviews: entries.iter().filter(|entry| entry.review).count(), shelves: 0 };
@@ -101,19 +102,32 @@ fn here(book: &Owned) -> Option<Status> {
     book.read.or(book.wanted.then_some(Status::ToRead))
 }
 
-/// What is new of the book for the site, given what it has there; None when nothing is.
-fn news(book: &Owned, number: i64, there: Option<&Entry>, now: i64) -> Option<(Sent, Written)> {
+/// Whether the member is reading there once more, or means to, a book the library knows of an
+/// earlier reading alone: "read" here says nothing then of the reading there, and does not end it.
+/// `days`: those the library has and the site has not, the oldest first.
+fn read_again_there(entry: &Entry, days: &[String]) -> bool {
+    let newest = days.last();
+    let last = entry.reads.iter().filter_map(|read| read.finished.as_ref()).max();
+    let begun = entry.reads.iter().filter(|read| read.finished.is_none()).filter_map(|read| read.started.as_ref()).max();
+    // (a day before the one that was begun there)
+    let earlier = newest.zip(begun).is_some_and(|(newest, begun)| newest < begun);
+    earlier || last.is_some_and(|last| newest.is_none_or(|newest| newest < last))
+}
+
+/// What is new of the book for the site, given what it has there; None when nothing is. `me`: whose
+/// shelves they are.
+fn news(book: &Owned, me: i64, number: i64, there: Option<&Entry>, now: i64) -> Option<(Sent, Written)> {
     let ours = here(book);
     let theirs = there.and_then(status);
     // (a book given up here that is being read there: the user says so by the tick)
     let forward = |ours: &Status| theirs.is_none_or(|theirs| *ours > theirs || (*ours == Status::Aside && theirs == Status::Reading));
-    let new = ours.filter(forward);
     let rating = book.rated.filter(|_| there.is_none_or(|entry| entry.rating.is_none()));
     let known = there.map(finished).unwrap_or_default();
     // a month or a year there says it already
     let said = |day: &String| there.is_some_and(|entry| entry.reads.iter().filter_map(|read| read.finished.as_ref()).any(|when| when.len() < 10 && day.starts_with(when)));
     let mut days = if ours.is_some_and(|ours| ours >= Status::Reading) { marks::more_days(&known, &book.finished, now) } else { Vec::new() };
     days.retain(|day| !said(day));
+    let new = ours.filter(forward).filter(|ours| *ours != Status::Read || !there.is_some_and(|entry| read_again_there(entry, &days)));
     if new.is_none() && rating.is_none() && days.is_empty() {
         return None;
     }
@@ -123,15 +137,15 @@ fn news(book: &Owned, number: i64, there: Option<&Entry>, now: i64) -> Option<(S
         Status::Reading => site::READING,
         Status::Read => site::READ,
     };
-    let written =
-        Written { entry: there.map(|entry| entry.id), reads: there.map(|entry| entry.reads.clone()).unwrap_or_default(), book: number, status: new.map(number_of), rating, finished: days.clone() };
+    let written = Written { me, title: book.title.clone(), book: number, seen: there.cloned(), status: new.map(number_of), rating, finished: days.clone() };
     Some((Sent { id: book.id, title: book.title.clone(), status: new, rating, finished: days, there: theirs }, written))
 }
 
 /// Says what Hardcover would be told of the library's books: those read, being read, set aside, to
 /// read or given stars. The site is only read.
 pub fn to_send(library: &Path, data: &Path, http: &Http, token: &str, now: i64, progress: &dyn Fn(usize, usize)) -> AppResult<ToSend> {
-    let entries = site::mine(http, token, progress)?;
+    let me = site::me(http, token)?;
+    let entries = site::mine(http, token, me, progress)?;
     let (lines, originals) = lines(&entries);
     let shelf = Shelf::read(library, data)?;
     let by_isbn = with_isbn(data, &lines.iter().map(|line| line.isbn.clone()).collect::<Vec<_>>())?;
@@ -172,7 +186,7 @@ pub fn to_send(library: &Path, data: &Path, http: &Http, token: &str, now: i64, 
             to_send.same += 1;
             continue;
         }
-        match news(book, number, entry, now) {
+        match news(book, me, number, entry, now) {
             Some((sent, written)) => {
                 to_send.written.push((sent.id, written));
                 to_send.books.push(sent);
@@ -184,40 +198,53 @@ pub fn to_send(library: &Path, data: &Path, http: &Http, token: &str, now: i64, 
 }
 
 /// What became of what was sent.
-#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Told {
     pub sent: usize,
     /// Books that were not written, or not wholly, those not tried among them.
     pub failed: usize,
     pub stopped: bool,
+    /// The titles of those that may be shown there as finished today, which could not be put right.
+    pub dated: Vec<String>,
 }
 
 /// Writes these books on the member's shelves, one after the other; `progress`: books done, in all.
-/// Stopped between two of them. When Hardcover refuses all of it (the leave, the key, the network),
-/// it is not asked again for the rest; that is the error when nothing was written.
-pub fn send(http: &Http, token: &str, written: &[Written], progress: &dyn Fn(usize, usize)) -> AppResult<Told> {
+/// `stop` is looked at between two books: `http` has to be one that nothing stops in the middle of
+/// one. When Hardcover refuses all of it (the leave, the key, the network), it is not asked again for
+/// the rest; that is the error when nothing was written.
+pub fn send(http: &Http, stop: &AtomicBool, token: &str, written: &[Written], progress: &dyn Fn(usize, usize)) -> AppResult<Told> {
     let mut told = Told::default();
+    let stopped = || stop.load(Ordering::SeqCst);
+    if !written.is_empty() && !stopped() {
+        let me = site::me(http, token)?;
+        if written.iter().any(|one| one.me != me) {
+            return Err(AppError::new("source", "hardcover: these were the shelves of another account"));
+        }
+    }
     for (at, one) in written.iter().enumerate() {
         progress(at, written.len());
-        if http.cancelled() {
+        if stopped() {
             told.stopped = true;
             break;
         }
-        match site::write(http, token, one) {
-            Ok(()) => told.sent += 1,
-            // (asked too much: it would say so of the rest)
-            Err(error) if error.code == "source" && !error.detail.ends_with("HTTP 429") => told.failed += 1,
-            Err(error) if error.code == "cancelled" => {
-                (told.stopped, told.failed) = (true, told.failed + 1);
-                break;
-            }
-            Err(error) if told.sent == 0 => return Err(error),
-            Err(_) => {
-                told.failed = written.len() - told.sent;
-                break;
-            }
+        let Err(site::Unwritten { error, dated }) = site::write(http, token, one) else {
+            told.sent += 1;
+            continue;
+        };
+        told.failed += 1;
+        if dated {
+            told.dated.push(one.title.clone());
         }
+        // (asked too much: it would say so of the rest)
+        if error.code == "source" && !error.detail.ends_with("HTTP 429") {
+            continue;
+        }
+        if told.sent == 0 && told.dated.is_empty() {
+            return Err(error);
+        }
+        told.failed = written.len() - told.sent;
+        break;
     }
     Ok(told)
 }

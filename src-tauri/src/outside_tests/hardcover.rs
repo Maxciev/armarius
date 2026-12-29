@@ -38,6 +38,12 @@ struct Shelves {
     broken: Vec<i64>,
     /// How many more writings are answered "too many requests".
     busy: usize,
+    /// The writings, by their name, whose answer is lost once they are done: how many more times.
+    lost: Vec<(&'static str, usize)>,
+    /// The next page of the shelves is empty.
+    cut: bool,
+    /// Raised by the first writing: the user presses "Stop" at that moment.
+    stop: Arc<AtomicBool>,
     asked: usize,
     next: i64,
 }
@@ -63,6 +69,15 @@ impl Shelves {
     }
 
     fn answer(&mut self, query: &str, v: &Value) -> (u16, Value) {
+        let answer = self.answered(query, v);
+        for (name, times) in self.lost.iter_mut().filter(|(name, times)| *times > 0 && query.contains(&format!("{name}("))) {
+            *times -= 1;
+            return (502, json!({ "error": format!("{name}: the answer was lost") }));
+        }
+        answer
+    }
+
+    fn answered(&mut self, query: &str, v: &Value) -> (u16, Value) {
         self.asked += 1;
         let writes = query.trim_start().starts_with("mutation");
         if self.refuses == Some("read") || (writes && self.refuses.is_some()) {
@@ -77,7 +92,8 @@ impl Shelves {
             } else if query.contains("user_books(") {
                 assert_eq!(v["me"], 7);
                 // (a page is never longer than two here, whatever is asked)
-                let page: Vec<Value> = self.books.iter().skip(v["offset"].as_u64().unwrap() as usize).take(2).cloned().collect();
+                let asked = |book: &&Value| v["book"].as_i64().map_or_else(|| book["id"].as_i64() > v["after"].as_i64(), |number| book["book_id"] == number);
+                let page: Vec<Value> = if self.cut { vec![] } else { self.books.iter().filter(asked).take(2).cloned().collect() };
                 json!({ "user_books": page })
             } else {
                 let asked: Vec<&str> = v["isbns"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
@@ -90,12 +106,9 @@ impl Shelves {
             self.busy -= 1;
             return (429, json!({ "error": "Throttled" }));
         }
-        let name = ["insert_user_book_read(", "update_user_book_read(", "delete_user_book_read(", "insert_user_book(", "update_user_book("]
-            .into_iter()
-            .find(|name| query.contains(name))
-            .unwrap()
-            .trim_end_matches('(');
+        let name = ["insert_user_book_read(", "update_user_book_read(", "insert_user_book(", "update_user_book("].into_iter().find(|name| query.contains(name)).unwrap().trim_end_matches('(');
         self.written.push((name.into(), v.clone()));
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
         let done = |value: Value| (200, json!({ "data": { name: value } }));
         let entry = |shelves: &Shelves, id: &Value| shelves.books.iter().position(|book| book["id"] == *id).expect("an entry of the shelves");
         let read_at = |shelves: &Shelves| {
@@ -138,16 +151,11 @@ impl Shelves {
                     .push(json!({ "id": id, "started_at": null, "finished_at": read["finished_at"], "finished_at_precision": read["finished_at_precision"] }));
                 done(json!({ "id": id, "error": null }))
             }
-            "update_user_book_read" => {
+            _ => {
                 let (at, n) = read_at(self);
                 for (key, value) in v["read"].as_object().unwrap() {
                     self.books[at]["user_book_reads"][n][key] = value.clone();
                 }
-                done(json!({ "id": v["id"], "error": null }))
-            }
-            _ => {
-                let (at, n) = read_at(self);
-                self.books[at]["user_book_reads"].as_array_mut().unwrap().remove(n);
                 done(json!({ "id": v["id"], "error": null }))
             }
         }
@@ -248,7 +256,26 @@ fn once() -> Http {
 }
 
 fn tell(written: &[(i64, Written)]) -> Result<Told, AppError> {
-    send(&once(), "the-key", &written.iter().map(|(_, one)| one.clone()).collect::<Vec<_>>(), &|_, _| {})
+    send(&once(), &AtomicBool::new(false), "the-key", &written.iter().map(|(_, one)| one.clone()).collect::<Vec<_>>(), &|_, _| {})
+}
+
+/// What became of books that were all written.
+fn all(sent: usize) -> Told {
+    Told { sent, ..Default::default() }
+}
+
+/// The readings of a book of the shelves there: begun, finished.
+fn reads(kept: &Mutex<Shelves>, at: usize) -> Vec<(Option<String>, Option<String>)> {
+    let day = |value: &Value| value.as_str().map(str::to_string);
+    let shelves = kept.lock().unwrap();
+    let mut reads: Vec<_> = shelves.books[at]["user_book_reads"].as_array().unwrap().iter().map(|read| (day(&read["started_at"]), day(&read["finished_at"]))).collect();
+    reads.sort();
+    reads
+}
+
+fn one(started: &str, finished: &str) -> (Option<String>, Option<String>) {
+    let day = |day: &str| Some(day.to_string()).filter(|day| !day.is_empty());
+    (day(started), day(finished))
 }
 
 /// A book of the shelves there. `days`: the readings, as the site writes them, with their precision.
@@ -342,7 +369,7 @@ fn what_is_read_here_is_told_there_once() {
     assert_eq!(sorted, expected);
     assert_eq!((found.same, found.missing), (3, 1));
 
-    assert_eq!(tell(&found.written).unwrap(), Told { sent: 4, failed: 0, stopped: false });
+    assert_eq!(tell(&found.written).unwrap(), all(4));
     let there_now = kept.lock().unwrap();
     let of = |book: i64| there_now.books.iter().find(|one| one["book_id"] == book).unwrap().clone();
     let days = |book: i64| of(book)["user_book_reads"].as_array().unwrap().iter().map(|read| read["finished_at"].as_str().unwrap_or("none").to_string()).collect::<Vec<_>>();
@@ -361,14 +388,15 @@ fn what_is_read_here_is_told_there_once() {
 }
 
 #[test]
-fn a_reading_too_many_is_taken_away() {
+fn a_reading_without_its_day_gets_it() {
     let place = Place::new("hardcover-days", &[("Mort", "", "read", None, &["2020-05-06"]), ("Eric", "", "read", None, &["2021-02-03"])]);
     let shelves = vec![there(1, "Mort", json!(null), 1, json!(null), &[(json!("2020-05-06"), 1)]), there(2, "Eric", json!(null), 3, json!(null), &[(json!(null), 1)])];
     let (kept, _standing) = hardcover(&place, Shelves { books: shelves, ..Default::default() });
     let found = place.to_send();
-    assert_eq!(tell(&found.written).unwrap().sent, 2);
+    // (Mort is to be read again there, and what is known here is its first reading)
+    assert_eq!(found.books.iter().map(|one| one.title.as_str()).collect::<Vec<_>>(), ["Eric"]);
+    assert_eq!(tell(&found.written).unwrap(), all(1));
     let there_now = kept.lock().unwrap();
-    // Mort's day was there: the reading Hardcover makes by itself goes. Eric's reading had no day: it gets it.
     for (at, day) in [(0, "2020-05-06"), (1, "2021-02-03")] {
         let reads = there_now.books[at]["user_book_reads"].as_array().unwrap();
         assert_eq!(reads.iter().map(|read| read["finished_at"].as_str()).collect::<Vec<_>>(), [Some(day)]);
@@ -386,25 +414,137 @@ fn a_refusal_is_said_and_what_failed_is_proposed_again() {
     let unknown = to_send(&place.library, &place.data, &http(), "another", NOW, &|_, _| {}).unwrap_err();
     assert_eq!(unknown.code, "hardcoverToken");
 
-    // the leave to read alone: seen, and not written; the second book is not tried
+    // the leave to read alone: seen, and not written; the second book is not tried (asked: whose key it is, the book as it is, the writing)
     kept.lock().unwrap().refuses = Some("write");
     let found = place.to_send();
     let asked = kept.lock().unwrap().asked;
     assert_eq!(tell(&found.written).unwrap_err().code, "hardcoverNoLeave");
-    assert_eq!(kept.lock().unwrap().asked, asked + 1);
+    assert_eq!(kept.lock().unwrap().asked, asked + 3);
 
     // one book refused, the other written; asked too much, it is sent again
     {
         let mut shelves = kept.lock().unwrap();
         (shelves.refuses, shelves.broken, shelves.busy) = (None, vec![50], 2);
     }
-    assert_eq!(tell(&found.written).unwrap(), Told { sent: 1, failed: 1, stopped: false });
+    assert_eq!(tell(&found.written).unwrap(), Told { failed: 1, ..all(1) });
     let again = place.to_send();
     assert_eq!(again.books.iter().map(|one| one.title.as_str()).collect::<Vec<_>>(), ["Mort"]);
 
     // stopped before the first: nothing more is asked
     let asked = kept.lock().unwrap().asked;
-    let stopped = Http::once(Arc::new(AtomicBool::new(true)));
-    let told = send(&stopped, "the-key", &[again.written[0].1.clone()], &|_, _| {}).unwrap();
-    assert_eq!((told, kept.lock().unwrap().asked), (Told { sent: 0, failed: 0, stopped: true }, asked));
+    let told = send(&once(), &AtomicBool::new(true), "the-key", &[again.written[0].1.clone()], &|_, _| {}).unwrap();
+    assert_eq!((told, kept.lock().unwrap().asked), (Told { stopped: true, ..all(0) }, asked));
+}
+
+/// A reading there, as the site writes it.
+fn reading(id: i64, started: Option<&str>, finished: Option<&str>) -> Value {
+    json!({ "id": id, "started_at": started, "finished_at": finished, "finished_at_precision": finished.map(|_| 1) })
+}
+
+fn there_with(id: i64, title: &str, status: i64, reads: &[Value]) -> Value {
+    let mut book = there(id, title, json!(null), status, json!(null), &[]);
+    book["user_book_reads"] = json!(reads);
+    book
+}
+
+#[test]
+fn a_reading_under_way_there_keeps_what_is_its_own() {
+    let place = Place::new(
+        "hardcover-again",
+        &[
+            ("Mort", "", "read", None, &[]),
+            ("Eric", "", "read", None, &["2015-03-01"]),
+            ("Sourcery", "", "reading", None, &["2015-03-01"]),
+            ("Pyramids", "", "read", None, &["2015-03-01"]),
+            ("Jingo", "", "read", None, &["2026-11-02"]),
+        ],
+    );
+    let shelves = vec![
+        // read here, no day known: it is ended there, and its beginning stays
+        there_with(1, "Mort", 2, &[reading(11, Some("2026-10-01"), None)]),
+        // read once, and being read again there: nothing to say
+        there_with(2, "Eric", 2, &[reading(21, None, Some("2015-03-01")), reading(22, Some("2026-10-01"), None)]),
+        // being read on both sides: the old day is a reading of its own
+        there_with(3, "Sourcery", 2, &[reading(31, Some("2026-11-01"), None)]),
+        // the same, read here long before it was begun there
+        there_with(4, "Pyramids", 2, &[reading(41, Some("2026-11-01"), None)]),
+        // finished here since it was begun there
+        there_with(5, "Jingo", 2, &[reading(51, Some("2026-10-01"), None)]),
+    ];
+    let (kept, _standing) = hardcover(&place, Shelves { books: shelves, ..Default::default() });
+    let found = place.to_send();
+    let mut said: Vec<_> = found.books.iter().map(|one| (one.title.as_str(), one.status, one.finished.join(" "))).collect();
+    said.sort_by_key(|one| one.0);
+    let expected =
+        [("Jingo", Some(Status::Read), "2026-11-02".to_string()), ("Mort", Some(Status::Read), String::new()), ("Pyramids", None, "2015-03-01".into()), ("Sourcery", None, "2015-03-01".into())];
+    assert_eq!(said, expected);
+    assert_eq!(tell(&found.written).unwrap(), all(4));
+    assert_eq!(reads(&kept, 0), [one("2026-10-01", "")]);
+    assert_eq!(reads(&kept, 1), [one("", "2015-03-01"), one("2026-10-01", "")]);
+    for at in [2, 3] {
+        assert_eq!(reads(&kept, at), [one("", "2015-03-01"), one("2026-11-01", "")]);
+        assert_eq!(kept.lock().unwrap().books[at]["status_id"], 2);
+    }
+    assert_eq!(reads(&kept, 4), [one("2026-10-01", "2026-11-02")]);
+    assert_eq!(place.to_send().books, []);
+}
+
+#[test]
+fn a_book_is_never_left_as_finished_today() {
+    let books: Vec<Here> = vec![("Mort", "9780552131063", "read", None, &["2015-03-01"]), ("Eric", "", "read", None, &[])];
+    let place = Place::new("hardcover-lost", &books);
+    let shelves = Shelves { books: vec![there(1, "Eric", json!(null), 1, json!(null), &[])], editions: vec![("9780552131063".to_string(), 50)], ..Default::default() };
+    let (kept, _standing) = hardcover(&place, shelves);
+    let found = place.to_send();
+    // stopped while the first is being written: it is written to its end, and the second is not begun
+    let stop = kept.lock().unwrap().stop.clone();
+    let written: Vec<Written> = found.written.iter().map(|(_, one)| one.clone()).collect();
+    let told = send(&once(), &stop, "the-key", &written, &|_, _| {}).unwrap();
+    assert_eq!(told, Told { stopped: true, ..all(1) });
+    // the answers are lost, each after its writing was done: what is there is looked at, and the day put right
+    kept.lock().unwrap().lost = vec![("insert_user_book", 1), ("update_user_book", 1), ("update_user_book_read", 2)];
+    assert_eq!(tell(&found.written[1..]).unwrap(), all(1));
+    let all_reads: Vec<_> = (0..2).flat_map(|at| reads(&kept, at)).collect();
+    assert_eq!(all_reads.len(), 2);
+    assert!(all_reads.contains(&one("", "")) && all_reads.contains(&one("", "2015-03-01")), "{all_reads:?}");
+    assert_eq!(place.to_send().books, []);
+}
+
+#[test]
+fn a_day_that_could_not_be_put_right_is_named() {
+    let place = Place::new("hardcover-dated", &[("Mort", "", "read", None, &[])]);
+    let (kept, _standing) = hardcover(&place, Shelves { books: vec![there(1, "Mort", json!(null), 1, json!(null), &[])], ..Default::default() });
+    let found = place.to_send();
+    kept.lock().unwrap().lost = vec![("update_user_book_read", 9)];
+    assert_eq!(tell(&found.written).unwrap(), Told { failed: 1, dated: vec!["Mort".into()], ..all(0) });
+}
+
+#[test]
+fn what_changed_there_since_it_was_shown_is_left_alone() {
+    let place = Place::new("hardcover-since", &[("Mort", "", "read", None, &["2020-05-06"]), ("Eric", "9780552145428", "read", None, &[])]);
+    let shelves = Shelves { books: vec![there(1, "Mort", json!(null), 1, json!(null), &[])], editions: vec![("9780552145428".to_string(), 60)], ..Default::default() };
+    let (kept, _standing) = hardcover(&place, shelves);
+    let found = place.to_send();
+    let mut put = there_with(9, "Eric", 1, &[]);
+    put["book_id"] = json!(60);
+    {
+        let mut shelves = kept.lock().unwrap();
+        shelves.books[0]["user_book_reads"] = json!([reading(11, None, Some("2026-11-22"))]);
+        shelves.books.push(put);
+    }
+    assert_eq!(tell(&found.written).unwrap(), Told { failed: 2, ..all(0) });
+    assert_eq!(kept.lock().unwrap().written, []);
+    // shown on one account, sent with the key of another
+    let mut other = found.written.clone();
+    other[0].1.me = 8;
+    assert_eq!(tell(&other).unwrap_err().code, "source");
+    assert_eq!(kept.lock().unwrap().written, []);
+}
+
+#[test]
+fn shelves_read_in_part_are_not_taken_for_the_whole() {
+    let place = Place::new("hardcover-part", &[("Mort", "", "read", None, &[])]);
+    let (_kept, _standing) = hardcover(&place, Shelves { books: vec![there(1, "Mort", json!(null), 3, json!(null), &[])], cut: true, ..Default::default() });
+    let error = to_send(&place.library, &place.data, &http(), "the-key", NOW, &|_, _| {}).unwrap_err();
+    assert_eq!((error.code, error.detail.contains("0 books of 1")), ("source", true));
 }

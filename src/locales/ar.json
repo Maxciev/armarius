@@ -2505,6 +2505,7 @@
     "sendHint": "يعرض Hardcover ذلك لمن تسمح لهم إعدادات خصوصيتك هناك. ولا يتراجع Ctrl+Z عنه.",
     "sendApply": "إرسال {{books}}",
     "sendDone": "أُرسل إلى Hardcover: {{books}}",
+    "sendDated": "قد يعرض Hardcover اليوم على أنه يوم إنهائك لـ: {{titles}}. تحقق من ذلك على موقعه.",
     "sendNotStopped": "تعذّر إيقاف الإرسال إلى Hardcover"
   },
   "rules": {

@@ -994,7 +994,9 @@ async fn readings_send(app: AppHandle, state: State<'_, ReadingsState>, books: V
         let shown = std::mem::take(&mut *shown.lock().unwrap_or_else(std::sync::PoisonError::into_inner));
         let chosen: std::collections::HashSet<i64> = books.iter().map(|book| book.id).collect();
         let written: Vec<_> = shown.into_iter().filter(|(id, _)| chosen.contains(id)).map(|(_, written)| written).collect();
-        folder::readings::hardcover::send(&releases::http::Http::once(cancel), &token, &written, &|done, total| {
+        // (a book half told would be shown as finished today: nothing stops it but between two)
+        let http = releases::http::Http::once(Arc::new(AtomicBool::new(false)));
+        folder::readings::hardcover::send(&http, &cancel, &token, &written, &|done, total| {
             let _ = emitter.emit("readings-send", (done, total));
         })
     })

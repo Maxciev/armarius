@@ -2137,6 +2137,7 @@
     "sendHint": "Hardcover bunu, oradaki gizlilik ayarlarınızın izin verdiği kişilere gösterir. Ctrl+Z bunu geri almaz.",
     "sendApply": "{{books}} gönder",
     "sendDone": "Hardcover’a gönderildi: {{books}}",
+    "sendDated": "Hardcover, bitirdiğiniz gün olarak bugünü gösteriyor olabilir: {{titles}}. Sitesinden kontrol edin.",
     "sendNotStopped": "Hardcover’a gönderme durdurulamadı"
   },
   "rules": {

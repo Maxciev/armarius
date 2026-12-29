@@ -7,7 +7,10 @@
 //! Reading asks for the leave `read:library`, writing for `write:library`. One that is missing is
 //! answered "HTTP 403", which is `hardcoverNoLeave` here; a key that is refused is `hardcoverToken`.
 //!
-//! A request that writes is sent once: a day written twice would be a book read twice.
+//! What is written there is taken back by nothing here, so a book is read once more just before it is
+//! written, and left alone when it is not as it was shown. Nothing is ever deleted there. A request
+//! that adds a day is sent once (a day written twice would be a book read twice); one that gives a
+//! value may be sent again, and is, for Hardcover dates a reading by itself until it is given its own.
 
 use super::hardcover::{gql, writers};
 use super::http::Http;
@@ -29,14 +32,26 @@ const PAGE: usize = 200;
 const ISBNS: usize = 100;
 /// How long a member who asked too much is made to wait, and how many times.
 const BUSY: Duration = Duration::from_secs(if cfg!(test) { 0 } else { 20 });
-const BUSY_TRIES: usize = 4;
+const TRIES: usize = 4;
+/// How long before a request that was lost is sent again.
+const LOST: Duration = Duration::from_secs(if cfg!(test) { 0 } else { 5 });
 
 const ME: &str = "query { me { id } }";
 
 const COUNT: &str = "query($me: Int!) { user_books_aggregate(where: {user_id: {_eq: $me}}) { aggregate { count } } }";
 
-const MINE: &str = r#"query($me: Int!, $limit: Int!, $offset: Int!) {
-  user_books(where: {user_id: {_eq: $me}}, order_by: {id: asc}, limit: $limit, offset: $offset) {
+const MINE: &str = r#"query($me: Int!, $limit: Int!, $after: Int!) {
+  user_books(where: {user_id: {_eq: $me}, id: {_gt: $after}}, order_by: {id: asc}, limit: $limit) {
+    id book_id status_id rating has_review
+    user_book_reads { id started_at finished_at finished_at_precision }
+    edition { title isbn_13 isbn_10 }
+    book { title contributions(limit: 6) { contribution author { name } } }
+  }
+}"#;
+
+/// The member's entries for one book, as [`MINE`] gives them.
+const ONE: &str = r#"query($me: Int!, $book: Int!) {
+  user_books(where: {user_id: {_eq: $me}, book_id: {_eq: $book}}, order_by: {id: asc}) {
     id book_id status_id rating has_review
     user_book_reads { id started_at finished_at finished_at_precision }
     edition { title isbn_13 isbn_10 }
@@ -47,11 +62,11 @@ const MINE: &str = r#"query($me: Int!, $limit: Int!, $offset: Int!) {
 const BY_ISBN: &str = "query($isbns: [String!]!) { editions(where: {isbn_13: {_in: $isbns}}) { isbn_13 book_id } }";
 
 const ADD: &str = r#"mutation($object: UserBookCreateInput!) {
-  insert_user_book(object: $object) { id error user_book { user_book_reads { id started_at finished_at } } }
+  insert_user_book(object: $object) { id error user_book { user_book_reads { id started_at finished_at finished_at_precision } } }
 }"#;
 
 const CHANGE: &str = r#"mutation($id: Int!, $object: UserBookUpdateInput!) {
-  update_user_book(id: $id, object: $object) { id error user_book { user_book_reads { id started_at finished_at } } }
+  update_user_book(id: $id, object: $object) { id error user_book { user_book_reads { id started_at finished_at finished_at_precision } } }
 }"#;
 
 const ADD_READ: &str = r#"mutation($id: Int!, $read: DatesReadInput!) {
@@ -61,8 +76,6 @@ const ADD_READ: &str = r#"mutation($id: Int!, $read: DatesReadInput!) {
 const CHANGE_READ: &str = r#"mutation($id: Int!, $read: DatesReadInput!) {
   update_user_book_read(id: $id, object: $read) { id error }
 }"#;
-
-const DROP_READ: &str = "mutation($id: Int!) { delete_user_book_read(id: $id) { id error } }";
 
 /// Once the book was read, or is being read.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -93,11 +106,13 @@ pub struct Entry {
 /// What is to be written there of one book: what is None is left as it is.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Written {
-    /// The member's own entry for the book, and its readings; None for a book not on their shelves.
-    pub entry: Option<i64>,
-    pub reads: Vec<Reading>,
+    /// Whose shelves were read.
+    pub me: i64,
+    pub title: String,
     /// Hardcover's number for the book.
     pub book: i64,
+    /// The member's own entry for the book, as it was read; None for a book not on their shelves.
+    pub seen: Option<Entry>,
     pub status: Option<i64>,
     pub rating: Option<f64>,
     /// The days it was finished that are not there, the oldest first.
@@ -153,30 +168,36 @@ fn entry(row: &Value) -> Option<Entry> {
     })
 }
 
-/// The books on the member's shelves, in the order they were put there; `progress` says how many
-/// were read, of how many. "cancelled" when the client was.
-pub fn mine(http: &Http, token: &str, progress: &dyn Fn(usize, usize)) -> AppResult<Vec<Entry>> {
+/// Hardcover's number for the member whose key it is.
+pub fn me(http: &Http, token: &str) -> AppResult<i64> {
     let me = asked(http, token, ME, json!({}))?;
     let me = if me["me"].is_array() { &me["me"][0] } else { &me["me"] };
-    let me = me["id"].as_i64().ok_or_else(|| AppError::new("hardcoverToken", "hardcover: whose key it is was not said"))?;
+    me["id"].as_i64().ok_or_else(|| AppError::new("hardcoverToken", "hardcover: whose key it is was not said"))
+}
+
+fn rows(answer: &Value) -> AppResult<&Vec<Value>> {
+    answer["user_books"].as_array().ok_or_else(|| AppError::new("source", "hardcover: the shelves were not given"))
+}
+
+/// The books on this member's shelves, in the order they were put there; `progress` says how many
+/// were read, of how many. "cancelled" when the client was. All of them or an error: a book that is
+/// there and was not read would be put there again.
+pub fn mine(http: &Http, token: &str, me: i64, progress: &dyn Fn(usize, usize)) -> AppResult<Vec<Entry>> {
     let counted = asked(http, token, COUNT, json!({ "me": me }))?;
-    let all = counted["user_books_aggregate"]["aggregate"]["count"].as_u64().unwrap_or(0) as usize;
+    let count = counted["user_books_aggregate"]["aggregate"]["count"].as_u64();
+    let all = count.ok_or_else(|| AppError::new("source", "hardcover: how many books are on the shelves was not said"))? as usize;
     let mut entries: Vec<Entry> = Vec::new();
-    let mut rows_read = 0;
-    loop {
-        progress(rows_read.min(all), all);
-        let page = asked(http, token, MINE, json!({ "me": me, "limit": PAGE, "offset": rows_read }))?;
-        let rows = page["user_books"].as_array().cloned().unwrap_or_default();
-        rows_read += rows.len();
-        entries.extend(rows.iter().filter_map(entry));
-        // (a page may be shorter than what was asked: the site has its own most)
-        if rows.is_empty() || (all > 0 && rows_read >= all) {
-            break;
-        }
+    let (mut rows_read, mut after) = (0, 0);
+    while rows_read < all {
+        progress(rows_read, all);
+        let page = asked(http, token, MINE, json!({ "me": me, "limit": PAGE, "after": after }))?;
+        let page = rows(&page)?;
+        // (a page may be shorter than what was asked, for the site has its own most, but not empty)
+        let last = page.last().and_then(|row| row["id"].as_i64()).filter(|last| *last > after);
+        after = last.ok_or_else(|| AppError::new("source", format!("hardcover: {rows_read} books of {all} were given")))?;
+        rows_read += page.len();
+        entries.extend(page.iter().filter_map(entry));
     }
-    // (a page read while a book is put on the shelves can name one twice)
-    let mut seen = std::collections::HashSet::new();
-    entries.retain(|entry| seen.insert(entry.id));
     Ok(entries)
 }
 
@@ -194,36 +215,74 @@ pub fn books_of(http: &Http, token: &str, isbns: &[String]) -> AppResult<HashMap
     Ok(found)
 }
 
-/// Sends one request that writes, and gives what it says it did. Sent again only when Hardcover
-/// said it was asked too much, and so wrote nothing.
-fn told(http: &Http, token: &str, query: &str, name: &str, variables: Value) -> AppResult<Value> {
-    let mut tries = 1;
-    let answer = loop {
-        match asked(http, token, query, variables.clone()) {
-            Err(error) if error.detail.ends_with("HTTP 429") && tries < BUSY_TRIES => {
-                tries += 1;
-                if !http.wait(BUSY) {
-                    return Err(AppError::new("cancelled", ""));
-                }
-            }
-            answer => break answer?,
+/// Whether this error leaves in doubt what became of the request, or says that Hardcover was not
+/// able to answer it: the network, or an "HTTP 5xx".
+fn lost(error: &AppError) -> bool {
+    error.code == "network" || (error.code == "source" && error.detail.contains(": HTTP 5"))
+}
+
+/// Asks until Hardcover answers, a few times at most: when it says it was asked too much (it did
+/// nothing then), and when the request was lost, if `again` says that it may be sent twice.
+fn patiently<T>(http: &Http, again: bool, ask: impl Fn() -> AppResult<T>) -> AppResult<T> {
+    for _ in 1..TRIES {
+        let wait = match ask() {
+            Err(error) if error.detail.ends_with("HTTP 429") => BUSY,
+            Err(error) if again && lost(&error) => LOST,
+            answer => return answer,
+        };
+        if !http.wait(wait) {
+            return Err(AppError::new("cancelled", ""));
         }
-    };
-    let done = answer[name].clone();
+    }
+    ask()
+}
+
+/// Sends one request that writes, and gives what it says it did.
+fn told(http: &Http, token: &str, again: bool, query: &str, name: &str, variables: Value) -> AppResult<Value> {
+    let answer = patiently(http, again, || asked(http, token, query, variables.clone()))?;
+    let done = &answer[name];
     match text(&done["error"]) {
         Some(error) => Err(AppError::new("source", format!("hardcover: {error}"))),
-        None if done.is_null() => Err(AppError::new("source", "hardcover: nothing was said of what was written")),
-        None => Ok(done),
+        None if done["id"].is_null() => Err(AppError::new("source", "hardcover: nothing was said of what was written")),
+        None => Ok(done.clone()),
+    }
+}
+
+/// The member's entry for this book as it is now; `id`: which one, when there are several.
+fn now(http: &Http, token: &str, me: i64, book: i64, id: Option<i64>) -> AppResult<Option<Entry>> {
+    let answer = patiently(http, true, || asked(http, token, ONE, json!({ "me": me, "book": book })))?;
+    let mut entries = rows(&answer)?.iter().filter_map(entry);
+    Ok(match id {
+        Some(id) => entries.find(|entry| entry.id == id),
+        None => entries.next(),
+    })
+}
+
+/// Why a book was not written, or not wholly.
+#[derive(Debug)]
+pub struct Unwritten {
+    pub error: AppError,
+    /// It may be shown there as finished on the day it was sent.
+    pub dated: bool,
+}
+
+impl From<AppError> for Unwritten {
+    fn from(error: AppError) -> Self {
+        Self { error, dated: false }
     }
 }
 
 /// Writes these marks on the member's shelves: how far the book is and its stars first, then its
-/// days.
+/// days. Nothing when the book is not there as it was shown.
 ///
 /// Told that a book is read, Hardcover ends the reading under way, or makes one, by itself, and
 /// dates it. That reading is given the day the library has; or no day, when the library has none: a
-/// book read ten years ago was not finished today.
-pub fn write(http: &Http, token: &str, written: &Written) -> AppResult<()> {
+/// book read ten years ago was not finished today. So `http` is not to be stopped in the middle.
+pub fn write(http: &Http, token: &str, written: &Written) -> Result<(), Unwritten> {
+    let known = now(http, token, written.me, written.book, written.seen.as_ref().map(|seen| seen.id))?;
+    if known != written.seen {
+        return Err(AppError::new("source", "hardcover: the book has changed there since it was shown").into());
+    }
     let mut object = serde_json::Map::new();
     if let Some(status) = written.status {
         object.insert("status_id".into(), json!(status));
@@ -231,45 +290,59 @@ pub fn write(http: &Http, token: &str, written: &Written) -> AppResult<()> {
     if let Some(rating) = written.rating {
         object.insert("rating".into(), json!(rating));
     }
-    let (id, now) = match written.entry {
-        Some(id) if object.is_empty() => (id, written.reads.clone()),
-        Some(id) => (id, readings(&told(http, token, CHANGE, "update_user_book", json!({ "id": id, "object": object }))?["user_book"])),
-        None => {
-            object.insert("book_id".into(), json!(written.book));
-            let done = told(http, token, ADD, "insert_user_book", json!({ "object": object }))?;
-            let id = done["id"].as_i64().ok_or_else(|| AppError::new("source", "hardcover: the book was not put on the shelves"))?;
-            (id, readings(&done["user_book"]))
+    let (id, reads, status) = if let Some(known) = known.as_ref().filter(|_| object.is_empty()) {
+        (known.id, known.reads.clone(), known.status)
+    } else {
+        let done = match &known {
+            // (the values are the same the second time, but the day it dates by itself might not be)
+            Some(known) => told(http, token, false, CHANGE, "update_user_book", json!({ "id": known.id, "object": object })),
+            None => {
+                object.insert("book_id".into(), json!(written.book));
+                told(http, token, false, ADD, "insert_user_book", json!({ "object": object }))
+            }
+        };
+        let status = written.status.or(known.as_ref().map(|known| known.status)).unwrap_or(0);
+        match done {
+            Ok(done) if done["id"].is_i64() && done["user_book"]["user_book_reads"].is_array() => (done["id"].as_i64().unwrap_or(0), readings(&done["user_book"]), status),
+            Err(error) if !lost(&error) => return Err(error.into()),
+            // the answer was lost, and perhaps it alone: what is there says it
+            done => {
+                let entry = now(http, token, written.me, written.book, known.as_ref().map(|known| known.id)).map_err(|error| Unwritten { error, dated: status == READ })?;
+                match entry {
+                    Some(entry) if known.as_ref() != Some(&entry) => (entry.id, entry.reads, status),
+                    _ => return Err(done.err().unwrap_or_else(|| AppError::new("source", "hardcover: the book was not written")).into()),
+                }
+            }
         }
     };
     let mut days = written.finished.clone();
+    let mut give = |read: &Reading| days.pop_if(|day| read.started.as_ref().is_none_or(|started| started <= day));
+    let seen = written.seen.as_ref().map(|seen| seen.reads.as_slice()).unwrap_or_default();
     if written.status == Some(READ) {
-        let was = |read: &Reading| written.reads.iter().find(|known| known.id == read.id);
-        for read in now.iter().filter(|read| read.finished.is_some() && was(read).is_none_or(|known| known.finished.is_none())) {
-            let day = days.pop();
-            // (the days the library has are there already: this would be a reading too many)
-            if day.is_none() && was(read).is_none() && written.reads.iter().any(|known| known.finished.is_some()) {
-                told(http, token, DROP_READ, "delete_user_book_read", json!({ "id": read.id }))?;
-                continue;
-            }
+        let was = |read: &Reading| seen.iter().find(|known| known.id == read.id);
+        for read in reads.iter().filter(|read| read.finished.is_some() && was(read).is_none_or(|known| known.finished.is_none())) {
+            // (one Hardcover made has no beginning that is known; one that was there keeps its own)
+            let made = was(read).is_none();
+            let day = give(&Reading { started: read.started.clone().filter(|_| !made), ..read.clone() });
             let mut change = json!({ "finished_at": day });
             if day.is_some() {
                 change["finished_at_precision"] = json!(1);
             }
-            // (begun by Hardcover at this moment, or after the day it was finished)
-            if was(read).is_none() || day.is_none_or(|day| read.started.as_ref().is_some_and(|started| *started > day)) {
+            if made {
                 change["started_at"] = Value::Null;
             }
-            told(http, token, CHANGE_READ, "update_user_book_read", json!({ "id": read.id, "read": change }))?;
+            told(http, token, true, CHANGE_READ, "update_user_book_read", json!({ "id": read.id, "read": change })).map_err(|error| Unwritten { error, dated: true })?;
+        }
+    } else if status == READ {
+        // a reading said there without its day gets it, rather than one reading more (of a book that
+        // is not read there, one without its day is under way, or was left)
+        for read in seen.iter().filter(|read| read.finished.is_none()) {
+            let Some(day) = give(read) else { continue };
+            told(http, token, true, CHANGE_READ, "update_user_book_read", json!({ "id": read.id, "read": { "finished_at": day, "finished_at_precision": 1 } }))?;
         }
     }
-    // a reading said there without its day gets it, rather than one reading more
-    let undated = if written.status.is_none() { written.reads.iter().filter(|read| read.finished.is_none()).map(|read| read.id).collect() } else { Vec::new() };
-    for id in undated {
-        let Some(day) = days.pop() else { break };
-        told(http, token, CHANGE_READ, "update_user_book_read", json!({ "id": id, "read": { "finished_at": day, "finished_at_precision": 1 } }))?;
-    }
     for day in days {
-        told(http, token, ADD_READ, "insert_user_book_read", json!({ "id": id, "read": { "finished_at": day, "finished_at_precision": 1 } }))?;
+        told(http, token, false, ADD_READ, "insert_user_book_read", json!({ "id": id, "read": { "finished_at": day, "finished_at_precision": 1 } }))?;
     }
     Ok(())
 }
