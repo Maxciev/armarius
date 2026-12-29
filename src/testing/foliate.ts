@@ -25,15 +25,17 @@ export const engine = {
   gone: [] as unknown[],
   /** The next books opened have pages that do not flow. */
   fixed: false,
+  /** What the next books opened say of themselves, beside the chapter "One". */
+  book: {} as Partial<FoliateBook>,
 };
 
 export function resetEngine() {
-  Object.assign(engine, { opened: 0, turned: [], work: [], gone: [], fixed: false });
+  Object.assign(engine, { opened: 0, turned: [], work: [], gone: [], fixed: false, book: {} });
 }
 
 /** What stands for `view.js`: one chapter, "One". */
 export const engineModule = {
-  makeBook: async (): Promise<FoliateBook> => ({ toc: [{ label: "One", href: "one.xhtml" }], dir: "ltr", sections: [] }),
+  makeBook: async (): Promise<FoliateBook> => ({ toc: [{ label: "One", href: "one.xhtml" }], dir: "ltr", sections: [], ...engine.book }),
 };
 
 /** The renderer inside the view: its attributes are the layout asked; `styles`, the page's styles. */
@@ -49,6 +51,9 @@ export class FakeRenderer extends EventTarget {
   size: number | undefined = undefined;
   viewSize = 2000;
   start = 0;
+  /** A book of pages: how much larger than the whole page; and whether there is more of it on that side. */
+  times = 1;
+  aside = (_to: "left" | "right") => false;
   private side?: "width" | "height";
   /** That of a book written across the page, unless a test gives another. */
   get sideProp(): "width" | "height" {
@@ -110,10 +115,11 @@ export class FakeView extends HTMLElement {
   tts: Speech | null = null;
   /** The book open: a test of what is looked for in its text puts its parts there. */
   book: FoliateBook = { sections: [] };
-  async open() {
+  async open(book?: FoliateBook) {
+    if (book) this.book = book;
     engine.opened += 1;
     engine.work.push("open");
-    this.isFixedLayout = engine.fixed;
+    this.isFixedLayout = engine.fixed || book?.rendition?.layout === "pre-paginated";
   }
   /** The page there is shown, as one turned to: the engine says so. */
   at(fraction: number) {

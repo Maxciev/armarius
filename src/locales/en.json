@@ -1165,14 +1165,14 @@
       "discover_get": "The books proposed to you",
       "discover_propose": "Books proposed to you",
       "theme_format": "How a theme is written",
-      "themes_list": "The themes there are",
+      "themes_list": "The list of themes",
       "theme_try": "A theme tried",
-      "theme_keep": "Asked to keep the theme tried",
-      "theme_drop": "The theme tried, dropped",
+      "theme_keep": "Asked to keep the theme being tried",
+      "theme_drop": "The theme being tried, dropped",
       "layout_get": "How the window is laid out",
       "layout_try": "A layout tried",
-      "layout_keep": "Asked to keep the layout tried",
-      "layout_drop": "The layout tried, dropped"
+      "layout_keep": "Asked to keep the layout being tried",
+      "layout_drop": "The layout being tried, dropped"
     },
     "refused": "Refused",
     "nothing": "Nothing yet.",
@@ -1618,7 +1618,15 @@
       "alignment": "Alignment",
       "justified": "Justified",
       "ragged": "Not justified",
-      "scrolled": "Scrolled"
+      "scrolled": "Scrolled",
+      "pagesAuto": "As the window allows",
+      "direction": "Direction",
+      "ltr": "Left to right",
+      "rtl": "Right to left",
+      "fit": "Page size",
+      "fitPage": "Whole page",
+      "fitWidth": "Full width",
+      "wholeKey": "The whole page again (comic, PDF)"
     },
     "aloud": {
       "name": "Read aloud",

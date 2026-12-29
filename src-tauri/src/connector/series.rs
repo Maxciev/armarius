@@ -43,7 +43,7 @@ pub static TOOLS: [Tool; 2] = [
         name: "series_lists",
         title: "What the sources list under a series",
         description: "What ISFDB, Hardcover and Wikidata each list under the name of a series, a saga or a universe, work by work: `place` is the number the source gives it, \
-                      in `part` (a sub-series numbered by itself) when there is one, `book` the library's book it is. `numbers`: `listed` (the source numbers works; it does not say by what order) or `none`. \
+                      in `part` (a sub-series numbered by itself) when there is one, `book` the library's book it is. `numbers`: `listed` (the source numbers works; it does not say in what order) or `none`. \
                       The sources take up to three minutes the first time: while `finished` is false, call again at once, the call itself waits. Then a hundred works a page: when `next` is there, call again with `cursor` set to it.",
         area: Area::Organize,
         effect: LOOKS_UP,
@@ -75,7 +75,7 @@ pub static TOOLS: [Tool; 2] = [
                     "additionalProperties": {
                         "type": "object",
                         "properties": {
-                            "series": { "type": ["string", "null"], "description": "The book's own series within the saga, when its card has it wrong" },
+                            "series": { "type": ["string", "null"], "description": "The book's own series within the saga, when its details have it wrong" },
                             "seriesIndex": { "type": "number" },
                             "cycle": { "type": "string", "description": "The saga: left out, it is `name`" },
                             "cycleIndex": { "type": "number", "description": "Its place in the saga" },
@@ -111,7 +111,7 @@ fn name_asked(given: &str) -> AppResult<String> {
     }
     may_be_asked("`name`", name)?;
     if !series_search::enough(name) {
-        return Err(bad("`name` is too short: three letters at least"));
+        return Err(bad("`name` is too short: at least three letters"));
     }
     Ok(tidy(name, LONGEST_NAME))
 }
@@ -263,7 +263,7 @@ fn page(lists: &[List], failed: &[String], library: &Finder, mine: bool, from: u
 fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = library_of(shared)?;
-    let said = given["books"].as_object().filter(|said| !said.is_empty()).ok_or_else(|| bad("`books` is an object: a book's `id`, then its place"))?;
+    let said = given["books"].as_object().filter(|said| !said.is_empty()).ok_or_else(|| bad("`books` must be an object: a book's `id`, then its place"))?;
     if said.len() > MOST_IN_ORDER {
         return Err(AppError::new("connectorTooMany", MOST_IN_ORDER));
     }
@@ -272,7 +272,7 @@ fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
             None => return Ok(Vec::new()),
             Some(value) => value.as_array().and_then(|list| list.iter().map(|text| text.as_str().map(String::from)).collect()),
         };
-        listed.ok_or_else(|| bad(format!("`{name}` is a list of texts")))
+        listed.ok_or_else(|| bad(format!("`{name}` must be a list of texts")))
     };
     let mut order = OrderProposed {
         name: needed(given, "name")?.into(),
@@ -292,7 +292,7 @@ fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
                 cards.insert(place.id, book.clone());
             }
             (None, _) => answers.push(named(&tidy(book, 100), refused(&AppError::new("bookNotInLibrary", "")))),
-            (_, None) => answers.push(named(&tidy(book, 100), refused(&bad("an object is asked for, with `reason` and the book's place")))),
+            (_, None) => answers.push(named(&tidy(book, 100), refused(&bad("an object is expected, with `reason` and the book's place")))),
         }
     }
     let mut batch = order.batch.clone();
@@ -306,7 +306,10 @@ fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
             let _turn = lock(&crate::SMALL_FILES);
             let waits = |batch: &&review::BatchSummary| batch.applied == 0 && batch.kind.as_deref() == Some(review::ORDER);
             if order.batch.is_none() && of_this_library(shared, &library)?.iter().filter(waits).count() >= MOST_WAITING {
-                return Err(AppError::new("proposalRefused", format!("batch: {MOST_WAITING} orders wait for the user already. Add to one of them by `batch`, or ask the user to keep or delete some")));
+                return Err(AppError::new(
+                    "proposalRefused",
+                    format!("batch: {MOST_WAITING} orders are already waiting for the user. Add to one of them by `batch`, or ask the user to keep or delete some"),
+                ));
             }
             gather::put_in_order(&library, data, &order, crate::now_secs())?
         };

@@ -326,8 +326,13 @@ export class View extends HTMLElement {
     #emit(name, detail, cancelable) {
         return this.dispatchEvent(new CustomEvent(name, { detail, cancelable }))
     }
-    #onRelocate({ reason, range, index, fraction, size }) {
+    // Armarius: `last`: of two pages shown together (`fixed-layout.js`), the second: what is read goes to its end
+    #onRelocate({ reason, range, index, last = index, fraction, size }) {
         const progress = this.#sectionProgress?.getProgress(index, fraction, size) ?? {}
+        if (last > index && progress.section) {
+            progress.fraction = this.#sectionProgress.getProgress(last, fraction, size).fraction
+            progress.section.last = last
+        }
         const tocItem = this.#tocProgress?.getProgress(index, range)
         const pageItem = this.#pageProgress?.getProgress(index, range)
         const cfi = this.getCFI(index, range)

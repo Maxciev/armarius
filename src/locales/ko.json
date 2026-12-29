@@ -1537,7 +1537,15 @@
       "alignment": "정렬",
       "justified": "양쪽 맞춤",
       "ragged": "맞춤 없음",
-      "scrolled": "스크롤"
+      "scrolled": "스크롤",
+      "pagesAuto": "창에 맞춤",
+      "direction": "읽는 방향",
+      "ltr": "왼쪽에서 오른쪽으로",
+      "rtl": "오른쪽에서 왼쪽으로",
+      "fit": "페이지 크기",
+      "fitPage": "페이지 전체",
+      "fitWidth": "너비에 맞춤",
+      "wholeKey": "다시 페이지 전체 보기 (만화, PDF)"
     },
     "aloud": {
       "name": "소리 내어 읽기",

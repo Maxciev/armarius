@@ -102,7 +102,7 @@ pub fn text<'a>(given: &'a Map<String, Value>, name: &str) -> AppResult<Option<&
         None => Ok(None),
         Some(Value::String(text)) if text.chars().count() > 500 => Err(bad(format!("`{name}` is too long (500 characters at most)"))),
         Some(Value::String(text)) => Ok(Some(text.trim()).filter(|text| !text.is_empty())),
-        Some(_) => Err(bad(format!("`{name}` is a text"))),
+        Some(_) => Err(bad(format!("`{name}` must be a text"))),
     }
 }
 
@@ -111,7 +111,7 @@ pub fn truth(given: &Map<String, Value>, name: &str) -> AppResult<Option<bool>> 
     match given.get(name) {
         None => Ok(None),
         Some(Value::Bool(truth)) => Ok(Some(*truth)),
-        Some(_) => Err(bad(format!("`{name}` is true or false"))),
+        Some(_) => Err(bad(format!("`{name}` must be true or false"))),
     }
 }
 
@@ -241,10 +241,10 @@ pub fn advice(error: &AppError) -> String {
             "Armarius's window did not answer. If Armarius was only just opened, its window may still be on its way: call again. If it says so again, ask the user to bring it to the front, then call again."
         }
         "connectorNotYet" => "This version of Armarius cannot do this.",
-        "connectorBusy" => "You have too many calls under way: `detail` is the most. Wait for the answers of those, then call again.",
-        "connectorEnough" => "Not done: `detail` says which bound was reached, and what makes room. Do not call again before that; tell the user if they wait for it.",
+        "connectorBusy" => "You have too many calls under way: `detail` is the limit. Wait for their answers, then call again.",
+        "connectorEnough" => "Not done: `detail` says which limit was reached, and what makes room. Do not call again before that; tell the user if they wait for it.",
         "connectorNoTrial" => "Nothing of yours is being tried now: `detail` says why. If the user dropped it, ask them before trying again.",
-        "connectorTooLong" => "This took too long and was given up. Ask for less, or call again later.",
+        "connectorTooLong" => "This took too long and was stopped. Ask for less, or call again later.",
         // (the ones of the relay's own)
         "connectorNoDoor" | "connectorNotYours" => "Armarius could not be reached: `detail` says why. Tell the user, and call again once they have seen to it.",
         "connectorClosed" => "Armarius was closed, or its connector turned off, before it answered: this may have been done, or not. Ask the user before you call again: that opens Armarius again.",
@@ -252,15 +252,15 @@ pub fn advice(error: &AppError) -> String {
         "searchNotReady" => "Armarius is still reading the library's folder. Call again in a minute.",
         "noLibrary" | "noLibraryFolder" => "There is no library yet. Ask the user to open or create one in Armarius.",
         "libraryUnreachable" => "The library's folder cannot be reached (a disk not plugged in, a network drive). Ask the user to look.",
-        "badCard" => "This book's card cannot be read. The other books are not touched by it.",
-        "connectorTooMany" => "Too many books in one call: `detail` is the most. Ask for the first ones, then for the others.",
-        "proposalRefused" => "Not taken: `detail` names the field, then why. Correct it and call again; nothing of it was kept.",
-        "alreadyRunning" => "Armarius is asking the sources already, or writing this batch. Wait, look at organize_status, then call again.",
+        "badCard" => "This book's details cannot be read. The other books are not affected.",
+        "connectorTooMany" => "Too many books in one call: `detail` is the limit. Ask for the first ones, then for the others.",
+        "proposalRefused" => "Refused: `detail` names the field, then why. Correct it and call again; none of it was kept.",
+        "alreadyRunning" => "Armarius is already asking the sources, or writing this batch. Wait, look at organize_status, then call again.",
         "notFound" => "There is no such batch (organize_batches lists them), or it does not hold this book (organize_status lists them).",
         "cancelled" => "The user stopped it. The books asked about before that are in the batch, when there is one. Do not start again unless they ask for it.",
         "nothingCollected" => "None of these books could be asked about.",
         "newerLibrary" => "The library was written by a newer Armarius. Ask the user to update this one.",
-        _ => "Armarius could not do this. The user can read why in its journal of faults (Settings, About).",
+        _ => "Armarius could not do this. The user can read why in its error log (Settings, About).",
     };
     said.to_string()
 }
