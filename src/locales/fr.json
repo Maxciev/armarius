@@ -262,6 +262,7 @@
     "connectorEnough": "L’assistant a atteint une limite : {{detail}}",
     "servedPortTaken": "Un autre programme de cet ordinateur utilise déjà ce port. Choisissez-en un autre dans Paramètres › Partage.",
     "servedNoPassword": "Le partage a besoin d’un mot de passe : choisissez-en un dans Paramètres › Partage.",
+    "servedPasswordShort": "Ce mot de passe est trop court : choisissez-en un d’au moins {{detail}} caractères.",
     "servedFailed": "Le partage n’a pas pu démarrer. {{detail}}",
     "proposalRefused": "Ceci n’a pas été accepté : {{detail}}",
     "batchChanged": "L’assistant a changé entre-temps ce qui est proposé pour ce livre. Regardez-le, puis recommencez.",
@@ -1238,7 +1239,16 @@
     "calls_one": "{{count, number}} demande",
     "calls_many": "{{count, number}} demandes",
     "calls_other": "{{count, number}} demandes",
-    "nobody": "Personne pour l’instant."
+    "nobody": "Personne pour l’instant.",
+    "web": {
+      "empty": "Cette bibliothèque n’a pas encore de livre.",
+      "gone": "Il n’y a rien à cette adresse.",
+      "failed": "Armarius n’a pas pu lire ceci. Réessayez dans un instant.",
+      "noFile": "Ce livre n’a aucun fichier à télécharger.",
+      "back": "Revenir au livre",
+      "needsScript": "Lire ici demande JavaScript, que ce navigateur n’exécute pas. Vous pouvez tout de même télécharger le livre.",
+      "size": "{{size}} Mo"
+    }
   },
   "readerBooks": {
     "title": "Sur la liseuse",
