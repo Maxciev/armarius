@@ -436,7 +436,7 @@
 }
 .reading-footnote-text :is(blockquote, ul, ol, dd) {
   margin-inline-start: 0;
-  padding-inline-start: var(--space-8);
+  padding-inline-start: var(--space-12);
 }
 .reading-footnote-text pre {
   white-space: pre-wrap;
@@ -516,7 +516,7 @@
   padding: 0;
 }
 .reading-toc-sub {
-  padding-inline-start: var(--space-8);
+  padding-inline-start: var(--space-12);
 }
 .reading-toc-item {
   display: block;
