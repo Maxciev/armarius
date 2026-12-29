@@ -256,7 +256,7 @@ describe("what goes wrong", () => {
 
   it("says beforehand the least length the Rust side takes", async () => {
     await openPart(new Backend());
-    expect(screen.getByText(/It has at least 8 characters\./)).toBeTruthy();
+    expect(screen.getByText(/Use at least 8 characters\./)).toBeTruthy();
     expect(readFileSync("src-tauri/src/settings.rs", "utf8")).toContain(`const LEAST_PASSWORD: usize = ${LEAST_PASSWORD};`);
   });
 

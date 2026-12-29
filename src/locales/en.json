@@ -1200,7 +1200,7 @@
     "passwordFirst": "Choose a password first, below.",
     "notListening": "Sharing is on, but no device can reach it. Turn it off, then on again.",
     "notRead": "The state of sharing could not be read.",
-    "passwordHint": "Every device will ask for it. Choose one you use nowhere else. It has at least {{least}} characters.",
+    "passwordHint": "Every device will ask for it. Choose one you use nowhere else. Use at least {{least}} characters.",
     "vault": "It is kept in your system’s secure store, which encrypts it.",
     "file": "This system has no secure store, or it stayed locked: the password is kept in Armarius’s settings file, not encrypted.",
     "passwordSaved": "The password is saved.",

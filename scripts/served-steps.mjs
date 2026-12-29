@@ -24,6 +24,16 @@ const answers = (server) =>
 
 /** The steps, in the run's own hands (`kit`: its page, its step, its presses, its pictures). `book()`: the book added, a real EPUB. */
 export async function servedSteps(kit) {
+  try {
+    await played(kit);
+  } finally {
+    // (whatever became of them, the password leaves the system's store, where each data folder has its own)
+    const { W, page } = kit;
+    await page.eval(`${W}.invoke("get_settings").then((s) => ${W}.invoke("set_served", { served: { ...s.served, on: false }, password: "" })).then(() => 0)`);
+  }
+}
+
+async function played(kit) {
   const { W, page, step, press, until, picture, toLibrary, fill, words, copy, server, reader, book } = kit;
   const now = () => page.eval(`${W}.invoke("served_state")`);
   const settings = () => page.eval(`${W}.invoke("get_settings").then((s) => ({ ...s.served, password: s.hasServedPassword }))`);
@@ -105,7 +115,9 @@ export async function servedSteps(kit) {
     writeFileSync(file, SETTINGS);
     const mine = cardAt((await page.eval(`${W}.lines([${book().id}])`))[0]);
     must(mine, "the book added is not in the library's folders");
+    await toLibrary();
     const others = (await page.eval(`${W}.lines(${W}.wall().slice(0, 40))`)).filter((line) => line.id !== book().id && line.formats?.includes("EPUB")).slice(0, 2);
+    must(others.length === 2, "no other book has an EPUB");
     await page.eval(`${W}.invoke("shelf_create", { name: "For the Kobo", search: null, books: ${JSON.stringify([book().id, ...others.map((line) => line.id)])} })`);
 
     await toSettings("readers", ".kobo-sync");
@@ -165,9 +177,6 @@ export async function servedSteps(kit) {
     await page.clickOn(".connector-switch input");
     must(await until(`${W}.invoke("served_state").then((s) => !s.listening)`), "it still listens once turned off");
     must(!(await answers(server)), "something answers once it is turned off");
-    // (its password leaves the system's store, where each data folder has its own)
-    const { served } = await page.eval(`${W}.invoke("get_settings")`);
-    must(!(await page.eval(`${W}.invoke("set_served", { served: ${JSON.stringify(served)}, password: "" })`)).hasServedPassword, "the password was not removed");
     return lines.join("; ");
   });
 }

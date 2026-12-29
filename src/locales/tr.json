@@ -1200,7 +1200,7 @@
     "passwordFirst": "Önce aşağıda bir parola seçin.",
     "notListening": "Paylaşım açık, ama hiçbir cihaz ona ulaşamıyor. Kapatıp yeniden açın.",
     "notRead": "Paylaşımın durumu okunamadı.",
-    "passwordHint": "Her cihazın bunu vermesi gerekir. Başka hiçbir yerde kullanmadığınız bir parola seçin. En az {{least}} karakter olmalıdır.",
+    "passwordHint": "Her cihazın bunu vermesi gerekir. Başka hiçbir yerde kullanmadığınız bir parola seçin. En az {{least}} karakter.",
     "vault": "Sisteminizin güvenli deposunda saklanır; depo onu şifreler.",
     "file": "Bu sistemde güvenli bir depo yok veya kilitli kaldı: parola Armarius’un ayarlar dosyasında şifrelenmeden saklanır.",
     "passwordSaved": "Parola kaydedildi.",

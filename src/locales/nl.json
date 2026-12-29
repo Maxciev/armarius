@@ -1200,7 +1200,7 @@
     "passwordFirst": "Kies eerst een wachtwoord, hieronder.",
     "notListening": "Delen staat aan, maar geen apparaat kan je bibliotheek bereiken. Zet het uit en weer aan.",
     "notRead": "De stand van het delen kon niet worden gelezen.",
-    "passwordHint": "Elk apparaat moet het opgeven. Kies er een dat je nergens anders gebruikt. Het heeft minstens {{least}} tekens.",
+    "passwordHint": "Elk apparaat moet het opgeven. Kies er een dat je nergens anders gebruikt. Minstens {{least}} tekens.",
     "vault": "Het wordt bewaard in de beveiligde opslag van je systeem, die het versleutelt.",
     "file": "Dit systeem heeft geen beveiligde opslag, of die bleef vergrendeld: het wachtwoord wordt onversleuteld bewaard in het instellingenbestand van Armarius.",
     "passwordSaved": "Het wachtwoord is bewaard.",

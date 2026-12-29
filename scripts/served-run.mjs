@@ -368,7 +368,7 @@ export const STEPS = [
       const highlights = await kobo.call(`${kobo.at.reading_services_host}/api/v3/content/${id}/annotations`, { headers: { "If-None-Match": 'W/"0"' } });
       must(highlights.status === 304 && !highlights.bytes.length, "asked for highlights, anything but “not changed” would erase the Kobo's", `${highlights.status} ${highlights.text}`);
       world.kobo = kobo;
-      return `${all.fresh.length} books in ${all.answers} answer${all.answers > 1 ? "s" : ""}; “${book.title}”, ${book.format}, ${Math.round(book.bytes.length / 1024)} kB${book.cover ? ", with its cover" : ""}; 37 % said and given back`;
+      return `${all.fresh.length} book${all.fresh.length > 1 ? "s" : ""} in ${all.answers} answer${all.answers > 1 ? "s" : ""}; “${book.title}”, ${book.format}, ${Math.round(book.bytes.length / 1024)} kB${book.cover ? ", with its cover" : ""}; 37 % said and given back`;
     },
   },
 ];

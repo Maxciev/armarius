@@ -1255,7 +1255,7 @@
     "passwordFirst": "Prima scegli una password, qui sotto.",
     "notListening": "La condivisione è attiva, ma nessun dispositivo può raggiungerla. Disattivala, poi riattivala.",
     "notRead": "Non è stato possibile leggere lo stato della condivisione.",
-    "passwordHint": "Ogni dispositivo deve darla. Scegline una che non usi altrove. Ha almeno {{least}} caratteri.",
+    "passwordHint": "Ogni dispositivo deve darla. Scegline una che non usi altrove. Almeno {{least}} caratteri.",
     "vault": "È conservata nell’archivio sicuro del sistema, che la cifra.",
     "file": "Questo sistema non ha un archivio sicuro, o è rimasto bloccato: la password è conservata nel file delle impostazioni di Armarius, senza cifratura.",
     "passwordSaved": "La password è salvata.",
