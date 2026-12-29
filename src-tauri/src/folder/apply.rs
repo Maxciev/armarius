@@ -658,7 +658,7 @@ const NOT_TAKEN_BACK: [&str; 4] = ["id", "format", "files", "renaming"];
 /// What is said of a book beside its card's edits: the mark of reading (the place reached with it)
 /// and the stars. Set by a button or an e-reader, they keep no entry in `history/`; the stars a list
 /// of readings brings keep one, of the same second as they are.
-const SAID_APART: [&str; 2] = ["reading", "rating"];
+const SAID_APART: [&str; 4] = ["reading", "aside", "finished", "rating"];
 
 /// Takes out of `before` and `after` the marks set after the change that the entry `stamp` of
 /// `history/` was kept for: they are not that change's, though the card it is compared with has
@@ -677,6 +677,18 @@ fn leave_marks_since(stamp: &str, before: &mut Map<String, Value>, after: &mut M
             }
         }
     }
+}
+
+/// The days a book was finished that the change took off the card, when a day was written since: the
+/// entry that is about to go is the only place that has them. (Without one since, they come back
+/// with the field.)
+fn days_lost(stamp: &str, before: &Map<String, Value>, after: &Map<String, Value>) -> Vec<String> {
+    let card = |map: &Map<String, Value>| serde_json::from_value::<Card>(Value::Object(map.clone())).unwrap_or_default();
+    let (before, after) = (card(before), card(after));
+    if !after.changed.get("finished").is_some_and(|when| card::after_entry(when, stamp)) {
+        return Vec::new();
+    }
+    before.finished.into_iter().filter(|day| !after.finished.contains(day)).collect()
 }
 
 /// Takes back, in `target`, the change that made `after` of `before`: a field that changed then,
@@ -742,7 +754,8 @@ fn card_map(card: &Card) -> AppResult<Map<String, Value>> {
 /// change), or the card itself when it was the last change. Only what it wrote is taken back: a
 /// change made since, by hand or otherwise, stays, and the entries kept after this one no longer
 /// hold what is taken back, so that undoing them later does not bring it back. A mark of reading
-/// or stars set since stay too, though no entry was kept for them. Its cover comes back only when
+/// or stars set since stay too, though no entry was kept for them; the days finished it took off
+/// come back beside those written since. Its cover comes back only when
 /// no change since replaced it; the first cover of a book that had none goes to its reserve.
 fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
@@ -762,6 +775,7 @@ fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> Ap
         Some(next) => json_map(&next.card)?,
         None => card_map(&open.card)?,
     };
+    let lost = days_lost(&entry.stamp, &before, &after);
     leave_marks_since(&entry.stamp, &mut before, &mut after);
     for later in &entries[at + 1..] {
         let mut kept = json_map(&later.card)?;
@@ -781,6 +795,9 @@ fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> Ap
         take_back(&mut map, &before, &after);
         if let Ok(back) = serde_json::from_value::<Card>(Value::Object(map)) {
             *card = back;
+            if !lost.is_empty() {
+                card.finished = super::marks::days_of(card.finished.iter().chain(&lost).cloned());
+            }
         }
     };
     let folder = tidy(library, &location.folder, &mut open, change)?;

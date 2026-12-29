@@ -55,6 +55,11 @@ pub fn fields(library: &Path) -> String {
     format!("fields:{}", library.display())
 }
 
+/// The name of the lock of a library's goals of reading.
+pub fn goals(library: &Path) -> String {
+    format!("goals:{}", library.display())
+}
+
 /// Locks held; they are let go when this is dropped.
 #[must_use = "the locks are let go as soon as this is dropped"]
 pub struct Held {
