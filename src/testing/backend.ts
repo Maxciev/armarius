@@ -204,6 +204,8 @@ export interface Gesture {
   before: Snapshot;
   after: Snapshot;
   done: boolean;
+  /** Its turn among those taken back: the highest is the last one. */
+  backAs: number;
 }
 
 export class Backend {
@@ -877,11 +879,13 @@ export class Backend {
       before,
       after: this.snapshot(),
       done: true,
+      backAs: 0,
     });
   }
 
   private lastGesture(back: boolean, number: number | null = null): Gesture | undefined {
-    return (back ? [...this.gestures].reverse() : this.gestures).find((g) => g.done === back && (number === null || g.number === number));
+    const order = back ? [...this.gestures].reverse() : [...this.gestures].sort((a, b) => b.backAs - a.backAs);
+    return order.find((g) => g.done === back && (number === null || g.number === number));
   }
 
   private turnGesture(back: boolean, number: number | null) {
@@ -894,6 +898,7 @@ export class Backend {
     this.own.all = to.fields.map((f) => ({ ...f }));
     this.life.restore(to.life);
     found.done = !back;
+    if (back) found.backAs = 1 + Math.max(...this.gestures.map((g) => g.backAs));
     const changed = this.books.filter((b) => found.ids.includes(b.id));
     const gone = found.ids.filter((id) => !this.books.some((b) => b.id === id));
     return {

@@ -132,7 +132,7 @@ export function sayWhat(what: GestureWhat): string {
 
 /**
  * Takes back a gesture (`back`: the one numbered, else the newest still done), or does one
- * again (the one numbered, else the oldest taken back: they come back in their order); then says what was done, what was left alone and why. Nothing when one is
+ * again (the one numbered, else the last one taken back); then says what was done, what was left alone and why. Nothing when one is
  * being taken back already.
  */
 export async function turnGesture(back: boolean, number?: number): Promise<Turned | null> {

@@ -1708,8 +1708,10 @@ export function installDevMock() {
     own.all = s.fields.map((field) => ({ ...field }));
     keptShelves.splice(0, keptShelves.length, ...s.shelves.map((shelf) => ({ ...shelf, books: [...shelf.books] })));
   };
-  type Gesture = { number: number; what: { kind: string; count: number; name: string }; ids: number[]; before: Snapshot; after: Snapshot; done: boolean };
+  type Gesture = { number: number; what: { kind: string; count: number; name: string }; ids: number[]; before: Snapshot; after: Snapshot; done: boolean; backAs: number };
   const gestures: Gesture[] = [];
+  // (done again: the last one taken back)
+  const inTurn = (back: boolean) => (back ? [...gestures].reverse() : [...gestures].sort((a, b) => b.backAs - a.backAs));
   let turnStopped = false;
   /** What a command does as a gesture of the journal, or null when it is none. */
   const gestureOf = async (cmd: string, args: Record<string, unknown> = {}): Promise<{ kind: string; ids: number[]; name: string } | null> => {
@@ -1755,7 +1757,7 @@ export function installDevMock() {
   const answer = w.__TAURI_INTERNALS__.invoke;
   w.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
     if (cmd === "gesture_last") {
-      const found = args?.back ? [...gestures].reverse().find((g) => g.done) : gestures.find((g) => !g.done);
+      const found = inTurn(!!args?.back).find((g) => g.done === !!args?.back);
       return found ? { number: found.number, what: found.what } : null;
     }
     if (cmd === "cancel_gesture_turn") {
@@ -1765,7 +1767,7 @@ export function installDevMock() {
     if (cmd === "gesture_turn") {
       const back = !!args?.back;
       const number = args?.number as number | null;
-      const found = (back ? [...gestures].reverse() : gestures).find((g) => g.done === back && (number === null || g.number === number));
+      const found = inTurn(back).find((g) => g.done === back && (number === null || g.number === number));
       const none = { number: null, what: null, count: 0, changed: [], gone: [], shelves: false, left: [], kept: false, stopped: false };
       if (!found) return none;
       turnStopped = false;
@@ -1777,6 +1779,7 @@ export function installDevMock() {
         }
       restore(back ? found.before : found.after);
       found.done = !back;
+      if (back) found.backAs = 1 + Math.max(...gestures.map((g) => g.backAs));
       const books = ((await libraryView())?.books ?? []) as { id: number }[];
       const changed = books.filter((b) => found.ids.includes(b.id));
       const gone = found.ids.filter((id) => !books.some((b) => b.id === id));
@@ -1812,6 +1815,7 @@ export function installDevMock() {
       before,
       after: snapshot(),
       done: true,
+      backAs: 0,
     });
     return result;
   };
