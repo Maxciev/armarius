@@ -142,6 +142,8 @@
     "io": "Dateifehler: {{detail}}",
     "internal": "Unerwarteter Fehler: {{detail}}",
     "panic": "Armarius ist über einen eigenen Fehler gestolpert: {{detail}}. Er steht im Fehlerprotokoll (Meldungen).",
+    "dictionaryOff": "Das Wörterbuch ist ausgeschaltet. Es fragt Wiktionary im Internet: Schalten Sie es in den Einstellungen unter „Quellen“ ein.",
+    "dictionaryNothing": "Wiktionary kennt dieses Wort nicht.",
     "network": "Netzwerkfehler: {{detail}}",
     "source": "Eine Quelle hat mit einem Fehler geantwortet: {{detail}}",
     "hardcoverToken": "Hardcover hat den Schlüssel abgelehnt; prüfen Sie ihn in den Einstellungen. ({{detail}})",
@@ -259,7 +261,7 @@
     "readerNotKobo": "Armarius hat auf {{detail}} keine Kobo-Einstellungsdatei gefunden.",
     "proposalRefused": "Dies wurde nicht angenommen: {{detail}}",
     "batchChanged": "Der Assistent hat inzwischen geändert, was für dieses Buch vorgeschlagen wird. Sehen Sie es sich an und versuchen Sie es erneut.",
-    "notReadings": "Diese Datei ist kein Export von Babelio: {{detail}}",
+    "notReadings": "Diese Datei ist kein Export von Babelio, Goodreads oder The StoryGraph: {{detail}}",
     "textOff": "Für den Text der Bücher gibt es keinen Index: Erstellen Sie ihn auf der Seite „Im Text“.",
     "goalsUnreadable": "Die Datei Ihrer Ziele konnte nicht gelesen werden. Sie wird nicht überschrieben. ({{detail}})",
     "goalsChanged": "Ein anderes Programm hat die Datei Ihrer Ziele ständig geändert, während Armarius sie schrieb; nichts wurde überschrieben. Versuchen Sie es gleich noch einmal.",
@@ -1017,6 +1019,15 @@
       },
       "keyList": "Markierungen, Notizen und Lesezeichen des Buches",
       "keyMark": "Ein Lesezeichen auf die Seite setzen oder es entfernen"
+    },
+    "define": {
+      "label": "Bedeutung",
+      "action": "Nachschlagen",
+      "asking": "„{{word}}“ wird nachgeschlagen…",
+      "again": "Erneut fragen",
+      "title": "Wörterbuch",
+      "hint": "„Nachschlagen“ neben einem im Buch markierten Wort fragt Wiktionary, das freie Wörterbuch, nach seiner Bedeutung. Gesendet werden nur das Wort und die Sprache des Buches. Kennt das Wiktionary dieser Sprache das Wort nicht, wird das englische gefragt.",
+      "on": "Wörter in Wiktionary nachschlagen"
     }
   },
   "mail": {
@@ -2063,7 +2074,7 @@
     "merge": "Zu einem gemacht: „{{name}}“",
     "attach": "Datei angefügt: „{{name}}“",
     "rename": "Umbenannt: {{folders}}",
-    "readings": "Lektüren von Babelio übernommen: {{books}}"
+    "readings": "Lektüren übernommen: {{books}}"
   },
   "editMany": {
     "open": "Bearbeiten…",
@@ -2115,14 +2126,18 @@
     "notStopped": "Das Umbenennen konnte nicht angehalten werden"
   },
   "readings": {
-    "title": "Auf Babelio vermerkte Lektüren",
-    "hint": "Babelio gibt seinen Mitgliedern eine Datei mit ihren Büchern. Armarius markiert Ihre Bücher danach als gelesen oder angefangen, mit Ihren Bewertungen. An Babelio wird nichts gesendet.",
+    "title": "Ihre Lektüren übernehmen",
+    "hint": "Babelio, Goodreads und The StoryGraph geben ihren Mitgliedern eine Datei mit ihren Büchern. Armarius findet Ihre darin und zeigt, was es markieren würde: gelesen und an welchem Tag, angefangen, zu lesen oder beiseitegelegt, mit Ihren Bewertungen. An diese Websites wird nichts gesendet.",
+    "where": "Wo Sie die Datei auf jeder Website anfordern:",
     "open": "Exportierte Datei auswählen…",
     "would": "In der Datei: {{books}}. Neu für Ihre Bibliothek: {{found}}.",
     "nothing": "Die Datei enthält nichts Neues zu Ihrer Bibliothek.",
     "same": "Nichts Neues: {{books}}",
     "original": "über den Originaltitel gefunden",
     "unsure": "zu prüfen: nur ein Teil des Titels stimmt überein",
+    "begun": "zu prüfen: Sie lesen es gerade hier",
+    "rounded": "Auf halbe Sterne gerundete Bewertungen: {{books}}",
+    "left": "Nicht übernommen: Rezensionen ({{reviews}}), Regale und Schlagwörter ({{shelves}}).",
     "missing": "Nicht in Ihrer Bibliothek gefunden: {{books}}",
     "ask": "Nach Originaltitel suchen",
     "askHint": "Für Übersetzungen: Die ISBN werden an die Bibliothèque nationale de France (BnF) gesendet, die die Originaltitel kennt.",

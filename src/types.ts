@@ -195,6 +195,8 @@ export interface Settings {
   keysInVault: boolean;
   watchFrequency: WatchFrequency;
   preferredStore: string | null;
+  /** The reader's dictionary asks Wiktionary (docs/READER.md, decision 9): off until the user turns it on. */
+  dictionary: boolean;
   /** The mail account books are sent from, or none (docs/MAIL.md, "The contract"). */
   mail: MailAccount | null;
   /** True when its password is saved: the password itself never comes back to the window. */
@@ -700,29 +702,45 @@ export interface ImportProgress {
 
 // ---------------------------------------------------------------- What was read, from elsewhere
 
+/** Whose file it is (`readings::Service`). */
+export type ReadingKind = "babelio" | "goodreads" | "storygraph";
+
 /** A book the file of another service says something new of (`readings::Found`). */
 export interface ReadingFound {
   id: number;
   uuid: string;
   title: string;
   authors: string[];
-  /** The mark it would be given; null when only its rating is new. */
+  /** The mark it would be given; null when that is not what is new. */
   status: "reading" | "read" | null;
+  /** It would be set aside. */
+  aside: boolean;
+  /** It would be put on the shelf "To read". */
+  toRead: boolean;
+  /** The days it was finished that its card does not have (YYYY-MM-DD). */
+  finished: string[];
   /** Stars, by halves; null when it has some, or the file none. */
   rating: number | null;
   by: "isbn" | "title" | "original";
-  /** Only a part of the title, or the series and the number, is the same when false: not chosen unless the user does. */
+  /** Only a part of the title, or the series and the number, is the same when false (or `begun`): not chosen unless the user does. */
   sure: boolean;
+  /** Set aside there, and being read here. */
+  begun: boolean;
   /** Its titles in the file. */
   from: string[];
 }
 
 /** What the file would change (`readings_look`). */
 export interface ReadingsLook {
+  kind: ReadingKind;
   lines: number;
   found: ReadingFound[];
   same: number;
   missing: { title: string; author: string }[];
+  /** What the file has that is not brought: how many reviews, and how many shelves and tags. */
+  left: { reviews: number; shelves: number };
+  /** The books whose new stars were rounded to the half. */
+  rounded: number;
   /** How many ISBNs the BnF can be asked about: of the lines not found, or not surely. */
   askable: number;
   unanswered: boolean;

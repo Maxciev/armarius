@@ -132,6 +132,8 @@
     "io": "文件错误：{{detail}}",
     "internal": "意外错误：{{detail}}",
     "panic": "Armarius 自身出了故障：{{detail}}。已写入故障日志（消息）。",
+    "dictionaryOff": "词典已关闭。它会在互联网上询问维基词典：请在设置的“来源”中打开。",
+    "dictionaryNothing": "维基词典没有这个词。",
     "network": "网络错误：{{detail}}",
     "source": "数据源返回错误：{{detail}}",
     "hardcoverToken": "Hardcover 拒绝了密钥，请在设置中检查。（{{detail}}）",
@@ -249,7 +251,7 @@
     "readerNotKobo": "Armarius 在{{detail}}上没有找到 Kobo 设置文件。",
     "proposalRefused": "未被接受：{{detail}}",
     "batchChanged": "助手在此期间更改了对此书的建议。请查看后重试。",
-    "notReadings": "此文件不是从 Babelio 导出的：{{detail}}",
+    "notReadings": "此文件不是从 Babelio、Goodreads 或 The StoryGraph 导出的：{{detail}}",
     "textOff": "书籍正文没有索引：请在“正文中”页面创建。",
     "goalsUnreadable": "无法读取您的目标的文件。不会覆盖它。（{{detail}}）",
     "goalsChanged": "在 Armarius 写入时，另一个程序不断修改您的目标的文件；没有覆盖任何内容。请稍后再试。",
@@ -963,6 +965,15 @@
       },
       "keyList": "本书的高亮、笔记和书签",
       "keyMark": "给本页添加或移除书签"
+    },
+    "define": {
+      "label": "释义",
+      "action": "查词",
+      "asking": "正在查找“{{word}}”…",
+      "again": "重新询问",
+      "title": "词典",
+      "hint": "在书中选中一个词后，旁边的“查词”会向自由词典维基词典询问它的意思。只发送该词和书的语言。如果该语言的维基词典没有这个词，则询问英文版。",
+      "on": "在维基词典中查词"
     }
   },
   "mail": {
@@ -1971,7 +1982,7 @@
     "merge": "已合为一本：“{{name}}”",
     "attach": "已附加文件：“{{name}}”",
     "rename": "已重命名：{{folders}}",
-    "readings": "从 Babelio 导入的阅读记录：{{books}}"
+    "readings": "导入的阅读记录：{{books}}"
   },
   "editMany": {
     "open": "编辑…",
@@ -2023,14 +2034,18 @@
     "notStopped": "无法停止重命名"
   },
   "readings": {
-    "title": "Babelio 上记录的阅读",
-    "hint": "Babelio 为会员提供一份其藏书的文件。Armarius 据此将您的书标记为已读或在读，并带上您的评分。不会向 Babelio 发送任何内容。",
+    "title": "导入您的阅读记录",
+    "hint": "Babelio、Goodreads 和 The StoryGraph 为会员提供一份其藏书的文件。Armarius 在其中找到您的书，并显示将作的标记：已读及日期、在读、待读或已搁置，并带上您的评分。不会向这些网站发送任何内容。",
+    "where": "在各网站获取文件的位置：",
     "open": "选择导出的文件…",
     "would": "文件中：{{books}}。对您书库的新信息：{{found}}。",
     "nothing": "该文件没有关于您书库的新信息。",
     "same": "没有新信息：{{books}}",
     "original": "按原书名找到",
     "unsure": "待核对：书名只有一部分相同",
+    "begun": "待核对：您正在这里阅读此书",
+    "rounded": "评分已舍入到半星：{{books}}",
+    "left": "不导入：书评（{{reviews}}）、书架和标签（{{shelves}}）。",
     "missing": "书库中未找到：{{books}}",
     "ask": "按原书名查找",
     "askHint": "针对译本：ISBN 会发送给知晓原书名的 Bibliothèque nationale de France（BnF）。",
