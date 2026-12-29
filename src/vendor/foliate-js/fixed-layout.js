@@ -34,10 +34,19 @@ const getViewport = (doc, viewport) => {
     return { width: 1000, height: 2000 }
 }
 
+// Armarius: how the pages are shown is chosen by the reader, by attributes:
+// `spread`: "none" (one page), "both" (two), "auto" (two in a window wider than high); without it,
+//   as the book says;
+// `direction`: "ltr" or "rtl"; without it, the book's;
+// `zoom`: "fit-page" (as without it), "fit-width", or how many times larger than fitted to the page.
+// A page larger than the view is moved in it: by the web view (the wheel, a finger), and by `next`,
+// `prev` and `aside`.
+const ASIDE = 80
+
 export class FixedLayout extends HTMLElement {
-    static observedAttributes = ['zoom']
+    static observedAttributes = ['zoom', 'spread', 'direction']
     #root = this.attachShadow({ mode: 'closed' })
-    #observer = new ResizeObserver(() => this.#render())
+    #observer = new ResizeObserver(() => this.#resized())
     // Armarius: which page each frame shows
     #indexes = new WeakMap()
     #spreads
@@ -50,6 +59,9 @@ export class FixedLayout extends HTMLElement {
     #center
     #side
     #zoom
+    // Armarius: the pages being turned to, the last asked alone
+    #turning = 0
+    #leave
     constructor() {
         super()
 
@@ -59,9 +71,13 @@ export class FixedLayout extends HTMLElement {
             width: 100%;
             height: 100%;
             display: flex;
-            justify-content: center;
+            /* Armarius: the margins of the pages put them in the middle: "center"
+               here has WebKit count the places of a larger page from its middle */
+            justify-content: flex-start;
             align-items: center;
             overflow: auto;
+            /* Armarius: the left page is on the left in a window written from right to left too */
+            direction: ltr;
         }`)
 
         this.#observer.observe(this)
@@ -72,6 +88,13 @@ export class FixedLayout extends HTMLElement {
                 this.#zoom = value !== 'fit-width' && value !== 'fit-page'
                     ? parseFloat(value) : value
                 this.#render()
+                // Armarius: a page made as wide as the view is read from its top
+                if (value === 'fit-width') this.#show(1)
+                break
+            // Armarius: the pages are paired again, and the one shown stays
+            case 'spread':
+            case 'direction':
+                if (this.book && value !== _) this.#pairAgain()
                 break
         }
     }
@@ -98,6 +121,8 @@ export class FixedLayout extends HTMLElement {
         this.#root.append(element)
         if (!src) return { blank: true, element, iframe }
         return new Promise(resolve => {
+            // Armarius: taken away before it is there, it is not waited for
+            this.#leave = () => resolve(null)
             iframe.addEventListener('load', () => {
                 const doc = iframe.contentDocument
                 this.dispatchEvent(new CustomEvent('load', { detail: { doc, index } }))
@@ -117,16 +142,19 @@ export class FixedLayout extends HTMLElement {
         const left = this.#left ?? {}
         const right = this.#center ?? this.#right ?? {}
         const target = side === 'left' ? left : right
-        const { width, height } = this.getBoundingClientRect()
+        // Armarius: a page moved in the view stays where it is there; nothing is hidden behind the
+        // bar that moves a page as wide as the view
+        const at = this.#middle()
+        this.style.overflowY = ''
+        let { width, height } = this.getBoundingClientRect()
         const portrait = this.spread !== 'both' && this.spread !== 'portrait'
             && height > width
         this.#portrait = portrait
         const blankWidth = left.width ?? right.width ?? 0
         const blankHeight = left.height ?? right.height ?? 0
 
-        const scale = typeof this.#zoom === 'number' && !isNaN(this.#zoom)
-            ? this.#zoom
-            : (this.#zoom === 'fit-width'
+        // Armarius: a number is so many times the size fitted to the page
+        const scaleOf = zoom => (zoom === 'fit-width'
                 ? (portrait || this.#center
                     ? width / (target.width ?? blankWidth)
                     : width / ((left.width ?? blankWidth) + (right.width ?? blankWidth)))
@@ -140,6 +168,17 @@ export class FixedLayout extends HTMLElement {
                             left.height ?? blankHeight,
                             right.height ?? blankHeight)))
             ) || 1
+        const fitted = scaleOf('fit-page')
+        const times = typeof this.#zoom === 'number' && this.#zoom > 0 ? this.#zoom : 1
+        let scale = this.#zoom === 'fit-width' ? scaleOf('fit-width') : fitted * times
+        const highest = portrait || this.#center ? target.height ?? blankHeight
+            : Math.max(left.height ?? blankHeight, right.height ?? blankHeight)
+        if (this.#zoom === 'fit-width' && highest * scale > height + 1) {
+            this.style.overflowY = 'scroll'
+            width = this.clientWidth || width
+            scale = scaleOf('fit-width')
+        }
+        this.#times = scale / fitted
 
         const transform = frame => {
             let { element, iframe, width, height, blank, onZoom } = frame
@@ -160,6 +199,9 @@ export class FixedLayout extends HTMLElement {
                 display: 'block',
                 flexShrink: '0',
                 marginBlock: 'auto',
+                // Armarius: in the middle of the view, and reached whole when it is larger
+                marginLeft: frame === this.#right && !portrait ? '0' : 'auto',
+                marginRight: frame === this.#left && !portrait ? '0' : 'auto',
             })
             if (portrait && frame !== target) {
                 element.style.display = 'none'
@@ -171,19 +213,103 @@ export class FixedLayout extends HTMLElement {
             transform(left)
             transform(right)
         }
+        this.#moveTo(at)
+    }
+    // Armarius: how much larger the pages are than fitted to the page
+    #times = 1
+    get times() {
+        return this.#times
+    }
+    // Armarius: what is in the middle of the view, as parts of what there is to see
+    #middle() {
+        const { scrollLeft, scrollTop, clientWidth, clientHeight, scrollWidth, scrollHeight } = this
+        return [
+            scrollWidth > clientWidth ? (scrollLeft + clientWidth / 2) / scrollWidth : 0.5,
+            scrollHeight > clientHeight ? (scrollTop + clientHeight / 2) / scrollHeight : 0.5,
+        ]
+    }
+    #moveTo([x, y]) {
+        this.scrollLeft = x * this.scrollWidth - this.clientWidth / 2
+        this.scrollTop = y * this.scrollHeight - this.clientHeight / 2
+    }
+    // Armarius: the beginning (1) or the end (-1) of what is shown, a page larger than the view
+    #show(by) {
+        const { first, last } = this.#shown() ?? {}
+        const { element } = (by > 0 ? first : last) ?? {}
+        if (!element) return
+        const box = element.getBoundingClientRect()
+        const view = this.getBoundingClientRect()
+        const toLeft = by > 0 ? !this.rtl : this.rtl
+        this.scrollLeft += toLeft ? box.left - view.left : box.right - view.left - this.clientWidth
+        this.scrollTop = by > 0 ? 0 : this.scrollHeight
+    }
+    // Armarius: the pages that show, the first and the last as they are read
+    #shown() {
+        if (this.#center) return { first: this.#center, last: this.#center }
+        const [first, last] = this.rtl ? [this.#right, this.#left] : [this.#left, this.#right]
+        if (!first || !last) return
+        if (this.#portrait) {
+            const one = this.#side === 'left' ? this.#left : this.#right
+            return { first: one, last: one }
+        }
+        return { first: first.blank ? last : first, last: last.blank ? first : last }
+    }
+    // Armarius: the view changed its size: one page may show where two did
+    #resized() {
+        const before = this.#portrait
+        this.#render()
+        if (!this.#side || this.#portrait === before) return
+        const { left, right } = this.#spreads[this.#index] ?? {}
+        if (!left || !right) return
+        if (this.#portrait) {
+            this.#side = this.rtl ? 'right' : 'left'
+            this.#render()
+        }
+        this.#reportLocation('layout')
+    }
+    // Armarius: a page larger than the view, for what moves it (as a chapter scrolled: `paginator.js`)
+    get scrolled() {
+        return this.scrollHeight > this.clientHeight + 1 || this.scrollWidth > this.clientWidth + 1
+    }
+    get size() {
+        return this.scrolled ? this.clientHeight : undefined
+    }
+    get start() {
+        return this.scrollTop
+    }
+    get end() {
+        return this.scrollTop + this.clientHeight
+    }
+    get viewSize() {
+        return this.scrollHeight
+    }
+    // Armarius: moves the page to show more of its left or of its right; false when there is no more
+    aside(to) {
+        const before = this.scrollLeft
+        this.scrollLeft += to === 'left' ? -ASIDE : ASIDE
+        return Math.abs(this.scrollLeft - before) >= 1
     }
     async #showSpread({ left, right, center, side }) {
+        const turning = this.#turning
         this.#root.replaceChildren()
+        this.#leave?.()
         this.#left = null
         this.#right = null
         this.#center = null
         if (center) {
-            this.#center = await this.#createFrame(center)
+            const frame = await this.#createFrame(center)
+            // Armarius: other pages were asked since
+            if (turning !== this.#turning) return
+            this.#center = frame
             this.#side = 'center'
             this.#render()
         } else {
-            this.#left = await this.#createFrame(left)
-            this.#right = await this.#createFrame(right)
+            const frameL = await this.#createFrame(left)
+            if (turning !== this.#turning) return
+            const frameR = await this.#createFrame(right)
+            if (turning !== this.#turning) return
+            this.#left = frameL
+            this.#right = frameR
             this.#side = this.#left.blank ? 'right'
                 : this.#right.blank ? 'left' : side
             this.#render()
@@ -209,19 +335,37 @@ export class FixedLayout extends HTMLElement {
     }
     open(book) {
         this.book = book
-        const { rendition } = book
-        this.spread = rendition?.spread
-        this.defaultViewport = rendition?.viewport
-
-        const rtl = book.dir === 'rtl'
+        this.defaultViewport = book.rendition?.viewport
+        this.#pair()
+    }
+    // Armarius: the pages paired in another way, at the page shown
+    #pairAgain() {
+        const shown = this.#index < 0 ? null : this.book.sections[this.index]
+        this.#pair()
+        if (!shown) return
+        this.#index = -1
+        const { index, side } = this.getSpreadOf(shown)
+        this.goToSpread(index, side, 'layout').catch(e => console.error(e))
+    }
+    // Armarius: apart from `open`, for the choices of the reader (`spread`, `direction`)
+    #pair() {
+        const { book } = this
+        this.spread = this.getAttribute('spread') ?? book.rendition?.spread
+        const rtl = (this.getAttribute('direction') ?? book.dir) === 'rtl'
         const ltr = !rtl
         this.rtl = rtl
+        // (the sides a book gives its pages are those of its own direction)
+        const turned = rtl !== (book.dir === 'rtl')
 
-        if (rendition?.spread === 'none')
-            this.#spreads = book.sections.map(section => ({ center: section }))
-        else this.#spreads = book.sections.reduce((arr, section, i) => {
+        // (a part of a Kindle file that holds nothing is no page)
+        const sections = book.sections.filter(({ load }) => load)
+
+        if (this.spread === 'none')
+            this.#spreads = sections.map(section => ({ center: section }))
+        else this.#spreads = sections.reduce((arr, section, i) => {
             const last = arr[arr.length - 1]
-            const { pageSpread } = section
+            const pageSpread = turned && section.pageSpread !== 'center'
+                ? undefined : section.pageSpread
             const newSpread = () => {
                 const spread = {}
                 arr.push(spread)
@@ -252,15 +396,24 @@ export class FixedLayout extends HTMLElement {
             return arr
         }, [{}])
     }
+    // Armarius: of two pages shown, the one read first; `last`, the other
     get index() {
-        const spread = this.#spreads[this.#index]
-        const section = spread?.center ?? (this.#side === 'left'
-            ? spread.left ?? spread.right : spread.right ?? spread.left)
+        const { left, right, center } = this.#spreads[this.#index]
+        const [first, last] = this.rtl ? [right, left] : [left, right]
+        const section = center ?? (this.#portrait
+            ? this.#side === 'left' ? left ?? right : right ?? left
+            : first ?? last)
         return this.book.sections.indexOf(section)
+    }
+    get last() {
+        const { left, right, center } = this.#spreads[this.#index]
+        const last = this.rtl ? left : right
+        return center || this.#portrait || !last ? this.index
+            : this.book.sections.indexOf(last)
     }
     #reportLocation(reason) {
         this.dispatchEvent(new CustomEvent('relocate', { detail:
-            { reason, range: null, index: this.index, fraction: 0, size: 1 } }))
+            { reason, range: null, index: this.index, last: this.last, fraction: 0, size: 1 } }))
     }
     getSpreadOf(section) {
         const spreads = this.#spreads
@@ -271,27 +424,38 @@ export class FixedLayout extends HTMLElement {
             if (center === section) return { index, side: 'center' }
         }
     }
-    async goToSpread(index, side, reason) {
+    async goToSpread(index, side, reason, back) {
         if (index < 0 || index > this.#spreads.length - 1) return
         if (index === this.#index) {
-            this.#render(side)
+            // Armarius: the other of two pages shown one at a time: it is the one shown from now on
+            if (!this.#portrait || !side || side === this.#side) return
+            this.#side = side
+            this.#render()
+            this.#show(1)
+            this.#reportLocation(reason)
             return
         }
         this.#index = index
+        // Armarius: pages asked for before those are there leave them their place
+        const turning = ++this.#turning
         const spread = this.#spreads[index]
         if (spread.center) {
             const index = this.book.sections.indexOf(spread.center)
             const src = await spread.center?.load?.()
+            if (turning !== this.#turning) return
             await this.#showSpread({ center: { index, src } })
         } else {
             const indexL = this.book.sections.indexOf(spread.left)
             const indexR = this.book.sections.indexOf(spread.right)
             const srcL = await spread.left?.load?.()
             const srcR = await spread.right?.load?.()
+            if (turning !== this.#turning) return
             const left = { index: indexL, src: srcL }
             const right = { index: indexR, src: srcR }
             await this.#showSpread({ left, right, side })
         }
+        if (turning !== this.#turning) return
+        this.#show(back ? -1 : 1)
         this.#reportLocation(reason)
     }
     async select(target) {
@@ -303,16 +467,25 @@ export class FixedLayout extends HTMLElement {
         const resolved = await target
         const section = book.sections[resolved.index]
         if (!section) return
-        const { index, side } = this.getSpreadOf(section)
-        await this.goToSpread(index, side)
+        const { index, side } = this.getSpreadOf(section) ?? {}
+        if (index !== undefined) await this.goToSpread(index, side)
     }
-    async next() {
+    // Armarius: `distance`: a page larger than the view is moved by so much first, to its end
+    async next(distance) {
+        if (distance && this.viewSize - this.end > 2) return this.#scroll(distance)
         const s = this.rtl ? this.#goLeft() : this.#goRight()
+        if (s) this.#show(1)
         if (!s) return this.goToSpread(this.#index + 1, this.rtl ? 'right' : 'left', 'page')
     }
-    async prev() {
+    async prev(distance) {
+        if (distance && this.start > 0) return this.#scroll(-distance)
         const s = this.rtl ? this.#goRight() : this.#goLeft()
-        if (!s) return this.goToSpread(this.#index - 1, this.rtl ? 'left' : 'right', 'page')
+        if (s) this.#show(distance ? -1 : 1)
+        // Armarius: gone back to by moving up a page, one is shown from its foot
+        if (!s) return this.goToSpread(this.#index - 1, this.rtl ? 'left' : 'right', 'page', !!distance)
+    }
+    #scroll(by) {
+        this.scrollTop += by
     }
     getContents() {
         return Array.from(this.#root.querySelectorAll('iframe'), frame => ({

@@ -46,7 +46,7 @@ const SAID_ONLY: [&str; 7] = ["noSummary", "noSummaryInLanguage", "noBetterCover
 /// The flag of a book an assistant spoke of: for the user to look at, not for it.
 const BY_AN_ASSISTANT: &str = "aiPlacement";
 /// Why it stays when an assistant names it in `dropFlags`: no other flag does.
-const NOT_DROPPED: &str = "aiPlacement stays: it says to the user that an assistant spoke of the book. Nothing is left for you to do about it.";
+const NOT_DROPPED: &str = "aiPlacement stays: it tells the user that an assistant worked on the book. There is nothing more for you to do about it.";
 
 /// Asks the sources, or changes a batch; what it changes is not the library.
 const ASKS: Effect = Effect { read_only: false, idempotent: false, open_world: true };
@@ -57,7 +57,7 @@ pub static TOOLS: [Tool; 8] = [
         name: "organize_batches",
         title: "List the batches to organize",
         description: "The batches of \"To organize\", the newest first: books the sources were asked about, which the user reviews. \
-                      `pending` books wait for the user's word, `validated` ones are accepted, `written` ones are in the library. When `next` is in the answer, call again with `cursor` set to it.",
+                      `pending` books wait for the user's decision, `validated` ones are accepted, `written` ones are in the library. When `next` is in the answer, call again with `cursor` set to it.",
         area: Area::Organize,
         effect: Effect::READS,
         takes: || json!({ "cursor": { "type": "string", "description": "`next` of the page before" } }),
@@ -68,8 +68,8 @@ pub static TOOLS: [Tool; 8] = [
     Tool {
         name: "organize_start",
         title: "Ask the sources about books",
-        description: "Asks the online sources (ISFDB, BnF, Open Library, Apple Books...) about books of the library and makes a batch of what they answer. \
-                      Returns the batch at once; the asking goes on for some seconds a book: follow it with organize_status. One at a time. Nothing is written in the library.",
+        description: "Asks the online sources (ISFDB, BnF, Open Library, Apple Books...) about books of the library and makes a batch of their answers. \
+                      Returns the batch at once; the search goes on for some seconds a book: follow it with organize_status. One at a time. Nothing is written in the library.",
         area: Area::Organize,
         effect: ASKS,
         takes: || {
@@ -79,7 +79,7 @@ pub static TOOLS: [Tool; 8] = [
                 "guesses": {
                     "type": "object",
                     "additionalProperties": guess_schema(),
-                    "description": "By book `id`: what the book really is, when its card does not say it (a file's name for a title, no author). The sources are asked under that name"
+                    "description": "By book `id`: what the book really is, when its details do not say it (a file's name for a title, no author). The sources are asked under that name"
                 }
             })
         },
@@ -89,8 +89,8 @@ pub static TOOLS: [Tool; 8] = [
     },
     Tool {
         name: "organize_status",
-        title: "Where a batch is",
-        description: "How far the sources' asking is (`done` of `total`, `finished`; while they are asked the call waits, fifteen seconds at most), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, and those no source knew (`nothingFound`), 25 a page. `warnings` names the sources that refused or did not answer. \
+        title: "Check a batch's progress",
+        description: "How far the search in the sources has got (`done` of `total`, `finished`; while it runs the call waits, fifteen seconds at most), then the books of the batch to read with organize_book: those with a flag that puts what is proposed in doubt, and those no source knew (`nothingFound`), 25 a page. `warnings` names the sources that refused or did not answer. \
                       When `next` is in the answer, call again with `cursor` set to it.",
         area: Area::Organize,
         effect: Effect::READS,
@@ -107,8 +107,8 @@ pub static TOOLS: [Tool; 8] = [
     },
     Tool {
         name: "organize_book",
-        title: "Read a book of a batch",
-        description: "One book of a batch: what its card says (`current`), what Armarius proposes from the sources (`proposed`, with where each value comes from), \
+        title: "Read a book in a batch",
+        description: "One book of a batch: its details in the library (`current`), what Armarius proposes from the sources (`proposed`, with where each value comes from), \
                       its flags, and `evidence`: what each source answered and the first lines of its own file (title page, copyright page), for you to weigh. \
                       `current` has its identifiers and whether it has a summary (`hasSummary`: book_get gives it whole); a source's summary has a `summaryKey`, by which organize_propose picks it.",
         area: Area::Organize,
@@ -149,7 +149,7 @@ pub static TOOLS: [Tool; 8] = [
     Tool {
         name: "rules_get",
         title: "Read the user's rules",
-        description: "The user's own rules for organizing: the series' names they keep (`from` another name, `to` theirs), the tags never replaced, the sagas whose order they keep (`sagas`, with what its numbers are). `waiting` is how many proposed rules wait for their word.",
+        description: "The user's own rules for organizing: the series' names they keep (`from` another name, `to` theirs), the tags never replaced, the sagas whose order they keep (`sagas`, with what its numbers are). `waiting` is how many proposed rules wait for their decision.",
         area: Area::Organize,
         effect: Effect::READS,
         takes: || json!({}),
@@ -225,16 +225,16 @@ fn proposal_schema() -> Value {
                     "cycle": { "type": ["string", "null"] },
                     "cycleIndex": { "type": ["number", "null"], "description": "null: in the cycle, without a number" },
                     "pubdate": { "type": "string", "description": "First publication: 1987, 1987-11 or 1987-11-12" },
-                    "tags": { "type": "array", "items": { "type": "string" }, "description": "The book's whole list: a tag it has that you leave out is taken away, but for those the user never wants replaced (`rules_get`)" },
+                    "tags": { "type": "array", "items": { "type": "string" }, "description": "The book's whole list: a tag it has that you leave out is removed, except those the user never wants replaced (`rules_get`)" },
                     "languages": { "type": "array", "items": { "type": "string" } },
-                    "summary": { "type": ["string", "null"], "description": "Only when the card's summary is another book's, or a better one was found. A `summaryKey` of `evidence.read`: that source's. null: the card's is wrong, Armarius takes the sources' best, or leaves none (organize_book then says which). \"none\": the sources' are wrong too. Never a text of yours" },
-                    "wrongIdentifiers": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Identifiers that are another book's, to take away: their kind and the value the card has (`current.identifiers`), { \"isbn\": \"978...\" }. None is put in their place" }
+                    "summary": { "type": ["string", "null"], "description": "Only when the book's summary in the library is another book's, or a better one was found. A `summaryKey` of `evidence.read`: that source's. null: the library's is wrong, Armarius takes the sources' best, or leaves none (organize_book then says which). \"none\": the sources' are wrong too. Never a text of yours" },
+                    "wrongIdentifiers": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Identifiers that are another book's, to remove: their kind and the value the library has (`current.identifiers`), { \"isbn\": \"978...\" }. Nothing is put in their place" }
                 },
                 "additionalProperties": false
             },
             "reasons": { "type": "object", "additionalProperties": { "type": "string" }, "description": "For each field proposed: why, in one or two sentences the user will read" },
             "note": { "type": "string" },
-            "dropFlags": { "type": "array", "items": { "type": "string" }, "description": "Codes, among the book's `flags`, of those your proposal answers. Any but `aiPlacement`, which says to the user that an assistant spoke of the book" }
+            "dropFlags": { "type": "array", "items": { "type": "string" }, "description": "Codes, among the book's `flags`, of those your proposal answers. Any but `aiPlacement`, which tells the user that an assistant worked on the book" }
         },
         "additionalProperties": false
     })
@@ -242,7 +242,7 @@ fn proposal_schema() -> Value {
 
 /// An object of an argument, with no key but these: one it does not know would be believed heard.
 fn known<'a>(what: &str, value: &'a Value, keys: &[&str]) -> AppResult<&'a Map<String, Value>> {
-    let given = value.as_object().ok_or_else(|| bad(format!("{what} is an object with: {}", keys.join(", "))))?;
+    let given = value.as_object().ok_or_else(|| bad(format!("{what} must be an object with: {}", keys.join(", "))))?;
     match given.keys().find(|key| !keys.contains(&key.as_str())) {
         Some(odd) => Err(bad(format!("`{}` is not in {what}, which takes: {}", tidy(odd, 40), keys.join(", ")))),
         None => Ok(given),
@@ -285,11 +285,11 @@ pub(super) fn library_of(shared: &Shared) -> AppResult<PathBuf> {
 /// sources are still asked it is not there yet, which is said.
 pub(super) fn opened(shared: &Shared, id: &str) -> AppResult<ReviewBatch> {
     let batch = review::load(&shared.data, id).map_err(|error| match shared.searches.of(id) {
-        Some(search) if !search.finished => AppError::new("alreadyRunning", "the sources are still asked for this batch"),
+        Some(search) if !search.finished => AppError::new("alreadyRunning", "the sources are still being asked for this batch"),
         _ => error,
     })?;
     if !batch.library_ids || batch.cards.is_empty() {
-        return Err(AppError::new("proposalRefused", "batch: made by an earlier Armarius or by the reference scripts, its books are not named"));
+        return Err(AppError::new("proposalRefused", "batch: it was made by an earlier Armarius or by the reference scripts, and does not name its books"));
     }
     let cards: Vec<&str> = batch.cards.values().map(String::as_str).collect();
     if !is_of(shared, &rules::library_id(&library_of(shared)?)?, batch.library.as_deref(), &cards)? {
@@ -465,7 +465,7 @@ pub(super) fn search(
                 shared.collect.cancel.store(true, Ordering::SeqCst);
             }
         };
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&shared, &progress))).unwrap_or_else(|_| Err(AppError::new("internal", "the asking of the sources")));
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&shared, &progress))).unwrap_or_else(|_| Err(AppError::new("internal", "the search in the sources")));
         // (stopped on the way, a batch may still have been made, of the books already done)
         let stopped = shared.collect.cancel.load(Ordering::SeqCst);
         if let Err(error) = &result
@@ -502,7 +502,7 @@ pub(super) fn named(id: &str, mut said: Value) -> Value {
 fn start(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = library_of(shared)?;
-    let listed = given.get("books").and_then(Value::as_array).ok_or_else(|| bad("`books` is a list of books' `id`"))?;
+    let listed = given.get("books").and_then(Value::as_array).ok_or_else(|| bad("`books` must be a list of books' `id`"))?;
     if listed.len() > MOST {
         return Err(too_many());
     }
@@ -510,7 +510,7 @@ fn start(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let mut by_card: HashMap<&str, i64> = HashMap::new();
     let mut unknown: Vec<String> = Vec::new();
     for book in listed {
-        let book = book.as_str().ok_or_else(|| bad("`books` is a list of books' `id`"))?;
+        let book = book.as_str().ok_or_else(|| bad("`books` must be a list of books' `id`"))?;
         match of_the_index(data, INDEX_READY, || index::by_card_id(data, book))? {
             Some(place) => {
                 if by_card.insert(book, place.id).is_none() {
@@ -528,7 +528,7 @@ fn start(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     }
     let mut guesses: HashMap<i64, Guess> = HashMap::new();
     if let Some(said) = given.get("guesses") {
-        for (book, said) in said.as_object().ok_or_else(|| bad("`guesses` is an object: a book's `id`, then its guess"))? {
+        for (book, said) in said.as_object().ok_or_else(|| bad("`guesses` must be an object: a book's `id`, then its guess"))? {
             let number = by_card.get(book.as_str()).ok_or_else(|| bad(format!("`guesses` has `{}`, which is not in `books`", plain_id(book))))?;
             guesses.insert(*number, guess(&format!("the guess of {}", plain_id(book)), said)?);
         }
@@ -539,7 +539,7 @@ fn start(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let turn = shared.collect.take()?;
     let waits = |batch: &&BatchSummary| batch.assistant && batch.applied == 0;
     if of_this_library(shared, &library)?.iter().filter(waits).count() >= MOST_WAITING {
-        return Err(enough(format!("{MOST_WAITING} batches you had made wait for the user already: ask them to review some in \"To organize\", and to write or delete them")));
+        return Err(enough(format!("{MOST_WAITING} batches you made are already waiting for the user: ask them to review some in \"To organize\", then write or delete them")));
     }
     let mut prepared = gather::prepare(&library, data, &name, &numbers, &guesses).map_err(|error| named_by_card(error, &by_card))?;
     prepared.assistant = true;
@@ -611,7 +611,7 @@ fn batches(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     // (a page ends by the name of its last batch: one made since moves none)
     let from = match text(given, "cursor")? {
         None => 0,
-        Some(last) => 1 + all.iter().position(|batch| batch.id == last).ok_or_else(|| bad("`cursor` is not one that organize_batches gave, or its batch was deleted: begin again without it"))?,
+        Some(last) => 1 + all.iter().position(|batch| batch.id == last).ok_or_else(|| bad("`cursor` is not one that organize_batches gave, or its batch was deleted: start again without it"))?,
     };
     let mut value = json!({ "total": all.len() });
     // (one whose sources are still asked is in no list yet; a saga's lists are no batch)
@@ -738,7 +738,7 @@ fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let data = &shared.data;
     let library = library_of(shared)?;
     let id = needed(given, "batch")?;
-    let said = given["books"].as_object().filter(|said| !said.is_empty()).ok_or_else(|| bad("`books` is an object: a book's `id`, then its proposal"))?;
+    let said = given["books"].as_object().filter(|said| !said.is_empty()).ok_or_else(|| bad("`books` must be an object: a book's `id`, then its proposal"))?;
     if said.len() > MOST {
         return Err(too_many());
     }
@@ -874,7 +874,7 @@ mod tests {
     fn what_is_said_of_a_book_is_read_to_the_letter() {
         let said = |value: Value| proposal(&value).map_err(|error| (error.code, error.detail));
         assert!(said(json!({ "proposed": { "series": null }, "reasons": { "series": "Alone." }, "note": null })).unwrap().proposed["series"].is_null());
-        for (wrong, says) in [(json!({ "title": "Mort" }), "`title` is not in a proposal"), (json!([]), "a proposal is an object"), (json!({ "reasons": { "title": 3 } }), "a proposal: ")] {
+        for (wrong, says) in [(json!({ "title": "Mort" }), "`title` is not in a proposal"), (json!([]), "a proposal must be an object"), (json!({ "reasons": { "title": 3 } }), "a proposal: ")] {
             let (code, detail) = said(wrong).unwrap_err();
             assert!(code == "connectorBadArgument" && detail.starts_with(says), "{detail}");
         }

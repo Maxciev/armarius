@@ -1804,7 +1804,15 @@
       "alignment": "Wyrównanie",
       "justified": "Wyjustowany",
       "ragged": "Niewyjustowany",
-      "scrolled": "Przewijanie"
+      "scrolled": "Przewijanie",
+      "pagesAuto": "Zależnie od okna",
+      "direction": "Kierunek czytania",
+      "ltr": "Od lewej do prawej",
+      "rtl": "Od prawej do lewej",
+      "fit": "Rozmiar strony",
+      "fitPage": "Cała strona",
+      "fitWidth": "Cała szerokość",
+      "wholeKey": "Znów cała strona (komiks, PDF)"
     },
     "aloud": {
       "name": "Czytaj na głos",

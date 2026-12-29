@@ -1642,7 +1642,15 @@
       "alignment": "Hizalama",
       "justified": "İki yana yaslı",
       "ragged": "Yaslanmamış",
-      "scrolled": "Kaydırmalı"
+      "scrolled": "Kaydırmalı",
+      "pagesAuto": "Pencereye göre",
+      "direction": "Okuma yönü",
+      "ltr": "Soldan sağa",
+      "rtl": "Sağdan sola",
+      "fit": "Sayfa boyutu",
+      "fitPage": "Tam sayfa",
+      "fitWidth": "Tam genişlik",
+      "wholeKey": "Yeniden tam sayfa (çizgi roman, PDF)"
     },
     "aloud": {
       "name": "Sesli oku",

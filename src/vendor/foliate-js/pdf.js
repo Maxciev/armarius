@@ -18,9 +18,26 @@ import { textDocument } from './pdf-text.js'
 const pdfjsPath = path => new URL(`/pdfjs/${path}`, location.href).toString()
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc
 
+// Armarius: the most a page is drawn at, in points: made larger still, its picture is stretched
+const MOST_POINTS = 32e6
+// Armarius: the size each page is drawn at, or being drawn at, and what stops that
+const drawings = new WeakMap()
+
 const render = async (page, doc, zoom) => {
-    const scale = zoom * devicePixelRatio
-    doc.documentElement.style.transform = `scale(${1 / devicePixelRatio})`
+    const paper = page.getViewport({ scale: zoom })
+    const ratio = Math.min(devicePixelRatio, Math.sqrt(MOST_POINTS / (paper.width * paper.height)))
+    const scale = zoom * ratio
+    // Armarius: at the size it has already there is nothing to draw; at another, the last asked is
+    // the only one drawn (the wheel asks several in a row), and until it is there the page before is
+    // stretched to it
+    const before = drawings.get(doc)
+    if (before?.scale === scale && before.ratio === ratio) return
+    before?.task?.cancel()
+    before?.text?.cancel()
+    const drawing = { scale, ratio }
+    drawings.set(doc, drawing)
+    const over = () => drawings.get(doc) !== drawing || !doc.defaultView
+    doc.documentElement.style.transform = `scale(${1 / ratio})`
     doc.documentElement.style.transformOrigin = 'top left'
     doc.documentElement.style.setProperty('--scale-factor', scale)
     const viewport = page.getViewport({ scale })
@@ -31,13 +48,23 @@ const render = async (page, doc, zoom) => {
     canvas.height = viewport.height
     canvas.width = viewport.width
     const canvasContext = canvas.getContext('2d')
-    await page.render({ canvasContext, viewport }).promise
+    for (const old of doc.querySelectorAll('#canvas img'))
+        Object.assign(old.style, { width: `${viewport.width}px`, height: `${viewport.height}px` })
+    drawing.task = page.render({ canvasContext, viewport })
+    try {
+        await drawing.task.promise
+    } catch (e) {
+        canvas.width = canvas.height = 0
+        if (over()) return
+        drawings.delete(doc)
+        throw e
+    }
     // Armarius: the frame runs no script, and a canvas in a document without scripts shows only
     // what it holds inside (nothing): the page drawn is shown as a picture instead
     const blob = await new Promise(resolve => canvas.toBlob(resolve))
     canvas.width = canvas.height = 0
     // (the page may have been closed while it was drawn)
-    if (!blob || !doc.defaultView) return
+    if (!blob || over()) return
     const img = doc.createElement('img')
     img.alt = ''
     img.draggable = false
@@ -48,13 +75,21 @@ const render = async (page, doc, zoom) => {
     holder.replaceChildren(img)
 
     const container = doc.querySelector('.textLayer')
+    const textContentSource = await page.streamTextContent()
+    if (over()) return
     // Armarius: drawn again at each zoom, the layers are emptied first
     container.replaceChildren()
-    const textLayer = new pdfjsLib.TextLayer({
-        textContentSource: await page.streamTextContent(),
-        container, viewport,
-    })
-    await textLayer.render()
+    const textLayer = new pdfjsLib.TextLayer({ textContentSource, container, viewport })
+    // (stopped by the drawing of another size, which empties the layer: its words are not mixed
+    // with the new ones)
+    drawing.text = textLayer
+    try {
+        await textLayer.render()
+    } catch (e) {
+        if (over()) return
+        throw e
+    }
+    if (over()) return
     // Armarius: the text is there, or there again at another size: what marks it marks it again
     doc.dispatchEvent(new Event('text-layer'))
 
@@ -79,6 +114,8 @@ const render = async (page, doc, zoom) => {
     container.onpointerdown = () => container.classList.add('selecting')
     container.onpointerup = () => container.classList.remove('selecting')
 
+    const annotations = await page.getAnnotations()
+    if (over()) return
     const div = doc.querySelector('.annotationLayer')
     div.replaceChildren()
     const linkService = {
@@ -90,7 +127,7 @@ const render = async (page, doc, zoom) => {
         },
     }
     await new pdfjsLib.AnnotationLayer({ page, viewport, div, linkService })
-        .render({ annotations: await page.getAnnotations() })
+        .render({ annotations })
 }
 
 const renderPage = async (page, getImageBlob) => {

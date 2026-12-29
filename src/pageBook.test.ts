@@ -79,6 +79,14 @@ describe("an EPUB made of pages", () => {
     expect(book.rendition).toMatchObject({ layout: "pre-paginated", spread: "none" });
   });
 
+  it("reads an AZW3 of pictures so too, whatever parts of it hold nothing", async () => {
+    const page = async () => parse(comicPage(1));
+    const book = { rendition: { layout: "reflowable" }, sections: [{ createDocument: page }, { linear: "no" }, { createDocument: page }] };
+    expect(await readAsPages(book)).toBe(true);
+    expect(book.rendition).toEqual({ layout: "pre-paginated", spread: "none" });
+    expect(await readAsPages({ sections: [{ createDocument: page }, {}, { createDocument: page }] })).toBe(false);
+  });
+
   it("leaves a novel with pictures as it is", async () => {
     const book = await epub([plate(0), chapter(1), plate(1), chapter(2), plate(2), chapter(3)]);
     expect(await readAsPages(book)).toBe(false);

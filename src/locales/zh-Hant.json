@@ -1561,7 +1561,15 @@
       "alignment": "對齊方式",
       "justified": "左右對齊",
       "ragged": "不左右對齊",
-      "scrolled": "捲動"
+      "scrolled": "捲動",
+      "pagesAuto": "隨視窗而定",
+      "direction": "閱讀方向",
+      "ltr": "由左至右",
+      "rtl": "由右至左",
+      "fit": "頁面大小",
+      "fitPage": "整頁",
+      "fitWidth": "占滿寬度",
+      "wholeKey": "恢復顯示整頁（漫畫、PDF）"
     },
     "aloud": {
       "name": "朗讀",
