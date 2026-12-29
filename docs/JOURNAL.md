@@ -5495,3 +5495,25 @@ These rules were proposed in the session's brief and are decided here; the maint
 **Not tried**: ISFDB answering, in any way; Armarius's own window; the other 268 series; a library in another language; a check without a Hardcover key on ISFDB's omnibus volumes, beyond the tests on saved pages; the time to match the results again when the page opens.
 
 **Seen, and left**: a book ISFDB announces for a month of this year, without a day, is told missing instead of coming once the results are matched again (`refresh`): the month is not kept. The line above a series says "numbers from Hardcover's list", true of an added volume by its number, not by its source. The website's privacy page was not read for what the README now says of ISFDB.
+
+### A message stood on "Accept this book" (2026-12-29)
+
+Found by the maintainer in "To organize": a cover deleted is said at the bottom of the page ("Cover deleted", with "Undo"), on the bar that holds "Skip" and "Accept this book", which is what is pressed next. The message had to be closed by its cross first, or waited out for 15 s.
+
+**The cause** `[seen]`: a message is lifted above what stands at the page's foot (`useLift` in `Messages.tsx`), but only above what the page holds itself: the bar of the books chosen and the reader's foot. The bar of a book to organize is deep inside the page (`SortBook.tsx`), and was not looked for.
+
+**What changes**: that bar says it stands at the foot of its page (`pageFoot.ts`, by its `ref`), and a message is said 10 px above it, as above the two others. Three things differ from them, since this bar is held at the foot of what scrolls and is not laid over the page:
+
+- It moves when the page is scrolled to its end, without changing size: where it is is measured again at each scroll, while a message is shown and such a bar exists.
+- In a window taller than the book's card it ends higher than the page. It is cleared only where the message would stand on it; a message that fits under it stays at the page's end.
+- Under a book's page or the reader (the page is `inert`) it is not minded.
+
+How tall the message is, is measured on the message, not on its place: a window lower than 600 px stretches the place down from the page's top, so that its height would change with the lift, and the lift with it, without end `[thought]` (seen on reading the first version again, before it was tried; the version merged cannot do it, as nothing it watches changes with the lift).
+
+**In the window** `[measured]`, on the made-up library of the browser (`devMock.ts`), a batch of 49 books, 1,280 by 820, Omarchy's theme, in French: the bar is at 694 to 810 and the message at 620 to 684 (it was on the bar, 14 px above the page's end); the page scrolled to its end, the bar at 637 to 754 and the message at 564 to 627, moved 2 to 8 ms after the scroll was told (four times); the message closed, the place back where it was. At 1,280 by 560, where the place is stretched: the bar at 438 to 554, the message at 364 to 428, and one place only over a second. Looked at in light, dark and the light oak bookcase, in English and German, at 1,280 by 820, 900 by 600 and 400 by 600: at the two narrow sizes the list is above the book and the bar comes only once scrolled to, and the message goes above it then.
+
+**Tests**: nine of the window, in `saidAtFoot.test.tsx`; the first, on the whole window with a batch open, fails on `main` (the place is not lifted). Where things are is given by the test: jsdom lays nothing out.
+
+**Not tried**: the application's own window; a cover really deleted (the message was said from the page's console, in the words of the real one); a window taller than the book's card, beyond the test; right-to-left languages; the two other bars at the foot, whose code is the same as before but for the constant's name.
+
+**Seen, and left**: the message above the bar covers the last line of what is above it (a button, a row of the list) for as long as it shows; the page scrolls under it.
