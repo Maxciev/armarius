@@ -5,6 +5,7 @@ import { assistantStandIn } from "./devAssistant";
 import { discoverStandIn } from "./devDiscover";
 import { DevFields } from "./devFields";
 import { foundStandIn } from "./devFound";
+import { TextStandIn } from "./madeUpText";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book, BookEdit, ConnectorSettings, ConnectorState, MailAccount, MailSignIn } from "./types";
 import { CONNECTOR_OFF } from "./connector";
@@ -408,8 +409,23 @@ export function installDevMock() {
     async () => ((await libraryView())?.books ?? []) as unknown as Book[],
     () => emit("discover-changed", null),
   );
+  // the text's index (docs/TEXT.md), on texts made up for the library's books: ?text=ready in the
+  // address, made already; ?text=making and ?text=stopped, a third of it; without it, off. Once
+  // turned on, it is made in some fifteen seconds.
+  const text = new TextStandIn((index) => emit("text-index", index));
+  const textBooks = async () => ((await libraryView())?.books ?? []) as unknown as Book[];
+  const textAsked = new URLSearchParams(location.search).get("text");
+  if (textAsked && textAsked !== "off") {
+    text.on = true;
+    text.paused = textAsked === "stopped";
+    void textBooks().then((books) => (text.done = textAsked === "ready" ? books.length : Math.ceil(books.length / 3)));
+  }
+  window.setInterval(() => {
+    if (text.on && !text.paused) void textBooks().then((books) => text.state(books).state === "making" && text.read(books, Math.ceil(books.length / 30)));
+  }, 500);
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
+      if (text.answers(cmd)) return text.answer(cmd, args, await textBooks());
       if (found.answers(cmd)) return found.answer(cmd, args);
       if (discover.answers(cmd)) return discover.answer(cmd, args);
       if (assistant.answers(cmd)) return assistant.answer(cmd, args);
