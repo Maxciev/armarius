@@ -9,6 +9,7 @@ use base64::Engine;
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::{Read, Write};
+use std::sync::atomic::AtomicUsize;
 
 mod kobo;
 
@@ -22,6 +23,8 @@ struct House {
     data: PathBuf,
     server: Server,
     told: Arc<Mutex<Vec<ServedState>>>,
+    /// How many times the window was told that an e-reader synced.
+    synced: Arc<AtomicUsize>,
     /// The books it said were written.
     written: Arc<Mutex<Vec<i64>>>,
 }
@@ -114,13 +117,16 @@ fn house(name: &str, books: usize) -> House {
     let told = Arc::new(Mutex::new(Vec::new()));
     let written = Arc::new(Mutex::new(Vec::new()));
     let (hears, reads) = (told.clone(), written.clone());
+    let synced = Arc::new(AtomicUsize::new(0));
+    let counts = synced.clone();
     let server = Server::new(&data, Some("127.0.0.1:0".into()), move |told| match told {
         Told::State(state) => lock(&hears).push(state),
         Told::Books(ids) => lock(&reads).extend(ids),
+        Told::Readers => _ = counts.fetch_add(1, Ordering::Relaxed),
     });
     server.follow(&on(), Some(PASSWORD));
     assert_eq!((server.state().listening, server.state().failed), (true, None));
-    House { root, library, data, server, told, written }
+    House { root, library, data, server, told, synced, written }
 }
 
 struct Answered {
@@ -462,7 +468,7 @@ fn a_book_is_read_with_the_window_s_engine() {
     index::wait_for_thumbs(&data);
     let server = Server::new(&data, Some("127.0.0.1:0".into()), |_| {});
     server.follow(&on(), Some(PASSWORD));
-    let house = House { root, library, data, server, told: Arc::default(), written: Arc::default() };
+    let house = House { root, library, data, server, told: Arc::default(), synced: Arc::default(), written: Arc::default() };
 
     // the page names the file and what the engine calls it, and holds nothing else of the book
     let reads = |address: &str| {
@@ -642,7 +648,7 @@ fn a_card_does_not_lead_out_of_its_book() {
     index::wait_for_thumbs(&data);
     let server = Server::new(&data, Some("127.0.0.1:0".into()), |_| {});
     server.follow(&on(), Some(PASSWORD));
-    let house = House { root, library, data, server, told: Arc::default(), written: Arc::default() };
+    let house = House { root, library, data, server, told: Arc::default(), synced: Arc::default(), written: Arc::default() };
 
     let lines = to_the_end(&house, "/opds/search?q=hostile");
     let given: Vec<&str> = lines[0].links.iter().filter(|(rel, ..)| rel.ends_with("acquisition")).map(|(_, href, _)| href.as_str()).collect();
@@ -1007,7 +1013,7 @@ fn a_place_is_given_back_to_another_device() {
     let again = Server::new(&house.data, Some("127.0.0.1:0".into()), |_| {});
     house.server.stop();
     again.follow(&on(), Some(PASSWORD));
-    let house = House { server: again, root: house.root.clone(), library: house.library.clone(), data: house.data.clone(), told: Arc::default(), written: Arc::default() };
+    let house = House { server: again, root: house.root.clone(), library: house.library.clone(), data: house.data.clone(), told: Arc::default(), synced: Arc::default(), written: Arc::default() };
     let whole =
         serde_json::json!({ "document": document, "percentage": 0.4213, "progress": "/body/DocFragment[11]/body/p[7]/text().123", "device": "Kobo_clara", "device_id": "1A2B", "timestamp": at });
     assert_eq!(kosync(&house, "GET", &address, "Ann", KEY, ""), (200, whole));

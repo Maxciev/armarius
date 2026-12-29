@@ -5229,6 +5229,23 @@ A trial: **no Kobo has done it yet**. What is known of the calls, and what each 
 - **Tests**: 31 in the Rust with a Kobo played on `127.0.0.1` and a settings file in a made-up folder, five in the window (`koboSync.test.tsx`). Looked at in the browser mode, on made-up books: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English, German and Arabic.
 - **Not tried**: a Kobo, of any age; the house's network; what a Kobo does with its highlights once the sync is turned off (the window says it may erase those of the books received this way, `[thought]`). The words of the languages other than English and French were read by no native speaker.
 
+### The library given to the house, joined and tried (session NW6, 2026-12-29)
+
+The Rust (NW1, NW3 to NW5) and the window (NW2, on stand-ins) had never been run together. They are now, in the application built for release, on `127.0.0.1` alone and a made-up library of 1,000 books.
+
+- **`scripts/served-run.mjs`** plays the callers from outside, each as its own source says it does: a reading application that follows the catalogue's links to the end, a browser, two KOReaders, a Kobo made from a folder. `against` runs them on any server of this computer (any other address is refused); `time` measures.
+- **`window-run.mjs pages` gains the steps `served-*`** (`scripts/served-steps.mjs`): in Settings, a password of seven characters refused, one with accents taken, sharing turned on; the players; the run's own Kobo told to sync with a shelf of three books, its settings file changed by one line and put back byte for byte; who called, shown; turned off, nothing answers. The port is one the system gives (`ARMARIUS_SERVE_AT`).
+- **Found by it, put right**:
+  - Settings went on saying "The Kobo has not synced yet" after a sync: nothing told the window, which reads the e-readers again only after something done there. It hears `readers-changed` now.
+  - "Turn on" could not be pressed where the server listens on this computer alone: the window judged by how the address looks. It goes by the reach chosen in Settings.
+  - The least length of a password was said only once one had been refused. The window says it beforehand, in the 17 languages.
+- **The README** says what is given, to whom and when ("What works today", "Privacy").
+- **How long an answer takes**, at 10,000 made-up books, the server built for release, ten passages, twice (the slower median of the two): the first feed 4.4 ms, a page of 50 new books 66.1, authors 14.4, series 3.8, tags 4.6, a search in the catalogue 8.4, the first page in a browser 5.5, a search there 4.5, a book's page 4.4, a small cover 4.5. These hold the connection's opening, one a question.
+- **Ceilings proposed, not set**: by the rule of the others (twice the slowest median of ten runs on GitHub's runners), which these figures of one computer are not. In their place meanwhile: 140 ms for the page of new books, 30 ms for the rest. To set them, `served-run.mjs time` has to run in the job `budgets` ten times.
+- **Seen, and left**: twice the program of the run, Node, was gone without a word, its exit code 127 the one time it was kept: once in a run of the window, once in 30 runs of the players on the server alone, which went on answering. Two sessions before met the same code (75f was one), when there was no server. The cause is not known.
+- **Tests**: four of the script, three of the window, one assertion in the Rust. Six whole runs of the steps: light and dark at 1,280 by 820 in English; light, dark and light oak at 900 by 600 in German; the pictures looked at.
+- **Not tried**: a real reading application, a phone, KOReader, a Kobo; the house's network and the firewall's question; the steps on a Mac or on Linux; 400 by 600 in the window itself (NW2 and NW5 looked at it in a browser).
+
 ### Books found in others, named (session TX4, 2026-12-29)
 
 "Books found in others" says what two books share by its name, and two books that are the same text are listed in "Duplicates", where they are merged as the others. What it follows: [TEXT.md](TEXT.md), decision 11.

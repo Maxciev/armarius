@@ -1255,7 +1255,7 @@
     "passwordFirst": "Escolha primeiro uma senha, abaixo.",
     "notListening": "O compartilhamento está ativado, mas nenhum aparelho consegue alcançá-lo. Desative e ative de novo.",
     "notRead": "Não foi possível ler o estado do compartilhamento.",
-    "passwordHint": "Cada aparelho precisa informá-la. Escolha uma que você não use em nenhum outro lugar.",
+    "passwordHint": "Cada aparelho precisa informá-la. Escolha uma que você não use em nenhum outro lugar. Pelo menos {{least}} caracteres.",
     "vault": "Ela fica guardada no cofre seguro do sistema, que a criptografa.",
     "file": "Este sistema não tem um cofre seguro, ou ele continuou bloqueado: a senha fica no arquivo de ajustes do Armarius, sem criptografia.",
     "passwordSaved": "A senha está salva.",
