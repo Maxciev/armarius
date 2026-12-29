@@ -21,7 +21,7 @@ Read in the code on 2026-12-28 `[seen]`.
 Taken by the main session on 2026-12-28. The journal's "Ideas for the reader" (2026-11-27) is the maintainer's: goals the reader sets, kind words, never a reproach.
 
 1. **When a book was finished is on its card**: `finished`, a list of days at the card's top, one for each time it was read to its end. An earlier version of Armarius keeps the key. It is written when the book becomes read and the day is known (in Armarius's reader: that day; on an e-reader: the day the reader says; from a file: the day the file says), and by hand on the book's page. A book marked read by hand, or several at once, gets no day unless the user gives one: a book read ten years ago is not this month's.
-2. **A book set aside** is a third status, `aside`. `[thought]` An earlier version of Armarius shows such a book as one being read: RL1 reads what 0.9.3 does of a status it does not know before building on it.
+2. **A book set aside** is a third status for the window, `aside`, and a key of its own on the card: `aside`, the moment it was set aside, beside `reading`, which keeps how far it was read. Not a status of `reading`: 0.9.3 shows a status it does not know as "not read" `[seen]` (`folder/index.rs` keeps "read" and "reading" alone), and, worse, writes "reading" over it each time an e-reader that has the book begun is plugged in `[seen]` (`sync_reading`). A key it does not know, it keeps. In 0.9.3 such a book shows as what `reading` says: being read, or not begun.
 3. **"To read" is a shelf of the library**, with an identity of its own (`to-read`), made the first time a book is put on it and pinned in the menu: an ordered list, moved by hand, that every computer has. "Read next" on a book puts it there; a book that becomes read leaves it.
 4. **The time and the pages are a journal, one file a computer and a year**: `<library>/.armarius/computers/<computer>/journal/<year>.jsonl`, a line for each stretch read in Armarius's reader. Only that computer writes it, at its end: no sync tool ever sees two versions. The statistics read every computer's files. Time is counted while a book is shown and a page was turned in the last two minutes.
 5. **Pages are the reader's own**, the ones its foot shows (1,500 characters a page): a stretch's pages are the part read, times the book's pages. A card keeps no number of pages.
@@ -40,7 +40,8 @@ Left out: a public profile, friends, challenges with others; reviews written in 
 ```
 book.json gains, at its top
   "finished": [ "2026-03-14", "2027-01-02" ]         days, oldest first
-  reading.status may be "aside"
+  "aside": "2026-12-28T21:40:12Z"                    when it was set aside; absent for the others
+  reading.status stays "reading" or "read"
 
 <library>/.armarius/shelves/to-read.json             a shelf like the others, with  "kind": "toRead"
 
@@ -108,11 +109,27 @@ readings_bring's books gain the same three
 
 ### Changed while built
 
-Nothing yet.
+By RL1, on 2026-12-29:
+
+- **`aside` is kept at the card's top**, not in `reading.status` (decision 2). For the window nothing changes: `Book.read` says "aside". A book read is never set aside: `book_set_aside(id, true)` on one writes nothing, and becoming read takes the word away. `book_set_aside(id, false)` gives back "being read" when the book was.
+- **`book_set_read`**: with `on` on a book read already, the day is added: read once more. With `read: false` the days finished go too; Ctrl+Z gives them back, and the book's earlier card, with them, is in its `history/` (so in `book_undo`), as each time days are taken off.
+- **`book_mark_reading` writes today when the book becomes read by it, not when a book read already is read again**: the window adds that day itself (`book_finished` with the days there are and today).
+- **`book_finished` does not change the status.** A day that is none, or after today, is refused: `badDate`, as in `book_set_read`.
+- **`book_rate(id, 0)` is `null`.** `Book.rating` is still in half stars, 0 to 10, as it was; what `book_rate` takes is in stars.
+- **A book that becomes read leaves "To read" whoever says it** (the window, the reader, an e-reader, a file of readings), and one on it that is read once more too. Ctrl+Z of a mark made in the window, or of a file of readings, puts it back at its place and answers `shelves: true`. What Armarius's reader (`book_mark_reading`) and an e-reader mark is no gesture of Ctrl+Z, as before: the book is put back on the shelf by hand. Their answers do not say that the shelf changed: the window reads the shelves again when a book becomes read. When two books are made one, the shelf is left as it is.
+- **The shelf's name in its file is "To read"**, for a version that does not know its `kind`: the window shows its own word.
+- **`shelf_order` is no gesture of Ctrl+Z** (as a shelf's name). A book of the shelf it does not name keeps its place; one that is not on the shelf is not put on it. `shelfSmart` for a shelf that is a search.
+- **Four kinds of gesture more**: `aside`, `notAside`, `finished`, `rated`.
+- **`facets` gains `aside: number`**; the search box has `read:aside`. "unread" still means "not finished", a book set aside among them.
+- **An e-reader's book can say "aside"** (KOReader's "abandoned" and "on hold"): `ReaderBook.read.status`. It is taken when it is later than the library's own word. One set aside in the library is being read again once it was read on there since.
+- **`goals`, `set_goals`** answer `goalsUnreadable`, `newerLibrary`, `goalsChanged`; a goal under one is none.
+- **`reading_year`, `goals_now`** answer `searchNotReady` while the index is made, as the search does. Days, weeks and months are those of the computer that asks. A year's list of the books finished holds a book twice when it was finished twice; the authors, tags, languages and ratings count it once.
+- **`reading_note`** keeps nothing, and says nothing, for a book that is not the library's.
+- **The window's calls that name a book's days in a conflict of two cards** can meet two fields more, `aside` and `finished`.
 
 ## Tried, and not tried
 
-Nothing yet.
+By RL1: tests alone, on made-up libraries and made-up readers. Not tried: the window, a real e-reader, two computers writing the same library through a sync tool, 0.9.3 itself opening a card of today (a stand-in of how it reads and writes one was).
 
 ### What only hands can do
 

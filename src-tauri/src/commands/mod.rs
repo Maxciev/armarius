@@ -2,5 +2,6 @@
 //! (docs/AFTER-1.0.md, "Where sessions meet").
 
 pub mod fields;
+pub mod reading_life;
 pub mod served;
 pub mod text;
