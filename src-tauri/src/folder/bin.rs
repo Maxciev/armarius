@@ -417,6 +417,7 @@ pub(crate) fn take_out_all(library: &Path, out: &[(&str, PathBuf)]) -> Result<()
             }
             return Err(why);
         }
+        super::cut_point();
     }
     for (at, ..) in &found {
         let _ = fs::remove_file(at.join(NOTE_FILE));

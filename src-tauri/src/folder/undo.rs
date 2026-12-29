@@ -34,6 +34,7 @@
 
 use super::apply::{tidy_back, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry, history};
+use super::create::hash_file;
 use super::{bin, edit, fields, find, index, names, notes, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -583,6 +584,20 @@ pub struct Turned {
     pub stopped: bool,
 }
 
+impl Turned {
+    /// Notes what a step changed, for the window.
+    fn tell(&mut self, effects: Vec<Effect>) {
+        for effect in effects {
+            match effect {
+                Effect::Changed(book) => self.changed.push(*book),
+                Effect::Gone(id) => self.gone.push(id),
+                Effect::Shelf => self.shelves = true,
+                Effect::Field => self.fields = true,
+            }
+        }
+    }
+}
+
 /// What a step done or taken back changed.
 enum Effect {
     Changed(Box<Book>),
@@ -673,14 +688,7 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
                 entry.steps[at] = Step { way: next, state: if back { State::Undone } else { State::Done } };
                 turned.count += way.books().saturating_sub(left.len());
                 turned.left.extend(left);
-                for effect in effects {
-                    match effect {
-                        Effect::Changed(book) => turned.changed.push(*book),
-                        Effect::Gone(id) => turned.gone.push(id),
-                        Effect::Shelf => turned.shelves = true,
-                        Effect::Field => turned.fields = true,
-                    }
-                }
+                turned.tell(effects);
             }
             // (a merge done again whose notes cannot be brought just now stops there: the other
             // book stays, with its notes, and the rest can be done again)
@@ -694,6 +702,18 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
                     entry.steps[at].state = State::Left;
                 }
                 turned.left.push(LeftAlone { title: title_of(&way), error });
+                // (the file that was to replace another did not come: that one comes back, or the book
+                // would have neither)
+                if entry.what.kind == Kind::Attach && !back && matches!(way, Way::Files { on: true, .. }) {
+                    let state = entry.steps[at].state;
+                    for step in entry.steps[..at].iter_mut().filter(|step| step.state == State::Done && matches!(step.way, Way::Files { on: false, .. })) {
+                        if let Ok((next, effects, _)) = turn_way(library, data, &step.way, true, true, now, bins) {
+                            *step = Step { way: next, state };
+                            turned.count = turned.count.saturating_sub(1);
+                            turned.tell(effects);
+                        }
+                    }
+                }
             }
         }
         progress(done, total);
@@ -804,6 +824,20 @@ fn has_file((card, dir): &(Card, PathBuf), file: &BookFile) -> bool {
     card.files.iter().any(|f| same_file(f, file) && card::own_file(dir, &f.name).is_some())
 }
 
+/// The name of this file in the book's folder when the card names no such file: a program killed
+/// between the card and the folder left it so. Known by its content, for another file may have its
+/// name; when the card did not give the content, by its name and its size.
+fn unnamed(dir: &Path, card: &Card, file: &BookFile) -> Option<String> {
+    let names = fs::read_dir(dir).ok()?.flatten().map(|e| e.file_name().to_string_lossy().into_owned());
+    names.filter(|name| !card.files.iter().any(|f| f.name.eq_ignore_ascii_case(name))).find(|name| {
+        let Some(path) = card::own_file(dir, name).filter(|path| fs::metadata(path).is_ok_and(|m| m.len() == file.size)) else { return false };
+        match &file.sha256 {
+            Some(sha256) => hash_file(&path).is_ok_and(|(hash, _)| hash == *sha256),
+            None => *name == file.name,
+        }
+    })
+}
+
 /// The last look before a merge done again sends the book `other` away: every note it shows is in
 /// the book kept. Both are held until what is answered is dropped: no note is written in between.
 fn notes_are_kept(library: &Path, data: &Path, steps: &[Step], other: &str) -> AppResult<super::lock::Held> {
@@ -848,15 +882,17 @@ fn other_has_them(library: &Path, data: &Path, from: &[Step], files: &[BookFile]
 }
 
 /// Whether the file that replaces another is there to take its place, before that one goes to the
-/// bin again: in the library's bin, or in the book still. `from`: the steps of the gesture from the
-/// one of the file replaced on. (One that was not in the folder when it was taken off the card comes
-/// back to the card alone, as it was.)
+/// bin again: in the book, or to come out of the library's bin by a step that is still to be done
+/// (one given up brings nothing). `from`: the steps of the gesture from the one of the file replaced
+/// on. (One that was not in the folder when it was taken off the card comes back to the card alone,
+/// as it was.)
 fn replacement_comes(library: &Path, data: &Path, from: &[Step]) -> bool {
     from.iter().all(|step| {
         let Way::Files { book, files, on: true, entries, .. } = &step.way else { return true };
-        files.iter().enumerate().all(|(n, file)| match entries.get(n) {
-            Some(entry) => entry.is_empty() || bin::holds(library, entry),
-            None => card_of(library, data, book).is_some_and(|book| has_file(&book, file)),
+        let Some(book) = card_of(library, data, book) else { return false };
+        files.iter().enumerate().all(|(n, file)| {
+            let comes = |entry: &String| entry.is_empty() || bin::holds(library, entry) || unnamed(&book.1, &book.0, file).is_some();
+            has_file(&book, file) || (step.state == State::Undone && entries.get(n).is_some_and(comes))
         })
     })
 }
@@ -968,28 +1004,42 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
                 if let Some((file, _)) = files.iter().zip(entries).find(|(file, entry)| !entry.is_empty() && !card::plain_name(&file.name)) {
                     return Err(AppError::new("notInBin", &file.name));
                 }
-                let out: Vec<(&str, PathBuf)> = files.iter().zip(entries).filter(|(_, entry)| !entry.is_empty()).map(|(file, entry)| (entry.as_str(), dir.join(&file.name))).collect();
+                let mut out: Vec<(&str, PathBuf)> = Vec::new();
+                for (file, entry) in named.iter_mut().zip(entries).filter(|(_, entry)| !entry.is_empty()) {
+                    // (out already, by a program killed before it wrote the card)
+                    let already = if bin::holds(library, entry) { None } else { unnamed(&dir, &open.card, file) };
+                    match already {
+                        Some(name) => file.name = name,
+                        None => out.push((entry.as_str(), dir.join(&file.name))),
+                    }
+                }
                 bin::take_out_all(library, &out).map_err(|e| AppError::new("notInBin", e))?;
                 open.write(|card| {
-                    for file in files {
+                    for file in &named {
                         if !card.files.iter().any(|f| same_file(f, file)) {
                             card.files.push(file.clone());
                         }
                     }
                     changed_back(card, "files", back_changed);
                 })?;
+                super::cut_point();
             } else {
                 let had = open.card.files.clone();
-                // One neither on the card nor in the folder left already, and the program was killed
-                // before the journal said so: it is looked for in the bin, or it could not come back.
-                let gone = |file: &BookFile| !named_now(file) && card::own_file(&dir, &file.name).is_none();
-                let there = |file: &BookFile| bin::holding(library, &dir, file).ok_or_else(|| AppError::new("notInBin", &file.name));
-                let away: Vec<Option<(String, String)>> = named.iter().map(|file| gone(file).then(|| there(file)).transpose()).collect::<AppResult<_>>()?;
-                // (under the name it had last: an attached file is noted under its first one)
-                for (file, left) in named.iter_mut().zip(&away) {
-                    if let Some((_, name)) = left {
-                        file.name = name.clone();
-                    }
+                // One the card does not name was taken off it already, by a program killed before the
+                // journal said so: it is in the folder still, or in the bin, or it could not come back.
+                // (Under the name it had last: an attached file is noted under its first one.)
+                let mut away: Vec<Option<String>> = Vec::new();
+                for file in &mut named {
+                    let (entry, name) = if named_now(file) {
+                        (None, file.name.clone())
+                    } else if let Some(name) = unnamed(&dir, &open.card, file) {
+                        (None, name)
+                    } else {
+                        let (entry, name) = bin::holding(library, &dir, file).ok_or_else(|| AppError::new("notInBin", &file.name))?;
+                        (Some(entry), name)
+                    };
+                    file.name = name;
+                    away.push(entry);
                 }
                 // off the card first (a cut then leaves a file the card does not name, never a
                 // card naming a file that is gone), then to the library's bin, to be put back
@@ -997,13 +1047,17 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, n
                     card.files.retain(|f| !files.iter().any(|file| same_file(f, file)));
                     changed_back(card, "files", back_changed);
                 })?;
+                super::cut_point();
                 for (file, left) in named.iter().zip(&away) {
-                    if let Some((entry, _)) = left {
+                    if let Some(entry) = left {
                         next_entries.push(entry.clone());
                         continue;
                     }
                     match bin::file_away(library, &dir, file, title) {
-                        Ok(entry) => next_entries.push(entry),
+                        Ok(entry) => {
+                            next_entries.push(entry);
+                            super::cut_point();
+                        }
                         Err(error) => {
                             // one is open in another program: all stay, those gone come back
                             let back = |(file, entry): (&BookFile, &String)| entry.is_empty() || bin::take_out(library, entry, &dir.join(&file.name)).is_ok();
@@ -1144,11 +1198,14 @@ fn values_back(open: &mut Open, id: i64, were: &[OwnValue], kept: &str, now: i64
     Ok(Way::values(id, &before.into_inner(), &open.card, again, were.iter().map(|was| was.field.as_str())))
 }
 
-/// Two entries of a card's files that are one file: the same content, else the same name.
+/// Two entries of a card's files that are one file: the same content, else the same name; and the
+/// same size when one of them alone gives its content (a file replaced and the one that took its
+/// name are two).
 fn same_file(a: &BookFile, b: &BookFile) -> bool {
     match (&a.sha256, &b.sha256) {
         (Some(x), Some(y)) => x == y,
-        _ => a.name == b.name,
+        (None, None) => a.name == b.name,
+        _ => a.name == b.name && a.size == b.size,
     }
 }
 

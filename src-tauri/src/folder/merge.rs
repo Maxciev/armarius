@@ -1109,6 +1109,142 @@ mod tests {
         }
     }
 
+    /// A step given up brings nothing, though its file is in the bin: the new PDF taken off by a
+    /// Ctrl+Z that was stopped, then another gesture. The earlier one does not leave for it.
+    #[test]
+    fn a_replacement_half_given_up_leaves_the_earlier_file() {
+        for earlier in ["scan0001.pdf", "Mort - Terry Pratchett.pdf"] {
+            let (place, id, _) = two_morts("replacement-half");
+            let dir = with_a_pdf_named(&place, id, earlier);
+            attached(&place, id, b"the new PDF");
+            let cancel = AtomicBool::new(false);
+            let stop = |_: usize, _: usize| cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+            assert!(undo::turn(&place.library, &place.data, None, true, 2_000_000_000, &cancel, &stop, &refusing()).unwrap().stopped);
+            undo::record(&place.data, &place.library, What { kind: Kind::Sent, count: 1, name: String::new() }, vec![], 1_795_500_000).unwrap();
+            assert!(turn(&place, true).kept);
+            for back in [true, false, true, false] {
+                let turned = turn(&place, back);
+                assert_eq!(pdfs(&dir), (vec![earlier.to_string()], vec![earlier.to_string()]));
+                assert!(turned.what.is_none() || turned.count + turned.left.len() > 0, "nothing done is said");
+            }
+        }
+    }
+
+    /// The new PDF is in the bin and cannot come out of it, its place taken: the earlier one stays.
+    #[test]
+    fn a_replacement_that_cannot_come_leaves_the_earlier_file() {
+        let (place, id, _) = two_morts("replacement-taken");
+        let dir = with_a_pdf_named(&place, id, "scan0001.pdf");
+        attached(&place, id, b"the new PDF");
+        assert!(turn(&place, true).left.is_empty());
+        let by_hand = dir.join("Mort - Terry Pratchett.pdf");
+        fs::write(&by_hand, b"put there by hand").unwrap();
+        let turned = turn(&place, false);
+        assert_eq!((turned.count, turned.left.iter().map(|l| l.error.code).collect::<Vec<_>>()), (0, vec!["notInBin"]));
+        fs::remove_file(by_hand).unwrap();
+        for back in [false, true, false] {
+            assert_eq!(pdfs(&dir), (vec!["scan0001.pdf".into()], vec!["scan0001.pdf".into()]));
+            assert_eq!(fs::read(dir.join("scan0001.pdf")).unwrap(), b"the earlier PDF");
+            turn(&place, back);
+        }
+    }
+
+    /// Set for the process that is killed: the test's folder, and "back" or "again".
+    const KILLED: &str = "ARMARIUS_KILLED_TURN";
+
+    /// Not a test of its own: the process `killed_at` starts, which turns the last gesture and is cut.
+    #[test]
+    fn a_turn_to_be_killed() {
+        let Ok(asked) = std::env::var(KILLED) else { return };
+        let (tmp, way) = asked.split_once('|').unwrap();
+        let tmp = PathBuf::from(tmp);
+        undo::turn(&tmp.join("library"), &tmp.join("data"), None, way == "back", 2_000_000_000, &AtomicBool::new(false), &|_, _| {}, &refusing()).unwrap();
+    }
+
+    /// Turns the last gesture in another process, which ends at the `at`-th step of its writing, then
+    /// opens the library as the next start does. False when it had fewer steps, and went to its end.
+    fn killed_at(place: &Place, back: bool, at: usize) -> bool {
+        index::close(&place.data);
+        let mut program = std::process::Command::new(std::env::current_exe().unwrap());
+        program.args(["--exact", "folder::merge::tests::a_turn_to_be_killed"]).env(KILLED, format!("{}|{}", place.tmp.display(), if back { "back" } else { "again" }));
+        let ended = program.env("ARMARIUS_CUT_AT", at.to_string()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().unwrap();
+        folder::open(&place.data, &place.library, 0).unwrap();
+        !ended.success()
+    }
+
+    /// Found by the reader of this change: a replacement taken back, or done again, by a program
+    /// killed at each step of it, then turned once more. The book always has one of the two PDFs, the
+    /// one its card describes, and the other is in the bin.
+    #[test]
+    fn a_replacement_killed_at_each_step_leaves_one_file() {
+        let earlier = "Mort - Terry Pratchett.pdf";
+        let cut_at_each_step = |turns_before: usize, back: bool| {
+            for at in 1.. {
+                let (place, id, _) = two_morts(&format!("replaced-cut-{turns_before}-{back}"));
+                let dir = with_a_pdf_named(&place, id, earlier);
+                attached(&place, id, b"the new PDF");
+                for n in 0..turns_before + usize::from(!back) {
+                    assert!(turn(&place, n % 2 == 0).left.is_empty());
+                }
+                if !killed_at(&place, back, at) {
+                    assert_eq!(at, 5, "the steps of a replacement");
+                    break;
+                }
+                for (n, back) in [back, !back, back, !back].into_iter().enumerate() {
+                    turn(&place, back);
+                    let said = format!("{turns_before} turns before, cut at {at}, then turn {n} (back: {back})");
+                    let (named, there) = pdfs(&dir);
+                    assert_eq!((named.len(), &named), (1, &there), "{said}");
+                    let card = Card::read(&dir).unwrap();
+                    let pdf = card.files.iter().find(|f| f.format == "PDF").unwrap();
+                    let bytes = fs::read(dir.join(&pdf.name)).unwrap();
+                    assert_eq!((bytes.len() as u64, pdf.sha256.is_some()), (pdf.size, bytes == b"the new PDF"), "{said}");
+                    assert_eq!(bin::list(&place.library).unwrap().len(), 1, "{said}");
+                    if n == 0 {
+                        assert_eq!(bytes == b"the new PDF", !back, "{said}");
+                    }
+                }
+            }
+        };
+        std::thread::scope(|all| {
+            for turns_before in [0, 2] {
+                for back in [true, false] {
+                    all.spawn(move || cut_at_each_step(turns_before, back));
+                }
+            }
+        });
+    }
+
+    /// The same for a merge that brought two formats: each format is on a book that has the file, and
+    /// no folder has a book file its card does not name.
+    #[test]
+    fn a_merge_killed_at_each_step_loses_no_format() {
+        for back in [true, false] {
+            for at in 1.. {
+                let (place, _) = two_formats_in_the_bin("merge-cut");
+                if back {
+                    assert!(turn(&place, false).left.is_empty());
+                }
+                if !killed_at(&place, back, at) {
+                    assert!(at > 3, "the steps of a merge");
+                    break;
+                }
+                for (n, back) in [back, !back, back].into_iter().enumerate() {
+                    turn(&place, back);
+                    let said = format!("cut at {at}, then turn {n} (back: {back})");
+                    let mut all = Vec::new();
+                    for book in index::load(&place.data).unwrap() {
+                        let (mut named, there) = book_files(&place.library.join(&book.path));
+                        named.sort();
+                        assert_eq!(named, there, "{said}");
+                        all.extend(book.formats);
+                    }
+                    assert!(["EPUB", "AZW3", "MOBI"].iter().all(|format| all.iter().any(|f| f == format)), "{said}: {all:?}");
+                }
+            }
+        }
+    }
+
     /// The entry of the library's bin that holds a file called `name`.
     fn binned_file(place: &Place, name: &str) -> String {
         bin::list(&place.library).unwrap().into_iter().find(|b| bin::dir(&place.library).join(&b.entry).join(name).is_file()).unwrap().entry
