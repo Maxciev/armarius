@@ -11,14 +11,15 @@ import { readAsPages } from "../pageBook";
 import { useLatest } from "../latest";
 import { sayAgain, sayFailed } from "../messages";
 import { guardBook } from "../bookGuard.js";
-import { readingFileName, type ReadingLook, type ReadingPlace, type ReadingStart } from "../reading";
+import { readingFileName, type BookLook, type Direction, type ReadingLook, type ReadingPlace, type ReadingStart } from "../reading";
 import { MARGIN_LAYOUT, fontFaces, pageStyles } from "../readingPage";
 import type { Reader, Target, Where } from "./reader";
 import { LINES, atEdge, screenOf, screens } from "./scrolled";
 
 /**
  * Pages turned forward before Armarius notes on the book's card that it is being read: leafing
- * through a book to see what it is (two books that look the same, say) is not reading it.
+ * through a book to see what it is (two books that look the same, say) is not reading it. A comic
+ * or a PDF shorter than that is read once every page was turned; two pages shown count for two.
  */
 const TURNS_TO_COUNT = 10;
 
@@ -53,6 +54,8 @@ interface Options {
   format: string | null;
   place: ReadingPlace | null;
   look: ReadingLook;
+  /** What was chosen for this book alone, when its pages do not flow. */
+  own: BookLook;
   /** Where it was asked to be opened (`Reader.start`). */
   start: ReadingStart | null;
   /** The place asked was gone to, or could not be: the book is where it is from now on. */
@@ -74,6 +77,8 @@ export interface Engine extends Pick<Reader, "view" | "toc" | "fixed" | "rtl" | 
   error: unknown;
   /** The page on that side of the one shown is turned to (a book in Arabic or Hebrew goes the other way). */
   side: (to: "left" | "right") => void;
+  /** An arrow left or right: a page larger than the window is moved that way first. `held`: the key is kept down, which does not turn it. */
+  arrow: (to: "left" | "right", held: boolean) => void;
   /** There is a place to go back to (a link was followed). */
   canBack: boolean;
   /** What was last asked (`start`), once its place was gone to (`Reader.start`). */
@@ -83,6 +88,20 @@ export interface Engine extends Pick<Reader, "view" | "toc" | "fixed" | "rtl" | 
 
 /** What the pages of each book are dressed with. */
 const dressed = new WeakMap<FoliateView, string>();
+
+/** The formats whose file may say which way its pages turn, outside of what the engine reads (`reading_hints`). */
+const HINTED = ["CBZ", "CBR"];
+
+/** How pages that do not flow are shown; what was not chosen stays as the engine has it. */
+function arrange({ renderer }: FoliateView, own: BookLook, direction: Direction | null) {
+  const give = (name: "spread" | "direction" | "zoom", value: string | null) => {
+    // (given again, it would lay the pages out again)
+    if (value !== null && renderer.getAttribute(name) !== value) renderer.setAttribute(name, value);
+  };
+  give("spread", own.pages ? { one: "none", two: "both", auto: "auto" }[own.pages] : null);
+  give("direction", own.direction ?? direction);
+  give("zoom", own.fit === "width" ? "fit-width" : own.fit ? String(own.fit) : renderer.getAttribute("zoom") ? "fit-page" : null);
+}
 
 /** Size of a line and number of pages; the styles of the page itself. */
 function dress(shown: FoliateView, look: ReadingLook) {
@@ -110,20 +129,24 @@ async function reach(shown: FoliateView, start: ReadingStart | null, format: str
   return true;
 }
 
-export function useEngine({ book, format, place, look, start, onArrived, onPlace, onAway, onBookChanged }: Options): Engine {
+export function useEngine({ book, format, place, look, own, start, onArrived, onPlace, onAway, onBookChanged }: Options): Engine {
   const { t } = useTranslation();
   const [status, setStatus] = useState<Engine["status"]>("opening");
   const [error, setError] = useState<unknown>(null);
   const [view, setView] = useState<FoliateView | null>(null);
   const [toc, setToc] = useState<TocItem[]>([]);
   const [fixed, setFixed] = useState(false);
-  const [rtl, setRtl] = useState(false);
+  /** Which way the book says it turns: the engine's word, or its details'. */
+  const [turning, setTurning] = useState<Direction | null>(null);
+  const rtl = ((fixed && own.direction) || turning) === "rtl";
   const [at, setAt] = useState<Where>({ fraction: place?.fraction ?? 0, label: "", href: null });
   const [canBack, setCanBack] = useState(false);
   const [arrived, setArrived] = useState<ReadingStart | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const started = useRef(place);
   const turns = useRef(0);
+  /** In a book of pages: how many show, of how many. */
+  const spread = useRef<{ shown: number; of: number } | null>(null);
   const fraction = useRef(place?.fraction ?? 0);
   const marked = useRef(-1);
   /** The last place asked that was gone to. */
@@ -165,7 +188,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
     (by: 1 | -1, distance?: number) => {
       if (!view) return;
       // (what is scrolled inside a chapter is counted as it goes by, the wheel's with it: `scroll`)
-      if (by > 0 && (!view.renderer.scrolled || atEdge(view.renderer, 1))) turns.current += 1;
+      if (by > 0 && (!view.renderer.scrolled || distance === undefined || atEdge(view.renderer, 1))) turns.current += spread.current?.shown ?? 1;
       // (a page that cannot be turned is said once, not at each key pressed)
       (by > 0 ? view.next(distance) : view.prev(distance)).then(
         () => sayAgain("reading.turn"),
@@ -182,7 +205,22 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
     },
     [move, turn, view],
   );
-  const side = useCallback((to: "left" | "right") => turn((to === "right") !== rtl ? 1 : -1), [turn, rtl]);
+  const side = useCallback(
+    (to: "left" | "right") => {
+      const by = (to === "right") !== rtl ? 1 : -1;
+      // (a page larger than the window is turned all the same)
+      if (fixed) move(by);
+      else turn(by);
+    },
+    [move, turn, rtl, fixed],
+  );
+  const arrow = useCallback(
+    (to: "left" | "right", held: boolean) => {
+      if (fixed && view?.renderer.scrolled && (view.renderer.aside?.(to) || held)) return;
+      side(to);
+    },
+    [fixed, side, view],
+  );
   const goTo = useCallback(
     async (target: Target) => {
       try {
@@ -196,7 +234,8 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
 
   /** Notes on the card how far the book was read, once it is really being read. */
   const mark = () => {
-    if (visit.current || turns.current < TURNS_TO_COUNT) return;
+    const all = !!spread.current && turns.current > 0 && turns.current + spread.current.shown >= spread.current.of;
+    if (visit.current || (turns.current < TURNS_TO_COUNT && !all)) return;
     const percent = Math.round(fraction.current * 100);
     if (percent === marked.current) return;
     marked.current = percent;
@@ -208,7 +247,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
       .catch((e) => sayFailed(t("said.readingNotMarked"), e, { once: "reading.mark", about: book.title }));
   };
   // what is set up once, when the book opens, calls the handlers of the last drawing
-  const latest = useLatest({ look, start, onArrived, onPlace, onAway, onBookChanged, mark });
+  const latest = useLatest({ look, own, start, onArrived, onPlace, onAway, onBookChanged, mark });
 
   // the book opens once: its file is read, its pages are shown where it was left
   useEffect(() => {
@@ -226,23 +265,31 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
     (async () => {
       try {
         if (!format) throw { code: "bookFileMissing", detail: book.formats.join(", ") };
-        const [{ makeBook }, bytes] = await Promise.all([import("../vendor/foliate-js/view.js"), invoke<ArrayBuffer>("book_file", { id: book.id, format })]);
+        const [{ makeBook }, bytes, hints] = await Promise.all([
+          import("../vendor/foliate-js/view.js"),
+          invoke<ArrayBuffer>("book_file", { id: book.id, format }),
+          // (details that cannot be read are no reason not to open a comic)
+          HINTED.includes(format) ? invoke<{ direction: Direction | null } | null>("reading_hints", { id: book.id, format }).catch(() => null) : null,
+        ]);
         const opened = await makeBook(new File([bytes], readingFileName(format)));
         if (closed || !host.current) return;
         guardBook(opened);
-        // an EPUB of pages that does not say so (a comic passed through calibre): read as pages
-        if (format === "EPUB" || format === "KEPUB") await readAsPages(opened);
+        // a book of pages that does not say so (a comic passed through calibre): read as pages
+        if (["EPUB", "KEPUB", "AZW3", "AZW", "MOBI", "PRC"].includes(format)) await readAsPages(opened);
         if (closed || !host.current) return;
         shown = document.createElement("foliate-view") as FoliateView;
         host.current.replaceChildren(shown);
         shown.addEventListener("relocate", ({ detail }) => {
           const part = Number.isFinite(detail.fraction) ? Math.min(1, Math.max(0, detail.fraction as number)) : 0;
           fraction.current = part;
+          const { section } = detail;
+          spread.current = shown?.isFixedLayout && section ? { shown: (section.last ?? section.current) - section.current + 1, of: section.total } : null;
           // pages of the whole book: a page is a fixed amount of text, as in a printed book, so
           // its number does not change with the size of the window or of the letters; pages of
           // the chapter: the pages as they are laid out now
-          const inChapter = shown?.renderer.scrolled
-            ? screens(shown.renderer)
+          const flowing = !!shown?.renderer.scrolled && !shown.isFixedLayout;
+          const inChapter = flowing
+            ? screens(shown!.renderer)
             : shown?.renderer.pages && shown.renderer.pages > 2
               ? ([Math.min(Math.max(1, shown.renderer.page ?? 1), shown.renderer.pages - 2), shown.renderer.pages - 2] as [number, number])
               : undefined;
@@ -251,6 +298,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
             label: detail.tocItem?.label?.trim() ?? "",
             href: detail.tocItem?.href ?? null,
             page: detail.section ? [detail.section.current + 1, detail.section.total] : undefined,
+            pageTo: detail.section?.last === undefined ? undefined : detail.section.last + 1,
             ofBook:
               detail.location && detail.location.total > 0
                 ? [Math.min(Math.floor(detail.location.current / PLACES_A_PAGE) + 1, Math.ceil(detail.location.total / PLACES_A_PAGE)), Math.max(1, Math.ceil(detail.location.total / PLACES_A_PAGE))]
@@ -261,7 +309,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
           const looked = visit.current;
           if (looked) {
             // (a chapter scrolled says each turn of the wheel: its heights gone by are counted below)
-            if (looked.at && part > looked.at.fraction && !shown?.renderer.scrolled) looked.forward += 1;
+            if (looked.at && part > looked.at.fraction && !flowing) looked.forward += 1;
             looked.at = here;
             if (looked.forward < TURNS_TO_COUNT && !(here.cfi && here.cfi === looked.home)) return;
             visit.current = null;
@@ -295,7 +343,7 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
         shown.renderer.addEventListener("relocate", (event) => {
           const { index, reason } = (event as CustomEvent<{ index: number; reason: string | null }>).detail;
           const { scrolled: flowing, start: from = 0, size = 0 } = shown!.renderer;
-          if (!flowing) return;
+          if (!flowing || shown!.isFixedLayout) return;
           const gone = index === seen.index && size > 0 && (reason === null || reason === "scroll") ? Math.min(1, Math.max(0, (from - seen.start) / size)) : 0;
           turns.current += gone;
           // (of a place looked at, the next chapter is a page more: the jump to another place counts from 0)
@@ -305,7 +353,9 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
         setView(shown);
         setToc(opened.toc ?? []);
         setFixed(shown.isFixedLayout);
-        setRtl(opened.dir === "rtl");
+        const says = hints?.direction ?? (opened.dir === "rtl" ? "rtl" : null);
+        setTurning(says);
+        if (shown.isFixedLayout) arrange(shown, latest.current.own, says);
         dress(shown, latest.current.look);
         const left = started.current;
         const exact = left && left.format === format ? left.cfi : null;
@@ -367,6 +417,9 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
   useEffect(() => {
     if (status === "ready" && view) dress(view, look);
   }, [look, status, view]);
+  useEffect(() => {
+    if (status === "ready" && view?.isFixedLayout) arrange(view, own, turning);
+  }, [own, turning, status, view]);
 
   // the typefaces offered, for their names in the choice of typeface (the pages get their own)
   useEffect(() => {
@@ -377,5 +430,5 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
     document.head.append(style);
   }, []);
 
-  return { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, scrolled, turn, line, side, goTo, hear };
+  return { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, scrolled, turn, line, side, arrow, goTo, hear };
 }

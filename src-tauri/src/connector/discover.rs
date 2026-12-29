@@ -78,10 +78,10 @@ pub static TOOLS: [Tool; 2] = [
                             "authors": { "type": "array", "items": { "type": "string" } },
                             "series": { "type": "string" },
                             "seriesIndex": { "type": "number" },
-                            "language": { "type": "string", "description": "Of that edition (fr, en...); left out, that of the first book of `because`" },
+                            "language": { "type": "string", "description": "The language of that edition (fr, en...); if left out, that of the first book in `because`" },
                             "published": { "type": "integer", "description": "The year" },
                             "reason": { "type": "string", "description": "Why this user might like it, in their language: 300 characters at most, shown to them" },
-                            "because": { "type": "array", "items": { "type": "string" }, "description": "The `id` of the library's books it comes from, one to five" }
+                            "because": { "type": "array", "items": { "type": "string" }, "description": "The `id` of each library book it comes from, one to five" }
                         },
                         "required": ["title", "authors", "reason", "because"],
                         "additionalProperties": false
@@ -241,7 +241,7 @@ fn text_of(given: &Map<String, Value>, field: &str, longest: usize) -> AppResult
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(text)) if text.trim().chars().count() > longest => Err(bad(format!("`{field}` is too long: {longest} characters at most"))),
         Some(Value::String(text)) => Ok(Some(text.trim().to_string()).filter(|text| !text.is_empty())),
-        Some(_) => Err(bad(format!("`{field}` is a text"))),
+        Some(_) => Err(bad(format!("`{field}` must be a text"))),
     }
 }
 
@@ -251,7 +251,7 @@ fn texts_of(given: &Map<String, Value>, field: &str, longest: usize) -> AppResul
     let mut seen = HashSet::new();
     listed.retain(|text| seen.insert(text.clone()));
     if listed.is_empty() || listed.len() > FEW || listed.iter().any(|text| text.chars().count() > longest) {
-        return Err(bad(format!("`{field}` is a list of one to {FEW} texts, {longest} characters each at most")));
+        return Err(bad(format!("`{field}` must be a list of one to {FEW} texts, {longest} characters each at most")));
     }
     Ok(listed)
 }
@@ -260,7 +260,7 @@ fn texts_of(given: &Map<String, Value>, field: &str, longest: usize) -> AppResul
 /// an assistant chooses, and the first two leave the computer: they are held as a guess's are.
 fn suggestion(given: &Value) -> AppResult<Suggestion> {
     const FIELDS: [&str; 8] = ["title", "authors", "series", "seriesIndex", "language", "published", "reason", "because"];
-    let given = given.as_object().ok_or_else(|| bad("a book is an object, with `title`, `authors`, `reason` and `because`"))?;
+    let given = given.as_object().ok_or_else(|| bad("each book must be an object with `title`, `authors`, `reason` and `because`"))?;
     if let Some(field) = given.keys().find(|field| !FIELDS.contains(&field.as_str())) {
         return Err(bad(format!("`{}` is not a field of a book, which has: {}", tidy(field, 40), FIELDS.join(", "))));
     }
@@ -275,26 +275,28 @@ fn suggestion(given: &Value) -> AppResult<Suggestion> {
     }
     let reason = needed("reason", REASON)?;
     if has_an_address(&reason) {
-        return Err(bad("`reason` holds an address: it is a sentence for the user, and Armarius finds the shops itself"));
+        return Err(bad("`reason` holds an address: write a sentence for the user, Armarius finds the shops itself"));
     }
     let series_index = match given.get("seriesIndex") {
         None | Some(Value::Null) => None,
-        Some(index) => Some(index.as_f64().filter(|index| (0.0..100_000.0).contains(index)).ok_or_else(|| bad("`seriesIndex` is a number"))?),
+        Some(index) => Some(index.as_f64().filter(|index| (0.0..100_000.0).contains(index)).ok_or_else(|| bad("`seriesIndex` must be a number"))?),
     };
     let published = match given.get("published") {
         None | Some(Value::Null) => None,
-        Some(year) => Some(year.as_i64().filter(|year| (-3_000..3_000).contains(year)).and_then(|year| i32::try_from(year).ok()).ok_or_else(|| bad("`published` is a year, as a number"))?),
+        Some(year) => Some(year.as_i64().filter(|year| (-3_000..3_000).contains(year)).and_then(|year| i32::try_from(year).ok()).ok_or_else(|| bad("`published` must be a year, as a number"))?),
     };
     let language = match text_of(given, "language", 35)? {
         None => None,
         // (a code: what the sources are asked with, and the window knows)
-        Some(language) => Some(language_key(&language).filter(|code| code.len() <= 3 && code.bytes().all(|b| b.is_ascii_lowercase())).ok_or_else(|| bad("`language` is a code, as fr or en"))?),
+        Some(language) => {
+            Some(language_key(&language).filter(|code| code.len() <= 3 && code.bytes().all(|b| b.is_ascii_lowercase())).ok_or_else(|| bad("`language` must be a code, such as fr or en"))?)
+        }
     };
     Ok(Suggestion { title: tidy(&title, TITLE), authors: names(&authors), series, series_index, language, published, reason: tidy(&reason, REASON), because: texts_of(given, "because", 100)? })
 }
 
 fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
-    let said = given["books"].as_array().filter(|said| !said.is_empty()).ok_or_else(|| bad("`books` is a list of books, each an object"))?;
+    let said = given["books"].as_array().filter(|said| !said.is_empty()).ok_or_else(|| bad("`books` must be a list of books, each an object"))?;
     if said.len() > A_CALL {
         return Err(AppError::new("connectorTooMany", A_CALL));
     }
@@ -337,10 +339,10 @@ fn propose(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
                 }
                 let earlier = |one: &Suggestion| same_book(std::slice::from_ref(&one.title), &one.authors, std::iter::once(&book.title), &book.authors);
                 if checks.holds(&library, &book) || taken.iter().any(earlier) {
-                    return Err(AppError::new("discoverShown", "being checked already"));
+                    return Err(AppError::new("discoverShown", "already being checked"));
                 }
                 if shown + checks.count() + taken.len() >= MOST {
-                    return Err(enough(format!("{MOST} books are shown or being checked, the most: the user makes room, by \"Not for me\" or by emptying the list")));
+                    return Err(enough(format!("{MOST} books are shown or being checked, which is the limit: the user makes room with \"Not for me\" or by emptying the list")));
                 }
                 if checks.taken.len() + taken.len() >= AN_HOUR {
                     let left = checks.taken.first().map_or(60, |first| (HOUR.saturating_sub(first.elapsed())).as_secs() / 60 + 1);

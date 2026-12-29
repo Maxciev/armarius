@@ -276,6 +276,17 @@ pub fn pages_of(source: &Path) -> AppResult<Vec<u8>> {
     Ok(pack(source, Cursor::new(Vec::new()), bounds::BOOK_BYTES, &AtomicBool::new(false), &|_| {})?.into_inner())
 }
 
+/// The `ComicInfo.xml` of the comic at `source`, a CBR or a CBZ; None when it has none that reads.
+pub fn details_of(source: &Path) -> AppResult<Option<Vec<u8>>> {
+    let cancel = AtomicBool::new(false);
+    let mut shelf = Shelf::open(source, &cancel)?;
+    let parts = shelf.parts();
+    let Some(details) = pages(&parts).1.filter(|d| !d.locked && !d.lost && d.size <= DETAILS_BYTES) else { return Ok(None) };
+    let mut bytes = Vec::new();
+    shelf.copy(details, &mut bytes)?;
+    Ok(Some(bytes))
+}
+
 /// Writes into `out` the CBZ of the CBR at `source`, whose pictures may unpack to `most` bytes
 /// in all.
 fn pack<W: Write + Seek>(source: &Path, out: W, most: u64, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<W> {
@@ -399,7 +410,7 @@ pub(crate) mod tests {
     }
 
     /// A zip of `files`, as a CBZ named `.cbr` is.
-    fn zip_of(files: &[(&str, &[u8])]) -> Vec<u8> {
+    pub(crate) fn zip_of(files: &[(&str, &[u8])]) -> Vec<u8> {
         let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
         for (name, data) in files {
             zip.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
