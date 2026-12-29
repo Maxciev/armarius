@@ -329,7 +329,7 @@ impl Dump {
                 let title = &self.titles[&id];
                 let lang = language(title.language);
                 if kept(id) {
-                    let of = Some(title.series).filter(|_| in_series(title));
+                    let of = in_series(title).then_some(title.series);
                     series.extend(of);
                     insert.execute(params![id, title.name, None::<u32>, of, title.number.filter(|_| of.is_some()), title.date, title.kind, lang]).map_err(failed)?;
                 } else if title.parent != 0 && kept(title.parent) {
