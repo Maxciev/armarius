@@ -10,12 +10,14 @@ import type { ReaderTool } from "./tools";
 export function Panel({ tool, reader, boxRef }: { tool: ReaderTool; reader: Reader; boxRef: RefObject<HTMLElement | null> }) {
   const { t } = useTranslation();
   if (!tool.panel) return null;
-  const { body: Body, className, nav } = tool.panel;
+  const { body: Body, className, nav, beside } = tool.panel;
   const Box = nav ? "nav" : "div";
   return (
     <>
-      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the shade under a panel: a click there closes it, Escape does from the keyboard */}
-      <div className="reading-shade" onClick={() => reader.open(null)} />
+      {beside ? null : (
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the shade under a panel: a click there closes it, Escape does from the keyboard
+        <div className="reading-shade" onClick={() => reader.open(null)} />
+      )}
       <Box
         key={tool.name}
         className={`reading-panel ${className}`}

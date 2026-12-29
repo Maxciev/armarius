@@ -16,7 +16,9 @@ function boxOf(range: Range, doc: Document, stage: HTMLElement, view: Reader["vi
   const scale = frame.offsetWidth ? at.width / frame.offsetWidth : 1;
   // a chapter is one long row of pages: a passage that begins or goes on over the page has a part
   // that is in the stage, beside the page shown, and does not show
-  const page = { left: 0, top: 0, right: on.width, bottom: on.height };
+  // (the view is not the whole stage when a panel stands beside it)
+  const of = (view ?? stage).getBoundingClientRect();
+  const page = { left: of.left - on.left, top: of.top - on.top, right: of.right - on.left, bottom: of.bottom - on.top };
   const { size, sideProp, scrolled } = view?.renderer ?? {};
   if (size && !scrolled) {
     const [from, to] = sideProp === "height" ? (["top", "bottom"] as const) : (["left", "right"] as const);
