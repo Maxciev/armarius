@@ -152,6 +152,8 @@
     "io": "Erro de arquivo: {{detail}}",
     "internal": "Erro inesperado: {{detail}}",
     "panic": "O Armarius tropeçou numa falha própria: {{detail}}. Ela está anotada no registro de falhas (Mensagens).",
+    "dictionaryOff": "O dicionário está desligado. Ele consulta o Wikcionário, na internet: ligue-o nas Configurações, em Fontes.",
+    "dictionaryNothing": "O Wikcionário não conhece esta palavra.",
     "network": "Erro de rede: {{detail}}",
     "source": "Uma fonte respondeu com um erro: {{detail}}",
     "hardcoverToken": "O Hardcover recusou a chave; verifique-a nas configurações. ({{detail}})",
@@ -269,7 +271,7 @@
     "readerNotKobo": "O Armarius não encontrou um arquivo de configurações do Kobo em {{detail}}.",
     "proposalRefused": "Isto não foi aceito: {{detail}}",
     "batchChanged": "Enquanto isso, o assistente mudou o que é proposto para este livro. Veja-o e tente de novo.",
-    "notReadings": "Este arquivo não é uma exportação do Babelio: {{detail}}",
+    "notReadings": "Este arquivo não é uma exportação do Babelio, do Goodreads nem do The StoryGraph: {{detail}}",
     "textOff": "O texto dos livros não tem índice: crie-o na página “No texto”.",
     "goalsUnreadable": "Não foi possível ler o arquivo das suas metas. Nada é gravado por cima. ({{detail}})",
     "goalsChanged": "Outro programa continuava alterando o arquivo das suas metas enquanto o Armarius o gravava; nada foi sobrescrito. Tente de novo em instantes.",
@@ -1071,6 +1073,15 @@
       },
       "keyList": "Os destaques, notas e marcadores do livro",
       "keyMark": "Pôr um marcador na página, ou tirá-lo"
+    },
+    "define": {
+      "label": "Significado",
+      "action": "Definir",
+      "asking": "Procurando “{{word}}”…",
+      "again": "Perguntar de novo",
+      "title": "Dicionário",
+      "hint": "“Definir”, ao lado de uma palavra selecionada em um livro, pergunta o significado dela ao Wikcionário, o dicionário livre. Só a palavra e o idioma do livro são enviados. Quando o Wikcionário desse idioma não conhece a palavra, o inglês é consultado.",
+      "on": "Procurar palavras no Wikcionário"
     }
   },
   "mail": {
@@ -2155,7 +2166,7 @@
     "merge": "Feitos um só: “{{name}}”",
     "attach": "Arquivo anexado: “{{name}}”",
     "rename": "Renomeadas: {{folders}}",
-    "readings": "Leituras trazidas do Babelio: {{books}}"
+    "readings": "Leituras trazidas: {{books}}"
   },
   "editMany": {
     "open": "Editar…",
@@ -2207,14 +2218,18 @@
     "notStopped": "Não foi possível parar a renomeação"
   },
   "readings": {
-    "title": "Leituras anotadas no Babelio",
-    "hint": "O Babelio dá aos seus membros um arquivo com os livros deles. O Armarius o usa para marcar os seus como lidos ou em leitura, com as suas avaliações. Nada é enviado ao Babelio.",
+    "title": "Trazer as suas leituras",
+    "hint": "O Babelio, o Goodreads e o The StoryGraph dão aos seus membros um arquivo com os livros deles. O Armarius encontra os seus e mostra o que marcaria: lido e em que dia, em leitura, para ler ou deixado de lado, com as suas avaliações. Nada é enviado a esses sites.",
+    "where": "Onde pedir o arquivo em cada site:",
     "open": "Escolher o arquivo exportado…",
     "would": "No arquivo: {{books}}. Novo para a sua biblioteca: {{found}}.",
     "nothing": "O arquivo não diz nada de novo sobre a sua biblioteca.",
     "same": "Nada de novo: {{books}}",
     "original": "encontrado pelo título original",
     "unsure": "a conferir: só uma parte do título coincide",
+    "begun": "a conferir: você o está lendo aqui",
+    "rounded": "Avaliações arredondadas para a meia estrela: {{books}}",
+    "left": "Não trazidos: resenhas ({{reviews}}), estantes e etiquetas ({{shelves}}).",
     "missing": "Não encontrados na sua biblioteca: {{books}}",
     "ask": "Buscar pelo título original",
     "askHint": "Para as traduções: os ISBNs são enviados à Bibliothèque nationale de France (BnF), que conhece os títulos originais.",
