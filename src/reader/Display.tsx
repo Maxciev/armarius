@@ -4,7 +4,7 @@ import { bookLanguageKeys } from "../library";
 import { languageName } from "../sorting";
 import { OwnFont } from "./OwnFont";
 import type { Reader } from "./reader";
-import { VOICES, voicesFor } from "./voices";
+import { canSpeak, VOICES, voicesFor } from "./voices";
 
 /** The panel "Display": the paper, and for a book whose pages flow, the text and the white around it. */
 export default function Display({ reader }: { reader: Reader }) {
@@ -128,7 +128,7 @@ export default function Display({ reader }: { reader: Reader }) {
               </button>
             </div>
           </div>
-          {silent ? <p className="muted small">{t("reading.aloud.noVoice", { language: bookLanguageKeys(book).map(languageName).join(", ") })}</p> : null}
+          {silent ? <p className="muted small">{canSpeak() ? t("reading.aloud.noVoice", { language: bookLanguageKeys(book).map(languageName).join(", ") }) : t("reading.aloud.noSpeech")}</p> : null}
         </>
       )}
     </>

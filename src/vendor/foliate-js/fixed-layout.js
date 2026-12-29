@@ -38,6 +38,8 @@ export class FixedLayout extends HTMLElement {
     static observedAttributes = ['zoom']
     #root = this.attachShadow({ mode: 'closed' })
     #observer = new ResizeObserver(() => this.#render())
+    // Armarius: which page each frame shows
+    #indexes = new WeakMap()
     #spreads
     #index = -1
     defaultViewport
@@ -80,6 +82,8 @@ export class FixedLayout extends HTMLElement {
         const element = document.createElement('div')
         element.setAttribute('dir', 'ltr')
         const iframe = document.createElement('iframe')
+        // Armarius: the page it shows, for `getContents`
+        this.#indexes.set(iframe, index)
         element.append(iframe)
         Object.assign(iframe.style, {
             border: '0',
@@ -313,7 +317,9 @@ export class FixedLayout extends HTMLElement {
     getContents() {
         return Array.from(this.#root.querySelectorAll('iframe'), frame => ({
             doc: frame.contentDocument,
-            // TODO: index, overlayer
+            // Armarius: the page's number
+            index: this.#indexes.get(frame),
+            // TODO: overlayer
         }))
     }
     destroy() {

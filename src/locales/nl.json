@@ -944,7 +944,29 @@
     "pdfConvert": "Omzetten naar {{formats}}",
     "pdfKeep": "De pdf versturen",
     "pdfComics": "Een pdf met alleen afbeeldingen van pagina's (een strip, een scan) heeft geen tekst om te laten doorlopen: die wordt in plaats daarvan een CBZ, met de pagina's zoals ze zijn, één per scherm.",
-    "ofOwner": "{{device}} van {{owner}}"
+    "ofOwner": "{{device}} van {{owner}}",
+    "search": {
+      "label": "Zoeken",
+      "words": "Woorden om in dit boek te vinden",
+      "go": "Vinden",
+      "whole": "Hele woorden",
+      "capitals": "Hoofdlettergevoelig",
+      "running": "Bezig met zoeken…",
+      "stop": "Stoppen",
+      "found": "Gevonden plaatsen: {{n}}",
+      "stopped": "Gestopt. Tot nu toe gevonden plaatsen: {{n}}",
+      "more": "{{n}} plaatsen getoond, en er zijn er meer: voeg een woord toe om gerichter te zoeken.",
+      "nothing": "Niets gevonden.",
+      "failed": "Het boek kon niet helemaal worden doorzocht.",
+      "at": "{{n}} van {{total}}",
+      "previous": "Vorige plaats",
+      "next": "Volgende plaats",
+      "list": "Lijst met plaatsen",
+      "close": "Zoeken sluiten",
+      "page": "Pagina {{n}}",
+      "part": "Deel {{n}}",
+      "shortcut": "Zoeken in het boek"
+    }
   },
   "mail": {
     "title": "Per e-mail",
@@ -1546,6 +1568,7 @@
       "speed": "Snelheid",
       "stop": "Voorlezen stoppen",
       "failed": "De stem antwoordt niet: het voorlezen is gestopt.",
+      "noSpeech": "Voorlezen: niet op dit systeem, waarvan de webengine geen spraak heeft.",
       "noVoice": "Voorlezen: deze computer heeft geen stem voor deze taal ({{language}}). Stemmen voeg je toe in de instellingen van het systeem."
     }
   },

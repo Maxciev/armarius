@@ -32,13 +32,22 @@ Each is marked `Armarius:` in the code.
    longer fails.
 4. `mobi.js`: a page of a MOBI, and of an AZW3, passes by `transformTarget` as an EPUB's does, for
    its scripts to be taken out (until 2026-12-21 only the Content Security Policy held them).
-5. `paginator.js`, a chapter scrolled (`flow="scrolled"`): going on after the end of the last chapter,
+5. `search.js`: a word typed with straight quotes is found as a book prints it (`’`); a whole word is
+   one that no letter touches ("été" in "l’été"), but in the languages written with no space between
+   words, whose words are still the segmenter's; the words around a place are taken from the pieces
+   of text beside it too (`text-walker.js` says which are of another paragraph), and those of a place over several pieces are all there.
+6. `view.js`: each place found by a search of the book says its own chapter, and each group which part
+   of the book it is in.
+7. `pdf.js`, `pdf-text.js` (Armarius's own): the text of a PDF's page is asked of pdf.js without
+   drawing the page, to search in it; a page says (`text-layer`) when its text is there.
+   `fixed-layout.js`: the pages shown say their number.
+8. `paginator.js`, a chapter scrolled (`flow="scrolled"`): going on after the end of the last chapter,
    or back before the first, does nothing (it failed, and nothing turned any more); the part of the
    book read counts what shows, as for a page; a first scroll at the top of a chapter is said as the
    others are; a picture is no higher than the window.
-6. Line endings normalised.
+9. Line endings normalised.
 
-`view.d.ts` is Armarius's own: the types of the part it uses.
+`view.d.ts` and `epubcfi.d.ts` are Armarius's own: the types of the part it uses.
 
 A book is content from anywhere: besides the two barriers above, `src/reading.ts` removes scripts
 from every page of an EPUB, a MOBI and an AZW3 before it is shown (an FB2 is written anew, element

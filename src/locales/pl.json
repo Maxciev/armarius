@@ -1052,7 +1052,29 @@
     "pdfConvert": "Przekonwertuj do {{formats}}",
     "pdfKeep": "Wyślij PDF",
     "pdfComics": "PDF zawierający tylko obrazy stron (komiks, skan) nie ma tekstu, który mógłby się przelewać: zamiast tego staje się plikiem CBZ, ze stronami takimi, jakie są, po jednej na ekran.",
-    "ofOwner": "{{device}} – {{owner}}"
+    "ofOwner": "{{device}} – {{owner}}",
+    "search": {
+      "label": "Szukaj",
+      "words": "Słowa do znalezienia w tej książce",
+      "go": "Znajdź",
+      "whole": "Całe słowa",
+      "capitals": "Uwzględnij wielkość liter",
+      "running": "Wyszukiwanie…",
+      "stop": "Zatrzymaj",
+      "found": "Znalezione miejsca: {{n}}",
+      "stopped": "Zatrzymano. Miejsca znalezione do tej pory: {{n}}",
+      "more": "Pokazane miejsca: {{n}}, a jest ich więcej. Dodaj słowo, aby zawęzić wyszukiwanie.",
+      "nothing": "Nic nie znaleziono.",
+      "failed": "Nie udało się przeszukać całej książki.",
+      "at": "{{n}} z {{total}}",
+      "previous": "Poprzednie miejsce",
+      "next": "Następne miejsce",
+      "list": "Lista miejsc",
+      "close": "Zamknij wyszukiwanie",
+      "page": "Strona {{n}}",
+      "part": "Część {{n}}",
+      "shortcut": "Szukaj w książce"
+    }
   },
   "mail": {
     "title": "Pocztą e-mail",
@@ -1708,6 +1730,7 @@
       "speed": "Szybkość",
       "stop": "Zakończ czytanie na głos",
       "failed": "Głos nie odpowiada: czytanie na głos zostało przerwane.",
+      "noSpeech": "Czytanie na głos: niedostępne w tym systemie, którego silnik WWW nie ma syntezy mowy.",
       "noVoice": "Czytanie na głos: ten komputer nie ma głosu dla tego języka ({{language}}). Głosy dodaje się w ustawieniach systemu."
     }
   },

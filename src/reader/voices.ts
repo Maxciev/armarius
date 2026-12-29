@@ -11,14 +11,18 @@ export const VOICES = "voices";
 export const ALOUD = "aloud";
 
 /** The two or three letters of a language: "fr" for "fr-FR" and "fr_FR". Norwegian is one, however it is written. */
+const languageCode = (lang: string) => lang.toLowerCase().split(/[-_]/)[0];
 const main = (lang: string) => {
-  const code = lang.toLowerCase().split(/[-_]/)[0];
+  const code = languageCode(lang);
   return code === "nb" || code === "nn" ? "no" : code;
 };
 
+/** The web view has a speech: WebKitGTK, on Linux, has none. */
+export const canSpeak = () => typeof speechSynthesis !== "undefined" && typeof SpeechSynthesisUtterance !== "undefined";
+
 /** The system's voices that speak here. None where the web view has no speech. */
 function voices(): SpeechSynthesisVoice[] {
-  if (typeof speechSynthesis === "undefined" || typeof SpeechSynthesisUtterance === "undefined") return [];
+  if (!canSpeak()) return [];
   return speechSynthesis.getVoices().filter((voice) => voice.localService);
 }
 
@@ -33,7 +37,7 @@ export function hearVoices(tell: (voices: SpeechSynthesisVoice[]) => void): () =
   };
   // (an engine may not say that they came: asked again, twice)
   const timers = [0, 500, 3000].map((after) => window.setTimeout(look, after));
-  const synthesis: Partial<EventTarget> | undefined = typeof speechSynthesis === "undefined" ? undefined : speechSynthesis;
+  const synthesis: Partial<EventTarget> | undefined = canSpeak() ? speechSynthesis : undefined;
   synthesis?.addEventListener?.("voiceschanged", look);
   return () => {
     timers.forEach((timer) => window.clearTimeout(timer));
@@ -52,9 +56,27 @@ export function voicesFor(book: Book, all: unknown): SpeechSynthesisVoice[] {
 /** The name a voice is kept under: the last chosen for its language. */
 export const languageOf = (voice: SpeechSynthesisVoice) => main(voice.lang);
 
-/** The voice to read with: the one chosen for the language, the system's own, or the first. */
+/** "fr-FR" for French, "pt-BR" for Portuguese: where a language is spoken the most. */
+function usualPlace(lang: string): string {
+  try {
+    const { language, region } = new Intl.Locale(languageCode(lang)).maximize();
+    return `${language}-${region}`;
+  } catch {
+    return lang;
+  }
+}
+
+/**
+ * The voice to read with: the one chosen for the language. Until one is, a voice of the user's own
+ * country, else of the one where the language is spoken the most (a Mac names its voice of Canada
+ * before the one of France); among those, the one the system says is its own.
+ */
 export function voiceAmong(offered: SpeechSynthesisVoice[], chosen: Record<string, string> = {}): SpeechSynthesisVoice | null {
-  return offered.find((voice) => chosen[languageOf(voice)] === voice.voiceURI) ?? offered.find((voice) => voice.default) ?? offered[0] ?? null;
+  const kept = offered.find((voice) => chosen[languageOf(voice)] === voice.voiceURI);
+  if (kept) return kept;
+  const tag = ({ lang }: SpeechSynthesisVoice) => lang.replace("_", "-");
+  const near = [offered.filter((voice) => navigator.languages.includes(tag(voice))), offered.filter((voice) => tag(voice) === usualPlace(voice.lang)), offered].find((some) => some.length) ?? [];
+  return near.find((voice) => voice.default) ?? near[0] ?? null;
 }
 
 /** "Microsoft Hortense - French (France)" is "Hortense"; its country follows when the voices offered are of several. */

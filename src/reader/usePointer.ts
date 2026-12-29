@@ -56,6 +56,8 @@ export function usePointer({ hear, view, stage, look, onLook, fixed, scrolled, p
       if (size !== look.size) onLook({ ...look, size });
       return;
     }
+    // (over a panel beside the page, the wheel moves through that)
+    if (e.target instanceof Element && e.target.closest(".reading-panel")) return;
     if (scrolled) return scrollOn(e);
     // (with the contents open, the wheel moves through the contents)
     if (panel || Math.abs(e.deltaY) < Math.abs(e.deltaX) || Math.abs(e.deltaY) < 4) return;
@@ -69,7 +71,8 @@ export function usePointer({ hear, view, stage, look, onLook, fixed, scrolled, p
     const target = e.target as Element | null;
     const frame = doc.defaultView?.frameElement;
     if (scrolled || !stage.current || !frame || target?.closest?.("a[href]") || !(doc.getSelection()?.isCollapsed ?? true)) return;
-    const box = stage.current.getBoundingClientRect();
+    // (the page is not the whole stage when a panel stands beside it)
+    const box = (stage.current.querySelector(".reading-page") ?? stage.current).getBoundingClientRect();
     const share = (frame.getBoundingClientRect().left + e.clientX - box.left) / Math.max(1, box.width);
     if (share < 0.25) side("left");
     else if (share > 0.75) side("right");

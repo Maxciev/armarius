@@ -26,7 +26,8 @@ function drawMark(rects: Iterable<DOMRect>): SVGElement {
   const svg = (name: string) => document.createElementNS("http://www.w3.org/2000/svg", name);
   const mark = svg("g");
   mark.style.fill = "var(--reading-said)";
-  mark.style.opacity = "var(--reading-said-opacity)";
+  // (the ink keeps its strength: the colour goes under it, light or dark as the paper is)
+  mark.style.mixBlendMode = "var(--reading-said-blend)";
   for (const { left, top, width, height } of rects) {
     const line = svg("rect");
     for (const [name, value] of Object.entries({ x: left - 1, y: top, width: width + 2, height, rx: 2 })) line.setAttribute(name, String(value));
@@ -118,7 +119,7 @@ export class Speaker {
     window.clearTimeout(this.timers.silence);
     window.clearTimeout(this.timers.rest);
     this.said = null;
-    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    speechSynthesis.cancel();
   }
 
   /** The page laid out now, cut into sentences. */

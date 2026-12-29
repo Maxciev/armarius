@@ -13,6 +13,7 @@ import "../components/AlsoInText";
 import "../components/BookReader";
 import "../reader/Contents";
 import "../reader/Display";
+import "../reader/Search";
 import "../reader/AskVoices";
 import "../reader/Aloud";
 import "../components/EditDialog";

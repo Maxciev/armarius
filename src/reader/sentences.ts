@@ -104,7 +104,9 @@ export function sentencesOf(doc: Document, lang: string): Sentence[] {
     };
     for (const { index, segment } of cut?.segment(block.text) ?? [{ index: 0, segment: block.text }]) {
       const to = index + segment.length;
-      if (to === block.text.length || !SHORTENED.test(block.text.slice(from, to))) add(to);
+      // (“Why?” he asked: one sentence)
+      const goesOn = SHORTENED.test(block.text.slice(from, to)) || /^\p{Ll}/u.test(block.text.slice(to));
+      if (to === block.text.length || !goesOn) add(to);
     }
   }
   return sentences;

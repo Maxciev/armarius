@@ -55,7 +55,16 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
   // (kept once gone to: its words are for a tool)
   const [start, setStart] = useState(asking);
   if (asking && asking !== start) setStart(asking);
-  const { host, status, error, view, toc, fixed, rtl, at, canBack, scrolled, turn, line, side, goTo, hear } = useEngine({ book, format, place, look, start, onArrived, onPlace, onBookChanged });
+  const { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, scrolled, turn, line, side, goTo, hear } = useEngine({
+    book,
+    format,
+    place,
+    look,
+    start,
+    onArrived,
+    onPlace,
+    onBookChanged,
+  });
   const [full, toggleFull] = useFullScreen({ wide, onWide, showing });
   const [panel, setPanel] = useState<string | null>(null);
   const [kept, setKept] = useState<Reader["kept"]>({});
@@ -66,7 +75,7 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
   const panelOpener = useRef<HTMLElement | null>(null);
 
   const ready = status === "ready";
-  const reader: Reader = { book, format, view, ready, toc, fixed, shown: showing, rtl, at, look, onLook, start, panel, open: setPanel, goTo, turn, kept, keep };
+  const reader: Reader = { book, format, view, ready, toc, fixed, shown: showing, rtl, at, look, onLook, start: arrived, panel, open: setPanel, goTo, turn, kept, keep };
   const tools = TOOLS.filter((tool) => tool.offered?.(reader) ?? true);
   const opened = tools.find((tool) => tool.panel && tool.name === panel);
   const [passage, leavePassage] = usePassage({ hear, view, stage, offered: tools.some((tool) => tool.passage?.length) });
@@ -77,7 +86,8 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
     if (!tool.panel) return tool.act?.(reader);
     if (button) panelOpener.current = button;
     else if (!panel) panelOpener.current = document.activeElement as HTMLElement | null;
-    if (!button && panel === tool.name) panelBox.current?.focus({ preventScroll: true });
+    // (its key again, in the page: back to its box, where it has one)
+    if (!button && panel === tool.name) (panelBox.current?.querySelector<HTMLElement>("input[type='search']") ?? panelBox.current)?.focus({ preventScroll: true });
     setPanel(button && panel === tool.name ? null : tool.name);
   };
   const escape = () => {
@@ -92,13 +102,15 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
     return true;
   };
   useKeys({ hear, showing, tools, onTool: use, onFull: toggleFull, onEscape: escape, side, turn, line });
-  usePointer({ hear, view, stage, look, onLook, fixed, scrolled, panel: !!opened, side, turn, line });
+  usePointer({ hear, view, stage, look, onLook, fixed, scrolled, panel: !!opened && !opened.panel?.beside, side, turn, line });
 
   useEffect(readPartsAhead, []);
   // a panel opened takes the focus, so that the keyboard scrolls it and goes through it at once
+  // (one that stays beside the page takes it by itself)
+  const takesFocus = !!opened && !opened.panel?.beside;
   useEffect(() => {
-    if (panel) panelBox.current?.focus({ preventScroll: true });
-  }, [panel]);
+    if (panel && takesFocus) panelBox.current?.focus({ preventScroll: true });
+  }, [panel, takesFocus]);
 
   return (
     <div className="reading">

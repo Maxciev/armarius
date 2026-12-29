@@ -68,6 +68,8 @@ describe("the shortcuts, as they are shown", () => {
         "← →: The page on that side",
         "↓ / Space: Next page",
         "↑ / Shift + Space: Previous page",
+        "Ctrl + F: Search in the book",
+        "Ctrl + Shift + U: Read aloud",
         "F11: Full screen",
         en.shortcuts.mouse,
       ]);
