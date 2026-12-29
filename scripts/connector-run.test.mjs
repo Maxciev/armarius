@@ -79,11 +79,15 @@ describe("the programs a program started", () => {
   // (PowerShell takes up to five seconds to answer on a busy computer)
   const slow = 60_000;
 
-  it("are named by the system, and none is an answer", async () => {
-    await start();
-    expect(startedBy(process.pid)).toContain(assistant.child.pid);
-    expect(startedBy(assistant.child.pid)).toEqual([]);
-  }, slow);
+  it(
+    "are named by the system, and none is an answer",
+    async () => {
+      await start();
+      expect(startedBy(process.pid)).toContain(assistant.child.pid);
+      expect(startedBy(assistant.child.pid)).toEqual([]);
+    },
+    slow,
+  );
 
   it("are not taken for none when the system could not say", () => {
     // (an answer of nothing at all: docs/JOURNAL.md, 2026-12-29)
@@ -92,7 +96,11 @@ describe("the programs a program started", () => {
     expect(() => startedBy(12, { status: null, signal: null, stdout: null, stderr: null, error: new Error("spawnSync ENOENT") })).toThrow("spawnSync ENOENT");
   });
 
-  it.runIf(windows)("are asked so that a failure of PowerShell's own is heard", () => {
-    expect(() => startedBy("x y")).toThrow(/^PowerShell could not say which programs x y started \(1\): \S/);
-  }, slow);
+  it.runIf(windows)(
+    "are asked so that a failure of PowerShell's own is heard",
+    () => {
+      expect(() => startedBy("x y")).toThrow(/^PowerShell could not say which programs x y started \(1\): \S/);
+    },
+    slow,
+  );
 });
