@@ -134,9 +134,8 @@ export async function servedSteps(kit) {
       );
     const did = await player.run({ ...world, reader, shelf, read: mine, looksAt });
     must(
-      (await until(`document.querySelector(".kobo-sync")?.innerText.match(new RegExp(${JSON.stringify(words.like("koboSync.asked").slice(1))}))`, 5000)) ||
-        (await toSettings("readers", ".kobo-sync"), true),
-      "",
+      await until(`!new RegExp(${JSON.stringify(words.like("koboSync.never").slice(1))}).test(document.querySelector(".kobo-sync")?.innerText ?? "")`),
+      "Settings still says that it has not synced",
     );
     await show(".kobo-sync");
     await clearSaid();
@@ -166,6 +165,9 @@ export async function servedSteps(kit) {
     await page.clickOn(".connector-switch input");
     must(await until(`${W}.invoke("served_state").then((s) => !s.listening)`), "it still listens once turned off");
     must(!(await answers(server)), "something answers once it is turned off");
+    // (its password leaves the system's store, where each data folder has its own)
+    const { served } = await page.eval(`${W}.invoke("get_settings")`);
+    must(!(await page.eval(`${W}.invoke("set_served", { served: ${JSON.stringify(served)}, password: "" })`)).hasServedPassword, "the password was not removed");
     return lines.join("; ");
   });
 }

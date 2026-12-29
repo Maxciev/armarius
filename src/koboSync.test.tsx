@@ -4,7 +4,8 @@
 // reader and no server are there: Tauri is stood in for.
 import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { emit } from "@tauri-apps/api/event";
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
@@ -103,6 +104,14 @@ describe("a Kobo's own sync", () => {
     await user.click(part.getByRole("button", { name: "Set up…" }));
     expect(await part.findByText(/127\.0\.0\.1:50123 today/)).toBeTruthy();
     expect(part.getByRole<HTMLButtonElement>("button", { name: "Turn on" }).disabled).toBe(false);
+  });
+
+  it("synced while it is looked at, says so at once", async () => {
+    const { backend, part } = await openPart({ sync: { on: true, shelf: null, asked: null } });
+    expect(part.getByText(/has not synced yet/)).toBeTruthy();
+    backend.readers = [kobo({ on: true, shelf: null, asked: "2026-12-20T10:00:00Z" })];
+    await act(async () => emit("readers-changed"));
+    expect(await part.findByText(/^On\. Last sync: .*2026/)).toBeTruthy();
   });
 
   it("says when it last synced, and a shelf that is gone; the address is written anew only plugged in", async () => {

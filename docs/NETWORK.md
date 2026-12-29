@@ -107,7 +107,7 @@ ServedCaller { address: string, what: "catalogue" | "pages" | "koreader" | "kobo
 ```
 
 - `set_served(served: Served, password: string | null) -> PublicSettings`. `password: null` keeps the one saved. Turning it on without a password is `servedNoPassword`.
-- `served_state() -> ServedState`, and the event `served-state` when it changes (five seconds apart at most while calls come).
+- `served_state() -> ServedState`, and the event `served-state` when it changes (five seconds apart at most while calls come); the event `readers-changed` when a Kobo has synced (the window asks `readers_known` again).
 - The port is 8380 until the user names another. The day's callers are kept in memory, not on the disk.
 - `ARMARIUS_SERVE_AT=127.0.0.1:<port>`, for the tests and the runs: the server listens there and nowhere else, whatever the settings say.
 
