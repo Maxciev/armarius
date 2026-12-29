@@ -27,12 +27,18 @@ const acceptNode = node => {
     return NodeFilter.FILTER_ACCEPT
 }
 
+// Armarius: two pieces of text are apart when they are not in the same paragraph, title, cell…
+const BLOCK = 'p, div, h1, h2, h3, h4, h5, h6, li, dt, dd, td, th, blockquote, pre, figcaption, caption, section, article, aside, body'
+const blockOf = node => node.parentElement?.closest(BLOCK) ?? null
+
 export const textWalker = function* (x, func, filterFunc) {
     const root = x.commonAncestorContainer ?? x.body ?? x
     const walker = document.createTreeWalker(root, filter, { acceptNode: filterFunc || acceptNode })
     const walk = x.commonAncestorContainer ? walkRange : walkDocument
     const nodes = walk(x, walker)
     const strs = nodes.map(node => node.nodeValue ?? '')
+    // Armarius: whether a piece begins another paragraph than the one before it, for the words around a place
+    strs.apart = i => blockOf(nodes[i]) !== blockOf(nodes[i - 1])
     const makeRange = (startIndex, startOffset, endIndex, endOffset) => {
         const range = document.createRange()
         range.setStart(nodes[startIndex], startOffset)
