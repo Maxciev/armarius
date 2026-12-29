@@ -1304,6 +1304,8 @@ export function installDevMock() {
         }
         case "reading_save_look":
           return keepReading({ look: args?.look });
+        case "system_fonts":
+          return ["Arial", "Cambria", "Candara", "Comic Sans MS", "Constantia", "Courier New", "Garamond", "Georgia", "Palatino Linotype", "Segoe UI", "Times New Roman", "Verdana"];
         case "reading_save_book":
           return keepReading({ books: { ...(readingNotes().books as object), [String(args?.key)]: args?.book } });
         // (?rtl in the address: the comic's own details say from right to left)

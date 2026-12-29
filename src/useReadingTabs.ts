@@ -4,9 +4,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { Book, LibraryView } from "./types";
-import { readMemory, readableFormat, readingKey, type BookLook, type ReadingLook, type ReadingMemory, type ReadingPlace, type ReadingStart } from "./reading";
+import { placesAgain, readMemory, readableFormat, readingKey, type BookLook, type ReadingLook, type ReadingMemory, type ReadingPlace, type ReadingStart } from "./reading";
 import { inOrder } from "./inOrder";
+import { useLatest } from "./latest";
 import i18n from "i18next";
 import { putAway, sayAgain, sayFailed } from "./messages";
 import { useLinesOf, type Lines } from "./lines";
@@ -138,6 +140,24 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
         .map(bookOfKey)
         .filter((b): b is Book => !!b)
     : [];
+  // Another computer wrote the places it reached: they are asked again, after what is being written
+  // here. (A book open keeps its page: it opens at the other's the next time.)
+  const openNow = useLatest(keptKeys);
+  useEffect(() => {
+    const heard = listen("places-changed", () => {
+      readingNotes(() => invoke<unknown>("reading_memory")).then(
+        (raw) => setReading((memory) => (memory ? { ...memory, places: placesAgain(memory.places, readMemory(raw).places, openNow.current) } : memory)),
+        // (the places stay as they were read)
+        () => {},
+      );
+    });
+    return () => {
+      heard.then(
+        (off) => off(),
+        () => {},
+      );
+    };
+  }, [openNow]);
   const readingProgress = useMemo(() => Object.fromEntries(Object.entries(reading?.places ?? {}).map(([key, place]) => [key, place.fraction])), [reading]);
 
   // The format chosen on a book's page, by the book's key, for as long as its tab is open: the

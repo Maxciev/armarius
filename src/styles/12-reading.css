@@ -602,6 +602,41 @@
   border-radius: var(--radius-m);
   padding: var(--space-4) var(--space-5);
 }
+/* the computer's typefaces, each written in itself: read from the disk only once in sight */
+.reading-fonts {
+  max-height: 11rem;
+  margin: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+.reading-fonts li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 2rem;
+}
+.reading-fonts button {
+  display: block;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.reading-fonts button:hover,
+.reading-fonts button[aria-pressed="true"] {
+  background: var(--surface-2);
+}
+.reading-fonts button[aria-pressed="true"] {
+  font-weight: 600;
+}
 .reading-size {
   display: flex;
   align-items: center;

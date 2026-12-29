@@ -542,6 +542,8 @@ export class Backend {
         return {};
       case "reading_hints":
         return { direction: null };
+      case "system_fonts":
+        return [];
       case "reading_save_book":
         return null;
       case "enhance_queue":
