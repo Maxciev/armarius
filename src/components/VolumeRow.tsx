@@ -63,7 +63,7 @@ export function VolumeRow({ unit, volume, series, onOpenSeries }: Props) {
           ) : null}
           {volume.url ? (
             <button type="button" className="link small" onClick={() => openUrl(volume.url!)}>
-              {t("missing.openSource", { source: sourceLabel(unit.source) })}
+              {t("missing.openSource", { source: sourceLabel(volume.addedBy ?? unit.source) })}
             </button>
           ) : null}
         </span>
