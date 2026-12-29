@@ -10,7 +10,7 @@ Read in the code on 2026-12-28 `[seen]`.
 
 - **The index of the cards** (`<data>/index.db`, `folder/index.rs`, `folder/find.rs`) is SQLite with its own full-text table (FTS5, rusqlite's own SQLite): titles, authors, series, tags, publishers, identifiers, formats, summaries. It keeps no text (`contentless_delete`), folds accents and case, and sets Chinese, Japanese and Thai characters apart (`fold`). It weighs 613 MB at 100,000 books.
 - **A book's text** is read by `bookfile::text(path) -> Option<String>`: EPUB, KEPUB, AZW3, MOBI, AZW, PRC, FB2, DOCX, ODT, RTF, TXT and PDF; the whole text, one line a paragraph, 20 MB at most. **It says neither the chapter nor the place.** Comics, DjVu and scanned PDFs give nothing.
-- **"Books found in others"** exists (`folder/overlap.rs`, `<data>/texts.db`): the prints of one sentence in four of each book, kept by the book's identity and its file's date, so that only a changed file is read again; a work that can be stopped, with its progress. It finds a book whole inside another and the same text under two titles. It does not say which stories are shared by their names, and "the same text" is not offered as a duplicate.
+- **"Books found in others"** exists (`folder/overlap.rs`, `<data>/texts.db`): the prints of one sentence in four of each book, kept by the book's identity and its file's date, so that only a changed file is read again; a work that can be stopped, with its progress. It finds a book whole inside another and the same text under two titles. It did not say which stories are shared by their names, nor offer "the same text" as a duplicate: since TX4 it does.
 - **Measured on 2026-11-28**, on the maintainer's 1,879 books: every text read in about 1 minute 40 the first time, then seconds.
 - `examples/make_library.rs` writes book files of a few bytes: it cannot measure a search in the text as it is.
 
@@ -122,6 +122,15 @@ The window opens the reader as it does today, with one thing more: `{ fraction, 
 - **An address is asked only of the file it was found in**: opened in another of its formats, the book goes to `fraction`.
 - **The Library's line still asks a whole `text_find` for its total.** At 10,000 books a word answers in 26 ms, 400 ms after the last key: a question that only counts would spare nothing one can see.
 
+**Books found in others (TX4, 2026-12-29).** `names` and the reason `"sameText"` are as written. What was left open:
+
+- **`names` is empty** when the two are the same text, when the larger book does not cut itself in parts (a PDF, a plain text), and for parts that have a number for all name: from three "Chapter 1", "Chapter 2" on in a book, none is named.
+- **A part is found in the other book** when half of its sentences kept are there, and three at least.
+- **`sameText` asks more than four sentences in five shared both ways**, which let a novel and the same novel with a novella more be called the same; merged, the novella went to the bin. The two books are read again: no passage of some 50 sentences in one that the other lacks, lengths within 5 % of each other, 20,000 letters at least (of an album, only the publisher's pages are read). Otherwise the pair is shown with its share and its names.
+- **`duplicates` lists what the last comparison wrote** (the table `same` of `texts.db`); it compares nothing itself. A pair one of whose books has another file since is no longer listed.
+- **Such a pair is a case of two books**, and joins no third: a book with the wrong file would put two novels in one case. It is not listed when the cards say two numbers of a series, or two languages.
+- **A caution of its own**, `"textTitlesDiffer"`: the same text under two titles may be another edition, where the same file under two titles is a mistake in one.
+
 ## Measured
 
 By TX1, on 2026-12-29: `measure --text new`, in release, on libraries of `make_library --words 60000` (every book an EPUB of 60,000 words in chapters of 3,000, twelve languages), on the maintainer's desktop computer, with other sessions building on it at the same time (its processor at 44 % just after the first). Four books read at a time. Eleven runs a search, the median and the worst; an answer is a page as the window gets it, the words around read again from the files.
@@ -148,6 +157,8 @@ By TX1, on 2026-12-29: `measure --text new`, in release, on libraries of `make_l
 - **In the window** (TX3, `window-run time --text`, in the last series twelve starts at 1,000 books and five at 10,000, other sessions building on the same computer): a word typed key by key, from its last key to the books drawn, 57.6 ms at 1,000 books (52.5 to 79.1) and 242 ms at 10,000 (107 to 275); the slowest key to its letter shown, 13.9 and 11.5 ms.
 - **The ceilings** (TX3), in the workflow's job `budgets`: ten runs on ten of GitHub's Windows computers, on 10,000 books of 6,000 words (471 MB of text: with 60,000 the job would take some ten minutes more). The slowest of three words, medians of 15.1 to 21.3 ms: ceiling 42.6. A word being typed, 7.1 to 10.2: ceiling 20.4. The index, 43.6 to 43.8 MB for 100 MB of text (short books weigh more): ceiling 48. Made there in 19 to 50 s, one book at a time.
 
+- **Books found in others** (TX4): 300 made-up books of 60,000 words, 100 volumes that hold three of them each, 20 books twice. 3.5 s the first time; 2.8 to 3.0 s the next ones. On the 300 books alone, which share nothing, the next ones take 0.1 s: the rest is the reading again of the 120 books that hold others and of the 20 pairs, four at a time.
+
 ## Tried, and not tried
 
 **The index (TX1, 2026-12-29)**
@@ -165,6 +176,12 @@ By TX1, on 2026-12-29: `measure --text new`, in release, on libraries of `make_l
 
 - Tried, on 1,000 made-up EPUBs of 60,000 words: the index made from its page (12 to 14 s, 176 MB; 40 s and 157 MB were announced), a word typed and the books that hold it counted from their files (296 both ways), a place found opened on the very word with the search beside it, two pages turned, the page kept unchanged, "Back to where I was", the Library's line, the index removed; in light at 1,280 by 820 and 400 by 600 in English, dark at 900 by 600 and light oak at 400 by 600 in German, light oak at 1,280 by 820 in English.
 - Not tried: a place in a PDF or an AZW3 in the window (by tests of the Rust only); a real library; the window's speed while an index is made on a laptop; the Mac and Linux.
+
+**Books found in others (TX4, 2026-12-29)**
+
+- Tried, in the real window on Windows, on the library above: the comparison, its names, the 20 pairs in "Duplicates", one merged and taken back by Ctrl+Z. By tests: a story more on either side, poems, an edition mended in one sentence in ten, albums, a third book, two volumes, a translation, a file changed, two books set apart.
+- Not tried: a real library; a scanned book against its EPUB; the time a library with many large collections takes.
+- Known and left: a piece shorter than some 45 long sentences, or verse up to 5 % of the letters, can be in one book of a pair only. Two copies of a story under 20,000 letters are shown as "100% of its text is found there", not as duplicates.
 
 ### What only hands can do
 

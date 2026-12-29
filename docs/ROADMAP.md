@@ -252,10 +252,6 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - Highlights and notes made on a Kobo (its database) and in KOReader (its files) land in the same list; progress from readers other than Kobo and KOReader.
 - Out to Obsidian: one Markdown note per book in the vault's folder, updated between markers. The same for Logseq and any folder of Markdown; then by demand Readwise, Joplin, Notion.
 
-### The whole library's text
-
-- "Books found in others": which stories two books share, by name; "the same text" turned into a duplicate that can be merged.
-
 ### A reading life
 
 - (What the library keeps of it is there since 2026-12-29: the days finished, books set aside, the list "To read", the journal of the time and the pages, the goals. Nothing of it shows yet: the window is session RL2's.)

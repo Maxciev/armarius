@@ -5118,6 +5118,25 @@ The index's writing is some 2 to 3 % dearer; this branch made nothing faster, it
 - **The window's words**: the line under "Your reading position" says to use the same user name on each device and to take the books from Armarius, in the 17 languages.
 - **Not tried**: KOReader itself, on a reader or a computer; the house's network; how the last page of a real book is said.
 
+### Books found in others, named (session TX4, 2026-12-29)
+
+"Books found in others" says what two books share by its name, and two books that are the same text are listed in "Duplicates", where they are merged as the others. What it follows: [TEXT.md](TEXT.md), decision 11.
+
+- **The names** are those of the larger book's contents: the book is read again, part by part, and a part is found in the other when half of its sentences kept are there. Chapters that only have numbers say nothing and are not named.
+- **"The same text" was too wide for a merge.** It was four sentences in five shared both ways: a novel, and the same novel with a novella more. It now asks that neither holds a passage the other lacks.
+- **Measured** on 420 made-up books (300 of 60,000 words, 100 volumes that hold three each, 20 books twice), other sessions building: 3.5 s, then 2.8 to 3.0 s; 320 pairs named, 20 the same text, as they were made. On the 300 books that share nothing the second comparison takes 0.1 s: naming costs nearly all of the rest.
+- **In the real window**: the comparison (3.0 then 2.3 s), the names, the 20 cases, one merged (420 folders to 419) and taken back by Ctrl+Z (420).
+
+**Read by someone else** (the text of `risk-reviewer`): `STOP`, on two faults followed to their end. The novella above, which a merge sent to the bin. And a book with the wrong file, which put two different novels in one case with one button for the three: a pair is now a case of its own. Read again: `PASS`, with three findings, all put right: two albums alike by their publisher's pages alone; the longer book said to be in the shorter; the lock of a book waited for on threads the whole application shares. Read a third time: `PASS`.
+
+**Tests**: 7 in the Rust, 1 in the window; 958 and all of the window's pass. Pictures in light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and German. A list of six names ended in "und" in German, as if it were whole: the names are parted by dots.
+
+**Chosen without asking** (the maintainer asleep): the thresholds above; a pair is not listed when the cards say two volumes or a translation; a caution of its own for one text under two titles.
+
+**Not tried**: a real library, a real collection; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
+
+**Seen, and left**: `reader.search` is written twice in each language's file, a line of the e-reader's page and the reader's search. The second hides the first, which nothing uses any more.
+
 ### Highlights, notes and bookmarks in the reader (session RD3, 2026-12-29)
 
 The window's part: a passage selected takes one of five colours, words of one's own, or is copied; Ctrl+B marks the page; Ctrl+Shift+N lists all of the book's, by kind; a book's page counts them. **Nothing of it shows yet.** What keeps the notes is the Rust of session RD1, which is not merged: while the program does not know `notes_get`, the reader has no button of it, Settings no key and a book's page no word. A test holds that. How it stands: [READER.md](READER.md).

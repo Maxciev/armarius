@@ -3718,7 +3718,7 @@ The rules, beside those of `CLAUDE.md`:
 | TX1 | The text's index, in the Rust (**done**, 2026-12-29) | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
 | TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | TX3 | The text, joined, measured, and said (**done**, 2026-12-29) | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
-| TX4 | Books found in others, named; the same text as a duplicate | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
+| TX4 | Books found in others, named; the same text as a duplicate (**done**, 2026-12-29) | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
 | NW1 | The server and the catalogue, in the Rust (**done**, 2026-12-28) | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | NW2 | Sharing, in the window (**done on 2026-12-28**) | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | NW3 | The library in a browser (**done**, 2026-12-29) | `served/pages.rs`, `served/read/`, `build.rs` (the words), `src/locales/` (a block `served`) | NW1 |
@@ -3914,6 +3914,14 @@ After TX1, TX2 and RD2. The types beside the Rust's; a place found opens the rea
 ### TX4. Books found in others, named; the same text as a duplicate
 
 TEXT.md, decision 11.
+
+**Done on 2026-12-29** (the journal, "Books found in others, named"). The contract's names and types are as written; TEXT.md, "Changed while built", says what "the same text" now asks.
+
+- **The names** come from the larger book's contents, six at most; parts that only have numbers are not named.
+- **"The same text" is stricter than it was**: neither book holds a passage the other lacks, their lengths are within 5 %, and there are 20,000 letters at least. Such a pair is a case of its own in "Duplicates".
+- On 420 made-up books, 120 of which hold others: 3.5 s the first time, 2.8 to 3.0 s the next ones.
+- Read by someone else: `STOP`, put right, then `PASS` twice.
+- Not tried: a real library; the Mac and Linux.
 
 ### NW1. The server and the catalogue, in the Rust
 
