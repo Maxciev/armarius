@@ -7,12 +7,14 @@
 pub mod hardcover;
 pub mod http;
 pub mod isfdb;
+mod second;
 pub mod wikidata;
 
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::settings::{self, Settings};
 use crate::titles::{BookTitle, Omnibus, norm, omnibus, same_work, title_keys, whole};
+pub use second::{Disagreement, Dispute, Second};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -91,6 +93,10 @@ pub struct RawVolume {
     pub isbn: Option<String>,
     /// Who wrote it, when the source says.
     pub authors: Vec<String>,
+    /// The other titles a second source knows it under (`second`).
+    pub other_titles: Vec<String>,
+    /// The second source that lists it, when the first does not (`second`).
+    pub added_by: Option<String>,
 }
 
 /// A book holding several volumes of a series, as a source lists it ("Chronicles of the Black
@@ -104,6 +110,9 @@ pub struct Bundle {
     pub positions: Vec<f64>,
     #[serde(default)]
     pub authors: Vec<String>,
+    /// The second source that says so, when the first does not (`second`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_by: Option<String>,
 }
 
 pub struct Catalog {
@@ -146,6 +155,32 @@ pub struct Volume {
     pub isbn: Option<String>,
     #[serde(default)]
     pub authors: Vec<String>,
+    /// The second source that lists it, when the first does not (`second`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_by: Option<String>,
+    /// The title the book owned bears, when only a second source knows this volume under it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub other_title: Option<String>,
+}
+
+impl Volume {
+    /// This volume as its source listed it, to be matched again against the library.
+    fn listed(&self) -> RawVolume {
+        RawVolume {
+            position: self.position,
+            title: self.title.clone(),
+            // one announced without a day keeps no date: it is still coming
+            date: self.date.clone().or_else(|| (self.status == VolumeStatus::Upcoming && self.year.is_none()).then(|| FORTHCOMING.to_string())),
+            year: self.year,
+            readers: None,
+            url: self.url.clone(),
+            publisher: self.publisher.clone(),
+            isbn: self.isbn.clone(),
+            authors: self.authors.clone(),
+            other_titles: self.other_title.iter().cloned().collect(),
+            added_by: self.added_by.clone(),
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,6 +211,9 @@ pub struct UnitResult {
     /// again against the library (`refresh`) still know what such a book holds.
     #[serde(default)]
     pub bundles: Vec<Bundle>,
+    /// The second source asked, and what it says otherwise than the first (`second`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second: Option<Box<Second>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -557,7 +595,9 @@ fn listed_twice(volumes: &[RawVolume]) -> HashSet<usize> {
                 continue;
             }
             if same_work(&a.title, &b.title) || longer_by_a_dash(&a.title, &b.title) {
-                drop.insert(if b.readers.unwrap_or(0) > a.readers.unwrap_or(0) { i } else { j });
+                // a volume a second source added never takes the place of one of the list
+                let rank = |v: &RawVolume| (v.added_by.is_none(), v.readers.unwrap_or(0));
+                drop.insert(if rank(b) > rank(a) { i } else { j });
             }
         }
     }
@@ -672,7 +712,7 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
     let current_year: i32 = today[..4].parse().unwrap_or(0);
     // Split editions ("The Way of Kings, Part 1" at 1.1) when the whole work is listed at
     // the same whole number. A real volume called "Part 1" at its own number is kept.
-    let whole_titles: HashSet<(String, i64)> = catalog.volumes.iter().map(|v| (norm(&v.title), v.position.floor() as i64)).collect();
+    let whole_titles: HashSet<(String, i64)> = catalog.volumes.iter().filter(|v| v.added_by.is_none()).map(|v| (norm(&v.title), v.position.floor() as i64)).collect();
     let omnibuses = holdings(catalog, owned, elsewhere, shelf);
     // The books found by title tell whether the user numbers the series as the source does.
     // When they mostly disagree (story order against publication order), a number says nothing.
@@ -683,7 +723,7 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
             by_title_only.insert(o.id);
         } else if let Some(v) = catalog.volumes.iter().find(|v| same_work(&v.title, &o.title)) {
             by_title_only.insert(o.id);
-            if let Some(index) = o.index {
+            if let Some(index) = o.index.filter(|_| v.added_by.is_none()) {
                 named += 1;
                 same_number += usize::from((index - v.position).abs() < 1e-6);
             }
@@ -706,7 +746,7 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
         }
         // Hardcover dates every released book; a side volume (2.5) may still lack a date.
         let undated = raw.date.is_none() && raw.year.is_none() && !raw.title.to_lowercase().starts_with("untitled");
-        let upcoming = is_upcoming(raw, today, catalog.source == "hardcover" && raw.position.fract().abs() < 1e-6);
+        let upcoming = is_upcoming(raw, today, catalog.source == "hardcover" && raw.added_by.is_none() && raw.position.fract().abs() < 1e-6);
         // A book holding several volumes stands for each of them (even one few readers list).
         let owned_book = owned_match(raw, &catalog.name, owned, elsewhere, shelf, &by_title_only, numbering_agrees).or_else(|| (!upcoming).then(|| holding(raw, &omnibuses)).flatten());
         let status = match (owned_book, upcoming) {
@@ -737,6 +777,8 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
             publisher: raw.publisher.clone(),
             isbn: raw.isbn.clone(),
             authors: raw.authors.clone(),
+            added_by: raw.added_by.clone(),
+            other_title: None,
         });
     }
     // One owned book stands for one volume: other editions it matches are left out
@@ -752,7 +794,7 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
         }
         let rank = |v: &Volume| {
             let at_index = owned_index.get(&book).copied().flatten().map(|ix| (ix - v.position).abs() < 1e-6).unwrap_or(false);
-            (!at_index, v.extra)
+            (v.added_by.is_some(), !at_index, v.extra)
         };
         match claimed.get(&book) {
             None => {
@@ -765,7 +807,32 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
             Some(_) => keep[i] = false,
         }
     }
-    volumes.into_iter().zip(keep).filter_map(|(v, k)| k.then_some(v)).collect()
+    let mut volumes: Vec<Volume> = volumes.into_iter().zip(keep).filter_map(|(v, k)| k.then_some(v)).collect();
+    own_under_other_titles(&mut volumes, catalog, owned, elsewhere, &omnibuses);
+    volumes
+}
+
+/// A volume told missing whose work a second source knows under the very title of a book of the
+/// series, or of its authors, that stands for nothing else: it is owned.
+fn own_under_other_titles(volumes: &mut [Volume], catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook], omnibuses: &[(&OwnedBook, Held)]) {
+    if catalog.volumes.iter().all(|raw| raw.other_titles.is_empty()) {
+        return;
+    }
+    let mut taken: HashSet<i64> = volumes.iter().filter_map(|v| v.owned_book_id).chain(omnibuses.iter().map(|(book, _)| book.id)).collect();
+    let mut books: HashMap<String, &OwnedBook> = HashMap::new();
+    for book in owned.iter().chain(elsewhere) {
+        books.entry(whole(&book.title)).or_insert(book);
+    }
+    for volume in volumes.iter_mut().filter(|v| v.status == VolumeStatus::Missing) {
+        let Some(raw) = catalog.volumes.iter().find(|raw| raw.position == volume.position && raw.title == volume.title) else { continue };
+        let found = raw.other_titles.iter().find_map(|title| books.get(&whole(title)).filter(|book| !taken.contains(&book.id)).map(|book| (title, book.id)));
+        if let Some((title, id)) = found {
+            taken.insert(id);
+            volume.status = VolumeStatus::Owned;
+            volume.owned_book_id = Some(id);
+            volume.other_title = Some(title.clone());
+        }
+    }
 }
 
 // ---------------------------------------------------------------- Store
@@ -829,21 +896,7 @@ pub fn refresh(store: &mut Store, books: &[WatchedBook], now: u64) {
             source,
             name: result.source_name.clone().unwrap_or_default(),
             url: result.source_url.clone().unwrap_or_default(),
-            volumes: result
-                .volumes
-                .iter()
-                .map(|v| RawVolume {
-                    position: v.position,
-                    title: v.title.clone(),
-                    date: v.date.clone(),
-                    year: v.year,
-                    readers: None,
-                    url: v.url.clone(),
-                    publisher: v.publisher.clone(),
-                    isbn: v.isbn.clone(),
-                    authors: v.authors.clone(),
-                })
-                .collect(),
+            volumes: result.volumes.iter().map(Volume::listed).collect(),
             // the little-known editions were left out when the results were made
             min_readers: None,
             bundles: result.bundles.clone(),
@@ -935,12 +988,46 @@ fn not_this_series(result: &mut UnitResult) {
     result.source_url = None;
     result.volumes.clear();
     result.bundles.clear();
+    result.second = None;
+}
+
+/// ISFDB's opinion on Hardcover's list of a series, joined to it (`second`), and the volumes
+/// matched again. Nothing changes when it is not worth asking, or does not know the series.
+#[allow(clippy::too_many_arguments)]
+fn second_opinion(
+    http: &http::Http,
+    mut names: Vec<String>,
+    catalog: &mut Catalog,
+    volumes: &mut Vec<Volume>,
+    unit: &WatchUnit,
+    shelf: &Shelf,
+    previous: Option<&UnitResult>,
+    now: u64,
+) -> Option<Second> {
+    if !second::may_help(catalog, volumes, unit, previous) {
+        return None;
+    }
+    names.push(catalog.name.clone());
+    // the series is found by the volumes of the first list, not by the books owned: they may all
+    // be omnibus volumes
+    let reference: Vec<OwnedBook> =
+        catalog.volumes.iter().filter(|v| v.position.fract().abs() < 1e-6).map(|v| OwnedBook { id: 0, title: v.title.clone(), index: None, year: v.year, authors: v.authors.clone() }).collect();
+    let second = match isfdb::second(http, &names, &unit.authors, &unit.language, &reference, &unit.owned) {
+        Ok(Some(list)) => second::cross(catalog, &list, now),
+        Ok(None) => None,
+        // ISFDB being down is not an error of the check
+        Err(_) => second::carry(catalog, previous),
+    }?;
+    isfdb::fill_dates(http, &mut catalog.volumes, &unit.owned);
+    *volumes = classify(catalog, &unit.owned, &unit.elsewhere, shelf, previous, &ymd(now), now);
+    Some(second.settled(volumes))
 }
 
 fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &Shelf, previous: Option<&UnitResult>, now: u64) -> AppResult<UnitResult> {
     let query = unit.cycle.as_deref().unwrap_or(&unit.series);
     let today = ymd(now);
     let mut names = search_names(query);
+    let asked = names.clone();
     if let Some(saga) = &unit.saga {
         names.insert(1, format!("{saga}: {query}"));
     }
@@ -974,6 +1061,11 @@ fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &
         let volumes = classify(&catalog, &unit.owned, &unit.elsewhere, shelf, previous, &today, now);
         found = Some((catalog, volumes));
     }
+    // With one: ISFDB is asked too when it can change the answer.
+    let second = match &mut found {
+        Some((catalog, volumes)) if catalog.source == "hardcover" => second_opinion(http, asked, catalog, volumes, unit, shelf, previous, now),
+        _ => None,
+    };
     let first_checked_at = previous.map(|p| p.first_checked_at).unwrap_or(now);
     Ok(match found {
         Some((catalog, volumes)) => UnitResult {
@@ -990,6 +1082,7 @@ fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &
             by_cycle: false,
             volumes,
             bundles: catalog.bundles,
+            second: second.map(Box::new),
         },
         None => UnitResult {
             key: unit.key.clone(),
@@ -1005,6 +1098,7 @@ fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &
             by_cycle: false,
             volumes: Vec::new(),
             bundles: Vec::new(),
+            second: None,
         },
     })
 }
@@ -1030,6 +1124,7 @@ fn failed(unit: &WatchUnit, previous: Option<&UnitResult>, error: &AppError, now
         by_cycle: false,
         volumes: Vec::new(),
         bundles: Vec::new(),
+        second: None,
     });
     result.status = UnitStatus::Error;
     result.error = Some(error.to_string());
@@ -1173,7 +1268,19 @@ mod tests {
     use super::*;
 
     fn raw(position: f64, title: &str, date: Option<&str>, year: Option<i32>, readers: i64) -> RawVolume {
-        RawVolume { position, title: title.into(), date: date.map(str::to_string), year, readers: Some(readers), url: None, publisher: None, isbn: None, authors: Vec::new() }
+        RawVolume {
+            position,
+            title: title.into(),
+            date: date.map(str::to_string),
+            year,
+            readers: Some(readers),
+            url: None,
+            publisher: None,
+            isbn: None,
+            authors: Vec::new(),
+            other_titles: Vec::new(),
+            added_by: None,
+        }
     }
 
     #[test]
@@ -1319,6 +1426,7 @@ mod tests {
             by_cycle: false,
             volumes: first,
             bundles: Vec::new(),
+            second: None,
         };
         let second = classify(&catalog, &[], &[], &Shelf::default(), Some(&previous), "2026-11-23", 200);
         assert_eq!(second[0].first_seen, 100);
@@ -1341,6 +1449,7 @@ mod tests {
             by_cycle: false,
             volumes: vec![],
             bundles: Vec::new(),
+            second: None,
         };
         let week = Some(7 * DAY);
         assert!(!is_due(Some(&previous), week, 1000 + 2 * DAY, false));
@@ -1360,6 +1469,8 @@ mod tests {
             publisher: None,
             isbn: None,
             authors: Vec::new(),
+            added_by: None,
+            other_title: None,
         });
         assert!(is_due(Some(&previous), week, 1000 + 2 * DAY, false));
     }
@@ -1421,6 +1532,8 @@ mod tests {
             publisher: None,
             isbn: None,
             authors: Vec::new(),
+            added_by: None,
+            other_title: None,
         };
         let one_of_four = vec![volume(VolumeStatus::Owned), volume(VolumeStatus::Missing)];
         assert!(recognizes_too_few(&one_of_four, 4));
@@ -1503,6 +1616,8 @@ mod tests {
             publisher: None,
             isbn: None,
             authors: Vec::new(),
+            added_by: None,
+            other_title: None,
         };
         let result = |first_checked_at, volumes| UnitResult {
             key: "discworld".into(),
@@ -1518,6 +1633,7 @@ mod tests {
             by_cycle: false,
             volumes,
             bundles: Vec::new(),
+            second: None,
         };
         let volumes = vec![
             volume("Mort", VolumeStatus::Owned, 500, false),
@@ -1695,7 +1811,7 @@ mod tests {
     }
 
     fn bundle(title: &str, positions: &[f64]) -> Bundle {
-        Bundle { title: title.into(), positions: positions.to_vec(), authors: Vec::new() }
+        Bundle { title: title.into(), positions: positions.to_vec(), authors: Vec::new(), added_by: None }
     }
 
     fn statuses(volumes: &[Volume]) -> Vec<(f64, VolumeStatus, Option<i64>)> {
@@ -1836,6 +1952,8 @@ mod tests {
             publisher: None,
             isbn: None,
             authors: Vec::new(),
+            added_by: None,
+            other_title: None,
         };
         let mut store = Store::default();
         store.units.insert(
@@ -1854,6 +1972,7 @@ mod tests {
                 by_cycle: false,
                 volumes: vec![volume(1.0, "Knight Errant"), volume(2.0, "Knight of the Realm")],
                 bundles: vec![bundle("Knights Errant and Realm", &[1.0, 2.0])],
+                second: None,
             },
         );
         let books = vec![
@@ -1886,6 +2005,8 @@ mod tests {
             publisher: None,
             isbn: None,
             authors: Vec::new(),
+            added_by: None,
+            other_title: None,
         };
         let result = |key: &str, series: &str, cycle: Option<&str>, by_cycle: bool, volumes: Vec<Volume>| UnitResult {
             key: key.into(),
@@ -1901,6 +2022,7 @@ mod tests {
             by_cycle,
             volumes,
             bundles: Vec::new(),
+            second: None,
         };
         let mut store = Store::default();
         for unit in [

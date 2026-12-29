@@ -5221,3 +5221,54 @@ Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026
 **Looked at**: the English privacy page in the browser at the width of its pane, the French one at 400 wide; the four pages read as built, the link of the second paragraph leading to its part in each.
 
 **Not done by a session, and left to the maintainer** (line K5 of the check-list): the site sent to its host, then the answer sent, in that order, since the answer says the page was reworded. **Not seen**: "Audience" and Search Console in Google's console, said in order by the maintainer; the video on YouTube. **Not read by anyone who speaks them**: the German and the Spanish of the four lines. If Google asks for a build, none that has the button can be downloaded: giving one is a publication.
+
+### A second opinion on a series' list (2026-12-29)
+
+"Missing books" took Hardcover's word alone. ISFDB is now a second opinion on Hardcover's list, compared work by work. **While ISFDB refuses Armarius (since 2026-12-25), none of this shows in the application**: it answered 403 today as well, to `curl` and to the check itself, and nothing was done to get round it. Until it answers, The Long Price Quartet still shows volumes 3 and 4 missing, and Darkblade still stops at volume 3.
+
+**ISFDB's omnibus volumes are read** (`isfdb.rs`): "[O/1-3]", "[O/1,2,4]", "[O/1,2,3+stories]".
+
+- The numbers are those of the sub-series the book stands in: "[O/1,2,3]" in "The Book of the South" is not volumes 1 to 3 of the Black Company.
+- "[O]" and "[O/10N]" (ten novels) do not say which volumes: nothing is made of them, unless a variant of the book says it.
+- An omnibus counts under its own title, its variants, and its translations into the reader's language.
+- This serves those who have no Hardcover key too, when ISFDB answers.
+
+**What the second source may do** (`releases/second.rs`), and why:
+
+- **It may add** a book holding several volumes, or a volume. A gap in a list cannot be seen by whoever reads it.
+- **It may say that a volume told missing is owned**, in a book it knows to hold it, or under another title of the work (whole titles only).
+- **It never removes a volume Hardcover lists**, nor changes its title, date or number. ISFDB lags on new books, and a volume wrongly hidden is not looked for; one wrongly shown is seen.
+- **Titles first, numbers after.** An added volume takes ISFDB's number plus a constant, when at least two volumes known to both differ by that same constant, all of them, and when the number is free. Otherwise it is not added.
+- **Titles that only begin alike** ("The Ghosts: Necropolis", "The Ghosts: Honour Guard") are one work for `same_work`. Here they are "perhaps", and the number decides, or nothing does.
+- **Two lists are of one series** when they share two works, and half of the shorter list. A short piece or a side story is never added; nor are 25 volumes or more, which is a wider list.
+- **A disagreement is kept** in the result (`second.disputes` of `releases.json`): a work at two numbers, one that could not be placed, one told missing that ISFDB does not list, a title that may be two works, an omnibus that does not hold the same volumes in both. The window does not show them; `watch_check` prints them.
+- **When ISFDB cannot be asked, what it said the last time stays**, for the same Hardcover list. A volume it added would else come and go from one check to the next.
+
+These rules were proposed in the session's brief and are decided here; the maintainer can say otherwise (line F24 of the check-list).
+
+**When it is asked**: a volume is told missing; or a book of the series is not named by the list; or another book of the same authors bears the name of the series and is not named; or it added something the last time. The third is what Darkblade needs: nothing is missing there, and "Volume Two" is filed in "Warhammer Chronicles". Only the authors' pages are read, which are kept for twenty hours, and not the search by name: a series ISFDB does not know costs one page an author. An author it does not know (404) is an answer now, where it left ISFDB alone for three minutes.
+
+**Tried on a copy of the maintainer's index** `[measured]`, on the 38 series of the entry of 2026-12-28 (one in nine of 306, and the four named there), Hardcover asked for real, the build of `main` against this one:
+
+| | Series asked about | Series that change |
+|---|---|---|
+| ISFDB as it is today (403) | 11 of 38, one request sent | none |
+| With authors' pages kept on disk | 11 of 38, one request sent | two: Darkblade and The Long Price Quartet |
+
+- **Darkblade**: 4 owned, then 6. Volumes 4 and 5 are added, and "Volume Two" holds them. **The Long Price Quartet**: 2 owned and 2 missing, then 4 owned.
+- **The 28 series that did not change on the 28th do not change**, nor eight of the ten that did.
+- The Chronicles of the Black Company, on Glen Cook's real page: the same volumes as before. Seven disagreements are kept, five of them numbers (ISFDB counts "The Silver Spike" as a volume, Hardcover puts it at 3.5).
+
+**Where the proof stops**: ISFDB's pages for Daniel Abraham and Dan Abnett were **written by hand** in its form (`isfdb_pages/made_*.html`, which say so), since it answers nothing. That it lists these omnibus volumes, under these titles and with these numbers, is `[thought]`. The other seven pages kept for the trial are ISFDB's own, saved before it refused.
+
+**What it costs** `[measured]`, a forced check of the 38 series, three times each way, alternated, another build running on the computer for part of it: 93.4, 92.9 and 93.3 s with the build of `main`; 97.5, 93.7 and 93.5 s with this one, ISFDB refusing; 93.5, 106.5 and 93.2 s with the pages kept on disk. The medians are 93.3, 93.7 and 93.5 s: less apart than two runs of one build. (The build measured also printed each request; nothing else in it that takes part in a check differs from what is merged.) What ISFDB answering would add could not be timed. `[thought]`: some fifteen pages for these 38 series, at the 5 s or so a call took before it refused (48 s for ten calls, Wikidata's among them: docs/AUDIT.md), is a minute more the first time and nothing for the twenty hours after.
+
+**Wikidata instead?** Asked today: it has The Long Price Quartet, has no Darkblade, and its search gives no "Seasons of War" by Daniel Abraham. It would not have settled either case.
+
+**In the window**: the link of a volume ISFDB added says ISFDB, not Hardcover. No word is new.
+
+**Tests**: sixteen in Rust (978 pass) and one of the window (1,414 pass). The two cases above; a series where the two agree, on Ben Counter's real page, unchanged to the byte; each rule of what a second source may add, and what it may not; when it is asked; what it said kept while it refuses; the results matched again; ISFDB's omnibus volumes on two real pages. **Checked** too: clippy, the examples, types, lint, formats.
+
+**Not tried**: ISFDB answering, in any way; Armarius's own window; the other 268 series; a library in another language; a check without a Hardcover key on ISFDB's omnibus volumes, beyond the tests on saved pages; the time to match the results again when the page opens.
+
+**Seen, and left**: a book ISFDB announces for a month of this year, without a day, is told missing instead of coming once the results are matched again (`refresh`): the month is not kept. The line above a series says "numbers from Hardcover's list", true of an added volume by its number, not by its source. The website's privacy page was not read for what the README now says of ISFDB.

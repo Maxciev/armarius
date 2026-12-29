@@ -45,6 +45,19 @@ fn main() {
                     );
                 }
             }
+            // what a second source added to the list, and what the two say otherwise
+            if let Some(second) = &unit.second {
+                println!("      second: {} [{}], answered {}", second.source, second.name, releases::ymd(second.answered_at));
+                for v in unit.volumes.iter().filter(|v| v.added_by.is_some() || v.other_title.is_some()) {
+                    println!("        volume #{} {}{}", v.position, v.title, v.other_title.as_deref().map(|t| format!(" (owned as {t})")).unwrap_or_default());
+                }
+                for b in unit.bundles.iter().filter(|b| b.added_by.is_some()) {
+                    println!("        holds {:?} {}", b.positions, b.title);
+                }
+                for d in &second.disputes {
+                    println!("        {:?} {} (first {:?}, second {:?})", d.about, d.title, d.first, d.second);
+                }
+            }
             if let Some(error) = &unit.error {
                 println!("      error: {error}");
             }
