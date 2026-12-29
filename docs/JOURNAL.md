@@ -5963,6 +5963,10 @@ The second reading ended on `PASS`, with three remarks. One is put right: a book
 
 **Not tried**: the real window; a real library organized with it; the file fetched from armarius.app, where it is not yet. "You might like" checks its books without ISFDB, as before. A story never published by itself is not found: with all of them the file would be about twice as large.
 
+**Published the same evening** by the maintainer, who read "Creative Commons Attribution 4.0 International License" at the foot of isfdb.org. The two files on armarius.app are, to the byte, those the tool made. The Rust that looks for the file, started on an empty data folder, fetched it from there, unpacked it and answered on a first book in 2.0 s (a build that is not optimized; one time). A task planned on the maintainer's computer makes the file again on the 1st of each month; sending it stays theirs. No published version reads it yet. Still not tried: the application's own window.
+
+**The publication broke two tests**, the same evening: they asked the real armarius.app, without a word, and had been living on its "404". A batch asks its sources on threads of its own, where the server a test puts in place of the internet does not stand. Once the file was there, each such test fetched 25 MB, and on GitHub's machines two of them ran out of time. In a test, a client that has no such server now refuses any address but this computer's (`net.rs`): over the whole suite only armarius.app had been asked, nine times. A third test that leaned on it keeps an empty file of its own.
+
 ### The Kobo of the Linux run had no number yet (2026-12-29)
 
 `a_reader_is_told_from_the_other_disks` failed on `main` (run 52614031651, commit `231bb87`, job `linux`, "Rust, on a real Linux, the disks"): the key of the made-up Kobo was `KOBO eReader-KOBO eReader@…` where it begins by `70A0-0070-`, the number its disk is made with. Once in the 132 runs of the CI that ended on `main` since 2026-12-21; no change merged since the last green run touches `device.rs`.
