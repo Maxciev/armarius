@@ -5853,7 +5853,7 @@ So the best explanation is a Mac too busy for the first start of Safari to hold 
 
 **The other cause: a book opened at the place of another.** The step gave three made-up files, one after the other, to the same book of the library. The second is laid out in advance, and its place is kept without a path in the page (`epubcfi(/6/2)`). The third, whose text flows, was opened there: "This book cannot be shown", and none of its notes could be pressed. It failed both times it ran on `main`; with a book for each file, as the run on Linux has always done, it passed on the six Macs of the trial whose site was whole and whose Safari started.
 
-**This is a fault of the reader too**, not put right here `[seen]`: `init` in `useEngine.ts` means to fall back on the part read when a place is not found, but `partsToNode` (`epubcfi.js`) throws first. A reader would meet it when the EPUB of a book laid out in advance is replaced by one whose text flows `[thought]`. The roadmap has its line.
+**This is a fault of the reader too**, not put right here `[seen]`: `init` in `useEngine.ts` means to fall back on the part read when a place is not found, but `partsToNode` (`epubcfi.js`) throws first. A reader would meet it when the EPUB of a book laid out in advance is replaced by one whose text flows `[thought]`. (Put right the same evening, and it was wider than this: see the next entry.)
 
 **Tried on GitHub's Intel Macs**, by a workflow made for it and taken away since (runs 52585462677 and 52589818824):
 
@@ -5870,6 +5870,23 @@ So the best explanation is a Mac too busy for the first start of Safari to hold 
 **And it happened by itself**, in the workflow "Window" run by hand on the branch (run 52593707089): Safari was refused after 30.0 s, gave a session in 5.2 s the second time, and the 295 pictures and the books passed. Without the second attempt this run was a fourth failure of the kind.
 
 **Not tried**: Safari held longer than two attempts (GitHub had no Mac to lend for it; the 300 programs show the same end).
+
+### A book whose place leads nowhere opens at the part read (2026-12-29)
+
+**The fault.** A book is opened again at the very place it was left. When that place is not in the file any more, the reader said "This book cannot be shown", each time, instead of opening at the part read. Two ways to it, both seen with the true engine in a browser:
+
+- the place was kept in a book laid out in advance, and has no path in its page (`epubcfi(/6/4)`), and the file's text now flows;
+- the path leads to a paragraph the file no longer has. So any EPUB replaced by another edition could do it, not only a book laid out in advance.
+
+**Why.** `useEngine.ts` had the way out ("the part read is used instead"), for an engine that finds nothing and says nothing. The engine throws (`epubcfi.js`), once the chapter is laid out; it has said a place by then, the beginning of that chapter, so the way out would not have been taken either.
+
+**What was done.** What the engine throws at a place kept is caught, and the book opens at the part read. A book with no such place that cannot be opened still says so. The stand-in of the engine for the tests throws as the engine does (`engine.replaced`): two tests, which failed before. The beginning of the chapter, said meanwhile, is not kept as the place.
+
+**Seen** in a browser on the interface's stand-in, with the true engine and a made-up book left at 50 %: both places open it at page 7 of 15, 53 %, the page's own share.
+
+**Not tried**: Armarius's own window; WebKit; a real book replaced; a note or a highlight whose place is lost (they are found by their words, another road). "Back to where I was", when the place is another computer's and this one's own is lost, was read only: the engine goes to the chapter's beginning.
+
+**`main` was red for a while**: the test of ISFDB's stand-in was put right twice at once, by two sessions, and Git joined the two without a conflict: a transaction begun inside another. One was taken out (pull request 334). Two pull requests each green are not green together: `main` is looked at after a merge.
 
 ### "To organize" reads ISFDB from its file (2026-12-29)
 
