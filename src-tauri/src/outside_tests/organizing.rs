@@ -9,6 +9,7 @@ use crate::folder::card::{BookFile, CARD_FORMAT, COVER_FILE, Card, SeriesRef};
 use crate::folder::rules::{self, Rules};
 use crate::folder::{apply, gather, index};
 use crate::net::testing::stand_in_for_the_internet;
+use crate::releases::isfdb::{backup::dump_of, file::keep_for_a_test};
 use crate::sorting::evidence::Guess;
 use crate::sorting::proposal::Proposal;
 use crate::sorting::review::{self, Answer, BookChoice, OwnValues};
@@ -29,6 +30,18 @@ const NOTHING: &str = r#"{"error": "nothing here"}"#;
 const SUMMARY: &str = "Death takes on an apprentice, who learns that ushering souls into the next world is a trade like another, \
     until he meets a princess whose time has come and cannot bring himself to do what the work asks of him.";
 
+/// ISFDB's file: two books of a series, by an author it knows.
+fn isfdb() -> String {
+    dump_of(&[
+        ("languages", "(17,'eng')".into()),
+        ("authors", "(185,'Terry Pratchett',17)".into()),
+        ("series", "(500,'Discworld',NULL,NULL)".into()),
+        ("titles", "(1234,'Mort','NOVEL',0,500,'4',NULL,'1987-11-12',17,NULL,'No')".into()),
+        ("titles", "(1235,'Sourcery','NOVEL',0,500,'5',NULL,'1988-05-26',17,NULL,'No')".into()),
+        ("canonical_author", "(1234,185,1),(1235,185,1)".into()),
+    ])
+}
+
 /// What the sources of the test say of a request, its address as the internet would have it
 /// (`host/path?query`): the status, and the body.
 fn said(address: &str, cover: &[u8]) -> (u16, Vec<u8>) {
@@ -36,17 +49,6 @@ fn said(address: &str, cover: &[u8]) -> (u16, Vec<u8>) {
     let page = |html: &str| (200, html.as_bytes().to_vec());
     let (place, query) = address.split_once('?').unwrap_or((address, ""));
     match place {
-        "www.isfdb.org/cgi-bin/ea.cgi" if query.contains("Pratchett") => page(r#"<a href="https://www.isfdb.org/cgi-bin/title.cgi?1234" dir="ltr">Mort</a>"#),
-        // (an author it does not know: a page with no title)
-        "www.isfdb.org/cgi-bin/ea.cgi" => page("<p>No such author</p>"),
-        "www.isfdb.org/cgi-bin/title.cgi" if query == "1234" => page(
-            "<div>Author Directory</div>\n<b>Title:</b> Mort<br>\n<b>Author:</b> <a>Terry Pratchett</a><br>\n<b>Date:</b> 1987-11-12<br>\n<b>Type:</b> NOVEL<br>\n\
-             <b>Series:</b> <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?500\">Discworld</a><br>\n<b>Series Number:</b> 4<br>\n<b>Language:</b> English<br>\n",
-        ),
-        "www.isfdb.org/cgi-bin/pe.cgi" if query == "500" => page(
-            r#"<ul><li>4 <a class="italic" href="https://www.isfdb.org/cgi-bin/title.cgi?1234" dir="ltr">Mort</a> (<b>1987</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?185" dir="ltr">Terry Pratchett</a>
-               <li>5 <a class="italic" href="https://www.isfdb.org/cgi-bin/title.cgi?1235" dir="ltr">Sourcery</a> (<b>1988</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?185" dir="ltr">Terry Pratchett</a></ul>"#,
-        ),
         "itunes.apple.com/search" if query.contains("Mort%20") => json(serde_json::json!({ "resultCount": 1, "results": [{
             "trackId": 77, "trackName": "Mort", "artistName": "Terry Pratchett", "releaseDate": "2009-10-13T07:00:00Z", "description": SUMMARY,
             "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/mort/100x100bb.jpg", "trackViewUrl": "https://books.apple.com/us/book/id77", "genres": ["Fantasy"],
@@ -165,6 +167,7 @@ fn a_batch_goes_from_the_sources_to_the_cards_and_back() {
     let number = |card: &str| index::by_card_id(&data, card).unwrap().unwrap().id;
     let (mort, phare) = (number("card-mort"), number("card-phare"));
     let before = files(&library);
+    keep_for_a_test(&data, &isfdb());
 
     // --- Collected: every source asked about the two books, on the server of the test only
     let cover = jpeg(1000, 1500);
@@ -178,8 +181,9 @@ fn a_batch_goes_from_the_sources_to_the_cards_and_back() {
     assert!(steps.iter().any(|(_, _, what)| what == "Mort [4] · Apple Books") && steps.iter().any(|(_, _, what)| what == "Le phare des sables · BnF"), "{steps:?}");
     let requests = asked.lock().unwrap().clone();
     for (source, times) in [
-        ("www.isfdb.org/cgi-bin/ea.cgi?Terry%20Pratchett", 1),
-        ("www.isfdb.org/cgi-bin/ea.cgi?Anne%20Lestrade", 1),
+        // (ISFDB is a file on the computer, looked at less than a day ago)
+        ("www.isfdb.org/", 0),
+        ("armarius.app/", 0),
         ("itunes.apple.com/search?term=Mort%20", 2),
         ("itunes.apple.com/search?term=Le%20phare", 1),
         ("openlibrary.org/search.json", 2),
@@ -321,7 +325,7 @@ fn an_assistants_words_go_through_the_engine_and_are_written_by_the_user_alone()
     let first = guess(json!({ "title": "La marée de verre et de sel", "authors": ["Jeanne Corvin"], "note": "The title page reads so." }));
     let batch = collect("Two books", &[bare, phare], [(bare, first)].into(), NOW).unwrap();
     let requests = asked.lock().unwrap().join("\n");
-    assert!(requests.contains("ea.cgi?Jeanne%20Corvin") && requests.contains("mar%C3%A9e%20de%20verre%20et%20de%20sel"), "{requests}");
+    assert!(requests.contains("author=Corvin") && requests.contains("mar%C3%A9e%20de%20verre%20et%20de%20sel"), "{requests}");
     assert!(!requests.contains("LIVRE") && !requests.contains("Inconnu"), "{requests}");
     let id = batch.id.clone();
     let now_in = |id: &str, book: i64| review::load(&data, id).unwrap().batch.books.into_iter().find(|d| d.id == book).unwrap();

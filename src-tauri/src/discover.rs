@@ -4,8 +4,8 @@
 //! only when a source knows its title and one of its authors.
 //!
 //! The sources asked are those "To organize" asks for a title and its authors, less the two that
-//! cannot serve here: Hardcover, which needs an account, and ISFDB, which refuses Armarius (a check
-//! that a person is there). The first that knows the book ends the check. Google Books comes last: it
+//! cannot serve here: Hardcover, which needs an account, and ISFDB, whose site refuses
+//! programs (its file, `releases::isfdb`, is not read here yet). The first that knows the book ends the check. Google Books comes last: it
 //! mostly answers "too many requests" without the user's own key.
 //!
 //! Nothing here writes the library. The tools and the check's thread are in `connector::discover`.
@@ -16,7 +16,8 @@ use crate::error::{AppError, AppResult};
 use crate::folder::find::{self, language_key};
 use crate::series_search::{Finder, Work, natural_order, numbered_apart};
 use crate::sorting::bnf;
-use crate::sorting::collect::{IsfdbIndex, Net, Service, apple_lookup, encode, gbooks_lookup, last_name, ol_language, person, query, same_part, search_authors, search_titles};
+use crate::sorting::collect::{Net, Service, apple_lookup, encode, gbooks_lookup, last_name, ol_language, person, query, same_part, search_authors, search_titles};
+use crate::sorting::isfdb::IsfdbIndex;
 use crate::titles::{norm, same_work, strip_bracket_number};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

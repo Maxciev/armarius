@@ -11,8 +11,9 @@
 //! what Armarius reads in that book's own text is shown.
 
 use armarius_lib::settings;
-use armarius_lib::sorting::collect::{Authors, Net, collect_book, collect_covers};
+use armarius_lib::sorting::collect::{Net, collect_book, collect_covers};
 use armarius_lib::sorting::evidence::{Evidence, Override};
+use armarius_lib::sorting::isfdb::Authors;
 use armarius_lib::sorting::{SortConfig, arbitrate};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -66,7 +67,7 @@ fn main() {
         let net = Net::new(Arc::new(AtomicBool::new(false)), settings::hardcover_token(&saved), settings::google_books_key(&saved));
         let current = serde_json::json!({ "id": 1, "title": args[2], "authors": [args[3]] });
         let started = Instant::now();
-        let found = collect_book(&net, &Authors::default(), &current, None, &|source| println!("  asking {source} at {:.0} s", started.elapsed().as_secs_f64()));
+        let found = collect_book(&net, &Authors::kept_in(data.clone(), Default::default()), &current, None, &|source| println!("  asking {source} at {:.0} s", started.elapsed().as_secs_f64()));
         println!("collected in {:.0} s", started.elapsed().as_secs_f64());
         for entry in found["isfdb"].as_array().into_iter().flatten() {
             println!(
@@ -111,7 +112,7 @@ fn main() {
     let (token, google) = (settings::hardcover_token(&saved), settings::google_books_key(&saved));
     println!("Hardcover key: {}, Google Books key: {}", if token.is_some() { "yes" } else { "no" }, if google.is_some() { "yes" } else { "no" });
     let net = Net::new(Arc::new(AtomicBool::new(false)), token, google);
-    let authors = Authors::default();
+    let authors = Authors::kept_in(data.clone(), Default::default());
     let config = SortConfig::default();
     let mut same = 0;
     for id in &args[3..] {

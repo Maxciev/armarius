@@ -144,7 +144,6 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 - **The update seen working** by the updater itself: on Windows it was, from 0.8.0 to 0.9.0 (2026-12-20); on Linux in the workflow only, for both files (2026-12-21); on a Mac it has not been.
 - **The 17 languages** read by someone who speaks them: English and French are; Settings says of the fifteen others that no speaker has read them yet, until one has.
 - **Said where a user reads it**: which systems, which e-readers and which languages were tried, and which were not (74).
-- A book laid out in advance whose EPUB is replaced by one whose text flows: the reader says "This book cannot be shown" instead of opening it at the part read (the place kept has no path, and `epubcfi.js` throws; the journal, 2026-12-29, "Safari on GitHub's Macs, too slow to start").
 - What "What only the maintainer can do" lists above, done or said as not done.
 
 ## Books sent by mail (done 2026-12-22, a real account left to try)
@@ -191,7 +190,6 @@ Set after version 1.0 on 2026-12-06: none of this is needed for its four promise
 Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a session before 1.0.
 
 - A notification when a new volume appears; more sources for the watch.
-- "Organizing" reads ISFDB from the file "Missing books" reads it from (2026-12-29): it still asks ISFDB's site, which refuses every program since 2026-12-24.
 - A book that holds several volumes and that no source knows under the title owned: said by the user, in "Organize this series".
 - Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
 - "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings (with the connector: sessions C4 and C6), a whole cycle renumbered at once (with the connector: sessions C15 and C16).

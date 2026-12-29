@@ -373,11 +373,18 @@ export function useEngine({ book, format, place, look, own, start, onArrived, on
           const elsewhere = !!left?.from && left.fraction > 0 && !(left.here && JSON.stringify(backTo(left.here, format)) === JSON.stringify(backTo(left, format)));
           const here = elsewhere && left.here && left.here.fraction > 0 ? backTo(left.here, format) : null;
           if (here) shown.history.pushState(here);
+          let lost = false;
           // (a book never opened starts at its very first page: its cover, as on an e-reader)
-          if (exact || !left || left.fraction <= 0) await shown.init({ lastLocation: exact, showTextStart: false });
+          if (exact || !left || left.fraction <= 0)
+            await shown.init({ lastLocation: exact, showTextStart: false }).catch((e) => {
+              // (the engine throws at a place that leads nowhere in its page, once the page is laid out)
+              if (!exact) throw e;
+              console.warn("the place kept is not in this file", e);
+              lost = true;
+            });
           else await shown.goToFraction(left.fraction);
           // the place could not be found again (the file changed): the part read is used instead
-          if (exact && !shown.lastLocation && left) await shown.goToFraction(left.fraction);
+          if (exact && left && (lost || !shown.lastLocation)) await shown.goToFraction(left.fraction);
           if (!closed && elsewhere)
             say(t("reading.elsewhere", { name: left.from }), { about: book.title, next: here ? { label: t("reading.back"), run: () => void latest.current.goTo(here) } : undefined });
         }
