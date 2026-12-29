@@ -283,7 +283,7 @@ const TWICE = "card-50";
  * A library of sixty made-up books, one of them with a file whose text is read, others with a card
  * written to do harm, and its data folder.
  */
-function madeUp(out) {
+export function madeUp(out) {
   const place = { library: join(out, "library"), data: join(out, "data"), webview: join(out, "webview"), reader: join(out, "reader") };
   for (const folder of Object.values(place)) mkdirSync(folder, { recursive: true });
   writeFileSync(join(place.library, "armarius.json"), JSON.stringify({ app: "Armarius", format: 1, id: randomUUID(), createdAt: "2026-01-01T00:00:00Z" }));
