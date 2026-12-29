@@ -4815,7 +4815,7 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 
 ### A third fault of the connector's run, seen once: PowerShell answered nothing (2026-12-29)
 
-`without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two above: a fault of the run, not of Armarius, and no slowness. **Not put right.**
+`without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two of "Two faults of the connector's run that came now and then": a fault of the run, not of Armarius, and no slowness. **Not put right.**
 
 - **What happened** `[thought, and made to happen the same]`: the step before, `few`, asks PowerShell which program the relay started, to close it afterwards, and does not look at the answer. Answered nothing, it closes nothing: its Armarius stays open, the next step's relay finds it and rightly starts none.
 - **What shows it** `[measured]`: the step failed 1.05 s after the one before. With that answer emptied on purpose, the same step fails with the same words after 0.96 s, its first call answered in 3 ms by the Armarius left open. With the answer emptied in the step itself, it takes 1.95 s, for an Armarius is closed and another opened (run [52411516569](https://github.com/Maxciev/armarius/actions/runs/52411516569), branch `claude/started-empty-diagnosis`, not to be merged).
