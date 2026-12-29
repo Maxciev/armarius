@@ -60,7 +60,8 @@ pub fn goals(library: &Path) -> String {
     format!("goals:{}", library.display())
 }
 
-/// The name of the lock of a library's list of people.
+/// The name of the lock of a library's list of people. (Taken after that of a person's marks, never
+/// before.)
 pub fn people(library: &Path) -> String {
     format!("people:{}", library.display())
 }
