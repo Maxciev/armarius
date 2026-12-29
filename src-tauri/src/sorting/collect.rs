@@ -1,4 +1,4 @@
-//! Collecting what the sources say about a book: ISFDB, Apple Books, Open Library, Google Books,
+//! Collecting what the sources say about a book: ISFDB (its file, `super::isfdb`), Apple Books, Open Library, Google Books,
 //! Wikipedia, Hardcover, the BnF (books in French) and the book's own file.
 //!
 //! The book's language is read first (its text, else its file, else its card) and decides where
@@ -15,23 +15,22 @@
 //! tolerates. A source that fails gives `{"error": …}` for that source and the book goes on.
 //! Nothing here writes to the library.
 
+use super::isfdb::{Authors, IsfdbIndex};
 use super::text::{head, norm as base_norm};
 use crate::bookfile;
 use crate::net::{Client, Failure, Reply, Retry, USER_AGENT};
 use fancy_regex::Regex as FancyRegex;
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 use unicode_normalization::UnicodeNormalization;
 
 /// The services asked, each with the shortest pause between two requests it tolerates.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Service {
-    Isfdb,
     Apple,
     OpenLibrary,
     OpenLibraryCovers,
@@ -46,7 +45,6 @@ pub enum Service {
 impl Service {
     fn pause(self) -> Duration {
         Duration::from_millis(match self {
-            Service::Isfdb => 1200,
             Service::Apple => 3300, // the iTunes Search API tolerates about 20 calls a minute
             Service::OpenLibrary => 600,
             Service::OpenLibraryCovers => 150,
@@ -457,272 +455,6 @@ pub(crate) fn ol_language(lang: &str) -> String {
         other => other,
     };
     format!("/languages/{marc}")
-}
-
-// ---------------------------------------------------------------- ISFDB
-
-/// The titles of an author on ISFDB: comparable title → record numbers, in the page's order.
-#[derive(Default, Debug)]
-pub struct IsfdbIndex {
-    titles: Vec<(String, Vec<String>)>,
-    /// Why the author's page could not be read ("HTTP 403", "timeout: global"), when it was not.
-    failed: Option<String>,
-}
-
-impl IsfdbIndex {
-    pub fn parse(html: &str) -> Self {
-        let mut index = IsfdbIndex::default();
-        for m in re!(r#"title\.cgi\?(\d+)" dir="ltr">([^<]+)"#).captures_iter(html) {
-            let key = norm(&strip_tags(&m[2]));
-            let id = m[1].to_string();
-            match index.titles.iter_mut().find(|(k, _)| *k == key) {
-                Some((_, ids)) if !ids.contains(&id) => ids.push(id),
-                Some(_) => {}
-                None => index.titles.push((key, vec![id])),
-            }
-        }
-        index
-    }
-
-    fn get(&self, key: &str) -> &[String] {
-        self.titles.iter().find(|(k, _)| k == key).map(|(_, ids)| ids.as_slice()).unwrap_or(&[])
-    }
-
-    fn knows(&self, key: &str) -> bool {
-        self.titles.iter().any(|(k, _)| k == key)
-    }
-
-    pub fn len(&self) -> usize {
-        self.titles.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.titles.is_empty()
-    }
-}
-
-fn latin1(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| *b as char).collect()
-}
-
-/// The author's bibliography page on ISFDB, as an index of titles.
-pub fn isfdb_author(net: &Net, author: &str) -> IsfdbIndex {
-    match net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/ea.cgi?{}", encode(author))) {
-        Ok(bytes) => IsfdbIndex::parse(&latin1(&bytes)),
-        // (no page for that name is an answer: ISFDB does not know them)
-        Err(e) if e == "HTTP 404" => IsfdbIndex::default(),
-        Err(e) => IsfdbIndex { failed: Some(e), ..Default::default() },
-    }
-}
-
-/// One ISFDB title page → the record.
-pub fn isfdb_record(id: &str, html: &str) -> Value {
-    let text = strip_tags(html);
-    let start = text.find("Author Directory").and_then(|p| text[p..].find("Title:").map(|i| p + i));
-    let block: String = match start {
-        Some(i) => text[i..].chars().take(1500).collect(),
-        None => text.chars().take(1500).collect(),
-    };
-    let field = |name: &str| Regex::new(&format!(r"{name}:\s*([^\n]+)")).ok()?.captures(&block).map(|m| m[1].trim().to_string());
-    let authors: Vec<String> =
-        re!(r"(?s)Authors?:\s*(.*?)\n\s*Date:").captures(&block).map(|m| re!(r"\n|,| and ").split(&m[1]).map(str::trim).filter(|a| !a.is_empty()).map(str::to_string).collect()).unwrap_or_default();
-    json!({
-        "id": id, "title": field("Title"), "authors": authors, "date": field("Date"), "type": field("Type"),
-        "series": field("Series"), "series_number": field("Series Number"), "language": field("Language"),
-        "variant_of": field("Variant Title of"),
-        "series_id": re!(r#"Series:</b>\s*<a href="[^"]*/pe\.cgi\?(\d+)""#).captures(html).map(|m| m[1].to_string()),
-    })
-}
-
-fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String], pages: &mut HashMap<String, String>) -> Vec<Value> {
-    let mut ids: Vec<String> = Vec::new();
-    for v in variants {
-        let n = norm(v);
-        for id in index.get(&n) {
-            if !ids.contains(id) {
-                ids.push(id.clone());
-            }
-        }
-        if ids.is_empty() {
-            // a single partial match, e.g. "First Fall" → "The Chronicles of Pern: First Fall"
-            let hits: Vec<&(String, Vec<String>)> = index.titles.iter().filter(|(k, _)| k.ends_with(&format!(" {n}")) || k.starts_with(&format!("{n} "))).collect();
-            if let [(_, found)] = hits.as_slice() {
-                ids.extend(found.first().cloned());
-            }
-        }
-    }
-    let mut records = Vec::new();
-    for id in ids.iter().take(4) {
-        records.push((|| {
-            let mut last = String::new();
-            // an overloaded ISFDB sometimes answers with a page that has no record: try again
-            for attempt in 0..2u64 {
-                match net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/title.cgi?{id}")) {
-                    Ok(bytes) => {
-                        let html = latin1(&bytes);
-                        if strip_tags(&html).contains("Title:") {
-                            let record = isfdb_record(id, &html);
-                            pages.insert(id.clone(), html);
-                            return record;
-                        }
-                        last = "empty ISFDB record (server overloaded)".into();
-                    }
-                    Err(e) => last = e,
-                }
-                if attempt == 1 || !net.wait(Duration::from_secs(5)) {
-                    break;
-                }
-            }
-            json!({ "id": id, "error": last })
-        })());
-    }
-    records
-}
-
-/// How many books of a series are by one of these authors, from the series' page on ISFDB.
-/// Translations and other titles of the same book are not counted, nor are short pieces
-/// (stories, essays, excerpts), nor books by somebody else (a sequel by another writer).
-pub fn isfdb_series_size(html: &str, authors: &[String]) -> u32 {
-    let entry = re!(r#"(<b>[A-Za-z ]+:</b>\s*(?:<div[^>]*>)?)?<a class\s*=\s*"italic" href="[^"]*title\.cgi\?\d+""#);
-    let starts: Vec<(usize, bool)> = entry.captures_iter(html).map(|m| (m.get(0).expect("match").start(), m.get(1).is_none())).collect();
-    let mut count = 0;
-    for (n, (start, main)) in starts.iter().enumerate() {
-        if !main {
-            continue;
-        }
-        let end = starts.get(n + 1).map(|(next, _)| *next).unwrap_or(html.len());
-        let segment = &html[*start..end];
-        let before_by = segment.split("<b>by</b>").next().unwrap_or("");
-        // "[SF]" short fiction, "[ES]" essay, "[POEM]"… after the date: not a book
-        if re!(r"</b>\)\s*<b>\[").is_match(before_by) {
-            continue;
-        }
-        let people: Vec<String> = re!(r#"ea\.cgi\?[^"]*"[^>]*>([^<]+)</a>"#).captures_iter(segment).map(|m| m[1].to_string()).collect();
-        if people.iter().any(|p| authors.iter().any(|a| same_person(a, p))) {
-            count += 1;
-        }
-    }
-    count
-}
-
-/// The series a series page says it belongs to ("Sub-series of: Dragonlance"): its ISFDB number
-/// and its name.
-pub fn isfdb_parent(html: &str) -> Option<(String, String)> {
-    let found = re!(r#"Sub-series of:</b>\s*<a href="[^"]*/pe\.cgi\?(\d+)"[^>]*>([^<]+)</a>"#).captures(html)?;
-    Some((found[1].to_string(), cell_text(&found[2])))
-}
-
-/// A book of a series page on ISFDB, with those of all its sub-series.
-#[derive(Debug, Clone, PartialEq)]
-pub struct SeriesTitle {
-    pub id: String,
-    pub title: String,
-    pub year: u32,
-}
-
-/// The books on a series page of ISFDB, its sub-series' included, in the order of the page:
-/// novels, collections and anthologies. Not short pieces (stories, essays, poems), books about
-/// the series, omnibus volumes (books already counted), translations or other titles of a book,
-/// nor what has no year. Each book once.
-pub fn isfdb_series_titles(html: &str) -> Vec<SeriesTitle> {
-    let entry = re!(r#"(<b>[A-Za-z ]+:</b>\s*(?:<div[^>]*>)?)?<a class\s*=\s*"italic" href="[^"]*title\.cgi\?(\d+)"[^>]*>([^<]*)</a>"#);
-    let found: Vec<(usize, bool, String, String)> = entry.captures_iter(html).map(|m| (m.get(0).expect("match").start(), m.get(1).is_none(), m[2].to_string(), cell_text(&m[3]))).collect();
-    let mut titles: Vec<SeriesTitle> = Vec::new();
-    for (n, (start, main, id, title)) in found.iter().enumerate() {
-        if !main || titles.iter().any(|t| t.id == *id) {
-            continue;
-        }
-        let end = found.get(n + 1).map(|next| next.0).unwrap_or(html.len());
-        let before_by = html[*start..end].split("<b>by</b>").next().unwrap_or("");
-        // "[SF]" short fiction, "[O]" omnibus… after the date; "[C]" collection, "[A]" anthology
-        if re!(r"</b>\)\s*<b>\[([A-Z]+)\]").captures(before_by).is_some_and(|kind| !matches!(&kind[1], "C" | "A")) {
-            continue;
-        }
-        let Some(year) = re!(r"\(<b>(\d{4})</b>\)").captures(before_by).and_then(|y| y[1].parse().ok()).filter(|y| *y > 0) else { continue };
-        titles.push(SeriesTitle { id: id.clone(), title: title.clone(), year });
-    }
-    titles
-}
-
-/// The place of a book among those of a saga, in the order they came out (those of one year in
-/// the order of ISFDB's page): its number, and how many there are. The book is found by its
-/// ISFDB number, else by its title or the title it is a variant of.
-pub fn saga_place(titles: &[SeriesTitle], entry: &Value) -> Option<(usize, usize)> {
-    let mut ordered: Vec<&SeriesTitle> = titles.iter().collect();
-    ordered.sort_by_key(|t| t.year);
-    let names: Vec<String> = ["title", "variant_of"].iter().filter_map(|k| entry[*k].as_str()).map(norm).filter(|n| !n.is_empty()).collect();
-    let at = ordered.iter().position(|t| entry["id"].as_str() == Some(t.id.as_str())).or_else(|| ordered.iter().position(|t| names.contains(&norm(&t.title))))?;
-    Some((at + 1, ordered.len()))
-}
-
-/// One field of an ISFDB title page ("<b>Date:</b> 1987-11-12").
-fn isfdb_field(html: &str, name: &str) -> Option<String> {
-    let pattern = Regex::new(&format!(r"(?s)<b>{name}:?</b>:?\s*(.*?)(?:<br|</li|<li|\n)")).ok()?;
-    let found = pattern.captures(html)?.get(1)?.as_str();
-    Some(cell_text(found))
-}
-
-/// The text of a piece of an ISFDB page: no tags, entities read ("&amp;" is "&"), spaces tidied.
-pub(crate) fn cell_text(html: &str) -> String {
-    let plain = re!(r"<[^>]+>").replace_all(html, "");
-    re!(r"\s+").replace_all(&html_escape::decode_html_entities(&plain), " ").trim().to_string()
-}
-
-/// The work a title page describes: its title and date, the work it is a variant of, and the
-/// other titles it was published under (the "Other Titles" table).
-pub fn isfdb_work(id: &str, html: &str) -> Value {
-    let parent = re!(r"(?s)Variant Title of.*?title\.cgi\?(\d+)").captures(html).map(|m| m[1].to_string());
-    let mut variants: Vec<Value> = Vec::new();
-    if let Some(start) = html.find("Other Titles") {
-        let segment: String = html[start..].chars().take(20_000).collect();
-        if let Some(table) = re!(r#"(?s)<td class="variants">(.*?)</table>"#).captures(&segment) {
-            for row in re!(r"(?s)<tr.*?</tr>").find_iter(&table[1]) {
-                let cells: Vec<String> = re!(r"(?s)<td.*?</td>").find_iter(row.as_str()).map(|c| cell_text(c.as_str())).collect();
-                if cells.len() >= 2 && re!(r"^\d{4}").is_match(&cells[0]) {
-                    variants.push(json!({ "year": head(&cells[0], 4), "title": re!(r"\s*\[as by .*?\]\s*$").replace(&cells[1], "") }));
-                }
-            }
-        }
-    }
-    json!({ "id": id, "title": isfdb_field(html, "Title"), "date": isfdb_field(html, "Date"), "parent": parent, "variants": variants })
-}
-
-/// The other titles the book was published under (British and American titles, for example),
-/// from the ISFDB record of the work.
-fn title_variants_lookup(net: &Net, isfdb: &[Value], pages: &HashMap<String, String>) -> Value {
-    let entries: Vec<&Value> = isfdb.iter().filter(|e| e.get("error").is_none() && matches!(e["language"].as_str(), None | Some("English"))).collect();
-    let big: Vec<&Value> = entries.iter().copied().filter(|e| matches!(e["type"].as_str(), Some("NOVEL" | "COLLECTION" | "OMNIBUS" | "ANTHOLOGY"))).collect();
-    let Some(id) = big.first().or(entries.first()).and_then(|e| e["id"].as_str()) else { return json!({}) };
-    let read = |id: &str| -> Result<Value, String> {
-        let html = match pages.get(id) {
-            Some(html) => html.clone(),
-            None => latin1(&net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/title.cgi?{id}"))?),
-        };
-        Ok(isfdb_work(id, &html))
-    };
-    let work = read(id).and_then(|found| match found["parent"].as_str() {
-        // the library's title is itself an alternative title: go up to the work
-        Some(parent) => read(parent),
-        None => Ok(found),
-    });
-    let work = match work {
-        Ok(work) => work,
-        Err(e) => return json!({ "error": e }),
-    };
-    let canonical = norm(work["title"].as_str().unwrap_or(""));
-    let mut others: Vec<&Value> = work["variants"].as_array().into_iter().flatten().filter(|v| norm(v["title"].as_str().unwrap_or("")) != canonical).collect();
-    others.sort_by_key(|v| v["year"].as_str().unwrap_or("").to_string());
-    let mut seen: Vec<String> = Vec::new();
-    let unique: Vec<&Value> = others
-        .into_iter()
-        .filter(|v| {
-            let key = norm(v["title"].as_str().unwrap_or(""));
-            let new = !seen.contains(&key);
-            seen.push(key);
-            new
-        })
-        .collect();
-    json!({ "canonical": { "title": work["title"], "date": work["date"], "id": work["id"] }, "variants": unique })
 }
 
 // ---------------------------------------------------------------- Apple Books
@@ -1236,42 +968,6 @@ fn file_lookup(file: Option<&Path>) -> Value {
 
 // ---------------------------------------------------------------- One book
 
-/// The ISFDB bibliographies already fetched in this run, by author, and the series pages, by
-/// series (a saga's page is asked for once for all its books).
-#[derive(Default)]
-pub struct Authors {
-    known: Mutex<HashMap<String, Arc<IsfdbIndex>>>,
-    series: Mutex<HashMap<String, Arc<SeriesPage>>>,
-}
-
-/// A series page of ISFDB, as read.
-pub struct SeriesPage {
-    html: String,
-    parent: Option<(String, String)>,
-    titles: Vec<SeriesTitle>,
-}
-
-impl Authors {
-    fn series(&self, net: &Net, id: &str) -> Option<Arc<SeriesPage>> {
-        if let Some(found) = self.series.lock().expect("series").get(id) {
-            return Some(found.clone());
-        }
-        let html = latin1(&net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/pe.cgi?{id}")).ok()?);
-        let page = Arc::new(SeriesPage { parent: isfdb_parent(&html), titles: isfdb_series_titles(&html), html });
-        self.series.lock().expect("series").insert(id.to_string(), page.clone());
-        Some(page)
-    }
-
-    fn index(&self, net: &Net, author: &str) -> Arc<IsfdbIndex> {
-        if let Some(found) = self.known.lock().expect("authors").get(author) {
-            return found.clone();
-        }
-        let fetched = Arc::new(isfdb_author(net, author));
-        self.known.lock().expect("authors").insert(author.to_string(), fetched.clone());
-        fetched
-    }
-}
-
 /// Asks only the sources that hold cover images about one book: what "Change the cover" on a
 /// book's page needs. ISFDB, Wikipedia and the book's own text are left out, so it takes seconds.
 pub fn collect_covers(net: &Net, current: &Value, asking: &dyn Fn(&str)) -> Value {
@@ -1375,21 +1071,11 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     }
 
     // the bibliography of the first author ISFDB knows (a cookbook's co-author may not be there)
-    let mut index = Arc::new(IsfdbIndex::default());
-    for author in authors.iter().take(3) {
-        index = authors_known.index(net, author);
-        if !index.is_empty() || index.failed.is_some() {
-            break;
-        }
-    }
     asking("ISFDB");
-    let mut pages: HashMap<String, String> = HashMap::new();
+    let index = authors_known.index(&authors);
     // a translation is found on ISFDB under its original title
     let isfdb_variants: Vec<String> = if foreign { originals.iter().chain(own.iter()).cloned().collect() } else { variants.clone() };
-    let mut isfdb = match &index.failed {
-        Some(why) => vec![json!({ "error": why })],
-        None => isfdb_lookup(net, &index, &isfdb_variants, &mut pages),
-    };
+    let isfdb = authors_known.records(&index, &authors, &isfdb_variants);
     // what to search the web for: the library's title, plus the canonical titles ISFDB gives
     let mut web_variants = variants.clone();
     for entry in &isfdb {
@@ -1405,40 +1091,8 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
         }
     }
     // (the other English titles of a book: a question only for a book in English)
-    if !net.cancelled() && !foreign {
-        out.insert("title_variants".into(), title_variants_lookup(net, &isfdb, &pages));
-    }
-    // how many books the series really has: a "series" of one book is not kept as a series; and,
-    // in the sagas it is part of ("Dragonlance: Raistlin Chronicles" in "Dragonlance"), the
-    // book's place in the order they came out
-    let series_ids: Vec<String> = isfdb.iter().filter_map(|e| e["series_id"].as_str().map(str::to_string)).fold(Vec::new(), |mut ids, id| {
-        if !ids.contains(&id) {
-            ids.push(id);
-        }
-        ids
-    });
-    for id in series_ids.iter().take(2) {
-        if net.cancelled() {
-            break;
-        }
-        let Some(page) = authors_known.series(net, id) else { continue };
-        let size = isfdb_series_size(&page.html, &authors);
-        let mut sagas: Vec<(String, Arc<SeriesPage>)> = Vec::new();
-        let mut parent = page.parent.clone();
-        // (a few levels at most: a saga of sagas is rare)
-        while let Some((up, name)) = parent.take().filter(|_| sagas.len() < 3 && !net.cancelled()) {
-            let Some(saga) = authors_known.series(net, &up) else { break };
-            parent = saga.parent.clone();
-            sagas.push((name, saga));
-        }
-        for entry in isfdb.iter_mut().filter(|e| e["series_id"].as_str() == Some(id.as_str())) {
-            entry["series_count"] = json!(size);
-            let places: Vec<Value> =
-                sagas.iter().filter_map(|(name, saga)| saga_place(&saga.titles, entry).map(|(position, total)| json!({ "name": name, "position": position, "total": total }))).collect();
-            if !places.is_empty() {
-                entry["saga"] = json!(places);
-            }
-        }
+    if !foreign {
+        out.insert("title_variants".into(), authors_known.title_variants(&isfdb));
     }
     out.insert("isfdb".into(), json!(isfdb));
     // a book in another language: its editions are searched under its own titles; the sources in
@@ -1545,99 +1199,6 @@ mod tests {
     }
 
     #[test]
-    fn reads_isfdb_pages() {
-        let page = r#"<a href="https://www.isfdb.org/cgi-bin/title.cgi?1234" dir="ltr">Mort</a> <a href="/cgi-bin/title.cgi?99" dir="ltr">The Chronicles of Pern: First Fall</a>
-            <a href="/cgi-bin/title.cgi?1234" dir="ltr">Mort</a> <a href="/cgi-bin/title.cgi?77" dir="ltr">Mort</a>"#;
-        let index = IsfdbIndex::parse(page);
-        assert_eq!(index.len(), 2);
-        assert_eq!(index.get("mort"), ["1234".to_string(), "77".to_string()]);
-        assert!(index.knows("chronicles of pern first fall") && !index.knows("sourcery"));
-        let record = isfdb_record(
-            "1234",
-            "<div>Author Directory</div><b>Title:</b> Mort<br><b>Author:</b> <a>Terry Pratchett</a><br><b>Date:</b> 1987-11-12<br><b>Type:</b> NOVEL<br><b>Series:</b> <a>Discworld</a><br><b>Series Number:</b> 4<br><b>Language:</b> English<br>",
-        );
-        assert_eq!(record["title"], "Mort");
-        assert_eq!(record["authors"], json!(["Terry Pratchett"]));
-        assert_eq!((record["date"].as_str(), record["type"].as_str(), record["series"].as_str(), record["series_number"].as_str()), (Some("1987-11-12"), Some("NOVEL"), Some("Discworld"), Some("4")));
-        assert!(record["variant_of"].is_null());
-
-        // a book published under two titles: the work's page lists the others
-        let work = isfdb_work(
-            "1653",
-            "<li><b>Title:</b> Harry Potter &amp; the Philosopher's Stone\n<li><b>Date:</b> 1997-06-26\n<span>Other Titles</span><table><tr><td class=\"variants\"><table>\
-             <tr><td>Date</td><td>Title</td></tr>\
-             <tr><td>1998-09-00</td><td><a href=\"x\">Harry Potter and the Sorcerer's Stone</a></td></tr>\
-             <tr><td>1999-00-00</td><td>Harry Potter à l'école des sorciers [as by J. K. Rowling]</td></tr></table></td></tr></table>",
-        );
-        assert_eq!((work["title"].as_str(), work["date"].as_str()), (Some("Harry Potter & the Philosopher's Stone"), Some("1997-06-26")));
-        assert!(work["parent"].is_null());
-        assert_eq!(work["variants"], json!([{ "year": "1998", "title": "Harry Potter and the Sorcerer's Stone" }, { "year": "1999", "title": "Harry Potter à l'école des sorciers" }]));
-        let variant = isfdb_work("9", "<b>Title:</b> The Sorcerer's Stone<br><b>Variant Title of:</b> <a href=\"https://www.isfdb.org/cgi-bin/title.cgi?1653\">x</a><br>");
-        assert_eq!(variant["parent"], "1653");
-    }
-
-    #[test]
-    fn counts_the_books_of_a_series() {
-        let authors = vec!["George Orwell".to_string()];
-        let page = r#"<ul><li> 1 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?15862" dir="ltr">Nineteen Eighty-Four</a> (<b>1949</b>)
- <b>by</b>
- <a href="https://www.isfdb.org/cgi-bin/ea.cgi?221" dir="ltr">George Orwell</a>
- <b>Translation:</b> <a class="italic" href="https://www.isfdb.org/cgi-bin/title.cgi?1581452" dir="ltr">1984</a> [German] (<b>1950</b>)
- <b>Variant:</b> <a class="italic" href="https://www.isfdb.org/cgi-bin/title.cgi?2486" dir="ltr">1984</a> (<b>1950</b>)
-<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?1758016" dir="ltr">Appendix: The Principles of Newspeak</a> (<b>1949</b>) <b>[SF]</b>
- <b>by</b>
- <a href="https://www.isfdb.org/cgi-bin/ea.cgi?221" dir="ltr">George Orwell</a>
-<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?3219547" dir="ltr">Julia</a> (<b>2023</b>)
- <b>by</b>
- <a href="https://www.isfdb.org/cgi-bin/ea.cgi?999" dir="ltr">Sandra Newman</a></ul>"#;
-        // one novel by Orwell; the appendix is a short piece, "Julia" is by somebody else
-        assert_eq!(isfdb_series_size(page, &authors), 1);
-        assert_eq!(isfdb_series_size(page, &["Sandra Newman".to_string()]), 1);
-        let two = page.replace("Sandra Newman", "George Orwell");
-        assert_eq!(isfdb_series_size(&two, &authors), 2);
-        assert_eq!(isfdb_series_size("<p>nothing</p>", &authors), 0);
-    }
-
-    #[test]
-    fn finds_a_books_place_in_its_saga() {
-        // as ISFDB writes a saga's page: its sub-series inside, stories, translations, an omnibus
-        let page = r#"<li><b>Sub-series of:</b> <a href="https://www.isfdb.org/cgi-bin/pe.cgi?1" dir="ltr">Krynn &amp; Beyond</a>
-<ul><li> <a href="https://www.isfdb.org/cgi-bin/pe.cgi?2169" dir="ltr">Dragonlance</a><ul>
-<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?649825" dir="ltr">The Test of the Twins</a> (<b>1984</b>) <b>[SF]</b> <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
-<li> 1 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?100" dir="ltr">Dragons of Autumn Twilight</a> (<b>1984</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
- also appeared as:<ul><li> <b>Translation:</b> <div class="tooltip tooltipright"><a class="italic" href="https://www.isfdb.org/cgi-bin/title.cgi?101" dir="ltr">L'Automne</a></div> [French] (<b>1990</b>)</ul>
-<li> <a href="https://www.isfdb.org/cgi-bin/pe.cgi?7915" dir="ltr">Dragonlance: Raistlin Chronicles</a><ul>
-<li> 1 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?24000" dir="ltr">The Soulforge</a> (<b>1998</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
-<li> 2 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?25933" dir="ltr">Brothers in Arms</a> (<b>1999</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?2" dir="ltr">Don Perrin</a>
-<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?30000" dir="ltr">The Raistlin Chronicles</a> (<b>2010</b>) <b>[O]</b> <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?2" dir="ltr">Don Perrin</a>
-</ul>
-<li> 2 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?200" dir="ltr">Dragons of Winter Night</a> (<b>1985</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
-<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?300" dir="ltr">The Magic of Krynn</a> (<b>1987</b>) <b>[A]</b> <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
-<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?400" dir="ltr">Dragons of a Fallen Sun</a> (<b>2000</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
-</ul></ul>"#;
-        assert_eq!(isfdb_parent(page), Some(("1".to_string(), "Krynn & Beyond".to_string())));
-        let titles = isfdb_series_titles(page);
-        let years: Vec<(&str, u32)> = titles.iter().map(|t| (t.title.as_str(), t.year)).collect();
-        assert_eq!(
-            years,
-            vec![
-                ("Dragons of Autumn Twilight", 1984),
-                ("The Soulforge", 1998),
-                ("Brothers in Arms", 1999),
-                ("Dragons of Winter Night", 1985),
-                ("The Magic of Krynn", 1987),
-                ("Dragons of a Fallen Sun", 2000)
-            ]
-        );
-        // in the order they came out: 1984, 1985, 1987, 1998, 1999, 2000
-        assert_eq!(saga_place(&titles, &json!({ "id": "25933", "title": "Brothers in Arms" })), Some((5, 6)));
-        // found by its title when ISFDB gave another number (a variant title)
-        assert_eq!(saga_place(&titles, &json!({ "id": "9", "title": "Raistlin's Brother", "variant_of": "The Soulforge" })), Some((4, 6)));
-        assert_eq!(saga_place(&titles, &json!({ "id": "9", "title": "Elsewhere" })), None);
-        assert_eq!(isfdb_parent("<p>no parent</p>"), None);
-    }
-
-    #[test]
     fn leaves_other_works_out_of_apple() {
         assert!(apple_other_work("1984: The Graphic Novel", "eng"));
         assert!(apple_other_work("1984 (Deutsch)", "eng"));
@@ -1653,7 +1214,7 @@ mod tests {
 
     #[test]
     fn matches_apple_titles() {
-        let index = IsfdbIndex::parse(r#"<a href="/cgi-bin/title.cgi?1" dir="ltr">Lowball</a>"#);
+        let index = IsfdbIndex::of_titles(&["Lowball"]);
         assert!(apple_title_ok("Acorna", "Acorna: The Unicorn Girl", &index, "eng"));
         assert!(apple_title_ok("Aces Abroad", "Wild Cards: Aces Abroad", &index, "eng"));
         assert!(apple_title_ok("Mort", "Mort", &index, "eng"));
@@ -1727,24 +1288,6 @@ mod tests {
         let server = crate::net::testing::serve(|_| (404, "{}"));
         assert_eq!(quick_net(Arc::default()).get(Service::Bnf, &server.url), Err("HTTP 404".to_string()));
         assert_eq!(server.count(), 1);
-    }
-
-    // On 2026-12-25 ISFDB answered 403 to every page (a check that a person is there), and the batch
-    // kept "site down" of it.
-    #[test]
-    fn a_refusal_of_isfdb_is_kept_as_it_was_given() {
-        let server = crate::net::testing::serve(|_| (403, "<title>Just a moment...</title>"));
-        let _standing = crate::net::testing::stand_in_for_the_internet(&server.url);
-        let cancel = Arc::new(AtomicBool::new(false));
-        // the author's page is asked before ISFDB is named: stopped there, no other source is
-        let stop = |source: &str| cancel.store(source == "ISFDB", std::sync::atomic::Ordering::Relaxed);
-        let current = json!({ "id": 1, "title": "Mort", "authors": ["Terry Pratchett"], "languages": ["eng"] });
-        let found = collect_book(&quick_net(cancel.clone()), &Authors::default(), &current, None, &stop);
-        assert_eq!((&found["isfdb"], server.count()), (&json!([{ "error": "HTTP 403" }]), 1));
-        // an author it has no page for is no failure
-        let unknown = crate::net::testing::serve(|_| (404, "no such author"));
-        let _standing = crate::net::testing::stand_in_for_the_internet(&unknown.url);
-        assert_eq!(isfdb_author(&quick_net(Arc::default()), "Ada Vale").failed, None);
     }
 
     #[test]

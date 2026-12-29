@@ -3,7 +3,6 @@
 
 use super::backup::{told, within};
 use super::{Entry, Node, When};
-use crate::sorting::collect::cell_text;
 use regex::Regex;
 use std::sync::LazyLock;
 
@@ -172,4 +171,10 @@ fn code_of(name: &str) -> String {
         other => other,
     }
     .to_string()
+}
+
+/// The text of a piece of a page: no tags, entities read ("&amp;" is "&"), spaces tidied.
+fn cell_text(html: &str) -> String {
+    let plain = re!(r"<[^>]+>").replace_all(html, "");
+    re!(r"\s+").replace_all(&html_escape::decode_html_entities(&plain), " ").trim().to_string()
 }

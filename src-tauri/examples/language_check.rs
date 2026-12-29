@@ -13,8 +13,9 @@
 use armarius_lib::folder::card::Card;
 use armarius_lib::folder::{gather, index};
 use armarius_lib::settings;
-use armarius_lib::sorting::collect::{Authors, Net, collect_book};
+use armarius_lib::sorting::collect::{Net, collect_book};
 use armarius_lib::sorting::evidence::{Evidence, Override};
+use armarius_lib::sorting::isfdb::Authors;
 use armarius_lib::sorting::{SortConfig, TagsConfig, arbitrate};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -41,7 +42,7 @@ fn main() {
     let (data, library) = (PathBuf::from(data), PathBuf::from(library));
     let saved = settings::load(&data);
     let net = Net::new(Arc::new(AtomicBool::new(false)), settings::hardcover_token(&saved), settings::google_books_key(&saved));
-    let authors = Authors::default();
+    let authors = Authors::kept_in(data.clone(), Default::default());
     let config = SortConfig { own_rules: true, tags: Some(TagsConfig { replace: false, protected: Vec::new() }), ..Default::default() };
     let show = |v: &Option<String>| v.clone().unwrap_or_else(|| "—".into());
     for id in ids.iter().filter_map(|i| i.parse::<i64>().ok()) {
