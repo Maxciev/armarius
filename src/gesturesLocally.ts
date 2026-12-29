@@ -8,7 +8,10 @@ interface Kept {
   done: boolean;
 }
 
-/** Kinds whose way back does not look at the book's card. */
+/**
+ * Kinds whose way back does not look at the whole card. (The Rust side refuses an attached file the
+ * card no longer names, another having taken its place; the stand-ins hold no files to tell it by.)
+ */
 const APART = ["shelfOn", "shelfOff", "attach"];
 
 /**
