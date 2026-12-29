@@ -5405,7 +5405,7 @@ What the entry above had left, and more than it said. A test kills the program a
 - **Two others of the same cause**: a PDF replaced that was missing already counts as missing, and is no longer looked for in the bin; one wholly back before the kill is left where it is.
 - A version before this one reads such a file name too: it passes over what it does not know there (by reading).
 
-**Tests**: two new in `folder/merge.rs`; NNNN pass in the Rust.
+**Tests**: two new in `folder/merge.rs`; 1,151 pass in the Rust.
 
 **Read by someone else** (`risk-reviewer`): READING
 
