@@ -256,7 +256,7 @@
     "servedFailed": "Sharing could not start. {{detail}}",
     "proposalRefused": "This was not accepted: {{detail}}",
     "batchChanged": "The assistant changed what is proposed for this book in the meantime. Look at it, then try again.",
-    "notReadings": "This file is not an export from Babelio: {{detail}}",
+    "notReadings": "This file is not an export from Babelio, Goodreads or The StoryGraph: {{detail}}",
     "textOff": "The text of the books is not indexed: create the index on the page “In the text”.",
     "goalsUnreadable": "The file of your goals could not be read. Nothing is written over it. ({{detail}})",
     "goalsChanged": "Another program kept changing the file of your goals while Armarius was writing it; nothing was written over it. Try again in a moment.",
@@ -2028,7 +2028,7 @@
     "merge": "Merged: “{{name}}”",
     "attach": "File attached: “{{name}}”",
     "rename": "Renamed: {{folders}}",
-    "readings": "Reading history imported from Babelio: {{books}}"
+    "readings": "Reading history brought in: {{books}}"
   },
   "editMany": {
     "open": "Edit…",
@@ -2080,14 +2080,18 @@
     "notStopped": "The renaming could not be stopped"
   },
   "readings": {
-    "title": "Reading history from Babelio",
-    "hint": "Babelio lets its members export a file of their books. Armarius uses it to mark yours as read or being read, with your ratings. Nothing is sent to Babelio.",
+    "title": "Bring in what you read",
+    "hint": "Babelio, Goodreads and The StoryGraph let their members export a file of their books. Armarius finds yours in it and shows what it would mark: read and on which day, being read, to read or set aside, with your ratings. Nothing is sent to these sites.",
+    "where": "Where to ask for the file on each site:",
     "open": "Choose the exported file…",
     "would": "In the file: {{books}}. New for your library: {{found}}.",
     "nothing": "The file says nothing new about your library.",
     "same": "Nothing new: {{books}}",
     "original": "found by its original title",
     "unsure": "to check: only part of the title is the same",
+    "begun": "to check: you are reading it here",
+    "rounded": "Ratings rounded to the half star: {{books}}",
+    "left": "Not brought in: reviews ({{reviews}}), shelves and tags ({{shelves}}).",
     "missing": "Not found in your library: {{books}}",
     "ask": "Search by original title",
     "askHint": "For translations: the ISBNs are sent to the Bibliothèque nationale de France (BnF), which knows the original titles.",

@@ -137,11 +137,28 @@ By RL2, on 2026-12-29, nothing in the contract; what it left to the window:
 - **The kind sentence** is said once a year, or once a week, for a goal of that size, on each computer; it stays until Armarius is closed.
 - **Pages of a PDF or of a comic** are the file's own.
 
+By RL3, on 2026-12-29:
+
+- **`readings_bring(books, kind)`**: the window says whose file it was (`look.kind`), which is written on the card as the source.
+- **`ReadingFound.begun`**: the file says the book was set aside, and it is being read here. It is shown, not ticked. The other way round, a book set aside here is not begun again by a file; "read" passes over both.
+- **`ReadingsLook.rounded`**: how many ratings were quarters of a star, taken to the half above.
+- **Days come from the lines marked "read" alone**, and one that falls within seven days of a day the card has is the same reading (`marks.rs`, `SAME_READING`): the same book ended on a Tuesday in Armarius and noted there on the Thursday. A day after today, or a month without its day, is dropped.
+- **"To read"** takes the books of the file that are neither begun, read nor set aside here, at the end of the shelf, in the file's order. Babelio's "A lire" too, which was counted and dropped.
+- **The BnF** is asked of Goodreads' and The StoryGraph's books only when their ISBN is a French one (978-2, 979-10): it knows the French translations.
+
+What the files hold:
+
+- **Goodreads** `[seen]` in a public sample: 31 columns, ISBN written `="9780…"`, days `2023/01/31`, a rating of 0 for none. One "Date Read", the last, however many times the book was read. "Exclusive Shelf" is `read`, `currently-reading`, `to-read`, or a shelf of the member's own: named dnf, abandoned, on hold and the like, the book is set aside; any other name says nothing. The series is in the title, "(Discworld, #4; Death, #1)".
+- **The StoryGraph** `[seen]` in a public sample for its 23 columns; "Dates Read" as stretches parted by commas, and the statuses `did-not-finish` and `paused`, in the code of several open importers, not in a real file `[thought]`.
+- Neither site's own page on its export could be read (one is gone, the other refuses a program): where the window says to ask for the file comes from guides written by others and from an answer of The StoryGraph's staff `[thought]`.
+
 ## Tried, and not tried
 
 By RL1: tests alone, on made-up libraries and made-up readers. Not tried: the window, a real e-reader, two computers writing the same library through a sync tool, 0.9.3 itself opening a card of today (a stand-in of how it reads and writes one was).
 
 By RL2: the real program on Windows, on a made-up library of 1,000 books (`window-run.mjs pages`, the steps `life-*`): a book marked read, rated and dated, taken back and done again; "To read" ordered, left by a book read, given back by Ctrl+Z; a book set aside; a book read to its end, its time and its pages in the journal's file; the year; the goals. Not tried: a reading of more than a minute; a PDF or a comic to its end in the real window; the Mac's window and Linux's; a library with years of reading.
+
+By RL3: made-up files in the form of the public samples; in the real program on Windows, one of Goodreads brought in and taken back (`window-run.mjs pages`, `life-brought`). Not tried: a file a member of either site has just exported.
 
 ### What only hands can do
 

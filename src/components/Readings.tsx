@@ -5,6 +5,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryChanged, ReadingFound, ReadingsLook } from "../types";
 import { errorMessage } from "../library";
+import { dayText } from "../readingLife";
 import { sayFailed } from "../messages";
 import { sayDone, sayWhat } from "../undo";
 import { doing, over } from "../underWay";
@@ -12,18 +13,30 @@ import { doing, over } from "../underWay";
 /** How many books not found are named one by one; the others are counted. */
 const NAMED = 200;
 
+/** Where each site gives the file, in its own words: both speak English alone. */
+const WHERE = [
+  ["Goodreads", "My Books › Import and export › Export Library"],
+  ["The StoryGraph", "Manage Account › Export"],
+] as const;
+
 interface Done {
   changed: Book[];
   failed: { id: number; error: { code: string; detail: string } }[];
 }
 
 /**
- * Settings › My library: what was read, brought from the file Babelio gives its members
- * (`folder/readings.rs`). First what it would change, each book to be left out by the user; those
+ * Settings › My library: what was read, brought from the file another service gives its members
+ * (Babelio, Goodreads, The StoryGraph: `folder/readings/`). First what it would change, each book to be left out by the user; those
  * not found can be looked for by their original titles, asked of the BnF on the user's word. Then
  * the writing, one gesture, which Ctrl+Z takes back.
  */
-export function Readings({ onChanged }: { onChanged: (changed: LibraryChanged) => void }) {
+interface Props {
+  onChanged: (changed: LibraryChanged) => void;
+  /** "To read" was given books: the shelves are to be read again. */
+  onShelvesChanged: () => void;
+}
+
+export function Readings({ onChanged, onShelvesChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [path, setPath] = useState("");
   const [look, setLook] = useState<ReadingsLook | null>(null);
@@ -32,6 +45,7 @@ export function Readings({ onChanged }: { onChanged: (changed: LibraryChanged) =
   const [error, setError] = useState<unknown>(null);
   const id = useId();
   const nf = new Intl.NumberFormat(i18n.language);
+  const lf = new Intl.ListFormat(i18n.language, { type: "conjunction" });
   const books = (count: number) => t("count.books", { count });
 
   const during = async (run: () => Promise<void>) => {
@@ -82,9 +96,13 @@ export function Readings({ onChanged }: { onChanged: (changed: LibraryChanged) =
       const stop = { run: () => invoke("cancel_books_to_each"), failed: "editMany.notStopped" };
       const unlisten = await listen<[number, number]>("books-each", (e) => doing({ kind, done: e.payload[0], total: e.payload[1] }, stop));
       try {
-        const done = await invoke<Done>("readings_bring", { books: taken.map(({ id, uuid, status, rating }) => ({ id, uuid, status, rating })) });
+        const done = await invoke<Done>("readings_bring", {
+          books: taken.map(({ id, uuid, status, rating, finished, toRead, aside }) => ({ id, uuid, status, rating, finished, toRead, aside })),
+          kind: look.kind,
+        });
         setLook(null);
         onChanged({ books: done.changed, gone: [], whole: false });
+        if (taken.some((f) => f.toRead)) onShelvesChanged();
         if (done.changed.length) await sayDone(sayWhat({ kind: "readings", count: done.changed.length, name: "" }));
         if (done.failed.length) {
           const titles = new Map(taken.map((f) => [f.id, f.title]));
@@ -106,9 +124,12 @@ export function Readings({ onChanged }: { onChanged: (changed: LibraryChanged) =
   const says = (f: ReadingFound) =>
     [
       f.status ? t(f.status === "read" ? "book.read" : "book.reading") : "",
+      f.aside ? t("readingLife.aside") : "",
+      f.toRead ? t("readingLife.toRead") : "",
+      f.finished.length ? `${t("readingLife.finished")} ${lf.format(f.finished.map((day) => dayText(day, i18n.language)))}` : "",
       f.rating ? `${nf.format(f.rating)} ★` : "",
       f.by === "original" ? t("readings.original") : "",
-      f.sure ? "" : t("readings.unsure"),
+      f.begun ? t("readings.begun") : f.sure ? "" : t("readings.unsure"),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -140,6 +161,7 @@ export function Readings({ onChanged }: { onChanged: (changed: LibraryChanged) =
               ))}
             </ul>
           ) : null}
+          {look.rounded ? <p className="muted">{t("readings.rounded", { books: books(look.rounded) })}</p> : null}
           {look.same ? <p className="muted">{t("readings.same", { books: books(look.same) })}</p> : null}
           {look.missing.length ? (
             <details>
@@ -157,6 +179,7 @@ export function Readings({ onChanged }: { onChanged: (changed: LibraryChanged) =
               </ul>
             </details>
           ) : null}
+          {look.left.reviews || look.left.shelves ? <p className="muted">{t("readings.left", { reviews: nf.format(look.left.reviews), shelves: nf.format(look.left.shelves) })}</p> : null}
           {look.unanswered ? <p className="banner">{t("readings.unanswered")}</p> : null}
           {look.askable ? <p className="muted">{t("readings.askHint")}</p> : null}
           <div className="folder-actions">
@@ -178,6 +201,18 @@ export function Readings({ onChanged }: { onChanged: (changed: LibraryChanged) =
       ) : (
         <>
           <p className="muted">{t("readings.hint")}</p>
+          <div className="muted small">
+            <p id={`${id}-w`}>{t("readings.where")}</p>
+            <ul className="readings-where" aria-labelledby={`${id}-w`}>
+              {WHERE.map(([site, path]) => (
+                <li key={site}>
+                  <bdi>
+                    {site}: {path}
+                  </bdi>
+                </li>
+              ))}
+            </ul>
+          </div>
           <div className="folder-actions">
             <button type="button" className="secondary" onClick={choose} disabled={busy}>
               {t("readings.open")}

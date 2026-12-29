@@ -404,6 +404,7 @@ function App() {
                             onAdopt={startAdopt}
                             rescan={rescan}
                             onLibraryChanged={libraryChanged}
+                            onShelvesChanged={reloadShelves}
                             theme={theme}
                             onTheme={chooseTheme}
                             design={design}
