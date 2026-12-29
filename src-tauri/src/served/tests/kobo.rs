@@ -413,6 +413,9 @@ fn a_card_that_cannot_be_read_for_a_moment_takes_nothing_away() {
     fs::rename(&before, &after).unwrap();
     index::scan(&house.library, &house.data, |_, _| {}).unwrap();
     assert!(kobo.sync(&house).is_empty());
+    // (renamed again since the last sync)
+    let (before, after) = (after, house.library.join("Author 000/Again"));
+    fs::rename(&before, &after).unwrap();
     let card = fs::read(after.join("book.json")).unwrap();
     fs::write(after.join("book.json"), "{").unwrap();
     index::scan(&house.library, &house.data, |_, _| {}).unwrap();
@@ -458,6 +461,16 @@ fn an_older_part_read_does_not_take_the_place_of_a_newer_one() {
     assert_eq!(part(), None);
     said(43, 25);
     assert_eq!(part(), Some(43));
+    // so is a book it finished before it was marked not read here; finished later, it is read
+    change(&house, 1, |card| {
+        card.reading = None;
+        card.changed.insert("reading".into(), "2026-12-27T10:00:00Z".into());
+    });
+    let finished = |day: u8| kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(1)), &says(1, "Finished", json!(0), &format!("2026-12-{day}T10:00:00Z")));
+    finished(26);
+    assert_eq!(card_of(&house, 1).reading, None);
+    finished(28);
+    assert_eq!(card_of(&house, 1).reading.unwrap().status, "read");
 }
 
 #[test]

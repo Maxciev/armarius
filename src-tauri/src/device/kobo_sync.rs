@@ -354,8 +354,11 @@ pub fn turn_on(data: &Path, device: &Device, address: &str, library: &str, shelf
     synced.library = library.into();
     synced.shelf = shelf.map(String::from);
     synced.name.clone_from(&device.name);
-    if !synced.ours.iter().any(|known| known == address) {
-        synced.ours.push(address.into());
+    // (the forgotten one too: the Kobo may have written it on other lines, which go with ours)
+    for ours in forgotten.into_iter().chain([address]) {
+        if !synced.ours.iter().any(|known| known == ours) {
+            synced.ours.push(ours.into());
+        }
     }
     let made = with_ours(&bytes, &format!("{address}/kobo/{}", synced.token));
     if made != bytes {
@@ -536,9 +539,13 @@ pub(crate) mod tests {
             } else {
                 fs::write(data.join(FILE), "{").unwrap()
             }
+            // (what the Kobo wrote itself, from what Armarius answered)
+            let path = settings_file(Path::new(&device.root));
+            fs::write(&path, replaced(&fs::read(&path).unwrap(), "image_host=//cdn.kobo.com/book-images/", &format!("image_host={HERE}"))).unwrap();
             turn_on(&data, &device, "http://192.168.1.77:8380", "lib", None, 9_000).unwrap();
             turn_off(&data, &device, 10_000).unwrap();
-            assert_eq!(settings_of(&device), SETTINGS);
+            assert_eq!(settings_of(&device), replaced(SETTINGS, "image_host=//cdn.kobo.com/book-images/\n", ""));
+            fs::write(&path, SETTINGS).unwrap();
         }
         // another server's, whose address has the same form, is still what is put back
         let theirs = replaced(SETTINGS, "https://storeapi.kobo.com", "http://192.168.1.50:8083/kobo/0123456789abcdef0123456789abcdef");

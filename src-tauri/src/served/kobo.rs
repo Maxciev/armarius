@@ -414,8 +414,10 @@ fn what_is_new(shared: &Shared, request: &Request, caller: &Caller) -> AppResult
 
     let (mut entries, mut said, mut more) = (Vec::new(), Vec::new(), false);
     let until = Instant::now() + LOOKS;
+    // (a card that could not be read, in a folder renamed since, may be of any book not listed)
+    let unread = !index::strays_found(&shared.data)?.unreadable.is_empty();
     let left = given.books.iter().filter(|(card, _)| !names.contains(card.as_str()));
-    for (card, _) in left.filter(|(card, held)| listed.contains(*card) || !may_be_there(&library, &held.folder, card)) {
+    for (card, _) in left.filter(|(card, held)| listed.contains(*card) || !(unread || may_be_there(&library, &held.folder, card))) {
         if said.len() == PIECE {
             more = true;
             break;
@@ -657,7 +659,8 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         // (said of every book not opened)
         _ => None,
     }
-    .filter(|read| read.status == "read" || !is_behind(known.as_ref(), read.percent, when));
+    // (finished is news of a book being read, whatever its day; not of one marked not read since)
+    .filter(|read| (read.status == "read" && reading.is_some()) || !is_behind(known.as_ref(), read.percent, when));
     if let Some(read) = &read {
         match shelf::take_reading(&library, &shared.data, &caller.synced.name, seen.id, Some(read), None, now)? {
             Taken::Nothing => {}
