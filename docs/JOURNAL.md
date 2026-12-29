@@ -4707,6 +4707,25 @@ Session OF2 of the audit ([OWN-FIELDS.md](OWN-FIELDS.md), decision 8), written b
 
 **Not tried**: Armarius's own window, on any system; WebKit; a book from right to left or from top to bottom; a PDF made larger; the bar of a passage in the themes other than light, dark and light oak. The Rust was not touched.
 
+### Sharing, in the window (session NW2, 2026-12-28)
+
+Settings has a part more, "Sharing", after "Assistant": the library given to the house's other devices, drawn against the contract of [NETWORK.md](NETWORK.md) while NW1 writes the server. Nothing answers it yet but the stand-ins.
+
+- **What it says first**: copies are taken and nothing there can add, change or remove a book; off until turned on, and there only while Armarius is open; for the house, never the Internet, not encrypted, the password too.
+- **The password first.** The switch cannot be pressed until one is saved. It is sent once, never shown back; under the field, "Saved. Leave empty to keep it." and not in it, where German was cut at 400 px wide.
+- **What the system may ask** (its firewall) stands under "The devices on my home network", read before that choice is made. "This computer only" is what is chosen at first.
+- **The addresses** are whole, one for each thing given (`/opds`, `/`, `/kosync`), each with "Copy"; the computer's other addresses under them.
+- **Who called today**: the hour, the name a device gives itself, its address, what it came for, how many requests. The list stays once the sharing is turned off.
+- **When nothing listens**, a banner says why; not before the server has answered, so that turning it on does not flash a fault.
+- The state is asked and listened to by the part itself, while it is open: nothing of it is in the first file but the English words and the names of the settings.
+- **Shared with "Assistant"**: a line to type and its "Copy" are now `CopyField.tsx`.
+
+**Decided alone**: the part's place, after "Assistant"; the reach at first; ports from 1024; no least length for the password, since the contract names none; a caller of the kind "kobo" said "Kobo", nothing else of a Kobo's sync being drawn (NW5's).
+
+**Measured**: the first file 530.49 kB before, 531.22 after (ceiling 600); what is read at the start, 813.20 kB before, 816.71 after, of which 2.78 are the English words; Settings, loaded late, 77.79 kB before, 84.26 after. 16 tests in `sharing.test.tsx`. The words' run (`window-run words`) looked at the part in four states, in the 17 languages, at 1,280 by 820, 900 by 600 and 400 by 600: nothing cut, nothing over another, nothing left in English. Looked at in light, dark and light oak at 1,280 by 820, in English and in German in light at 900 by 600 and 400 by 600.
+
+**Not tried**: a real server (NW1's), Armarius's own window, a device that calls, the system's question about its firewall; dark and light oak at 900 by 600 and 400 by 600. The words of the sixteen other languages were read by no speaker. The English follows "The window's English, read again" (no "card"); the others were written from the sentences before that, which say the same things.
+
 ### The text of every book, in an index of its own (session TX1, 2026-12-29)
 
 The Rust's half of [TEXT.md](TEXT.md): the index, what follows the library, the search and its five commands. Nothing of it shows yet: its page is TX2's, and it is off until the user turns it on.
@@ -4720,7 +4739,7 @@ The Rust's half of [TEXT.md](TEXT.md): the index, what follows the library, the 
 
 **Found by the tests**: SQLite's own idea of a letter is that of an old Unicode, and an emoji of today stuck to a word hid it, so the index is given its words already cut; a number of a removed book was given to the next one, which could mix two answers; a book given a new title was read again for nothing.
 
-**Read by someone else** (`risk-reviewer`, since `folder/mod.rs` and then `folder/lock.rs` are among what writes the user's books), twice: `PASS`, six findings, all right and all put right. The first four: a PDF being read, or a search, kept a book's file open without its lock, so that a rename at that moment left the folder under its old name; a file held a moment by another program was written down as having no text, for good; PDFs took every core; a cloud folder would have been downloaded whole. Then two on what answered them: a book with a second format could lose its text while its first file was away; the lock was held through four readings of a file without text.
+**Read by someone else** (`risk-reviewer`, since `folder/mod.rs` and then `folder/lock.rs` are among what writes the user's books), three times: `PASS` each time, seven findings, six of them put right. The first four: a PDF being read, or a search, kept a book's file open without its lock, so that a rename at that moment left the folder under its old name; a file held a moment by another program was written down as having no text, for good; PDFs took every core; a cloud folder would have been downloaded whole. Then two on what answered them: a book with a second format could lose its text while its first file was away; the lock was held through four readings of a file without text. The seventh is left: a file deleted by hand, which its card still names, is taken for one that is away, so the index stays on it and does not go to the book's other format; nothing tells the two apart.
 
 **Tests**: 23 in Rust (850 pass). **Checked** too: clippy, the examples, the window's 1,205 tests, types, lint, formats, licences.
 
