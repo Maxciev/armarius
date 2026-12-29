@@ -27,7 +27,9 @@ export function focusWhenThere(find: () => HTMLElement | null, wait = WAIT, brin
     if (!element || element.closest('[aria-busy="true"]')) return false;
     // (a title is no control: it takes the focus without being a stop of Tab)
     if (!element.matches("button, input, select, textarea, a[href], [tabindex]")) element.tabIndex = -1;
-    element.focus({ preventScroll: !bring });
+    element.focus({ preventScroll: true });
+    // (its whole part, from its head: a title alone in sight at the foot of the window says nothing)
+    if (bring) (element.closest("section") ?? element).scrollIntoView?.({ block: "start" });
     return true;
   };
   const stop = () => {

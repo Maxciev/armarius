@@ -10,6 +10,9 @@ export interface ReadingPlace {
   cfi?: string | null;
   fraction: number;
   at?: string;
+  /** The name of the library's other computer that left it, when it is the latest; and the place this one had. */
+  from?: string;
+  here?: ReadingPlace;
 }
 
 /** Where a book is asked to be opened: in which of its files, at which place, looking for what. */
@@ -204,15 +207,31 @@ export function fitAfter(times: number, by: 1 | -1): BookLook["fit"] {
   return TIMES.filter((step) => step < times - 0.01).pop();
 }
 
+function readPlace(raw: unknown): ReadingPlace | null {
+  const { format, cfi, fraction, at, from, here } = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof ReadingPlace, unknown>>;
+  if (typeof fraction !== "number" || !Number.isFinite(fraction)) return null;
+  const place = { format: String(format ?? ""), cfi: typeof cfi === "string" ? cfi : null, fraction: Math.min(1, Math.max(0, fraction)), at: typeof at === "string" ? at : undefined };
+  if (typeof from !== "string" || !from) return place;
+  const before = readPlace(here);
+  return { ...place, from, ...(before ? { here: before } : {}) };
+}
+
+/**
+ * The places as the Rust side gives them again (another computer wrote its own: `places-changed`),
+ * but for the books open in the reader: the page one is on is the latest there is.
+ */
+export function placesAgain(now: Record<string, ReadingPlace>, given: Record<string, ReadingPlace>, open: readonly string[]): Record<string, ReadingPlace> {
+  return { ...given, ...Object.fromEntries(open.flatMap((key) => (now[key] ? [[key, now[key]]] : []))) };
+}
+
 export function readMemory(raw: unknown): ReadingMemory {
   const given = (raw && typeof raw === "object" ? raw : {}) as { tabs?: unknown; active?: unknown; places?: unknown; look?: unknown; books?: unknown };
   const tabs = Array.isArray(given.tabs) ? [...new Set(given.tabs.filter((tab): tab is string => typeof tab === "string" && tab !== ""))] : [];
   const places: Record<string, ReadingPlace> = {};
   if (given.places && typeof given.places === "object") {
-    for (const [book, place] of Object.entries(given.places as Record<string, Partial<ReadingPlace> | null>)) {
-      if (place && typeof place.fraction === "number" && Number.isFinite(place.fraction)) {
-        places[book] = { format: String(place.format ?? ""), cfi: typeof place.cfi === "string" ? place.cfi : null, fraction: Math.min(1, Math.max(0, place.fraction)), at: place.at };
-      }
+    for (const [book, kept] of Object.entries(given.places)) {
+      const place = readPlace(kept);
+      if (place) places[book] = place;
     }
   }
   const books = Object.fromEntries(Object.entries(given.books && typeof given.books === "object" ? given.books : {}).map(([book, own]) => [book, readBookLook(own)]));

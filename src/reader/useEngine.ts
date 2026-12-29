@@ -9,7 +9,7 @@ import type { Book } from "../types";
 import type { TocItem, View as FoliateView } from "../vendor/foliate-js/view.js";
 import { readAsPages } from "../pageBook";
 import { useLatest } from "../latest";
-import { sayAgain, sayFailed } from "../messages";
+import { say, sayAgain, sayFailed } from "../messages";
 import { guardBook } from "../bookGuard.js";
 import { readingFileName, type BookLook, type Direction, type ReadingLook, type ReadingPlace, type ReadingStart } from "../reading";
 import { MARGIN_LAYOUT, fontFaces, pageStyles } from "../readingPage";
@@ -121,6 +121,9 @@ function dress(shown: FoliateView, look: ReadingLook) {
   renderer.setStyles?.(pageStyles(look));
 }
 
+/** A place of the book, as it is gone back to in its file of that format: exact in the file it was taken in. */
+const backTo = (place: ReadingPlace, format: string | null): string | { fraction: number } => (place.format === format && place.cfi ? place.cfi : { fraction: place.fraction });
+
 /** Goes to the place a book was asked to be opened at; false when none was, or it is not in this file. */
 async function reach(shown: FoliateView, start: ReadingStart | null, format: string | null): Promise<boolean> {
   if (start?.href && (!start.format || start.format === format) && (await shown.goTo(start.href))) return true;
@@ -163,7 +166,7 @@ export function useEngine({ book, format, place, look, own, start, onArrived, on
       keepNow.current();
       const left = kept.current;
       // (a place asked for while another is looked at: where the book was left is still the same)
-      const home = left && left.fraction > 0 ? (left.format === format && left.cfi ? left.cfi : { fraction: left.fraction }) : null;
+      const home = left && left.fraction > 0 ? backTo(left, format) : null;
       if (home && !visit.current) shown.history.pushState(home);
       const before = visit.current;
       visit.current = { home: before ? before.home : home, at: null, forward: 0 };
@@ -247,7 +250,7 @@ export function useEngine({ book, format, place, look, own, start, onArrived, on
       .catch((e) => sayFailed(t("said.readingNotMarked"), e, { once: "reading.mark", about: book.title }));
   };
   // what is set up once, when the book opens, calls the handlers of the last drawing
-  const latest = useLatest({ look, own, start, onArrived, onPlace, onAway, onBookChanged, mark });
+  const latest = useLatest({ look, own, start, onArrived, onPlace, onAway, onBookChanged, mark, goTo });
 
   // the book opens once: its file is read, its pages are shown where it was left
   useEffect(() => {
@@ -366,11 +369,17 @@ export function useEngine({ book, format, place, look, own, start, onArrived, on
         }
         // (a place asked for that is not in this file: the book opens where it was left)
         if (!(await visitAt(shown, asked))) {
+          // left later on another computer: it is said, and this one's own page is a step back
+          const elsewhere = !!left?.from && left.fraction > 0 && !(left.here && JSON.stringify(backTo(left.here, format)) === JSON.stringify(backTo(left, format)));
+          const here = elsewhere && left.here && left.here.fraction > 0 ? backTo(left.here, format) : null;
+          if (here) shown.history.pushState(here);
           // (a book never opened starts at its very first page: its cover, as on an e-reader)
           if (exact || !left || left.fraction <= 0) await shown.init({ lastLocation: exact, showTextStart: false });
           else await shown.goToFraction(left.fraction);
           // the place could not be found again (the file changed): the part read is used instead
           if (exact && !shown.lastLocation && left) await shown.goToFraction(left.fraction);
+          if (!closed && elsewhere)
+            say(t("reading.elsewhere", { name: left.from }), { about: book.title, next: here ? { label: t("reading.back"), run: () => void latest.current.goTo(here) } : undefined });
         }
         if (closed) return;
         setArrived(asked);

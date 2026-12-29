@@ -53,8 +53,12 @@ export function Bar({ reader, tools, onUse, canBack, wide, onWide, full, onFull 
       <div className="reading-tools">
         {buttons("start")}
         {canBack ? (
-          <button type="button" className="secondary" onClick={() => reader.view?.history.back()}>
-            {t("reading.back")}
+          // (an arrow alone where the bar has little room: its words are the longest there are)
+          <button type="button" className="secondary reading-back" title={t("reading.back")} onClick={() => reader.view?.history.back()}>
+            <span className="reading-back-arrow" aria-hidden="true">
+              ←
+            </span>
+            <span className="reading-back-words">{t("reading.back")}</span>
           </button>
         ) : null}
       </div>

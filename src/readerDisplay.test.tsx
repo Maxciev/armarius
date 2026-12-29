@@ -22,6 +22,7 @@ import { engine, layPage, resetEngine, viewOf } from "./testing/foliate";
 import { cleanMarkup, justifyByChoice } from "./bookGuard.js";
 import { readLook, typefaceName, type ReadingLook } from "./reading";
 import { pageStyles } from "./readingPage";
+import { forgetTypefaces } from "./systemTypefaces";
 
 vi.mock("./vendor/foliate-js/view.js", async () => (await import("./testing/foliate")).engineModule);
 
@@ -38,6 +39,7 @@ const pen = {
 
 beforeEach(() => {
   resetEngine();
+  forgetTypefaces();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as unknown as CanvasRenderingContext2D);
 });
 afterEach(() => {
@@ -256,6 +258,65 @@ describe("a typeface of one's own", () => {
     expect(screen.getByText("This computer has no typeface called “Gill Snas”: the book’s own is shown.")).toBeTruthy();
     expect(view.renderer.styles).not.toContain("Gill Snas");
     expect(view.renderer.styles).toBe(pageStyles(readLook({})));
+  });
+
+  it("is chosen among those the computer has, those whose name has what is typed", async () => {
+    const { user, backend, looks } = await reading();
+    backend.answer("system_fonts", () => ["Arial", "Caf\u00e9 Sans", "Georgia", "Gill Sans", 'Odd"Name']);
+    await open(user);
+    await user.click(choice("Typeface", "Another…"));
+    const list = await screen.findByRole("list", { name: "Typefaces on this computer" });
+    const names = () =>
+      within(list)
+        .getAllByRole("button")
+        .map((button) => button.textContent);
+    // (a name that cannot be told to a page is not offered)
+    expect(names()).toEqual(["Arial", "Caf\u00e9 Sans", "Georgia", "Gill Sans"]);
+    const box = screen.getByRole("textbox") as HTMLInputElement;
+    await user.type(box, "SANS");
+    expect(names()).toEqual(["Caf\u00e9 Sans", "Gill Sans"]);
+    // pressed while "SANS" is in the box: only what is pressed is used
+    await user.click(within(list).getByRole("button", { name: "Gill Sans" }));
+    expect(looks.map(({ ownFont }) => ownFont).filter(Boolean)).toEqual(["Gill Sans"]);
+    expect(box.value).toBe("Gill Sans");
+    // the one in use is marked, and the others are there to be tried
+    expect(names()).toHaveLength(4);
+    expect(within(list).getByRole("button", { name: "Gill Sans" }).getAttribute("aria-pressed")).toBe("true");
+    // reached with the keyboard, the list does not use what is typed either
+    await user.clear(box);
+    await user.type(box, "geo");
+    await user.tab();
+    expect(document.activeElement?.textContent).toBe("Georgia");
+    expect(looks[0].ownFont).toBe("Gill Sans");
+    await user.keyboard("{Enter}");
+    expect(looks[0].ownFont).toBe("Georgia");
+  });
+
+  it("is brought in sight in the list once chosen, among some hundreds", async () => {
+    const { user, backend } = await reading();
+    backend.answer("system_fonts", () => ["Arial", "Georgia", "Gill Sans"]);
+    // (jsdom lays nothing out: a list 200 high at 100, its line in use at 500)
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return this.matches(".reading-fonts") ? new DOMRect(0, 100, 200, 200) : this.matches("[aria-pressed='true']") ? new DOMRect(0, 500, 200, 30) : new DOMRect();
+    });
+    await open(user);
+    await user.click(choice("Typeface", "Another…"));
+    const list = await screen.findByRole("list", { name: "Typefaces on this computer" });
+    await user.click(within(list).getByRole("button", { name: "Gill Sans" }));
+    expect(list.scrollTop).toBe(315);
+    vi.restoreAllMocks();
+  });
+
+  it("is typed all the same when the system does not say what it has", async () => {
+    const { user, backend, looks } = await reading();
+    backend.answer("system_fonts", () => {
+      throw { code: "internal", detail: "" };
+    });
+    await open(user);
+    await user.click(choice("Typeface", "Another…"));
+    await user.type(screen.getByRole("textbox"), "Georgia{Enter}");
+    expect(looks[0].ownFont).toBe("Georgia");
+    expect(screen.queryByRole("list", { name: "Typefaces on this computer" })).toBeNull();
   });
 
   it("has a name that cannot end the style it is written in", () => {

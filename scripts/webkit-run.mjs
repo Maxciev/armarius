@@ -18,7 +18,8 @@
 //
 //   node scripts/webkit-run.mjs book --app <Armarius> --from <libraries> --out <folder> [--port 4444]
 //       A book's own script: books made to misbehave (scripts/hostile-books.mjs), an EPUB, an EPUB
-//       of pages laid out in advance and a MOBI, opened in the reader; then the same page put bare
+//       of pages laid out in advance and a MOBI, opened in the reader; a book whose notes misbehave,
+//       each shown in the window from its call and pressed all over; then the same page put bare
 //       in a frame made as the reader's, nothing taken out of it, to try the window's rules alone.
 //       Anything of a book that runs ends the run with the code 1; so does anything a book asks of
 //       the network (a server of the run listens where the books name their pictures, on this
@@ -44,7 +45,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync,
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FIRST_LINE, MADE_BY_A_BOOK, NETWORK, PRESSED, hostileEpub, hostileAzw3, hostileMobi, hostilePage, leaves } from "./hostile-books.mjs";
+import { FIRST_LINE, MADE_BY_A_BOOK, NETWORK, PRESSED, NOTE_LINE, hostileEpub, hostileAzw3, hostileMobi, hostileNotesEpub, hostilePage, leaves } from "./hostile-books.mjs";
 import { bookPage, copyLibrary, everyBook, givenWords, helped, keep, tour, writeBook } from "./look.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { dataWords, madeUpDev, madeUpEpub, press, typed, wall } from "./words.mjs";
@@ -523,6 +524,51 @@ function bareFrame(page, type, own) {
 const insideDrawn = (doc) => `(() => { const i = ${doc}?.getElementById("inside"); return !!i && i.complete && i.naturalWidth > 0; })()`;
 
 /**
+ * The notes of the book that misbehaves (`hostileNotes`), one after the other: its call pressed, the
+ * note is in the application's own window, not in a frame of the book. Everything of it is pressed.
+ * What is wrong with what the window then holds, said; nothing when it is right.
+ */
+async function notesPressed(page, out) {
+  const wrong = [];
+  const PANEL = ".reading-footnote";
+  const shown = async (is) => {
+    for (let i = 0; i < 50; i++) {
+      if ((await page.eval(`!!document.querySelector("${PANEL}")`)) === is) return true;
+      await sleep(100);
+    }
+    return false;
+  };
+  for (const call of ["call-said", "call-short"]) {
+    await page.eval(`(${PAGE_READ}?.getElementById("${call}")?.click(), 0)`);
+    if (!(await shown(true))) {
+      wrong.push(`the note of #${call} was not shown`);
+      continue;
+    }
+    await sleep(500);
+    await page.picture(join(out, `a-note-${call}.png`));
+    const said = await page.eval(`(async () => {
+      const panel = document.querySelector("${PANEL}");
+      const text = panel.querySelector(".reading-footnote-text");
+      const said = {
+        words: text.textContent.includes(${JSON.stringify(NOTE_LINE)}),
+        held: [...text.querySelectorAll("*")].filter((e) => /^(script|style|iframe|object|embed|form|input|svg|video|audio|link|a)$/i.test(e.tagName) || [...e.attributes].some((a) => /^on|^style$|^class$|^id$/i.test(a.name) && a.value !== "reading-footnote-link")).map((e) => e.outerHTML.slice(0, 120)),
+        dressed: getComputedStyle(document.body).display === "none",
+      };
+      // (a link of the note inside the book closes it: what is left of it is pressed all the same)
+      for (const e of [text, ...text.querySelectorAll("*")]) for (const type of ["mouseover", "click"]) e.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
+      await new Promise((d) => setTimeout(d, 500));
+      return said;
+    })()`);
+    if (!said.words) wrong.push(`the note of #${call} lost its words`);
+    if (said.held.length) wrong.push(`the note of #${call} brought into the window ${said.held.join(" ")}`);
+    if (said.dressed) wrong.push(`the note of #${call} dressed the window`);
+    await page.eval(`(document.querySelector("${PANEL}") && window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })), 0)`);
+    if (!(await shown(false))) wrong.push(`the note of #${call} did not close`);
+  }
+  return wrong;
+}
+
+/**
  * The server standing for the network, where the books name their pictures (`NETWORK`, on this
  * computer alone): what arrives is counted, and answered with nothing.
  */
@@ -539,8 +585,8 @@ async function farAway() {
 
 /**
  * The trial whole, in the page given. `books`: what opens each in the reader, and whether it holds a
- * picture of its own (`inside`: the MOBI written by hand has none); `shelves`: the names of the
- * library's shelves, asked.
+ * picture of its own (`inside`: the MOBI written by hand has none), or notes to be pressed (`notes`);
+ * `shelves`: the names of the library's shelves, asked.
  */
 async function misbehave(page, { out, books, shelves, own }) {
   mkdirSync(out, { recursive: true });
@@ -562,12 +608,13 @@ async function misbehave(page, { out, books, shelves, own }) {
     console.log(lines.at(-1));
   };
   try {
-    for (const { name, open, inside } of books) {
+    for (const { name, open, inside, notes } of books) {
       await page.eval(`(top.__bookRan = [], 0)`);
       const from = far.asked.length;
       const drawn = (await open()).includes(FIRST_LINE);
       await sleep(1500);
       await page.picture(join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`));
+      if (notes) for (const wrong of await notesPressed(page, out)) faults.push(`${name}: ${wrong}`);
       const doc = `(${PAGE_READ})`;
       await page.eval(pressAll(doc));
       const said = await page.eval(`({ own: ${ownRan(doc)}, ${TRACES} })`);
@@ -612,12 +659,13 @@ async function book(options) {
       { name: "an EPUB whose page says it is XML", line: epubs[2], format: "EPUB", bytes: hostileEpub({ own, type: "application/xml" }), inside: false },
       { name: "a MOBI", line: mobi, format: "MOBI", bytes: hostileMobi({ own }), inside: false },
       { name: "an AZW3", line: azw3, format: "AZW3", bytes: hostileAzw3(), inside: true },
+      { name: "an EPUB whose notes misbehave", line: epubs[3], format: "EPUB", bytes: hostileNotesEpub(), notes: true },
     ];
     for (const { line, format, bytes } of made) writeBook(place.library, line, format, bytes);
     await misbehave(page, {
       out,
       own,
-      books: made.map(({ name, line, inside }) => ({ name, inside, open: () => read(page, line) })),
+      books: made.map(({ name, line, inside, notes }) => ({ name, inside, notes, open: () => read(page, line) })),
       shelves: () => page.eval(`window.__TAURI_INTERNALS__.invoke("shelves").then((found) => found.map((s) => s.name))`),
     });
   } finally {
@@ -769,15 +817,19 @@ async function safari(options) {
       await page.begin({ "armarius.theme": "light", "armarius.language": "en" });
       await helped(page, givenWords(["en"], []), sleep);
       const line = JSON.parse(readFileSync(join(site, "dev", "library.json"), "utf8")).find((b) => b.formats.includes("EPUB"));
-      const opened = (name, bytes) => ({
+      const opened = (name, bytes, notes = false) => ({
         name,
-        inside: true,
+        ...(notes ? { notes } : { inside: true }),
         open: () => {
           given.set("/dev/books/sample.epub", bytes);
           return read(page, line);
         },
       });
-      const books = [opened("an EPUB", hostileEpub({ own })), opened("an EPUB laid out in advance", hostileEpub({ own, fixed: true }))];
+      const books = [
+        opened("an EPUB", hostileEpub({ own })),
+        opened("an EPUB laid out in advance", hostileEpub({ own, fixed: true })),
+        opened("an EPUB whose notes misbehave", hostileNotesEpub(), true),
+      ];
       await misbehave(page, { out: join(out, "book"), own, books, shelves: null });
     }
   } finally {

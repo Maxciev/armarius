@@ -24,8 +24,8 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { crc32 } from "node:zlib";
+import { dirname, join, resolve } from "node:path";
+import { crc32, deflateSync } from "node:zlib";
 
 export const SIZES = [
   [1280, 820],
@@ -582,13 +582,13 @@ const NOTHING_WRONG = [
 
 // ---------------------------------------------------------------- A made-up public/dev
 
-/** A zip of `files` (name, text), nothing compressed: an EPUB is one. */
+/** A zip of `files` (name, text or bytes), nothing compressed: an EPUB is one. */
 export function zipped(files) {
   const parts = [];
   const directory = [];
   let at = 0;
   for (const [name, text] of files) {
-    const bytes = Buffer.from(text, "utf8");
+    const bytes = Buffer.from(text);
     const label = Buffer.from(name, "utf8");
     const head = Buffer.alloc(26);
     head.writeUInt16LE(20, 0);
@@ -612,12 +612,12 @@ export function zipped(files) {
   return Buffer.concat([...parts, table, Buffer.from("PK\x05\x06", "latin1"), end]);
 }
 
-/** A book of four chapters, made up, for the reader. */
+/** A book of four chapters, made up, for the reader; its first page calls a note. */
 export function madeUpEpub(title) {
   const line = "Greauspâr cair praul leauproir éxchail èdul san quaipilgrex codêmoul fânt iral. Cher râin vouaun chi namèmir moint iral trégrêr nêquégon gaurisi faucoin. ";
   const chapters = [1, 2, 3, 4];
   const page = (n) =>
-    `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${n}</title></head><body><h1>Praunrâlais ${n}</h1>${`<p>${line.repeat(4)}</p>`.repeat(14)}</body></html>`;
+    `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${n}</title></head><body><h1>Praunrâlais ${n}</h1>${n === 1 ? `<p>Cher râin vouaun <a id="call" epub:type="noteref" href="#n1">1</a></p>` : ""}${`<p>${line.repeat(4)}</p>`.repeat(14)}${n === 1 ? `<aside id="n1" epub:type="footnote"><p>${line}</p></aside>` : ""}</body></html>`;
   return zipped([
     ["mimetype", "application/epub+zip"],
     [
@@ -634,6 +634,45 @@ export function madeUpEpub(title) {
     ],
     ...chapters.map((n) => [`c${n}.xhtml`, page(n)]),
   ]);
+}
+
+/** A page of a comic, a PNG: a frame, two panels, and as many dots as its number. */
+function drawn(number) {
+  const [width, height] = [600, 900];
+  const row = width * 3 + 1;
+  const pixels = Buffer.alloc(row * height);
+  const ink = [
+    [70, 60, 90],
+    [150, 80, 60],
+    [60, 110, 100],
+    [120, 100, 50],
+  ][number % 4];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const edge = x < 24 || y < 24 || x >= width - 24 || y >= height - 24;
+      const between = y > 430 && y < 450;
+      const dot = y > 60 && y < 100 && x > 60 && (x - 60) % 60 < 40 && (x - 60) / 60 < number;
+      const colour = edge || between ? [245, 242, 235] : dot ? [250, 250, 250] : ink.map((v) => Math.min(255, v + Math.round(((x + y) / (width + height)) * 60)));
+      pixels.set(colour, y * row + 1 + x * 3);
+    }
+  }
+  const chunk = (name, bytes) => {
+    const body = Buffer.concat([Buffer.from(name, "latin1"), bytes]);
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    size.writeUInt32BE(bytes.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([size, body, sum]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(pixels)), chunk("IEND", Buffer.alloc(0))]);
+}
+/** A comic of eight pages, made up, that its own details say to read from right to left. */
+export function madeUpComic(title) {
+  const pages = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`page-${n}.png`, drawn(n)]);
+  return zipped([["ComicInfo.xml", `<?xml version="1.0"?><ComicInfo><Title>${title}</Title><Manga>YesAndRightToLeft</Manga></ComicInfo>`], ...pages]);
 }
 
 /**
@@ -668,8 +707,8 @@ export function madeUpDev(library, to, english, count = 240) {
         customSeries: card.series && card.series.name.length % 3 === 0 ? [{ label: "cycle", name: "Cycle", value: `Praunrâlais ${card.series.index > 3 ? 2 : 1}`, index: card.series.index }] : [],
         tags: card.tags ?? [],
         languages: card.languages ?? [],
-        // (some with a PDF alone, one with nothing an e-reader opens: what a sending says of them)
-        formats: id % 17 === 0 ? ["PDF"] : id === 5 ? ["LIT"] : formats,
+        // (some with a PDF alone, one a comic, one with nothing an e-reader opens: what a sending says of them)
+        formats: id % 17 === 0 ? ["PDF"] : id === 5 ? ["LIT"] : id === 2 ? ["CBZ"] : formats,
         pubdate: card.published ? `${card.published} 12:00:00+00:00` : null,
         added: (card.added ?? "2024-01-01T00:00:00Z").replace("T", " ").replace("Z", "+00:00"),
         rating: card.rating ?? (id % 6 === 0 ? 8 : null),
@@ -813,6 +852,7 @@ export function madeUpDev(library, to, english, count = 240) {
     }),
   );
   writeFileSync(join(to, "books", "sample.epub"), madeUpEpub("Jauchèrdint"));
+  writeFileSync(join(to, "books", "sample.cbz"), madeUpComic("Jauchèrdint"));
   return books.length;
 }
 
@@ -874,9 +914,21 @@ const byMail = `(await __words.at("#t-mail")).closest("section").scrollIntoView(
 /** Pressed unless what it leads to is there already, then waited for. */
 const once = (selector, then) => `if (!document.querySelector(${JSON.stringify(then)})) { ${press(selector)}; await __words.at(${JSON.stringify(then)}); }`;
 
+/** The page of the book being read, once it is there. */
+const PAGE = `document.querySelector("foliate-view").renderer.getContents()[0].doc`;
+const OPEN_YET = `await __words.at("foliate-view"); for (let i = 0; i < 100 && !document.querySelector("foliate-view").lastLocation; i++) await new Promise((d) => setTimeout(d, 50))`;
+const inBook = [wall, press("[data-book]"), press(".book-layer .primary"), OPEN_YET];
+/** A key of the reader's, held with Ctrl. */
+const readerKey = (name, more = {}) => key(name, { ctrlKey: true, ...more });
+/** The first letters of the second paragraph selected: the bar beside them. */
+const chosen = (letters) =>
+  `await (async () => { const doc = ${PAGE}; const text = [...doc.querySelectorAll("p")].at(1).firstChild; doc.getSelection().setBaseAndExtent(text, 0, text, ${letters}); await __words.at(".reading-passage"); })()`;
+
 /**
  * Where the run begins, each in a page of its own: the address's own state of the stand-in
  * (`src/devMock.ts`), what is kept in the window's storage, then what is done, step after step.
+ * `anew`: opened again in each language (a book being read is closed and opened again when the
+ * language changes, and what is open over its page with it).
  */
 export const BEGINNINGS = [
   { name: "wall", does: [wall] },
@@ -889,7 +941,34 @@ export const BEGINNINGS = [
   { name: "chosen", does: [wall, ticked] },
   { name: "chosen-menu", does: [wall, ticked, menuOf("[data-book] .cover")] },
   { name: "book", does: [wall, press("[data-book]")] },
-  { name: "reading", does: [wall, press("[data-book]"), press(".book-layer .primary")] },
+  { name: "reading", anew: true, does: [wall, press("[data-book]"), press(".book-layer .primary")] },
+  // the reader's tools (docs/READER.md)
+  {
+    name: "reading-search",
+    anew: true,
+    does: [...inBook, readerKey("f"), typed(".reading-search input", "râin"), press(".reading-search-box .secondary"), `await __words.at(".reading-search-place")`],
+  },
+  { name: "reading-search-nothing", anew: true, does: [...inBook, readerKey("f"), typed(".reading-search input", "zzzz"), press(".reading-search-box .secondary")] },
+  { name: "reading-footnote", anew: true, does: [...inBook, `${PAGE}.getElementById("call").click(); await __words.at(".reading-footnote")`] },
+  { name: "reading-passage", anew: true, does: [...inBook, chosen(60)] },
+  { name: "reading-define", anew: true, does: [...inBook, chosen(5), press(".reading-passage button:last-of-type"), `await __words.at(".reading-define")`] },
+  { name: "reading-note-box", anew: true, does: [...inBook, chosen(60), press(".reading-passage .reading-swatch + .secondary"), `await __words.at(".reading-note-box")`] },
+  { name: "reading-notes-none", anew: true, does: [...inBook, readerKey("N", { shiftKey: true })] },
+  {
+    name: "reading-notes",
+    anew: true,
+    does: [...inBook, chosen(60), press(".reading-passage .reading-swatch-blue"), readerKey("b"), readerKey("N", { shiftKey: true }), `await __words.at(".reading-noted + .reading-noted")`],
+  },
+  {
+    name: "reading-own-font",
+    anew: true,
+    does: [...inBook, press(".reading-bar .reading-tools:last-child button[aria-pressed]"), press(".reading-look .reading-choice:nth-of-type(5) .chip:last-of-type")],
+  },
+  {
+    name: "reading-comic",
+    anew: true,
+    does: [wall, typed(".search input", "format:cbz"), press("[data-book]"), press(".book-layer .primary"), OPEN_YET, press(".reading-bar .reading-tools:last-child button[aria-pressed]")],
+  },
   { name: "edit-several", does: [wall, ticked, press(".selection-bar button"), dialog] },
   { name: "merge", does: [wall, several("[data-book] .pick", 2), menuOf("[data-book] .cover"), press('.context-menu [data-key="merge"]'), dialog] },
   { name: "home", keeps: { "armarius.dev.reading": "tabs" }, does: [page("home")] },
@@ -1025,7 +1104,7 @@ export const BEGINNINGS = [
 ];
 
 /** How much is open over the page: a dialog, a menu, a panel, a message. */
-const OPENED = `document.querySelectorAll('[role="dialog"], [role="menu"], [aria-expanded="true"], .reading-bar [aria-pressed="true"], .toast').length`;
+const OPENED = `document.querySelectorAll('[role="dialog"], [role="menu"], [aria-expanded="true"], .reading-bar [aria-pressed="true"], .reading-passage, .toast').length`;
 
 const BROWSERS = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"];
 
@@ -1113,6 +1192,7 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
   // (a run after a correction looks at the same states without looking for them)
   const waysFile = resolve(options.ways ?? join(options.work ?? out, "ways.json"));
   const shown = new Set();
+  mkdirSync(dirname(waysFile), { recursive: true });
   let ways = existsSync(waysFile) ? JSON.parse(readFileSync(waysFile, "utf8")) : [];
   const exploring = !ways.length;
   const queue = exploring ? BEGINNINGS.map((b) => ({ beginning: b, presses: [], state: b.name, exploring: true })) : [];
@@ -1288,6 +1368,11 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
       if (!(await open(job))) return void lost.push(job.state);
       await page.eval(`__words.still(80, ${job.soon ? 260 : 5000})`);
       if (!job.soon) await page.eval(`__words.still(250)`);
+      if (job.beginning.anew) {
+        for (const text of await page.eval(`__words.texts()`)) seen.add(text);
+        states++;
+        return void again.add(job);
+      }
       if (job.presses.length && !job.soon)
         for (const text of await page.eval(`__words.said()`))
           if (!kept.has(text)) {

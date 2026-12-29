@@ -5580,3 +5580,38 @@ How tall the message is, is measured on the message, not on its place: a window 
 **Not tried**: the application's own window; a cover really deleted (the message was said from the page's console, in the words of the real one); a window taller than the book's card, beyond the test; right-to-left languages; the two other bars at the foot, whose code is the same as before but for the constant's name.
 
 **Seen, and left**: the message above the bar covers the last line of what is above it (a button, a row of the list) for as long as it shows; the page scrolls under it.
+
+### The reader joined, and tried in its window (session RD9, 2026-12-29)
+
+The eight sessions of the reader had each tried their part alone, most of them in a browser and on stand-ins. This one put them together with the Rust of RD1, merged the same morning, and pressed all of it in the final program. How it stands: [READER.md](READER.md), "Tried by RD9".
+
+**The notes are on.** The stand-ins know them from the start (`src/notesLocally.ts`) and `?notes` is gone from the dev server. The fields and the errors of `src/notes.ts` were read beside the Rust's: they are the same. `book_details` gives `notes`.
+
+**Two things nobody had built, built here:**
+
+- The page another computer reached is said when a book opens there, with that computer's name and "Back to where I was", which leads to the page this one had. Until now the book opened elsewhere without a word. When another computer writes its places while Armarius is open, they are asked again; a book that is open keeps its page.
+- The computer's typefaces are listed under the box where a name is typed (186 on this computer), each written in itself.
+
+**The steps.** `window-run.mjs pages` gains thirteen, `reader-*` (`scripts/reader-steps.mjs`), on two books the run makes. They look where a thing is kept (`notes.json`, `reading.json`, what the dictionary's stand-in was asked), not only at what the page says. Two minutes and a half for the thirteen. Run in six looks (light, dark and light oak), at the laptop's size (1,211 by 715) and at 900 by 600, in English or in German; 23 pictures each, looked at; then at 400 by 600 in German, where the bar takes three rows once there is a step back. No error in the page.
+
+**What it showed, and put right:**
+
+- **Buttons out of the window.** Each session had added its button to the bar. In German at 900 wide, "Full screen" was out of sight once "Back to where I was" was there; while a book was read aloud, "Hide the menu" with it, and "Full screen" at 1,211 too. That step back is now an arrow where the bar is under 1,080 wide, and the second group goes under the first when nothing shorter holds. Measured in the 17 languages at three widths, with and without "Read aloud": one row everywhere but in Spanish, French, Italian and Dutch at 900 with it, two there, and nothing out. The step `reader-aloud` checks it.
+- **"Settings › Sources", from the reader, stopped above the dictionary**: its title alone was in sight, at the foot of the window. A part of Settings asked for is now shown from its head; the way to the mail's settings had the same fault.
+- **A scroll bar in a note of two lines**: its height, 105.4, was rounded down to 105.
+- **A white band beside a chapter scrolled**, at night too: the engine's own scroll bar, which the application's dress does not reach.
+- **The title cut to one letter** between the two groups; it goes when it has no room.
+
+**Words, in the 17 languages**: `window-run words` has eleven beginnings in the reader (a search, one that finds nothing, a footnote, a passage selected, a word defined, a note's box, the panel empty and full, a typeface, a comic). Nothing left in English by the interface: the one word listed, "Pages" on the book's page, is written by the stand-in. Pictures looked at in Arabic, Russian, Japanese and French. Not reached by that run: "Full screen" in 13 languages, and "Remove" pressed from the panel, whose press found nothing the second time (both are pressed elsewhere: the second by `reader-highlight`). Seen on the way and left: in Arabic a Latin title too long for the bar loses its beginning, not its end. A book being read is closed and opened again when the language changes, in less than half a second, so these are opened anew in each language; before that, the run looked at "Opening the book…" and found nothing wrong.
+
+**Two faults that were the run's, not the reader's**: a book closed at the very moment a page came was thought to lose that page (it was closed before the engine had said where it was; closed right after, three times in three, the page is kept); and a press on a menu still moving fell on the line beside.
+
+**WebKit**: `webkit-run.mjs book` opens the book whose notes misbehave and presses each of its notes. It runs on Linux only, by the workflow "Window". There it passed, on this branch: no script of a note ran, and nothing was asked of the network.
+
+**The first file**: 543.36 kB on `main`, 543.65 here (ceiling 600; the threshold of session W0, 580, is not reached).
+
+**Decided alone** (the maintainer asleep): the other computer's page said here rather than left for a later session; a book open is never moved by what another computer writes; the list shows every typeface again once one is chosen; the longest button is the one that becomes an arrow.
+
+**Not tried**: the last touch to the title (hidden by a clip, two other ways having been refused by the tests of the styles), in the window: in a browser only. Wiktionary itself (a stand-in answered); a voice heard (the sound was off; on this computer Windows has French voices only, so the book was said to be French); two real computers (the other's two files were written by the run); a real book, comic or manga; a trackpad, a touch screen; a book from right to left or from top to bottom in this window; a Mac's own window. The two new sentences in 16 languages were read by no native speaker.
+
+**Left**: a name of one's own for a computer has no place in Settings; the system's name is what is said (`set_computer_name` waits, for EV3).
