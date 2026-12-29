@@ -101,8 +101,8 @@ pub enum Way {
     /// (`entries`, one for each file of `files`, in that order); in, it is in the book's folder
     /// and on its card (known there by its SHA-256, whatever its name). `back_changed` is when
     /// the card said its files changed before the last turn. The rest of the card is not looked
-    /// at: a file brought in leaves (while the card names it: another may have its place, and its
-    /// name), and one taken out comes back, whatever was changed since.
+    /// at: a file brought in leaves (but not another that has taken its place, and its name), and
+    /// one taken out comes back, whatever was changed since.
     #[serde(rename_all = "camelCase")]
     Files { id: i64, book: String, title: String, files: Vec<BookFile>, on: bool, entries: Vec<String>, back_changed: Option<String> },
     /// A book's folder renamed (`from` → `to`, paths in the library).
@@ -640,7 +640,8 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         }
         let way = entry.steps[at].way.clone();
         done += way.books();
-        let answer = if waits(&entry, at, back) { Err(AppError::new("changedSince", title_of(&way))) } else { turn_way(library, data, &way, back, now, bins) };
+        let waits = !back && entry.what.kind == Kind::Merge && matches!(way, Way::Bin { .. }) && !brought(library, data, &entry.steps[..at]);
+        let answer = if waits { Err(AppError::new("changedSince", title_of(&way))) } else { turn_way(library, data, &way, back, in_turn, now, bins) };
         match answer {
             Ok((next, effects, left)) => {
                 entry.steps[at] = Step { way: next, state: if back { State::Undone } else { State::Done } };
@@ -688,19 +689,18 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
     Ok(turned)
 }
 
-/// Whether a step of a gesture is held back by those before it, one of which was not turned.
+/// Whether the book kept by a merge has all the formats brought from the other book, before that one
+/// goes to the bin again: they would be in the bin alone. `before`: the steps of the merge before
+/// that book's own; those of the books merged earlier end at their own going.
 ///
-/// A merge done again: the other book goes to the bin last, and only once the book kept has again
-/// all it was given of it, or its formats would be in the bin alone. A file attached in place of
-/// another: one comes only once the other has left, or the book would have both.
-fn waits(entry: &Entry, at: usize, back: bool) -> bool {
-    let bound = match entry.what.kind {
-        Kind::Merge => !back && matches!(entry.steps[at].way, Way::Bin { .. }),
-        Kind::Attach => true,
-        _ => false,
-    };
-    let (before, turned) = if back { (&entry.steps[at + 1..], State::Undone) } else { (&entry.steps[..at], State::Done) };
-    bound && before.iter().any(|step| step.state != turned)
+/// The book is asked, not the state of the steps: one given up may have been done, or not.
+fn brought(library: &Path, data: &Path, before: &[Step]) -> bool {
+    before.iter().rev().map(|step| &step.way).take_while(|way| !matches!(way, Way::Bin { .. })).all(|way| {
+        let Way::Files { id, book, files, on: true, .. } = way else { return true };
+        let Ok(Some(at)) = index::by_id(data, *id) else { return false };
+        let dir = library.join(at.folder);
+        Card::read(&dir).is_ok_and(|card| card.id == *book && files.iter().all(|file| card.files.iter().any(|f| same_file(f, file) && card::own_file(&dir, &f.name).is_some())))
+    })
 }
 
 fn title_of(way: &Way) -> String {
@@ -714,7 +714,7 @@ fn title_of(way: &Way) -> String {
 
 /// Takes one book back (`back`), or does it again. The way to turn it the other way next time,
 /// what changed, and (for a shelf) the books left alone.
-fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, in_turn: bool, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
     match way {
         Way::Card { id, book, title: _, kept, seen, folder } => {
             let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), now)?;
@@ -802,8 +802,12 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             let dir = open.dir.clone();
             let changed_now = open.card.changed.get("files").cloned();
             let present = if back { !on } else { *on };
-            // (another file may have taken its place, and its name, since)
-            if !present && files.iter().any(|file| !open.card.files.iter().any(|f| same_file(f, file))) {
+            // Another file of the format may have taken its place, and its name, since: that one does
+            // not leave. Nor is it given a second beside it, when the gesture is asked for before its
+            // turn: it keeps it. In its turn it comes back all the same, for it has no other way back.
+            let other = |file: &BookFile| open.card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&file.format) && !files.iter().any(|own| same_file(f, own)));
+            let named_now = |file: &BookFile| open.card.files.iter().any(|f| same_file(f, file));
+            if files.iter().any(|file| if present { !in_turn && other(file) } else { !named_now(file) && other(file) }) {
                 return Err(AppError::new("changedSince", title));
             }
             let mut next_entries = Vec::new();
