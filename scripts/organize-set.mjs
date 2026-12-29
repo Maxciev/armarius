@@ -284,7 +284,8 @@ export function sourcesOf({ books, saga }) {
     }
     if (host === "armarius.app") {
       return isfdbFile(path, {
-        series: [...series.values()].map(({ id, name, parent }) => ({ id, name, parent: parent?.id })),
+        // (the sub-series in the order they came out, not by their names: the bench ranks the books of a year by it)
+        series: [...series.values()].map(({ id, name, parent }, at) => ({ id, name, parent: parent?.id, place: parent && at })),
         works: works.map(({ date, series: of, ...work }) => ({ ...work, year: Number(date.slice(0, 4)), series: series.get(of)?.id ?? null, number: work.number ?? null })),
       });
     }
