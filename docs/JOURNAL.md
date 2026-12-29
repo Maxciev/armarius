@@ -5230,3 +5230,15 @@ READER.md, decision 9. One to three words selected in a book: "Define" beside th
 **Looked at**, in a browser on made-up books and a made-up dictionary: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German. The pictures moved the address of the source and its licence out of the text, where a long answer hid them, to the foot of the panel.
 
 **Not tried**: Armarius itself asking the real Wiktionary (its own way of asking was tried on the made-up one only, the real pages were fetched by the script); the application's own window, on any system; WebKit; a book from right to left; the words of the 16 other languages were read by no native speaker. Wiktionary may change how an edition lays its pages out: a word is then "not known" there, and the English one is asked.
+
+### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
+
+Google answered the request of 2026-12-27 for the review of `gmail.send` on 2026-12-28, with a list sent by a machine: ten parts to read oneself against, and the review goes on only once the mail is answered. It is not a refusal and names no fault. The maintainer gave the mail to a session, which read it against the site, the source and three pictures of the console; `docs/MAIL.md` has the whole of it ("Google's checklist").
+
+**One thing did not hold.** The mail wants a scope to serve a feature that is ready, and the privacy page of the site said "a coming version will", "are being prepared" and that version 0.9.3 has no sign-in with Google. In `armarius-site` (pull request 15, merged), the four privacy pages say now that Armarius can send books by mail from version 1.0, that this version waits for Google to verify the sign-in before it is published, and that 0.9.3, the one to download today, does not have it. Four lines a language; `node tools/seo-check.mjs`: "Nothing to put right."
+
+**The answer to Google** is written (in `docs/MAIL.md`), part by part, with the way to the sign-in in the window and what the connector cannot reach. It says that the version one can download has no sign-in yet, that 1.0 is held until the review has passed so that nobody meets the screen "Google hasn't verified this app", and that a build is sent on request.
+
+**Looked at**: the English privacy page in the browser at the width of its pane, the French one at 400 wide; the four pages read as built, the link of the second paragraph leading to its part in each.
+
+**Not done by a session, and left to the maintainer** (line K5 of the check-list): the site sent to its host, then the answer sent, in that order, since the answer says the page was reworded. **Not seen**: "Audience" and Search Console in Google's console, said in order by the maintainer; the video on YouTube. **Not read by anyone who speaks them**: the German and the Spanish of the four lines. If Google asks for a build, none that has the button can be downloaded: giving one is a publication.
