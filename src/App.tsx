@@ -113,6 +113,7 @@ function App() {
     askedFormats,
     askedStarts,
     arrived,
+    lookedAt,
     readBook,
     closeTab,
     savePlace,
@@ -617,6 +618,7 @@ function App() {
                           saveLook={saveLook}
                           savePlace={savePlace}
                           arrived={arrived}
+                          lookedAt={lookedAt}
                           bookChanged={bookChanged}
                           readingWide={readingWide}
                           setReadingWide={setReadingWide}

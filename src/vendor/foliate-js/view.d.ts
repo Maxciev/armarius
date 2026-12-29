@@ -129,7 +129,8 @@ export class View extends HTMLElement {
   renderer: FoliateRenderer;
   isFixedLayout: boolean;
   lastLocation: Relocation | null;
-  history: EventTarget & { back: () => void; canGoBack: boolean };
+  /** The places gone to; "popstate" (its `detail.state`) says the one gone back to. */
+  history: EventTarget & { back: () => void; canGoBack: boolean; pushState: (place: string | { fraction: number }) => void };
   open(book: FoliateBook | Blob): Promise<void>;
   close(): void;
   init(options: { lastLocation?: string | null; showTextStart?: boolean }): Promise<void>;

@@ -29,6 +29,8 @@ interface Props {
   onLook: (look: ReadingLook) => void;
   /** The page changed: the place to remember. */
   onPlace: (place: ReadingPlace) => void;
+  /** The book is closed at a place it was asked to be opened at and that was only looked at. */
+  onAway?: (place: ReadingPlace) => void;
   /** The book's card now says "reading" or "read". */
   onBookChanged: (book: Book) => void;
   /** The menu and the tabs are hidden: only the book shows. */
@@ -50,12 +52,12 @@ interface Props {
  * It holds the stage and what is open over it; the engine, the keys, the bar, the foot and the
  * tools are each a file of `src/reader/`. A tool is added there, in `tools.ts`, not here.
  */
-export function BookReader({ book, format, place, start: asking, onArrived, look, onLook, onPlace, onBookChanged, wide, onWide, onClose, shown: showing }: Props) {
+export function BookReader({ book, format, place, start: asking, onArrived, look, onLook, onPlace, onAway, onBookChanged, wide, onWide, onClose, shown: showing }: Props) {
   const { t } = useTranslation();
   // (kept once gone to: its words are for a tool)
   const [start, setStart] = useState(asking);
   if (asking && asking !== start) setStart(asking);
-  const { host, status, error, view, toc, fixed, rtl, at, canBack, turn, side, goTo, hear } = useEngine({ book, format, place, look, start, onArrived, onPlace, onBookChanged });
+  const { host, status, error, view, toc, fixed, rtl, at, canBack, turn, side, goTo, hear } = useEngine({ book, format, place, look, start, onArrived, onPlace, onAway, onBookChanged });
   const [full, toggleFull] = useFullScreen({ wide, onWide, showing });
   const [panel, setPanel] = useState<string | null>(null);
   const [kept, setKept] = useState<Reader["kept"]>({});

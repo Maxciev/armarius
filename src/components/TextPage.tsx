@@ -136,7 +136,7 @@ function FoundBook({ lib, found, book, query, onOpenBook, onRead }: FoundProps) 
         <ul className="text-places" ref={list}>
           {places.map((place) => (
             <li key={`${place.format}:${place.part}`}>
-              <Place place={place} onOpen={opens ? () => onRead(book, { format: place.format, href: place.href ?? undefined, fraction: place.fraction }) : null} />
+              <Place place={place} onOpen={opens ? () => onRead(book, { format: place.format, href: place.href ?? undefined, fraction: place.fraction, find: place.match || undefined }) : null} />
             </li>
           ))}
         </ul>
@@ -194,8 +194,8 @@ export function TextPage({ lib, lines, events, library, facets, readers, onOpenB
     ? t("library.searching")
     : shown
       ? shown.total
-        ? t("text.found", { count: shown.total, query: shown.query })
-        : t(index.state === "ready" ? "text.none" : "text.noneYet", { query: shown.query })
+        ? t("text.found", { count: shown.total, query: shown.query.trim() })
+        : t(index.state === "ready" ? "text.none" : "text.noneYet", { query: shown.query.trim() })
       : t("text.intro");
   return (
     <>
