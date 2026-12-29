@@ -52,6 +52,7 @@ pub mod profile;
 pub mod reading;
 pub mod releases;
 pub mod series_search;
+pub mod served;
 pub mod settings;
 pub mod setup;
 pub mod sorting;
@@ -2809,6 +2810,8 @@ pub fn run() {
                 connector_of(&door, &door.state::<ConnectorHeld>(), data).follow(&settings::load_file(data).connector);
                 Ok(())
             })));
+            // the library given to the house, when the user turned it on
+            commands::served::start(app.handle());
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
@@ -2833,6 +2836,7 @@ pub fn run() {
         .manage(RenameState::default())
         .manage(ReadingsState::default())
         .manage(ConnectorHeld::default())
+        .manage(commands::served::ServedHeld::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         // (a command that panics on the window's thread answers it with a failure: see `faults::guarded`)
         .invoke_handler(faults::guarded(tauri::generate_handler![
@@ -3013,7 +3017,9 @@ pub fn run() {
             commands::text::set_text_index,
             commands::text::text_index_pause,
             commands::text::text_find,
-            commands::text::text_places
+            commands::text::text_places,
+            commands::served::set_served,
+            commands::served::served_state
         ]))
         .build(context)
         .expect("error while running tauri application")
@@ -3033,6 +3039,9 @@ pub fn run() {
                 && let Some(connector) = app.state::<ConnectorHeld>().0.get()
             {
                 connector.follow(&settings::ConnectorSettings::default());
+            }
+            if matches!(event, tauri::RunEvent::Exit) {
+                commands::served::stop(app);
             }
             // (what starts Armarius again, when it is to be, comes right after this event)
             #[cfg(target_os = "linux")]

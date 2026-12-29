@@ -18,9 +18,15 @@ Read in the code on 2026-12-28 `[seen]`.
 
 ## What is known of each caller
 
-Read nowhere yet by a session: every line here is **[thought]**, from what the main session knows of these programs. The session that builds on a line reads the program's own page or source first, and puts this page right, with the page read and its date.
+The lines on KOReader's sync and on a Kobo are **[thought]**, from what the main session knows of these programs: the session that builds on one reads the program's own page or source first, and puts this page right, with the page read and its date. The lines on OPDS were read by NW1.
 
-**OPDS.** A catalogue is Atom feeds over HTTP (OPDS 1.2): feeds that lead to feeds (navigation) and feeds of books (acquisition), a link by file with its kind, a picture and a thumbnail, a search described by an OpenSearch file, pages by `rel="next"`. Read by KOReader, Moon+ Reader, Librera, KyBook, Panels, Marvin, Thorium, Readest and others. Most sign in with the web's plain password (HTTP Basic). OPDS 2.0 (JSON) is read by fewer; it can come later.
+**OPDS.** Read on 2026-12-28: the specification (OPDS 1.2, opds-community/specs, `opds-1.2.md`), the source of KOReader (`plugins/opds.koplugin/opdsbrowser.lua`, `opdsparser.lua`), the source of Librera (`com/foobnix/opds/OPDS.java`, `Link.java`) and Readest's notes on OPDS. A catalogue is Atom feeds over HTTP: feeds that lead to feeds (navigation) and feeds of books (acquisition), a link by file with its kind, a picture and a thumbnail, a search described by an OpenSearch file, pages by `rel="next"`: as was thought. What the three programs add:
+
+- **KOReader** sends the password with its first call. It asks for OPDS 2.0 first and reads 1.x as well. It takes a file by its `type` and does not know `application/kepub+zip`, so a KEPUB is given as the EPUB it is. It asks `HEAD` for a file's name, in `Content-Disposition`. It follows `rel="next"` by itself, and takes the search from the OpenSearch file or from an Atom link holding `{searchTerms}`.
+- **Librera** asks first without a password, then again after the 401: a call without one is no wrong password. It shows one author only, the last. It keeps a feed ten minutes.
+- **Readest** keeps a cover until its book's `updated` changes. It is a web page in a window of its own, so its calls may carry an `Origin`: a call is refused by its `Host`, never by its `Origin`. It reads strict XML.
+
+Moon+ Reader, KyBook, Panels, Marvin and Thorium are said to read OPDS too `[thought]`: no page of theirs was read. OPDS 2.0 (JSON) can come later.
 
 **KOReader's progress sync.** A small protocol of KOReader's own (its server is `koreader-sync-server`): `POST /users/create`, `GET /users/auth`, `PUT /syncs/progress`, `GET /syncs/progress/<document>`, with the headers `x-auth-user` and `x-auth-key`, the key being the MD5 of the password. A document is named by a print KOReader makes of the file (the MD5 of 1,024 bytes taken at twelve places: 0, then 1,024 × 4ⁿ), or by the MD5 of its file name, as the user set it. What is kept is a place in KOReader's own words (a path in the page, or a page number), a part of the book from 0 to 1, the device's name and a time.
 
@@ -37,7 +43,7 @@ Taken by the main session on 2026-12-28.
 5. **Plain HTTP**, and it is said: on the house's network a certificate nobody trusts would stop most reading applications. Whoever is on that network can read what passes. It is not for the internet, and the window says that too; nothing here opens a port on the router.
 6. **A call is answered only for a name of this computer** (its addresses, its name, `localhost`): a page of the Web that points a name of its own at this computer is refused.
 7. **The server writes nothing in the library**, with one exception: what a reader says of a reading, by the road the cable takes (`sync_reading`). No call adds, changes or removes a book. No path of the disk ever goes out; a file is found by the card.
-8. **The crate is `tiny_http`** `[thought]`: small, with threads and no runtime, as the rest of the Rust calls the network. NW1 checks its licences and what it adds to the program before building on it; if it fails, the few lines of HTTP this asks are written on `std::net`, as the sign-in's are.
+8. **No crate: HTTP is written on `std::net`** (`served/http.rs`), as the sign-in's is. `tiny_http` was thought of, and read on 2026-12-28 (0.12.0 and 0.12.2): its licences would do (MIT or Apache-2.0, three small crates with it), but a caller has no time limit and its connection cannot be reached to set one, the size of a question has none either and it is read before any password, connections have no ceiling and those open go on once the server is stopped. Two faults of 2026 (CVE-2026-66753, CVE-2026-66752) are in every version before 0.12.2, published this very day.
 9. **The catalogue** (`/opds`): new books, authors (by their first letter when they are many), series, tags, shelves, and a search that asks what the window's box asks. Fifty books a page. Each file of a book as it is in the library, unchanged.
 10. **The library in a browser** (`/`): pages made by the Rust, that need no script to browse: the covers, the search, a book's page with its files to take. **Reading in the browser** (`/read/<book>`) is one page with the engine Armarius reads with, for the formats it reads without pdf.js (EPUB, KEPUB, AZW3, MOBI, FB2, CBZ); a PDF opens in the browser's own reader. The words are in the 17 languages, in the browser's language.
 11. **KOReader's sync** (`/kosync`): any user name, with the server's password. Armarius keeps what each device says, gives it back to the others, and writes the part read on the book's card when it knows which book the document is: it makes KOReader's print of each file it gives through the catalogue. A document it does not know is kept all the same, so two KOReaders still agree.
@@ -96,7 +102,20 @@ KnownReader gains   sync: { on: boolean, shelf: string | null, asked: string | n
 
 ### Changed while built
 
-Nothing yet.
+By NW1, on 2026-12-28. The types and the names of the contract are as written above.
+
+- **What the contract left unsaid** is as the window supposed it: before anything is turned on, `{ on: false, port: 8380, reach: "computer", catalogue: true, pages: true, koreader: true }`; any user name; `last` in RFC 3339, UTC; `addresses` bare, without a slash at the end; `set_served` saves a password whether the server is on or not, and answers once the server listens or has failed to.
+- **An empty password** takes away the one saved; it is refused (`servedNoPassword`) while the server is on. A port 0 is 8380.
+- **A port taken** leaves the setting on and is said in the state. On Windows a port the system keeps for itself, or refuses, is said the same way.
+- **`ARMARIUS_SERVE_AT` says where, not whether**: the server still has to be on, with a password. An address that is not this computer's own is `servedFailed`.
+- **Decision 4**: a call without a password is asked for one and is not counted as a wrong one (Librera's way). Accents typed apart or together, in UTF-8 or Latin-1, are the same password.
+- **Decision 6**: a name of this computer is the address the call reached, `localhost` when it came from this computer, or the computer's name, alone or with `.local`, `.lan`, `.home`, `.home.arpa`. Another is answered 421.
+- **Only the house is answered**: a call from a public address is hung up on, whatever it asks, so that a port opened by mistake on the router gives nothing.
+- **IPv4 only**, and one question a connection.
+- **A second file of the same format** is at `/file/<card>/<format>-2`. A book without a file that can be given has no line.
+- **Authors** come by letter when they are more than a hundred, with `other` for what begins with none.
+- **`pages` and `koreader`** are kept and do nothing until NW3 and NW4: `/` is answered 404. Files, covers and thumbnails are given while the catalogue or the pages are on. `what` is "catalogue" or "pages" today; NW4 and NW5 add theirs.
+- **`today`** is the last 24 hours, not the day since midnight, a hundred callers at most.
 
 ### Left unsaid, and what the window supposes (NW2, 2026-12-28)
 
@@ -114,6 +133,7 @@ The Rust is right where it answers otherwise; NW6 brings the window to it.
 
 ## Tried, and not tried
 
+- **NW1, 2026-12-28**: a client inside the tests, on `127.0.0.1` and on made-up libraries of 1 to 120 books: every feed read to its end, a search, files whole and by parts, each refusal, the server turned off under a download, the library and the data folder compared before and after. No reading application was pointed at it, and nothing listened on the house's network: that a feed pleases KOReader, Librera and Readest is concluded from their sources, not seen.
 - **The window (NW2)**, on stand-ins only: no server answered it, nothing was typed on another device, and the system's question about its firewall was not seen. It says what decisions 3 and 5 ask it to say.
 
 ### What only hands can do

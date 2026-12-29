@@ -3719,7 +3719,7 @@ The rules, beside those of `CLAUDE.md`:
 | TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | TX3 | The text, joined, measured, and said | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
 | TX4 | Books found in others, named; the same text as a duplicate | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
-| NW1 | The server and the catalogue, in the Rust | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
+| NW1 | The server and the catalogue, in the Rust (**done**, 2026-12-28) | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | NW2 | Sharing, in the window (**done on 2026-12-28**) | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
 | NW3 | The library in a browser | `served/pages.rs`, `served/read/`, `build.rs` (the words), `src/locales/` (a block `served`) | NW1 |
 | NW4 | KOReader's progress | `served/kosync.rs`, `device/shelf.rs` (the road a reading takes), `Cargo.toml` | NW1 |
@@ -3878,6 +3878,11 @@ NETWORK.md, decisions 1 to 9, and its contract but the Kobo's. Nothing under `sr
 - `set_served`, `served_state`, the event; `ARMARIUS_SERVE_AT`.
 
 **Done when**: tests, with a client inside the test, show each feed well formed and read to its end by `rel="next"`; a search; a file given whole with its kind, and by ranges; no password, a wrong one, the eleventh wrong one; a call made to a name that is not this computer's refused; a card's file named `../../x` not followed; the server closed at once when turned off; nothing written in the library or the data folder by any call (the folders compared before and after); the port taken said (`servedPortTaken`). The licences' check and the examples build.
+
+**Done on 2026-12-28** (the journal, "The library given to the house: the server and the catalogue"). `tiny_http` was read and left out: HTTP is written on `std::net`, and no crate is added. The specification of OPDS and the sources of KOReader and Librera were read; NETWORK.md says what they changed. Every point of "Done when" has its test, with a client on `127.0.0.1`. The contract's types and names are as they were; what it left unsaid is under "Changed while built". `vault.rs` was not touched: the password's name is in `settings.rs`. Not tried: a real reading application, the house's network, the firewall's question.
+
+- **For NW3 and NW4**: a caller has its file in `served/` and its first part of an address in `Shared::route`; what it came for is added to `What`. A question's body is read already, 64 KB at most.
+- **For NW6**: `served_state` says "catalogue" or "pages" until NW4 and NW5 add theirs.
 
 ### NW2. Sharing, in the window
 

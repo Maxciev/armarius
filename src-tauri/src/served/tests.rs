@@ -1,0 +1,685 @@
+//! The server as a caller sees it: a client on this computer, a made-up library, a port the system
+//! gives. Each refusal of docs/NETWORK.md (decisions 4 to 7) has its test here or in `guard`.
+
+use super::*;
+use crate::folder::card::{BookFile, CARD_FORMAT, COVER_FILE, Card, SeriesRef};
+use crate::folder::shelves::{self, Search};
+use crate::folder::{find, index};
+use base64::Engine;
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::io::{Read, Write};
+
+const PASSWORD: &str = "sesame";
+const BOOKS: usize = 120;
+
+/// A made-up library with its index read, and the server listening on it.
+struct House {
+    root: PathBuf,
+    library: PathBuf,
+    data: PathBuf,
+    server: Server,
+    told: Arc<Mutex<Vec<ServedState>>>,
+}
+
+impl Drop for House {
+    fn drop(&mut self) {
+        self.server.stop();
+        index::close(&self.data);
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+fn id(n: usize) -> String {
+    format!("00000000-0000-4000-8000-{n:012}")
+}
+
+/// The bytes of a book's file, another for each.
+fn bytes(n: usize) -> Vec<u8> {
+    (0..5_000).map(|at| ((at * 7 + n * 13) % 251) as u8).collect()
+}
+
+fn picture() -> Vec<u8> {
+    let mut out = Vec::new();
+    image::RgbImage::from_pixel(60, 90, image::Rgb([120, 60, 30])).write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Jpeg).unwrap();
+    out
+}
+
+fn put(library: &Path, folder: &str, card: &Card, files: &[(&str, Vec<u8>)]) {
+    let dir = library.join(folder);
+    fs::create_dir_all(&dir).unwrap();
+    card.write(&dir).unwrap();
+    for (name, bytes) in files {
+        fs::write(dir.join(name), bytes).unwrap();
+    }
+}
+
+fn file(name: &str, format: &str) -> BookFile {
+    BookFile { name: name.into(), format: format.into(), ..Default::default() }
+}
+
+/// One hundred and twenty books, each by an author of its own, the first sixty in one series; the
+/// first with all a line can hold.
+fn made(name: &str, books: usize) -> (PathBuf, PathBuf, PathBuf) {
+    let root = std::env::temp_dir().join(format!("armarius-served-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let (library, data) = (root.join("library"), root.join("data"));
+    crate::folder::ensure_marker(&library, 0).unwrap();
+    fs::create_dir_all(&data).unwrap();
+    crate::library::write_config(&data, &crate::library::Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) }).unwrap();
+    for n in 0..books {
+        let last = ["Adams", "Éluard", "Le Guin", "Øster", "Zola"][n % 5];
+        let mut card = Card {
+            format: CARD_FORMAT,
+            id: id(n),
+            title: format!("Book {n:03}"),
+            authors: vec![format!("Jane {last}{n:03}")],
+            author_sort: Some(format!("{last}{n:03}, Jane")),
+            series: (n < 60).then(|| SeriesRef { name: "The Long Saga".into(), index: (n != 59).then_some(n as f64 + 1.0) }),
+            tags: vec!["space opera".into()],
+            languages: vec!["fra".into()],
+            added: Some(format!("2026-01-01T00:{:02}:{:02}Z", n / 60, n % 60)),
+            files: vec![file("book.epub", "EPUB")],
+            ..Default::default()
+        };
+        let mut files = vec![("book.epub", bytes(n))];
+        if n == 0 {
+            card.title = "Tom & \"Jerry\" <b>\u{1}'s".into();
+            card.series = Some(SeriesRef { name: "A/B & <C>? 100%".into(), index: Some(1.5) });
+            card.description = Some("<p>Bold &amp; <i>small</i></p><script>alert(1)</script><p>Two &lt;b&gt;</p>".into());
+            card.publisher = Some("Knopf & Sons".into());
+            card.published = Some("1969-03-01".into());
+            card.identifiers = BTreeMap::from([("isbn".to_string(), "9780441478125".to_string())]);
+            card.tags.push("Contes & légendes".into());
+            card.files.extend([file("book.kepub.epub", "KEPUB"), file("Été 2.epub", "EPUB"), file("gone.pdf", "PDF")]);
+            files.extend([("book.kepub.epub", bytes(1_000)), ("Été 2.epub", bytes(2_000)), (COVER_FILE, picture())]);
+        }
+        put(&library, &format!("Author {n:03}/Book"), &card, &files);
+    }
+    index::scan(&library, &data, |_, _| {}).unwrap();
+    index::wait_for_thumbs(&data);
+    (root, library, data)
+}
+
+fn on() -> Served {
+    Served { on: true, ..Default::default() }
+}
+
+fn house(name: &str, books: usize) -> House {
+    let (root, library, data) = made(name, books);
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let hears = told.clone();
+    let server = Server::new(&data, Some("127.0.0.1:0".into()), move |state| lock(&hears).push(state));
+    server.follow(&on(), Some(PASSWORD));
+    assert_eq!((server.state().listening, server.state().failed), (true, None));
+    House { root, library, data, server, told }
+}
+
+struct Answered {
+    status: u16,
+    headers: Vec<(String, String)>,
+    body: Vec<u8>,
+}
+
+impl Answered {
+    fn header(&self, name: &str) -> &str {
+        self.headers.iter().find(|(said, _)| said.eq_ignore_ascii_case(name)).map_or("", |(_, value)| value)
+    }
+
+    fn text(&self) -> String {
+        String::from_utf8(self.body.clone()).unwrap()
+    }
+}
+
+fn basic(password: &str) -> String {
+    format!("Authorization: Basic {}\r\n", base64::engine::general_purpose::STANDARD.encode(format!("reader:{password}")))
+}
+
+impl House {
+    fn at(&self) -> SocketAddr {
+        lock(&self.server.shared.listens).unwrap()
+    }
+
+    /// Says these bytes, and reads all that is answered.
+    fn say(&self, question: &str) -> Answered {
+        let mut stream = TcpStream::connect(self.at()).unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
+        stream.write_all(question.as_bytes()).unwrap();
+        let mut all = Vec::new();
+        stream.read_to_end(&mut all).unwrap();
+        let end = all.windows(4).position(|four| four == b"\r\n\r\n").unwrap_or_else(|| panic!("no answer to {question}"));
+        let head = String::from_utf8(all[..end].to_vec()).unwrap();
+        let mut lines = head.split("\r\n");
+        let status = lines.next().unwrap().split(' ').nth(1).unwrap().parse().unwrap();
+        let headers = lines.map(|line| line.split_once(": ").map(|(name, value)| (name.to_string(), value.to_string())).unwrap()).collect();
+        Answered { status, headers, body: all[end + 4..].to_vec() }
+    }
+
+    fn ask(&self, method: &str, address: &str, more: &str) -> Answered {
+        self.say(&format!("{method} {address} HTTP/1.1\r\nHost: {}\r\nUser-Agent: KOReader/2026.10 (test)\r\n{}{more}\r\n", self.at(), basic(PASSWORD)))
+    }
+
+    fn get(&self, address: &str) -> Answered {
+        let answered = self.ask("GET", address, "");
+        // what every answer says of itself, whatever it is
+        assert_eq!(answered.header("Content-Length"), answered.body.len().to_string(), "{address}");
+        assert_eq!((answered.header("Connection"), answered.header("X-Content-Type-Options")), ("close", "nosniff"));
+        // and what none says
+        let said = format!("{:?}{}", answered.headers, String::from_utf8_lossy(&answered.body));
+        for place in [&self.root, &self.library, &self.data] {
+            assert!(!said.contains(&*place.to_string_lossy()) && !said.contains("armarius-served-"), "{address} says a path: {said}");
+        }
+        answered
+    }
+}
+
+/// A line of a feed: its title and its links (rel, address, kind).
+struct Line {
+    title: String,
+    links: Vec<(String, String, String)>,
+    xml: String,
+}
+
+struct Page {
+    title: String,
+    total: Option<usize>,
+    next: Option<String>,
+    kind: String,
+    lines: Vec<Line>,
+}
+
+const ATOM: &str = "http://www.w3.org/2005/Atom";
+
+/// A feed, held to what the specification asks of one.
+fn feed(house: &House, address: &str) -> Page {
+    let answered = house.get(address);
+    assert_eq!(answered.status, 200, "{address}: {}", answered.text());
+    let kind = answered.header("Content-Type").to_string();
+    assert!(kind.starts_with("application/atom+xml;profile=opds-catalog;kind=") && kind.ends_with(";charset=utf-8"), "{kind}");
+    let text = answered.text();
+    let read = roxmltree::Document::parse(&text).unwrap_or_else(|error| panic!("{address}: {error}\n{text}"));
+    let root = read.root_element();
+    assert!(root.has_tag_name((ATOM, "feed")));
+    let of = |node: roxmltree::Node, name: &str| node.children().filter(|child| child.has_tag_name((ATOM, name))).map(|child| child.text().unwrap_or_default().to_string()).collect::<Vec<_>>();
+    let links = |node: roxmltree::Node| -> Vec<(String, String, String)> {
+        let said = |link: roxmltree::Node, name: &str| link.attribute(name).unwrap_or_else(|| panic!("{address}: a link without its {name}")).to_string();
+        node.children().filter(|child| child.has_tag_name((ATOM, "link"))).map(|link| (said(link, "rel"), said(link, "href"), said(link, "type"))).collect()
+    };
+    let whole = |node: roxmltree::Node| {
+        for name in ["id", "title", "updated"] {
+            assert!(matches!(of(node, name).as_slice(), [one] if !one.is_empty()), "{address}: {name}");
+        }
+    };
+    whole(root);
+    let own = links(root);
+    let rel = |rel: &str| own.iter().find(|(said, ..)| said == rel).map(|(_, href, _)| href.clone());
+    assert_eq!((rel("self").as_deref(), rel("start").as_deref()), (Some(address), Some("/opds")));
+    let mut ids = HashSet::new();
+    let lines = root
+        .children()
+        .filter(|child| child.has_tag_name((ATOM, "entry")))
+        .map(|entry| {
+            whole(entry);
+            assert!(ids.insert(of(entry, "id").remove(0)), "{address}: two lines with one id");
+            let links = links(entry);
+            let books = links.iter().any(|(rel, ..)| rel == "http://opds-spec.org/acquisition");
+            assert_eq!(books, kind.contains("acquisition"), "{address}: a line of the other kind of feed");
+            Line { title: of(entry, "title").remove(0), links, xml: text[entry.range()].to_string() }
+        })
+        .collect();
+    let total = root.descendants().find(|node| node.tag_name().name() == "totalResults").map(|node| node.text().unwrap().parse().unwrap());
+    Page { title: of(root, "title").remove(0), total, next: rel("next"), kind, lines }
+}
+
+/// A feed read to its end by `rel="next"`.
+fn to_the_end(house: &House, address: &str) -> Vec<Line> {
+    let first = feed(house, address);
+    let (mut lines, mut next) = (first.lines, first.next);
+    while let Some(address) = next {
+        assert_eq!(lines.len() % 50, 0, "a page is of fifty");
+        let page = feed(house, &address);
+        assert_eq!((&page.title, page.total), (&first.title, first.total));
+        assert!(!page.lines.is_empty(), "{address}: an empty page");
+        lines.extend(page.lines);
+        next = page.next;
+    }
+    assert!(first.total.is_none_or(|total| total == lines.len()), "{address}: {:?} said, {} given", first.total, lines.len());
+    lines
+}
+
+fn titles(lines: &[Line]) -> Vec<&str> {
+    lines.iter().map(|line| line.title.as_str()).collect()
+}
+
+#[test]
+fn every_feed_is_whole_and_read_to_its_end() {
+    let house = house("feeds", BOOKS);
+    let by_hand = shelves::create(&house.library, &house.data, "To lend & to give", None, &index::ids_by_uuid(&house.data).map(|ids| vec![ids[&id(7)], ids[&id(3)]]).unwrap(), 0).unwrap();
+    let smart =
+        shelves::create(&house.library, &house.data, "Saga", Some(Search { query: String::new(), filters: find::Filters { series: Some("The Long Saga".into()), ..Default::default() } }), &[], 0)
+            .unwrap();
+
+    let home = feed(&house, "/opds");
+    assert_eq!(titles(&home.lines), ["New books", "Authors", "Series", "Tags", "Shelves"]);
+    assert!(home.kind.contains("navigation"));
+
+    // new books: all of them, the last added first
+    let new = to_the_end(&house, "/opds/new");
+    assert_eq!((new.len(), new[0].title.as_str(), new[118].title.as_str()), (BOOKS, "Book 119", "Book 001"));
+
+    // so many authors that their letters come first; each leads to its authors, each to their books
+    let letters = to_the_end(&house, "/opds/authors");
+    assert_eq!(titles(&letters), ["A", "E", "L", "O", "Z"]);
+    let mut authors = Vec::new();
+    for letter in &letters {
+        authors.extend(to_the_end(&house, &letter.links[0].1));
+    }
+    assert_eq!(authors.len(), BOOKS);
+    for author in authors.iter().step_by(17) {
+        assert_eq!(to_the_end(&house, &author.links[0].1).len(), 1, "{}", author.title);
+    }
+
+    // a series in its order, the one without a number last; one whose name is no plain address
+    let series = to_the_end(&house, "/opds/series");
+    assert_eq!(titles(&series), ["A/B & <C>? 100%", "The Long Saga"]);
+    let saga = to_the_end(&house, &series[1].links[0].1);
+    assert_eq!((saga.len(), saga[0].title.as_str(), saga[57].title.as_str(), saga[58].title.as_str()), (59, "Book 001", "Book 058", "Book 059"));
+    assert_eq!(to_the_end(&house, &series[0].links[0].1).len(), 1);
+
+    let tags = to_the_end(&house, "/opds/tags");
+    assert_eq!(titles(&tags), ["Contes & légendes", "space opera"]);
+    assert_eq!((to_the_end(&house, &tags[0].links[0].1).len(), to_the_end(&house, &tags[1].links[0].1).len()), (1, BOOKS));
+
+    // the shelves, as the window shows them
+    let shelved = to_the_end(&house, "/opds/shelves");
+    assert_eq!(titles(&shelved), ["Saga", "To lend & to give"]);
+    assert_eq!(titles(&to_the_end(&house, &format!("/opds/shelves/{}", by_hand.id))), ["Book 007", "Book 003"]);
+    assert_eq!(to_the_end(&house, &format!("/opds/shelves/{}", smart.id)).len(), 59);
+
+    // past the end is an empty page, what is no page is not there, nor a shelf that is not
+    assert!(feed(&house, "/opds/new?page=9").lines.is_empty());
+    for nowhere in ["/opds/new?page=0", "/opds/new?page=-1", "/opds/new?page=x", "/opds/shelves/none", "/opds/shelves/..%2F..%2Farmarius", "/opds/other", "/", "/etc/passwd", "/file", "/cover"] {
+        assert_eq!(house.get(nowhere).status, 404, "{nowhere}");
+    }
+}
+
+#[test]
+fn a_book_s_line_says_what_a_reader_shows() {
+    let house = house("line", 3);
+    let lines = to_the_end(&house, "/opds/new");
+    let first = lines.last().unwrap();
+    assert_eq!(first.title, "Tom & \"Jerry\" <b>'s");
+    for said in [
+        "<author><name>Jane Adams000</name></author>",
+        "<dc:language>fr</dc:language>",
+        "<dc:publisher>Knopf &amp; Sons</dc:publisher>",
+        "<dc:issued>1969-03-01</dc:issued>",
+        "<dc:identifier>urn:isbn:9780441478125</dc:identifier>",
+        "<category term=\"Contes &amp; légendes\" label=\"Contes &amp; légendes\"/>",
+        // (its series, then its summary as plain text)
+        "<content type=\"text\">A/B &amp; &lt;C&gt;? 100%, 1.5\nBold &amp; small\nTwo &lt;b&gt;</content>",
+        "length=\"5000\" title=\"KEPUB\"",
+    ] {
+        assert!(first.xml.contains(said), "{said}\n{}", first.xml);
+    }
+    // each file that is there, under an address of its own; not the one that is gone
+    let card = id(0);
+    let links: Vec<_> = first.links.iter().map(|(rel, href, kind)| (rel.rsplit('/').next().unwrap(), href.as_str(), kind.as_str())).collect();
+    let epub = "application/epub+zip";
+    assert_eq!(
+        links,
+        [
+            ("image", format!("/cover/{card}").as_str(), "image/jpeg"),
+            ("thumbnail", &format!("/thumb/{card}"), "image/jpeg"),
+            ("acquisition", &format!("/file/{card}/epub"), epub),
+            ("acquisition", &format!("/file/{card}/kepub"), epub),
+            ("acquisition", &format!("/file/{card}/epub-2"), epub),
+        ]
+    );
+    for (_, address, kind) in links {
+        let given = house.get(address);
+        assert_eq!((given.status, given.header("Content-Type")), (200, kind), "{address}");
+    }
+    // a book without a cover has no picture to ask for
+    assert!(!lines[0].xml.contains("opds-spec.org/image") && house.get(&format!("/cover/{}", id(1))).status == 404);
+}
+
+#[test]
+fn a_search_asks_what_the_window_asks() {
+    let house = house("search", 20);
+    let described = house.get("/opds/opensearch.xml");
+    assert_eq!(described.header("Content-Type"), "application/opensearchdescription+xml");
+    let text = described.text();
+    let read = roxmltree::Document::parse(&text).unwrap();
+    let template = read.descendants().find(|node| node.tag_name().name() == "Url").and_then(|url| url.attribute("template")).unwrap().to_string();
+    assert_eq!(template, format!("http://{}/opds/search?q={{searchTerms}}", house.at()));
+
+    let search = |words: &str| to_the_end(&house, &format!("/opds/search?q={}", crate::oauth::percent_encode(words)));
+    assert_eq!(titles(&search("Book 007")), ["Book 007"]);
+    assert_eq!(titles(&search("jerry")), ["Tom & \"Jerry\" <b>'s"]);
+    assert_eq!(search("tag:\"space opera\"").len(), 20, "a field, as in the window's box");
+    assert_eq!(search("nothing-of-the-kind").len(), 0);
+    assert_eq!(search("\"<&'").len(), search("\"<&'").len());
+}
+
+#[test]
+fn a_file_is_given_whole_and_by_parts() {
+    let house = house("files", 1);
+    let address = format!("/file/{}/epub", id(0));
+    let whole = house.get(&address);
+    assert_eq!((whole.status, whole.header("Content-Type"), whole.header("Accept-Ranges")), (200, "application/epub+zip", "bytes"));
+    assert!(whole.body == bytes(0));
+    assert!(whole.header("Content-Disposition").contains("filename=\"book.epub\""));
+    assert!(house.get(&format!("/file/{}/epub-2", id(0))).header("Content-Disposition").contains("filename=\"Ete 2.epub\"; filename*=UTF-8''%C3%89t%C3%A9%202.epub"));
+
+    // what it would be, without it
+    let head = house.ask("HEAD", &address, "");
+    assert_eq!((head.status, head.header("Content-Length"), head.body.len()), (200, "5000", 0));
+
+    // taken in two parts, as a reader cut in the middle does
+    let part = |range: &str, more: &str| house.ask("GET", &address, &format!("Range: {range}\r\n{more}"));
+    let (first, rest) = (part("bytes=0-1999", ""), part("bytes=2000-", ""));
+    assert_eq!((first.status, first.header("Content-Range"), first.header("Content-Length")), (206, "bytes 0-1999/5000", "2000"));
+    assert_eq!((rest.status, rest.header("Content-Range")), (206, "bytes 2000-4999/5000"));
+    assert!([first.body, rest.body].concat() == bytes(0));
+    let past = part("bytes=5000-", "");
+    assert_eq!((past.status, past.header("Content-Range"), past.body.len()), (416, "bytes */5000", 0));
+
+    // known already: not given again; changed since: given whole, not a part of another file
+    let tag = whole.header("ETag").to_string();
+    assert_eq!(house.ask("GET", &address, &format!("If-None-Match: {tag}\r\n")).status, 304);
+    assert_eq!(part("bytes=0-9", &format!("If-Range: {tag}\r\n")).status, 206);
+    assert_eq!(part("bytes=0-9", "If-Range: \"another\"\r\n").status, 200);
+
+    // only read: nothing is put, changed or removed by a call
+    for method in ["PUT", "POST", "DELETE", "PATCH", "OPTIONS"] {
+        for address in [address.as_str(), "/opds"] {
+            let refused = house.ask(method, address, "Content-Length: 4\r\n\r\nbody");
+            assert_eq!((refused.status, refused.header("Allow")), (405, "GET, HEAD"), "{method} {address}");
+        }
+    }
+    for nowhere in
+        [format!("/file/{}/pdf", id(0)), format!("/file/{}/epub-3", id(0)), format!("/file/{}/epub", id(9)), format!("/file/{}/..%2Fbook.json", id(0)), "/file/..%2F..%2Fdata/settings.json".into()]
+    {
+        assert_eq!(house.get(&nowhere).status, 404, "{nowhere}");
+    }
+}
+
+#[test]
+fn a_card_does_not_lead_out_of_its_book() {
+    let (root, library, data) = made("hostile", 1);
+    fs::write(root.join("secret.epub"), "the user's own").unwrap();
+    fs::write(library.join("secret.epub"), "the user's own").unwrap();
+    let outside = root.join("secret.epub").to_string_lossy().into_owned();
+    let names = ["../../../secret.epub", "../../secret.epub", outside.as_str(), "book.json", "BOOK.JSON.", "cover.jpg", "..", ""];
+    let card =
+        Card { format: CARD_FORMAT, id: id(5), title: "Hostile".into(), files: names.iter().map(|name| file(name, "EPUB")).chain([file("own.epub", "../../x")]).collect(), ..Default::default() };
+    // (its cover is no picture)
+    put(&library, "Author/Hostile", &card, &[("own.epub", b"its own".to_vec()), (COVER_FILE, b"the user's own".to_vec())]);
+    #[cfg(unix)]
+    {
+        put(&library, "Author/Links", &Card { format: CARD_FORMAT, id: id(6), title: "Links".into(), files: vec![file("link.epub", "EPUB")], ..Default::default() }, &[]);
+        std::os::unix::fs::symlink(root.join("secret.epub"), library.join("Author/Links/link.epub")).unwrap();
+        fs::write(root.join("private.jpg"), picture()).unwrap();
+        std::os::unix::fs::symlink(root.join("private.jpg"), library.join("Author/Links").join(COVER_FILE)).unwrap();
+    }
+    index::scan(&library, &data, |_, _| {}).unwrap();
+    index::wait_for_thumbs(&data);
+    let server = Server::new(&data, Some("127.0.0.1:0".into()), |_| {});
+    server.follow(&on(), Some(PASSWORD));
+    let house = House { root, library, data, server, told: Arc::default() };
+
+    let lines = to_the_end(&house, "/opds/search?q=hostile");
+    let given: Vec<&str> = lines[0].links.iter().filter(|(rel, ..)| rel.ends_with("acquisition")).map(|(_, href, _)| href.as_str()).collect();
+    assert_eq!(given, [format!("/file/{}/epub", id(5))], "only the file that is its own");
+    assert_eq!(house.get(given[0]).text(), "its own");
+    for n in 2..12 {
+        assert_eq!(house.get(&format!("/file/{}/epub-{n}", id(5))).status, 404);
+    }
+    assert_eq!((house.get(&format!("/cover/{}", id(5))).status, house.get(&format!("/thumb/{}", id(5))).status), (404, 404));
+    // a book whose only file is a link that leads out: nothing to give, so no line
+    assert_eq!(to_the_end(&house, "/opds/new").len(), 2);
+    assert_eq!((house.get(&format!("/file/{}/epub", id(6))).status, house.get(&format!("/cover/{}", id(6))).status), (404, 404));
+}
+
+#[test]
+fn nobody_is_answered_without_the_password() {
+    let house = house("password", 1);
+    let ask = |address: &str, more: &str| house.say(&format!("GET {address} HTTP/1.1\r\nHost: {}\r\n{more}\r\n", house.at()));
+    // without one, whatever is asked for, there or not: asked for the password, as often as it takes
+    for address in ["/opds", "/opds/new", "/nothing", "/", &format!("/file/{}/epub", id(0)), &format!("/cover/{}", id(0))] {
+        for _ in 0..3 {
+            let refused = ask(address, "");
+            assert_eq!((refused.status, refused.header("WWW-Authenticate")), (401, "Basic realm=\"Armarius\", charset=\"UTF-8\""), "{address}");
+            assert_eq!(refused.text(), "This library has a password.");
+        }
+    }
+    // ten wrong ones, then the address waits, even with the right one
+    for _ in 0..10 {
+        assert_eq!(ask("/opds", &basic("guess")).status, 401);
+    }
+    let waits = ask("/opds", &basic("guess"));
+    assert_eq!(waits.status, 429);
+    assert!((1..=61).contains(&waits.header("Retry-After").parse::<u32>().unwrap()));
+    assert_eq!(ask("/opds", &basic(PASSWORD)).status, 429);
+    // none of these is a caller of the day
+    assert_eq!(house.server.state().today, []);
+    // another password chosen begins anew; the one before is no use
+    house.server.follow(&on(), Some("another"));
+    assert_eq!((ask("/opds", &basic(PASSWORD)).status, ask("/opds", &basic("another")).status), (401, 200));
+}
+
+#[test]
+fn a_call_to_another_name_is_refused() {
+    let house = house("names", 1);
+    let port = house.at().port();
+    let ask = |host: &str| house.say(&format!("GET /opds HTTP/1.1\r\nHost: {host}\r\n{}\r\n", basic(PASSWORD)));
+    for own in [format!("127.0.0.1:{port}"), format!("localhost:{port}"), "localhost".into()] {
+        assert_eq!(ask(&own).status, 200, "{own}");
+    }
+    // (a page of the Web that made its own name lead here says that name, with the right password or not)
+    for other in ["evil.example", "localhost.evil.example", "127.0.0.1.evil.example", "192.168.1.20", ""] {
+        let refused = ask(&format!("{other}:{port}"));
+        assert_eq!(refused.status, 421, "{other}");
+        assert!(!refused.text().contains("Book"));
+    }
+    assert_eq!(house.say("GET /opds HTTP/1.1\r\n\r\n").status, 400);
+}
+
+#[test]
+fn turned_off_it_is_closed_at_once() {
+    let house = house("closed", 1);
+    // (a file no connection holds in its buffers, half taken)
+    fs::write(house.library.join("Author 000/Book/book.epub"), vec![7u8; 60 << 20]).unwrap();
+    let at = house.at();
+    let mut idle = TcpStream::connect(at).unwrap();
+    let mut takes = TcpStream::connect(at).unwrap();
+    takes.write_all(format!("GET /file/{}/epub HTTP/1.1\r\nHost: {at}\r\n{}\r\n", id(0), basic(PASSWORD)).as_bytes()).unwrap();
+    let mut piece = [0u8; 1024];
+    takes.read_exact(&mut piece).unwrap();
+    for _ in 0..200 {
+        if lock(&lock(&house.server.open).as_ref().unwrap().connections).open.len() == 2 {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+
+    let begun = Instant::now();
+    house.server.follow(&Served::default(), Some(PASSWORD));
+    assert!(begun.elapsed() < Duration::from_secs(2), "{:?}", begun.elapsed());
+    let state = house.server.state();
+    assert_eq!((state.listening, state.failed, state.addresses.len()), (false, None, 0));
+    // the port is free, whoever was connected is hung up on
+    drop(TcpListener::bind(at).unwrap());
+    for stream in [&mut idle, &mut takes] {
+        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut left = 0;
+        let ended = loop {
+            match stream.read(&mut piece) {
+                Ok(0) => break true,
+                Ok(n) => left += n,
+                Err(error) => break !matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut),
+            }
+        };
+        assert!(ended && left < 50 << 20, "{left}");
+    }
+    // and turned on again, it answers
+    house.server.follow(&on(), Some(PASSWORD));
+    assert_eq!(house.get("/opds").status, 200);
+}
+
+#[test]
+fn what_comes_after_a_question_loses_no_answer() {
+    let house = house("after", 1);
+    // (some old programs end a question with a line too many; this one never stops)
+    for more in [2, 3_000, 150_000] {
+        let answered = house.say(&format!("GET /file/{}/epub HTTP/1.1\r\nHost: {}\r\n{}\r\n{}", id(0), house.at(), basic(PASSWORD), "\r\n".repeat(more / 2)));
+        assert_eq!((answered.status, answered.body.len()), (200, 5_000), "{more}");
+    }
+}
+
+/// Every file of a folder: its path, its size, its time and its bytes.
+fn all_of(folder: &Path) -> BTreeMap<PathBuf, (std::time::SystemTime, Vec<u8>)> {
+    let mut out = BTreeMap::new();
+    let mut folders = vec![folder.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if !path.ends_with("index.db-shm") {
+                // (what SQLite's readers of one file tell each other: memory shared, not kept)
+                out.insert(path.clone(), (fs::metadata(&path).unwrap().modified().unwrap(), fs::read(&path).unwrap()));
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn no_call_writes_anything() {
+    let house = house("written", 60);
+    shelves::create(&house.library, &house.data, "Saga", Some(Search { query: "saga".into(), ..Default::default() }), &[], 0).unwrap();
+    // (the window asks this of the index at the opening of a library: what it keeps of the readers)
+    find::ask(&house.data, Some(&house.library), &find::Question { order: "added".into(), ..Default::default() }, 0).unwrap();
+    let before = (all_of(&house.library), all_of(&house.data));
+    assert!(before.0.len() > 100 && before.1.len() > 1);
+
+    let mut addresses: Vec<String> = ["/opds", "/opds/opensearch.xml", "/opds/search?q=book", "/opds/search?q=", "/nothing"].map(String::from).to_vec();
+    for start in ["/opds/new", "/opds/authors", "/opds/series", "/opds/tags", "/opds/shelves"] {
+        addresses.extend(to_the_end(&house, start).into_iter().take(3).flat_map(|line| line.links).map(|(_, href, _)| href));
+    }
+    addresses.extend([format!("/thumb/{}", id(1)), format!("/cover/{}", id(0))]);
+    for address in &addresses {
+        for method in ["GET", "HEAD", "PUT", "POST", "DELETE", "MKCOL", "MOVE"] {
+            house.ask(method, address, "Content-Length: 2\r\n\r\n{}");
+        }
+        house.say(&format!("GET {address} HTTP/1.1\r\nHost: evil.example\r\n\r\n"));
+    }
+    house.say("nonsense\r\n\r\n");
+    let after = (all_of(&house.library), all_of(&house.data));
+    for (before, after) in [(&before.0, &after.0), (&before.1, &after.1)] {
+        assert_eq!(before.keys().collect::<Vec<_>>(), after.keys().collect::<Vec<_>>());
+        for (path, was) in before {
+            assert!(after[path] == *was, "{} was written", path.display());
+        }
+    }
+}
+
+#[test]
+fn what_keeps_it_from_listening_is_said() {
+    let (root, _, data) = made("taken", 1);
+    let other = TcpListener::bind("127.0.0.1:0").unwrap();
+    let server = Server::new(&data, Some(other.local_addr().unwrap().to_string()), |_| {});
+    let state = |server: &Server| (server.state().listening, server.state().failed);
+    server.follow(&on(), Some(PASSWORD));
+    assert_eq!(state(&server), (false, Some("servedPortTaken")));
+    // without a password it listens nowhere, whatever the settings say
+    for none in [None, Some(""), Some("  ")] {
+        server.follow(&on(), none);
+        assert_eq!(state(&server), (false, Some("servedNoPassword")));
+    }
+    // turned off, there is nothing to say
+    server.follow(&Served::default(), Some(PASSWORD));
+    assert_eq!(state(&server), (false, None));
+    // the port let go of: it listens
+    drop(other);
+    server.follow(&on(), Some(PASSWORD));
+    assert_eq!(state(&server), (true, None));
+
+    // an address of the tests is this computer's alone
+    for not in ["0.0.0.0:0", "192.168.1.20:8380", "nonsense"] {
+        let server = Server::new(&data, Some(not.into()), |_| {});
+        server.follow(&on(), Some(PASSWORD));
+        assert_eq!(state(&server), (false, Some("servedFailed")), "{not}");
+    }
+    // the settings' own: this computer only, or the house (said, not listened at, in a test)
+    let server = Server::new(&data, None, |_| {});
+    assert_eq!(server.place(&on()).unwrap().to_string(), "127.0.0.1:8380");
+    assert_eq!(server.place(&Served { reach: Reach::Network, port: 9000, ..on() }).unwrap().to_string(), "0.0.0.0:9000");
+    index::close(&data);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn what_is_turned_off_is_not_there() {
+    let house = house("switches", 1);
+    let statuses = || ["/opds".to_string(), format!("/file/{}/epub", id(0)), format!("/thumb/{}", id(0))].map(|address| house.get(&address).status);
+    assert_eq!(statuses(), [200, 200, 200]);
+    // (from the next call on, the port staying the same)
+    let at = house.at();
+    house.server.follow(&Served { catalogue: false, ..on() }, Some(PASSWORD));
+    assert_eq!((statuses(), house.at()), ([404, 200, 200], at));
+    house.server.follow(&Served { catalogue: false, pages: false, ..on() }, Some(PASSWORD));
+    assert_eq!(statuses(), [404, 404, 404]);
+}
+
+#[test]
+fn the_window_is_told_who_called() {
+    let house = house("callers", 1);
+    let told = || lock(&house.told).len();
+    let (before, begun) = (told(), Instant::now());
+    for _ in 0..10 {
+        house.get("/opds");
+    }
+    house.say(&format!("GET /opds HTTP/1.1\r\nHost: {}\r\nUser-Agent: Mozilla/5.0 (X11)\r\n{}\r\n", house.at(), basic(PASSWORD)));
+    house.get("/nothing");
+    let today = house.server.state().today;
+    let said: Vec<_> = today.iter().map(|caller| (caller.address.as_str(), caller.what, caller.name.as_deref(), caller.calls)).collect();
+    assert_eq!(said, [("127.0.0.1", What::Catalogue, None, 1), ("127.0.0.1", What::Catalogue, Some("KOReader"), 10)]);
+    // told five seconds apart at most, and the last call is told too
+    let all = || lock(&house.told).last().is_some_and(|state| state.today == today);
+    while !all() && begun.elapsed() < Duration::from_secs(30) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(all());
+    let most = begun.elapsed().as_secs() / TELLS.as_secs() + 1;
+    assert!((told() - before) as u64 <= most, "told {} times, {most} at most", told() - before);
+
+    // as the window reads it
+    let state = serde_json::to_value(house.server.state()).unwrap();
+    assert_eq!(state["addresses"][0], format!("http://{}", house.at()));
+    assert_eq!((&state["listening"], &state["failed"]), (&serde_json::json!(true), &serde_json::Value::Null));
+    let mut caller = state["today"][1].clone();
+    assert!(caller["last"].as_str().is_some_and(|last| last.ends_with('Z') && last.len() == 20));
+    caller["last"] = "".into();
+    assert_eq!(caller, serde_json::json!({ "address": "127.0.0.1", "what": "catalogue", "name": "KOReader", "calls": 10, "last": "" }));
+}
+
+#[test]
+fn many_callers_at_once_are_all_answered() {
+    let house = house("many", 30);
+    std::thread::scope(|scope| {
+        for n in 0..40 {
+            let house = &house;
+            scope.spawn(move || assert_eq!(house.get(if n % 2 == 0 { "/opds/new" } else { "/opds/search?q=book" }).status, 200));
+        }
+    });
+    // and each gives its place back
+    let begun = Instant::now();
+    let open = || lock(&lock(&house.server.open).as_ref().unwrap().connections).open.len();
+    while open() > 0 && begun.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(open(), 0);
+}
