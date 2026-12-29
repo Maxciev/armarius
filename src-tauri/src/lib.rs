@@ -31,8 +31,10 @@ pub mod avif;
 pub mod bookfile;
 pub mod calibre;
 mod commands;
+#[cfg(desktop)]
 pub mod connector;
 pub mod convert;
+#[cfg(desktop)]
 pub mod desktop;
 pub mod device;
 pub mod discover;
@@ -43,15 +45,18 @@ pub mod folder;
 pub mod hardcover_auth;
 pub mod library;
 pub mod mail;
+#[cfg(desktop)]
 pub mod migrate;
 #[cfg(any(target_os = "linux", test))]
 pub mod mounts;
 pub mod net;
 pub mod oauth;
+#[cfg(desktop)]
 pub mod profile;
 pub mod reading;
 pub mod releases;
 pub mod series_search;
+#[cfg(desktop)]
 pub mod served;
 pub mod settings;
 pub mod setup;
@@ -61,6 +66,7 @@ pub mod titles;
 pub mod vault;
 #[cfg(windows)]
 mod window_picture;
+#[cfg(desktop)]
 pub mod window_place;
 
 use error::{AppError, AppResult};
@@ -156,6 +162,10 @@ const WATCH_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
 /// start that takes longer than `WATCH_WAIT` gives nothing here, and its end is told to the window
 /// ("library-watch").
 async fn start_watching(app: &AppHandle, data: &Path) -> AppResult<Option<folder::watch::WatchState>> {
+    // (a phone's books are in Armarius's own folder, where no one else writes: it is not watched)
+    if cfg!(mobile) {
+        return Ok(None);
+    }
     let (app, data) = (app.clone(), data.to_path_buf());
     let emitter = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -263,7 +273,7 @@ struct AppInfo {
 fn app_info(app: AppHandle) -> AppInfo {
     let updater = app.config().plugins.0.get("updater");
     let known = |key: &str| updater.and_then(|u| u.get(key));
-    let updates = known("pubkey").and_then(|k| k.as_str()).is_some_and(|k| !k.trim().is_empty()) && known("endpoints").and_then(|e| e.as_array()).is_some_and(|e| !e.is_empty());
+    let updates = cfg!(desktop) && known("pubkey").and_then(|k| k.as_str()).is_some_and(|k| !k.trim().is_empty()) && known("endpoints").and_then(|e| e.as_array()).is_some_and(|e| !e.is_empty());
     AppInfo { version: app.package_info().version.to_string(), updates }
 }
 
@@ -358,6 +368,7 @@ fn rescan(data: &Path, progress: impl Fn(library::Progress) + Sync) -> AppResult
     Ok(Rescan { view, report })
 }
 
+#[cfg(desktop)]
 #[derive(Default)]
 struct AdoptState {
     running: Arc<AtomicBool>,
@@ -366,6 +377,7 @@ struct AdoptState {
 
 /// What the folder chosen as the library holds: a calibre library, book files, an Armarius
 /// library, nothing. Nothing is changed.
+#[cfg(desktop)]
 #[tauri::command]
 async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
     tauri::async_runtime::spawn_blocking(move || folder::adopt::inspect(Path::new(&target))).await.map_err(join_error)?
@@ -374,6 +386,7 @@ async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
 /// The custom columns of calibre's that are not the cycle, each with the field it becomes or became,
 /// for as long as calibre's database is in the library's folder (Settings › My library); none
 /// otherwise. Nothing is changed.
+#[cfg(desktop)]
 #[tauri::command]
 async fn calibre_columns(app: AppHandle) -> AppResult<Vec<calibre::Column>> {
     let data = data_dir(&app)?;
@@ -382,6 +395,7 @@ async fn calibre_columns(app: AppHandle) -> AppResult<Vec<calibre::Column>> {
 
 /// The folders likely to hold a library, proposed at the first opening: calibre's first, then
 /// the folders of books and the Armarius libraries near the user's own folders. Nothing is changed.
+#[cfg(desktop)]
 #[tauri::command]
 async fn library_proposed(app: AppHandle) -> AppResult<Vec<folder::proposed::Proposed>> {
     let path = app.path();
@@ -395,6 +409,7 @@ async fn library_proposed(app: AppHandle) -> AppResult<Vec<folder::proposed::Pro
 /// a "library-adopt-view" event, and its books as they are taken in as "library-changed" events,
 /// as changes from outside do (session N3 of the audit). `columns`: the labels of calibre's custom
 /// columns to bring in with the books, as fields of one's own; none when absent.
+#[cfg(desktop)]
 #[tauri::command]
 async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: String, columns: Option<Vec<String>>) -> AppResult<folder::adopt::Report> {
     let Some(running) = Running::start(&state.running) else {
@@ -431,6 +446,7 @@ async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: Str
     result?
 }
 
+#[cfg(desktop)]
 #[tauri::command]
 fn cancel_library_adopt(state: State<'_, AdoptState>) {
     state.cancel.store(true, Ordering::SeqCst);
@@ -580,6 +596,7 @@ async fn avif_decoded(request: tauri::ipc::Request<'_>) -> AppResult<()> {
 
 /// Whether the book's cover can be sharpened here: its size, and whether the engine is on this
 /// computer or would have to be downloaded first.
+#[cfg(desktop)]
 #[tauri::command]
 async fn book_enhance_status(app: AppHandle, id: i64) -> AppResult<folder::enhance::Status> {
     let data = data_dir(&app)?;
@@ -588,16 +605,19 @@ async fn book_enhance_status(app: AppHandle, id: i64) -> AppResult<folder::enhan
 
 /// Whether a cover found online, large in pixels, is worth improving all the same: blurry
 /// (enlarged before it got there), or on a white page. It is downloaded to be read.
+#[cfg(desktop)]
 #[tauri::command]
 async fn enhance_candidate_blurry(cover: sorting::Cover) -> AppResult<folder::enhance::Candidate> {
     tauri::async_runtime::spawn_blocking(move || folder::enhance::candidate_worth(&cover, &folder::apply::download_cover)).await.map_err(join_error)?
 }
 
 /// The covers being enhanced in the background (see `folder::enhance_queue`).
+#[cfg(desktop)]
 #[derive(Default)]
 struct EnhanceLine(Arc<folder::enhance_queue::Queue>);
 
 /// The line as it is now: what is being done, what waits, what was done.
+#[cfg(desktop)]
 #[tauri::command]
 fn enhance_queue(state: State<'_, EnhanceLine>) -> folder::enhance_queue::View {
     state.0.view()
@@ -608,6 +628,7 @@ fn enhance_queue(state: State<'_, EnhanceLine>) -> folder::enhance_queue::View {
 /// are left out. The engine is downloaded first when it is not here yet, and only when a job
 /// says the user agreed; a job that needs it without that fails, and one that does not need it
 /// (a cover only taken out of its white page) is done without. The line is told as "enhance-queue" events each time it changes.
+#[cfg(desktop)]
 #[tauri::command]
 async fn enhance_add(app: AppHandle, state: State<'_, EnhanceLine>, jobs: Vec<folder::enhance_queue::Job>, only_small: bool) -> AppResult<folder::enhance_queue::View> {
     let data = data_dir(&app)?;
@@ -646,6 +667,7 @@ async fn enhance_add(app: AppHandle, state: State<'_, EnhanceLine>, jobs: Vec<fo
 }
 
 /// Stops one book's cover, or the whole line when no book is given.
+#[cfg(desktop)]
 #[tauri::command]
 fn enhance_cancel(app: AppHandle, state: State<'_, EnhanceLine>, book: Option<i64>) -> folder::enhance_queue::View {
     state.0.cancel(book);
@@ -655,6 +677,7 @@ fn enhance_cancel(app: AppHandle, state: State<'_, EnhanceLine>, book: Option<i6
 }
 
 /// Forgets what the line did, once it is empty.
+#[cfg(desktop)]
 #[tauri::command]
 fn enhance_clear(app: AppHandle, state: State<'_, EnhanceLine>) -> folder::enhance_queue::View {
     state.0.clear();
@@ -664,6 +687,7 @@ fn enhance_clear(app: AppHandle, state: State<'_, EnhanceLine>) -> folder::enhan
 }
 
 /// The books of the library whose cover would gain from being enlarged.
+#[cfg(desktop)]
 #[tauri::command]
 async fn enhance_small_covers(app: AppHandle) -> AppResult<Vec<i64>> {
     let data = data_dir(&app)?;
@@ -1447,12 +1471,14 @@ async fn library_history_set(app: AppHandle, kept: usize) -> AppResult<usize> {
 
 // ---------------------------------------------------------------- E-readers
 
+#[cfg(desktop)]
 #[derive(Default)]
 struct SendState {
     running: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
 }
 
+#[cfg(desktop)]
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DeviceView {
@@ -1463,6 +1489,7 @@ struct DeviceView {
 }
 
 /// The e-readers plugged in now, with the books of the library each one holds.
+#[cfg(desktop)]
 #[tauri::command]
 async fn devices(app: AppHandle) -> AppResult<Vec<DeviceView>> {
     let data = data_dir(&app)?;
@@ -1483,6 +1510,7 @@ async fn devices(app: AppHandle) -> AppResult<Vec<DeviceView>> {
     .map_err(join_error)?
 }
 
+#[cfg(desktop)]
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ShelfView {
@@ -1500,6 +1528,7 @@ struct ShelfView {
 /// Everything a reader holds, tied to the library: which books are there (whoever put them),
 /// which were read, which the library has changed since. What was read is written into the
 /// library, and the library notes what this reader holds.
+#[cfg(desktop)]
 #[tauri::command]
 async fn device_shelf(app: AppHandle, root: String) -> AppResult<ShelfView> {
     let data = data_dir(&app)?;
@@ -1560,6 +1589,7 @@ async fn reader_set_owner(app: AppHandle, key: String, owner: String) -> AppResu
 }
 
 /// Removes one book from a reader (the file is deleted from the reader; the library is not touched).
+#[cfg(desktop)]
 #[tauri::command]
 async fn device_remove(app: AppHandle, root: String, path: String) -> AppResult<()> {
     let data = data_dir(&app)?;
@@ -1573,6 +1603,7 @@ async fn device_remove(app: AppHandle, root: String, path: String) -> AppResult<
 
 /// Removes several books from a reader, for good (the window asked the user first, saying how many
 /// and which are not in the library); the library is not touched.
+#[cfg(desktop)]
 #[tauri::command]
 async fn device_remove_books(app: AppHandle, root: String, paths: Vec<String>) -> AppResult<device::shelf::Removed> {
     let data = data_dir(&app)?;
@@ -1585,6 +1616,7 @@ async fn device_remove_books(app: AppHandle, root: String, paths: Vec<String>) -
 }
 
 /// What adding books from a reader did: the library's report, and the files the reader did not give.
+#[cfg(desktop)]
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AddedFromReader {
@@ -1593,6 +1625,7 @@ struct AddedFromReader {
 }
 
 /// Adds books of a reader to the library: their files are copied, the reader keeps them.
+#[cfg(desktop)]
 #[tauri::command]
 async fn device_add_books(app: AppHandle, root: String, paths: Vec<String>) -> AppResult<AddedFromReader> {
     let data = data_dir(&app)?;
@@ -1611,6 +1644,7 @@ async fn device_add_books(app: AppHandle, root: String, paths: Vec<String>) -> A
 }
 
 /// Ejects a reader, so that it can be unplugged.
+#[cfg(desktop)]
 #[tauri::command]
 async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
     let data = data_dir(&app)?;
@@ -1631,6 +1665,7 @@ async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
 /// Sends books to a reader. Progress arrives as "device-send" events (done, total, title).
 /// `convert`: books the reader cannot open, or opens poorly, are converted first;
 /// `convert_pages`: books whose only text is a PDF are sent as a flowing copy rather than the PDF.
+#[cfg(desktop)]
 #[tauri::command]
 async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>, convert: Option<bool>, convert_pages: Option<bool>) -> AppResult<device::SendReport> {
     let Some(running) = Running::start(&state.running) else {
@@ -1678,6 +1713,7 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
 /// Brings the books of a reader that the library changed since in line with the library (on a
 /// Kobo, through the reader's own database: what was read there is kept). Progress arrives as
 /// "device-send" events.
+#[cfg(desktop)]
 #[tauri::command]
 async fn device_refresh(app: AppHandle, state: State<'_, SendState>, root: String) -> AppResult<device::SendReport> {
     let Some(running) = Running::start(&state.running) else {
@@ -1709,6 +1745,7 @@ fn device_profiles() -> Vec<device::ProfileView> {
 }
 
 /// The devices plugged in that may not be e-readers (phones, tablets…): offered, not used.
+#[cfg(desktop)]
 #[tauri::command]
 async fn devices_other(app: AppHandle) -> AppResult<Vec<device::Device>> {
     let data = data_dir(&app)?;
@@ -1717,6 +1754,7 @@ async fn devices_other(app: AppHandle) -> AppResult<Vec<device::Device>> {
 
 /// The devices plugged in that stopped answering: to be unplugged and plugged in again. (Off the
 /// window's thread: the list waits while a device is being opened, which can take seconds.)
+#[cfg(desktop)]
 #[tauri::command]
 async fn devices_stuck() -> AppResult<Vec<String>> {
     tauri::async_runtime::spawn_blocking(device::stuck).await.map_err(join_error)
@@ -1724,23 +1762,27 @@ async fn devices_stuck() -> AppResult<Vec<String>> {
 
 /// The devices plugged in that could not be opened, and why: the system does not let the user open
 /// them, or another program holds them (Linux, macOS). Off the window's thread, as above.
+#[cfg(desktop)]
 #[tauri::command]
 async fn devices_refused() -> AppResult<Vec<device::mtp::Refused>> {
     tauri::async_runtime::spawn_blocking(device::mtp::refused).await.map_err(join_error)
 }
 
 /// Uses a device that may not be an e-reader as one, or stops using it as one.
+#[cfg(desktop)]
 #[tauri::command]
 async fn device_allow(app: AppHandle, key: String, allowed: bool) -> AppResult<()> {
     in_turn(data_dir(&app), move |data| device::allow(data, &key, allowed)).await
 }
 
 /// Remembers which family of e-reader a disk is (an empty family forgets it).
+#[cfg(desktop)]
 #[tauri::command]
 async fn device_set_profile(app: AppHandle, key: String, profile: String) -> AppResult<()> {
     in_turn(data_dir(&app), move |data| device::set_profile(data, &key, &profile)).await
 }
 
+#[cfg(desktop)]
 #[tauri::command]
 fn cancel_device_send(state: State<'_, SendState>) {
     state.cancel.store(true, Ordering::SeqCst);
@@ -1923,6 +1965,7 @@ struct Planned {
 
 /// For books of the library (all of them when `books` is None), what sending them to this reader
 /// takes: only the books that need converting, or that cannot be sent at all, are listed.
+#[cfg(desktop)]
 #[tauri::command]
 async fn convert_plans(app: AppHandle, root: String, books: Option<Vec<i64>>) -> AppResult<Vec<Planned>> {
     let data = data_dir(&app)?;
@@ -2144,12 +2187,14 @@ async fn set_watch_frequency(app: AppHandle, frequency: settings::WatchFrequency
 
 /// The application's connector, made the first time it is asked for: by the application's start,
 /// or by the window when it is quicker.
+#[cfg(desktop)]
 #[derive(Default)]
 struct ConnectorHeld(std::sync::OnceLock<connector::Connector>);
 
 /// The connector of this data folder. What it says goes to the window as events:
 /// "connector-state", "connector-call" and "connector-ask" (docs/CONNECTOR.md, "The bridge"), and
 /// those of "To organize", which an assistant's asking and words are told by as the window's own.
+#[cfg(desktop)]
 fn connector_of<'a>(app: &AppHandle, held: &'a ConnectorHeld, data: &Path) -> &'a connector::Connector {
     use connector::Told;
     held.0.get_or_init(|| {
@@ -2178,6 +2223,7 @@ fn connector_of<'a>(app: &AppHandle, held: &'a ConnectorHeld, data: &Path) -> &'
 
 /// Turns the connector or one of its areas on or off. Turned off, its door is closed before
 /// anything else, whatever becomes of the settings' file.
+#[cfg(desktop)]
 #[tauri::command]
 async fn set_connector(app: AppHandle, connector: settings::ConnectorSettings) -> AppResult<settings::PublicSettings> {
     in_turn(data_dir(&app), move |data| {
@@ -2196,6 +2242,7 @@ async fn set_connector(app: AppHandle, connector: settings::ConnectorSettings) -
 }
 
 /// Whether the door is open, the assistants connected now, and what was asked today.
+#[cfg(desktop)]
 #[tauri::command]
 fn connector_state(app: AppHandle, held: State<ConnectorHeld>) -> AppResult<connector::ConnectorState> {
     Ok(connector_of(&app, &held, &data_dir(&app)?).state())
@@ -2203,6 +2250,7 @@ fn connector_state(app: AppHandle, held: State<ConnectorHeld>) -> AppResult<conn
 
 /// What to give an assistant of this kind ("claudeDesktop", "claudeCode"…) so that it starts
 /// Armarius.
+#[cfg(desktop)]
 #[tauri::command]
 fn connector_host(kind: String) -> connector::hosts::Launch {
     let chosen = std::env::var_os("ARMARIUS_DATA_DIR").filter(|folder| !folder.is_empty()).map(PathBuf::from);
@@ -2211,6 +2259,7 @@ fn connector_host(kind: String) -> connector::hosts::Launch {
 
 /// The file Claude Desktop opens to be connected, made where the user said in the system's dialog;
 /// answers the file.
+#[cfg(desktop)]
 #[tauri::command]
 async fn connector_bundle(path: PathBuf) -> AppResult<PathBuf> {
     tauri::async_runtime::spawn_blocking(move || connector::bundle::save(&path, &connector_host("claudeDesktop".into()))).await.map_err(join_error)?
@@ -2218,12 +2267,14 @@ async fn connector_bundle(path: PathBuf) -> AppResult<PathBuf> {
 
 /// The window's page listens to "connector-ask" from now on: what was asked before it did. `page`
 /// is a name it gave itself, another each time it is loaded.
+#[cfg(desktop)]
 #[tauri::command]
 async fn connector_listening(app: AppHandle, held: State<'_, ConnectorHeld>, page: String) -> AppResult<Vec<connector::Asked>> {
     Ok(connector_of(&app, &held, &data_dir(&app)?).page_listens(&page))
 }
 
 /// The window's answer to "connector-ask": `{ ok }`, or `{ error: { code, detail } }`.
+#[cfg(desktop)]
 #[tauri::command]
 fn connector_answer(app: AppHandle, held: State<ConnectorHeld>, id: u64, result: serde_json::Value) -> AppResult<()> {
     connector_of(&app, &held, &data_dir(&app)?).answer(id, result);
@@ -2232,6 +2283,7 @@ fn connector_answer(app: AppHandle, held: State<ConnectorHeld>, id: u64, result:
 
 /// Runs `work` on the connector, off the window's thread: what "You might like" keeps is read and
 /// written there (the connector takes the turn of the small files itself).
+#[cfg(desktop)]
 async fn on_connector<T: Send + 'static>(app: AppHandle, work: impl FnOnce(&connector::Connector) -> AppResult<T> + Send + 'static) -> AppResult<T> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || work(connector_of(&app, &app.state::<ConnectorHeld>(), &data))).await.map_err(join_error)?
@@ -2239,18 +2291,21 @@ async fn on_connector<T: Send + 'static>(app: AppHandle, work: impl FnOnce(&conn
 
 /// "You might like": the books an assistant suggested for this library, and how many are still being
 /// checked. "discover-changed" says when to ask again.
+#[cfg(desktop)]
 #[tauri::command]
 async fn discover_list(app: AppHandle) -> AppResult<connector::Discovered> {
     on_connector(app, |connector| connector.discover_list()).await
 }
 
 /// One of them is not for the user: taken out, and never suggested again.
+#[cfg(desktop)]
 #[tauri::command]
 async fn discover_not_for_me(app: AppHandle, id: String) -> AppResult<connector::Discovered> {
     on_connector(app, move |connector| connector.discover_not_for_me(&id)).await
 }
 
 /// Empties the list; what was said "not for me" is kept.
+#[cfg(desktop)]
 #[tauri::command]
 async fn discover_forget(app: AppHandle) -> AppResult<connector::Discovered> {
     on_connector(app, |connector| connector.discover_forget()).await
@@ -2716,20 +2771,16 @@ pub(crate) fn context() -> tauri::Context {
     tauri::generate_context!()
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-// (only registered outside development: see `run`)
-#[cfg(debug_assertions)]
+// (only registered outside development: see `as_a_computer`)
+#[cfg(all(desktop, debug_assertions))]
 use tauri_plugin_single_instance as _;
 
-pub fn run() {
-    // a panic, wherever it happens from now on, is written in the journal of faults
-    faults::watch_panics();
-    #[cfg(target_os = "linux")]
-    programs_of_the_computer();
-    // before any window: the data of the builds named Librarian moves to Armarius's folders
+/// What a computer alone asks of the window before there is one; and the data folder Armarius was
+/// given, when it was given one (`setup` then opens the window itself, on that folder's profile).
+#[cfg(desktop)]
+fn before_the_window(mut context: tauri::Context) -> (tauri::Context, Option<PathBuf>) {
+    // the data of the builds named Librarian moves to Armarius's folders
     migrate::move_old_data();
-    // the window of an Armarius given a data folder of its own is opened by `setup`, on its profile
-    let mut context = context();
     let own_folder = profile::chosen();
     if own_folder.is_some() {
         context.config_mut().app.windows.iter_mut().for_each(|window| window.create = false);
@@ -2739,7 +2790,13 @@ pub fn run() {
     if desktop::lays_windows_out() {
         context.config_mut().app.windows.iter_mut().for_each(|window| (window.min_width, window.min_height) = (None, None));
     }
-    let builder = tauri::Builder::default();
+    (context, own_folder)
+}
+
+/// What a computer has and a phone does not: its desktop's look, one window at a time, the update,
+/// a calibre library taken in, e-readers by the cable, the cover engine, the door for an assistant, the library given to the house.
+#[cfg(desktop)]
+fn as_a_computer(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
     // the desktop's name, where it has a look of its own, read by the pages before their scripts
     let builder = match desktop::script() {
         Some(script) => builder.plugin(tauri::plugin::Builder::<tauri::Wry>::new("desktop").js_init_script(script).build()),
@@ -2760,11 +2817,35 @@ pub fn run() {
         }
     }));
     builder
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(AdoptState::default())
+        .manage(SendState::default())
+        .manage(EnhanceLine::default())
+        .manage(ConnectorHeld::default())
+        .manage(commands::served::ServedHeld::default())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    // a panic, wherever it happens from now on, is written in the journal of faults
+    faults::watch_panics();
+    #[cfg(target_os = "linux")]
+    programs_of_the_computer();
+    // before any window
+    let context = context();
+    #[cfg(desktop)]
+    let (context, own_folder) = before_the_window(context);
+    let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = as_a_computer(builder);
+    builder
         .setup(move |app| {
             // the journal of faults is kept in the data folder (what was noted before is written now)
             if let Ok(data) = data_dir(app.handle()) {
                 faults::start(&data);
             }
+            #[cfg(desktop)]
             if let Some(data) = own_folder {
                 let usual = app.path().app_local_data_dir()?;
                 let folder = profile::of(&data, &usual).unwrap_or(usual);
@@ -2774,6 +2855,7 @@ pub fn run() {
             }
             // the window, made unseen, is put where it was left (the first time, in the middle of
             // its screen, at a share of it), then shown
+            #[cfg(desktop)]
             if let Some(window) = app.get_webview_window("main") {
                 window_place::open(&window, data_dir(app.handle()).ok());
             }
@@ -2794,8 +2876,10 @@ pub fn run() {
                 let _ = window.emit("thumbnails-made", made);
             });
             // a book that comes into the library leaves the list of "You might like"
+            #[cfg(desktop)]
             let books = app.handle().clone();
             folder::index::report_books(move |_| {
+                #[cfg(desktop)]
                 if let Some(connector) = books.state::<ConnectorHeld>().0.get() {
                     connector.books_came();
                 }
@@ -2804,44 +2888,42 @@ pub fn run() {
             // the index of the library's text goes on being made, when the user turned it on
             commands::text::start(app.handle());
             // an assistant's relay that finds no door sees by this that Armarius is open
+            #[cfg(desktop)]
             if let Ok(data) = data_dir(app.handle()) {
                 connector::presence::say(app.config().identifier.clone(), data);
             }
             // the door for an assistant, when the user turned it on (off the window's thread, and
             // in turn with a change of the settings)
+            #[cfg(desktop)]
             let door = app.handle().clone();
+            #[cfg(desktop)]
             drop(tauri::async_runtime::spawn(in_turn(data_dir(app.handle()), move |data| {
                 connector_of(&door, &door.state::<ConnectorHeld>(), data).follow(&settings::load_file(data).connector);
                 Ok(())
             })));
             // the library given to the house, when the user turned it on
+            #[cfg(desktop)]
             commands::served::start(app.handle());
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState::default())
         .manage(FolderWatch::default())
         .manage(ResultsKept::default())
-        .manage(SendState::default())
         .manage(MailState::default())
         .manage(MailSignInState::default())
         .manage(ConvertState::default())
         .manage(CollectState::default())
-        .manage(AdoptState::default())
         .manage(CoverSearchState::default())
         .manage(SignInState::default())
-        .manage(EnhanceLine::default())
         .manage(OverlapState::default())
         .manage(EachState::default())
         .manage(GestureState::default())
         .manage(RenameState::default())
         .manage(ReadingsState::default())
-        .manage(ConnectorHeld::default())
-        .manage(commands::served::ServedHeld::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
+        // (a command a phone does not have says so here: docs/EVERYWHERE.md, "What a phone does not have")
         // (a command that panics on the window's thread answers it with a failure: see `faults::guarded`)
         .invoke_handler(faults::guarded(tauri::generate_handler![
             get_library,
@@ -2870,7 +2952,8 @@ pub fn run() {
             commands::fields::field_change,
             commands::fields::field_remove,
             commands::fields::field_books,
-            commands::fields::calibre_columns_bring,
+            #[cfg(desktop)]
+            commands::calibre_columns::calibre_columns_bring,
             commands::reading_life::book_set_read,
             commands::reading_life::book_set_aside,
             commands::reading_life::book_finished,
@@ -2929,19 +3012,31 @@ pub fn run() {
             book_file,
             book_mark_reading,
             app_info,
+            #[cfg(desktop)]
             library_inspect,
+            #[cfg(desktop)]
             calibre_columns,
+            #[cfg(desktop)]
             library_proposed,
+            #[cfg(desktop)]
             library_adopt,
+            #[cfg(desktop)]
             cancel_library_adopt,
             book_cover_search,
             cancel_book_cover_search,
+            #[cfg(desktop)]
             book_enhance_status,
+            #[cfg(desktop)]
             enhance_candidate_blurry,
+            #[cfg(desktop)]
             enhance_queue,
+            #[cfg(desktop)]
             enhance_add,
+            #[cfg(desktop)]
             enhance_cancel,
+            #[cfg(desktop)]
             enhance_clear,
+            #[cfg(desktop)]
             enhance_small_covers,
             book_cover_from_web,
             book_own_covers,
@@ -2949,19 +3044,32 @@ pub fn run() {
             book_cover_reserve,
             book_use_spare,
             book_delete_cover,
+            #[cfg(desktop)]
             devices,
             device_profiles,
+            #[cfg(desktop)]
             device_set_profile,
+            #[cfg(desktop)]
             devices_other,
+            #[cfg(desktop)]
             devices_stuck,
+            #[cfg(desktop)]
             devices_refused,
+            #[cfg(desktop)]
             device_allow,
+            #[cfg(desktop)]
             device_send,
+            #[cfg(desktop)]
             device_shelf,
+            #[cfg(desktop)]
             device_eject,
+            #[cfg(desktop)]
             device_remove,
+            #[cfg(desktop)]
             device_remove_books,
+            #[cfg(desktop)]
             device_add_books,
+            #[cfg(desktop)]
             device_refresh,
             readers_known,
             reader_forget,
@@ -2976,7 +3084,9 @@ pub fn run() {
             cancel_mail_send,
             mail_sign_in,
             cancel_mail_sign_in,
+            #[cfg(desktop)]
             cancel_device_send,
+            #[cfg(desktop)]
             convert_plans,
             convert_offers,
             convert_book,
@@ -3016,14 +3126,23 @@ pub fn run() {
             sort_order,
             sort_apply,
             sort_revert,
+            #[cfg(desktop)]
             set_connector,
+            #[cfg(desktop)]
             connector_state,
+            #[cfg(desktop)]
             connector_host,
+            #[cfg(desktop)]
             connector_bundle,
+            #[cfg(desktop)]
             connector_listening,
+            #[cfg(desktop)]
             connector_answer,
+            #[cfg(desktop)]
             discover_list,
+            #[cfg(desktop)]
             discover_not_for_me,
+            #[cfg(desktop)]
             discover_forget,
             // the text of the whole library
             commands::text::text_index,
@@ -3031,13 +3150,19 @@ pub fn run() {
             commands::text::text_index_pause,
             commands::text::text_find,
             commands::text::text_places,
+            #[cfg(desktop)]
             commands::served::set_served,
+            #[cfg(desktop)]
             commands::served::served_state,
+            #[cfg(desktop)]
             commands::served::reader_sync
         ]))
         .build(context)
         .expect("error while running tauri application")
         .run(|app, event| {
+            // (a phone has nothing to open here, nor to close)
+            #[cfg(mobile)]
+            let _ = (app, event);
             // macOS gives the files of "Open with" and of a double click as an event, not as
             // arguments, whether Armarius was already running or not.
             #[cfg(target_os = "macos")]
@@ -3049,11 +3174,13 @@ pub fn run() {
                 }
             }
             // an assistant is not left talking to an Armarius that is closing
+            #[cfg(desktop)]
             if matches!(event, tauri::RunEvent::Exit)
                 && let Some(connector) = app.state::<ConnectorHeld>().0.get()
             {
                 connector.follow(&settings::ConnectorSettings::default());
             }
+            #[cfg(desktop)]
             if matches!(event, tauri::RunEvent::Exit) {
                 commands::served::stop(app);
             }
