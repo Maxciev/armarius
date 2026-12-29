@@ -1057,7 +1057,7 @@ const STEPS = [
       const took = Math.round(performance.now() - from);
       t.hold(false);
       must(codes[0] === "connectorClosed" && codes.every((code) => ["done", "connectorClosed"].includes(code)), "what the calls under way were told", codes);
-      must(assistant.said.includes("closed the door"), "the relay's journal", assistant.said);
+      must(assistant.said.includes("closed the connection"), "the relay's journal", assistant.said);
       must((await assistant.ask("tools/list")).tools.length === TOOLS.length, "the relay no longer lists the tools");
       await t.nobody([assistant], filesOf(t.place.data));
       const again = performance.now();

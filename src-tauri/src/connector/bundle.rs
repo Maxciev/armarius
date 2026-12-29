@@ -22,7 +22,7 @@ const ENTRY: &str = "server/armarius";
 /// ".mcpb" is added to a name without it (the system's dialog does it on Windows alone).
 pub fn save(path: &Path, launch: &Launch) -> AppResult<PathBuf> {
     if launch.fleeting {
-        return Err(AppError::new("internal", "this Armarius runs from a folder of the moment"));
+        return Err(AppError::new("internal", "this Armarius runs from a temporary folder"));
     }
     let mut file = path.to_path_buf();
     if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("mcpb")) {
@@ -31,7 +31,7 @@ pub fn save(path: &Path, launch: &Launch) -> AppResult<PathBuf> {
         file.set_file_name(name);
         // (the dialog asked about the name typed, not about this one)
         if file.exists() {
-            return Err(AppError::io(format!("{} is there already", file.display())));
+            return Err(AppError::io(format!("{} already exists", file.display())));
         }
     }
     crate::durable::write(&file, &made(launch)?)?;

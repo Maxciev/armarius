@@ -313,7 +313,7 @@ fn what_cannot_be_asked_of_the_sources_is_said_at_once() {
     for (tool, wrong, code, says) in [
         ("organize_start", json!({ "books": many }), "connectorTooMany", "50"),
         ("organize_start", json!({ "books": [] }), "connectorBadArgument", "`books` is empty"),
-        ("organize_start", json!({ "books": "[\"card-01\"]" }), "connectorBadArgument", "`books` is a list"),
+        ("organize_start", json!({ "books": "[\"card-01\"]" }), "connectorBadArgument", "`books` must be a list"),
         ("organize_start", json!({ "books": ["card-01", "nobody"] }), "bookNotInLibrary", "nobody"),
         ("organize_start", json!({ "books": ["card-01"], "guesses": { "card-02": {} } }), "connectorBadArgument", "`guesses` has `card-02`"),
         ("organize_start", guess(json!({ "title": "x", "authors": [] })), "proposalRefused", "authors: empty (book card-01)"),
@@ -325,7 +325,7 @@ fn what_cannot_be_asked_of_the_sources_is_said_at_once() {
         ("organize_status", json!({ "batch": "nothing" }), "notFound", "nothing"),
         ("organize_status", json!({ "batch": "../settings" }), "notFound", "../settings"),
         ("organize_book", json!({ "batch": "nothing", "book": "card-01" }), "notFound", "nothing"),
-        ("organize_propose", json!({ "batch": "nothing", "books": {} }), "connectorBadArgument", "`books` is an object"),
+        ("organize_propose", json!({ "batch": "nothing", "books": {} }), "connectorBadArgument", "`books` must be an object"),
         ("rules_propose", json!({ "reason": "None." }), "connectorBadArgument", "give `seriesAliases`"),
     ] {
         let (is, detail) = assistant.refusal(tool, wrong);
