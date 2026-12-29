@@ -467,6 +467,64 @@
 :root[dir="rtl"] .reading-stage:has(> .reading-search) .reading-turn-right {
   right: min(340px, 40%);
 }
+/* a note of the book, beside its call (`Footnote.tsx` gives its place and its height) */
+.reading-footnote-beside {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+.reading-footnote {
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100% - 16px);
+  border-radius: var(--radius-m);
+}
+.reading-footnote-text {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: var(--space-5) var(--space-6) var(--space-2);
+  line-height: 1.5;
+}
+.reading-footnote-text :is(p, div, blockquote, ul, ol, dl, pre, table) {
+  margin: 0 0 var(--space-3);
+}
+.reading-footnote-text :is(blockquote, ul, ol, dd) {
+  margin-inline-start: 0;
+  padding-inline-start: var(--space-12);
+}
+.reading-footnote-text pre {
+  white-space: pre-wrap;
+}
+.reading-footnote-text img {
+  max-width: 100%;
+  height: auto;
+}
+.reading-footnote-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.reading-footnote-end {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+}
+.reading-footnote-end .secondary {
+  margin-top: 0;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-m);
+}
 /* beside a passage selected, what the tools offer for it (`PassageBar.tsx` places it); under the
    shade of a panel */
 .reading-passage {

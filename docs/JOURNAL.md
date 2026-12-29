@@ -4942,6 +4942,25 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 
 **Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
 
+### A note shown in its place (session RD4, 2026-12-29)
+
+A call to a note pressed in a book shows the note beside it, over the page, with "Go to the note" and a cross; Escape, a click beside, another page or another panel close it, and the focus goes back to the call. A link that calls no note goes where it went.
+
+- **What is a call**: a link the book says is one (`epub:type="noteref"`, `role="doc-noteref"`, an FB2's note), or a short one: a number, a letter, a star. The short one shows a note only when it leads to an `aside`, to a part said to be notes, or to a paragraph that begins with the same mark and that something else calls a note: a name (`fn12`, `_ftn1`, `notes.xhtml`) or a link back. Eight links that look like calls and are none have a test: a chapter named by its number, an article of a law, a page from an index, a year…
+- **Nothing of the note's markup reaches the window.** The plan was to clean it as a page is. A page is in a frame of its own; the note is in the application's window, where a style kept by that cleaning (`position: fixed`, a background) or a form would dress or imitate the application. So the note is read as a tree of words and of some thirty tags and drawn anew, with no attribute but a language and a direction. A new book, `hostileNotes` in `scripts/hostile-books.mjs`, holds scripts, frames, `on…` attributes, styles, a form, addresses elsewhere: in Chromium nothing ran and nothing was asked of the network, and only the words and one word in bold were left.
+- **The arrow back to the text goes**, and so does the link on the note's own number: closing the note does it.
+- **Measured**: the first file 539.00 kB, from 538.99; the reader's own file, read when a book is opened, 29.21 kB from 20.22.
+
+**Chosen without asking** (the maintainer asleep): "Go to the note" is not offered when the page hides the note; a note of more than 30,000 letters (4,000 when only guessed) is no note, and the link is followed; the note takes the typeface and the size chosen for reading, a little smaller, on the window's own ground; under 150 pixels of room beside the call, it takes the whole page's height.
+
+**Seen on GitHub's machine, not here**: what listens to the calls was read late, as the panels are. A call pressed before it was there was followed as any link. It is in the reader's own file now, and listens from the moment the book is open.
+
+**Seen by looking**: a note called twice showed its own number as a link, for it leads back to its first call. Put right, with its test.
+
+**Tests**: 31 in `src/footnotes.test.ts` on EPUBs and an FB2 read by the engine's own code, 7 in `src/readerFootnote.test.tsx` on the stand-in, 3 on the notes that misbehave. 18 pictures looked at.
+
+**Not tried**: Armarius's own window, on any system; WebKit (`webkit-run.mjs` does not open the new book); a note in a MOBI or an AZW3; a real book. The words of the 16 other languages were read by no native speaker.
+
 ### A chapter scrolled, the text justified or not, a typeface of one's own (session RD6, 2026-12-29)
 
 Three settings of the panel "Display", for the books whose pages flow.
@@ -4958,6 +4977,6 @@ Three settings of the panel "Display", for the books whose pages flow.
 
 **Decided alone**: the choice "Scrolled" put with one page and two rather than in a group of its own; no word cut when not justified; the words under `reading.display` and not `reader.display`, `reader` being the e-reader's page.
 
-**Checked**: 13 tests, and the 1,254 of the interface; the real engine in Edge 159 and in Playwright's WebKit, on two made-up EPUBs (READER.md, "Tried, and not tried"); ten pictures looked at, light, dark and light oak, 1,280 by 820 to 400 by 600 and 480 by 300, English and German. The place is the same after three openings, and after going from pages to scrolled and back.
+**Checked**: 13 tests, and the 1,254 of the interface; the real engine in Edge 159 and in Playwright's WebKit, on two made-up EPUBs (READER.md, "Tried, and not tried"); the window of a development build (WebView2 159) on a made-up library of 30 books: the wheel, the page keys, the next chapter; ten pictures looked at, light, dark and light oak, 1,280 by 820 to 400 by 600 and 480 by 300, English and German. The place is the same after three openings, and after going from pages to scrolled and back.
 
-**Not tried**: Armarius's own window; a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.
+**Not tried**: a trackpad, whose run-on lasts longer than a wheel's; a touch screen; an AZW3 or a MOBI scrolled; the words in 15 languages, read by no speaker. The list of the computer's typefaces waits for RD1.

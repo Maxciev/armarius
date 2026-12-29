@@ -44,7 +44,7 @@ export const PAPER_INK: Record<Paper, { ink: string; link: string; scheme: "ligh
 const SERIF = `"Literata", "Bookerly", "Sitka Text", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif`;
 
 /** The typeface to impose, as a style names it; none for the book's own, which is also what is shown for one the computer does not have. */
-function faceOf({ font, ownFont }: ReadingLook): string | null {
+export function faceOf({ font, ownFont }: ReadingLook): string | null {
   if (font === "book") return null;
   if (font !== "own") return FONT_FACES[font].stack;
   return ownFont && hasTypeface(ownFont) ? `"${ownFont}", ${SERIF}` : null;
