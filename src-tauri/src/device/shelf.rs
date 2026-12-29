@@ -715,6 +715,21 @@ fn remembered_path(library: &Path, key: &str) -> PathBuf {
     library.join(READERS_DIR).join(format!("{safe}.json"))
 }
 
+/// Whose a reader is once its record was found damaged: no person has this identity, so that nothing
+/// it says is written until the user says whose it is.
+const NOT_KNOWN: &str = "?";
+
+/// What the library remembered of a reader, before its record is written again. In a library with
+/// several people, one that cannot be read does not make the reader the first person's.
+fn earlier(library: &Path, path: &Path) -> AppResult<Remembered> {
+    let several = || people::were_any(library).unwrap_or(true);
+    match fs::read(path) {
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_else(|_| Remembered { person: several().then(|| NOT_KNOWN.to_string()), ..Default::default() })),
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound && several() => Err(error.into()),
+        Err(_) => Ok(Remembered::default()),
+    }
+}
+
 /// Notes in the library what the reader holds now.
 pub fn remember(library: &Path, data: &Path, device: &Device, books: &[ReaderBook], now: i64) -> AppResult<()> {
     let uuid_of: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
@@ -723,7 +738,7 @@ pub fn remember(library: &Path, data: &Path, device: &Device, books: &[ReaderBoo
     held.dedup();
     let path = remembered_path(library, &device.key);
     // the colour, the owner and the address given to it stay, and what was sent to it by mail
-    let earlier = fs::read(&path).ok().and_then(|bytes| serde_json::from_slice::<Remembered>(&bytes).ok()).unwrap_or_default();
+    let earlier = earlier(library, &path)?;
     fs::create_dir_all(path.parent().expect("readers folder"))?;
     write_json(
         &path,
@@ -734,7 +749,7 @@ pub fn remember(library: &Path, data: &Path, device: &Device, books: &[ReaderBoo
 /// Adds books just sent to what the library remembers of this reader.
 pub fn remember_sent(library: &Path, data: &Path, device: &Device, sent: &[i64], now: i64) -> AppResult<()> {
     let path = remembered_path(library, &device.key);
-    let mut known: Remembered = fs::read(&path).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+    let mut known = earlier(library, &path)?;
     let uuid_of: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
     known.books.extend(sent.iter().filter_map(|id| uuid_of.get(id).cloned()));
     known.books.sort();
@@ -848,14 +863,30 @@ pub fn set_owner(library: &Path, key: &str, owner: &str) -> AppResult<()> {
 }
 
 /// Says whose it is among the people of the library ("first" for its first); None leaves it to the
-/// first name.
+/// first name. Their name is written as the reader's too: an earlier Armarius that sees this reader
+/// lets go of what it does not know (`person`), and the name then says whose it is.
 pub fn set_person(library: &Path, key: &str, person: Option<&str>) -> AppResult<()> {
-    if let Some(person) = person {
-        people::name_of(library, Some(person))?;
-    }
+    let name = person.map(|person| people::name_of(library, Some(person))).transpose()?;
     let mut known = remembered(library, key)?;
     known.person = person.map(str::to_string);
+    if let Some(name) = name {
+        known.owner = (!name.is_empty()).then_some(name);
+    }
     write_json(&remembered_path(library, key), &known)
+}
+
+/// The keys of the readers that are this person's, by what their record says or by the first name.
+pub fn of_person(library: &Path, person: &str) -> AppResult<Vec<String>> {
+    let name = people::name_of(library, Some(person))?;
+    let records = fs::read_dir(library.join(READERS_DIR)).into_iter().flatten().flatten();
+    let known = records.filter_map(|entry| serde_json::from_slice::<Remembered>(&fs::read(entry.path()).ok()?).ok()).filter(|known| !known.key.is_empty());
+    Ok(known
+        .filter(|known| match &known.person {
+            Some(whose) => whose == person,
+            None => known.owner.as_deref().is_some_and(|owner| people::is_name_of(owner, &name)),
+        })
+        .map(|known| known.key)
+        .collect())
 }
 
 /// Whose the reader of this key is. A library that never had but one person is not asked; with

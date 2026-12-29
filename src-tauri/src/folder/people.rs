@@ -261,6 +261,11 @@ pub fn remove(library: &Path, id: &str, now: i64) -> AppResult<Vec<Person>> {
 
 // ---------------------------------------------------------------- Who is it
 
+/// Whether two first names are one person's (`same_name`), for who keeps names elsewhere.
+pub fn is_name_of(one: &str, other: &str) -> bool {
+    same_name(one, other)
+}
+
 /// Whether this person is one of the library's others, there now.
 fn is_there(file: &File, id: &str) -> bool {
     is_id(id) && file.people.iter().any(|kept| kept.id == id && !kept.gone)
@@ -277,12 +282,19 @@ pub fn chosen(library: &Path, data: &Path) -> AppResult<Option<String>> {
     Ok(settings::person(data)?.filter(|person| is_there(&file, person)))
 }
 
-/// Who is at the window, and so who says the next mark: None for the library's first. The index
-/// shows their marks from here on, should it have shown another's; when that cannot be, nothing is
-/// to be written, and this is the error that says why.
+/// Who is at the window, and so who says the next mark: None for the library's first. An error when
+/// the marks shown are someone else's (a person removed on another computer, their list not there
+/// for a moment, settings begun again): what is said by who looks at one person's marks is not
+/// written as another's. It is so until `follow` shows those of who was chosen.
 pub fn at_window(library: &Path, data: &Path) -> AppResult<Option<String>> {
     let person = chosen(library, data)?;
-    if index::shown(data)? != person {
+    let (shown, unread) = index::shown_how(data)?;
+    if shown != person {
+        // (why they are not shown, when it is that they cannot be read)
+        person.as_deref().map(|person| marks_of(library, person)).transpose()?;
+        return Err(AppError::new("personChanged", person.or(shown).unwrap_or_default()));
+    }
+    if unread {
         index::show(library, data, person.as_deref())?;
     }
     Ok(person)
@@ -387,7 +399,12 @@ fn joined(card: &mut Card, other: &Card, now: i64) {
 /// Whether every person's marks can be read: asked before anything of two books is made one, so that
 /// none of them is lost with the book that goes.
 pub(super) fn can_join(library: &Path) -> AppResult<()> {
-    with_marks(library).iter().try_for_each(|person| marks_of(library, person).map(drop))
+    with_marks(library).iter().try_for_each(|person| {
+        if marks_of(library, person)?.version > VERSION {
+            return Err(AppError::new("newerLibrary", marks_path(library, person)?.display()));
+        }
+        Ok(())
+    })
 }
 
 /// The name of a person there now, None for the library's first; an error when there is none such.
@@ -545,10 +562,13 @@ pub fn marks_of(library: &Path, person: &str) -> AppResult<Arc<Marks>> {
 }
 
 /// The card with the marks the lists show: those of who is at the window. Like the lists, it says
-/// nothing for one whose file cannot be read now, rather than not show the book.
+/// what it last knew when their file cannot be read now, rather than not show the book.
 pub fn as_shown(library: &Path, data: &Path, card: Card) -> AppResult<Card> {
     let Some(person) = index::shown(data)? else { return Ok(card) };
-    let said = marks_of(library, &person).unwrap_or_default().card(&card.id);
+    let said = match marks_of(library, &person) {
+        Ok(marks) => marks.card(&card.id),
+        Err(_) => index::marks_shown(data, &card.id)?,
+    };
     Ok(put_on(card, said))
 }
 
@@ -888,7 +908,10 @@ mod tests {
         fs::remove_file(index::index_path(&place.data)).unwrap();
         index::scan(&place.library, &place.data, |_, _| {}).unwrap();
         assert_eq!(place.shown("Mort"), first[2]);
-        // (and hers before the next mark is written)
+        // (hers again before a mark is written, or none is)
+        let refused = marks::rate(&place.library, &place.data, place.id("Emma"), Some(3.0), NOW, &mut Vec::new());
+        assert_eq!(refused.unwrap_err().code, "personChanged");
+        follow(&place.library, &place.data).unwrap();
         place.rate("Emma", 3.0);
         assert_eq!((place.shown("Mort").1, place.mark(&zoe, "Emma").rating, place.card("Emma").rating), (Some(2), Some(3.0), None));
 
@@ -899,6 +922,93 @@ mod tests {
         let said = |facets: &Value| ["read", "reading", "rated", "aside"].map(|name| facets[name].clone());
         assert_eq!(said(&facets(&place)), said(&firsts));
         assert_ne!(said(&hers), said(&firsts));
+    }
+
+    #[test]
+    fn what_is_said_of_one_persons_marks_is_never_written_as_anothers() {
+        let place = place("changed", &["Mort"]);
+        place.rate("Mort", 5.0);
+        let zoe = place.person("Zoé");
+        place.sits(Some(&zoe));
+        place.rate("Mort", 1.0);
+        let (library, data, id) = (&place.library, &place.data, place.id("Mort"));
+        let (before, list) = (place.files(), fs::read(path(library)).unwrap());
+        let refused = || {
+            let mut ways = Vec::new();
+            let edited = edit::Edit { title: "Mort!".into(), rating: Some(1.0), ..Default::default() };
+            let codes = [
+                marks::set_read(library, data, id, true, None, NOW, &mut ways).unwrap_err().code,
+                marks::rate(library, data, id, Some(2.0), NOW, &mut ways).unwrap_err().code,
+                edit::update_noted(library, data, id, &edited, NOW, &mut ways).unwrap_err().code,
+                goals::set_of(library, at_window(library, data).map_err(|e| assert_eq!(e.code, "personChanged")).ok().flatten().as_deref(), goals::Goals::default(), NOW)
+                    .map(|_| "personChanged")
+                    .unwrap(),
+            ];
+            assert_eq!((codes, ways.len()), (["personChanged"; 4], 0));
+        };
+        // removed on another computer, then not there for a moment, then the settings begun again
+        remove(library, &zoe, NOW).unwrap();
+        refused();
+        fs::remove_file(path(library)).unwrap();
+        refused();
+        fs::write(path(library), &list).unwrap();
+        fs::write(data.join("settings.json"), "{}").unwrap();
+        refused();
+        assert_eq!(place.card("Mort").rating, Some(5.0));
+        let _ = fs::remove_file(library.join(".armarius/goals.json"));
+        assert!(place.files() == before, "nothing written");
+        // read again, it is the first's that are shown, and said
+        follow(library, data).unwrap();
+        assert_eq!(place.shown("Mort").1, Some(10));
+        assert_eq!(place.rate("Mort", 4.0).rating, Some(8));
+    }
+
+    #[test]
+    fn a_file_not_read_for_a_moment_takes_no_book_off_a_reader() {
+        let place = place("moment", &["Dune", "Mort"]);
+        let zoe = place.person("Zoé");
+        place.sits(Some(&zoe));
+        place.rate("Mort", 5.0);
+        let (library, data, mort) = (&place.library, &place.data, place.id("Mort"));
+        let four = shelves::Search { query: "rating:>=4".into(), ..Default::default() };
+        let smart = shelves::create(library, data, "Loved", Some(four), &[], NOW).unwrap().id;
+        let on = || shelves::books_on(library, data, &Whose::Other(zoe.clone()), &smart, NOW);
+        assert_eq!(on().unwrap(), Some(vec![mort]));
+        // a card changed while her file is half written, the index made anew the second time
+        let marks = marks_path(library, &zoe).unwrap();
+        let was = fs::read(&marks).unwrap();
+        for anew in [false, true] {
+            fs::write(&marks, "{ \"version\"").unwrap();
+            if anew {
+                index::close(data);
+                fs::remove_file(index::index_path(data)).unwrap();
+                index::scan(library, data, |_, _| {}).unwrap();
+                assert!(follow(library, data).is_err());
+            } else {
+                index::refresh(library, data, mort, "Author/Mort").unwrap();
+                assert_eq!(place.shown("Mort").1, Some(10), "as it was last known");
+                assert_eq!(edit::details(library, data, mort).unwrap().book.rating, Some(10));
+            }
+            assert_eq!(on().unwrap_err().code, "peopleUnreadable");
+            fs::write(&marks, &was).unwrap();
+            assert_eq!(on().unwrap(), Some(vec![mort]));
+        }
+        // rows written blank for a moment: the form that shows no stars takes none away
+        follow(library, data).unwrap();
+        fs::write(&marks, "{").unwrap();
+        index::close(data);
+        let conn = rusqlite::Connection::open(index::index_path(data)).unwrap();
+        conn.execute("UPDATE facts SET rating = NULL", []).unwrap();
+        drop(conn);
+        index::refresh(library, data, mort, "Author/Mort").unwrap();
+        assert_eq!(edit::details(library, data, mort).unwrap().book.rating, None);
+        fs::write(&marks, &was).unwrap();
+        let edited = edit::Edit { title: "Mort".into(), authors: vec!["Author".into()], publisher: Some("Corgi".into()), ..Default::default() };
+        edit::update_noted(library, data, mort, &edited, NOW, &mut Vec::new()).unwrap();
+        assert_eq!((place.mark(&zoe, "Mort").rating, place.shown("Mort").1), (Some(5.0), Some(10)));
+        // (known again, none given takes them away)
+        edit::update_noted(library, data, mort, &edited, NOW, &mut Vec::new()).unwrap();
+        assert_eq!(place.mark(&zoe, "Mort").rating, None);
     }
 
     #[test]
@@ -1062,10 +1172,12 @@ mod tests {
         // a file that cannot be read stops all of it
         let hers = marks_path(library, &zoe).unwrap();
         let was = fs::read(&hers).unwrap();
-        fs::write(&hers, "{").unwrap();
-        let before = place.files();
-        assert_eq!(merge::merge_noted(library, data, keep, other, &merge::Picks::default(), NOW, &system, &mut Vec::new()).unwrap_err().code, "peopleUnreadable");
-        assert!(place.files() == before, "nothing written");
+        for (written, code) in [("{", "peopleUnreadable"), (r#"{"version":2,"marks":{"mort again":{"rating":3.0}}}"#, "newerLibrary")] {
+            fs::write(&hers, written).unwrap();
+            let before = place.files();
+            assert_eq!(merge::merge_noted(library, data, keep, other, &merge::Picks::default(), NOW, &system, &mut Vec::new()).unwrap_err().code, code);
+            assert!(place.files() == before, "nothing written");
+        }
         fs::write(&hers, was).unwrap();
 
         let mut ways = Vec::new();

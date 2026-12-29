@@ -27,10 +27,20 @@ pub async fn person_add(app: AppHandle, name: String) -> AppResult<Vec<Person>> 
     in_turn(data_dir(&app), move |data| people::add(&library_folder(data)?, &name, now_secs())).await
 }
 
-/// Gives a person another name, or a colour.
+/// Gives a person another name, or a colour. Their e-readers stay theirs, and have the new name.
 #[tauri::command]
 pub async fn person_change(app: AppHandle, id: String, change: Change) -> AppResult<Vec<Person>> {
-    in_turn(data_dir(&app), move |data| people::change(&library_folder(data)?, &id, &change, now_secs())).await
+    in_turn(data_dir(&app), move |data| changed(&library_folder(data)?, &id, &change, now_secs())).await
+}
+
+fn changed(library: &Path, id: &str, change: &Change, now: i64) -> AppResult<Vec<Person>> {
+    let readers = if change.name.is_some() { shelf::of_person(library, id)? } else { Vec::new() };
+    let theirs = || readers.iter().try_for_each(|key| shelf::set_person(library, key, Some(id)));
+    // (before: one that was theirs by the name alone would be the first person's after)
+    theirs()?;
+    let people = people::change(library, id, change, now)?;
+    theirs()?;
+    Ok(people)
 }
 
 /// Removes a person: their marks stay in their folder. At the window, the library's first takes
@@ -105,6 +115,21 @@ mod tests {
         assert_eq!(choose(&library, &data, Some(&zoe)).unwrap().person.as_deref(), Some(zoe.as_str()));
         assert_eq!(there().as_deref(), Some(zoe.as_str()));
         assert_eq!(choose(&library, &data, Some("nobody")).unwrap_err().code, "personMissing");
+        // an e-reader hers by the first name alone stays hers, and has her new name
+        let readers = library.join(".armarius/readers");
+        fs::create_dir_all(&readers).unwrap();
+        for (key, owner) in [("kobo-1", "zoe"), ("kobo-2", "Léa"), ("kobo-3", "")] {
+            fs::write(readers.join(format!("{key}.json")), format!(r#"{{"key":"{key}","name":"Kobo","owner":"{owner}"}}"#)).unwrap();
+        }
+        let whose = || ["kobo-1", "kobo-2", "kobo-3"].map(|key| shelf::owner(&library, key));
+        let (hers, leas) = (people::Whose::Other(zoe.clone()), people::Whose::Other(lea.clone()));
+        assert_eq!(whose(), [hers.clone(), leas.clone(), people::Whose::First]);
+        changed(&library, &zoe, &Change { name: Some("Zélie".into()), ..Default::default() }, 0).unwrap();
+        assert_eq!(whose(), [hers.clone(), leas, people::Whose::First]);
+        assert_eq!(shelf::remembered(&library, "kobo-1").unwrap().owner.as_deref(), Some("Zélie"));
+        // (an earlier Armarius, which does not know `person`, writes the record again)
+        fs::write(readers.join("kobo-1.json"), r#"{"key":"kobo-1","name":"Kobo","owner":"Zélie"}"#).unwrap();
+        assert_eq!(shelf::owner(&library, "kobo-1"), hers);
         // marks that cannot be read: who was there stays
         let marks = library.join(".armarius/people").join(&lea);
         fs::create_dir_all(&marks).unwrap();

@@ -218,6 +218,7 @@
     "personName": "Bir ad gerekli.",
     "personTaken": "Bu kitaplıkta zaten {{detail}} adında biri var.",
     "personMissing": "Bu kişi artık bu kitaplıkta değil.",
+    "personChanged": "Gösterilen işaretler artık penceredeki kişinin değil. Hiçbir şey yazılmadı. Menünün altında kimin okuduğunu yeniden belirtin.",
     "searchNotReady": "Arama hazırlanıyor: kitaplık bir kez daha okunuyor.",
     "booksFailed": "Bu kitaplar için yapılamadı: {{detail}}",
     "changedSince": "O zamandan beri değişmiş: olduğu gibi bırakıldı.",

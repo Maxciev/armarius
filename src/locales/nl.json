@@ -218,6 +218,7 @@
     "personName": "Er is een naam nodig.",
     "personTaken": "Er heet in deze bibliotheek al iemand {{detail}}.",
     "personMissing": "Deze persoon is niet meer in deze bibliotheek.",
+    "personChanged": "De getoonde markeringen zijn niet meer die van de persoon aan het venster. Er is niets geschreven. Geef onderaan het menu opnieuw aan wie er leest.",
     "searchNotReady": "Het zoeken wordt voorbereid: de bibliotheek wordt één keer opnieuw gelezen.",
     "booksFailed": "Niet gedaan voor deze boeken: {{detail}}",
     "changedSince": "Sindsdien gewijzigd: gelaten zoals het is.",

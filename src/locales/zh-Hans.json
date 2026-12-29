@@ -208,6 +208,7 @@
     "personName": "需要一个名字。",
     "personTaken": "此书库中已经有人叫 {{detail}}。",
     "personMissing": "此人已不在此书库中。",
+    "personChanged": "显示的标记已不属于当前使用窗口的人。没有写入任何内容。请在菜单底部重新选择是谁在阅读。",
     "searchNotReady": "正在准备搜索：正在重新读取书库。",
     "booksFailed": "以下书籍未完成：{{detail}}",
     "changedSince": "之后已更改：保持原样。",

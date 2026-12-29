@@ -1877,24 +1877,88 @@ fn shows(conn: &Connection, person: Option<&str>) -> AppResult<()> {
     Ok(())
 }
 
+/// What says that some rows were written while the marks shown could not be read (`Whose::Unread`),
+/// until they are shown again (`show`).
+const UNREAD: &str = "person-unread";
+
+fn is_unread(conn: &Connection) -> AppResult<bool> {
+    let mut stmt = conn.prepare_cached("SELECT 1 FROM meta WHERE key = ?1")?;
+    Ok(stmt.exists([UNREAD])?)
+}
+
+/// Whose marks the index shows, and whether some of its rows may not say them as they are.
+pub(super) fn shown_how(data: &Path) -> AppResult<(Option<String>, bool)> {
+    let mut conn = open(data)?;
+    let tx = conn.transaction()?;
+    Ok((whose(&tx)?, is_unread(&tx)?))
+}
+
+/// The marks a book's row has now, as a card would say them; none for a book not there.
+fn row_marks(conn: &Connection, id: i64) -> AppResult<Card> {
+    let mut stmt = conn.prepare_cached("SELECT read, rating, (SELECT group_concat(day, ' ') FROM finished_days d WHERE d.book = f.book) FROM facts f WHERE book = ?1")?;
+    let row = stmt.query_row([id], |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<i64>>(1)?, r.get::<_, Option<String>>(2)?))).optional()?;
+    let Some((read, rating, days)) = row else { return Ok(Card::default()) };
+    let aside = (read.as_deref() == Some("aside")).then(|| super::card::iso(0));
+    let reading = read.filter(|_| aside.is_none()).map(|status| super::card::Reading { status, ..Default::default() });
+    Ok(Card { reading, aside, rating: rating.map(|halves| halves as f64 / 2.0), finished: Shown::apart(days), ..Default::default() })
+}
+
+/// The stars, in halves, the lists show of a book, when they are perhaps not what their person said
+/// (`UNREAD`); None when they are.
+pub(super) fn stars_unsure(data: &Path, id: i64) -> AppResult<Option<Option<i64>>> {
+    let conn = open(data)?;
+    if !is_unread(&conn)? {
+        return Ok(None);
+    }
+    Ok(Some(halves(row_marks(&conn, id)?.rating)))
+}
+
+/// Stars in halves, as the lists have them.
+pub(super) fn halves(rating: Option<f64>) -> Option<i64> {
+    stars(&Card { rating, ..Default::default() })
+}
+
+/// The marks the lists show of the book of this card, for who cannot read them where they are kept.
+pub(super) fn marks_shown(data: &Path, uuid: &str) -> AppResult<Card> {
+    let conn = open(data)?;
+    let id: Option<i64> = conn.query_row("SELECT id FROM books WHERE uuid = ?1", [uuid], |r| r.get(0)).optional()?;
+    id.map_or_else(|| Ok(Card::default()), |id| row_marks(&conn, id))
+}
+
 /// Whose marks the books being written are shown with.
-struct Whose(Option<Arc<people::Marks>>);
+enum Whose {
+    /// The library's first person's: the cards' own.
+    Cards,
+    Theirs(Arc<people::Marks>),
+    /// Another's, whose file cannot be read now.
+    Unread,
+}
 
 impl Whose {
     fn of(conn: &Connection, library: &Path) -> AppResult<Whose> {
-        let Some(person) = whose(conn)? else { return Ok(Whose(None)) };
-        // (a file that cannot be read now does not stop the library being shown: nothing is said of
-        // the book until it can, `follow` says why, and nothing is written over it)
-        Ok(Whose(Some(people::marks_of(library, &person).unwrap_or_default())))
+        let Some(person) = whose(conn)? else { return Ok(Whose::Cards) };
+        // (a file that cannot be read now does not stop the library being shown: a book keeps the
+        // marks its row had, and the index says that they are to be looked at again)
+        Ok(match people::marks_of(library, &person) {
+            Ok(marks) => Whose::Theirs(marks),
+            Err(_) => {
+                conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?1, '1')", [UNREAD])?;
+                Whose::Unread
+            }
+        })
     }
 
     /// The card as the lists show it. When the marks shown are not its own, those are kept beside
     /// (`card_marks`), for the day its reader is back.
     fn said<'a>(&self, conn: &Connection, id: i64, card: &'a Card) -> AppResult<Cow<'a, Card>> {
-        let Some(marks) = &self.0 else { return Ok(Cow::Borrowed(card)) };
+        let said = match self {
+            Whose::Cards => return Ok(Cow::Borrowed(card)),
+            Whose::Theirs(marks) => marks.card(&card.id),
+            Whose::Unread => row_marks(conn, id)?,
+        };
         let own = Shown::of(card);
         conn.prepare_cached("INSERT OR REPLACE INTO card_marks (book, read, rating, days) VALUES (?1, ?2, ?3, ?4)")?.execute(params![id, own.read, own.rating, own.joined()])?;
-        Ok(Cow::Owned(people::put_on(card.clone(), marks.card(&card.id))))
+        Ok(Cow::Owned(people::put_on(card.clone(), said)))
     }
 }
 
@@ -1922,11 +1986,17 @@ pub(super) fn show(library: &Path, data: &Path, person: Option<&str>) -> AppResu
 }
 
 /// Asks the index something as it would show the library to this person, whoever is at the window:
-/// their marks are put in it, and taken out again unwritten.
+/// their marks are put in it, and taken out again unwritten. For another than the library's first
+/// person their file is read, though the index should show them already: who asks takes books away
+/// by the answer, and a row may say less than the file (`Whose::Unread`).
 pub(super) fn as_shown_to<T>(library: &Path, data: &Path, person: Option<&str>, ask: impl FnOnce(&Connection) -> AppResult<T>) -> AppResult<T> {
     let mut conn = open(data)?;
-    if whose(&conn)?.as_deref() == person {
-        return ask(&conn);
+    {
+        // (one reading of the index for the two questions: a person may be chosen meanwhile)
+        let tx = conn.transaction()?;
+        if person.is_none() && whose(&tx)?.is_none() {
+            return ask(&tx);
+        }
     }
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     show_in(&tx, library, person)?;
@@ -1983,6 +2053,7 @@ fn show_in(tx: &Connection, library: &Path, person: Option<&str>) -> AppResult<V
     if was.as_deref() != person {
         shows(tx, person)?;
     }
+    tx.execute("DELETE FROM meta WHERE key = ?1", [UNREAD])?;
     if person.is_none() {
         tx.execute_batch("DELETE FROM card_marks;")?;
     }

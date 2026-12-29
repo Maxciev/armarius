@@ -238,6 +238,7 @@
     "personName": "Potrzebne jest imię.",
     "personTaken": "W tej bibliotece ktoś już nazywa się {{detail}}.",
     "personMissing": "Tej osoby nie ma już w tej bibliotece.",
+    "personChanged": "Pokazane oznaczenia nie należą już do osoby przy oknie. Niczego nie zapisano. Wskaż ponownie na dole menu, kto czyta.",
     "searchNotReady": "Wyszukiwanie jest przygotowywane: biblioteka jest odczytywana jeszcze raz.",
     "booksFailed": "Nie wykonano dla tych książek: {{detail}}",
     "changedSince": "Zmienione od tego czasu: pozostawione bez zmian.",

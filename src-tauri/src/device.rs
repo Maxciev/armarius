@@ -1701,6 +1701,19 @@ mod tests {
         assert_eq!((card(), index::load(&data).unwrap().iter().find(|b| b.title == "Mort").unwrap().read.as_deref()), (before, None));
         assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_900).unwrap().is_empty());
 
+        // its record damaged and written again, it is nobody's until the user says whose it is
+        let record = fs::read_dir(library.join(shelf::READERS_DIR)).unwrap().next().unwrap().unwrap().path();
+        for sent in [false, true] {
+            fs::write(&record, "{").unwrap();
+            assert_eq!(shelf::owner(&library, &device.key), Whose::Nobody);
+            if sent {
+                shelf::remember_sent(&library, &data, &device, &[], 0).unwrap()
+            } else {
+                shelf::remember(&library, &data, &device, &[], 0).unwrap()
+            }
+            assert_eq!(shelf::owner(&library, &device.key), Whose::Nobody);
+        }
+
         // given to the first, it is theirs whatever its name; gone, nothing it says is written
         shelf::set_person(&library, &device.key, Some(people::FIRST)).unwrap();
         assert!(outdated().0);

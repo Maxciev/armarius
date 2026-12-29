@@ -218,6 +218,7 @@
     "personName": "A name is needed.",
     "personTaken": "Someone in this library is already called {{detail}}.",
     "personMissing": "This person is no longer in this library.",
+    "personChanged": "The marks shown are no longer those of the person at the window. Nothing was written. Say again who is reading, at the foot of the menu.",
     "searchNotReady": "The search is getting ready: the library is being read again.",
     "booksFailed": "Not done for these books: {{detail}}",
     "changedSince": "Changed since: left as it is.",

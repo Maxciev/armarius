@@ -157,6 +157,7 @@ pub fn update_noted(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64,
     let published = tidy_date(&edit.published)?;
     // (looked at before the book is held: a value refused writes nothing, nor do stars that would
     // have nowhere to go)
+    let shown = index::stars_unsure(data, id)?;
     let theirs = people::at_window(library, data)?;
     theirs.as_deref().map(|person| people::marks_of(library, person)).transpose()?;
     let own = match edit.fields.is_empty() {
@@ -165,7 +166,8 @@ pub fn update_noted(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64,
     };
     let book = write_noted(library, data, id, now, noted, |card| edited(card, edit, &title, &published, &own, on_card(&theirs, Some(edit.rating)), now))?;
     // (the stars of another than the library's first person are not on the card)
-    if theirs.is_some() { marks::rate(library, data, id, edit.rating, now, noted) } else { Ok(book) }
+    // (nor are those the form was given as they could not be read, and gives back, said by anyone)
+    if theirs.is_some() && shown != Some(index::halves(edit.rating)) { marks::rate(library, data, id, edit.rating, now, noted) } else { Ok(book) }
 }
 
 /// The stars an edit writes on the card: those given when they are the library's first person's
