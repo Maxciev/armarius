@@ -145,6 +145,7 @@ By TX1, on 2026-12-29: `measure --text new`, in release, on libraries of `make_l
 - **The memory taken while it is made**: 379 MB at the most for the whole of `measure` at 10,000 books, the books' cards and the words it draws from included.
 - **On plain English** (the pages of `docs/`, 2.4 MB), the same table weighs 40 MB for 100 MB of text: the made-up words do not flatter it.
 - **The room left free in the file** while it is made, a fifth of it at 1,000 books on a loaded computer (215 MB for 176), is given back at the end.
+- **In the window** (TX3, `window-run time --text`, five starts at each size, other sessions building on the same computer): a word typed key by key, from its last key to the books drawn, 65.5 ms at 1,000 books (59.0 to 72.6) and 242 ms at 10,000 (107 to 275); the slowest key to its letter shown, 14.5 and 11.5 ms.
 - **The ceilings** (TX3), in the workflow's job `budgets`: ten runs on ten of GitHub's Windows computers, on 10,000 books of 6,000 words (471 MB of text: with 60,000 the job would take some ten minutes more). The slowest of three words, medians of 15.1 to 21.3 ms: ceiling 42.6. A word being typed, 7.1 to 10.2: ceiling 20.4. The index, 43.6 to 43.8 MB for 100 MB of text (short books weigh more): ceiling 48. Made there in 19 to 50 s, one book at a time.
 
 ## Tried, and not tried
@@ -159,6 +160,11 @@ By TX1, on 2026-12-29: `measure --text new`, in release, on libraries of `make_l
 
 - Tried: 19 tests; every state looked at in light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and German; a place opened by the real reading engine on a made-up EPUB of four chapters, its parts at the addresses given and then at others: the four places opened the four right chapters both times, the book being open already for three of them.
 - Not tried: the real index, so no figure of time or size (the guesses shown in the pictures are the stand-in's); the window of the application; a book whose parts are of unequal length and whose place has no address, where `fraction` could fall at the end of the part before; a place in a PDF or an AZW3; Arabic and Hebrew looked at on the page.
+
+**The two joined (TX3, 2026-12-29)**, in the real window, on Windows.
+
+- Tried, on 1,000 made-up EPUBs of 60,000 words: the index made from its page (12 to 14 s, 176 MB; 40 s and 157 MB were announced), a word typed and the books that hold it counted from their files (296 both ways), a place found opened on the very word with the search beside it, two pages turned, the page kept unchanged, "Back to where I was", the Library's line, the index removed; in light at 1,280 by 820 and 400 by 600 in English, dark at 900 by 600 and light oak at 400 by 600 in German, light oak at 1,280 by 820 in English.
+- Not tried: a place in a PDF or an AZW3 in the window (by tests of the Rust only); a real library; the window's speed while an index is made on a laptop; the Mac and Linux.
 
 ### What only hands can do
 

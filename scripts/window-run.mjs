@@ -533,6 +533,22 @@ function probe(group, theme, lang, version, noSharp) {
       channel.port1.onmessage = () => done(performance.now());
       channel.port2.postMessage(0);
     });
+  // (what a wait that fails says: where the last clicks fell, whether the window lost the keyboard
+  // since, which closes a menu, and what is written)
+  const did = [];
+  const noted = (what) => did.push(`${Math.round(performance.now())} ${what}`) > 12 && did.shift();
+  const short = (e) => `${e?.tagName?.toLowerCase()}.${e?.className?.baseVal ?? e?.className} "${(e?.textContent ?? "").trim().slice(0, 40)}"`;
+  window.addEventListener("click", (e) => noted(`click on ${short(e.target)}`), true);
+  window.addEventListener("blur", (e) => e.target === window && noted("the window lost the keyboard"), true);
+  window.addEventListener("focus", (e) => e.target === window && noted("the window has the keyboard"), true);
+  W.lately = () =>
+    `now ${Math.round(performance.now())}; ${did.join("; ")}; open: ${[...document.querySelectorAll('[role="dialog"], [role="menu"], main h1')].map((e) => short(e)).join(", ")}; written: ${[
+      ...document.querySelectorAll('[role="alert"], [role="status"]'),
+    ]
+      .map((e) => e.textContent.trim())
+      .filter(Boolean)
+      .join(" | ")
+      .slice(0, 300)}`;
   /** Waits for `test` to hold in a frame, and gives the moment that frame was drawn. */
   W.drawnWhen = (test, timeout = 120_000) =>
     new Promise((done, failed) => {
@@ -545,7 +561,7 @@ function probe(group, theme, lang, version, noSharp) {
           held = false;
         }
         if (held) drawnNow().then(done);
-        else if (performance.now() - started > timeout) failed(new Error("not drawn in time"));
+        else if (performance.now() - started > timeout) failed(new Error(`not drawn in time: ${String(test).slice(0, 200)}; ${W.lately()}`));
         else requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);

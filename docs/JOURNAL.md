@@ -4958,6 +4958,23 @@ Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "C
 
 **Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
 
+### The text of every book, joined to the reader (session TX3, 2026-12-29)
+
+The page "In the text" on the real index, and a place found opened in the reader on its very word. How it stands: [TEXT.md](TEXT.md), "The two joined".
+
+- **The window's types were the Rust's**: nothing to bring together there. Three things were: the box is sent with its last space; the words handed to the reader are those of the book (`match`), not those typed; an address is asked only of the format it was found in.
+- **Opening a place found replaced the page where the reader had stopped**, as session TX2 had seen. A place asked for is now looked at: the page left stays the one kept until ten pages in a row have been turned forward, or the reader comes back to it. Six tests, which fail with the reader as it was.
+- **The whole road in the real window** (`window-run pages --only "text-*"`, on 1,000 made-up books of 60,000 words): the index made from its page in 12 to 14 s, 176 MB; "feauront" in 296 books, as many as their files hold; the place at 30 % opened at 30 %, the same words around; the page left kept; the Library's line; the index removed, its file gone. Light, dark and light oak, 1,280 by 820, 900 by 600 and 400 by 600, English and German: the pictures looked at.
+- **The guess is generous**: 40 s announced for 12 to 14, and 157 MB for 176. Left as it is.
+
+**The ceilings**, by the rule of `ci.yml`: ten runs on ten of GitHub's Windows computers, 10,000 books of 6,000 words (471 MB of text). The medians of the slowest of three words: 19.7, 19.4, 15.9, 19.6, 18.4, 19.3, 21.2, 15.1, 15.3, 21.3 ms; of a word being typed: 9.50, 9.76, 8.05, 9.51, 8.22, 8.58, 9.53, 7.13, 7.29, 10.2 ms. So 42.6 and 20.4 ms. The index weighs 43.6 to 43.8 MB for 100 MB of text at every run: 48 lets a tenth more in, and no more. The library of 6,000 words a book and not 60,000, so that the job `budgets` is two minutes longer and not ten.
+
+@@TIME@@
+
+**Chosen without asking** (the maintainer asleep): ten pages, the number that already counts as reading; the ceiling's short books; the Library's line still asks a whole search for its total (26 ms).
+
+**Not tried**: a real library or a real book; a place in a PDF or an AZW3 in the window; the window while an index is made on a laptop on its battery; the Mac and Linux.
+
 ### A note shown in its place (session RD4, 2026-12-29)
 
 A call to a note pressed in a book shows the note beside it, over the page, with "Go to the note" and a cross; Escape, a click beside, another page or another panel close it, and the focus goes back to the call. A link that calls no note goes where it went.
