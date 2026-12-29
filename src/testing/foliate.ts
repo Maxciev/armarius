@@ -74,7 +74,10 @@ export class FakeRenderer extends EventTarget {
     engine.work.push("styles");
     this.styles = styles;
   }
-  getContents(): { index?: number; doc: Document; overlayer?: Overlayer }[] {
+  /** The chapter after, or the one before: given by a test. */
+  nextSection?: () => Promise<void>;
+  prevSection?: () => Promise<void>;
+  getContents(): { index?: number; doc: Document; overlayer?: Pick<Overlayer, "add" | "remove"> }[] {
     return [];
   }
 }

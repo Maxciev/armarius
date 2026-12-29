@@ -1612,6 +1612,19 @@
       "justified": "Blocksatz",
       "ragged": "Flattersatz",
       "scrolled": "Fortlaufend"
+    },
+    "aloud": {
+      "name": "Vorlesen",
+      "play": "Abspielen",
+      "pause": "Pause",
+      "before": "Vorheriger Satz",
+      "after": "Nächster Satz",
+      "voice": "Stimme",
+      "speed": "Tempo",
+      "stop": "Vorlesen beenden",
+      "failed": "Die Stimme antwortet nicht: Das Vorlesen wurde angehalten.",
+      "noSpeech": "Vorlesen: auf diesem System nicht möglich, dessen Web-Engine keine Sprachausgabe hat.",
+      "noVoice": "Vorlesen: Dieser Computer hat keine Stimme für diese Sprache ({{language}}). Stimmen werden in den Einstellungen des Systems hinzugefügt."
     }
   },
   "enhance": {

@@ -1612,6 +1612,19 @@
       "justified": "Justified",
       "ragged": "Not justified",
       "scrolled": "Scrolled"
+    },
+    "aloud": {
+      "name": "Read aloud",
+      "play": "Play",
+      "pause": "Pause",
+      "before": "Sentence before",
+      "after": "Next sentence",
+      "voice": "Voice",
+      "speed": "Speed",
+      "stop": "Stop reading aloud",
+      "failed": "The voice does not answer: reading aloud stopped.",
+      "noSpeech": "Reading aloud: not on this system, whose web engine has no speech.",
+      "noVoice": "Reading aloud: this computer has no voice for this language ({{language}}). Voices are added in the system’s settings."
     }
   },
   "enhance": {

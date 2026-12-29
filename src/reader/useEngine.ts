@@ -65,9 +65,16 @@ export interface Engine extends Pick<Reader, "view" | "toc" | "fixed" | "rtl" | 
   hear: Hear;
 }
 
+/** What the pages of each book are dressed with. */
+const dressed = new WeakMap<FoliateView, string>();
+
 /** Size of a line and number of pages; the styles of the page itself. */
 function dress(shown: FoliateView, look: ReadingLook) {
   const renderer = shown.renderer;
+  // (the voice that reads aloud is in the look too, and changes nothing of the page)
+  const same = JSON.stringify({ ...look, rate: undefined, voices: undefined });
+  if (dressed.get(shown) === same) return;
+  dressed.set(shown, same);
   // (given again, it would lay the page out again)
   const flow = look.flow === "scrolled" ? "scrolled" : "paginated";
   if (renderer.getAttribute("flow") !== flow) renderer.setAttribute("flow", flow);

@@ -1693,6 +1693,19 @@
       "justified": "Giustificato",
       "ragged": "Non giustificato",
       "scrolled": "A scorrimento"
+    },
+    "aloud": {
+      "name": "Leggi ad alta voce",
+      "play": "Leggi",
+      "pause": "Pausa",
+      "before": "Frase precedente",
+      "after": "Frase successiva",
+      "voice": "Voce",
+      "speed": "Velocità",
+      "stop": "Interrompi la lettura ad alta voce",
+      "failed": "La voce non risponde: la lettura ad alta voce si è fermata.",
+      "noSpeech": "Lettura ad alta voce: non su questo sistema, il cui motore web non ha la sintesi vocale.",
+      "noVoice": "Lettura ad alta voce: questo computer non ha una voce per questa lingua ({{language}}). Le voci si aggiungono nelle impostazioni del sistema."
     }
   },
   "enhance": {

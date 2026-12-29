@@ -1612,6 +1612,19 @@
       "justified": "İki yana yaslı",
       "ragged": "Yaslanmamış",
       "scrolled": "Kaydırmalı"
+    },
+    "aloud": {
+      "name": "Sesli oku",
+      "play": "Oku",
+      "pause": "Duraklat",
+      "before": "Önceki cümle",
+      "after": "Sonraki cümle",
+      "voice": "Ses",
+      "speed": "Hız",
+      "stop": "Sesli okumayı bitir",
+      "failed": "Ses yanıt vermiyor: sesli okuma durdu.",
+      "noSpeech": "Sesli okuma: web motorunda konuşma sentezi olmayan bu sistemde kullanılamaz.",
+      "noVoice": "Sesli okuma: bu bilgisayarda bu dil ({{language}}) için ses yok. Sesler sistemin ayarlarından eklenir."
     }
   },
   "enhance": {

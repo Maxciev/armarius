@@ -136,6 +136,9 @@ export interface FoliateRenderer extends HTMLElement {
   getSpreadOf?: (section: FoliateBook["sections"][number]) => { index: number } | undefined;
   /** Turns to the page that holds this. */
   scrollToAnchor?: (anchor: Range | Element | number, select?: boolean) => Promise<void>;
+  /** The part of the book after the one shown, or before it. Nothing while a page is being turned. */
+  nextSection?: () => Promise<void>;
+  prevSection?: () => Promise<void>;
   setStyles?: (css: string | [string, string]) => void;
   /** The page shown of the chapter (from 1), and the chapter's pages plus two (one blank at each end). */
   page?: number;

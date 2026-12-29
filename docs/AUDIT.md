@@ -3712,7 +3712,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD4 | Footnotes in place (**done**, 2026-12-29) | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
 | RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
 | RD6 | A scrolled view, justification, a typeface of one's own (**done**, 2026-12-29) | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
-| RD7 | Reading aloud | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
+| RD7 | Reading aloud (**done**, 2026-12-29) | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
 | RD8 | Comics: pages, direction, size | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
 | TX1 | The text's index, in the Rust (**done**, 2026-12-29) | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
@@ -3853,6 +3853,15 @@ READER.md, decisions 10 and 11. The look gains `flow` ("pages", "scrolled"), `ju
 READER.md, decision 12. **First, tried**: `speechSynthesis` in the three windows (WebView2 here; WebKit by `scripts/webkit-run.mjs` or the workflow "Window"); READER.md is put right. A tool "Read aloud": play and pause, the sentence before and after, the voice among those of the book's language, the speed; the sentence said marked on the page; the page turned as it goes; stopped when the book is left. With no voice, no button, and a line in "Display".
 
 **Done when**: tests with a stand-in of `speechSynthesis` show the sentences said in order, pause and resume, the next section taken up, the mark moved, everything stopped at the closing; said plainly what was heard for real and where.
+
+**Done on 2026-12-29** (the journal, "A book read aloud").
+
+- **Heard by an ear: nothing.** The sound was off. A voice of Windows read a made-up book in the application's own window, its events followed; on a Mac the voices answer in a WKWebView, outside Armarius; on Linux WebKitGTK has no `speechSynthesis`, so no button there, and a line in "Display".
+- "Read aloud" (Ctrl+Shift+U) opens a strip under the page: the sentence before, play and pause, the sentence after, the voice, the speed. Voice (one a language) and speed are kept with the look.
+- 14 tests on a stand-in of `speechSynthesis` (`readerAloud.test.tsx`), 7 on the cutting of sentences.
+- `tts.js` is not used, for three faults seen in it (READER.md, "Changed while built").
+- The first file: 539.00 kB to 539.30 (ceiling 600). The strip and its voices, 9.74 kB, are read when asked for.
+- Put right on the way: a call to a note pressed at the very moment the page appeared was not heard (RD4), which made its tests fail now and then.
 
 ### RD8. Comics: pages, direction, size
 

@@ -75,7 +75,7 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
   const panelOpener = useRef<HTMLElement | null>(null);
 
   const ready = status === "ready";
-  const reader: Reader = { book, format, view, ready, toc, fixed, rtl, at, look, onLook, start: arrived, panel, open: setPanel, goTo, turn, kept, keep };
+  const reader: Reader = { book, format, view, ready, toc, fixed, shown: showing, rtl, at, look, onLook, start: arrived, panel, open: setPanel, goTo, turn, kept, keep };
   const tools = TOOLS.filter((tool) => tool.offered?.(reader) ?? true);
   const opened = tools.find((tool) => tool.panel && tool.name === panel);
   const [passage, leavePassage] = usePassage({ hear, view, stage, offered: tools.some((tool) => offeredFor(tool, reader).length > 0) });

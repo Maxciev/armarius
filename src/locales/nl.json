@@ -1612,6 +1612,19 @@
       "justified": "Uitgevuld",
       "ragged": "Niet uitgevuld",
       "scrolled": "Scrollend"
+    },
+    "aloud": {
+      "name": "Voorlezen",
+      "play": "Afspelen",
+      "pause": "Pauze",
+      "before": "Vorige zin",
+      "after": "Volgende zin",
+      "voice": "Stem",
+      "speed": "Snelheid",
+      "stop": "Voorlezen stoppen",
+      "failed": "De stem antwoordt niet: het voorlezen is gestopt.",
+      "noSpeech": "Voorlezen: niet op dit systeem, waarvan de webengine geen spraak heeft.",
+      "noVoice": "Voorlezen: deze computer heeft geen stem voor deze taal ({{language}}). Stemmen voeg je toe in de instellingen van het systeem."
     }
   },
   "enhance": {

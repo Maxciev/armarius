@@ -17,4 +17,6 @@ import "../reader/NotesOver";
 import "../reader/NotesPanel";
 import "../components/BookNotes";
 import "../reader/Search";
+import "../reader/AskVoices";
+import "../reader/Aloud";
 import "../components/EditDialog";

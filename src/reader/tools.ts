@@ -9,6 +9,7 @@ import { late } from "./late";
 import type { NotesKept } from "./notesKept";
 import type { Passage, Reader, ReaderPart } from "./reader";
 import { SearchAsked } from "./SearchAsked";
+import { ALOUD, VOICES, voicesFor } from "./voices";
 
 /** A key held with others. On a Mac, `ctrl` is ⌘. */
 export interface ToolKey {
@@ -112,5 +113,17 @@ export const TOOLS: readonly ReaderTool[] = [
     offered: (reader) => !!notes(reader),
     act: (reader) => void notes(reader)?.of.mark(),
     on: (reader) => !!notes(reader)?.marked,
+  },
+  // (the voices are asked for every book whose text there is; the button waits for one that speaks its language)
+  { name: VOICES, label: "reading.aloud.name", offered: ({ fixed }) => !fixed, over: late(() => import("./AskVoices")) },
+  {
+    name: ALOUD,
+    label: "reading.aloud.name",
+    button: "end",
+    key: { key: "U", ctrl: true, shift: true },
+    offered: ({ fixed, book, kept }) => !fixed && voicesFor(book, kept[VOICES]).length > 0,
+    act: ({ keep, kept }) => keep(ALOUD, !kept[ALOUD]),
+    on: ({ kept }) => !!kept[ALOUD],
+    over: late(() => import("./Aloud")),
   },
 ];

@@ -1774,6 +1774,19 @@
       "justified": "Wyjustowany",
       "ragged": "Niewyjustowany",
       "scrolled": "Przewijanie"
+    },
+    "aloud": {
+      "name": "Czytaj na głos",
+      "play": "Czytaj",
+      "pause": "Pauza",
+      "before": "Poprzednie zdanie",
+      "after": "Następne zdanie",
+      "voice": "Głos",
+      "speed": "Szybkość",
+      "stop": "Zakończ czytanie na głos",
+      "failed": "Głos nie odpowiada: czytanie na głos zostało przerwane.",
+      "noSpeech": "Czytanie na głos: niedostępne w tym systemie, którego silnik WWW nie ma syntezy mowy.",
+      "noVoice": "Czytanie na głos: ten komputer nie ma głosu dla tego języka ({{language}}). Głosy dodaje się w ustawieniach systemu."
     }
   },
   "enhance": {
