@@ -3710,7 +3710,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD2 | Searching in a book (**done**, 2026-12-29) | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
 | RD3 | Highlights, notes, bookmarks (**done**, 2026-12-29; shown once RD1 is merged) | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
 | RD4 | Footnotes in place (**done**, 2026-12-29) | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
-| RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
+| RD5 | The dictionary (**done**, 2026-12-29) | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
 | RD6 | A scrolled view, justification, a typeface of one's own (**done**, 2026-12-29) | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
 | RD7 | Reading aloud (**done**, 2026-12-29) | a new `src/reader/Aloud.tsx`, `tools.ts`, `view.d.ts`, `src/locales/`, styles | RD0 |
 | RD8 | Comics: pages, direction, size (**done**, 2026-12-29) | `vendor/foliate-js/` (`comic-book.js`, `pdf.js`, `fixed-layout.js`), the panel "Display", `reading.ts`, `bookfile.rs` (`ComicInfo.xml`), `commands/reader.rs`, `src/locales/` | RD6 |
@@ -3833,6 +3833,15 @@ READER.md, decision 8. The engine's `link` listened to; a call shows its note in
 READER.md, decision 9. **First, read** on Wiktionary's own pages what its API gives for a word, in English and in another language, and under what terms; READER.md is put right. Then `dictionary.rs` (through `net.rs`, with its pace, its limits and `ARMARIUS_SOURCES_AT`), `define`, the setting (off) and its line in Settings › Sources; in the reader, "Define" for a selection of one to three words, a small panel with the meanings and where they come from. The README's "Privacy" says what is sent.
 
 **Done when**: tests on a stand-in show a word defined, a word unknown, the source silent, `dictionaryOff` while the setting is off (no call made); the window's tests show the panel and the way to Settings when it is off.
+
+**Done on 2026-12-29** (the journal, "A word looked up"). `src-tauri/src/dictionary.rs` asks and reads, `src/reader/Define.tsx` shows.
+
+- **Read first**: only the English Wiktionary has an API of meanings. The others give a page, laid out in each language in its own way: a table of fourteen of them, and the English one for the rest and for a word the book's own does not know.
+- `Definition` gains `saidIn`: the meanings may be in English for a book that is not.
+- No error says the word, for errors are written in the journal of faults.
+- "Define" does not depend on the notes: it shows while they are hidden. The panel is the footnotes', shared (`NoteBeside.tsx`).
+- The first file: 542.26 kB, from 541.42. The panel, read late: 2.9 kB.
+- Not tried: Armarius asking the real Wiktionary, in its own window (line M-RD5 of the check-list).
 
 ### RD6. A scrolled view, justification, a typeface of one's own
 

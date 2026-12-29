@@ -142,6 +142,8 @@
     "io": "Dosya hatası: {{detail}}",
     "internal": "Beklenmeyen hata: {{detail}}",
     "panic": "Armarius kendi içinde bir hataya takıldı: {{detail}}. Hata günlüğüne yazıldı (İletiler).",
+    "dictionaryOff": "Sözlük kapalı. İnternetteki Vikisözlük’e sorar: Ayarlar’da, Kaynaklar bölümünde açın.",
+    "dictionaryNothing": "Vikisözlük bu sözcüğü bilmiyor.",
     "network": "Ağ hatası: {{detail}}",
     "source": "Bir kaynak hatayla yanıt verdi: {{detail}}",
     "hardcoverToken": "Hardcover anahtarı reddetti; Ayarlar’dan kontrol edin. ({{detail}})",
@@ -1014,6 +1016,15 @@
       },
       "keyList": "Kitabın vurguları, notları ve yer imleri",
       "keyMark": "Sayfaya yer imi koy ya da kaldır"
+    },
+    "define": {
+      "label": "Anlam",
+      "action": "Tanımla",
+      "asking": "“{{word}}” aranıyor…",
+      "again": "Yeniden sor",
+      "title": "Sözlük",
+      "hint": "Kitapta seçilen bir sözcüğün yanındaki “Tanımla”, anlamını özgür sözlük Vikisözlük’e sorar. Yalnızca sözcük ve kitabın dili gönderilir. O dildeki Vikisözlük sözcüğü bilmiyorsa İngilizce olana sorulur.",
+      "on": "Sözcükleri Vikisözlük’te ara"
     }
   },
   "mail": {
