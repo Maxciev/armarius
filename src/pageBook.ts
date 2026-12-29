@@ -1,6 +1,6 @@
-// An EPUB made of pages that does not say so: read as the pages it is.
+// An EPUB, or an AZW3, made of pages that does not say so: read as the pages it is.
 //
-// A comic or a picture book turned into an EPUB by a program that kept its pages but not the
+// A comic or a picture book turned into one by a program that kept its pages but not the
 // word that they are pages (a Kindle comic passed through calibre, say) has, for every document
 // of its spine, a page of a fixed size (`<meta name="viewport" content="width=…, height=…">`) with
 // a picture for all its content. Its package says nothing of a fixed layout, so a reader takes it
@@ -72,18 +72,19 @@ export function madeOfPages(kinds: DocumentKind[]): boolean {
 /** The part of a book (foliate-js) this needs. */
 export interface PagedBook {
   rendition?: { layout?: string; spread?: string };
-  sections?: { createDocument?: () => Promise<Document> }[];
+  /** `linear`: a part of an AZW3 that holds nothing says "no", and has no document. */
+  sections?: { linear?: string; createDocument?: () => Promise<Document> }[];
 }
 
 /**
- * Looks at an EPUB that does not say it has a fixed layout, document after document, and when it
+ * Looks at an EPUB or an AZW3 that does not say it has a fixed layout, document after document, and when it
  * is made of pages tells the copy in memory so (its layout "pre-paginated", one page a screen
  * unless it says how its pages pair). Stops at the first document that is not a page or a
  * picture: a book of text costs the reading of its first document. True when the book is now read
  * as pages.
  */
 export async function readAsPages(book: PagedBook): Promise<boolean> {
-  const sections = book.sections ?? [];
+  const sections = (book.sections ?? []).filter(({ linear, createDocument }) => createDocument || linear !== "no");
   if (book.rendition?.layout === "pre-paginated" || sections.length < 2 || sections.length > MOST_DOCUMENTS) return false;
   const kinds: DocumentKind[] = [];
   for (const section of sections) {

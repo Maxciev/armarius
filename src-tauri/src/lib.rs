@@ -2860,6 +2860,8 @@ pub fn run() {
             commands::fields::field_remove,
             commands::fields::field_books,
             commands::fields::calibre_columns_bring,
+            commands::reader::reading_save_book,
+            commands::reader::reading_hints,
             commands::reading_life::book_set_read,
             commands::reading_life::book_set_aside,
             commands::reading_life::book_finished,
