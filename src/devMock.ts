@@ -577,7 +577,7 @@ export function installDevMock() {
           };
         }
         case "taking_state":
-          return { possible: true, from: takingFrom, hasPassword: !!takingFrom } satisfies TakingState;
+          return { possible: true, from: takingFrom, hasPassword: !!takingFrom, keysInVault: false } satisfies TakingState;
         case "taking_look": {
           await new Promise((done) => setTimeout(done, 700));
           const books = ((await readJson("/dev/library.json")) as unknown[] | null)?.length ?? 0;
@@ -600,7 +600,7 @@ export function installDevMock() {
         }
         case "taking_forget":
           takingFrom = null;
-          return { possible: true, from: null, hasPassword: false } satisfies TakingState;
+          return { possible: true, from: null, hasPassword: false, keysInVault: false } satisfies TakingState;
         case "taking_cancel":
         case "cancel_library_adopt":
           return null;

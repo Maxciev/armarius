@@ -269,25 +269,43 @@ fn files_and_covers_follow_the_computer_s_but_for_what_is_this_device_s_own() {
     assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(200));
     assert!(bin::list(&two.phone.join(LIBRARY_DIR)).unwrap().is_empty(), "what came from the computer is the computer's to replace");
 
+    // a file the computer now calls by other capitals, and one it adds under a name used here
+    fs::remove_file(there.join("New.azw3")).unwrap();
+    let new = file(&there, "NEW.azw3", "AZW3", &bytes(4, 901));
+    let theirs = file(&there, "own.TXT", "TXT", b"made there");
+    two.change(&two.computer, 0, |card| {
+        card.files.retain(|file| file.format != "AZW3");
+        card.files.extend([new.clone(), theirs.clone()]);
+    });
+    two.take();
+    assert_eq!(files(&here), ["Book 0.pdf", "NEW.azw3", "own.TXT"]);
+    assert!(fs::read(here.join("NEW.azw3")).unwrap() == bytes(4, 901) && fs::read(here.join("own.TXT")).unwrap() == b"made there");
+    let in_bin = |what: &[u8]| folder_bytes(&bin::dir(&two.phone.join(LIBRARY_DIR))).values().any(|bytes| bytes == what);
+    assert!(in_bin(b"made here") && !in_bin(&bytes(3, 900)));
+    // (and put back under another name, it is this device's own again)
+    let own = file(&here, "Kept.txt", "TXT", b"made here");
+    two.change(&two.phone, 0, |card| card.files.push(own.clone()));
+
     // the computer takes a file back; the phone changed the other, and the cover
     let mine = file(&here, "Book 0.pdf", "PDF", b"changed here");
     fs::write(here.join(COVER_FILE), picture(10)).unwrap();
     two.change(&two.phone, 0, |card| card.files[0] = mine.clone());
     let again = file(&there, "Book 0.pdf", "PDF", &bytes(300, 100_000));
-    fs::remove_file(there.join("New.azw3")).unwrap();
+    fs::remove_file(there.join("NEW.azw3")).unwrap();
+    fs::remove_file(there.join("own.TXT")).unwrap();
     fs::write(there.join(COVER_FILE), picture(220)).unwrap();
     two.change(&two.computer, 0, |card| {
         card.files.retain(|file| file.format == "EPUB");
         card.files.push(again.clone());
     });
     assert_eq!(counts(&two.take()), (0, 1, 6, 0));
-    assert_eq!((files(&here), here.join("New.azw3").exists()), (vec!["Book 0.pdf".to_string(), "Own.txt".to_string()], false));
+    assert_eq!((files(&here), here.join("NEW.azw3").exists()), (vec!["Book 0.pdf".to_string(), "Kept.txt".to_string()], false));
     assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(300, 100_000));
     assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(10), "a cover chosen here stays");
     // the file changed here is in the library's bin
     let binned = bin::list(&two.phone.join(LIBRARY_DIR)).unwrap();
-    assert_eq!(binned.len(), 1, "{binned:?}");
-    assert!(folder_bytes(&bin::dir(&two.phone.join(LIBRARY_DIR))).values().any(|bytes| bytes == b"changed here"));
+    assert_eq!(binned.len(), 2, "{binned:?}");
+    assert!(in_bin(b"changed here"));
 
     // a cover that the computer has no more goes, where it was not changed here
     fs::remove_file(two.at(&two.computer, 1).join(COVER_FILE)).unwrap();

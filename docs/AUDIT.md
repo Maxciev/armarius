@@ -4074,6 +4074,7 @@ READING-LIFE.md, decisions 3 and 7 to 9. The card that asks the rating; "Read ne
   **Done on 2026-12-29**, before the end of wave 3, EV1 waiting for RD1. The Rust compiles without a warning and links for Android; 39 commands of 187 are a computer's alone. The rule for the next sessions is in EVERYWHERE.md, "What a phone does not have". On a computer: the same commands, the same crates. Not tried: anything that runs. For EV5: the window does not know it is on a phone. For EV6: no command opens a library on one, and a password would be kept in the settings file.
 - **EV5. The window in a hand**: under 480 points, by a finger.
 - **EV6. A phone takes its books from a computer**: decision 13.
+  **Done on 2026-12-29.** `served/sync.rs` gives the cards, the covers and the files, behind the sharing's password and a switch of its own; `taking.rs` asks, writes in the application's own folder, goes on after a cut, and brings up to date without losing what was changed here. A phone's first page asks for the computer's address and password in place of a folder; so does Settings › My library. EVERYWHERE.md, "How a phone takes its books". Tried between two Armarius on one computer (`scripts/taking-run.mjs`); on Android it compiles and no more. Left out: giving back what the phone changed; Android's own store for the password.
 
 ### W0. English read as the other languages are
 

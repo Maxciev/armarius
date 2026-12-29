@@ -74,9 +74,30 @@ Built by EV4 (2026-12-29). `desktop` and `mobile` are set by Tauri's own build: 
 | The window's place, its profile, its desktop, the data of the builds named Librarian | `window_place.rs`, `profile.rs`, `desktop.rs`, `migrate.rs` |
 | The watch on the folder | not started; `folder/watch.rs` stays, for its `hold` |
 | The system's bin | the library's own is the only one |
-| The system's secure store | not asked: the keys stay in the settings file, in the application's own folder (EV6 is to look at Android's own store before a phone keeps a password) |
+| The system's secure store | not asked: the keys stay in the settings file, in the application's own folder (what EV6 made of it is below, "A password on a phone") |
+| A folder to choose | the first page asks for the computer to take books from (`taking.rs`, `components/Taking.tsx`) |
 
-**The window does not know yet that it is on a phone**: a command left out answers as a name that does not exist. Hiding what calls them is EV5's.
+**The window knows it is on a phone** by `app_info` (`phone`), since EV6: its first page and Settings › My library ask for a computer, not a folder. On a computer, `ARMARIUS_AS_PHONE=1` says the same, for the runs. Hiding what calls the commands left out is EV5's.
+
+## How a phone takes its books
+
+Built by EV6 (2026-12-29). `src-tauri/src/taking.rs`; what is asked is in NETWORK.md, "By EV6". It is not under `cfg(mobile)`: a computer runs the same code, and that is how it is tried.
+
+```
+<data>/library/              the library made here: folders and cards like any other's
+<data>/taking.json           the computer: its address, its name, its library, the shelves chosen, the last time. Never the password
+<data>/taken/<print>.json    each book as it was last given: what tells the computer's changes from the phone's
+<data>/taking/<print>/       a book on its way, removed once it is in its place
+```
+
+- **It writes in the library it made and in no other.** With another one open, it refuses (`takingOther`), so a computer's own library cannot be reached by it.
+- **A book comes whole.** Its folder is made apart, then takes its place in one move, its card in it. A phone stopped in the middle leaves no half book.
+- **A cut is gone on with**: three tries, begun anew each time something came, then it stops and says so. What came of a file is kept, and the next time asks for the rest of it if the computer's file is still the same; a file put together of two pieces is compared with the print on the card, and asked again whole when it differs.
+- **Asked again, it takes what changed.** A card changed on both sides takes each field from the side that changed it, and the phone's where both did. A file or a cover changed on the phone stays; a file of the phone's that gives way to the computer's goes to the library's bin.
+- **Nothing is removed by it.** A book that left the shelves chosen, or the library, stays on the phone and is counted. One removed on the phone comes back while it is among what is taken: choose fewer shelves.
+- **Not taken**: the shelves themselves, the fields of one's own that the library defines (a card's values come), the notes, the reading places.
+
+**A password on a phone.** The sharing's password stays in `settings.json`, not encrypted, in the application's private folder. Android's own store (its Keystore) is reached through Java, and nobody could run it here: code for it would have been written blind, and a fault there loses the password or refuses to start. What makes it bearable `[thought]`: Android lets no other application read that folder and encrypts it with the phone's lock; the password opens the sharing alone, from the house alone; the window says where it is kept, and "Forget this computer" removes it. For the session that makes the Android project: try the crate `android-native-keyring-store`; set `allowBackup` to false, else the settings file can go with Google's backup; ask for `INTERNET`, and see whether the Android version aimed at wants a leave of its own for the local network.
 
 ## What is kept, and where
 
@@ -109,7 +130,9 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 ### Changed while built
 
-Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them (EV4).
+**By EV6: a phone does not give back its own files yet.** Decision 13 says that it does (its places, its journal, its notes). What a phone changes is written on the phone, in its library's `.armarius/computers/<its own>/` as on any computer, and stays there: the window says so before books are taken. Giving it back needs the server to write in the library for a caller, which it does for nothing but the part read; that is read again by the review of the server (NWR) first, and what is given back has to be put together as EV1 does it, which is not merged. It is a line of the roadmap.
+
+By EV4: nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them (EV4).
 
 ## Tried, and not tried
 
@@ -118,6 +141,12 @@ Nothing in the contract. Decision 12 named six things; the home server, a folder
 - Tried, on GitHub's Linux, by Android's own compiler (its NDK), for a 64-bit ARM and Android 7: the Rust compiles without a warning and links into the library an application loads (31.7 MB), with the function Android calls to start it.
 - **Not tried: running it.** No application was put together (`gen/android` is not made), none was started, on a phone nor on an emulator. That a page shows, that a file is written, that a call to the network goes through is not known.
 - Not tried: iOS; Android on another processor (32-bit, or the 64-bit Intel of the emulators).
+
+**A phone takes its books (EV6, 2026-12-29)**
+
+- Tried: `taking.rs` against the real server, in the tests, and two Armarius built for release, each in its window on this computer, one of them as a phone at 400 by 600 (`scripts/taking-run.mjs`, on `127.0.0.1` and 60 made-up books): a shelf taken over a line cut every 60,000 bytes, the whole library with the program ended in the middle, both sides changed, the computer away. Every file compared byte for byte.
+- On Android: it compiles (`phone.yml`). **Not tried: running it there**, so neither its folder, nor its network, nor what Android does to a taking when the screen goes dark `[thought: it stops it, and the next one goes on]`.
+- Not tried: the house's Wi-Fi; two real computers; a large library, or books of hundreds of megabytes.
 
 ### What only hands can do
 

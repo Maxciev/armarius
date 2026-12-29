@@ -27,11 +27,13 @@ pub struct TakingState {
     from: Option<Kept>,
     /// Whether its password is saved: never the password.
     has_password: bool,
+    /// Whether the system's secure store keeps it; a phone has none (docs/EVERYWHERE.md).
+    keys_in_vault: bool,
 }
 
 fn state_of(data: &Path) -> TakingState {
     let has_password = settings::load(data).taking_password.is_some_and(|password| !password.is_empty());
-    TakingState { possible: taking::possible(data), from: taking::kept(data), has_password }
+    TakingState { possible: taking::possible(data), from: taking::kept(data), has_password, keys_in_vault: settings::keys_in_vault() }
 }
 
 #[tauri::command]

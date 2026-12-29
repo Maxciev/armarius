@@ -659,7 +659,7 @@ impl Taking<'_> {
         fs::create_dir_all(&dir).map_err(unwritten)?;
         let id = percent_encode(&card.id);
         let mut coming = Coming { dir, files: Vec::new(), cover: None };
-        let size = wanted.iter().map(|n| given.files[*n].size).sum();
+        let size = wanted.iter().fold(0u64, |sum, n| sum.saturating_add(given.files[*n].size));
         let told = std::cell::Cell::new(Instant::now());
         let say = |came: u64| (self.tell)(Came::Progress(Progress { done, total, title: card.title.clone(), came, size }));
         say(0);
@@ -687,7 +687,7 @@ impl Taking<'_> {
                 self.computer.file(&path, file.size, &to, &moved)?;
                 print = create::hash_file(&to)?.0;
             }
-            before += file.size;
+            before = before.saturating_add(file.size);
             let said = card.files.iter().find(|other| other.name == file.name).cloned().unwrap_or_default();
             coming.files.push((n, card::BookFile { name: file.name.clone(), size: file.size, sha256: Some(print), ..said }));
         }
@@ -738,7 +738,8 @@ impl Taking<'_> {
     /// A book that is here, and changed on the computer.
     fn change(&mut self, dir: &Path, given: &CardGiven, theirs: Card, record: Option<&Record>, at: (usize, usize)) -> AppResult<()> {
         let mine = Card::read(dir)?;
-        let entry = |card: &Card, name: &str| card.files.iter().find(|file| file.name == name).cloned();
+        // (by a name as a folder of Windows or of the Mac knows it: "A.epub" is "a.epub")
+        let entry = |card: &Card, name: &str| card.files.iter().find(|file| names::key(&file.name) == names::key(name)).cloned();
         let there = |file: &card::BookFile| own_file(dir, &file.name).and_then(|path| fs::metadata(path).ok()).is_some_and(|about| about.len() == file.size);
         let was_given = |file: &FileGiven| record.is_some_and(|record| record.given.contains(file));
         // The files to bring: one the computer changed; one the card here has and the disk has not. (One
@@ -762,8 +763,12 @@ impl Taking<'_> {
         // as it was given and still is: the computer's to replace or to take back
         let untouched = |file: &card::BookFile| there(file) && record.is_some_and(|record| record.card.files.contains(file));
         for (n, file) in &coming.files {
-            if let Some(here) = entry(&mine, &file.name).filter(|here| !untouched(here)) {
+            // (a file the card here does not name is this device's too)
+            let here = entry(&mine, &file.name).unwrap_or_else(|| card::BookFile { name: file.name.clone(), ..Default::default() });
+            if !untouched(&here) {
                 bin::file_away(self.library, dir, &here, &mine.title)?;
+            } else if here.name != file.name {
+                fs::remove_file(dir.join(&here.name))?;
             }
             durable::rename(&coming.file(*n), &dir.join(&file.name)).map_err(unwritten)?;
         }
@@ -772,7 +777,8 @@ impl Taking<'_> {
             let came = coming.files.iter().map(|(_, came)| came).find(|came| came.name == file.name).cloned();
             files.extend(came.or_else(|| entry(&mine, &file.name)));
         }
-        let (gone, own): (Vec<_>, Vec<_>) = mine.files.iter().filter(|file| given.files.iter().all(|other| other.name != file.name)).cloned().partition(|file| untouched(file));
+        let (gone, own): (Vec<_>, Vec<_>) =
+            mine.files.iter().filter(|file| given.files.iter().all(|other| names::key(&other.name) != names::key(&file.name))).cloned().partition(|file| untouched(file));
         files.extend(own);
 
         let cover_here = fs::read(dir.join(COVER_FILE)).ok().as_deref().map(print_of_bytes);
@@ -808,7 +814,7 @@ impl Taking<'_> {
             }
         }
         let mut as_given = theirs;
-        as_given.files = files.into_iter().filter(|file| given.files.iter().any(|other| other.name == file.name)).collect();
+        as_given.files = files.into_iter().filter(|file| given.files.iter().any(|other| names::key(&other.name) == names::key(&file.name))).collect();
         self.keep(given, as_given, cover)?;
         drop(open);
         if let Ok(folder) = dir.strip_prefix(self.library) {

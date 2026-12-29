@@ -26,6 +26,8 @@ export interface TakingState {
   possible: boolean;
   from: TakenFrom | null;
   hasPassword: boolean;
+  /** Whether the system's secure store keeps the password (a phone has none). */
+  keysInVault: boolean;
 }
 
 /** What a computer has to give. */

@@ -139,13 +139,12 @@ function Choosing({ state, running, onTake }: { state: TakingState; running: boo
         </label>
         <label>
           {t("mail.password")}
-          <input type="password" dir="ltr" autoComplete="off" aria-describedby={kept ? `${id}-kept` : undefined} value={password} disabled={running} onChange={typed(setPassword)} />
+          <input type="password" dir="ltr" autoComplete="off" aria-describedby={`${id}-kept`} value={password} disabled={running} onChange={typed(setPassword)} />
         </label>
-        {kept ? (
-          <p id={`${id}-kept`} className="muted">
-            {t("mail.keep")}
-          </p>
-        ) : null}
+        <p id={`${id}-kept`} className="muted">
+          {kept ? `${t("mail.keep")} ` : null}
+          {t(state.keysInVault ? "served.vault" : "served.file")}
+        </p>
         <button type="submit" className={offer ? "secondary" : "primary"} disabled={looking || running || !address.trim() || (!password.trim() && !kept)}>
           {t(looking ? "taking.looking" : "taking.look")}
         </button>

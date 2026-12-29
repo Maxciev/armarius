@@ -37,7 +37,7 @@ function phone(from: TakenFrom | null = null) {
   let end: (report: TakingReport) => void = () => {};
   backend.answer("app_info", () => ({ version: "0.4.0", updates: false, phone: true }));
   backend.answer("get_library", () => (library ? backend.view() : null));
-  backend.answer("taking_state", () => ({ possible: true, from: known, hasPassword: !!known }));
+  backend.answer("taking_state", () => ({ possible: true, from: known, hasPassword: !!known, keysInVault: false }));
   backend.answer("taking_look", () => OFFER);
   backend.answer("taking_start", async (args) => {
     library = true;
@@ -51,7 +51,7 @@ function phone(from: TakenFrom | null = null) {
   });
   backend.answer("taking_forget", () => {
     known = null;
-    return { possible: true, from: null, hasPassword: false };
+    return { possible: true, from: null, hasPassword: false, keysInVault: false };
   });
   backend.install();
   render(<App />);
