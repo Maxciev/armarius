@@ -1,0 +1,555 @@
+//! A library taken from one Armarius by another, on this computer: the server of `served` gives a
+//! made-up library, `take` brings it into a data folder of its own. Where the network goes, or the
+//! other side says what it should not, something stands between the two (`Between`, `says`).
+
+use super::*;
+use crate::folder::bin::tests::folder_bytes;
+use crate::folder::card::{BookFile, CARD_FORMAT, SeriesRef};
+use crate::folder::shelves;
+use crate::served::Server;
+use crate::settings::Served;
+use serde_json::json;
+use std::net::{TcpListener, TcpStream};
+use std::sync::{Arc, Mutex};
+
+const PASSWORD: &str = "un été à lire";
+
+/// The computer: a library of six books and its server; and the phone's folder, empty.
+struct Two {
+    root: PathBuf,
+    library: PathBuf,
+    computer: PathBuf,
+    phone: PathBuf,
+    server: Server,
+    address: String,
+}
+
+impl Drop for Two {
+    fn drop(&mut self) {
+        self.server.stop();
+        index::close(&self.computer);
+        index::close(&self.phone);
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+fn id(n: usize) -> String {
+    format!("00000000-0000-4000-8000-{n:012}")
+}
+
+fn bytes(n: usize, size: usize) -> Vec<u8> {
+    (0..size).map(|at| ((at * 7 + at / 251 + n * 13) % 251) as u8).collect()
+}
+
+fn picture(red: u8) -> Vec<u8> {
+    let mut out = Vec::new();
+    image::RgbImage::from_pixel(60, 90, image::Rgb([red, 60, 30])).write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Jpeg).unwrap();
+    out
+}
+
+fn file(dir: &Path, name: &str, format: &str, bytes: &[u8]) -> BookFile {
+    fs::write(dir.join(name), bytes).unwrap();
+    BookFile { name: name.into(), format: format.into(), size: bytes.len() as u64, sha256: Some(print_of_bytes(bytes)), converted: None }
+}
+
+fn two(name: &str) -> Two {
+    let root = std::env::temp_dir().join(format!("armarius-taking-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let (library, computer, phone) = (root.join("books"), root.join("computer"), root.join("phone"));
+    folder::ensure_marker(&library, 0).unwrap();
+    fs::create_dir_all(&computer).unwrap();
+    fs::create_dir_all(&phone).unwrap();
+    library::write_config(&computer, &library::Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) }).unwrap();
+    for n in 0..6 {
+        let dir = library.join(format!("Author {n}/Book {n}"));
+        fs::create_dir_all(&dir).unwrap();
+        let mut card = Card {
+            format: CARD_FORMAT,
+            id: id(n),
+            title: format!("Book {n}"),
+            authors: vec![format!("Author {n}")],
+            series: Some(SeriesRef { name: "Saga".into(), index: Some(n as f64) }),
+            files: vec![file(&dir, "Été 100% #1.epub", "EPUB", &bytes(n, 5_000))],
+            origin: Some(card::Origin { calibre: Some(card::CalibreOrigin { id: 7, library: Some(root.to_string_lossy().into_owned()) }) }),
+            ..Default::default()
+        };
+        if n == 0 {
+            card.files.push(file(&dir, "Book 0.pdf", "PDF", &bytes(100, 400_000)));
+            // (one the card names and the disk has not: it is not given)
+            card.files.push(BookFile { name: "gone.mobi".into(), format: "MOBI".into(), size: 9, ..Default::default() });
+        }
+        if n < 3 {
+            fs::write(dir.join(COVER_FILE), picture(n as u8 * 40)).unwrap();
+            card.cover = Some(COVER_FILE.into());
+        }
+        card.write(&dir).unwrap();
+    }
+    index::scan(&library, &computer, |_, _| {}).unwrap();
+    let server = Server::new(&computer, Some("127.0.0.1:0".into()), |_| {});
+    server.follow(&Served { on: true, ..Default::default() }, Some(PASSWORD));
+    let address = server.state().addresses.remove(0);
+    Two { root, library, computer, phone, server, address }
+}
+
+impl Two {
+    fn take_from(&self, address: &str, shelves: Option<&[String]>) -> AppResult<Report> {
+        take(&self.phone, address, PASSWORD, shelves, 1_795_000_000, &AtomicBool::new(false), &|_| {})
+    }
+
+    fn take(&self) -> Report {
+        let report = self.take_from(&self.address, None).unwrap();
+        assert!(report.stopped.is_none() && report.failed.is_empty(), "{report:?}");
+        report
+    }
+
+    fn at(&self, data: &Path, n: usize) -> PathBuf {
+        let library = if data == self.phone { self.phone.join(LIBRARY_DIR) } else { self.library.clone() };
+        library.join(index::by_card_id(data, &id(n)).unwrap().unwrap().folder)
+    }
+
+    /// The book as the phone has it.
+    fn here(&self, n: usize) -> PathBuf {
+        self.at(&self.phone, n)
+    }
+
+    /// Changes a card on one side, as an application does: its library read again after.
+    fn change(&self, data: &Path, n: usize, change: impl Fn(&mut Card)) {
+        let dir = self.at(data, n);
+        // (a card's time is what tells that it changed: two writings of one millisecond are one)
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(Open::at(&dir).unwrap().write(change).unwrap());
+        self.read_again(data);
+    }
+
+    fn read_again(&self, data: &Path) {
+        let library = if data == self.phone { self.phone.join(LIBRARY_DIR) } else { self.library.clone() };
+        index::scan(&library, data, |_, _| {}).unwrap();
+    }
+}
+
+fn names_in(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir).unwrap().flatten().map(|entry| entry.file_name().to_string_lossy().into_owned()).collect();
+    names.sort();
+    names
+}
+
+fn counts(report: &Report) -> (usize, usize, usize, usize) {
+    (report.taken, report.changed, report.total, report.left)
+}
+
+#[test]
+fn a_library_is_taken_whole_and_the_computer_s_is_not_touched() {
+    let two = two("whole");
+    let before = folder_bytes(&two.library);
+    let (views, books, titles) = (Mutex::new(0), Mutex::new(HashSet::new()), Mutex::new(HashSet::new()));
+    let report = take(&two.phone, &two.address, PASSWORD, None, 1_795_000_000, &AtomicBool::new(false), &|came| match came {
+        Came::Library(view) => {
+            *views.lock().unwrap() += 1;
+            assert_eq!(view.books, 0, "the library is shown before its books come");
+        }
+        Came::Books(changed) => books.lock().unwrap().extend(changed.books.into_iter().map(|book| book.title)),
+        Came::Progress(progress) => {
+            assert!(progress.total == 6 && progress.came <= progress.size, "{progress:?}");
+            titles.lock().unwrap().insert(progress.title);
+        }
+    })
+    .unwrap();
+    assert_eq!((counts(&report), report.stopped.is_none(), report.failed.len()), ((6, 0, 6, 0), true, 0));
+    assert_eq!((*views.lock().unwrap(), books.lock().unwrap().len(), titles.lock().unwrap().len()), (1, 6, 6));
+    assert!(folder_bytes(&two.library) == before, "nothing is written in the library given");
+
+    let library = two.phone.join(LIBRARY_DIR);
+    assert_eq!(library::read_config(&two.phone).unwrap().library_folder.as_deref(), Some(&*library.to_string_lossy()));
+    // each book as it is there: its files, its cover, and what its card says
+    for n in 0..6 {
+        let (there, here) = (two.at(&two.computer, n), two.here(n));
+        assert_eq!(names_in(&there), names_in(&here));
+        let (theirs, mine) = (Card::read(&there).unwrap(), Card::read(&here).unwrap());
+        assert_eq!(mine.files, theirs.files.iter().filter(|file| file.name != "gone.mobi").cloned().collect::<Vec<_>>());
+        for file in &mine.files {
+            assert!(fs::read(there.join(&file.name)).unwrap() == fs::read(here.join(&file.name)).unwrap());
+        }
+        assert_eq!(fs::read(there.join(COVER_FILE)).ok(), fs::read(here.join(COVER_FILE)).ok());
+        assert_eq!((mine.title, mine.series, mine.cover, mine.origin), (theirs.title, theirs.series, theirs.cover, None));
+    }
+    // nothing of the way there is left
+    assert!(!two.phone.join(COMING_DIR).exists());
+    let known = kept(&two.phone).unwrap();
+    assert_eq!((known.address.as_str(), known.shelves, known.last.is_some()), (two.address.as_str(), None, true));
+    assert!(!fs::read_to_string(two.phone.join(KEPT_FILE)).unwrap().contains(PASSWORD));
+
+    // asked again, nothing is brought and nothing written
+    let taken = folder_bytes(&library);
+    assert_eq!(counts(&two.take()), (0, 0, 6, 0));
+    assert!(folder_bytes(&library) == taken);
+
+    // forgotten, the books stay
+    forget(&two.phone).unwrap();
+    forget(&two.phone).unwrap();
+    assert!(kept(&two.phone).is_none() && folder_bytes(&library) == taken);
+}
+
+#[test]
+fn the_books_of_the_shelves_chosen_and_no_other() {
+    let two = two("shelves");
+    let ids = index::ids_by_uuid(&two.computer).unwrap();
+    let shelf = |name: &str, books: &[usize]| shelves::create(&two.library, &two.computer, name, None, &books.iter().map(|n| ids[&id(*n)]).collect::<Vec<_>>(), 0).unwrap().id;
+    let (sea, sun, empty) = (shelf("Sea & sun", &[1, 2]), shelf("Sun", &[2, 3]), shelf("Empty", &[]));
+    let offer = look(&two.address, PASSWORD).unwrap();
+    assert_eq!((offer.books, offer.address.as_str()), (6, two.address.as_str()));
+    assert_eq!(offer.shelves.iter().map(|shelf| (shelf.name.as_str(), shelf.books)).collect::<Vec<_>>(), [("Sea & sun", 2), ("Sun", 2)]);
+    assert!(!two.phone.join("config.json").exists() && kept(&two.phone).is_none(), "looking keeps nothing");
+
+    let report = two.take_from(&two.address, Some(&[sea.clone(), sun, empty])).unwrap();
+    assert_eq!(counts(&report), (3, 0, 3, 0), "a book on two shelves comes once");
+    // another choice: what is no longer chosen stays, and is counted
+    let report = two.take_from(&two.address, Some(std::slice::from_ref(&sea))).unwrap();
+    assert_eq!(counts(&report), (0, 0, 2, 1));
+    assert!(two.here(3).is_dir());
+    // a shelf that is gone gives nothing, and takes nothing away
+    let report = two.take_from(&two.address, Some(&["gone".to_string()])).unwrap();
+    assert_eq!((counts(&report), index::count(&two.phone).unwrap()), ((0, 0, 0, 3), 3));
+}
+
+#[test]
+fn what_changed_on_either_side_is_kept() {
+    let two = two("changes");
+    two.take();
+    // the computer: a title, a rating; the phone: a rating, a day finished
+    two.change(&two.computer, 1, |card| {
+        card.title = "Another title".into();
+        card.rating = Some(2.0);
+        card.changed.insert("title".into(), "2026-12-29T00:00:00Z".into());
+    });
+    two.change(&two.phone, 1, |card| {
+        card.rating = Some(5.0);
+        card.finished = vec!["2026-12-28".into()];
+    });
+    // a book changed here alone is not asked for, nor changed
+    two.change(&two.phone, 2, |card| card.rating = Some(4.0));
+    let alone = folder_bytes(&two.here(2));
+    assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+    let card = Card::read(&two.here(1)).unwrap();
+    assert_eq!((card.title.as_str(), card.rating, card.finished.len(), card.changed.contains_key("title")), ("Another title", Some(5.0), 1, true));
+    assert!(folder_bytes(&two.here(2)) == alone);
+    // the next change is told from what was given the last time
+    two.change(&two.computer, 1, |card| card.title = "A third title".into());
+    two.take();
+    let card = Card::read(&two.here(1)).unwrap();
+    assert_eq!((card.title.as_str(), card.rating, card.finished.len()), ("A third title", Some(5.0), 1));
+    // a value taken away on the computer goes here too
+    two.change(&two.computer, 1, |card| card.series = None);
+    two.take();
+    assert_eq!(Card::read(&two.here(1)).unwrap().series, None);
+}
+
+#[test]
+fn files_and_covers_follow_the_computer_s_but_for_what_is_this_device_s_own() {
+    let two = two("files");
+    two.take();
+    let there = two.at(&two.computer, 0);
+    let here = two.here(0);
+    // the phone: a file of its own, and the EPUB removed; the computer: the PDF is another, and a new file
+    let own = file(&here, "Own.txt", "TXT", b"made here");
+    fs::remove_file(here.join("Été 100% #1.epub")).unwrap();
+    two.change(&two.phone, 0, |card| {
+        card.files.retain(|file| file.format != "EPUB");
+        card.files.push(own.clone());
+    });
+    let (pdf, new) = (file(&there, "Book 0.pdf", "PDF", &bytes(200, 300_000)), file(&there, "New.azw3", "AZW3", &bytes(3, 900)));
+    fs::write(there.join(COVER_FILE), picture(200)).unwrap();
+    two.change(&two.computer, 0, |card| {
+        card.files.retain(|file| file.format == "EPUB");
+        card.files.extend([pdf.clone(), new.clone()]);
+    });
+    assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+    let files = |dir: &Path| Card::read(dir).unwrap().files.into_iter().map(|file| file.name).collect::<Vec<_>>();
+    assert_eq!(files(&here), ["Book 0.pdf", "New.azw3", "Own.txt"]);
+    assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(200, 300_000) && fs::read(here.join("Own.txt")).unwrap() == b"made here");
+    assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(200));
+    assert!(bin::list(&two.phone.join(LIBRARY_DIR)).unwrap().is_empty(), "what came from the computer is the computer's to replace");
+
+    // the computer takes a file back; the phone changed the other, and the cover
+    let mine = file(&here, "Book 0.pdf", "PDF", b"changed here");
+    fs::write(here.join(COVER_FILE), picture(10)).unwrap();
+    two.change(&two.phone, 0, |card| card.files[0] = mine.clone());
+    let again = file(&there, "Book 0.pdf", "PDF", &bytes(300, 100_000));
+    fs::remove_file(there.join("New.azw3")).unwrap();
+    fs::write(there.join(COVER_FILE), picture(220)).unwrap();
+    two.change(&two.computer, 0, |card| {
+        card.files.retain(|file| file.format == "EPUB");
+        card.files.push(again.clone());
+    });
+    assert_eq!(counts(&two.take()), (0, 1, 6, 0));
+    assert_eq!((files(&here), here.join("New.azw3").exists()), (vec!["Book 0.pdf".to_string(), "Own.txt".to_string()], false));
+    assert!(fs::read(here.join("Book 0.pdf")).unwrap() == bytes(300, 100_000));
+    assert_eq!(fs::read(here.join(COVER_FILE)).unwrap(), picture(10), "a cover chosen here stays");
+    // the file changed here is in the library's bin
+    let binned = bin::list(&two.phone.join(LIBRARY_DIR)).unwrap();
+    assert_eq!(binned.len(), 1, "{binned:?}");
+    assert!(folder_bytes(&bin::dir(&two.phone.join(LIBRARY_DIR))).values().any(|bytes| bytes == b"changed here"));
+
+    // a cover that the computer has no more goes, where it was not changed here
+    fs::remove_file(two.at(&two.computer, 1).join(COVER_FILE)).unwrap();
+    two.change(&two.computer, 1, |card| card.cover = None);
+    two.take();
+    assert!(!two.here(1).join(COVER_FILE).exists() && Card::read(&two.here(1)).unwrap().cover.is_none());
+}
+
+#[test]
+fn a_book_of_the_same_name_has_a_folder_of_its_own() {
+    let two = two("names");
+    // (two of the computer's books with one author and one title)
+    two.change(&two.computer, 1, |card| (card.title, card.authors) = ("Book 0".into(), vec!["Author 0".into()]));
+    two.take();
+    let library = two.phone.join(LIBRARY_DIR);
+    assert_eq!(names_in(&library.join("Author 0")), ["Book 0", "Book 0 (2)"]);
+    // a book removed here comes again while it is given
+    index::forget(&two.phone, index::ids_by_uuid(&two.phone).unwrap()[&id(4)]).unwrap();
+    fs::remove_dir_all(library.join("Author 4")).unwrap();
+    assert_eq!(counts(&two.take()), (1, 0, 6, 0));
+    // one in its place that the index was not told of (a cut) is found, not taken twice
+    index::forget(&two.phone, index::ids_by_uuid(&two.phone).unwrap()[&id(5)]).unwrap();
+    assert_eq!(counts(&two.take()), (0, 0, 6, 0));
+    assert_eq!(names_in(&library.join("Author 5")), ["Book 5"]);
+}
+
+// ---------------------------------------------------------------- The network that goes
+
+/// Stands between the two: each question goes to the server, and `cut` says after how many bytes of
+/// its answer the line is cut, by the question and its number.
+struct Between {
+    address: String,
+    asked: Arc<Mutex<Vec<String>>>,
+}
+
+fn between(server: &str, cut: impl Fn(&str, usize) -> Option<usize> + Send + 'static) -> Between {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    let server = server.trim_start_matches("http://").to_string();
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let keeps = asked.clone();
+    std::thread::spawn(move || {
+        for (n, stream) in listener.incoming().enumerate() {
+            let Ok(mut caller) = stream else { return };
+            let mut head = Vec::new();
+            let mut one = [0u8];
+            while !head.ends_with(b"\r\n\r\n") && caller.read(&mut one).is_ok_and(|read| read == 1) {
+                head.push(one[0]);
+            }
+            let said = String::from_utf8_lossy(&head).into_owned();
+            let most = cut(&said, n);
+            keeps.lock().unwrap().push(said);
+            let Ok(mut there) = TcpStream::connect(&server) else { continue };
+            there.write_all(&head).unwrap();
+            let mut answer = Vec::new();
+            let _ = there.read_to_end(&mut answer);
+            answer.truncate(most.unwrap_or(usize::MAX));
+            let _ = caller.write_all(&answer);
+        }
+    });
+    Between { address, asked }
+}
+
+const PDF: &str = "Book%200.pdf";
+
+#[test]
+fn a_file_cut_short_goes_on_where_it_was() {
+    let two = two("cut");
+    // the PDF of 400,000 bytes comes by pieces of a third of it at most
+    let line = between(&two.address, |said, _| said.contains(PDF).then_some(130_000));
+    let report = two.take_from(&line.address, None).unwrap();
+    assert_eq!((counts(&report), report.stopped.is_none()), ((6, 0, 6, 0), true), "{report:?}");
+    assert!(fs::read(two.here(0).join("Book 0.pdf")).unwrap() == bytes(100, 400_000));
+    let asked = line.asked.lock().unwrap();
+    let pieces: Vec<&String> = asked.iter().filter(|said| said.contains(PDF)).collect();
+    assert!(
+        pieces.len() == 4
+            && pieces[1..].iter().all(|said| said.to_lowercase().contains("range: bytes=1") || said.to_lowercase().contains("range: bytes=2") || said.to_lowercase().contains("range: bytes=3")),
+        "{pieces:?}"
+    );
+}
+
+#[test]
+fn a_taking_that_stops_is_gone_on_with_the_next_time() {
+    let two = two("stops");
+    // the line goes in the middle of the PDF, and does not come back
+    let line = between(&two.address, |said, n| if n < 6 { said.contains(PDF).then_some(150_000) } else { Some(0) });
+    let report = two.take_from(&line.address, None).unwrap();
+    assert_eq!(report.stopped.as_ref().map(|why| why.code), Some("takingLost"), "{report:?}");
+    assert_eq!((report.taken, kept(&two.phone).unwrap().last), (0, None));
+    // nothing half made is in the library
+    assert_eq!(names_in(&two.phone.join(LIBRARY_DIR)), ["armarius.json"]);
+    // the next time, what had come of the file is not asked for again
+    let line = between(&two.address, |_, _| None);
+    let report = two.take_from(&line.address, None).unwrap();
+    assert_eq!((counts(&report), report.stopped.is_none()), ((6, 0, 6, 0), true), "{report:?}");
+    assert!(fs::read(two.here(0).join("Book 0.pdf")).unwrap() == bytes(100, 400_000));
+    let asked = line.asked.lock().unwrap();
+    let pdf: Vec<&String> = asked.iter().filter(|said| said.contains(PDF)).collect();
+    assert!(pdf.len() == 1 && pdf[0].to_lowercase().contains("if-range"), "{pdf:?}");
+    assert_eq!(asked.iter().filter(|said| said.contains("%231.epub") && said.contains(&id(0))).count(), 0, "a file that came whole is not asked again");
+}
+
+#[test]
+fn a_file_replaced_between_two_pieces_is_begun_again() {
+    let two = two("replaced");
+    let line = between(&two.address, |said, _| if said.contains(PDF) { Some(150_000) } else { None });
+    let stopped = AtomicBool::new(false);
+    // stopped by hand once a piece of the PDF came
+    let report = take(&two.phone, &line.address, PASSWORD, None, 0, &stopped, &|came| {
+        if let Came::Progress(progress) = came
+            && progress.came > 5_000
+        {
+            stopped.store(true, Ordering::SeqCst);
+        }
+    });
+    // (told four times a second: a computer in a hurry may have ended the book before it was told)
+    let report = report.unwrap();
+    assert!(report.stopped.as_ref().is_none_or(|why| why.code == "cancelled"), "{report:?}");
+    // the same length, other bytes, and a card that does not know: its print is of what was
+    std::thread::sleep(Duration::from_millis(5));
+    fs::write(two.at(&two.computer, 0).join("Book 0.pdf"), bytes(101, 400_000)).unwrap();
+    two.change(&two.computer, 0, |card| card.rating = Some(3.0));
+    let report = two.take();
+    assert_eq!(index::count(&two.phone).unwrap(), 6, "{report:?}");
+    let pdf = fs::read(two.here(0).join("Book 0.pdf")).unwrap();
+    let is = |n| pdf == bytes(n, 400_000);
+    assert!(is(101) || is(100), "a file made of two");
+    let card = Card::read(&two.here(0)).unwrap();
+    assert_eq!(card.files.iter().find(|file| file.format == "PDF").unwrap().sha256, Some(print_of_bytes(&pdf)), "the card says what the file is");
+}
+
+#[test]
+fn a_taking_stopped_by_hand_keeps_what_came() {
+    let two = two("cancel");
+    let stop = AtomicBool::new(false);
+    let report = take(&two.phone, &two.address, PASSWORD, None, 0, &stop, &|came| {
+        if let Came::Progress(progress) = came
+            && progress.done == 2
+        {
+            stop.store(true, Ordering::SeqCst);
+        }
+    })
+    .unwrap();
+    assert_eq!((report.taken, report.stopped.map(|why| why.code)), (2, Some("cancelled")));
+    assert_eq!(index::count(&two.phone).unwrap(), 2);
+    assert_eq!(counts(&two.take()), (4, 0, 6, 0));
+}
+
+// ---------------------------------------------------------------- What is refused
+
+/// A server that says this, by the address asked.
+fn says(answer: impl Fn(&str) -> (u16, String) + Send + 'static) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut caller) = stream else { return };
+            let mut head = Vec::new();
+            let mut one = [0u8];
+            while !head.ends_with(b"\r\n\r\n") && caller.read(&mut one).is_ok_and(|read| read == 1) {
+                head.push(one[0]);
+            }
+            let path = String::from_utf8_lossy(&head).split(' ').nth(1).unwrap_or_default().to_string();
+            let (status, body) = answer(&path);
+            let _ = write!(caller, "HTTP/1.1 {status} Said\r\nContent-Length: {}\r\nConnection: close\r\nLocation: http://127.0.0.1:9/\r\n\r\n{body}", body.len());
+        }
+    });
+    address
+}
+
+#[test]
+fn a_computer_that_is_not_one_to_take_from_is_refused_and_nothing_is_made() {
+    let two = two("refused");
+    let how = |address: &str, password: &str| {
+        let looked = look(address, password).unwrap_err().code;
+        let taken = take(&two.phone, address, password, None, 0, &AtomicBool::new(false), &|_| {}).unwrap_err().code;
+        assert_eq!(looked, taken);
+        looked
+    };
+    assert_eq!(how(&two.address, "wrong"), "takingPassword");
+    assert_eq!(how("http://127.0.0.1:9", PASSWORD), "takingNotFound");
+    // one of the Web is given no password, nor is it asked
+    assert_eq!(how("8.8.8.8", PASSWORD), "takingNotHouse");
+    assert_eq!(how("https://192.168.1.20", PASSWORD), "takingBadAddress");
+    assert_eq!(how(&says(|_| (200, "<html>".into())), PASSWORD), "takingNotArmarius");
+    assert_eq!(how(&says(|_| (200, json!({ "format": 2 }).to_string())), PASSWORD), "takingNewer");
+    // (sent elsewhere, the password does not follow)
+    assert_eq!(how(&says(|_| (302, String::new())), PASSWORD), "takingRefused");
+    two.server.follow(&Served { on: true, armarius: false, ..Default::default() }, Some(PASSWORD));
+    assert_eq!(how(&two.address, PASSWORD), "takingNotGiven");
+    assert_eq!(names_in(&two.phone), Vec::<String>::new());
+}
+
+#[test]
+fn another_library_is_never_written_in() {
+    let two = two("other");
+    // the computer that gives, told to take: from itself, even
+    let before = folder_bytes(&two.library);
+    assert!(!possible(&two.computer) && possible(&two.phone));
+    assert_eq!(take(&two.computer, &two.address, PASSWORD, None, 0, &AtomicBool::new(false), &|_| {}).unwrap_err().code, "takingOther");
+    assert!(folder_bytes(&two.library) == before && !two.computer.join(LIBRARY_DIR).exists());
+    two.take();
+    assert!(possible(&two.phone));
+}
+
+#[test]
+fn what_a_card_must_not_say_is_refused_for_that_book_alone() {
+    let two = two("hostile");
+    let good = json!({ "format": 1, "id": "good", "title": "Good", "authors": ["../../Up"], "files": [] });
+    let address = says(move |path| {
+        let card = |id: &str, name: &str| {
+            (200, json!({ "stamp": "1-0", "cover": false, "card": { "format": 1, "id": id, "title": "Bad", "files": [{ "name": name, "format": "EPUB", "size": 3 }] }, "files": [{ "name": name, "size": 3 }] }).to_string())
+        };
+        match path {
+            "/sync" => (200, json!({ "format": 1, "library": "l", "books": 5 }).to_string()),
+            "/sync/books" => (200, json!(["up", "card", "other", "none", "good", "../../x"].map(|id| json!({ "id": id, "stamp": "1-0" }))).to_string()),
+            "/sync/card/up" => card("up", "../../up.epub"),
+            "/sync/card/card" => card("card", "book.json"),
+            "/sync/card/other" => card("another", "a.epub"),
+            "/sync/card/good" => (200, json!({ "stamp": "1-0", "cover": false, "card": good, "files": [] }).to_string()),
+            "/sync/card/..%2F..%2Fx" => (200, json!({ "stamp": "1-0", "cover": false, "card": { "format": 1, "id": "../../x", "title": "Id", "authors": [".."] }, "files": [] }).to_string()),
+            _ => (404, String::new()),
+        }
+    });
+    let report = two.take_from(&address, None).unwrap();
+    assert!(report.stopped.is_none(), "{report:?}");
+    assert_eq!(report.failed.iter().map(|failed| (failed.title.as_str(), failed.code)).collect::<Vec<_>>(), [("Bad", "takingRefused"); 3]);
+    assert_eq!(report.taken, 2);
+    // all that was written is where it is to be
+    assert_eq!(names_in(&two.root), ["books", "computer", "phone"]);
+    let made = names_in(&two.phone.join(LIBRARY_DIR));
+    assert!(made.len() == 3 && made.iter().all(|name| !name.starts_with("..")), "{made:?}");
+}
+
+#[test]
+fn a_file_longer_than_it_was_said_to_be_is_refused() {
+    let two = two("longer");
+    let address = says(|path| {
+        match path {
+        "/sync" => (200, json!({ "format": 1, "library": "l", "books": 1 }).to_string()),
+        "/sync/books" => (200, json!([{ "id": "a", "stamp": "1" }]).to_string()),
+        "/sync/card/a" => (200, json!({ "stamp": "1", "cover": false, "card": { "format": 1, "id": "a", "title": "A", "files": [{ "name": "a.epub", "format": "EPUB", "size": 3 }] }, "files": [{ "name": "a.epub", "size": 3 }] }).to_string()),
+        _ => (200, "far more than three bytes".into()),
+    }
+    });
+    let report = two.take_from(&address, None).unwrap();
+    assert_eq!((report.taken, report.failed.len(), report.failed[0].code), (0, 1, "takingChanged"));
+}
+
+#[test]
+fn an_address_is_taken_as_it_is_typed_or_copied() {
+    for (typed, at) in [
+        (" 192.168.1.20 ", ("192.168.1.20", 8380)),
+        ("192.168.1.20:9000", ("192.168.1.20", 9000)),
+        ("HTTP://Library-PC.local:8380/opds", ("library-pc.local", 8380)),
+        ("http://10.0.0.7/", ("10.0.0.7", 8380)),
+    ] {
+        assert_eq!(tidied(typed).unwrap(), (at.0.to_string(), at.1), "{typed}");
+    }
+    for typed in ["", "http://", "https://192.168.1.20:8380", "a b", "user:pass@192.168.1.20", "192.168.1.20:0", "192.168.1.20:99999", "[::1]:8380", "é.lan"] {
+        assert_eq!(tidied(typed).unwrap_err().code, "takingBadAddress", "{typed}");
+    }
+    assert!(same_address("192.168.1.20", "http://192.168.1.20:8380/") && !same_address("192.168.1.20", "192.168.1.21"));
+}

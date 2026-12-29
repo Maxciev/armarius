@@ -8,4 +8,5 @@ pub mod reader;
 pub mod reading_life;
 #[cfg(desktop)]
 pub mod served;
+pub mod taking;
 pub mod text;

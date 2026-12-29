@@ -132,6 +132,8 @@ pub struct Served {
     pub pages: bool,
     /// The place reached, kept between KOReader's devices.
     pub koreader: bool,
+    /// The books taken by another Armarius: a phone's.
+    pub armarius: bool,
 }
 
 /// The port until the user names another.
@@ -139,7 +141,7 @@ const SERVED_PORT: u16 = 8380;
 
 impl Default for Served {
     fn default() -> Self {
-        Served { on: false, port: SERVED_PORT, reach: Reach::Computer, catalogue: true, pages: true, koreader: true }
+        Served { on: false, port: SERVED_PORT, reach: Reach::Computer, catalogue: true, pages: true, koreader: true, armarius: true }
     }
 }
 
@@ -191,6 +193,10 @@ pub struct Settings {
     /// The password the library is given with, kept where the keys are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub served_password: Option<String>,
+    /// The password of the computer this Armarius takes its books from (`taking`), kept where the
+    /// keys are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub taking_password: Option<String>,
 }
 
 /// The index of the library's text (docs/TEXT.md): off until the user turns it on; `paused`, its
@@ -254,6 +260,7 @@ const HARDCOVER_SESSION: &str = "hardcover-session";
 const MAIL_PASSWORD: &str = "mail-password";
 const MAIL_SESSION: &str = "mail-session";
 const SERVED_PASSWORD: &str = "served-password";
+const TAKING_PASSWORD: &str = "taking-password";
 
 /// One of the user's keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -262,6 +269,7 @@ pub enum Secret {
     GoogleBooks,
     MailPassword,
     ServedPassword,
+    TakingPassword,
 }
 
 impl Secret {
@@ -272,6 +280,7 @@ impl Secret {
             Secret::GoogleBooks => GOOGLE_BOOKS,
             Secret::MailPassword => MAIL_PASSWORD,
             Secret::ServedPassword => SERVED_PASSWORD,
+            Secret::TakingPassword => TAKING_PASSWORD,
         }
     }
 }
@@ -299,9 +308,13 @@ pub fn load_with(data: &Path, vault: &dyn Vault) -> Settings {
     let before = settings.removed_keys.len();
     settings.removed_keys.retain(|name| vault.remove(name).is_err());
     let mut moved = settings.removed_keys.len() != before;
-    for (name, field) in
-        [(HARDCOVER, &mut settings.hardcover_token), (GOOGLE_BOOKS, &mut settings.google_books_key), (MAIL_PASSWORD, &mut settings.mail_password), (SERVED_PASSWORD, &mut settings.served_password)]
-    {
+    for (name, field) in [
+        (HARDCOVER, &mut settings.hardcover_token),
+        (GOOGLE_BOOKS, &mut settings.google_books_key),
+        (MAIL_PASSWORD, &mut settings.mail_password),
+        (SERVED_PASSWORD, &mut settings.served_password),
+        (TAKING_PASSWORD, &mut settings.taking_password),
+    ] {
         if settings.removed_keys.contains(name) {
             continue; // and never taken back from it
         }
@@ -358,7 +371,13 @@ pub fn save(data: &Path, settings: &Settings) -> AppResult<()> {
 pub fn save_with(data: &Path, settings: &Settings, vault: &dyn Vault) -> AppResult<()> {
     let mut out = settings.clone();
     let kept = |name: &str| vault.get(name).ok().flatten();
-    for (name, field) in [(HARDCOVER, &mut out.hardcover_token), (GOOGLE_BOOKS, &mut out.google_books_key), (MAIL_PASSWORD, &mut out.mail_password), (SERVED_PASSWORD, &mut out.served_password)] {
+    for (name, field) in [
+        (HARDCOVER, &mut out.hardcover_token),
+        (GOOGLE_BOOKS, &mut out.google_books_key),
+        (MAIL_PASSWORD, &mut out.mail_password),
+        (SERVED_PASSWORD, &mut out.served_password),
+        (TAKING_PASSWORD, &mut out.taking_password),
+    ] {
         if field.as_deref().is_some_and(|value| kept(name).as_deref() == Some(value.trim())) {
             *field = None;
         }
@@ -391,6 +410,7 @@ pub fn set_secret_with(data: &Path, secret: Secret, value: Option<String>, vault
         Secret::GoogleBooks => settings.google_books_key = value,
         Secret::MailPassword => settings.mail_password = value,
         Secret::ServedPassword => settings.served_password = value,
+        Secret::TakingPassword => settings.taking_password = value,
     }
     save_with(data, &settings, vault)?;
     Ok(settings)

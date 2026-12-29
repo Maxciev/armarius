@@ -453,6 +453,24 @@ pub(super) fn merged(mine: &Map<String, Value>, theirs: &Map<String, Value>, bas
     Ok(out)
 }
 
+/// `mine` brought up to `theirs`, both made of `base` (a book taken from another computer,
+/// `taking`): each field from the card that changed it, and mine where both did. The files and the
+/// cover stay mine: they are the caller's to say.
+pub(crate) fn brought_up(mine: &Card, theirs: &Card, base: &Card) -> AppResult<Card> {
+    let fields = |card: &Card| -> AppResult<Map<String, Value>> {
+        let card = Card { files: mine.files.clone(), cover: mine.cover.clone(), ..card.clone() };
+        match serde_json::to_value(card).map_err(|e| AppError::new("internal", e))? {
+            Value::Object(fields) => Ok(super::fields::apart(fields)),
+            _ => Err(AppError::new("internal", "a card that is no object")),
+        }
+    };
+    let (mine, theirs, base) = (fields(mine)?, fields(theirs)?, fields(base)?);
+    let both = compare(&mine, &theirs, Some(&base)).0.into_iter().filter(|field| field.changed_by.is_none());
+    let picks = both.map(|field| (field.name, Side::Original)).collect();
+    let card = super::fields::together(merged(&mine, &theirs, Some(&base), &picks)?);
+    serde_json::from_value(Value::Object(card)).map_err(|e| AppError::new("badCard", e))
+}
+
 /// What a conflict settled did.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]

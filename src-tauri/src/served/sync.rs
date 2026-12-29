@@ -1,0 +1,114 @@
+//! What another Armarius takes from this one (docs/NETWORK.md, "Another Armarius"): the library's
+//! name and its shelves, the books there are with what tells whether one changed, then each book's
+//! card, its cover and its files. The other side is `taking`, whose questions these are.
+//!
+//! It is only read, as the catalogue is: what the other one changes stays with it. No place of the
+//! disk is said: a file goes by the name its card gives it, and the card goes without the calibre
+//! library it came from, which is a path.
+
+use super::files::{folder_of, has_cover};
+use super::http::{Request, Response};
+use super::{Shared, not_there};
+use crate::error::{AppError, AppResult};
+use crate::folder::card::{CARD_FILE, COVER_FILE, Card, own_file};
+use crate::folder::{self, computers, index, shelves};
+use crate::taking::{CardGiven, FORMAT, FileGiven, LibraryGiven, Listed, ShelfGiven};
+use std::collections::HashSet;
+use std::fs::File;
+use std::path::Path;
+
+/// `/sync` and what is under it.
+pub fn answer(shared: &Shared, request: &Request) -> AppResult<Response> {
+    match request.parts().as_slice() {
+        ["sync"] => json(&library(shared)?),
+        ["sync", "books"] => json(&books(shared, None)?),
+        ["sync", "books", shelf] => books(shared, Some(shelf))?.map_or_else(|| Ok(not_there()), |listed| json(&listed)),
+        ["sync", "card", card] => card_of(shared, card)?.map_or_else(|| Ok(not_there()), |given| json(&given)),
+        ["sync", "cover", card] => super::files::cover(shared, request, card),
+        ["sync", "file", card, name] => file(shared, request, card, name),
+        _ => Ok(not_there()),
+    }
+}
+
+fn json<T: serde::Serialize>(said: &T) -> AppResult<Response> {
+    let bytes = serde_json::to_vec(said).map_err(|e| AppError::new("internal", e))?;
+    Ok(Response::new("application/json; charset=utf-8", bytes).with("Cache-Control", "no-store"))
+}
+
+/// Whose library it is, and its shelves, those with a book on them.
+fn library(shared: &Shared) -> AppResult<LibraryGiven> {
+    let library = shared.library()?;
+    let marker = folder::read_marker(&library).ok_or_else(|| AppError::new("noLibrary", ""))?;
+    let (books, shelves) = shared.of_the_index(|| Ok((index::count(&shared.data)?, shelves::list(&library, &shared.data, crate::now_secs())?)))?;
+    Ok(LibraryGiven {
+        format: FORMAT,
+        library: marker.id,
+        name: name(shared),
+        books,
+        shelves: shelves.into_iter().filter(|shelf| !shelf.books.is_empty()).map(|shelf| ShelfGiven { id: shelf.id, name: shelf.name, kind: shelf.kind, books: shelf.books.len() }).collect(),
+    })
+}
+
+/// The name the user gave this computer, else the one it has on the network. (None is made for a
+/// call: an identity is written once a book was read here.)
+fn name(shared: &Shared) -> String {
+    let given = computers::own_id(&shared.data).and_then(|_| computers::this(&shared.data).ok()).map(|computer| computer.name);
+    given.filter(|name| !name.is_empty()).or_else(|| shared.name.clone()).unwrap_or_default()
+}
+
+/// Every book, or those of a shelf (None when there is no such shelf): read in the index alone.
+fn books(shared: &Shared, shelf: Option<&str>) -> AppResult<Option<Vec<Listed>>> {
+    let library = shared.library()?;
+    shared.of_the_index(|| {
+        let on: Option<HashSet<i64>> = match shelf {
+            None => None,
+            Some(id) => match shelves::books_on(&library, &shared.data, id, crate::now_secs())? {
+                Some(books) => Some(books.into_iter().collect()),
+                None => return Ok(None),
+            },
+        };
+        let seen = index::seen(&shared.data, None)?;
+        Ok(Some(seen.into_iter().filter(|book| on.as_ref().is_none_or(|on| on.contains(&book.id))).map(|book| Listed { stamp: stamp(book.times), id: book.card }).collect()))
+    })
+}
+
+/// What changes when a book's card or its cover does.
+fn stamp((card, cover): (i64, Option<i64>)) -> String {
+    format!("{card:x}-{:x}", cover.unwrap_or(0))
+}
+
+/// A book's card, and what comes with it: the files that are there, each with its size, and with its
+/// print when it is still of the size the card says (a print of what the file was says nothing).
+fn card_of(shared: &Shared, card: &str) -> AppResult<Option<CardGiven>> {
+    let Some(dir) = folder_of(shared, card)? else { return Ok(None) };
+    // (looked at before the card is read: one written meanwhile is asked for again, not missed)
+    let written = |name: &str| folder::stat(&dir.join(name)).map(|(time, _)| time);
+    let stamp = stamp((written(CARD_FILE).unwrap_or(0), written(COVER_FILE)));
+    let mut card = Card::read(&dir)?;
+    let files = files(&dir, &card);
+    card.origin = None;
+    card.files.retain(|file| files.iter().any(|given| given.name == file.name));
+    let cover = has_cover(&dir);
+    Ok(Some(CardGiven { stamp, card: serde_json::to_value(&card).map_err(|e| AppError::new("internal", e))?, files, cover }))
+}
+
+fn files(dir: &Path, card: &Card) -> Vec<FileGiven> {
+    let mut given: Vec<FileGiven> = Vec::new();
+    for file in &card.files {
+        let Some(size) = own_file(dir, &file.name).and_then(|path| std::fs::metadata(path).ok()).map(|about| about.len()) else { continue };
+        if given.iter().all(|other| other.name != file.name) {
+            given.push(FileGiven { name: file.name.clone(), size, sha256: file.sha256.clone().filter(|_| size == file.size) });
+        }
+    }
+    given
+}
+
+/// `/sync/file/<card>/<name>`: a file the card names, and no other of the folder.
+fn file(shared: &Shared, request: &Request, card: &str, name: &str) -> AppResult<Response> {
+    let Some(dir) = folder_of(shared, card)? else { return Ok(not_there()) };
+    if !Card::read(&dir)?.files.iter().any(|file| file.name == name) {
+        return Ok(not_there());
+    }
+    let Some(path) = own_file(&dir, name) else { return Ok(not_there()) };
+    Ok(Response::file(File::open(path)?, "application/octet-stream", request)?.with("Content-Disposition", "attachment").with("Cache-Control", "private, no-cache"))
+}
