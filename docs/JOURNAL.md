@@ -5865,4 +5865,6 @@ So the best explanation is a Mac so slow that the first start of Safari passes t
 | 300 such programs | refused twice: the job fails |
 | Held still 40 s, and the note's panel broken on purpose | given the second time, and the job fails for the notes |
 
+**A test that stopped the job `checks`**, met on the way: "the sub-series of the bench's saga keep the order they came out in" took 3.5 and 4.4 s on GitHub's machines, and twice more than the 5 s it has `[measured]`. The stand-in of ISFDB's file wrote each row in a transaction of its own; it writes them in one. On the maintainer's computer, three times each: 864 to 933 ms before, 70 to 96 after.
+
 **Not tried**: the second attempt on a Mac that is slow by itself (the slowness was made); Safari held longer than two attempts (GitHub had no Mac to lend for it; the 300 programs show the same end).
