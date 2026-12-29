@@ -229,7 +229,7 @@ describe("the shelves at Hardcover", () => {
     await act(release);
     const alert = (await screen.findByRole("alert")).textContent;
     expect(alert).toContain("Sent to Hardcover: 1 book");
-    expect(alert).toContain("may now show today as the day you finished: Mort");
+    expect(alert).toContain("may show today as the day you finished: Mort");
     expect(backend.asked("readings_send")).toEqual([{ books: [{ id: 1 }, { id: 4 }] }]);
     screen.getByText(/Not sent: 1 book\. Look again/);
     // asked again before anything more is sent

@@ -334,8 +334,9 @@ impl From<AppError> for Unwritten {
 ///
 /// Told that a book is read, Hardcover ends the reading under way, or makes one, by itself, and
 /// dates it. That reading is given the day the library has; or no day, when the library has none: a
-/// book read ten years ago was not finished today. So `http` is not to be stopped in the middle.
-pub fn write(http: &Http, token: &str, written: &Written) -> Result<(), Unwritten> {
+/// book read ten years ago was not finished today. So `http` is not to be stopped in the middle, and
+/// `note` is called just before the first of these requests (nothing is written when it fails).
+pub fn write(http: &Http, token: &str, written: &Written, note: &dyn Fn() -> AppResult<()>) -> Result<(), Unwritten> {
     let known = now(http, token, true, written.me, written.book, written.seen.as_ref().map(|seen| seen.id))?;
     if !unchanged(known.as_ref(), written.seen.as_ref()) {
         return Err(AppError::new("source", "hardcover: the book has changed there since it was shown").into());
@@ -350,6 +351,7 @@ pub fn write(http: &Http, token: &str, written: &Written) -> Result<(), Unwritte
     let (id, reads, status) = if let Some(known) = known.as_ref().filter(|_| object.is_empty()) {
         (known.id, known.reads.clone(), known.status)
     } else {
+        note()?;
         let done = match &known {
             // (the values are the same the second time, but the day it dates by itself might not be)
             Some(known) => told(http, token, false, CHANGE, "update_user_book", json!({ "id": known.id, "object": object })),

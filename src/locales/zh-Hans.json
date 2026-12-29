@@ -2045,7 +2045,7 @@
     "sendHint": "Hardcover 会将其显示给您在那里的隐私设置所允许的人。Ctrl+Z 无法撤回。",
     "sendApply": "发送 {{books}}",
     "sendDone": "已发送到 Hardcover：{{books}}",
-    "sendDated": "Hardcover 可能把今天显示为您读完的日期：{{titles}}。请在其网站上查看。",
+    "sendDated": "Hardcover 可能把今天显示为您读完的日期：{{titles}}。Armarius 下次读取您的书架时会更正。",
     "sendNotStopped": "无法停止向 Hardcover 发送"
   },
   "rules": {

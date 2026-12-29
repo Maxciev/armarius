@@ -2137,7 +2137,7 @@
     "sendHint": "Hardcover toont dit aan de mensen die uw privacy-instellingen daar toelaten. Ctrl+Z maakt het niet ongedaan.",
     "sendApply": "{{books}} sturen",
     "sendDone": "Naar Hardcover gestuurd: {{books}}",
-    "sendDated": "Hardcover toont misschien vandaag als de dag waarop u klaar was: {{titles}}. Kijk het na op de site.",
+    "sendDated": "Hardcover toont misschien vandaag als de dag waarop u klaar was: {{titles}}. Armarius zet dat recht wanneer het uw planken daar weer leest.",
     "sendNotStopped": "Het sturen naar Hardcover kon niet worden gestopt"
   },
   "rules": {

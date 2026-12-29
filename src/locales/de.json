@@ -2137,7 +2137,7 @@
     "sendHint": "Hardcover zeigt dies den Personen, denen Ihre dortigen Datenschutzeinstellungen es erlauben. Strg+Z macht es nicht rückgängig.",
     "sendApply": "{{books}} senden",
     "sendDone": "An Hardcover gesendet: {{books}}",
-    "sendDated": "Hardcover zeigt vielleicht heute als Tag, an dem Sie fertig waren: {{titles}}. Prüfen Sie es auf der Website.",
+    "sendDated": "Hardcover zeigt vielleicht heute als Tag, an dem Sie fertig waren: {{titles}}. Armarius berichtigt das, wenn es Ihre Regale dort das nächste Mal liest.",
     "sendNotStopped": "Das Senden an Hardcover konnte nicht angehalten werden"
   },
   "rules": {

@@ -2229,7 +2229,7 @@
     "sendHint": "Hardcover le montre aux personnes que vos réglages de confidentialité y autorisent. Ctrl+Z ne le reprend pas.",
     "sendApply": "Envoyer {{books}}",
     "sendDone": "Envoyé à Hardcover : {{books}}",
-    "sendDated": "Hardcover indique peut-être aujourd’hui comme jour de fin pour : {{titles}}. Vérifiez sur son site.",
+    "sendDated": "Hardcover indique peut-être aujourd’hui comme jour de fin pour : {{titles}}. Armarius le corrigera la prochaine fois qu’il lira vos étagères là-bas.",
     "sendNotStopped": "L’envoi à Hardcover n’a pas pu être arrêté"
   },
   "rules": {

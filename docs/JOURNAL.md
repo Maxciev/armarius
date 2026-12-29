@@ -5306,13 +5306,13 @@ READING-LIFE.md, decisions 10 to 12. In Settings › My library, "Read my Hardco
 
 The stand-in had none of these: every reading in it was without a beginning, and nobody else wrote on it. 
 
-The second reading said `STOP`, for two cases left. Armarius closed during a sending (three requests a book, a second apart: 300 books take a quarter of an hour) left the book in hand finished today, with nothing to remember it by: it is noted on the disk before, and ended at the next look (`hardcover-telling.json`). And an answer cut in the middle was taken for a refusal: only a plain refusal is one now. @@THIRD@@
+The second reading said `STOP`, for two cases left. Armarius closed during a sending (three requests a book, a second apart: 300 books take a quarter of an hour) left the book in hand finished today, with nothing to remember it by: it is noted on the disk before, and ended at the next look (`hardcover-telling.json`). And an answer cut in the middle was taken for a refusal: only a plain refusal is one now. Read once more: `PASS`, with four remarks. Three were put right: the note is written after the book was checked, not before; one that cannot be read stops the look; the message says that Armarius puts the day right, and sends nobody to the site to do it. The fourth is said in READING-LIFE.md: the note is known to one computer.
 
 **In the real program** on Windows (`window-run.mjs pages`, `life-hardcover`, on a copy of a made-up library of 1,000 books, 24.1 s): a key pasted in Settings and accepted by the stand-in (`scripts/hardcover-stand-in.mjs`); two books brought in, one read with its day and its stars, one on "To read", and nothing written there; then two books read here told, one on the shelves and one found by its ISBN, both left without a day, since none is known here; nothing proposed the second time; no error in the page. A run has a secure store of its own: the maintainer's key and sign-in were looked at after it, and had not been written since.
 
 **Looked at**: the key's field, the panel, the list of what comes and the list of what goes, light, dark and light oak, at 1,280 by 820 and 900 by 600, and light at 400 by 600, in English and in German, on made-up books in the browser mode. At 400 the titles were squeezed in a column of their own, in RL3's list too: put right.
 
-**Tests**: thirteen in the Rust on a stand-in that keeps its shelves, dates by itself, loses its answers, cuts them and dies on request (`outside_tests/hardcover.rs`); five in the window; one for the choice between key and sign-in.
+**Tests**: fourteen in the Rust on a stand-in that keeps its shelves, dates by itself, loses its answers, cuts them and dies on request (`outside_tests/hardcover.rs`); five in the window; one for the choice between key and sign-in.
 
 **Not tried**: a real account, in either direction (lines F25 and F26 of the check-list); which day Hardcover writes by itself; shelves of thousands of books; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
 

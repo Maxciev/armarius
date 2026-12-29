@@ -557,6 +557,7 @@ fn what_changed_there_since_it_was_shown_is_left_alone() {
     }
     assert_eq!(tell(&place, &found.written).unwrap(), Told { failed: 2, ..all(0) });
     assert_eq!(kept.lock().unwrap().written, []);
+    assert!(!place.data.join("hardcover-telling.json").exists(), "nothing was begun: nothing is noted");
     // shown on one account, sent with the key of another
     let mut other = found.written.clone();
     other[0].1.me = 8;
@@ -631,4 +632,15 @@ fn a_book_without_a_title_is_on_the_shelves() {
     let (_kept, _standing) = hardcover(&place, Shelves { books: vec![untitled], editions, ..Default::default() });
     let found = place.to_send();
     assert_eq!((found.books, found.same), (vec![], 1));
+}
+
+#[test]
+fn a_note_that_cannot_be_kept_or_read_stops_the_rest() {
+    let place = Place::new("hardcover-note", &[("Mort", "", "read", None, &[])]);
+    let (kept, _standing) = hardcover(&place, Shelves { books: vec![there(1, "Mort", json!(null), 1, json!(null), &[])], ..Default::default() });
+    let found = place.to_send();
+    fs::create_dir_all(place.data.join("hardcover-telling.json")).unwrap();
+    assert!(tell(&place, &found.written).is_err());
+    assert!(look(&place.library, &place.data, &http(), "the-key", NOW, &|_, _| {}).is_err());
+    assert_eq!(kept.lock().unwrap().written, []);
 }

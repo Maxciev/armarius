@@ -68,8 +68,14 @@ struct Telling {
     on: String,
 }
 
-fn telling(data: &Path) -> Vec<Telling> {
-    std::fs::read(data.join(TELLING)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
+/// (A file that cannot be read is an error: what it holds would be believed. One that holds nothing
+/// of ours says nothing.)
+fn telling(data: &Path) -> AppResult<Vec<Telling>> {
+    match std::fs::read(data.join(TELLING)) {
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_default()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(error.into()),
+    }
 }
 
 fn keep_telling(data: &Path, telling: &[Telling]) -> AppResult<()> {
@@ -88,7 +94,7 @@ fn keep_telling(data: &Path, telling: &[Telling]) -> AppResult<()> {
 /// believed, and is looked at again the next time.
 fn end_telling(data: &Path, http: &Http, token: &str, me: i64) -> AppResult<HashSet<i64>> {
     let (mut left, mut in_doubt) = (Vec::new(), HashSet::new());
-    let all = telling(data);
+    let all = telling(data)?;
     if all.is_empty() {
         return Ok(in_doubt);
     }
@@ -284,17 +290,24 @@ pub fn send(data: &Path, http: &Http, stop: &AtomicBool, token: &str, written: &
             break;
         }
         // a book that becomes read there is noted first, until its day is put right
-        let mut noted = telling(data);
-        noted.retain(|other| (other.written.me, other.written.book) != (one.me, one.book));
-        if one.status == Some(site::READ) {
-            let others = noted.clone();
+        let others = || -> AppResult<Vec<Telling>> {
+            let mut noted = telling(data)?;
+            noted.retain(|other| (other.written.me, other.written.book) != (one.me, one.book));
+            Ok(noted)
+        };
+        let becomes_read = one.status == Some(site::READ);
+        let note = || {
+            if !becomes_read {
+                return Ok(());
+            }
+            let mut noted = others()?;
             noted.push(Telling { written: one.clone(), on: days::day_of(now) });
-            keep_telling(data, &noted)?;
-            noted = others;
-        }
-        let done = site::write(http, token, one);
-        if one.status == Some(site::READ) && !done.as_ref().is_err_and(|unwritten| unwritten.dated) {
-            keep_telling(data, &noted)?;
+            keep_telling(data, &noted)
+        };
+        let done = site::write(http, token, one, &note);
+        if becomes_read && !done.as_ref().is_err_and(|unwritten| unwritten.dated) {
+            // (a note left behind does no harm: the next look finds nothing to put right)
+            let _ = others().and_then(|others| keep_telling(data, &others));
         }
         let Err(site::Unwritten { error, dated }) = done else {
             told.sent += 1;

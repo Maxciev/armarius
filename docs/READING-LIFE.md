@@ -160,7 +160,7 @@ By RL4, on 2026-12-29:
 - **A book is read there once more just before it is written**, and left alone when it is not as it was shown. Nothing is ever deleted there. "Stop" is heard between two books.
 - **Not brought**: reviews (counted), lists (they ask for a leave of their own).
 - **Sixty requests a minute**: about three a book, so twenty books a minute. A request refused for that is asked again. When an answer is lost, or cut, what is there is looked at; a day is never added twice.
-- **`hardcover-telling.json`**, in the data folder: a book that becomes read there is written in it before, and taken off once its day is right. Armarius closed between the two would else leave a book of ten years ago finished today, there and, by the next import, here. The next look (either way) ends it first; while it cannot, that book is neither brought nor sent. Only a day within one of the sending's is touched: what the member noted since is theirs.
+- **`hardcover-telling.json`**, in the data folder: a book that becomes read there is written in it before, and taken off once its day is right. Armarius closed between the two would else leave a book of ten years ago finished today, there and, by the next import, here. The next look (either way) ends it first; while it cannot, that book is neither brought nor sent. Only a day within one of the sending's is touched: what the member noted since is theirs. The file is this computer's alone: another one that reads the shelves before this one looks again is given the site's day, ticked, and Ctrl+Z takes it back.
 
 What the files hold:
 
