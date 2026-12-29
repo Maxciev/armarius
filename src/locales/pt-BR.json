@@ -2173,6 +2173,8 @@
     "editMany": "Editados: {{books}}",
     "tagRenamed": "Etiqueta renomeada “{{name}}”: {{books}}",
     "merge": "Feitos um só: “{{name}}”",
+    "mergedByItself": "Alterações de dois computadores reunidas: {{books}}",
+    "mergedByItselfOne": "Alterações de dois computadores reunidas: “{{name}}”",
     "attach": "Arquivo anexado: “{{name}}”",
     "rename": "Renomeadas: {{folders}}",
     "readings": "Leituras trazidas: {{books}}"

@@ -103,7 +103,7 @@ By OF1, on 2026-12-28. OF2 and OF3 read this.
 - A field's name is known by its letters and digits alone, without capitals nor accents: "Bought at", "bought-at" and "Bôughtat" are one name (`fieldNameTaken`), and `boughtat:` asks it in the search box.
 - One more error: `fieldName`, an empty name. And three that a file may cause: `fieldsUnreadable` (the file is damaged: it is never written over), `newerLibrary` (written by a later version), `fieldsChanged` (another program wrote it three times in a row meanwhile).
 - `choices` holds 200 values at most. One taken out of it stays on the books that have it: `book_update` accepts a value the book has already, `books_edit` does not.
-- A conflict copy of `fields.json`, settled on the page of what does not go together: whichever version is kept, the fields only the other has are added to it, and `fields-changed` is sent. Putting the two together field by field, without asking, is written (`fields::merged`) and called by nothing yet: it waits for EV1.
+- A conflict copy of `fields.json`, settled on the page of what does not go together: whichever version is kept, the fields only the other has are added to it, and `fields-changed` is sent. Since EV1 the two are put together field by field without asking (`folder/together.rs`), and only a version that cannot be read comes to that page.
 - `field_remove` is a gesture, taken back by Ctrl+Z: of the kind `fieldRemoved`, named by the field. Making or changing a field is none, as for a shelf.
 - `library_undo` and `library_redo` (`Turned`) gain `fields: boolean`: the fields are to be asked again, as `shelves` says of the shelves.
 

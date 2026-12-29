@@ -10,8 +10,8 @@ Read in the code on 2026-12-28 `[seen]`.
 
 - **The library is a folder of small files**, with no database in it, so that a sync tool (Dropbox, Syncthing, iCloud Drive) can carry it. Each computer has its own index.
 - **A card knows when each of its fields changed** (`changed`), and keeps its earlier versions (`history/`).
-- **Two versions of one card are put together field by field**, from the version both come from (`folder/found.rs`: `compare`, `merged`, `settle`), **but only when the user asks**, in "My library", where the copies a sync tool leaves are listed (`index::is_conflict_copy`). A field both changed waits for the user's choice. Tags are one value, the reading is one value: nothing is merged inside a field.
-- **`.armarius/` is not watched** (`folder/watch.rs`, `place()`, leaves every folder whose name starts with a dot): a shelf changed by another computer shows at the next reading of the folder only.
+- **Two versions of one thing are put together without asking** since EV1 (2026-12-29, `folder/together.rs`), when nothing is in doubt: a card, a book's notes, a shelf, the library's fields, the goals, an e-reader's record. See "How two versions are put together". What is in doubt waits in "My library" (`folder/found.rs`), as before.
+- **`.armarius/` is watched** for the shelves, the fields, the e-readers' records and the copies a sync tool leaves there. Goals changed by another computer show when "My reading" is opened again.
 - **A person exists as a first name on an e-reader** (`owner`, with a colour), tied to no reading. A card has one rating and one reading; any e-reader's marks go to that one card.
 - **For a phone** (before EV4): the Rust is already built as the kinds of library a phone wants (`staticlib`, `cdylib`); `#[cfg_attr(mobile, tauri::mobile_entry_point)]` is above the wrong line of `lib.rs` (above a `use`, not above `run`); there is no `gen/android` nor `gen/apple`; no `cfg(desktop)` anywhere. What a phone cannot have is spread through the Rust: the update, one window at a time for one data folder, MTP, ejecting, the cover engine started as a program, the assistant's door, the bin, the secure store, the watch on the folder, the sign-in's listener.
 - **The window** holds from 480 points wide and 300 high since 2026-12-28. A phone is 360 to 430 wide.
@@ -46,6 +46,33 @@ Taken by the main session on 2026-12-28.
 12. **What a phone does not have** is taken out by `cfg(desktop)`, in one pass: e-readers by the cable, the cover engine, the assistant's door, the update (the shop's own), the watch on the folder, taking a calibre library in.
 13. **The books of a phone are in the application's own folder**, and come from the Armarius of a computer over the house's network: the phone asks the home server (NETWORK.md) for the cards, the covers and the books of the shelves chosen, and gives back its own files (its places, its journal, the notes). No other application is needed, and no folder of the phone is opened. `[thought]` Opening a folder another tool syncs (Syncthing, Nextcloud) asks Android for a leave the shops refuse to most applications.
 14. **Nothing is published in a shop by a session.** A session builds an application that is not signed, and starts it in the workflow.
+
+## How two versions are put together
+
+Built by EV1 (2026-12-29), in `folder/together.rs`.
+
+**What is taken for another version of a file**: its name, then a sync tool's words ("conflicted copy", ".sync-conflict-"…), a number (" (1)", " 2") or a computer's name in capitals ("-LAPTOP"); and, inside, the same identity. A copy made by hand ("book - Copy.json") is the user's.
+
+**Two folders of one book are not put together.** A title or an author changed renames the book's folder; when the other computer changed the card meanwhile, the sync tool may leave that card alone in a folder of the old name. It was built, then taken out: a folder left behind and a folder still coming, its card before its book, cannot be told apart from what the disk holds, and the one that was coming went to the bin. Both folders stay as they are, and "My library" shows them. So a title changed on one computer and tags on the other is, most of the time, still the user's to settle.
+
+**Who changed a field is proven, never guessed.** Each change of a field keeps the card as it was in `history/`, under the moment the field is dated by. The values a field had are followed back that way on each side, to the first both had: one side changed it, or both did. A date alone proves nothing. Nor does a field one side has and the other never had. When the entries are not there (not come yet, or beyond what the library keeps), or when an entry shows a change that was taken back, it is a doubt.
+
+| | One side changed it | Both did, or nothing proves it |
+|---|---|---|
+| Tags | that side | from the version both come from: those added on either side, less those removed on either. No proof: a doubt |
+| Days finished | that side | those of both |
+| Reading | that side | read stays read; else the later; a mark taken off last stays off |
+| Aside | the later | the later; never on a book that is read |
+| Files, cover | that side, if they are in the folder | a doubt |
+| Everything else, one's own fields one by one | that side | a doubt |
+
+**One doubt leaves the whole copy** to the user, and nothing is written. So does a card that differs and seems only older, unless it was put together before: it may be a change taken back on the other computer, whose history has not come. An e-reader's record too, when the two give it two owners, two colours or two addresses; "My library" lists that one only when its name holds the tool's words ("conflicted copy"). It is looked at again when something of that book changes.
+
+**The order**: both versions in `history/` (`…-own-book.json`, `…-copy-book.json`), then the card, only if its file is still as it was read, then the copy to the bin, only if it is still as it was read. Those of `.armarius/` are kept in `.armarius/history/`, the last sixty.
+
+**No date is made**: a field keeps the date of the side it came from. Two computers that each put the same two together write the same bytes, and leave the sync tool nothing to hesitate on.
+
+**When**: as the folder's watch reads what came; after the library is shown, at an opening; and when the user has the folder read again.
 
 ## What a phone does not have
 
@@ -112,9 +139,17 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 ### Changed while built
 
-Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them (EV4).
+**Merges (EV1).** `library-changed` gains `merged` (how many books were put together) and `left` (how many copies are newly the user's to settle), both absent when none. The message's words are `gesture.mergedByItself` and `gesture.mergedByItselfOne`; its "Undo" is there only when the last gesture is that one. No event says that goals changed. Ctrl+Z puts back the version that was under the file's name; the other stays in `history/` and in the bin. "Undo the last change" and a change of "To organize" taken back do not go past two versions put together (`changedSince`): what came before cannot be told from what the other computer changed.
+
+**A phone (EV4).** Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them (EV4).
 
 ## Tried, and not tried
+
+**Two versions put together (EV1, 2026-12-29)**
+
+- Tried, by tests: two libraries of one book changed by the program's own writers, and a stand-in for the sync tool that carries each file as Dropbox does; the process ended at each step.
+- **Not tried: a real sync tool.** The names each one gives are those its maker documents, read by earlier sessions. How long it takes to bring `history/` after the card, and whether it renames a folder or makes it again, are not known.
+- Not tried: a share (SMB), the application's own window, a Mac, a phone.
 
 **The Rust for a phone (EV4, 2026-12-29)**
 

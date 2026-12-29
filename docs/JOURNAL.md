@@ -5634,6 +5634,44 @@ The review NETWORK.md's decision 15 asks for before any version holds the server
 
 **Not tried**: a real reading application, browser, KOReader or Kobo; any network, so nothing from a second address, nothing of the firewall, no call from a public address; the window ("Who connected today" was read in the code); the reading page with a book written to do harm (NW3 tried it in Chromium); the engine that makes a KEPUB given a file written to do harm; the Mac and Linux. No test was run. 5,000 places were not written (it would have written some 50 GB): the 21 MB a call is worked out from 300. What a Kobo sends besides what Armarius reads is thought, not seen.
 
+### Two versions put together without asking (session EV1, 2026-12-29)
+
+A card, a book's notes, a shelf, the library's fields, the goals and an e-reader's record left in two versions by a sync tool are put together without asking when nothing is in doubt (`folder/together.rs`; docs/EVERYWHERE.md, "How two versions are put together"). Who changed a field is proven by `history/`, never guessed from a date. Both versions are kept there first; the copy goes to the bin last; Ctrl+Z takes it back. One doubt leaves the whole copy to the user. `.armarius/` is watched. Notes, shelves, fields and goals are put together entry by entry, the later change of each.
+
+**Two folders of one book are not put together, and this is less than was asked.** A title changed on one computer renames the book's folder, and the other's card, changed meanwhile, may be left alone in a folder of the old name. It was built, then taken out: the first two readings each showed a way it lost the book's card. A folder left behind and a folder still coming cannot be told apart from what the disk holds. The maintainer chose this reduced version. So "the title on one side, the tags on the other", the first line of "Done when", is met for the fields that do not rename the folder, and stays the user's to settle, most of the time, for a title or an author.
+
+**An undo does not go past two versions put together** ("Undo the last change", and a change of "To organize" taken back): what came before cannot be told from what the other computer changed. It answers "changed since". Ctrl+Z takes the putting together back.
+
+**An older fault, put right**: on the page of what does not go together, a field changed on both sides, then another change since, could be said to be changed by the copy only; "keep both changes" then took one side without a word. The proof by `history/` is asked first now.
+
+**Read by someone else, five times**: `STOP`, `STOP`, `PASS`, `PASS`, `PASS`.
+
+- First: a new folder whose card had come before its book went to the bin; a change of "To organize" taken back took back the other computer's instead.
+- Second: the same loss after a renaming taken back; and the first correction of the undo broke "Undo the last change" after two duplicates made one, and lost days finished in a rare case. The session stopped there, the pull request a draft, until the maintainer chose the reduced version. `revert_entry` reads `history/` as before for every book.
+- Third, on the reduced version: four findings, three put right. A copy that seems only older is left, no longer dropped without a word; a card that could not be written no longer stops an undo; two owners, colours or addresses given to one e-reader are left. The reader's random trial of two computers (159 seeds, run before and after) dropped three copies without a word before, none after.
+- Fourth: five findings, two put right (the versions kept go only if the card is still as it was read; the same card written otherwise goes away). Fifth: those lines.
+
+**Known, and left**:
+
+- A change taken back on one computer can come back when its card reaches the other before its history: with a message and its Undo when the copy also brings something else; without a word when that card is, byte for byte, a version put together before. Both versions are in `history/`.
+- An e-reader's record left under a name such as `k1-LAPTOP.json` is listed nowhere, and the reader shows twice in the list, as on `main`.
+- A write that fails with a full history can cost up to two of the oldest entries.
+- A sync tool that writes the card in the few milliseconds between its reading and its writing may leave the two versions in `history/` with nothing put together: "Undo the last change" then waits for the next change of that book.
+- Covers changed on both sides, and files attached on both, are the user's. Goals changed elsewhere show when "My reading" is opened again.
+
+**Figures** `[measured]`, 10,000 made-up books (a copy), the two programs in turn, six runs each, on a computer in use. Medians, taken before two folders were left out, which only takes work away:
+
+| | Before | After |
+|---|--:|--:|
+| Opening with nothing to do | 0.64 ms | 0.54 ms |
+| The index asked whether it is up to date | 0.11 ms | 0.11 ms |
+| Two versions looked for after an opening, none there | | 0.23 ms |
+| One book changed | 7.4 ms | 7.1 ms |
+| One book added | 23.3 ms | 25.5 ms |
+| What the watcher reads after 10,000 folders renamed (two runs) | 2,523 and 2,688 ms | 2,534 and 2,673 ms |
+
+**Not tried**: a real sync tool between two computers, a share, the application's own window, a phone (the Rust compiles for Android). The tests carry the files as Dropbox is said to do.
+
 ### The window in a hand (session EV5, 2026-12-29)
 
 A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.
