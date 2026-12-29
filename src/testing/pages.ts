@@ -13,6 +13,5 @@ import "../components/AlsoInText";
 import "../components/BookReader";
 import "../reader/Contents";
 import "../reader/Display";
-import "../reader/Footnote";
 import "../reader/Search";
 import "../components/EditDialog";

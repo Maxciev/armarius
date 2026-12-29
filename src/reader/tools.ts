@@ -3,6 +3,7 @@
 // (`Bar.tsx`, `useKeys.ts`, `Panel.tsx`, `PassageBar.tsx`): `components/BookReader.tsx` knows none
 // of them by name.
 
+import { Footnote } from "./Footnote";
 import { late } from "./late";
 import type { Passage, Reader, ReaderPart } from "./reader";
 import { SearchAsked } from "./SearchAsked";
@@ -64,7 +65,7 @@ export const TOOLS: readonly ReaderTool[] = [
     panel: { body: late(() => import("./Search")), className: "reading-search", beside: true },
     over: SearchAsked,
   },
-  // (a call to a note pressed in the page: nothing in the bar)
-  { name: "footnote", label: "reader.footnote.label", offered: ({ format }) => format !== "CBZ" && format !== "CBR", over: late(() => import("./Footnote")) },
+  // (a call to a note pressed in the page: nothing in the bar. Not read late: a call pressed before it is there would be followed)
+  { name: "footnote", label: "reader.footnote.label", offered: ({ format }) => format !== "CBZ" && format !== "CBR", over: Footnote },
   { name: "look", label: "reading.look", button: "end", early: true, panel: { body: late(() => import("./Display")), className: "reading-look" } },
 ];

@@ -4949,9 +4949,11 @@ A call to a note pressed in a book shows the note beside it, over the page, with
 - **What is a call**: a link the book says is one (`epub:type="noteref"`, `role="doc-noteref"`, an FB2's note), or a short one: a number, a letter, a star. The short one shows a note only when it leads to an `aside`, to a part said to be notes, or to a paragraph that begins with the same mark and that something else calls a note: a name (`fn12`, `_ftn1`, `notes.xhtml`) or a link back. Eight links that look like calls and are none have a test: a chapter named by its number, an article of a law, a page from an index, a year…
 - **Nothing of the note's markup reaches the window.** The plan was to clean it as a page is. A page is in a frame of its own; the note is in the application's window, where a style kept by that cleaning (`position: fixed`, a background) or a form would dress or imitate the application. So the note is read as a tree of words and of some thirty tags and drawn anew, with no attribute but a language and a direction. A new book, `hostileNotes` in `scripts/hostile-books.mjs`, holds scripts, frames, `on…` attributes, styles, a form, addresses elsewhere: in Chromium nothing ran and nothing was asked of the network, and only the words and one word in bold were left.
 - **The arrow back to the text goes**, and so does the link on the note's own number: closing the note does it.
-- **Measured**: the first file 539.00 kB, from 538.99; read with the reader, 9.1 kB in two files (one is shared with the search).
+- **Measured**: the first file 539.00 kB, from 538.99; the reader's own file, read when a book is opened, 29.21 kB from 20.22.
 
 **Chosen without asking** (the maintainer asleep): "Go to the note" is not offered when the page hides the note; a note of more than 30,000 letters (4,000 when only guessed) is no note, and the link is followed; the note takes the typeface and the size chosen for reading, a little smaller, on the window's own ground; under 150 pixels of room beside the call, it takes the whole page's height.
+
+**Seen on GitHub's machine, not here**: what listens to the calls was read late, as the panels are. A call pressed before it was there was followed as any link. It is in the reader's own file now, and listens from the moment the book is open.
 
 **Seen by looking**: a note called twice showed its own number as a link, for it leads back to its first call. Put right, with its test.
 

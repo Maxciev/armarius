@@ -43,7 +43,7 @@ function draw(piece: Piece, key: number, go: (href: string) => void): ReactNode 
  * The notes of the book, over its page: a call pressed shows its note beside it. It listens to the
  * engine as long as the book is open; a link that is no call goes where it went.
  */
-export default function Footnote({ reader }: { reader: Reader }) {
+export function Footnote({ reader }: { reader: Reader }) {
   const { t } = useTranslation();
   const { view, panel, look, goTo } = reader;
   const [open, setOpen] = useState<Shown | null>(null);
