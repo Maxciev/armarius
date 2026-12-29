@@ -341,7 +341,15 @@ export function filesOf(folder) {
  * The system asked which programs a program started. PowerShell is told to stop at a failure, after
  * which it would end with 0, and says "asked" last: none is then told from nothing.
  */
-const askStarted = (pid) =>
+let step = "";
+const askStarted = (pid) => {
+  const spoil = step === "few" ? process.env.SPOIL : "";
+  if (spoil === "nothing") return spawnSync("powershell", ["-NoProfile", "-Command", "exit 0"], { encoding: "utf8" });
+  if (spoil === "fails") return reallyAsk("x y");
+  if (spoil === "none") return reallyAsk(1);
+  return reallyAsk(pid);
+};
+const reallyAsk = (pid) =>
   process.platform === "win32"
     ? spawnSync(
         "powershell",
@@ -1311,9 +1319,10 @@ async function run(options) {
   const lines = [];
   let failed = false;
   try {
-    for (const [name, what, step] of STEPS) {
+    for (const [name, what, take] of STEPS.filter(([one]) => ["few", "without-library"].includes(one))) {
+      step = name;
       process.stdout.write(`${name}: ${what}… `);
-      const found = await step(t);
+      const found = await take(t);
       lines.push(`- ${name}: ${what}${found ? ` (${found})` : ""}`);
       console.log(`ok${found ? ` (${found})` : ""}`);
     }
