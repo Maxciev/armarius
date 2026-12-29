@@ -622,7 +622,7 @@ fn a_book_finished_there_can_be_taken_back() {
 /// flat says such ones, and so does whoever makes it up.
 #[test]
 fn a_day_before_the_book_came_is_not_believed() {
-    let house = house("kobo-day", 3);
+    let house = house("kobo-day", 4);
     let mut kobo = kobo(&house, None);
     kobo.sync(&house);
     let put = |n: usize, status: &str, when: &str| kobo.json(&house, "PUT", &format!("/v1/library/{}/state", id(n)), &says(n, status, json!(40), when));
@@ -637,6 +637,34 @@ fn a_day_before_the_book_came_is_not_believed() {
     change(&house, 0, |card| card.reading = Some(Reading { status: "reading".into(), percent: Some(60), date: Some("2026-12-21T10:00:00Z".into()), source: Some("KOReader".into()) }));
     put(0, "Reading", "2001-01-01T00:00:00Z");
     assert_eq!(card_of(&house, 0).reading.unwrap().percent, Some(60));
+    // nor does it take up again a book set aside
+    change(&house, 3, |card| card.aside = Some("2026-12-21T10:00:00Z".into()));
+    put(3, "Reading", "2001-01-01T00:00:00Z");
+    let card = card_of(&house, 3);
+    assert_eq!((card.reading, card.aside.is_some()), (None, true));
+}
+
+/// A card that cannot be written leaves nothing in `history/`, however often a Kobo says it again:
+/// the user's own changes would be pushed out. (On Windows, where a file marked read-only is not
+/// replaced.)
+#[cfg(windows)]
+#[test]
+fn a_card_that_cannot_be_written_keeps_nothing() {
+    let house = house("kobo-refused", 2);
+    let mut kobo = kobo(&house, None);
+    kobo.sync(&house);
+    let file = house.library.join("Author 001/Book/book.json");
+    let mark = |read_only: bool| {
+        let mut rights = fs::metadata(&file).unwrap().permissions();
+        rights.set_readonly(read_only);
+        fs::set_permissions(&file, rights).unwrap();
+    };
+    mark(true);
+    for _ in 0..3 {
+        kobo.ask(&house, "PUT", &format!("/v1/library/{}/state", id(1)), "", &says(1, "Finished", json!(0), "2026-12-21T10:00:00Z").to_string());
+    }
+    mark(false);
+    assert_eq!((card_of(&house, 1).reading, kept_of(&house, 1).len()), (None, 0));
 }
 
 /// The window says on how many books' cards each caller wrote.

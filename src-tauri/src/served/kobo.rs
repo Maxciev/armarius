@@ -662,6 +662,7 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         .max()
         .unwrap_or(now)
         .min(now);
+    let first = earliest(known.as_ref());
     let read = match said["StatusInfo"]["Status"].as_str() {
         // (its place is then the first page's again)
         Some("Finished") => Some(ReadState { status: "read", percent: None, date: Some(iso(when)) }),
@@ -671,8 +672,10 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
     }
     // (finished is news of a book being read, whatever its day; not of one marked not read since)
     .filter(|read| (read.status == "read" && reading.is_some()) || !is_behind(known.as_ref(), read.percent, when))
-    // (a day that cannot be is not written: it was read, and today is when that was said)
-    .map(|read| if when < earliest(known.as_ref()) { ReadState { date: Some(iso(now)), ..read } } else { read });
+    // (a day that cannot be is not written: it was read, and today is when that was said. A part read
+    // of such a day does not take up again a book set aside: nothing says it came after)
+    .filter(|read| when >= first || read.status == "read" || known.as_ref().is_none_or(|card| card.aside.is_none()))
+    .map(|read| if when < first { ReadState { date: Some(iso(now)), ..read } } else { read });
     if let Some(read) = &read {
         match shelf::take_reading_from_afar(&library, &shared.data, &caller.synced.name, seen.id, read, now)? {
             Taken::Nothing => {}

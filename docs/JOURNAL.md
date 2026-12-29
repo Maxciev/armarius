@@ -5672,6 +5672,35 @@ A card, a book's notes, a shelf, the library's fields, the goals and an e-reader
 
 **Not tried**: a real sync tool between two computers, a share, the application's own window, a phone (the Rust compiles for Android). The tests carry the files as Dropbox is said to do.
 
+### The window in a hand (session EV5, 2026-12-29)
+
+A phone will show the same window as a computer, so this session made the window fit a hand: under 480 points wide, and under a finger. It also taught the window that it is on a phone. Nobody has a phone to plug in: what follows was seen in a browser that imitates one.
+
+**What was done.**
+
+- **The menu is a bar at the bottom** under 480 points: Home, Library, Search, Series, Menu. "Menu" opens all of it over the page. The column took 60 points of 400; without it two covers stand side by side where there was one.
+- **A finger in a book.** Drawn to the left or to the right, 40 points at least, it turns the page; drawn at a slant it does nothing. A tap in the middle shows the bar and the foot, or puts them away. On a phone both lie over the page, which has the whole window. A passage selected by a finger has its colours and its words at the foot of the page, away from the system's own menu.
+- **What is pressed is large enough**: at 400 by 800, 54 kinds of controls were under about 40 points high; 21 are left, nearly all of them words in a sentence, whose press is heard 10 points around.
+- **What a phone does not have is not shown** (`src/phone.ts`): e-readers by cable, sharing, the assistant, a folder in the system's file manager, the search for an update. `src/phone.test.tsx` reads the list in `lib.rs`, opens every page and every part of Settings as a phone, and fails when one of those commands is asked.
+- **While books are being chosen on a phone, a tap chooses one more**: there is no Ctrl under a finger. The first is chosen from the menu of a cover held down.
+
+**A computer's window does not move.** 120 pictures at 900 by 600 and 1,280 by 820, in light, dark and light oak, in English and in German, compared with `main`'s: the same to 8 levels of grey, but for the e-reader page's moving progress bar and one picture whose covers were still loading (199 pixels).
+
+**What the real window showed, and put right.** At 400 by 600: `window-run.mjs`'s thirteen steps in the reader, in light, dark and light oak, in English and in German (69 pictures, no error), and its tour of every page in German, in light and light oak (130 pictures).
+
+- The strips at each side that turn the page lay over 4 points of the text (8 on `main` in a narrow window). A press on the first letter of a line fell on them, and selected nothing. Under a finger they are now 3 % of the page, the narrowest margin there is. At 900 wide the strip at the right still covers about 15 points of the lines' ends, as on `main`: left, since nothing was to change there.
+- In the bar of the books chosen, the cross fell alone on a third line and over "Send to …". The count and the cross now have a line of their own. Seen in a browser after that, not again in the window; at 900 and 1,280 wide the bar is `main`'s to the pixel.
+- The run itself did not know the bar: it now presses "Menu" or "Search" first.
+- Its first passes proved nothing: the build had failed ("access denied": the program was open), and the old program was the one looked at. The build was made again.
+
+**The first file**: 543.65 kB on `main`, 546.09 here (the threshold of session W0 is 580).
+
+**Decided alone**: the page turns when the finger leaves it and does not follow it; the bars lie over the page on a phone; Series is in the bar rather than Authors; a computer's window under 480 keeps the reader's buttons in two rows, since a row that scrolls hid "Full screen" from a mouse; an iPad counts as a phone.
+
+**Not tried**: a phone, a tablet, a real finger; Android's and an iPhone's own web views; the system's menu beside a passage selected; the keyboard that comes up; the places a phone draws over. A passage could not be selected by a long press in the imitation: the selection was made by a script after a touch. "Add books…" on a phone is EV6's. The one new word ("Menu", in 17 languages) was read by no native speaker.
+
+**Left**: Android's "Back" leaves Armarius instead of closing the book (read in the code, not seen). An iPhone gives no event for a cover held down, so its menu, and choosing several books, cannot be reached there.
+
 ### What the review of the server found, put right (2026-12-29)
 
 NWR's findings that a session can put right without a decision (the audit, "Review of 2026-12-29, on the home server"). NETWORK.md says each as it now is ("By the session that put NWR's findings right").
@@ -5684,6 +5713,8 @@ NWR's findings that a session can put right without a decision (the audit, "Revi
 - **The low ones** (3, 4, 5, 7, 8, 10, 13, 14): the commonest passwords refused; the addresses made to wait shown; a silent connection gives its place; whether a book is here not said where no Kobo called from; 500 characters a search; 1,024 characters a place and 1,000 places a name; two sentences in the window, on a Kobo's address and on a user name.
 
 **Three proposals of the review not followed as written.** Eight silent connections for an address would hang up on an application that asks for fifty covers together: a silent one gives its place when there is none left. The password asked for a Kobo's highlights where none called from: it was built, then taken out, because a Kobo that opens a book after Armarius was started again, before it syncs, would be refused, and nobody knows what it then does with its highlights. A wrong answer held back a second: whoever guesses does not wait for it.
+
+**Read by someone else**: `PASS`, two findings, both put right with a test that failed first. A card that cannot be written left a copy in `history/` at each call: 25 "Finished" on a card marked read-only pushed out the user's own three changes; nothing is kept now. A part read on an impossible day, become today's, took up again a book set aside.
 
 **Left**: no count of wrong passwords for all addresses together; the name "Armarius" and "a Kobo syncs here", said without a password; undoing "Finished" does not put the book back on the shelf "To read", and a Kobo that says it again marks it again. Findings 2, 9 and 11 are the maintainer's.
 

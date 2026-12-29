@@ -610,6 +610,7 @@ fn take(library: &Path, data: &Path, from: &str, id: i64, (read, rating): (Optio
     };
     // (`write` makes the change again on the card another program left: the last is the one written over)
     let earlier = RefCell::new(open.card.clone());
+    let before = open.card.clone();
     let kept = if afar {
         let mut wanted = open.card.clone();
         note_reading(&mut wanted, from, read, rating, now);
@@ -633,7 +634,15 @@ fn take(library: &Path, data: &Path, from: &str, id: i64, (read, rating): (Optio
             return Ok(Taken::Nothing);
         }
         Ok(true) => {}
-        Err(error) => return Ok(Taken::Refused(error)),
+        Err(error) => {
+            // (only if the card is as it was read: a system may say that a file it replaced was not)
+            if let Some(kept) = kept
+                && Card::read(&open.dir).is_ok_and(|there| there == before)
+            {
+                card::forget_entry(&open.dir, &kept);
+            }
+            return Ok(Taken::Refused(error));
+        }
     }
     let indexed = index::refresh(library, data, id, &location.folder);
     let (was, card) = (earlier.into_inner(), open.card.clone());

@@ -185,6 +185,16 @@ export async function readerSteps(kit) {
   };
   const doubleClick = async ([box]) => {
     const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+    // (in the first or the last quarter of the page the first of the two clicks turns it)
+    const share = await page.eval(`(() => { const r = document.querySelector("${LAYER} .reading-page").getBoundingClientRect(); return (${x} - r.left) / r.width; })()`);
+    if (share < 0.27 || share > 0.73) {
+      // (a press only closes the box left open; and drawn over a passage already selected, the mouse would carry it)
+      await page.eval(
+        `(document.querySelector("${LAYER} .reading-define .reading-footnote-end button:last-child")?.click(), ${R}.view().renderer.getContents().forEach(({ doc }) => doc.getSelection()?.removeAllRanges()), 0)`,
+      );
+      await sleep(300);
+      return over([box]);
+    }
     await page.click(x, y);
     for (const type of ["mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 2 });
     await must("a bar beside the word selected", `document.querySelector("${LAYER} .reading-passage button")`, 5000);
