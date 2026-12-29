@@ -4909,6 +4909,57 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 
 **Not tried**: a user's own computer held back by that service; a real assistant told to call again; a page that listens and is silent, in the run (that it fails the step was read, not made to happen); the lists' asking that ends between the two looks. Three of the twenty Windows computers of the first two runs never came back and their logs are lost: why is not known. `flood`'s remedy is shown by its test: a fault met twice in 90 runs proves nothing by six that pass. The branches `claude/first-window-diagnosis` and `claude/first-window-diagnosis-late` stay for who looks again; they are not to be merged.
 
+### What the reader keeps, in the Rust (2026-12-28 and 29)
+
+Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a comic's details. Nothing under `src/`: the window's part of the notes is RD3's, merged before it, and shows itself now that the commands are there.
+
+- **Notes** (`folder/notes.rs`): a book's highlights, notes and bookmarks in `notes.json`, in its folder. Read, changed and written under the book's lock, unless another program wrote the file meanwhile, three tries. The file is held as the JSON it is: a key, a kind of note or a shape this version does not know is written back. A file that does not read, or of a later version, is never written over. `merged` puts two versions together, the same bytes whichever side does it.
+- **Two books made one** have their notes together before the other book goes to the bin; notes that cannot be read stop the merge before it writes anything. Ctrl+Z takes the notes brought away, but those changed since.
+- **This computer** (`folder/computers.rs`): an identity and a name, and the places reached, in `.armarius/computers/<identity>/`. `reading_memory` answers the latest place of all the library's computers.
+- **A book's own display** (`reading_save_book`), **the system's typefaces** (`fonts.rs`: DirectWrite, Core Text, `fc-list`), and the watcher's two events, `notes-changed` and `places-changed`.
+- The commands are in `commands/reader.rs`, the four of `reading_*` moved there from `lib.rs`.
+
+**Decided here**, and written in READER.md, "Changed while built": the library learns of a computer with its first place reached or its name given, not at the opening; a place dated more than a day ahead is not looked at; a note removed on another computer comes back when it is changed here, so that words typed are not lost; the library is waited for two seconds at most, at the reader's opening and at Armarius's closing.
+
+**A fault found on the way, by reading**: two books made one, taken back, then made one again by hand. The taking back marks the notes brought as removed in the book kept, and that mark, the later, won over the notes of the book that was leaving. A note the leaving book has now wins over a removal in the other.
+
+**Read four times by someone else**: three `STOP`, then `PASS`. After the second and after the third the session stopped, as CLAUDE.md asks, and the maintainer asked each time for what was open to be put right and read once more (2026-12-29).
+
+**The first reading** (`risk-reviewer`): `STOP`, and four findings, all right, each put right with its test.
+- The same fault the other way round: the merge taken back, then made with the other book kept, removed the notes from both. A merge now never removes a note either book shows.
+- A merge taken back after its bin was emptied removed the notes from the book kept, their only place left. Ctrl+Z now takes away only the notes the other book, back, shows again.
+- A merge done again (Ctrl+Shift+Z) sent the other book to the bin with the notes written in between, when the first merge had brought none, or when they could not be read. The step is noted for every merge now, and one that fails stops the rest: the other book stays.
+- A computer whose clock had once been ahead gave no place any more to the library until that date. A place dated after now is replaced.
+
+**The second reading**: `STOP`. The first, second and fourth were put right, the third only in part. Three faults, each with a test that fails on the code before (five tests), then put right:
+- **Ctrl+Shift+Z of a merge could still send the other book to the bin with notes not brought**: when the Ctrl+Z before could not take the notes back, when it was stopped by its button between two steps, and for a merge noted by an earlier version. The notes are now brought again whatever became of their step, for as long as the other book is to go; a merge of an earlier version is given that step; and the removal itself asks, the two books held, whether every note the one that goes shows is in the one kept. If not, it stays.
+- **The same note changed in both books** after a Ctrl+Z: the later words replaced the earlier. A merge now changes no note the book kept shows; the other's version is added beside it when it says something the kept one does not. (Two versions of one file, a sync tool's, are still put together by the later one: `merged`.)
+- **A note removed in the other book** after a Ctrl+Z came back with Ctrl+Shift+Z. It stays removed.
+
+**The third reading**: `STOP`. The first and the third of these were put right, the second in one direction only. The maintainer asked again for a correction and a reading. Put right, each with a test that fails on the code before, but the last:
+- **A merge made by hand could still lose the words of a note.** The other's version of a note took an identity worked out from the note's own, which the book that leaves could have already (the mark of removal a Ctrl+Z left): the two met, and the later was kept. It has a new identity now, and the note it is a version of is written on it (`twinOf`). A merge made by hand also asks, last, whether every note the other shows is in the book kept; if not, it stops there and both books stay.
+- **Another colour, or what a kind of note not known here says, was not looked at.** The colour given later is right; when it is the other book's, that version is added beside the kept one. What this version does not know is never judged by its date: both are kept.
+- A merge of several books noted by an earlier version could keep an exact place that belongs to another file. No place is taken for exact there: the note is found by its text. (No test of its own.)
+
+**A test that plays gestures at random** (`no_order_of_merges_and_of_their_undoing_loses_a_text`): three books, 40 gestures each time (a note written, changed, removed, brought back; a merge of two or three books; Ctrl+Z, whole, stopped, or with a step that fails; Ctrl+Shift+Z), 4,000 times. After each, every passage and every word shown before is shown somewhere, and a merge taken back at once leaves the book kept as it was. On the code before, it fails by itself on the fault above. It plays the notes alone: no file, no bin, no index. Played 100,000 times once, with no text lost.
+
+**The fourth reading**: `PASS`, and four remarks. Three put right after it, not read again:
+- A merge stopped halfway, the files copied, when the kept book's `notes.json` did not read and the other book had no notes: the last look read it for nothing. It no longer does (a test).
+- What closes the places at Armarius's end is a computer's alone, and is now left out of a phone's build, which would have warned of code never called.
+- The documents still told the state before the third correction.
+
+**Known, and left**: a note is saved whole. Words another computer wrote on the same note while its box is open here are replaced by those saved here, and nothing says so.
+
+**Joined with what was merged meanwhile**: `folder/this_computer.rs`, RL1's stand-in for a computer's identity, is gone, as it said it would be: `journal.rs` asks `computers::own_folder`, and its test moved there.
+
+**A crate named**: `windows` 0.62 for DirectWrite, which was in the program already through Tauri; the lock file gains no package.
+
+**Tests**: twenty-nine new ones (nine for the notes, four for the computers, two for the reading, two for the typefaces, eleven for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
+
+**Not tried**: a real sync tool; a library on a share; the commands asked from Armarius's own window; the list of typefaces beside the one the system shows. A cut of the power (the test kills the process).
+
+**Seen and left**: on Ctrl+Shift+Z of a merge, a format that cannot be brought again (the library's bin emptied) is said, and the other book goes to the bin all the same, with that file in it; it was so before. A copy of `notes.json` a sync tool leaves after a conflict is shown in "My library" like any other file's: one of the two is kept, the other goes to the bin with its notes. EV1 is to put them together, with `merged`. A data folder copied from one computer to another gives both the same identity, and they then write the same `places.json`.
+
 ### A third fault of the connector's run, seen once: PowerShell answered nothing (2026-12-29)
 
 `without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two of "Two faults of the connector's run that came now and then": a fault of the run, not of Armarius, and no slowness. The run now says it where it happens; what made PowerShell silent is not known.
@@ -5339,53 +5390,53 @@ The maintainer sent the site to its host, then answered Google's mail with the t
 
 **Met on the way: the host's key had changed.** FileZilla refused to connect to `ftp.cluster129.hosting.ovh.net` without a yes: "the server's host key does not match the cached key". OVH's status page has it, dated 2026-12-28, 20:25 UTC: "The SSH host keys of all Web Hosting clusters were renewed." The key before, `SHA256:xhieLpln…`, is the one another customer of that cluster wrote on OVH's forum on 2026-11-16 and the one Shodan saw on 2026-12-15; the one served since, asked four times from the maintainer's computer, is `SHA256:DTQYo+GOA5ncfUmCJVivj459wuB7bSFU66FLvYhys+I` (ed25519). OVH says that the keys changed and does not publish the new one: nobody outside the maintainer's network confirmed it. A tool that sends the site by itself would have stopped there too.
 
-### What the reader keeps, in the Rust (2026-12-28 and 29)
+### A second opinion on a series' list (2026-12-29)
 
-Session RD1 of the audit: the Rust side of READER.md, but the dictionary and a comic's details. Nothing under `src/`: the window's part of the notes is RD3's, merged before it, and shows itself now that the commands are there.
+"Missing books" took Hardcover's word alone. ISFDB is now a second opinion on Hardcover's list, compared work by work. **While ISFDB refuses Armarius (since 2026-12-25), none of this shows in the application**: it answered 403 today as well, to `curl` and to the check itself, and nothing was done to get round it. Until it answers, The Long Price Quartet still shows volumes 3 and 4 missing, and Darkblade still stops at volume 3.
 
-- **Notes** (`folder/notes.rs`): a book's highlights, notes and bookmarks in `notes.json`, in its folder. Read, changed and written under the book's lock, unless another program wrote the file meanwhile, three tries. The file is held as the JSON it is: a key, a kind of note or a shape this version does not know is written back. A file that does not read, or of a later version, is never written over. `merged` puts two versions together, the same bytes whichever side does it.
-- **Two books made one** have their notes together before the other book goes to the bin; notes that cannot be read stop the merge before it writes anything. Ctrl+Z takes the notes brought away, but those changed since.
-- **This computer** (`folder/computers.rs`): an identity and a name, and the places reached, in `.armarius/computers/<identity>/`. `reading_memory` answers the latest place of all the library's computers.
-- **A book's own display** (`reading_save_book`), **the system's typefaces** (`fonts.rs`: DirectWrite, Core Text, `fc-list`), and the watcher's two events, `notes-changed` and `places-changed`.
-- The commands are in `commands/reader.rs`, the four of `reading_*` moved there from `lib.rs`.
+**ISFDB's omnibus volumes are read** (`isfdb.rs`): "[O/1-3]", "[O/1,2,4]", "[O/1,2,3+stories]".
 
-**Decided here**, and written in READER.md, "Changed while built": the library learns of a computer with its first place reached or its name given, not at the opening; a place dated more than a day ahead is not looked at; a note removed on another computer comes back when it is changed here, so that words typed are not lost; the library is waited for two seconds at most, at the reader's opening and at Armarius's closing.
+- The numbers are those of the sub-series the book stands in: "[O/1,2,3]" in "The Book of the South" is not volumes 1 to 3 of the Black Company.
+- "[O]" and "[O/10N]" (ten novels) do not say which volumes: nothing is made of them, unless a variant of the book says it.
+- An omnibus counts under its own title, its variants, and its translations into the reader's language.
+- This serves those who have no Hardcover key too, when ISFDB answers.
 
-**A fault found on the way, by reading**: two books made one, taken back, then made one again by hand. The taking back marks the notes brought as removed in the book kept, and that mark, the later, won over the notes of the book that was leaving. A note the leaving book has now wins over a removal in the other.
+**What the second source may do** (`releases/second.rs`), and why:
 
-**Read four times by someone else**: three `STOP`, then `PASS`. After the second and after the third the session stopped, as CLAUDE.md asks, and the maintainer asked each time for what was open to be put right and read once more (2026-12-29).
+- **It may add** a book holding several volumes, or a volume. A gap in a list cannot be seen by whoever reads it.
+- **It may say that a volume told missing is owned**, in a book it knows to hold it, or under another title of the work (whole titles only).
+- **It never removes a volume Hardcover lists**, nor changes its title, date or number. ISFDB lags on new books, and a volume wrongly hidden is not looked for; one wrongly shown is seen.
+- **Titles first, numbers after.** An added volume takes ISFDB's number plus a constant, when at least two volumes known to both differ by that same constant, all of them, and when the number is free. Otherwise it is not added.
+- **Titles that only begin alike** ("The Ghosts: Necropolis", "The Ghosts: Honour Guard") are one work for `same_work`. Here they are "perhaps", and the number decides, or nothing does.
+- **Two lists are of one series** when they share two works, and half of the shorter list. A short piece or a side story is never added; nor are 25 volumes or more, which is a wider list.
+- **A disagreement is kept** in the result (`second.disputes` of `releases.json`): a work at two numbers, one that could not be placed, one told missing that ISFDB does not list, a title that may be two works, an omnibus that does not hold the same volumes in both. The window does not show them; `watch_check` prints them.
+- **When ISFDB cannot be asked, what it said the last time stays**, for the same Hardcover list. A volume it added would else come and go from one check to the next.
 
-**The first reading** (`risk-reviewer`): `STOP`, and four findings, all right, each put right with its test.
-- The same fault the other way round: the merge taken back, then made with the other book kept, removed the notes from both. A merge now never removes a note either book shows.
-- A merge taken back after its bin was emptied removed the notes from the book kept, their only place left. Ctrl+Z now takes away only the notes the other book, back, shows again.
-- A merge done again (Ctrl+Shift+Z) sent the other book to the bin with the notes written in between, when the first merge had brought none, or when they could not be read. The step is noted for every merge now, and one that fails stops the rest: the other book stays.
-- A computer whose clock had once been ahead gave no place any more to the library until that date. A place dated after now is replaced.
+These rules were proposed in the session's brief and are decided here; the maintainer can say otherwise (line F24 of the check-list).
 
-**The second reading**: `STOP`. The first, second and fourth were put right, the third only in part. Three faults, each with a test that fails on the code before (five tests), then put right:
-- **Ctrl+Shift+Z of a merge could still send the other book to the bin with notes not brought**: when the Ctrl+Z before could not take the notes back, when it was stopped by its button between two steps, and for a merge noted by an earlier version. The notes are now brought again whatever became of their step, for as long as the other book is to go; a merge of an earlier version is given that step; and the removal itself asks, the two books held, whether every note the one that goes shows is in the one kept. If not, it stays.
-- **The same note changed in both books** after a Ctrl+Z: the later words replaced the earlier. A merge now changes no note the book kept shows; the other's version is added beside it when it says something the kept one does not. (Two versions of one file, a sync tool's, are still put together by the later one: `merged`.)
-- **A note removed in the other book** after a Ctrl+Z came back with Ctrl+Shift+Z. It stays removed.
+**When it is asked**: a volume is told missing; or a book of the series is not named by the list; or another book of the same authors bears the name of the series and is not named; or it added something the last time. The third is what Darkblade needs: nothing is missing there, and "Volume Two" is filed in "Warhammer Chronicles". Only the authors' pages are read, which are kept for twenty hours, and not the search by name: a series ISFDB does not know costs one page an author. An author it does not know (404) is an answer now, where it left ISFDB alone for three minutes.
 
-**The third reading**: `STOP`. The first and the third of these were put right, the second in one direction only. The maintainer asked again for a correction and a reading. Put right, each with a test that fails on the code before, but the last:
-- **A merge made by hand could still lose the words of a note.** The other's version of a note took an identity worked out from the note's own, which the book that leaves could have already (the mark of removal a Ctrl+Z left): the two met, and the later was kept. It has a new identity now, and the note it is a version of is written on it (`twinOf`). A merge made by hand also asks, last, whether every note the other shows is in the book kept; if not, it stops there and both books stay.
-- **Another colour, or what a kind of note not known here says, was not looked at.** The colour given later is right; when it is the other book's, that version is added beside the kept one. What this version does not know is never judged by its date: both are kept.
-- A merge of several books noted by an earlier version could keep an exact place that belongs to another file. No place is taken for exact there: the note is found by its text. (No test of its own.)
+**Tried on a copy of the maintainer's index** `[measured]`, on the 38 series of the entry of 2026-12-28 (one in nine of 306, and the four named there), Hardcover asked for real, the build of `main` against this one:
 
-**A test that plays gestures at random** (`no_order_of_merges_and_of_their_undoing_loses_a_text`): three books, 40 gestures each time (a note written, changed, removed, brought back; a merge of two or three books; Ctrl+Z, whole, stopped, or with a step that fails; Ctrl+Shift+Z), 4,000 times. After each, every passage and every word shown before is shown somewhere, and a merge taken back at once leaves the book kept as it was. On the code before, it fails by itself on the fault above. It plays the notes alone: no file, no bin, no index. Played 100,000 times once, with no text lost.
+| | Series asked about | Series that change |
+|---|---|---|
+| ISFDB as it is today (403) | 11 of 38, one request sent | none |
+| With authors' pages kept on disk | 11 of 38, one request sent | two: Darkblade and The Long Price Quartet |
 
-**The fourth reading**: `PASS`, and four remarks. Three put right after it, not read again:
-- A merge stopped halfway, the files copied, when the kept book's `notes.json` did not read and the other book had no notes: the last look read it for nothing. It no longer does (a test).
-- What closes the places at Armarius's end is a computer's alone, and is now left out of a phone's build, which would have warned of code never called.
-- The documents still told the state before the third correction.
+- **Darkblade**: 4 owned, then 6. Volumes 4 and 5 are added, and "Volume Two" holds them. **The Long Price Quartet**: 2 owned and 2 missing, then 4 owned.
+- **The 28 series that did not change on the 28th do not change**, nor eight of the ten that did.
+- The Chronicles of the Black Company, on Glen Cook's real page: the same volumes as before. Seven disagreements are kept, five of them numbers (ISFDB counts "The Silver Spike" as a volume, Hardcover puts it at 3.5).
 
-**Known, and left**: a note is saved whole. Words another computer wrote on the same note while its box is open here are replaced by those saved here, and nothing says so.
+**Where the proof stops**: ISFDB's pages for Daniel Abraham and Dan Abnett were **written by hand** in its form (`isfdb_pages/made_*.html`, which say so), since it answers nothing. That it lists these omnibus volumes, under these titles and with these numbers, is `[thought]`. The other seven pages kept for the trial are ISFDB's own, saved before it refused.
 
-**Joined with what was merged meanwhile**: `folder/this_computer.rs`, RL1's stand-in for a computer's identity, is gone, as it said it would be: `journal.rs` asks `computers::own_folder`, and its test moved there.
+**What it costs** `[measured]`, a forced check of the 38 series, three times each way, alternated, another build running on the computer for part of it: 93.4, 92.9 and 93.3 s with the build of `main`; 97.5, 93.7 and 93.5 s with this one, ISFDB refusing; 93.5, 106.5 and 93.2 s with the pages kept on disk. The medians are 93.3, 93.7 and 93.5 s: less apart than two runs of one build. (The build measured also printed each request; nothing else in it that takes part in a check differs from what is merged.) What ISFDB answering would add could not be timed. `[thought]`: some fifteen pages for these 38 series, at the 5 s or so a call took before it refused (48 s for ten calls, Wikidata's among them: docs/AUDIT.md), is a minute more the first time and nothing for the twenty hours after.
 
-**A crate named**: `windows` 0.62 for DirectWrite, which was in the program already through Tauri; the lock file gains no package.
+**Wikidata instead?** Asked today: it has The Long Price Quartet, has no Darkblade, and its search gives no "Seasons of War" by Daniel Abraham. It would not have settled either case.
 
-**Tests**: twenty-nine new ones (nine for the notes, four for the computers, two for the reading, two for the typefaces, eleven for the merge with Ctrl+Z, one for the watcher), and four made longer (the dates, the reserved names, a sync tool's copies, the watcher's paths). The writing of a note and a merge with notes are cut at each of their steps (`cut_while_writing.rs`: 8 and 7 steps reached): after each cut the file reads, and no note made before is lost.
+**In the window**: the link of a volume ISFDB added says ISFDB, not Hardcover. No word is new.
 
-**Not tried**: a real sync tool; a library on a share; the commands asked from Armarius's own window; the list of typefaces beside the one the system shows. A cut of the power (the test kills the process).
+**Tests**: sixteen in Rust (978 pass) and one of the window (1,414 pass). The two cases above; a series where the two agree, on Ben Counter's real page, unchanged to the byte; each rule of what a second source may add, and what it may not; when it is asked; what it said kept while it refuses; the results matched again; ISFDB's omnibus volumes on two real pages. **Checked** too: clippy, the examples, types, lint, formats.
 
-**Seen and left**: on Ctrl+Shift+Z of a merge, a format that cannot be brought again (the library's bin emptied) is said, and the other book goes to the bin all the same, with that file in it; it was so before. A copy of `notes.json` a sync tool leaves after a conflict is shown in "My library" like any other file's: one of the two is kept, the other goes to the bin with its notes. EV1 is to put them together, with `merged`. A data folder copied from one computer to another gives both the same identity, and they then write the same `places.json`.
+**Not tried**: ISFDB answering, in any way; Armarius's own window; the other 268 series; a library in another language; a check without a Hardcover key on ISFDB's omnibus volumes, beyond the tests on saved pages; the time to match the results again when the page opens.
+
+**Seen, and left**: a book ISFDB announces for a month of this year, without a day, is told missing instead of coming once the results are matched again (`refresh`): the month is not kept. The line above a series says "numbers from Hardcover's list", true of an added volume by its number, not by its source. The website's privacy page was not read for what the README now says of ISFDB.

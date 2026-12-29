@@ -190,7 +190,6 @@ Set after version 1.0 on 2026-12-06: none of this is needed for its four promise
 Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a session before 1.0.
 
 - A notification when a new volume appears; more sources for the watch.
-- Two sources compared for a series, work by work and not number by number (2026-12-28; the journal, "The right list of a series, and the books that hold several volumes"): Hardcover alone decides when a key is there, and it flags a volume as a compilation, stops a list at volume 3 of 5, knows an omnibus under one of its two titles. ISFDB's omnibus volumes ("[O/1-3]") are not read yet.
 - A book that holds several volumes and that no source knows under the title owned: said by the user, in "Organize this series".
 - Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
 - "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings (with the connector: sessions C4 and C6), a whole cycle renumbered at once (with the connector: sessions C15 and C16).
