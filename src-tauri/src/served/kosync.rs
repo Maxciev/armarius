@@ -15,6 +15,7 @@ use crate::device::shelf::{self, ReadState, Taken};
 use crate::error::AppResult;
 use crate::folder::card::iso;
 use crate::folder::index;
+use crate::folder::people::{self, Whose};
 use crate::{durable, faults};
 use md5::{Digest, Md5};
 use serde::de::DeserializeOwned;
@@ -195,6 +196,7 @@ pub fn keys(password: &str) -> [String; 2] {
 
 /// The name this device was given. There is one password for the house, and any name does; two
 /// persons who read the same book under two names keep a place each, as on KOReader's own server.
+/// The name of a person of the library says that what it read is theirs (`people::named`).
 fn user(said: Option<&str>) -> Option<String> {
     let name = said?.trim().to_lowercase();
     (!name.is_empty() && name.len() <= NAME && !name.contains(':')).then_some(name)
@@ -313,16 +315,26 @@ fn take(shared: &Shared, user: &str, request: &Request) -> AppResult<Response> {
     let place = Place { percentage, progress, device: device.clone(), device_id: of("device_id", NAME), timestamp: now };
     lock(&shared.kosync).keep_place(&shared.data, user, document, place)?;
     // (the place is kept whatever becomes of the card: the devices agree all the same)
-    if let Err(error) = on_the_card(shared, document, percentage, &device, now) {
+    // (a person of the library is known by the name they gave KOReader; a name nobody there has is its
+    // first person's, as every name was)
+    let taken = shared.library().and_then(|library| read_by(shared, &people::named(&library, user), document, percentage, &device, now));
+    if let Err(error) = taken {
         faults::note_error("served", &error);
     }
     Ok(gives(200, &json!({ "document": document, "timestamp": now })))
 }
 
-/// Writes the part read on the card of the book this document is: of two that hold this same file,
-/// the one taken first, as long as it is in the library. A book is never marked read from
-/// here: KOReader says a part only, and the last page is also where one looks at the index.
+/// `read_by`, by the library's first person.
+#[cfg(test)]
 pub(super) fn on_the_card(shared: &Shared, document: &str, percentage: f64, device: &str, now: i64) -> AppResult<()> {
+    read_by(shared, &Whose::First, document, percentage, device, now)
+}
+
+/// Writes the part read on the card of the book this document is (in this person's file, when they
+/// are not the library's first): of two that hold this same file, the one taken first, as long as it
+/// is in the library. A book is never marked read from here: KOReader says a part only, and the last
+/// page is also where one looks at the index.
+fn read_by(shared: &Shared, whose: &Whose, document: &str, percentage: f64, device: &str, now: i64) -> AppResult<()> {
     let percent = (percentage * 100.0).round().clamp(0.0, 100.0) as u8;
     let cards = lock(&shared.kosync).cards_of(&shared.data, document)?;
     if percent == 0 || cards.is_empty() {
@@ -340,7 +352,7 @@ pub(super) fn on_the_card(shared: &Shared, document: &str, percentage: f64, devi
     let name: String = device.chars().filter(|c| !c.is_control()).take(60).collect();
     let name = if name.trim().is_empty() { "KOReader" } else { name.trim() };
     let read = ReadState { status: "reading", percent: Some(percent), date: Some(iso(now)) };
-    match shelf::take_reading(&library, &shared.data, name, place.id, Some(&read), None, now)? {
+    match shelf::take_reading(&library, &shared.data, whose, name, place.id, Some(&read), None, now)? {
         Taken::Nothing => {}
         Taken::Written { .. } => (shared.tell)(Told::Books(vec![place.id])),
         Taken::Refused(error) => return Err(error),

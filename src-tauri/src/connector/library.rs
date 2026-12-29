@@ -304,6 +304,8 @@ fn book_of(shared: &Caller, given: &Map<String, Value>) -> AppResult<(PathBuf, S
 
 fn book_get(shared: &Caller, given: &Map<String, Value>) -> AppResult<Answer> {
     let (library, _, card) = book_of(shared, given)?;
+    // (its stars are those of who is at the window, as `books_find` has them)
+    let card = crate::folder::people::as_shown(&library, &shared.data, card)?;
     let mut value = whole_card(&card);
     set(&mut value, "sameId", same_ids(&library, &shared.data, &[&card.id])?.remove(&card.id));
     Ok(Answer { value, summary: tidy(&card.title, TITLE), books: Some(1) })

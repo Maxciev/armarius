@@ -1318,7 +1318,12 @@ async fn shelf_create(app: AppHandle, name: String, search: Option<folder::shelv
 #[tauri::command]
 async fn shelf_change(app: AppHandle, id: String, change: folder::shelves::Change) -> AppResult<folder::shelves::Shelf> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::shelves::change(&library_folder(&data)?, &data, &id, change, now_secs())).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        folder::shelves::change(&library, &data, &folder::shelves::at_window(&library, &data, &id)?, change, now_secs())
+    })
+    .await
+    .map_err(join_error)?
 }
 
 /// Puts books on a shelf made by hand, or takes them off it.
@@ -1327,6 +1332,7 @@ async fn shelf_put(app: AppHandle, id: String, books: Vec<i64>, on: bool) -> App
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let library = library_folder(&data)?;
+        let id = folder::shelves::at_window(&library, &data, &id)?;
         // the gesture is the books it moved: those already where they were put are not its own
         let before: std::collections::HashSet<String> = folder::shelves::hand_books(&library, &id)?.into_iter().collect();
         let shelf = folder::shelves::put(&library, &data, &id, &books, on, now_secs())?;
@@ -1348,7 +1354,12 @@ async fn shelf_put(app: AppHandle, id: String, books: Vec<i64>, on: bool) -> App
 #[tauri::command]
 async fn shelf_remove(app: AppHandle, id: String) -> AppResult<Option<folder::bin::Gone>> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::shelves::remove(&library_folder(&data)?, &id)).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        folder::shelves::remove(&library, &folder::shelves::at_window(&library, &data, &id)?)
+    })
+    .await
+    .map_err(join_error)?
 }
 
 // ---------------------------------------------------------------- The library's bin
@@ -3117,6 +3128,12 @@ pub fn run() {
             reader_forget,
             reader_set_color,
             reader_set_owner,
+            commands::people::reader_set_person,
+            commands::people::people,
+            commands::people::person_add,
+            commands::people::person_change,
+            commands::people::person_remove,
+            commands::people::set_person,
             reader_set_address,
             reader_add,
             set_mail_account,

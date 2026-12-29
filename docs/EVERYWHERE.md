@@ -84,6 +84,7 @@ Built by EV4 (2026-12-29). `desktop` and `mobile` are set by Tauri's own build: 
 <library>/.armarius/computers/<computer>/computer.json   { "id", "name", "system", "seen" }       (READER.md, RD1)
 <library>/.armarius/people.json                          { "version": 1, "people": [ { "id", "name", "colour", "changed", "gone" } ] }
 <library>/.armarius/people/<person>/marks.json           { "version": 1, "marks": { "<card's uuid>": { "status", "percent", "date", "finished": [], "rating", "changed" } } }
+<library>/.armarius/shelves/to-read-<person>.json        a person's own "To read"
 <data>/settings.json gains                               person: string | null
 an e-reader's record gains                               person: string | null
 a shelf gains                                            of: string | null
@@ -109,9 +110,28 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 ### Changed while built
 
-Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them (EV4).
+**EV4.** Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them.
+
+**EV2**, on 2026-12-29. Built on `main` without EV1, which waits for the maintainer. The commands are as the contract says.
+
+- **The first person is listed first**, always, with the identity `first` (as in `goals.json`) and an empty name until one is given with `person_change("first", …)`. They cannot be removed. `set_person("first")` is `set_person(null)`.
+- **Names**: forty characters at most, one person a name, whatever its capitals and accents (`personTaken`). A person removed stays in the file (`gone`), and the same name added again brings them back with their marks.
+- **`marks.json` has some keys more**, written only when they say something: `source` (the e-reader that said it), `aside` (since when), `changes` (when each part changed). What a later version adds is kept.
+- **Another person's marks have no `history/`**: only the journal of gestures holds what they were. Ctrl+Z takes such a mark back where it was written, whoever is at the window by then, as long as that person said nothing else of the book since. Days another person takes off by hand are therefore found again by Ctrl+Z alone.
+- **"To read"** is `to-read` for the window whoever is there; the files are `to-read.json` for the first and `to-read-<person>.json` for another, named "To read (Zoé)" so that an earlier version lists two shelves that can be told apart. The key `of` of a shelf is read and nothing writes it yet.
+- **The index shows one person at a time.** Changing who is there writes only the books whose marks differ. While another than the first is shown, the index bears another version, so that an earlier Armarius on this computer reads the cards again rather than show one person's marks for another's.
+- **Two books made one** put together what each other person said of both: the days of both, the further reading, the stars of the book kept, else the other's. When one of these files cannot be read, nothing is made one.
+- **An e-reader** is the person's `reader_set_person` says; without one, the person who has the first name it always had; without one either, the first's. `null` leaves it to the name. A reader of someone removed is nobody's: what it says is written nowhere, and it is told of nobody's reading.
+- **The home server**: a KOReader's user name that is a person's says that what it read is theirs; a name nobody has is the first's, as before; the name of someone removed writes nothing in the library (the devices still agree). The catalogue's shelves are those of the person whose name is given with the password.
+- **Not watched**: a mark another computer writes for a person shows at the next opening, or at "Read the folder again". The event `people-changed` is EV1's, and nothing sends it.
 
 ## Tried, and not tried
+
+**People, in the Rust (EV2, 2026-12-29)**
+
+- Tried, by tests on made-up libraries: each mark, its Ctrl+Z, the filters, the shelves, the notes, the journal, the goals, an edit by hand, two books made one, for two and three people; a Kobo made from a folder, by the cable and by the network; KOReader's calls; files that do not read, and those a later version wrote.
+- **Two versions of `people.json` or of a `marks.json` are not put together.** Both are written as a shelf is (`version`, `changed`, `gone`, what is not known kept), so that EV1's merges can take them later. Until then a sync tool that leaves two versions leaves the one it chose, and the other beside it under a name Armarius does not read.
+- Not tried: a real e-reader, two real computers, a real family.
 
 **The Rust for a phone (EV4, 2026-12-29)**
 

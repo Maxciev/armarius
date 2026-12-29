@@ -24,7 +24,7 @@ use super::card::{self, BookFile, COVER_FILE, Card, Open, extension_of, own_file
 use super::create::{copy_checked, hash_file};
 use super::found::{self, Side};
 use super::undo::{Way, changed_back, files_back};
-use super::{bin, edit, index, lock, marks, names, notes};
+use super::{bin, edit, index, lock, marks, names, notes, people};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::durable;
@@ -200,14 +200,19 @@ pub fn compare(library: &Path, data: &Path, keep: i64, other: i64) -> AppResult<
     let (dir_a, dir_b) = (library.join(&a.folder), library.join(&b.folder));
     let (card_a, card_b) = (Card::read(&dir_a)?, Card::read(&dir_b)?);
     let (mine, theirs) = (fields_of(&card_a)?, fields_of(&card_b)?);
-    let (fields, same) = choices(&mine, &theirs);
+    let (mut fields, same) = choices(&mine, &theirs);
+    // (the marks of another than the library's first person are not the cards': theirs are put
+    // together by `people::join`, and the first's as proposed, which is no question to ask them)
+    if index::shown(data)?.is_some() {
+        fields.retain(|field| !["reading", "rating"].contains(&field.name.as_str()));
+    }
     let (cover_a, cover_b) = (dir_a.join(COVER_FILE).is_file(), dir_b.join(COVER_FILE).is_file());
     // the larger cover, when both have one
     let height = |dir: &Path| image::image_dimensions(dir.join(COVER_FILE)).map_or(0, |(_, h)| h);
     let cover_proposed = if !cover_a || (cover_b && height(&dir_b) > height(&dir_a)) { Pick::Other } else { Pick::Keep };
     Ok(Comparison {
-        keep: index::view(keep, &a.folder, &card_a, cover_a),
-        other: index::view(other, &b.folder, &card_b, cover_b),
+        keep: index::view(keep, &a.folder, &people::as_shown(library, data, card_a.clone())?, cover_a),
+        other: index::view(other, &b.folder, &people::as_shown(library, data, card_b.clone())?, cover_b),
         formats: brought(&card_a, &card_b).iter().map(|f| f.format.to_uppercase()).collect(),
         fields,
         same,
@@ -285,6 +290,7 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     let theirs = Card::read(&from)?;
     // (notes that could not go with the book stop all of it, before anything is written)
     notes::can_bring(&dir, &from)?;
+    people::can_join(library)?;
 
     // the formats it lacks, copied and checked before anything is written
     let stem = names::file_stem(&open.card.authors, &open.card.title);
@@ -353,6 +359,8 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     }
     let brought = notes::bring(&library.join(&folder), Some(&from), &another_file, &notes::Brought::new(), now)?;
     noted.push(Way::Notes { id: keep, book: open.card.id.clone(), title: open.card.title.clone(), other: theirs.id.clone(), another_file, brought });
+    super::cut_point();
+    people::join(library, keep, &open.card, &theirs.id, now, noted)?;
     super::cut_point();
     drop(open);
     let book = index::refresh(library, data, keep, &folder)?;

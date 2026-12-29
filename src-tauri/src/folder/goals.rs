@@ -6,10 +6,10 @@
 //! { "version": 1, "goals": { "first": { "booksAYear": 24, "minutesAWeek": null, "pagesAWeek": 150, "changed": "…" } } }
 //! ```
 //!
-//! by person: `first` is the library's first, the only one there is until people are built
-//! (EVERYWHERE.md). Every computer may write the file, as `fields.json`: what another wrote in the
+//! by person: `first` is the library's first, another is named by their identity (`people.rs`). Every computer may write the file, as `fields.json`: what another wrote in the
 //! meantime is read again, and what is not known here is kept.
 
+use super::people::FIRST;
 use super::{card, lock};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -22,7 +22,6 @@ use std::path::{Path, PathBuf};
 const DIR: &str = ".armarius";
 const GOALS_FILE: &str = "goals.json";
 const VERSION: u32 = 1;
-const FIRST: &str = "first";
 const TRIES: usize = 3;
 /// More is a slip of the keyboard: there are 10,080 minutes in a week.
 const MOST: f64 = 99_999.0;
@@ -82,20 +81,20 @@ fn read(library: &Path) -> AppResult<(File, Option<Vec<u8>>)> {
     }
 }
 
-fn shown(file: &File) -> Goals {
-    let Some(kept) = file.goals.get(FIRST) else { return Goals::default() };
+fn shown(file: &File, person: Option<&str>) -> Goals {
+    let Some(kept) = file.goals.get(person.unwrap_or(FIRST)) else { return Goals::default() };
     let of = |value: &Option<Value>| goal(value.as_ref().and_then(Value::as_f64));
     Goals { books_a_year: of(&kept.books_a_year), minutes_a_week: of(&kept.minutes_a_week), pages_a_week: of(&kept.pages_a_week) }
 }
 
-/// The goals set; none when the library has no such file.
-pub fn get(library: &Path) -> AppResult<Goals> {
-    read(library).map(|(file, _)| shown(&file))
+/// The goals this person set (None: the library's first); none when the library has no such file.
+pub fn get_of(library: &Path, person: Option<&str>) -> AppResult<Goals> {
+    read(library).map(|(file, _)| shown(&file, person))
 }
 
-/// Sets the goals, in place of those there were. A file that cannot be read, or of a later version,
+/// Sets this person's goals, in place of those there were. A file that cannot be read, or of a later version,
 /// is left as it is.
-pub fn set(library: &Path, goals: Goals, now: i64) -> AppResult<Goals> {
+pub fn set_of(library: &Path, person: Option<&str>, goals: Goals, now: i64) -> AppResult<Goals> {
     let _held = lock::hold([lock::goals(library)]);
     let path = path(library);
     for _ in 0..TRIES {
@@ -104,10 +103,10 @@ pub fn set(library: &Path, goals: Goals, now: i64) -> AppResult<Goals> {
             return Err(AppError::new("newerLibrary", path.display()));
         }
         let wanted = Goals { books_a_year: goal(goals.books_a_year), minutes_a_week: goal(goals.minutes_a_week), pages_a_week: goal(goals.pages_a_week) };
-        if shown(&file) == wanted {
+        if shown(&file, person) == wanted {
             return Ok(wanted);
         }
-        let kept = file.goals.entry(FIRST.into()).or_default();
+        let kept = file.goals.entry(person.unwrap_or(FIRST).into()).or_default();
         let value = |goal: Option<f64>| goal.map(super::fields::number_value);
         (kept.books_a_year, kept.minutes_a_week, kept.pages_a_week) = (value(wanted.books_a_year), value(wanted.minutes_a_week), value(wanted.pages_a_week));
         kept.changed = card::iso(now);
@@ -143,6 +142,18 @@ pub fn merged(mine: &File, theirs: &File) -> File {
 mod tests {
     use super::*;
     use crate::folder::ensure_marker;
+
+    fn get(library: &Path) -> AppResult<Goals> {
+        get_of(library, None)
+    }
+
+    fn set(library: &Path, goals: Goals, now: i64) -> AppResult<Goals> {
+        set_of(library, None, goals, now)
+    }
+
+    fn shown(file: &File) -> Goals {
+        super::shown(file, None)
+    }
 
     fn library(name: &str) -> PathBuf {
         let library = std::env::temp_dir().join(format!("armarius-goals-{name}-{}", std::process::id()));

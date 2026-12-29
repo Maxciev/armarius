@@ -60,6 +60,17 @@ pub fn goals(library: &Path) -> String {
     format!("goals:{}", library.display())
 }
 
+/// The name of the lock of a library's list of people.
+pub fn people(library: &Path) -> String {
+    format!("people:{}", library.display())
+}
+
+/// The name of the lock of what one person says of the books, by its file. (Taken after a book's,
+/// never before.)
+pub fn marks(file: &Path) -> String {
+    format!("marks:{}", file.display())
+}
+
 /// Locks held; they are let go when this is dropped.
 #[must_use = "the locks are let go as soon as this is dropped"]
 pub struct Held {

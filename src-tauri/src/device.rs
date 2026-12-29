@@ -994,7 +994,9 @@ where
         progress(n, outdated.len(), &card.title);
         let mut change = kobo::Change { path: entry.path.clone(), replaced: None, details: Some(details_for_kobo(&card)), read: None };
         if entry.outdated.contains(&"read") {
-            change.read = Some(card.reading.as_ref().and_then(|r| r.date.clone()).unwrap_or_else(|| crate::folder::card::iso(now)));
+            // (read by whose the reader is)
+            let theirs = crate::folder::people::said_by(library, &shelf::owner(library, &device.key), card.clone())?;
+            change.read = Some(theirs.reading.as_ref().and_then(|r| r.date.clone()).unwrap_or_else(|| crate::folder::card::iso(now)));
         }
         // the file itself: only for what the database cannot carry
         if entry.outdated.contains(&"cover") || !entry.in_database {
@@ -1647,6 +1649,67 @@ mod tests {
         let roots: Vec<&str> = readers.iter().map(|d| d.root.as_str()).collect();
         assert_eq!(roots, [through.root.to_string_lossy()], "the disk the letter points into was made a reader too");
         drop(letter);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A reader with calibre's list of these books of the library, read there.
+    #[test]
+    fn what_a_reader_says_is_its_owners_and_it_is_told_of_theirs() {
+        use folder::people::{self, Whose};
+        let tmp = std::env::temp_dir().join(format!("armarius-owner-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("KOBOeReader"));
+        fs::create_dir_all(reader.join(".kobo")).unwrap();
+        fs::write(reader.join(".kobo/version"), "N418,4.1.15,4.31.19086,4.1.15,4.1.15,00000000-0000-0000-0000-000000000388\n").unwrap();
+        let device = inspect(&disk(&reader, "KOBOeReader", true), None).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        for title in ["Mort", "Eric"] {
+            let dir = library.join("Terry Pratchett").join(title);
+            fs::create_dir_all(&dir).unwrap();
+            Card { format: folder::card::CARD_FORMAT, id: title.to_lowercase(), title: title.into(), authors: vec!["Terry Pratchett".into()], ..Default::default() }.write(&dir).unwrap();
+            fs::write(reader.join(format!("{title}.epub")), b"a copy").unwrap();
+        }
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let id = |title: &str| index::by_card_id(&data, title).unwrap().unwrap().id;
+        // Mort is read there; Eric is not begun, and was read by the library's first person
+        let kobo = rusqlite::Connection::open(reader.join(".kobo/KoboReader.sqlite")).unwrap();
+        kobo.execute_batch(
+            "CREATE TABLE content (ContentID TEXT, ContentType INTEGER, Title TEXT, Attribution TEXT, ReadStatus INTEGER, ___PercentRead INTEGER, DateLastRead TEXT, Series TEXT, SeriesNumber TEXT, ___FileSize INTEGER, Description TEXT, FirstTimeReading TEXT, ImageId TEXT, SeriesID TEXT, SeriesNumberFloat REAL);
+             INSERT INTO content VALUES ('file:///mnt/onboard/Mort.epub', 6, 'Mort', 'Terry Pratchett', 2, 100, '2026-11-11T21:28:11Z', NULL, NULL, 6, 'A summary.', 'false', NULL, NULL, NULL);
+             INSERT INTO content VALUES ('file:///mnt/onboard/Eric.epub', 6, 'Eric', 'Terry Pratchett', 0, 0, NULL, NULL, NULL, 6, 'A summary.', 'true', NULL, NULL, NULL);",
+        )
+        .unwrap();
+        drop(kobo);
+        folder::marks::set_read(&library, &data, id("eric"), true, None, 1_795_420_000, &mut Vec::new()).unwrap();
+        let outdated = || {
+            let mut books = shelf::shelf(&library, &data, &device).unwrap();
+            books.sort_by(|a, b| a.title.cmp(&b.title));
+            (books[0].outdated.contains(&"read"), books)
+        };
+        // the reader has the first name it always had
+        shelf::remember(&library, &data, &device, &[], 0).unwrap();
+        shelf::set_owner(&library, &device.key, "Zoé").unwrap();
+        assert_eq!((shelf::owner(&library, &device.key), outdated().0), (Whose::First, true));
+        let zoe = people::add(&library, "Zoé", 0).unwrap()[1].id.clone();
+        let card = || Card::read(&library.join("Terry Pratchett/Mort")).unwrap();
+        let before = card();
+        let (told, books) = outdated();
+        assert_eq!((shelf::owner(&library, &device.key), told), (Whose::Other(zoe.clone()), false), "Eric is not read by her");
+        assert_eq!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_800).unwrap(), vec![id("mort")]);
+        let hers = people::marks_of(&library, &zoe).unwrap().card("mort");
+        assert_eq!((hers.reading.unwrap().source.as_deref(), hers.finished.len()), (Some(device.name.as_str()), 1));
+        assert_eq!((card(), index::load(&data).unwrap().iter().find(|b| b.title == "Mort").unwrap().read.as_deref()), (before, None));
+        assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_900).unwrap().is_empty());
+
+        // given to the first, it is theirs whatever its name; gone, nothing it says is written
+        shelf::set_person(&library, &device.key, Some(people::FIRST)).unwrap();
+        assert!(outdated().0);
+        shelf::set_person(&library, &device.key, Some(&zoe)).unwrap();
+        people::remove(&library, &zoe, 0).unwrap();
+        assert_eq!(shelf::owner(&library, &device.key), Whose::Nobody);
+        assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_430_000).unwrap().is_empty());
+        assert_eq!(card().reading, None);
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

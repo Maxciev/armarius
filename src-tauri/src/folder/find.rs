@@ -612,6 +612,33 @@ fn count(conn: &Connection, id: i64, delta: i64) -> AppResult<()> {
     Ok(())
 }
 
+/// Puts these marks in the place of those kept of one book: what the filters and the lists go by.
+/// (Its words, its series and its authors are not of anyone's reading.) The counts are to be made
+/// again after: `recount_marks`.
+pub(super) fn mark(conn: &Connection, id: i64, read: Option<&str>, rating: Option<i64>, days: &[String]) -> AppResult<()> {
+    conn.prepare_cached("UPDATE facts SET read = ?2, rating = ?3 WHERE book = ?1")?.execute(params![id, read, rating])?;
+    conn.prepare_cached("UPDATE book_order SET rating = ?2 WHERE book = ?1")?.execute(params![id, rating])?;
+    conn.prepare_cached("DELETE FROM finished_days WHERE book = ?1")?.execute([id])?;
+    let mut finished = conn.prepare_cached("INSERT INTO finished_days (book, day) VALUES (?1, ?2)")?;
+    for day in days {
+        finished.execute(params![id, day])?;
+    }
+    Ok(())
+}
+
+/// Makes the counts of the marks again from every book (see `mark`).
+pub(super) fn recount_marks(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch(
+        "DELETE FROM facet_counts WHERE kind = 'all' AND value IN ('rated', 'read', 'reading', 'aside');
+         INSERT INTO facet_counts (kind, value, books)
+             SELECT 'all', 'rated', count(*) FROM facts WHERE rating IS NOT NULL
+             UNION ALL SELECT 'all', 'read', count(*) FROM facts WHERE read IS 'read'
+             UNION ALL SELECT 'all', 'reading', count(*) FROM facts WHERE read IS 'reading'
+             UNION ALL SELECT 'all', 'aside', count(*) FROM facts WHERE read IS 'aside';",
+    )?;
+    Ok(())
+}
+
 /// Makes the counts of the filters' lists again from every book.
 fn recount(conn: &Connection) -> AppResult<()> {
     conn.execute_batch(
@@ -1730,22 +1757,31 @@ pub fn find(data: &Path, library: Option<&Path>, query: &str, filters: &Filters,
     find_ranking(data, library, query, filters, now, RANKED)
 }
 
+/// `find`, as this person would have it answered whoever is at the window (None: the library's
+/// first): "not read" is not read by them. For an e-reader, which is given the books of a search.
+pub fn find_for(data: &Path, library: &Path, person: Option<&str>, query: &str, filters: &Filters, now: i64) -> AppResult<Found> {
+    index::as_shown_to(library, data, person, |conn| find_on(conn, data, Some(library), query, filters, now, RANKED))
+}
+
 /// `find`, putting in order of relevance up to `most_ranked` books.
 fn find_ranking(data: &Path, library: Option<&Path>, query: &str, filters: &Filters, now: i64, most_ranked: usize) -> AppResult<Found> {
+    find_on(&*index::open(data)?, data, library, query, filters, now, most_ranked)
+}
+
+fn find_on(conn: &Connection, data: &Path, library: Option<&Path>, query: &str, filters: &Filters, now: i64, most_ranked: usize) -> AppResult<Found> {
     let started = Instant::now();
-    let conn = index::open(data)?;
-    if stale(&conn) {
+    if stale(conn) {
         return Err(AppError::new("searchNotReady", ""));
     }
-    let asked = matching(&conn, library, query, filters, now)?;
+    let asked = matching(conn, library, query, filters, now)?;
     // every book that answers, in the library's order; then, unless they are too many, in order of
     // relevance (`RANKED`)
-    let mut ids = asked.ids(&conn)?;
+    let mut ids = asked.ids(conn)?;
     let mut ranked = asked.words.is_some();
     if ranked && ids.len() > most_ranked {
         ranked = false;
     } else if ranked {
-        ids = asked.ranked(&conn)?;
+        ids = asked.ranked(conn)?;
     }
     asked.by_hand(data, library, &mut ids);
     Ok(Found { ids, ranked, corrected: asked.corrected, ms: started.elapsed().as_secs_f64() * 1000.0 })

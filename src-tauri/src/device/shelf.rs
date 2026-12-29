@@ -27,7 +27,9 @@ use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::folder::add::{self, AddReport};
 use crate::folder::card::{self, Card, Open, Reading, write_json};
-use crate::folder::{days, index, marks, shelves};
+use crate::folder::marks::{self, Held, Holds};
+use crate::folder::people::{self, Whose};
+use crate::folder::{days, index, shelves};
 use crate::titles;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -231,8 +233,10 @@ struct Library {
 }
 
 impl Library {
-    fn load(data: &Path) -> AppResult<Library> {
-        let books = index::load(data)?;
+    /// The library, with the reading of whose the reader is.
+    fn load(library: &Path, data: &Path, whose: &Whose) -> AppResult<Library> {
+        let mut books = index::load(data)?;
+        index::said_by(library, data, whose, &mut books)?;
         let mut by_uuid = HashMap::new();
         let mut by_name: HashMap<String, Option<i64>> = HashMap::new();
         for book in &books {
@@ -461,7 +465,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
     if !store.here() {
         return Err(AppError::new("readerGone", &device.root));
     }
-    let known = Library::load(data)?;
+    let known = Library::load(library, data, &owner(library, &device.key))?;
     let mut found: BTreeMap<String, ReaderBook> = BTreeMap::new();
     let at = |path: &str| path.to_lowercase();
 
@@ -562,11 +566,12 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
 /// it was read on there since.
 /// Returns the books newly marked read.
 pub fn sync_reading(library: &Path, data: &Path, device: &Device, books: &[ReaderBook], now: i64) -> AppResult<Vec<i64>> {
+    let whose = owner(library, &device.key);
     let mut marked = Vec::new();
     for entry in books {
         let Some(id) = entry.book else { continue };
         // (a card that cannot be written is passed over: the others are not kept waiting for it)
-        if let Taken::Written { read: true } = take_reading(library, data, &device.name, id, entry.read.as_ref(), entry.rating, now)? {
+        if let Taken::Written { read: true } = take_reading(library, data, &whose, &device.name, id, entry.read.as_ref(), entry.rating, now)? {
             marked.push(id);
         }
     }
@@ -585,19 +590,26 @@ pub enum Taken {
 }
 
 /// Writes on one book's card what the reader named `from` says of it, by the rules of
-/// `sync_reading`.
-pub fn take_reading(library: &Path, data: &Path, from: &str, id: i64, read: Option<&ReadState>, rating: Option<u8>, now: i64) -> AppResult<Taken> {
+/// `sync_reading`; in the file of whose the reader is, when they are not the library's first person.
+#[allow(clippy::too_many_arguments)]
+pub fn take_reading(library: &Path, data: &Path, whose: &Whose, from: &str, id: i64, read: Option<&ReadState>, rating: Option<u8>, now: i64) -> AppResult<Taken> {
     if (read.is_none() && rating.is_none()) || index::by_id(data, id)?.is_none() {
         return Ok(Taken::Nothing);
     }
+    let person = match whose {
+        Whose::First => None,
+        Whose::Other(person) => Some(person.as_str()),
+        Whose::Nobody => return Ok(Taken::Nothing),
+    };
     // (the book is held until the index has its card: see `folder::lock`)
-    let (location, mut open) = match Open::book(library, data, id) {
+    let held = Open::book(library, data, id).and_then(|(location, open)| Ok((location, Held::of(open, library, person)?)));
+    let (location, mut open) = match held {
         Ok(found) => found,
         Err(error) => return Ok(Taken::Refused(error)),
     };
     // (`write` makes the change again on the card another program left: the last is the one written over)
-    let earlier = RefCell::new(open.card.clone());
-    let written = open.write(|card| {
+    let earlier = RefCell::new(open.card().clone());
+    let written = open.write(now, &|card| {
         earlier.replace(card.clone());
         note_reading(card, from, read, rating, now);
     });
@@ -607,10 +619,10 @@ pub fn take_reading(library: &Path, data: &Path, from: &str, id: i64, read: Opti
         Err(error) => return Ok(Taken::Refused(error)),
     }
     let indexed = index::refresh(library, data, id, &location.folder);
-    let (was, card) = (earlier.into_inner(), open.card.clone());
+    let (was, card) = (earlier.into_inner(), open.card().clone());
     drop(open);
     if marks::was_finished(&was, &card) {
-        shelves::leave_to_read(library, &card.id, now);
+        shelves::leave_to_read(library, person, &card.id, now);
     }
     indexed?;
     Ok(Taken::Written { read: marks::is_read(&card) && !marks::is_read(&was) })
@@ -680,6 +692,10 @@ pub struct Remembered {
     pub color: Option<String>,
     /// Whose it is: a first name, shown with the reader's name ("Léa's Kobo").
     pub owner: Option<String>,
+    /// Whose it is, among the people of the library (`folder/people.rs`; "first" for its first):
+    /// what it says was read is theirs. None: the first name says it (`owner`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub person: Option<String>,
     /// Its mail address ("…@kindle.com"), when books are sent to it by mail.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
@@ -760,6 +776,8 @@ pub struct KnownReader {
     pub books: Vec<i64>,
     pub color: Option<String>,
     pub owner: Option<String>,
+    /// Whose it is, as `Remembered` has it.
+    pub person: Option<String>,
     pub address: Option<String>,
     /// What it takes by mail, best first; nothing while it has no address.
     pub mail_formats: Vec<&'static str>,
@@ -783,6 +801,7 @@ impl Remembered {
             books,
             color: self.color.filter(|c| is_color(c)),
             owner: self.owner.filter(|o| !o.trim().is_empty()),
+            person: self.person,
             address,
             mail_formats,
             sync: None,
@@ -826,6 +845,33 @@ pub fn set_owner(library: &Path, key: &str, owner: &str) -> AppResult<()> {
     let owner = tidy(owner);
     known.owner = (!owner.is_empty()).then_some(owner);
     write_json(&remembered_path(library, key), &known)
+}
+
+/// Says whose it is among the people of the library ("first" for its first); None leaves it to the
+/// first name.
+pub fn set_person(library: &Path, key: &str, person: Option<&str>) -> AppResult<()> {
+    if let Some(person) = person {
+        people::name_of(library, Some(person))?;
+    }
+    let mut known = remembered(library, key)?;
+    known.person = person.map(str::to_string);
+    write_json(&remembered_path(library, key), &known)
+}
+
+/// Whose the reader of this key is. A library that never had but one person is not asked; with
+/// others, a reader whose record cannot be read is nobody's until it can.
+pub fn owner(library: &Path, key: &str) -> Whose {
+    match people::were_any(library) {
+        Ok(false) => return Whose::First,
+        Ok(true) => {}
+        Err(_) => return Whose::Nobody,
+    }
+    match fs::read(remembered_path(library, key)) {
+        Ok(bytes) => serde_json::from_slice::<Remembered>(&bytes).map_or(Whose::Nobody, |known| people::of_reader(library, known.person.as_deref(), known.owner.as_deref())),
+        // (one never seen before)
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Whose::First,
+        Err(_) => Whose::Nobody,
+    }
 }
 
 /// A name typed by hand: its spaces tidied, forty characters at most.

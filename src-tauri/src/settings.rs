@@ -191,6 +191,9 @@ pub struct Settings {
     /// The password the library is given with, kept where the keys are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub served_password: Option<String>,
+    /// Who is at the window of this computer (`folder/people.rs`); None is the library's first person.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person: Option<String>,
 }
 
 /// The index of the library's text (docs/TEXT.md): off until the user turns it on; `paused`, its
@@ -241,6 +244,8 @@ pub struct PublicSettings {
     pub served: Served,
     /// Whether the password it is given with is saved: never the password.
     pub has_served_password: bool,
+    /// Who is at the window; None, or someone the library does not have, is its first person.
+    pub person: Option<String>,
 }
 
 fn path(data: &Path) -> PathBuf {
@@ -280,6 +285,16 @@ impl Secret {
 /// secure store). Enough for what does not need a key, and never touches the secure store.
 pub fn load_file(data: &Path) -> Settings {
     fs::read_to_string(path(data)).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+/// Who is at the window of this computer. A file that is there and does not read is an error, where
+/// `load_file` begins again: one person's marks are not to be written as another's.
+pub fn person(data: &Path) -> AppResult<Option<String>> {
+    match fs::read(path(data)) {
+        Ok(bytes) => serde_json::from_slice::<Settings>(&bytes).map(|settings| settings.person).map_err(|e| AppError::io(format!("settings.json: {e}"))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(AppError::io(format!("settings.json: {e}"))),
+    }
 }
 
 fn write_file(data: &Path, settings: &Settings) -> AppResult<()> {
@@ -605,6 +620,7 @@ pub fn public(settings: &Settings) -> PublicSettings {
         connector: settings.connector.clone(),
         served: settings.served.clone(),
         has_served_password: settings.served_password.as_deref().is_some_and(|password| !password.trim().is_empty()),
+        person: settings.person.clone(),
     }
 }
 
