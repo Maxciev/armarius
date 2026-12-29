@@ -4,6 +4,7 @@
 // of them by name.
 
 import { NOTE_COLOURS } from "../notes";
+import { canBeDefined, DEFINE } from "./wordAsked";
 import { Footnote } from "./Footnote";
 import { late } from "./late";
 import type { NotesKept } from "./notesKept";
@@ -26,8 +27,8 @@ export interface PassageAction {
   label: string;
   /** Its look, when it is not a word: the label is then said, not written. */
   className?: string;
-  /** The books it is for; those of its tool when it says nothing. */
-  offered?: (reader: Reader) => boolean;
+  /** The books it is for, and the passages (none given: whether it is for any); those of its tool when it says nothing. */
+  offered?: (reader: Reader, passage?: Passage) => boolean;
   does: (reader: Reader, passage: Passage) => void;
 }
 
@@ -108,6 +109,14 @@ export const TOOLS: readonly ReaderTool[] = [
       { name: "copy", label: "connector.copy", does: (reader, passage) => void notes(reader)?.of.copy(passage) },
     ],
     passageSaid: (reader) => (reader.fixed ? "reader.notes.fixed" : null),
+  },
+  // (it asks nothing of the notes: it is there when the program keeps none)
+  {
+    name: DEFINE,
+    label: "reader.define.label",
+    offered: ({ format }) => format !== "CBZ" && format !== "CBR",
+    over: late(() => import("./Define")),
+    passage: [{ name: "define", label: "reader.define.action", offered: (_, passage) => !passage || canBeDefined(passage.text), does: ({ keep }, passage) => keep(DEFINE, passage) }],
   },
   {
     name: "bookmark",

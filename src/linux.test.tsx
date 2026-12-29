@@ -60,6 +60,7 @@ it("the keys kept in the settings file are said to be, where they are typed", as
     hardcoverSignInEnded: false,
     watchFrequency: "weekly",
     preferredStore: null,
+    dictionary: false,
   }));
   const user = await open(backend, "Settings");
   await user.click(within(await screen.findByRole("navigation", { name: "Settings" })).getByRole("button", { name: "Sources" }));

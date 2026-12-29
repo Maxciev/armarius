@@ -152,6 +152,8 @@
     "io": "Error de archivo: {{detail}}",
     "internal": "Error inesperado: {{detail}}",
     "panic": "Armarius tropezó con un fallo propio: {{detail}}. Está anotado en el registro de fallos (Mensajes).",
+    "dictionaryOff": "El diccionario está desactivado. Consulta Wikcionario, en internet: actívelo en los Ajustes, en Fuentes.",
+    "dictionaryNothing": "Wikcionario no conoce esta palabra.",
     "network": "Error de red: {{detail}}",
     "source": "Una fuente respondió con un error: {{detail}}",
     "hardcoverToken": "Hardcover rechazó la clave; revísela en Ajustes. ({{detail}})",
@@ -1068,6 +1070,15 @@
       },
       "keyList": "Los resaltados, notas y marcadores del libro",
       "keyMark": "Poner un marcador en la página, o quitarlo"
+    },
+    "define": {
+      "label": "Significado",
+      "action": "Definir",
+      "asking": "Buscando «{{word}}»…",
+      "again": "Volver a preguntar",
+      "title": "Diccionario",
+      "hint": "«Definir», junto a una palabra seleccionada en un libro, pregunta su significado a Wikcionario, el diccionario libre. Solo se envían la palabra y el idioma del libro. Si el Wikcionario de ese idioma no conoce la palabra, se pregunta al inglés.",
+      "on": "Buscar palabras en Wikcionario"
     }
   },
   "mail": {

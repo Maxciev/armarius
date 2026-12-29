@@ -525,6 +525,35 @@
   padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-m);
 }
+/* the meanings of a word (`Define.tsx`), in the dress of a note */
+.reading-define h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-2);
+  font-size: 1.1em;
+}
+.reading-define h3 small {
+  font-weight: 400;
+}
+.reading-define li {
+  margin-bottom: var(--space-2);
+}
+/* (beside the cross, so that it is seen without going to the end of the meanings) */
+.reading-define-source {
+  flex: 1;
+  align-items: center;
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+.reading-define-source .link {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
 /* beside a passage selected, what the tools offer for it (`PassageBar.tsx` places it); under the
    shade of a panel */
 .reading-passage {

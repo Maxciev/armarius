@@ -451,6 +451,7 @@ function backendSettings(backend: Backend) {
     hardcoverSignIn: true,
     watchFrequency: "weekly",
     preferredStore: null,
+    dictionary: false,
     mail: backend.mail,
     hasMailPassword: backend.hasMailPassword,
     hasMailSession: backend.hasMailSession,
