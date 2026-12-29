@@ -71,7 +71,9 @@ export class FixedLayout extends HTMLElement {
             width: 100%;
             height: 100%;
             display: flex;
-            justify-content: center;
+            /* Armarius: the margins of the pages put them in the middle: "center"
+               here has WebKit count the places of a larger page from its middle */
+            justify-content: flex-start;
             align-items: center;
             overflow: auto;
             /* Armarius: the left page is on the left in a window written from right to left too */

@@ -33,6 +33,7 @@ const render = async (page, doc, zoom) => {
     const before = drawings.get(doc)
     if (before?.scale === scale && before.ratio === ratio) return
     before?.task?.cancel()
+    before?.text?.cancel()
     const drawing = { scale, ratio }
     drawings.set(doc, drawing)
     const over = () => drawings.get(doc) !== drawing || !doc.defaultView
@@ -79,7 +80,15 @@ const render = async (page, doc, zoom) => {
     // Armarius: drawn again at each zoom, the layers are emptied first
     container.replaceChildren()
     const textLayer = new pdfjsLib.TextLayer({ textContentSource, container, viewport })
-    await textLayer.render()
+    // (stopped by the drawing of another size, which empties the layer: its words are not mixed
+    // with the new ones)
+    drawing.text = textLayer
+    try {
+        await textLayer.render()
+    } catch (e) {
+        if (over()) return
+        throw e
+    }
     if (over()) return
     // Armarius: the text is there, or there again at another size: what marks it marks it again
     doc.dispatchEvent(new Event('text-layer'))
