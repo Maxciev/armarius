@@ -18,6 +18,16 @@ export interface KnownReader {
   address?: string | null;
   /** What it takes by mail, best first; empty while it has no address. */
   mailFormats?: string[];
+  /** A Kobo's own sync with Armarius (docs/NETWORK.md); null for a reader that is not a Kobo. */
+  sync?: ReaderSync | null;
+}
+
+export interface ReaderSync {
+  on: boolean;
+  /** The shelf it takes the books of; null: the whole library. */
+  shelf: string | null;
+  /** When it last asked for its books; null: not yet. */
+  asked: string | null;
 }
 
 /** How the key of a reader added by hand begins: one never plugged in, sent to by mail only. */

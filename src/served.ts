@@ -48,6 +48,9 @@ export const SERVED_AT: Record<ServedThing, string> = { catalogue: "/opds", page
 /** The ports the user may name: those below ask for an administrator on some systems. */
 export const PORTS = { least: 1024, most: 65535 };
 
+/** The fewest characters of its password: the Rust side refuses a shorter one (`settings.rs`). */
+export const LEAST_PASSWORD = 8;
+
 export const isPort = (port: number) => Number.isInteger(port) && port >= PORTS.least && port <= PORTS.most;
 
 /**

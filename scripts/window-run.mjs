@@ -135,6 +135,12 @@
 //         then taken back; one theme tried after the other, a thousand asked for at once, while the
 //         bar of the page they are seen on turns everything off; turned on again, everything turned off
 //         by its button: the assistant is cut off, and the next one refused;
+//       - the library given to the house (docs/NETWORK.md), the steps `served-*` (scripts/served-steps.mjs):
+//         in Settings › Sharing a password chosen (one too short refused) and sharing turned on, Armarius
+//         listening on 127.0.0.1 alone (ARMARIUS_SERVE_AT) whatever reach is chosen; then the players of
+//         scripts/served-run.mjs: a reading application, a browser, two KOReaders; the run's own Kobo told
+//         to sync with a shelf, played, its settings file put back as it was; who called, shown; turned off,
+//         nothing answers any more;
 //       - "You might like" (docs/CONNECTOR.md), the steps `discover-*`: the box off, its switch
 //         turned on, the request copied (kept by the run, not put on the computer's clipboard); an
 //         assistant of the run's proposes books, the sources stood in for: those they know shown
@@ -266,12 +272,14 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Assistant, theme } from "./connector-run.mjs";
 import { CAN_COME, calibreBeside, columnsInto, fieldSteps, fieldsToAssistant } from "./fields-steps.mjs";
 import { guide } from "./guide.mjs";
 import { lifeSteps } from "./life-steps.mjs";
+import { servedSteps } from "./served-steps.mjs";
 import { lookInWebView2 } from "./look.mjs";
 import { providersStandIn } from "./mail-providers-stand-in.mjs";
 import { epubDifferences, mailStandIn, unzipped } from "./mail-stand-in.mjs";
@@ -1470,6 +1478,17 @@ function helpers() {
  * release, on a copy of a made-up library. Each step checks what it did, through the window and
  * the index; the first that fails stops the run with the code 1, its picture kept.
  */
+/** A port nothing uses, as the system gives one. */
+const freePort = () =>
+  new Promise((done, failed) => {
+    const asked = createServer();
+    asked.on("error", failed);
+    asked.listen(0, "127.0.0.1", () => {
+      const { port } = asked.address();
+      asked.close(() => done(port));
+    });
+  });
+
 async function pages(options) {
   if (!options.work) usage("--work is needed");
   const app = resolve(options.app ?? DEFAULT_APP);
@@ -1552,7 +1571,16 @@ async function pages(options) {
   const ids = { google: "window-run-google", microsoft: "window-run-microsoft" };
   const providers = providersStandIn(ids, { google: GMAIL, microsoft: OUTLOOK });
   sources.takes = providers.takes;
-  const env = { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: reader, ARMARIUS_MAIL_AT: mail.at, ARMARIUS_GOOGLE_CLIENT_ID: ids.google, ARMARIUS_MICROSOFT_CLIENT_ID: ids.microsoft };
+  // and a port of this computer alone for the library given to the house (docs/NETWORK.md)
+  const servedAt = `127.0.0.1:${await freePort()}`;
+  const env = {
+    ARMARIUS_SERVE_AT: servedAt,
+    ARMARIUS_SOURCES_AT: sources.url,
+    ARMARIUS_DEVICE_DIR: reader,
+    ARMARIUS_MAIL_AT: mail.at,
+    ARMARIUS_GOOGLE_CLIENT_ID: ids.google,
+    ARMARIUS_MICROSOFT_CLIENT_ID: ids.microsoft,
+  };
   const place = { data: copy.data, webview: copy.webview, env };
   const s = await start(app, place, port);
   const { page } = s;
@@ -3125,6 +3153,9 @@ ConvertTo-Json -Compress @($out)`;
     return next.said;
   });
   for (const one of assistants) one.child.kill();
+
+  // ---- The library given to the house (docs/NETWORK.md; scripts/served-steps.mjs)
+  await servedSteps({ W, page, step, press, until, picture, toLibrary, fill, words, copy, server: `http://${servedAt}`, reader, book: () => added });
 
   // ---- In the text (docs/TEXT.md), on a library whose books hold some
   const inText = wordOfTheText(copy.library);

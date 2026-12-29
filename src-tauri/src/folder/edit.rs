@@ -38,6 +38,8 @@ pub struct Details {
     pub sources: BTreeMap<String, Vec<Message>>,
     /// Earlier versions kept: how many changes can be undone.
     pub history: usize,
+    /// How many highlights, notes and bookmarks it has (`notes.rs`).
+    pub notes: usize,
     /// The book's folder on disk.
     pub folder: String,
     /// The days it was read to its end, the oldest first.
@@ -91,6 +93,7 @@ pub fn details(library: &Path, data: &Path, id: i64) -> AppResult<Details> {
         files: card.files,
         sources: card.sources,
         history: history(&dir).len(),
+        notes: super::notes::count(&dir),
         folder: dir.to_string_lossy().into_owned(),
     })
 }

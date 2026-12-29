@@ -139,6 +139,19 @@ fn make(source: &Path, from: &str, to: &str, made: &Path, work: &Path, card: &Ca
     Ok(0)
 }
 
+/// Makes `made`, a file of `to`, from the file at `source` of the book in `dir`, away from the
+/// library: neither the book's folder nor its card changes. `work`: a folder to work in.
+pub fn make_apart(dir: &Path, card: &Card, source: &Path, from: &str, to: &str, made: &Path, work: &Path) -> AppResult<()> {
+    let cover = fs::read(dir.join(COVER_FILE)).ok();
+    // a reader that trips on a damaged file gives an error, never closes Armarius
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make(source, from, to, made, work, card, cover, &AtomicBool::new(false), &|_| ())))
+        .map_err(|_| AppError::new("convertFailed", format!("the {from} file could not be read")))??;
+    if !looks_like(to, made) {
+        return Err(AppError::new("convertFailed", format!("the {to} file made cannot be read")));
+    }
+    Ok(())
+}
+
 /// Whether the book has a file of `format`: on its card, and in its folder `dir`.
 fn has(card: &Card, dir: &Path, format: &str) -> bool {
     card.files.iter().any(|f| f.format.eq_ignore_ascii_case(format) && own_file(dir, &f.name).is_some())

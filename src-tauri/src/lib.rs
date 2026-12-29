@@ -43,6 +43,7 @@ pub mod durable;
 pub mod error;
 pub mod faults;
 pub mod folder;
+pub mod fonts;
 pub mod hardcover_auth;
 pub mod library;
 pub mod mail;
@@ -240,6 +241,8 @@ fn watch_folder(app: &AppHandle, data: &Path) -> folder::watch::WatchState {
     let started = folder::watch::watch(&folder, data, folder::watch::Timing::default(), move |told| {
         let _ = match told {
             Told::Changed(changed) => emitter.emit("library-changed", changed),
+            Told::Notes(books) => emitter.emit("notes-changed", books),
+            Told::Reached => emitter.emit("places-changed", ()),
             Told::Fields => emitter.emit("fields-changed", ()),
             Told::State(state) => {
                 for fault in [&state.not_watched, &state.reading_failed].into_iter().flatten() {
@@ -1014,27 +1017,6 @@ fn cancel_overlaps(state: State<'_, OverlapState>) {
 
 // ---------------------------------------------------------------- Reading
 
-/// What Armarius remembers about reading: the tabs, the place reached in each book, the page.
-#[tauri::command]
-async fn reading_memory(app: AppHandle) -> AppResult<reading::Memory> {
-    in_turn(data_dir(&app), |data| Ok(reading::load(data))).await
-}
-
-#[tauri::command]
-async fn reading_save_tabs(app: AppHandle, tabs: Vec<String>, active: Option<String>) -> AppResult<()> {
-    in_turn(data_dir(&app), move |data| reading::save_tabs(data, tabs, active)).await
-}
-
-#[tauri::command]
-async fn reading_save_place(app: AppHandle, book: String, place: reading::Place) -> AppResult<()> {
-    in_turn(data_dir(&app), move |data| reading::save_place(data, &book, place, now_secs())).await
-}
-
-#[tauri::command]
-async fn reading_save_look(app: AppHandle, look: serde_json::Value) -> AppResult<()> {
-    in_turn(data_dir(&app), move |data| reading::save_look(data, look)).await
-}
-
 /// The book's file in this format, as bytes, for the reading engine.
 #[tauri::command]
 async fn book_file(app: AppHandle, id: i64, format: String) -> AppResult<tauri::ipc::Response> {
@@ -1563,7 +1545,18 @@ async fn readers_known(app: AppHandle) -> AppResult<Vec<device::shelf::KnownRead
 /// Makes the library forget a reader.
 #[tauri::command]
 async fn reader_forget(app: AppHandle, key: String) -> AppResult<()> {
-    in_turn(data_dir(&app), move |data| device::shelf::forget(&library_folder(data)?, &key)).await
+    in_turn(data_dir(&app), move |data| {
+        // (a Kobo that syncs has its settings put back when it is here; one that was sold, say, calls
+        // for nothing from now on)
+        if device::kobo_sync::all(data)?.contains_key(&key) {
+            if let Some(plugged) = device::detect(data).into_iter().find(|device| device.key == key) {
+                device::kobo_sync::turn_off(data, &plugged, now_secs())?;
+            }
+            device::kobo_sync::forget(data, &key)?;
+        }
+        device::shelf::forget(&library_folder(data)?, &key)
+    })
+    .await
 }
 
 /// Chooses the colour of a reader's mark on the covers (None: the one the app gives).
@@ -2944,7 +2937,6 @@ pub fn run() {
             commands::fields::field_books,
             #[cfg(desktop)]
             commands::calibre_columns::calibre_columns_bring,
-            commands::reader::reading_save_book,
             commands::reader::reading_hints,
             commands::reading_life::book_set_read,
             commands::reading_life::book_set_aside,
@@ -2997,10 +2989,6 @@ pub fn run() {
             library_history_set,
             overlaps_find,
             cancel_overlaps,
-            reading_memory,
-            reading_save_tabs,
-            reading_save_place,
-            reading_save_look,
             book_file,
             book_mark_reading,
             app_info,
@@ -3136,6 +3124,19 @@ pub fn run() {
             discover_not_for_me,
             #[cfg(desktop)]
             discover_forget,
+            // what the reader keeps (commands/reader.rs)
+            commands::reader::reading_memory,
+            commands::reader::reading_save_tabs,
+            commands::reader::reading_save_place,
+            commands::reader::reading_save_look,
+            commands::reader::reading_save_book,
+            commands::reader::notes_get,
+            commands::reader::note_put,
+            commands::reader::note_remove,
+            commands::reader::note_restore,
+            commands::reader::computer,
+            commands::reader::set_computer_name,
+            commands::reader::system_fonts,
             // the text of the whole library
             commands::reader::define,
             commands::reader::set_dictionary,
@@ -3147,7 +3148,9 @@ pub fn run() {
             #[cfg(desktop)]
             commands::served::set_served,
             #[cfg(desktop)]
-            commands::served::served_state
+            commands::served::served_state,
+            #[cfg(desktop)]
+            commands::served::reader_sync
         ]))
         .build(context)
         .expect("error while running tauri application")
@@ -3174,6 +3177,8 @@ pub fn run() {
             }
             #[cfg(desktop)]
             if matches!(event, tauri::RunEvent::Exit) {
+                // the place reached is left for the user's other computers
+                commands::reader::leave_places(app);
                 commands::served::stop(app);
             }
             // (what starts Armarius again, when it is to be, comes right after this event)
@@ -3347,7 +3352,7 @@ mod tests {
         // another command of the small files holds them: a slow disk, the secure store asking the
         // system, as the window's thread used to wait for them
         let busy = SMALL_FILES.lock().unwrap();
-        let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: 0.4, at: String::new() };
+        let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: 0.4, ..Default::default() };
         let mut saving = Box::pin(in_turn(Ok(data.clone()), move |data| reading::save_place(data, "card-1", place, 0)));
         // the command gives the thread that called it back at once, and waits for its turn
         assert!(matches!(saving.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
@@ -3364,7 +3369,7 @@ mod tests {
             .map(|n| {
                 let data = data.clone();
                 std::thread::spawn(move || {
-                    let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: f64::from(n) / 100.0, at: String::new() };
+                    let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: f64::from(n) / 100.0, ..Default::default() };
                     tauri::async_runtime::block_on(in_turn(Ok(data), move |data| reading::save_place(data, &format!("card-{n}"), place, 0)))
                 })
             })

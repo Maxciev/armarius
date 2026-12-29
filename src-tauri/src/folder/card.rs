@@ -391,7 +391,7 @@ pub fn plain_name(name: &str) -> bool {
     let path = name.contains(|c| std::path::is_separator(c) || c == '\0' || (cfg!(windows) && c == ':'));
     // (Windows leaves out the dots and spaces a name ends with: "book.json." is the card)
     let said = name.trim_end_matches(['.', ' ']);
-    !path && !said.is_empty() && ![CARD_FILE, COVER_FILE].iter().any(|own| own.eq_ignore_ascii_case(said))
+    !path && !said.is_empty() && ![CARD_FILE, COVER_FILE, super::notes::NOTES_FILE].iter().any(|own| own.eq_ignore_ascii_case(said))
 }
 
 /// The file a card calls `name`, when it is the book's own: a plain name (`plain_name`) of a file
@@ -722,7 +722,7 @@ mod tests {
         for name in ["Mort.epub", "Mort - Terry Pratchett.kepub.epub", "..Mort", "été 1/2.epub".replace('/', "-").as_str(), "a...b.txt", ".hidden.epub", "book.json.epub"] {
             assert!(plain_name(name), "{name}");
         }
-        for name in ["", ".", "..", "...", ". .", "../Mort.epub", "a/b.epub", "/etc/passwd", "a\0.epub", "book.json", "Book.JSON", "cover.jpg", "book.json.", "cover.jpg .", "a/"] {
+        for name in ["", ".", "..", "...", ". .", "../Mort.epub", "a/b.epub", "/etc/passwd", "a\0.epub", "book.json", "Book.JSON", "cover.jpg", "book.json.", "cover.jpg .", "notes.json", "a/"] {
             assert!(!plain_name(name), "{name:?}");
         }
         #[cfg(windows)]
@@ -737,6 +737,13 @@ mod tests {
         assert_eq!(iso(1_795_429_800), "2026-11-23T10:30:00Z");
         assert_eq!(iso(951_782_400), "2000-02-29T00:00:00Z");
         assert_eq!(stamp(1_795_429_800), "20261123T103000Z");
+        for said in ["2026-11-23T10:30:00Z", "2026-11-23T10:30:00.123Z", "2026-11-23T11:30:00+01:00", "2026-11-23 05:00:00-05:30"] {
+            assert_eq!(secs_of(said), Some(1_795_429_800), "{said}");
+        }
+        assert_eq!((secs_of(&iso(0)), secs_of(&iso(951_782_400))), (Some(0), Some(951_782_400)));
+        for not in ["", "soon", "2026-11-23", "2026-11-23T10:30:00", "2026-13-23T10:30:00Z", "2026-11-23T25:30:00Z", "2026-11-23T10:30:00+1", "+026-11-23T10:30:00Z", "2026-11-23T10:30:00é"] {
+            assert_eq!(secs_of(not), None, "{not}");
+        }
         assert_eq!(calibre_date("1987-10-31 23:00:00+00:00").as_deref(), Some("1987-11-01"));
         assert_eq!(calibre_date("1986-12-31T22:00:00+00:00").as_deref(), Some("1987-01-01"));
         assert_eq!(calibre_date("1987-11-15T12:00:00+00:00").as_deref(), Some("1987-11-15"));
