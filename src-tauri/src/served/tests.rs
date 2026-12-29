@@ -1122,6 +1122,37 @@ fn a_place_is_kept_though_the_card_cannot_be_written() {
     assert_eq!(card_of(&house, 1).reading.unwrap().percent, Some(60));
 }
 
+/// A card that cannot be written is a fault, noted; the devices agree all the same.
+#[test]
+fn a_damaged_card_is_a_fault_and_is_left_as_it_is() {
+    let house = house("kosync-damaged", 1);
+    let document = print(&house.get(&format!("/file/{}/epub", id(0))).body);
+    let card = house.library.join("Author 000/Book/book.json");
+    fs::write(&card, "{ \"format\": 1, ").unwrap();
+    assert_eq!(kosync(&house, "PUT", "/syncs/progress", "ann", KEY, &says_read(&document, 0.5, "Kobo")).0, 200);
+    assert!(kosync::on_the_card(&house.server.shared, &document, 0.5, "Kobo", 0).is_err());
+    assert_eq!(fs::read_to_string(&card).unwrap(), "{ \"format\": 1, ");
+    assert!(lock(&house.written).is_empty());
+}
+
+#[test]
+fn of_two_books_with_one_file_the_first_taken_has_the_part_read() {
+    let house = house("kosync-twins", 3);
+    let folder = |n: usize| house.library.join(format!("Author {n:03}/Book"));
+    fs::copy(folder(1).join("book.epub"), folder(2).join("book.epub")).unwrap();
+    let document = print(&house.get(&format!("/file/{}/epub", id(1))).body);
+    assert_eq!(print(&house.get(&format!("/file/{}/epub", id(2))).body), document);
+    let put = |part: f64| kosync(&house, "PUT", "/syncs/progress", "ann", KEY, &says_read(&document, part, "Kobo"));
+    let percent = |n: usize| card_of(&house, n).reading.and_then(|reading| reading.percent);
+    put(0.4);
+    assert_eq!((percent(1), percent(2)), (Some(40), None));
+    // the first gone from the library, the other has it
+    fs::rename(folder(1), house.root.join("gone")).unwrap();
+    index::scan(&house.library, &house.data, |_, _| {}).unwrap();
+    put(0.6);
+    assert_eq!(percent(2), Some(60));
+}
+
 #[test]
 fn koreader_s_progress_turned_off_is_not_there_and_remembers_nothing() {
     let house = house("kosync-off", 1);

@@ -11,7 +11,7 @@
 
 use super::http::{Request, Response};
 use super::{Shared, Told, lock};
-use crate::device::shelf::{self, ReadState};
+use crate::device::shelf::{self, ReadState, Taken};
 use crate::error::AppResult;
 use crate::folder::card::iso;
 use crate::folder::index;
@@ -29,6 +29,8 @@ const PLACES: usize = 5_000;
 const BOOKS: usize = 20_000;
 /// The longest a name, a document and a place may be. KOReader's are 32 letters and some hundred.
 const NAME: usize = 200;
+/// The books one file is remembered for at most.
+const TWINS: usize = 8;
 const WHERE: usize = 4_096;
 
 const PLACES_FILE: &str = "kosync-places.json";
@@ -48,10 +50,11 @@ struct Place {
     timestamp: i64,
 }
 
-/// A file this server gave.
+/// A file this server gave: the books it is the file of, the first taken first. (The same file may
+/// be in two books.)
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 struct Book {
-    card: String,
+    cards: Vec<String>,
     at: i64,
 }
 
@@ -109,17 +112,18 @@ impl Kept {
         write(&mut self.places, &path)
     }
 
-    fn card_of(&mut self, data: &Path, print: &str) -> AppResult<Option<String>> {
-        Ok(read(&mut self.books, &data.join(BOOKS_FILE))?.get(print).map(|book| book.card.clone()))
+    fn cards_of(&mut self, data: &Path, print: &str) -> AppResult<Vec<String>> {
+        Ok(read(&mut self.books, &data.join(BOOKS_FILE))?.get(print).map(|book| book.cards.clone()).unwrap_or_default())
     }
 
     fn keep_book(&mut self, data: &Path, print: String, card: &str, at: i64) -> AppResult<()> {
         let path = data.join(BOOKS_FILE);
         let books = read(&mut self.books, &path)?;
-        if books.get(&print).is_some_and(|book| book.card == card) {
+        let book = books.entry(print).or_insert(Book { cards: Vec::new(), at });
+        if book.cards.len() >= TWINS || book.cards.iter().any(|known| known == card) {
             return Ok(());
         }
-        books.insert(print, Book { card: card.into(), at });
+        book.cards.push(card.into());
         while books.len() > BOOKS {
             let Some(oldest) = books.iter().min_by_key(|(_, book)| book.at).map(|(print, _)| print.clone()) else { break };
             books.remove(&oldest);
@@ -315,18 +319,31 @@ fn take(shared: &Shared, user: &str, request: &Request) -> AppResult<Response> {
     Ok(gives(200, &json!({ "document": document, "timestamp": now })))
 }
 
-/// Writes the part read on the card of the book this document is. A book is never marked read from
+/// Writes the part read on the card of the book this document is: of two that hold this same file,
+/// the one taken first, as long as it is in the library. A book is never marked read from
 /// here: KOReader says a part only, and the last page is also where one looks at the index.
-fn on_the_card(shared: &Shared, document: &str, percentage: f64, device: &str, now: i64) -> AppResult<()> {
+pub(super) fn on_the_card(shared: &Shared, document: &str, percentage: f64, device: &str, now: i64) -> AppResult<()> {
     let percent = (percentage * 100.0).round().clamp(0.0, 100.0) as u8;
-    let Some(card) = lock(&shared.kosync).card_of(&shared.data, document)?.filter(|_| percent > 0) else { return Ok(()) };
+    let cards = lock(&shared.kosync).cards_of(&shared.data, document)?;
+    if percent == 0 || cards.is_empty() {
+        return Ok(());
+    }
     let library = shared.library()?;
-    let Some(place) = shared.of_the_index(|| index::by_card_id(&shared.data, &card))? else { return Ok(()) };
+    let mut place = None;
+    for card in &cards {
+        place = shared.of_the_index(|| index::by_card_id(&shared.data, card))?;
+        if place.is_some() {
+            break;
+        }
+    }
+    let Some(place) = place else { return Ok(()) };
     let name: String = device.chars().filter(|c| !c.is_control()).take(60).collect();
     let name = if name.trim().is_empty() { "KOReader" } else { name.trim() };
     let read = ReadState { status: "reading", percent: Some(percent), date: Some(iso(now)) };
-    if shelf::take_reading(&library, &shared.data, name, place.id, Some(&read), None, now)?.is_some() {
-        (shared.tell)(Told::Books(vec![place.id]));
+    match shelf::take_reading(&library, &shared.data, name, place.id, Some(&read), None, now)? {
+        Taken::Nothing => {}
+        Taken::Written { .. } => (shared.tell)(Told::Books(vec![place.id])),
+        Taken::Refused(error) => return Err(error),
     }
     Ok(())
 }
@@ -386,9 +403,14 @@ mod tests {
         assert_eq!((kept.place(&data, "bob", "old").unwrap(), kept.place(&data, "ann", "d0").unwrap()), (None, None));
         assert!(kept.place(&data, "ann", "d1").unwrap().is_some() && !kept.places.as_ref().unwrap().contains_key("bob"));
 
-        kept.books = Some((0..BOOKS).map(|n| (format!("p{n}"), Book { card: "c".into(), at: n as i64 })).collect());
+        kept.books = Some((0..BOOKS).map(|n| (format!("p{n}"), Book { cards: vec!["c".into()], at: n as i64 })).collect());
         kept.keep_book(&data, "new".into(), "c", 9_000_000).unwrap();
-        assert_eq!((kept.books.as_ref().unwrap().len(), kept.card_of(&data, "p0").unwrap(), kept.card_of(&data, "new").unwrap()), (BOOKS, None, Some("c".into())));
+        assert_eq!((kept.books.as_ref().unwrap().len(), kept.cards_of(&data, "p0").unwrap(), kept.cards_of(&data, "new").unwrap()), (BOOKS, vec![], vec!["c".to_string()]));
+        // the books of one file, each once, and no more than so many
+        for n in 0..TWINS * 2 {
+            kept.keep_book(&data, "new".into(), &format!("c{}", n / 2), 9_000_001).unwrap();
+        }
+        assert_eq!(kept.cards_of(&data, "new").unwrap(), ["c", "c0", "c1", "c2", "c3", "c4", "c5", "c6"]);
         let _ = std::fs::remove_dir_all(&data);
     }
 
@@ -402,7 +424,7 @@ mod tests {
         assert_eq!(Kept::default().place(&data, "ann", "d").unwrap(), Some(place(1)));
         // (a folder in its place: neither read nor written over)
         std::fs::create_dir(data.join(BOOKS_FILE)).unwrap();
-        assert!(Kept::default().card_of(&data, "p").is_err() && Kept::default().keep_book(&data, "p".into(), "c", 0).is_err());
+        assert!(Kept::default().cards_of(&data, "p").is_err() && Kept::default().keep_book(&data, "p".into(), "c", 0).is_err());
         assert!(data.join(BOOKS_FILE).is_dir());
         let _ = std::fs::remove_dir_all(&data);
     }

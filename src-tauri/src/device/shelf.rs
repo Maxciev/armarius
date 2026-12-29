@@ -560,51 +560,66 @@ pub fn sync_reading(library: &Path, data: &Path, device: &Device, books: &[Reade
     let mut marked = Vec::new();
     for entry in books {
         let Some(id) = entry.book else { continue };
-        if take_reading(library, data, &device.name, id, entry.read.as_ref(), entry.rating, now)? == Some(true) {
+        // (a card that cannot be written is passed over: the others are not kept waiting for it)
+        if let Taken::Written { read: true } = take_reading(library, data, &device.name, id, entry.read.as_ref(), entry.rating, now)? {
             marked.push(id);
         }
     }
     Ok(marked)
 }
 
+/// What became of what a reader said of a book.
+#[derive(Debug)]
+pub enum Taken {
+    /// The card had it already, or the book is no longer there.
+    Nothing,
+    /// It is on the card; `read`: the book is newly marked read.
+    Written { read: bool },
+    /// The card could not be read, or written.
+    Refused(AppError),
+}
+
 /// Writes on one book's card what the reader named `from` says of it, by the rules of
-/// `sync_reading`. None when there was nothing to write, or the card could not be; else whether the
-/// book is newly marked read.
-pub fn take_reading(library: &Path, data: &Path, from: &str, id: i64, read: Option<&ReadState>, rating: Option<u8>, now: i64) -> AppResult<Option<bool>> {
+/// `sync_reading`.
+pub fn take_reading(library: &Path, data: &Path, from: &str, id: i64, read: Option<&ReadState>, rating: Option<u8>, now: i64) -> AppResult<Taken> {
     if (read.is_none() && rating.is_none()) || index::by_id(data, id)?.is_none() {
-        return Ok(None);
+        return Ok(Taken::Nothing);
     }
-    // (the book is held while its card is read and written: see `folder::lock`)
-    let Ok((location, mut open)) = Open::book(library, data, id) else { return Ok(None) };
-    let card = &open.card;
-    let already = card.reading.as_ref().map(|r| r.status.as_str()).unwrap_or("");
-    // read stays read; a book being read follows the reader
+    // (the book is held until the index has its card: see `folder::lock`)
+    let (location, mut open) = match Open::book(library, data, id) {
+        Ok(found) => found,
+        Err(error) => return Ok(Taken::Refused(error)),
+    };
+    let is_read = |card: &Card| card.reading.as_ref().is_some_and(|reading| reading.status == "read");
+    let was_read = is_read(&open.card);
+    match open.write(|card| note_reading(card, from, read, rating, now)) {
+        Ok(false) => return Ok(Taken::Nothing),
+        Ok(true) => {}
+        Err(error) => return Ok(Taken::Refused(error)),
+    }
+    index::refresh(library, data, id, &location.folder)?;
+    Ok(Taken::Written { read: is_read(&open.card) && !was_read })
+}
+
+/// What a reader says of a book, put on its card: read stays read, a book being read follows the
+/// reader, and stars are taken by a book that has none. It looks at the card it is given, which may
+/// not be the one first read (see `Open::write`).
+fn note_reading(card: &mut Card, from: &str, read: Option<&ReadState>, rating: Option<u8>, now: i64) {
+    let already = card.reading.as_ref().map_or("", |reading| reading.status.as_str());
     let news = read.filter(|read| match (already, read.status) {
         ("read", _) => false,
         (_, "read") => true,
-        ("reading", _) => card.reading.as_ref().and_then(|r| r.percent) != read.percent,
+        ("reading", _) => card.reading.as_ref().and_then(|reading| reading.percent) != read.percent,
         _ => true,
     });
-    let stars = rating.filter(|_| card.rating.is_none());
-    if news.is_none() && stars.is_none() {
-        return Ok(None);
+    if let Some(read) = news {
+        card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(from.to_string()) });
+        card.changed.insert("reading".into(), card::iso(now));
     }
-    let written = open.write(|card| {
-        if let Some(read) = news {
-            card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(from.to_string()) });
-            card.changed.insert("reading".into(), card::iso(now));
-        }
-        if let Some(stars) = stars.filter(|_| card.rating.is_none()) {
-            card.rating = Some(f64::from(stars));
-            card.changed.insert("rating".into(), card::iso(now));
-        }
-    });
-    drop(open);
-    if written.is_err() {
-        return Ok(None);
+    if let Some(stars) = rating.filter(|_| card.rating.is_none()) {
+        card.rating = Some(f64::from(stars));
+        card.changed.insert("rating".into(), card::iso(now));
     }
-    index::refresh(library, data, id, &location.folder)?;
-    Ok(Some(news.is_some_and(|read| read.status == "read")))
 }
 
 // ---------------------------------------------------------------- what the library remembers
@@ -850,6 +865,25 @@ fn newer_version(url: Option<&str>, current: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// "Read stays read" holds for the card that is written, not for the one first read: a sync tool
+    /// may have brought another computer's "read" between the two.
+    #[test]
+    fn a_book_marked_read_meanwhile_stays_read() {
+        let dir = std::env::temp_dir().join(format!("armarius-read-meanwhile-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(card::CARD_FILE);
+        fs::write(&path, r#"{"format": 1, "id": "read-meanwhile", "title": "Mort"}"#).unwrap();
+        let mut open = Open::at(&dir).unwrap();
+        let theirs = r#"{"format": 1, "id": "read-meanwhile", "title": "Mort", "reading": {"status": "read"}}"#;
+        fs::write(&path, theirs).unwrap();
+        let said = ReadState { status: "reading", percent: Some(42), date: None };
+        assert!(!open.write(|card| note_reading(card, "Kobo", Some(&said), None, 0)).unwrap());
+        assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
+        drop(open);
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn asks_kobo_within_a_limit() {
