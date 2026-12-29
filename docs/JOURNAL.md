@@ -4911,14 +4911,29 @@ The two "seen, not put right" of "A Window run on main goes to its end too". Nei
 
 ### A third fault of the connector's run, seen once: PowerShell answered nothing (2026-12-29)
 
-`without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two of "Two faults of the connector's run that came now and then": a fault of the run, not of Armarius, and no slowness. **Not put right.**
+`without-library: FAILED: the relay did not start one program: []`, on Windows, once, on `main` at `1fd740e` (job 162065778647). It is apart from the two of "Two faults of the connector's run that came now and then": a fault of the run, not of Armarius, and no slowness. The run now says it where it happens; what made PowerShell silent is not known.
 
 - **What happened** `[thought, and made to happen the same]`: the step before, `few`, asks PowerShell which program the relay started, to close it afterwards, and does not look at the answer. Answered nothing, it closes nothing: its Armarius stays open, the next step's relay finds it and rightly starts none.
 - **What shows it** `[measured]`: the step failed 1.05 s after the one before. With that answer emptied on purpose, the same step fails with the same words after 0.96 s, its first call answered in 3 ms by the Armarius left open. With the answer emptied in the step itself, it takes 1.95 s, for an Armarius is closed and another opened (run [52411516569](https://github.com/Maxciev/armarius/actions/runs/52411516569), branch `claude/started-empty-diagnosis`, not to be merged).
 - **Why PowerShell answered nothing** is not known: asked 490 times in a row on one computer, it always answered. The run throws away what PowerShell says of its own failure, so the log of that day cannot tell.
-- **What would put it right**: `startedBy` (`scripts/connector-run.mjs`) fails with PowerShell's own words when it could not ask, and `few` holds that one program was started, as the other steps do.
+- **What was changed** (`scripts/connector-run.mjs`): `startedBy` fails, with PowerShell's own words, when it could not ask; and `few` holds that one program was started, as the other steps do. PowerShell ended with the code 0 even when the asking failed `[seen]`: it is now told to stop there, and says a word of its own at the end, so that "none" is never told from nothing. In `first-window`, a tool's own fault is still the one that is shown. The bench still asks up to ten times.
+- **It does not make the fault rarer**: if PowerShell is silent again, the run is red again, at the step where it happens and with what is needed to find why.
 
-**Not tried**: that remedy; the 490 askings on a computer as busy as the one of that day.
+**Checked**: three tests, which fail on the run as it was. On Windows, with the application, PowerShell's answer spoiled on purpose in `few` (run [52477464647](https://github.com/Maxciev/armarius/actions/runs/52477464647), branch `claude/started-by-diagnosis`, not to be merged): an answer of nothing gives "PowerShell could not say which programs 8424 started (0): it said nothing"; an asking that fails gives PowerShell's words; none found gives "the relay did not start one program: []", in `few` itself. Left alone, `few` passes.
+
+**Not tried**: the 490 askings on a computer as busy as the one of that day; `ps` failing on Linux or on a Mac, but for the tests' made-up answers; the bench, whose change was only read.
+
+### A fourth fault of the connector's run: a number Windows gives again (2026-12-29)
+
+`without-organize: FAILED: an Armarius was started before a tool was called`, on Windows, once, while the third fault's remedy was tried (job [162343721736](https://github.com/Maxciev/armarius/actions/runs/52477487121/job/162343721736)). A fault of the run, there before that remedy.
+
+- **The cause** `[measured, as a cause that gives these words]`: Windows gives the number of a program that ended to a new one, and still lists under that number what the first had started. `startedBy` took those for the relay's. That it is what happened that day is `[thought]`: the run did not name what it had found. The build does leave such a program behind (`vctip.exe`, which GitHub ended after the job).
+- **Made to happen**: 150 programs ended, each leaving another behind, then relays started: 5 of the first 10 were given one of those numbers. The run as it was found a program under each of the five, the new one none (run [52481366715](https://github.com/Maxciev/armarius/actions/runs/52481366715), branch `claude/number-again-diagnosis`, not to be merged).
+- **What was changed**: what began before its parent is left out, and the steps name the programs they found, so that a true one would be known. Two of the uses closed what was found: `first-window` could have asked a stranger's program to close.
+
+**Checked**: a test on Windows' answers made up, and the trial above. The whole step on the three systems is in the text of pull request [307](https://github.com/Maxciev/armarius/pull/307).
+
+**Not tried**: a relay that has ended and whose number was given again before it was asked about; the bench.
 
 ### The library in a browser (session NW3, 2026-12-29)
 
@@ -5234,22 +5249,31 @@ READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
 
 **Seen, and left**: "Continue reading" on the home page shows the tabs open, a book just finished among them until its tab is closed.
 
-### What is done again, and what is given up (2026-12-29)
+### What you read, from Goodreads and The StoryGraph (session RL3, 2026-12-29)
 
-The two older faults of `folder/undo.rs` that the reader of RL2's change had found.
+READING-LIFE.md, decision 10. "Bring in what you read" (Settings › My library) takes the file of Babelio, Goodreads or The StoryGraph, found by its first line: the same list, the same ticks, one Ctrl+Z.
 
-- **A removal half taken back was done again after a later gesture.** 300 books removed, Ctrl+Z stopped after 100, a title edited: once the edit was done again or passed, Ctrl+Shift+Z sent the 100 books to the bin again. A gesture noted (`record`) dropped only those wholly taken back. It now also gives up the part taken back of a gesture stopped halfway; the rest stays, for Ctrl+Z.
-- **"Redo" on an older message lost that redo.** Two gestures on one book taken back, "Redo" pressed on the message of the later one: refused, rightly ("changed since"), but given up for good. A gesture asked for by its message, when it is not the next one, now keeps its turn when it is refused. Refused in its turn, it is given up as before, so that a book another program changed does not hold back the others.
-- **The same with "Undo" on an older message**, which was not asked for: the same line, the same loss, the same correction.
-- **Two things at once.** A book can be edited while a long removal is taken back. The journal's file may now change its name meanwhile: the end of the taking back finds it by its number. Nothing of that removal is done again then, the books that came back after the edit included.
+- **The Rust**: `folder/readings.rs` is now `folder/readings/`, one file for each service, one for the table (CSV of any separator and encoding), one for the comparison.
+- **Brought**: read, being read, to read, set aside, the stars, the days finished. **Counted and said, not brought**: reviews, shelves, tags; how many ratings were rounded to the half.
+- **The window** says, for each book, all it would be given, days written as dates; and where each site gives its file.
 
-**Tests**: in `folder/undo.rs`, `a_removal_half_taken_back_is_not_what_is_done_again` goes further, and four are new (Redo and Undo on an older message, a gesture noted while another is taken back, a book changed by another program). In the window, one in `undo.test.tsx`. The two stand-ins refuse as the Rust does (`src/gesturesLocally.ts`), but the whole gesture where the Rust refuses the one book; neither knows a gesture half taken back.
+**Read first**: neither site's page on its export could be read (Goodreads' is gone, The StoryGraph refuses a program). The first lines come from public samples of another open program; the marks "did not finish" and "paused", and several readings in one cell, from the code of several importers `[thought]`; where to ask for the file, from guides written by others.
 
-**Left as it is**: a gesture on several books, "Redo" pressed on its message before its turn, some books done again and one refused; Ctrl+Z then Ctrl+Shift+Z at once: the book refused is given up, for the gesture is the last one taken back.
+**Decided alone, for the maintainer to say otherwise**:
 
-**Read by someone else** (`risk-reviewer`): `PASS`. Of its four findings, one was put right: books back before the edit, in the taking back under way, could still go to the bin again. Three are older, and left: "Undo" on the older message of an attached file takes the file that replaced it (to the library's bin); a gesture made while a removal is being done again leaves that removal without its Ctrl+Z (the books are in the bin); a merge taken back in part, then done again after another gesture, puts the other book in the bin without bringing its formats. All three were found by reading, and not tried.
+- A day within seven days of one the card has is the same reading.
+- A book set aside there and being read here is shown, not ticked: the file does not say which came last.
+- Babelio's "A lire", counted and dropped until now, goes on "To read"; its "Abandonné", in no file seen, would set the book aside.
+- On Goodreads a book given up is on a shelf of the member's own: "dnf", "abandoned", "on hold" and a few like them are understood.
+- The BnF is asked of French ISBNs only for the two new services.
 
-**Not tried**: the application's window; a real library. Tests on made-up books only.
+**Read by someone else** (`risk-reviewer`): `PASS`, with three findings, all three put right with their tests. An old day took a book already read off "To read", where it was to be read again. A book begun again here was closed by a reading of years ago. A book begun during a long import could be put on "To read".
+
+**In the real program** on Windows (`window-run.mjs pages`, `life-brought`, on a copy of a made-up library of 1,000 books): a made-up Goodreads export of four books chosen in Settings, read with its day and its stars, being read, to read, set aside; brought in, seen in the index and on a card, and taken back whole by one Ctrl+Z. It found a fault no test had: an author named with one character a word ("墙 撿") was taken for initials, so none of their books was found by its title. Put right, with its test.
+
+**Looked at**: the panel before and after a file, light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and in German, on made-up books in the browser mode.
+
+**Not tried**: a file just exported by a member of either site (line F19 of the check-list); a library of 10,000 books with a file as long; the Mac and Linux. The words of the 16 other languages were read by no native speaker.
 
 ### A word looked up (session RD5, 2026-12-29)
 
@@ -5271,6 +5295,23 @@ READER.md, decision 9. One to three words selected in a book: "Define" beside th
 **Looked at**, in a browser on made-up books and a made-up dictionary: light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German. The pictures moved the address of the source and its licence out of the text, where a long answer hid them, to the foot of the panel.
 
 **Not tried**: Armarius itself asking the real Wiktionary (its own way of asking was tried on the made-up one only, the real pages were fetched by the script); the application's own window, on any system; WebKit; a book from right to left; the words of the 16 other languages were read by no native speaker. Wiktionary may change how an edition lays its pages out: a word is then "not known" there, and the English one is asked.
+
+### What is done again, and what is given up (2026-12-29)
+
+The two older faults of `folder/undo.rs` that the reader of RL2's change had found.
+
+- **A removal half taken back was done again after a later gesture.** 300 books removed, Ctrl+Z stopped after 100, a title edited: once the edit was done again or passed, Ctrl+Shift+Z sent the 100 books to the bin again. A gesture noted (`record`) dropped only those wholly taken back. It now also gives up the part taken back of a gesture stopped halfway; the rest stays, for Ctrl+Z.
+- **"Redo" on an older message lost that redo.** Two gestures on one book taken back, "Redo" pressed on the message of the later one: refused, rightly ("changed since"), but given up for good. A gesture asked for by its message, when it is not the next one, now keeps its turn when it is refused. Refused in its turn, it is given up as before, so that a book another program changed does not hold back the others.
+- **The same with "Undo" on an older message**, which was not asked for: the same line, the same loss, the same correction.
+- **Two things at once.** A book can be edited while a long removal is taken back. The journal's file may now change its name meanwhile: the end of the taking back finds it by its number. Nothing of that removal is done again then, the books that came back after the edit included.
+
+**Tests**: in `folder/undo.rs`, `a_removal_half_taken_back_is_not_what_is_done_again` goes further, and four are new (Redo and Undo on an older message, a gesture noted while another is taken back, a book changed by another program). In the window, one in `undo.test.tsx`. The two stand-ins refuse as the Rust does (`src/gesturesLocally.ts`), but the whole gesture where the Rust refuses the one book; neither knows a gesture half taken back.
+
+**Left as it is**: a gesture on several books, "Redo" pressed on its message before its turn, some books done again and one refused; Ctrl+Z then Ctrl+Shift+Z at once: the book refused is given up, for the gesture is the last one taken back.
+
+**Read by someone else** (`risk-reviewer`): `PASS`. Of its four findings, one was put right: books back before the edit, in the taking back under way, could still go to the bin again. Three are older, and left: "Undo" on the older message of an attached file takes the file that replaced it (to the library's bin); a gesture made while a removal is being done again leaves that removal without its Ctrl+Z (the books are in the bin); a merge taken back in part, then done again after another gesture, puts the other book in the bin without bringing its formats. All three were found by reading, and not tried.
+
+**Not tried**: the application's window; a real library. Tests on made-up books only.
 
 ### Google's checklist, and a privacy page that says 1.0 (2026-12-29)
 

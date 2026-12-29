@@ -20,7 +20,7 @@ interface Props {
   /** What the window shows of the library changed (a conflict settled, a book put back or added). */
   onChanged: (changed: LibraryChanged) => void;
   /** A shelf came back from the library's bin. */
-  onShelvesChanged?: () => void;
+  onShelvesChanged: () => void;
 }
 
 /**
@@ -78,7 +78,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
           <OwnFields />
           <CalibreColumnsKept folder={lib.folder} onChanged={onChanged} />
           <OrganizeRules />
-          <Readings onChanged={onChanged} />
+          <Readings onChanged={onChanged} onShelvesChanged={onShelvesChanged} />
           <TextIndexKept />
           <HistoryKept />
           <RenameFolders onChanged={onChanged} />

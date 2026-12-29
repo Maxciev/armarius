@@ -1,9 +1,10 @@
 // A reading life (docs/READING-LIFE.md) in the application's own window: the steps `life-*` of
 // `window-run.mjs pages`, which mark a book read and rate it, order "To read", set a book aside,
-// read a book to its end, and look at "My reading" and its goals. Each step is checked in the index
+// read a book to its end, look at "My reading" and its goals, and bring in what a made-up Goodreads
+// export says of four books. Each step is checked in the index
 // or in the files, never by what the page says alone.
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Seconds a book is kept open: a stretch under twenty is not kept. */
@@ -182,5 +183,60 @@ export async function lifeSteps(kit) {
     await picture("life-home");
     await toLibrary();
     return `${year.books.length} books, ${month.seconds} s, ${month.pages} pages`;
+  });
+
+  await step("life-brought", "a made-up Goodreads export chosen in Settings: read with its day, being read, to read, set aside; brought in, then taken back by Ctrl+Z", async () => {
+    await toLibrary();
+    await clearSaid();
+    const ids = await fresh(4);
+    const books = await page.eval(`${W}.lines(${JSON.stringify(ids)})`);
+    const before = await list();
+    const cell = (text) => `"${String(text).replaceAll('"', '""')}"`;
+    const row = (at, rating, day, shelf, review = "") => {
+      const { title, authors } = cardOf(books[at]);
+      return [at + 1, title, authors[0], "", "", '=""', '=""', rating, "3.90", "", "", "", "", "", day, "2023/01/02", shelf, "", shelf, review, "", "", shelf === "read" ? 1 : 0, 0]
+        .map(cell)
+        .join(",");
+    };
+    const header =
+      "Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies";
+    const file = join(copy.library, "..", "goodreads_library_export.csv");
+    writeFileSync(file, [header, row(0, 4, "2024/08/02", "read", "Fine."), row(1, 0, "", "currently-reading"), row(2, 0, "", "to-read"), row(3, 0, "", "did-not-finish")].join("\n"));
+    // (the system's dialog, answered in the page)
+    await page.eval(`(() => {
+      const fetched = window.fetch.bind(window);
+      window.fetch = (url, init) =>
+        String(url).includes("plugin%3Adialog%7Copen")
+          ? ((window.fetch = fetched), Promise.resolve(new Response(JSON.stringify(${JSON.stringify(file)}), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })))
+          : fetched(url, init);
+    })()`);
+    await page.clickOn(".sidebar .settings-entry");
+    if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
+    await press(".settings-parts button", "settings.parts.library");
+    if (!(await until(`document.querySelector(".readings-where")`))) throw new Error("“My library” was not drawn");
+    // (calibre's columns are a list to tick too: this part is known by its title)
+    await page.eval(
+      `([...document.querySelectorAll("section.found")].find((s) => s.querySelector("h3")?.textContent === ${JSON.stringify(words.text("readings.title"))}).dataset.run = "readings", 0)`,
+    );
+    const part = `section[data-run="readings"]`;
+    await press("main.content button", "readings.open");
+    if (!(await until(`document.querySelectorAll('${part} .readings-list input:checked').length === 4`, 30_000)))
+      throw new Error(`the four books are not proposed: ${await page.eval(`document.querySelector('${part}')?.textContent ?? ${W}.toasts()`)}`);
+    await page.eval(`(document.querySelector('${part} .readings-list').scrollIntoView({ block: "center" }), 0)`);
+    await picture("life-brought");
+    await page.clickOn(`${part} button.primary`);
+    const [read, begun, wanted, aside] = ids;
+    await says(read, `l.read === "read" && l.rating === 8 && l.finished === "2024-08-02"`);
+    await says(begun, `l.read === "reading"`);
+    await says(aside, `l.read === "aside"`);
+    if (!(await listed([...(before ?? []), wanted]))) throw new Error(`“To read” holds ${await list()}`);
+    const card = cardOf(await line(read));
+    if (JSON.stringify(card.finished) !== '["2024-08-02"]' || card.reading?.source !== "Goodreads") throw new Error(`the card: ${JSON.stringify({ finished: card.finished, reading: card.reading })}`);
+    await undoKey();
+    for (const id of [read, begun, aside]) await says(id, `!l.read && !l.finished`);
+    if (!(await until(`${W}.invoke("shelves").then((all) => JSON.stringify(all.find((s) => s.id === "to-read")?.books ?? []) === ${JSON.stringify(JSON.stringify(before ?? []))})`, 15_000)))
+      throw new Error(`Ctrl+Z left “To read” with ${await list()}, not ${before}`);
+    await toLibrary();
+    return "4 books";
   });
 }
