@@ -135,6 +135,9 @@
     "network": "网络错误：{{detail}}",
     "source": "数据源返回错误：{{detail}}",
     "hardcoverToken": "Hardcover 拒绝了密钥，请在设置中检查。（{{detail}}）",
+    "hardcoverNoLeave": "此密钥或登录不允许 Armarius 使用您的 Hardcover 书架。请创建一个可以读取和修改您在那里的书库的个人密钥，然后保存到“设置 › 来源”。",
+    "hardcoverNotSignedIn": "尚未保存 Hardcover 密钥。请在“设置 › 来源”中添加。",
+    "hardcoverNotSent": "未发送：{{detail}}。请重新查看还剩什么。",
     "notABatch": "此文件夹不是批次：其中没有包含书籍文件的“cand”文件夹。",
     "badBatchFile": "批次中的一个文件无法读取。",
     "notFound": "未找到。",
@@ -1849,7 +1852,9 @@
     "redoing": "正在重做",
     "editing": "正在编辑书籍",
     "renaming": "正在重命名文件夹",
-    "readings": "正在向 BnF 查询原书名"
+    "readings": "正在向 BnF 查询原书名",
+    "hardcoverShelves": "正在读取您的 Hardcover 书架",
+    "hardcoverSend": "正在发送到 Hardcover"
   },
   "said": {
     "title": "消息",
@@ -2005,7 +2010,22 @@
     "askHint": "针对译本：ISBN 会发送给知晓原书名的 Bibliothèque nationale de France（BnF）。",
     "unanswered": "BnF 对部分书籍没有答复。",
     "apply": "导入 {{books}}",
-    "notStopped": "无法停止查找"
+    "notStopped": "无法停止查找",
+    "hardcoverHint": "Hardcover 不提供文件：Armarius 通过您的账户读取您在那里的书架。它也可以把您在这里的阅读情况写到那里：读到哪一步、您的评分和读完的日期。在您选择发送之前，不会向那里写入任何内容。",
+    "hardcoverLeave": "这需要在“设置 › 来源”中保存 Hardcover 个人密钥。",
+    "hardcoverOpen": "读取我的 Hardcover 书架",
+    "hardcoverWould": "Hardcover 上：{{books}}。对您书库的新信息：{{found}}。",
+    "hardcoverNothing": "Hardcover 没有关于您书库的新信息。",
+    "hardcoverLeft": "不导入：书评（{{reviews}}）和您的书单。",
+    "sendOpen": "发送到 Hardcover…",
+    "sendWould": "对 Hardcover 的新信息：{{books}}。",
+    "sendNothing": "Hardcover 已有您书库中的全部信息。",
+    "sendThere": "Hardcover 上：{{mark}}",
+    "sendMissing": "在 Hardcover 上按 ISBN 未找到：{{books}}",
+    "sendHint": "Hardcover 会将其显示给您在那里的隐私设置所允许的人。Ctrl+Z 无法撤回。",
+    "sendApply": "发送 {{books}}",
+    "sendDone": "已发送到 Hardcover：{{books}}",
+    "sendNotStopped": "无法停止向 Hardcover 发送"
   },
   "rules": {
     "title": "您的“待整理”规则",

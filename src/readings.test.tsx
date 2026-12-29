@@ -10,7 +10,7 @@ import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
-import type { ReadingFound, ReadingsLook } from "./types";
+import type { ReadingFound, ReadingsLook, ReadingsToSend } from "./types";
 
 afterEach(() => {
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
@@ -158,5 +158,100 @@ describe("the readings kept elsewhere", () => {
     await user.click(screen.getByRole("button", { name: "Choose the exported file…" }));
     await screen.findByText("The file says nothing new about your library.");
     expect(screen.queryByRole("button", { name: /^Import/ })).toBeNull();
+  });
+});
+
+/** Settings › My library, for someone whose key or sign-in lets Hardcover's shelves be asked for (or not). */
+async function openHardcover(prepare: (backend: Backend) => void, shelves = true) {
+  const backend = new Backend(madeUpBooks(6).map((b) => ({ ...b, read: undefined })));
+  backend.hardcoverShelves = shelves;
+  prepare(backend);
+  backend.install();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Settings" }));
+  await user.click(await screen.findByRole("button", { name: "My library" }));
+  await screen.findByRole("button", { name: "Choose the exported file…" });
+  return { backend, user };
+}
+
+describe("the shelves at Hardcover", () => {
+  it("are asked for without a file, shown as a file is, and brought in", async () => {
+    const { user, backend } = await openHardcover((backend) =>
+      backend.answer("readings_look", () => ({ ...nothing, kind: "hardcover", found: [found(backend, 1, { rating: 4.5 })], left: { reviews: 2, shelves: 0 } })),
+    );
+    const release = backend.hold("readings_look");
+    await user.click(screen.getByRole("button", { name: "Read my Hardcover shelves" }));
+    await act(() => backend.emit("readings-look", [200, 640]));
+    await user.click(await screen.findByRole("button", { name: "Stop: Reading your Hardcover shelves" }));
+    expect(backend.asked("cancel_readings_look")).toHaveLength(1);
+    await act(release);
+    await screen.findByText("On Hardcover: 4 books. New for your library: 1 book.");
+    screen.getByText("Not brought in: reviews (2) and your lists.");
+    expect(backend.asked("readings_look")).toEqual([{ path: null, online: false }]);
+    await user.click(screen.getByRole("button", { name: "Import 1 book" }));
+    await waitFor(() => expect(backend.books[0].read).toBe("read"));
+    expect((backend.asked("readings_bring")[0] as { kind: string }).kind).toBe("hardcover");
+  });
+
+  it("are told only the books left chosen, once shown", async () => {
+    const one = { status: null, rating: null, finished: [], there: null };
+    const look: ReadingsToSend = {
+      books: [
+        { ...one, id: 1, title: "Mort", status: "read", rating: 4.5, finished: ["2024-08-02"], there: "reading" },
+        { ...one, id: 2, title: "Eric", status: "toRead" },
+        { ...one, id: 3, title: "Jingo", status: "aside", there: "reading" },
+        { ...one, id: 4, title: "Thud!", rating: 3, there: "read" },
+      ],
+      same: 2,
+      missing: 1,
+    };
+    const { user, backend } = await openHardcover((backend) => {
+      backend.answer("readings_send_look", () => look);
+      backend.answer("readings_send", () => ({ sent: 1, failed: 1, stopped: false }));
+    });
+    await user.click(screen.getByRole("button", { name: "Send to Hardcover…" }));
+    await screen.findByText("New for Hardcover: 4 books.");
+    const region = within(screen.getByRole("region", { name: "Bring in what you read" }));
+    const said = region.getAllByRole("checkbox").map((box) => box.closest("label")!.textContent!.split(" — ")[1]);
+    expect(said).toEqual(["Read · Finished August 2, 2024 · 4.5 ★ · on Hardcover: Being read", "To read", "Set aside · on Hardcover: Being read", "3 ★"]);
+    // one given up here that is being read there is for the user to say
+    expect(ticked()).toEqual([true, true, false, true]);
+    screen.getByText("Not found on Hardcover by ISBN: 1 book");
+    screen.getByText(/Ctrl\+Z does not take it back/);
+    expect(backend.asked("readings_send")).toEqual([]);
+
+    await user.click(region.getAllByRole("checkbox")[1]);
+    const release = backend.hold("readings_send");
+    await user.click(screen.getByRole("button", { name: "Send 2 books" }));
+    await user.click(await screen.findByRole("button", { name: "Stop: Sending to Hardcover" }));
+    expect(backend.asked("cancel_readings_look")).toHaveLength(1);
+    await act(release);
+    expect((await screen.findByRole("alert")).textContent).toContain("Sent to Hardcover: 1 book");
+    expect(backend.asked("readings_send")).toEqual([{ books: [{ id: 1 }, { id: 4 }] }]);
+    screen.getByText(/Not sent: 1 book\. Look again/);
+    // asked again before anything more is sent
+    screen.getByRole("button", { name: "Send to Hardcover…" });
+  });
+
+  it("say what is missing: the key, or its leave; a stop is no failure", async () => {
+    let code = "hardcoverNoLeave";
+    const { user } = await openHardcover((backend) =>
+      backend.answer("readings_send_look", () => {
+        throw { code, detail: "" };
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Send to Hardcover…" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("does not allow Armarius to use your Hardcover shelves");
+    code = "cancelled";
+    await user.click(screen.getByRole("button", { name: "Send to Hardcover…" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    screen.getByRole("button", { name: "Read my Hardcover shelves" });
+  });
+
+  it("are not offered to someone who has no key for them", async () => {
+    await openHardcover(() => undefined, false);
+    screen.getByText("This needs a personal key from Hardcover, saved in Settings › Sources.");
+    expect(screen.queryByRole("button", { name: /Hardcover/ })).toBeNull();
   });
 });

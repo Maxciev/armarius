@@ -155,6 +155,9 @@
     "network": "Erreur réseau : {{detail}}",
     "source": "Une source a répondu par une erreur : {{detail}}",
     "hardcoverToken": "Hardcover a refusé la clé ; vérifiez-la dans les paramètres. ({{detail}})",
+    "hardcoverNoLeave": "Cette clé ou cette connexion ne permet pas à Armarius d’utiliser vos étagères Hardcover. Créez une clé personnelle qui peut y lire et y modifier votre bibliothèque, puis enregistrez-la dans Paramètres › Sources.",
+    "hardcoverNotSignedIn": "Aucune clé Hardcover n’est enregistrée. Ajoutez-en une dans Paramètres › Sources.",
+    "hardcoverNotSent": "Non envoyé : {{detail}}. Regardez à nouveau pour voir ce qu’il reste.",
     "notABatch": "Ce dossier n’est pas un lot : il ne contient pas de dossier « cand » avec des fiches de livres.",
     "badBatchFile": "Un fichier du lot est illisible.",
     "notFound": "Introuvable.",
@@ -2033,7 +2036,9 @@
     "redoing": "Rétablissement",
     "editing": "Modification de livres",
     "renaming": "Renommage des dossiers",
-    "readings": "Titres originaux demandés à la BnF"
+    "readings": "Titres originaux demandés à la BnF",
+    "hardcoverShelves": "Lecture de vos étagères Hardcover",
+    "hardcoverSend": "Envoi à Hardcover"
   },
   "said": {
     "title": "Messages",
@@ -2189,7 +2194,22 @@
     "askHint": "Pour les traductions : les ISBN sont envoyés à la Bibliothèque nationale de France (BnF), qui connaît les titres originaux.",
     "unanswered": "La BnF n’a pas répondu pour certains livres.",
     "apply": "Reprendre {{books}}",
-    "notStopped": "La recherche n’a pas pu être arrêtée"
+    "notStopped": "La recherche n’a pas pu être arrêtée",
+    "hardcoverHint": "Hardcover ne donne pas de fichier : Armarius y lit vos étagères par votre compte. Il peut aussi y écrire ce que vous lisez ici : où vous en êtes, vos notes et les jours où vous avez fini. Rien n’y est écrit tant que vous ne choisissez pas de l’envoyer.",
+    "hardcoverLeave": "Il faut pour cela une clé personnelle Hardcover, enregistrée dans Paramètres › Sources.",
+    "hardcoverOpen": "Lire mes étagères Hardcover",
+    "hardcoverWould": "Sur Hardcover : {{books}}. Nouveau pour votre bibliothèque : {{found}}.",
+    "hardcoverNothing": "Hardcover n’apprend rien de nouveau sur votre bibliothèque.",
+    "hardcoverLeft": "Non repris : critiques ({{reviews}}) et vos listes.",
+    "sendOpen": "Envoyer à Hardcover…",
+    "sendWould": "Nouveau pour Hardcover : {{books}}.",
+    "sendNothing": "Hardcover sait déjà tout ce que dit votre bibliothèque.",
+    "sendThere": "sur Hardcover : {{mark}}",
+    "sendMissing": "Introuvables sur Hardcover par leur ISBN : {{books}}",
+    "sendHint": "Hardcover le montre aux personnes que vos réglages de confidentialité y autorisent. Ctrl+Z ne le reprend pas.",
+    "sendApply": "Envoyer {{books}}",
+    "sendDone": "Envoyé à Hardcover : {{books}}",
+    "sendNotStopped": "L’envoi à Hardcover n’a pas pu être arrêté"
   },
   "rules": {
     "title": "Vos règles pour « À organiser »",

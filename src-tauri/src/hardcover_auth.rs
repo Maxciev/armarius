@@ -43,7 +43,8 @@ pub const WRITE_SHELVES: &str = "write:library";
 /// What is asked for: the ARMARIUS_HARDCOVER_SCOPE variable (trying a registration before it is
 /// built in, as [`client_id`]), then what is built in.
 pub fn scope() -> &'static str {
-    static ASKED: std::sync::LazyLock<Option<String>> = std::sync::LazyLock::new(|| std::env::var("ARMARIUS_HARDCOVER_SCOPE").ok().map(|scope| scope.trim().to_string()).filter(|scope| !scope.is_empty()));
+    static ASKED: std::sync::LazyLock<Option<String>> =
+        std::sync::LazyLock::new(|| std::env::var("ARMARIUS_HARDCOVER_SCOPE").ok().map(|scope| scope.trim().to_string()).filter(|scope| !scope.is_empty()));
     ASKED.as_deref().unwrap_or(SCOPE)
 }
 

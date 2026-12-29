@@ -176,7 +176,7 @@ impl Shelf {
                     read,
                     last: last.and_then(|card| card.reading?.date?.get(..10).map(str::to_string)),
                     finished: r.get::<_, Option<String>>(8)?.map(|days| days.split(',').map(str::to_string).collect()).unwrap_or_default(),
-                    rated: r.get::<_, Option<i64>>(5)?..filter(|stars| *stars > 0).map(|stars| stars as f64 / 2.0),
+                    rated: r.get::<_, Option<i64>>(5)?.filter(|stars| *stars > 0).map(|stars| stars as f64 / 2.0),
                     series,
                     own: norm(&plain),
                     part,
@@ -388,7 +388,7 @@ fn matched(shelf: &Shelf, line: &Line, ids: &[i64], originals: &HashMap<String, 
 /// Of each line, the books of the library it surely names: whole books, not the volumes of a work
 /// sold in several.
 pub(super) fn surely(shelf: &Shelf, lines: &[Line], by_isbn: &[Vec<i64>], originals: &HashMap<String, Vec<String>>) -> Vec<Vec<usize>> {
-    let places = |(line, ids)| match matched(shelf, line, ids, originals) {
+    let places = |(line, ids): (&Line, &Vec<i64>)| match matched(shelf, line, ids, originals) {
         Some((places, _, true)) if line.part.is_none() => places.into_iter().filter(|at| shelf.books[*at].whole()).collect(),
         _ => Vec::new(),
     };

@@ -3,12 +3,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
-import type { Book, LibraryChanged, ReadingFound, ReadingsLook } from "../types";
+import type { Book, LibraryChanged, ReadingFound, ReadingsLook, ReadingsToSend } from "../types";
 import { errorMessage } from "../library";
 import { dayText } from "../readingLife";
 import { sayFailed } from "../messages";
 import { sayDone, sayWhat } from "../undo";
 import { doing, over } from "../underWay";
+import { ReadingsSend } from "./ReadingsSend";
 
 /** How many books not found are named one by one; the others are counted. */
 const NAMED = 200;
@@ -26,20 +27,25 @@ interface Done {
 
 /**
  * Settings › My library: what was read, brought from the file another service gives its members
- * (Babelio, Goodreads, The StoryGraph: `folder/readings/`). First what it would change, each book to be left out by the user; those
- * not found can be looked for by their original titles, asked of the BnF on the user's word. Then
- * the writing, one gesture, which Ctrl+Z takes back.
+ * (Babelio, Goodreads, The StoryGraph: `folder/readings/`), or from their shelves at Hardcover, asked
+ * for. First what it would change, each book to be left out by the user; those not found can be
+ * looked for by their original titles, asked of the BnF on the user's word. Then the writing, one
+ * gesture, which Ctrl+Z takes back. The other way, Hardcover is told what is read here
+ * (`ReadingsSend.tsx`).
  */
 interface Props {
   onChanged: (changed: LibraryChanged) => void;
   /** "To read" was given books: the shelves are to be read again. */
   onShelvesChanged: () => void;
+  /** The user's shelves at Hardcover can be asked for (`Settings.hardcoverShelves`). */
+  hardcover: boolean;
 }
 
-export function Readings({ onChanged, onShelvesChanged }: Props) {
+export function Readings({ onChanged, onShelvesChanged, hardcover }: Props) {
   const { t, i18n } = useTranslation();
   const [path, setPath] = useState("");
   const [look, setLook] = useState<ReadingsLook | null>(null);
+  const [toSend, setToSend] = useState<ReadingsToSend | null>(null);
   const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -69,6 +75,33 @@ export function Readings({ onChanged, onShelvesChanged }: Props) {
       setLook(seen);
       setChosen(new Set(seen.found.filter((f) => f.sure).map((f) => f.id)));
     });
+
+  /** Hardcover asked for the user's shelves there: how far it is, and its Stop, are with what is being done. */
+  const askHardcover = async <Answer,>(command: string, args?: Record<string, unknown>) => {
+    const kind = "hardcoverShelves" as const;
+    const stop = { run: () => invoke("cancel_readings_look"), failed: "readings.notStopped" };
+    doing({ kind, done: 0, total: 0 }, stop);
+    const unlisten = await listen<[number, number]>("readings-look", (e) => doing({ kind, done: e.payload[0], total: e.payload[1] }, stop));
+    try {
+      return await invoke<Answer>(command, args);
+    } catch (e) {
+      if ((e as { code?: string } | null)?.code === "cancelled") return null;
+      throw e;
+    } finally {
+      unlisten();
+      over(kind);
+    }
+  };
+
+  const fromHardcover = () =>
+    during(async () => {
+      const seen = await askHardcover<ReadingsLook>("readings_look", { path: null, online: false });
+      if (!seen) return;
+      setLook(seen);
+      setChosen(new Set(seen.found.filter((f) => f.sure).map((f) => f.id)));
+    });
+
+  const toHardcover = () => during(async () => setToSend(await askHardcover<ReadingsToSend>("readings_send_look")));
 
   const ask = () =>
     during(async () => {
@@ -134,6 +167,7 @@ export function Readings({ onChanged, onShelvesChanged }: Props) {
       .filter(Boolean)
       .join(" · ");
 
+  const asked = look?.kind === "hardcover";
   return (
     <section className="found" aria-labelledby={`${id}-t`}>
       <h3 id={`${id}-t`}>{t("readings.title")}</h3>
@@ -142,9 +176,15 @@ export function Readings({ onChanged, onShelvesChanged }: Props) {
           {errorMessage(error)}
         </p>
       ) : null}
-      {look ? (
+      {toSend ? (
+        <ReadingsSend look={toSend} onClose={() => setToSend(null)} />
+      ) : look ? (
         <>
-          <p role="status">{look.found.length ? t("readings.would", { books: books(look.lines), found: books(look.found.length) }) : t("readings.nothing")}</p>
+          <p role="status">
+            {look.found.length
+              ? t(asked ? "readings.hardcoverWould" : "readings.would", { books: books(look.lines), found: books(look.found.length) })
+              : t(asked ? "readings.hardcoverNothing" : "readings.nothing")}
+          </p>
           {look.found.length ? (
             <ul className="rename-examples readings-list">
               {look.found.map((f) => (
@@ -179,7 +219,11 @@ export function Readings({ onChanged, onShelvesChanged }: Props) {
               </ul>
             </details>
           ) : null}
-          {look.left.reviews || look.left.shelves ? <p className="muted">{t("readings.left", { reviews: nf.format(look.left.reviews), shelves: nf.format(look.left.shelves) })}</p> : null}
+          {asked ? (
+            <p className="muted">{t("readings.hardcoverLeft", { reviews: nf.format(look.left.reviews) })}</p>
+          ) : look.left.reviews || look.left.shelves ? (
+            <p className="muted">{t("readings.left", { reviews: nf.format(look.left.reviews), shelves: nf.format(look.left.shelves) })}</p>
+          ) : null}
           {look.unanswered ? <p className="banner">{t("readings.unanswered")}</p> : null}
           {look.askable ? <p className="muted">{t("readings.askHint")}</p> : null}
           <div className="folder-actions">
@@ -218,6 +262,19 @@ export function Readings({ onChanged, onShelvesChanged }: Props) {
               {t("readings.open")}
             </button>
           </div>
+          <p className="muted">{t("readings.hardcoverHint")}</p>
+          {hardcover ? (
+            <div className="folder-actions">
+              <button type="button" className="secondary" onClick={fromHardcover} disabled={busy}>
+                {t("readings.hardcoverOpen")}
+              </button>
+              <button type="button" className="secondary" onClick={toHardcover} disabled={busy}>
+                {t("readings.sendOpen")}
+              </button>
+            </div>
+          ) : (
+            <p className="muted">{t("readings.hardcoverLeave")}</p>
+          )}
         </>
       )}
     </section>

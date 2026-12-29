@@ -123,14 +123,8 @@ fn news(book: &Owned, number: i64, there: Option<&Entry>, now: i64) -> Option<(S
         Status::Reading => site::READING,
         Status::Read => site::READ,
     };
-    let written = Written {
-        entry: there.map(|entry| entry.id),
-        reads: there.map(|entry| entry.reads.clone()).unwrap_or_default(),
-        book: number,
-        status: new.map(number_of),
-        rating,
-        finished: days.clone(),
-    };
+    let written =
+        Written { entry: there.map(|entry| entry.id), reads: there.map(|entry| entry.reads.clone()).unwrap_or_default(), book: number, status: new.map(number_of), rating, finished: days.clone() };
     Some((Sent { id: book.id, title: book.title.clone(), status: new, rating, finished: days, there: theirs }, written))
 }
 
@@ -155,7 +149,7 @@ pub fn to_send(library: &Path, data: &Path, http: &Http, token: &str, now: i64, 
     let told: Vec<(usize, &Owned)> = shelf.books.iter().enumerate().filter(|(_, book)| book.whole() && (here(book).is_some() || book.rated.is_some())).collect();
     // those not on the shelves there are looked for by their ISBN
     let isbn = |book: &Owned| Card::read(&library.join(&book.folder)).ok().and_then(|card| table::isbn(card.identifiers.get("isbn")?));
-    let isbns: HashMap<usize, String> = told.iter().filter(|(at, _)| !there.contains_key(at)).filter_map(|(at, book)| Some((*at, isbn(book)?))).collect();
+    let isbns: HashMap<usize, String> = told.iter().filter(|(at, book)| !there.contains_key(at) && here(book).is_some()).filter_map(|(at, book)| Some((*at, isbn(book)?))).collect();
     let mut asked: Vec<String> = isbns.values().cloned().collect();
     asked.sort();
     asked.dedup();
@@ -164,6 +158,10 @@ pub fn to_send(library: &Path, data: &Path, http: &Http, token: &str, now: i64, 
     let mut done: HashSet<i64> = HashSet::new();
     for (at, book) in told {
         let entry = there.get(&at).copied();
+        // (stars alone put no book on the shelves there: how far it is would be made up)
+        if entry.is_none() && here(book).is_none() {
+            continue;
+        }
         let Some(number) = entry.map(|n| entries[n].book).or_else(|| numbers.get(isbns.get(&at)?).copied()) else {
             to_send.missing += 1;
             continue;

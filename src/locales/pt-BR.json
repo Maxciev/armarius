@@ -155,6 +155,9 @@
     "network": "Erro de rede: {{detail}}",
     "source": "Uma fonte respondeu com um erro: {{detail}}",
     "hardcoverToken": "O Hardcover recusou a chave; verifique-a nas configurações. ({{detail}})",
+    "hardcoverNoLeave": "Esta chave ou este login não permite que o Armarius use as suas estantes do Hardcover. Crie uma chave pessoal que possa ler e alterar a sua biblioteca de lá e salve-a em Configurações › Fontes.",
+    "hardcoverNotSignedIn": "Nenhuma chave do Hardcover está salva. Adicione uma em Configurações › Fontes.",
+    "hardcoverNotSent": "Não enviado: {{detail}}. Olhe de novo para ver o que falta.",
     "notABatch": "Esta pasta não é um lote: ela não tem uma pasta “cand” com arquivos de livros.",
     "badBatchFile": "Um arquivo do lote não pode ser lido.",
     "notFound": "Não encontrado.",
@@ -2033,7 +2036,9 @@
     "redoing": "Refazendo",
     "editing": "Editando livros",
     "renaming": "Renomeando as pastas",
-    "readings": "Pedindo os títulos originais à BnF"
+    "readings": "Pedindo os títulos originais à BnF",
+    "hardcoverShelves": "Lendo as suas estantes do Hardcover",
+    "hardcoverSend": "Enviando ao Hardcover"
   },
   "said": {
     "title": "Mensagens",
@@ -2189,7 +2194,22 @@
     "askHint": "Para as traduções: os ISBNs são enviados à Bibliothèque nationale de France (BnF), que conhece os títulos originais.",
     "unanswered": "A BnF não respondeu para alguns livros.",
     "apply": "Trazer {{books}}",
-    "notStopped": "Não foi possível parar a busca"
+    "notStopped": "Não foi possível parar a busca",
+    "hardcoverHint": "O Hardcover não fornece arquivo: o Armarius lê as suas estantes de lá pela sua conta. Ele também pode escrever lá o que você lê aqui: em que ponto está, as suas notas e os dias em que terminou. Nada é escrito lá até você decidir enviar.",
+    "hardcoverLeave": "Isso exige uma chave pessoal do Hardcover, salva em Configurações › Fontes.",
+    "hardcoverOpen": "Ler as minhas estantes do Hardcover",
+    "hardcoverWould": "No Hardcover: {{books}}. Novo para a sua biblioteca: {{found}}.",
+    "hardcoverNothing": "O Hardcover não diz nada de novo sobre a sua biblioteca.",
+    "hardcoverLeft": "Não trazidos: resenhas ({{reviews}}) e as suas listas.",
+    "sendOpen": "Enviar ao Hardcover…",
+    "sendWould": "Novo para o Hardcover: {{books}}.",
+    "sendNothing": "O Hardcover já sabe tudo o que a sua biblioteca diz.",
+    "sendThere": "no Hardcover: {{mark}}",
+    "sendMissing": "Não encontrados no Hardcover pelo ISBN: {{books}}",
+    "sendHint": "O Hardcover mostra isso às pessoas que as suas configurações de privacidade de lá permitem. Ctrl+Z não desfaz.",
+    "sendApply": "Enviar {{books}}",
+    "sendDone": "Enviado ao Hardcover: {{books}}",
+    "sendNotStopped": "Não foi possível parar o envio ao Hardcover"
   },
   "rules": {
     "title": "Suas regras para “Para organizar”",

@@ -165,6 +165,9 @@
     "network": "שגיאת רשת: {{detail}}",
     "source": "מקור השיב בשגיאה: {{detail}}",
     "hardcoverToken": "Hardcover דחה את המפתח; בדקו אותו בהגדרות. ({{detail}})",
+    "hardcoverNoLeave": "המפתח או ההתחברות האלה לא מאפשרים ל-Armarius להשתמש במדפים שלך ב-Hardcover. יש ליצור מפתח אישי שיכול לקרוא ולשנות את הספרייה שלך שם, ולשמור אותו בהגדרות › מקורות.",
+    "hardcoverNotSignedIn": "לא נשמר מפתח Hardcover. אפשר להוסיף אותו בהגדרות › מקורות.",
+    "hardcoverNotSent": "לא נשלח: {{detail}}. כדאי לבדוק שוב מה נותר.",
     "notABatch": "התיקייה הזו אינה אצווה: אין בה תיקיית “cand” עם קובצי ספרים.",
     "badBatchFile": "אחד מקובצי האצווה אינו קריא.",
     "notFound": "לא נמצא.",
@@ -2046,7 +2049,9 @@
     "redoing": "מבצע מחדש",
     "editing": "עריכת ספרים",
     "renaming": "שינוי שמות התיקיות",
-    "readings": "השמות המקוריים מתבקשים מה-BnF"
+    "readings": "השמות המקוריים מתבקשים מה-BnF",
+    "hardcoverShelves": "קריאת המדפים שלך ב-Hardcover",
+    "hardcoverSend": "שליחה אל Hardcover"
   },
   "said": {
     "title": "הודעות",
@@ -2202,7 +2207,22 @@
     "askHint": "לתרגומים: מספרי ה-ISBN נשלחים אל Bibliothèque nationale de France‏ (BnF), שמכירה את השמות המקוריים.",
     "unanswered": "ה-BnF לא השיבה לגבי חלק מהספרים.",
     "apply": "ייבוא {{books}}",
-    "notStopped": "לא ניתן היה לעצור את החיפוש"
+    "notStopped": "לא ניתן היה לעצור את החיפוש",
+    "hardcoverHint": "Hardcover לא מספק קובץ: Armarius קורא את המדפים שלך שם דרך החשבון שלך. הוא יכול גם לכתוב שם את מה שנקרא כאן: עד לאן הגעת, הדירוגים שלך והימים שבהם סיימת. שום דבר לא נכתב שם עד לבחירה שלך לשלוח.",
+    "hardcoverLeave": "לשם כך נדרש מפתח אישי של Hardcover, השמור בהגדרות › מקורות.",
+    "hardcoverOpen": "קריאת המדפים שלי ב-Hardcover",
+    "hardcoverWould": "ב-Hardcover: {{books}}. חדש לספרייה שלך: {{found}}.",
+    "hardcoverNothing": "אין ב-Hardcover דבר חדש על הספרייה שלך.",
+    "hardcoverLeft": "לא מיובאים: ביקורות ({{reviews}}) והרשימות שלך.",
+    "sendOpen": "שליחה אל Hardcover…",
+    "sendWould": "חדש ל-Hardcover: {{books}}.",
+    "sendNothing": "ב-Hardcover כבר יש כל מה שהספרייה שלך אומרת.",
+    "sendThere": "ב-Hardcover: {{mark}}",
+    "sendMissing": "לא נמצאו ב-Hardcover לפי ISBN: {{books}}",
+    "sendHint": "Hardcover מציג זאת לאנשים שהגדרות הפרטיות שלך שם מתירות. Ctrl+Z לא מבטל זאת.",
+    "sendApply": "שליחת {{books}}",
+    "sendDone": "נשלח אל Hardcover: {{books}}",
+    "sendNotStopped": "לא ניתן היה לעצור את השליחה אל Hardcover"
   },
   "rules": {
     "title": "הכללים שלכם ל„לסידור”",

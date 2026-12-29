@@ -112,7 +112,9 @@ export function SettingsPage({
       shown = <LookPart theme={theme} onTheme={onTheme} design={design} onDesign={onDesign} />;
       break;
     case "library":
-      shown = <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} />;
+      shown = (
+        <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} onShelvesChanged={onShelvesChanged} hardcover={!!settings?.hardcoverShelves} />
+      );
       break;
     case "readers":
       shown = (

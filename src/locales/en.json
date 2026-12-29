@@ -145,6 +145,9 @@
     "network": "Network error: {{detail}}",
     "source": "A source answered with an error: {{detail}}",
     "hardcoverToken": "Hardcover refused the key; check it in Settings. ({{detail}})",
+    "hardcoverNoLeave": "This key or sign-in does not allow Armarius to use your Hardcover shelves. Create a personal key that can read and write your library there, then save it in Settings › Sources.",
+    "hardcoverNotSignedIn": "No Hardcover key is saved. Add one in Settings › Sources.",
+    "hardcoverNotSent": "Not sent: {{detail}}. Look again to see what is left.",
     "notABatch": "This folder is not a batch: it has no “cand” folder with book files.",
     "badBatchFile": "A file of the batch cannot be read.",
     "notFound": "Not found.",
@@ -1941,7 +1944,9 @@
     "redoing": "Redoing",
     "editing": "Editing books",
     "renaming": "Renaming the folders",
-    "readings": "Asking the BnF for the original titles"
+    "readings": "Asking the BnF for the original titles",
+    "hardcoverShelves": "Reading your Hardcover shelves",
+    "hardcoverSend": "Sending to Hardcover"
   },
   "said": {
     "title": "Messages",
@@ -2097,7 +2102,22 @@
     "askHint": "For translations: the ISBNs are sent to the Bibliothèque nationale de France (BnF), which knows the original titles.",
     "unanswered": "The BnF did not answer for some books.",
     "apply": "Import {{books}}",
-    "notStopped": "The search could not be stopped"
+    "notStopped": "The search could not be stopped",
+    "hardcoverHint": "Hardcover gives no file: Armarius reads your shelves there through your account. It can also write there what you read here: how far you are, your ratings and the days you finished. Nothing is written there until you choose to send it.",
+    "hardcoverLeave": "This needs a personal key from Hardcover, saved in Settings › Sources.",
+    "hardcoverOpen": "Read my Hardcover shelves",
+    "hardcoverWould": "On Hardcover: {{books}}. New for your library: {{found}}.",
+    "hardcoverNothing": "Hardcover says nothing new about your library.",
+    "hardcoverLeft": "Not brought in: reviews ({{reviews}}) and your lists.",
+    "sendOpen": "Send to Hardcover…",
+    "sendWould": "New for Hardcover: {{books}}.",
+    "sendNothing": "Hardcover already has everything your library says.",
+    "sendThere": "on Hardcover: {{mark}}",
+    "sendMissing": "Not found on Hardcover by ISBN: {{books}}",
+    "sendHint": "Hardcover shows this to the people your privacy settings there allow. Ctrl+Z does not take it back.",
+    "sendApply": "Send {{books}}",
+    "sendDone": "Sent to Hardcover: {{books}}",
+    "sendNotStopped": "Sending to Hardcover could not be stopped"
   },
   "rules": {
     "title": "Your rules for “To organize”",

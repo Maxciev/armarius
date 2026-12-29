@@ -165,6 +165,9 @@
     "network": "Błąd sieci: {{detail}}",
     "source": "Źródło odpowiedziało błędem: {{detail}}",
     "hardcoverToken": "Hardcover odrzucił klucz; sprawdź go w ustawieniach. ({{detail}})",
+    "hardcoverNoLeave": "Ten klucz lub to logowanie nie pozwala Armariusowi korzystać z Twoich półek Hardcover. Utwórz osobisty klucz, który może tam odczytywać i zmieniać bibliotekę, i zapisz go w Ustawienia › Źródła.",
+    "hardcoverNotSignedIn": "Nie zapisano klucza Hardcover. Dodaj go w Ustawienia › Źródła.",
+    "hardcoverNotSent": "Niewysłane: {{detail}}. Sprawdź ponownie, co zostało.",
     "notABatch": "Ten folder nie jest partią: nie zawiera folderu „cand” z plikami książek.",
     "badBatchFile": "Nie można odczytać pliku partii.",
     "notFound": "Nie znaleziono.",
@@ -2125,7 +2128,9 @@
     "redoing": "Ponawianie",
     "editing": "Edycja książek",
     "renaming": "Zmiana nazw folderów",
-    "readings": "Pytanie BnF o tytuły oryginalne"
+    "readings": "Pytanie BnF o tytuły oryginalne",
+    "hardcoverShelves": "Odczytywanie półek Hardcover",
+    "hardcoverSend": "Wysyłanie do Hardcover"
   },
   "said": {
     "title": "Komunikaty",
@@ -2281,7 +2286,22 @@
     "askHint": "Dla przekładów: numery ISBN są wysyłane do Bibliothèque nationale de France (BnF), która zna tytuły oryginalne.",
     "unanswered": "BnF nie odpowiedziała w sprawie niektórych książek.",
     "apply": "Przenieś: {{books}}",
-    "notStopped": "Nie udało się zatrzymać wyszukiwania"
+    "notStopped": "Nie udało się zatrzymać wyszukiwania",
+    "hardcoverHint": "Hardcover nie udostępnia pliku: Armarius odczytuje tam półki przez konto użytkownika. Może też zapisać tam to, co czytasz tutaj: postęp, oceny i dni ukończenia. Nic nie jest tam zapisywane, dopóki nie zdecydujesz się tego wysłać.",
+    "hardcoverLeave": "Potrzebny jest osobisty klucz Hardcover, zapisany w Ustawienia › Źródła.",
+    "hardcoverOpen": "Odczytaj moje półki Hardcover",
+    "hardcoverWould": "W Hardcover: {{books}}. Nowe dla biblioteki: {{found}}.",
+    "hardcoverNothing": "Hardcover nie mówi nic nowego o bibliotece.",
+    "hardcoverLeft": "Nieprzeniesione: recenzje ({{reviews}}) i Twoje listy.",
+    "sendOpen": "Wyślij do Hardcover…",
+    "sendWould": "Nowe dla Hardcover: {{books}}.",
+    "sendNothing": "Hardcover wie już wszystko, co mówi biblioteka.",
+    "sendThere": "w Hardcover: {{mark}}",
+    "sendMissing": "Nieznalezione w Hardcover po numerze ISBN: {{books}}",
+    "sendHint": "Hardcover pokazuje to osobom, którym pozwalają na to Twoje tamtejsze ustawienia prywatności. Ctrl+Z tego nie cofa.",
+    "sendApply": "Wyślij: {{books}}",
+    "sendDone": "Wysłano do Hardcover: {{books}}",
+    "sendNotStopped": "Nie udało się zatrzymać wysyłania do Hardcover"
   },
   "rules": {
     "title": "Twoje reguły dla „Do uporządkowania”",
