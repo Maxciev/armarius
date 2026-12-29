@@ -812,6 +812,7 @@ export function installDevMock() {
         case "set_served": {
           const { served, password } = args as { served: Served; password: string | null };
           if (served.on && !password && !settings.hasServedPassword) throw { code: "servedNoPassword", detail: "" };
+          if (password && [...password.trim()].length < 8) throw { code: "servedPasswordShort", detail: "8" };
           settings.served = served;
           settings.hasServedPassword ||= !!password;
           emit("served-state", servedNow());

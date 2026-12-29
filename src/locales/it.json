@@ -262,6 +262,7 @@
     "connectorEnough": "L’assistente ha raggiunto un limite: {{detail}}",
     "servedPortTaken": "Un altro programma di questo computer usa già questa porta. Scegline un’altra in Impostazioni › Condivisione.",
     "servedNoPassword": "La condivisione ha bisogno di una password: sceglila in Impostazioni › Condivisione.",
+    "servedPasswordShort": "Questa password è troppo corta: scegline una di almeno {{detail}} caratteri.",
     "servedFailed": "La condivisione non è partita. {{detail}}",
     "proposalRefused": "Questo non è stato accettato: {{detail}}",
     "batchChanged": "Nel frattempo l’assistente ha cambiato ciò che è proposto per questo libro. Guardalo, poi riprova.",
@@ -1278,7 +1279,16 @@
     "calls_one": "{{count, number}} richiesta",
     "calls_many": "{{count, number}} richieste",
     "calls_other": "{{count, number}} richieste",
-    "nobody": "Ancora nessuno."
+    "nobody": "Ancora nessuno.",
+    "web": {
+      "empty": "Questa biblioteca non ha ancora libri.",
+      "gone": "Non c’è nulla a questo indirizzo.",
+      "failed": "Armarius non è riuscito a leggere questo contenuto. Riprova tra un momento.",
+      "noFile": "Questo libro non ha file da scaricare.",
+      "back": "Torna al libro",
+      "needsScript": "Per leggere qui serve JavaScript, che questo browser non esegue. Puoi comunque scaricare il libro.",
+      "size": "{{size}} MB"
+    }
   },
   "readerBooks": {
     "title": "Sull’e-reader",
