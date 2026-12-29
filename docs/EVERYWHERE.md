@@ -13,7 +13,7 @@ Read in the code on 2026-12-28 `[seen]`.
 - **Two versions of one card are put together field by field**, from the version both come from (`folder/found.rs`: `compare`, `merged`, `settle`), **but only when the user asks**, in "My library", where the copies a sync tool leaves are listed (`index::is_conflict_copy`). A field both changed waits for the user's choice. Tags are one value, the reading is one value: nothing is merged inside a field.
 - **`.armarius/` is not watched** (`folder/watch.rs`, `place()`, leaves every folder whose name starts with a dot): a shelf changed by another computer shows at the next reading of the folder only.
 - **A person exists as a first name on an e-reader** (`owner`, with a colour), tied to no reading. A card has one rating and one reading; any e-reader's marks go to that one card.
-- **For a phone**: the Rust is already built as the kinds of library a phone wants (`staticlib`, `cdylib`); `#[cfg_attr(mobile, tauri::mobile_entry_point)]` is above the wrong line of `lib.rs` (above a `use`, not above `run`); there is no `gen/android` nor `gen/apple`; no `cfg(desktop)` anywhere. What a phone cannot have is spread through the Rust: the update, one window at a time for one data folder, MTP, ejecting, the cover engine started as a program, the assistant's door, the bin, the secure store, the watch on the folder, the sign-in's listener.
+- **For a phone** (before EV4): the Rust is already built as the kinds of library a phone wants (`staticlib`, `cdylib`); `#[cfg_attr(mobile, tauri::mobile_entry_point)]` is above the wrong line of `lib.rs` (above a `use`, not above `run`); there is no `gen/android` nor `gen/apple`; no `cfg(desktop)` anywhere. What a phone cannot have is spread through the Rust: the update, one window at a time for one data folder, MTP, ejecting, the cover engine started as a program, the assistant's door, the bin, the secure store, the watch on the folder, the sign-in's listener.
 - **The window** holds from 480 points wide and 300 high since 2026-12-28. A phone is 360 to 430 wide.
 
 ## Decisions
@@ -47,6 +47,37 @@ Taken by the main session on 2026-12-28.
 13. **The books of a phone are in the application's own folder**, and come from the Armarius of a computer over the house's network: the phone asks the home server (NETWORK.md) for the cards, the covers and the books of the shelves chosen, and gives back its own files (its places, its journal, the notes). No other application is needed, and no folder of the phone is opened. `[thought]` Opening a folder another tool syncs (Syncthing, Nextcloud) asks Android for a leave the shops refuse to most applications.
 14. **Nothing is published in a shop by a session.** A session builds an application that is not signed, and starts it in the workflow.
 
+## What a phone does not have
+
+Built by EV4 (2026-12-29). `desktop` and `mobile` are set by Tauri's own build: `desktop` is Windows, the Mac and Linux, `mobile` is Android and iOS.
+
+**The rule, for every session that adds something to the Rust:**
+
+1. **A new command is for both**, and says nothing, unless it needs what only a computer has: a cable, another program started, a port opened, a folder of the user's.
+2. **A command for a computer alone says `#[cfg(desktop)]` twice**: above itself (above `#[tauri::command]`), and before its name in the list of `lib.rs`. The state it holds is managed in `as_a_computer`, not in `run`.
+3. **A whole field for a computer alone** is a file in `commands/` and a module, each with `#[cfg(desktop)]` above its `mod`. What starts it says it too.
+4. **A crate only such a module uses** goes under `[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]` in `Cargo.toml` (Cargo does not know the word `desktop`).
+5. **A module both need, and one line of it only a computer can run**: the line alone is under `cfg`, and what a phone answers instead is written beside it (`folder/bin.rs`, `vault.rs`). When the crate behind it is not made for a phone, the module has a stand-in with nothing in it (`device/mtp_none.rs`).
+6. **What the window may ask of a plugin only a computer has** is in `capabilities/computer.json`.
+7. **`phone.yml` says when it is forgotten**, after the merge or by hand on a branch (`gh workflow run phone.yml --ref <branch>`): a crate that is not made for Android stops the build; a command gated in one of its two places does too, as code that is not used or a name that is not there. What it cannot say is that a command makes no sense on a phone: that is for its author.
+
+**Left out of a phone** (39 commands of 187), and why:
+
+| What | How |
+|---|---|
+| E-readers by the cable | their commands, `device/eject.rs`, `mtp-rs`, which is not made for Android. The readers written to by mail stay |
+| The cover engine | `folder/enhance.rs`, `enhance_queue.rs`, `ncnn.rs`, `libloading` |
+| The door for an assistant, and "You might like", which it fills | `connector/`, `rmcp` |
+| The library given to the house | `served/`: a phone asks, a computer gives (decision 13) |
+| A calibre library taken in, a folder chosen as the library | their commands, `commands/calibre_columns.rs`, `folder/proposed.rs`. `folder/adopt.rs` stays: the rest of the library uses it |
+| The update, starting again, one window at a time | their three plugins |
+| The window's place, its profile, its desktop, the data of the builds named Librarian | `window_place.rs`, `profile.rs`, `desktop.rs`, `migrate.rs` |
+| The watch on the folder | not started; `folder/watch.rs` stays, for its `hold` |
+| The system's bin | the library's own is the only one |
+| The system's secure store | not asked: the keys stay in the settings file, in the application's own folder (EV6 is to look at Android's own store before a phone keeps a password) |
+
+**The window does not know yet that it is on a phone**: a command left out answers as a name that does not exist. Hiding what calls them is EV5's.
+
 ## What is kept, and where
 
 ```
@@ -78,11 +109,15 @@ PublicSettings gains   person: string | null        who is at the window; null i
 
 ### Changed while built
 
-Nothing yet.
+Nothing in the contract. Decision 12 named six things; the home server, a folder chosen as the library, the bin, the secure store and what a window has on a desktop were left out with them (EV4).
 
 ## Tried, and not tried
 
-Nothing yet.
+**The Rust for a phone (EV4, 2026-12-29)**
+
+- Tried, on GitHub's Linux, by Android's own compiler (its NDK), for a 64-bit ARM and Android 7: the Rust compiles without a warning and links into the library an application loads (31.7 MB), with the function Android calls to start it.
+- **Not tried: running it.** No application was put together (`gen/android` is not made), none was started, on a phone nor on an emulator. That a page shows, that a file is written, that a call to the network goes through is not known.
+- Not tried: iOS; Android on another processor (32-bit, or the 64-bit Intel of the emulators).
 
 ### What only hands can do
 

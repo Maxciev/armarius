@@ -5191,6 +5191,22 @@ The window's part: a passage selected takes one of five colours, words of one's 
 
 **Not tried**: the real commands and a real `notes.json`; Armarius's own window, on any system; WebKit; a real book, a long one, a real AZW3 beside its EPUB; a book from right to left or from top to bottom; a touch screen; two computers. The words of the 16 other languages were read by no native speaker.
 
+### The Rust built for a phone (session EV4, 2026-12-29)
+
+The Rust compiles and links for Android. What a phone does not have is out of it by `cfg(desktop)`, and nothing changes on a computer. What it follows: [EVERYWHERE.md](EVERYWHERE.md), decisions 11 and 12; the rule for the sessions to come is there, under "What a phone does not have".
+
+- **The entry point**: `tauri::mobile_entry_point` was above a `use`, where it did nothing; it is above `run`.
+- **Left out**: 39 commands of 187 and what they need. Decision 12 named six things; the home server, a folder chosen as the library, the system's bin, its secure store and the window's place went with them.
+- **Found by compiling**: of all the crates, `mtp-rs` alone does not compile for Android; a stand-in with nothing in it takes its place, so that `device/` is not cut in two. `trash` and `keyring` have nothing for Android in their sources and were taken out before the first try.
+- **`phone.yml`**: on `main` and by hand, never on a pull request, as the Mac. clippy without a warning, then the library linked for release: 31.7 MB. Nine minutes with nothing kept from an earlier run.
+- **On a computer**, compared with `main`: the list of the commands is the same, name by name; so are the crates and their features on Windows, the Mac and Linux; 962 tests of the Rust pass.
+
+**Chosen without asking**: what decision 12 did not name (above); a command left out is not there at all rather than refused with a word of its own; a phone's keys stay in the settings file until EV6; dead code is an error for a phone, so that a command half gated is found.
+
+**Read by someone else** (the text of `risk-reviewer`, for the bin, the secure store, the e-readers and what the window may ask): `PASS`, nothing found. It adds that no test would fail if the window lost the leave to ask for the update; the leaves Tauri writes at the build give it on the three systems.
+
+**Not tried**: running it. "It compiles for Android" is not "it runs on a phone": no application was put together nor started, on a phone nor on an emulator. iOS; another processor. No Android tool was put on the maintainer's computer: every build for Android was made by GitHub.
+
 ### A reading life, in the window (session RL2, 2026-12-29)
 
 READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
