@@ -999,7 +999,29 @@
     "pdfConvert": "Convertir a {{formats}}",
     "pdfKeep": "Enviar el PDF",
     "pdfComics": "Un PDF que solo contiene imágenes de páginas (un cómic, un escaneo) no tiene texto que adaptar: se convierte en un CBZ en su lugar, con las páginas tal como son, una por pantalla.",
-    "ofOwner": "{{device}} de {{owner}}"
+    "ofOwner": "{{device}} de {{owner}}",
+    "search": {
+      "label": "Buscar",
+      "words": "Palabras que buscar en este libro",
+      "go": "Encontrar",
+      "whole": "Palabras completas",
+      "capitals": "Distinguir mayúsculas",
+      "running": "Buscando…",
+      "stop": "Detener",
+      "found": "Pasajes encontrados: {{n}}",
+      "stopped": "Detenida. Pasajes encontrados hasta ahora: {{n}}",
+      "more": "Se muestran {{n}} pasajes y hay más: añade una palabra para precisar la búsqueda.",
+      "nothing": "No se ha encontrado nada.",
+      "failed": "La búsqueda no ha podido recorrer todo el libro.",
+      "at": "{{n}} de {{total}}",
+      "previous": "Pasaje anterior",
+      "next": "Pasaje siguiente",
+      "list": "Lista de pasajes",
+      "close": "Cerrar la búsqueda",
+      "page": "Página {{n}}",
+      "part": "Parte {{n}}",
+      "shortcut": "Buscar en el libro"
+    }
   },
   "mail": {
     "title": "Por correo",

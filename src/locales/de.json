@@ -945,7 +945,29 @@
     "pdfConvert": "In {{formats}} umwandeln",
     "pdfKeep": "PDF senden",
     "pdfComics": "Ein PDF, das nur Bilder von Seiten enthält (ein Comic, ein Scan), hat keinen Text, der fließen kann: Es wird stattdessen ein CBZ, mit den Seiten, wie sie sind, eine pro Bildschirm.",
-    "ofOwner": "{{device}} von {{owner}}"
+    "ofOwner": "{{device}} von {{owner}}",
+    "search": {
+      "label": "Suchen",
+      "words": "Wörter in diesem Buch finden",
+      "go": "Finden",
+      "whole": "Ganze Wörter",
+      "capitals": "Groß-/Kleinschreibung",
+      "running": "Suche läuft…",
+      "stop": "Anhalten",
+      "found": "Gefundene Stellen: {{n}}",
+      "stopped": "Angehalten. Bisher gefundene Stellen: {{n}}",
+      "more": "{{n}} Stellen angezeigt, es gibt noch mehr: Ein weiteres Wort grenzt die Suche ein.",
+      "nothing": "Nichts gefunden.",
+      "failed": "Das Buch konnte nicht ganz durchsucht werden.",
+      "at": "{{n}} von {{total}}",
+      "previous": "Vorherige Stelle",
+      "next": "Nächste Stelle",
+      "list": "Liste der Stellen",
+      "close": "Suche schließen",
+      "page": "Seite {{n}}",
+      "part": "Teil {{n}}",
+      "shortcut": "Im Buch suchen"
+    }
   },
   "mail": {
     "title": "Per E-Mail",

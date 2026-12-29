@@ -4930,8 +4930,30 @@ Decision 10 of [NETWORK.md](NETWORK.md). What differs from it is there, under "C
 - **Why not a second page built by Vite**, which was the first thought: its files would share pieces with the window's first file, whose size is watched, and would not be there when the Rust is tested alone. Given as they are, they need no build.
 - **The cleaning of a book's pages** left `src/reading.ts` for `src/bookGuard.js`, plain JavaScript with no import, so that the window and the browser use one and the same.
 - **A password of 8 characters at least**, asked when it is chosen.
-- **What it adds to the program** `[measured]`: 319,985 bytes, of which 258,865 are the engine's.
+- **What it adds to the program** `[measured]`: 321,007 bytes, of which 259,887 are the engine's.
 
 **Checked**: the tests of the server read every page as XML and follow its links; the page a book is read on asks for no file that is not given. In Chromium, on a made-up library of 125 books: the pages at 1,280 by 820, 900 by 600 and 400 by 600, light and dark, in English, German and Arabic. The books made to misbehave (`scripts/hostile-books.mjs`), as EPUB, MOBI, AZW3 and laid out in advance: no script ran, and a server standing where they ask heard nothing. Then with the frame open to scripts, as the engine opens it for Safari, and a script, a picture and a style put in the page by hand, past the cleaning: each was refused by the page's policy.
 
 **Not tried**: Safari, Firefox, a real phone, the house's network, a PDF in a browser's own reader, a large book over Wi-Fi (the file is fetched whole before its first page). A browser that keeps no "localStorage" forgets the place.
+
+### Searching in the book being read (session RD2, 2026-12-29)
+
+"Search" in the reader's bar, or Ctrl+F: the words, the places found by chapter with the words around each, the place gone to marked on the page in orange and the others in yellow, the next and the one before, a progress and "Stop". For what flows and for a PDF; not for a comic, which has no text. How it stands: [READER.md](READER.md).
+
+- **The engine's search was there and had never been called.** Used as it was, it missed things a reader would look for, each with its test now: "l'été" typed did not find "l’été" printed; whole words did not find "été" in "l’été"; the words around a place stopped at the first italics; the places of a file of three chapters all had the name of the first. Changed in `src/vendor/foliate-js/`, marked `Armarius:`, listed in its README.
+- **A PDF's text** is asked of pdf.js page by page and laid as the page shown lays it, so that a place found in one is the same place in the other. A phrase over two lines is found. A page that does not flow has no drawing layer in the engine: its words are marked by the web view (`CSS.highlights`).
+- **Measured** in a browser on this computer, busy with other sessions, on a made-up novel of 1.2 million characters in 40 chapters: a rare word in 1.9 s, a word that is not there in 1.8 to 1.9 s; the window held 0.13 s at the longest (it is given back every 30 ms, and a chapter is read whole). A word met more than 500 times stops there: 0.3 to 1.0 s.
+- **The first file**: 538.99 kB before and after. The reader's own file 20.22 kB, from 19.29; the search, read when it is opened, 17.33 kB in three files, of which 5.17 were in the engine's file and 3.06 were its own search (2.32 before).
+
+**Chosen without asking** (the maintainer asleep):
+
+- The search is made on Enter or "Find", not while one types; the same words and Enter again go to the next place, Shift and Enter to the one before.
+- 500 places at most, and the panel says there are more. Opened at words, it lists those around the place asked for.
+- The panel stays beside the page, with no shade. In a narrow window it takes the page and the bar's place, and is one row once a place is gone to.
+- Accents never count, even with "Match capitals". The notes the page hides and the readings over Japanese characters are not looked in.
+- Escape closes a panel from its text box.
+- Opened at words with none after the place asked for, it goes to the last before.
+
+**Tests**: 14 in `src/readerSearch.test.tsx` on the stand-in, 7 in `src/bookSearch.test.ts` on the engine itself, with EPUBs and a PDF's page made by the test. Two faults were shown by the tests that were there: a mark of 4.47 of contrast in one theme (4.5 is needed), and a size of window the stylesheet does not allow. 36 pictures looked at, at the sizes and in the themes of the rules.
+
+**Not tried**: Armarius's own window, on any system; WebKit; a scanned PDF; a real book; a book from right to left; a page of the application that gives `find` (session TX3). The words of the 16 other languages were read by no native speaker.
