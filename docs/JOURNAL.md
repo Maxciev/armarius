@@ -5580,3 +5580,37 @@ How tall the message is, is measured on the message, not on its place: a window 
 **Not tried**: the application's own window; a cover really deleted (the message was said from the page's console, in the words of the real one); a window taller than the book's card, beyond the test; right-to-left languages; the two other bars at the foot, whose code is the same as before but for the constant's name.
 
 **Seen, and left**: the message above the bar covers the last line of what is above it (a button, a row of the list) for as long as it shows; the page scrolls under it.
+
+### Two versions put together without asking: written, and not merged (session EV1, 2026-12-29)
+
+**It is not merged.** Someone else read it twice and answered `STOP` twice; the rule is then to stop. The branch is `claude/ev1-two-versions`, its pull request a draft. No third correction was tried.
+
+**What is written** (`folder/together.rs`; docs/EVERYWHERE.md, "How two versions are put together"): a card, a book's notes, a shelf, the library's fields, the goals and an e-reader's record left in two versions by a sync tool are put together when the history proves who changed what; both versions are kept in `history/` first, and Ctrl+Z takes it back. `.armarius/` is watched. Two folders of one book, left by a title changed on one side, are put together too.
+
+**First reading: `STOP`.** Two faults, both put right with their test:
+
+- A new folder whose card had come before its book was taken for one a renaming had left. The book that came after had no card.
+- A change of "To organize" taken back after two versions were put together took back the other computer's change.
+
+**Second reading: `STOP`**, on what those corrections left or brought. None of the three is put right:
+
+- **A renaming taken back can lose a book on both computers.** One computer renames, the other receives it whole, the first takes the title back, and the card of the old name comes before its book: the history still proves that the other name is the new one, and the folder that is coming goes to the bin. "Undo the last change" removes its own entry, so nothing can prove it later. Shown by two trial tests of the reader, with the tests' stand-in for a sync tool.
+- **"Undo the last change" after two duplicates made one no longer undoes it**, for a book that never met a sync tool, and removes the entry that held it. It comes from the first correction, in `revert_entry`; `main` does it right. Shown by a test of the reader.
+- The same lines lose days a book was finished, in a rare case. Shown the same way.
+
+**What this session thinks now** `[thought]`: a folder still coming and a folder left behind cannot be told apart from what the disk holds at one moment. Leaving two folders to the user, as `main` does, and giving `revert_entry` back its reading of `main`, would remove the three. But a title changed on one side and tags on the other is mostly two folders: the first line of EV1's "Done when" would then not be met in that case. The maintainer decides.
+
+**Figures** `[measured]`, 10,000 made-up books (a copy), the two programs in turn, six runs each, on a computer in use. Before, then after, medians:
+
+| | Before | After |
+|---|--:|--:|
+| Opening with nothing to do | 0.64 ms | 0.54 ms |
+| The index asked whether it is up to date | 0.11 ms | 0.11 ms |
+| Two versions looked for after an opening, none there | | 0.23 ms |
+| One book changed | 7.4 ms | 7.1 ms |
+| One book added | 23.3 ms | 25.5 ms |
+| What the watcher reads after 10,000 folders renamed (two runs) | 2,523 and 2,688 ms | 2,534 and 2,673 ms |
+
+The "after" is the branch before its last merge of `main`. The ceilings of the workflow were not run here.
+
+**Not tried**: a real sync tool between two computers, a share, the application's own window, a Mac, a phone.
