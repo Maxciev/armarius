@@ -180,8 +180,8 @@ describe("what is typed on the other device", () => {
 
 describe("who called today", () => {
   const at = (hours: number) => new Date(new Date().setHours(hours, 5, 0, 0)).toISOString();
-  const PHONE: ServedCaller = { address: "192.168.1.27", what: "pages", name: null, calls: 1, last: at(9) };
-  const READER: ServedCaller = { address: "192.168.1.34", what: "koreader", name: "Kobo Libra", calls: 41, last: at(10) };
+  const PHONE: ServedCaller = { address: "192.168.1.27", what: "pages", name: null, calls: 1, books: 0, last: at(9) };
+  const READER: ServedCaller = { address: "192.168.1.34", what: "koreader", name: "Kobo Libra", calls: 41, books: 0, last: at(10) };
   const called = () =>
     within(screen.getByRole("list", { name: "Who connected today" }))
       .getAllByRole("listitem")
@@ -195,9 +195,19 @@ describe("who called today", () => {
       expect.stringMatching(/^09:05.*192\.168\.1\.27 The library in a browser1 request$/),
     ]);
     // (a name is what the device says it is; a date that cannot be read is not shown)
-    const state: ServedState = { listening: true, failed: null, addresses: ["http://192.168.1.20:8380"], today: [{ ...PHONE, what: "kobo", name: "<b>Kobo</b>", last: "?" }] };
+    const state: ServedState = { listening: true, failed: null, addresses: ["http://192.168.1.20:8380"], today: [{ ...PHONE, what: "kobo", name: "<b>Kobo</b>", last: "?" }], waited: [] };
     await say("served-state", state);
     expect(called()).toEqual(["<b>Kobo</b> 192.168.1.27 Kobo1 request"]);
+  });
+
+  it("says on how many books' cards a device wrote, and which addresses tried passwords", async () => {
+    const backend = on({}, [{ ...READER, books: 1200 }, PHONE]);
+    backend.servedWaited = ["192.168.1.61", "192.168.1.62"];
+    await openPart(backend);
+    await screen.findByText("Kobo Libra");
+    expect(called()[0]).toMatch(/KOReader devicesBooks whose reading progress was recorded: 1,20041 requests$/);
+    expect(called()[1]).not.toMatch(/recorded/);
+    expect(screen.getByText(/^Too many wrong passwords came from: 192\.168\.1\.61 · 192\.168\.1\.62\. If that/)).toBeTruthy();
   });
 
   it("stays to be read once the sharing is turned off", async () => {
@@ -221,7 +231,7 @@ describe("what goes wrong", () => {
       ["servedFailed", /^Sharing could not start/],
       [null, /^Sharing is on, but no device can reach it/],
     ] as const) {
-      await say("served-state", { listening: false, failed, addresses: [], today: [] });
+      await say("served-state", { listening: false, failed, addresses: [], today: [], waited: [] });
       expect(screen.getByText(said).className).toContain("banner-error");
     }
   });
@@ -235,7 +245,7 @@ describe("what goes wrong", () => {
     await user.click(theSwitch());
     await waitFor(() => expect(backend.asked("served_state")).toHaveLength(2));
     expect(document.querySelector(".banner-error")).toBeNull();
-    await act(async () => answer({ listening: false, failed: "servedFailed", addresses: [], today: [] }));
+    await act(async () => answer({ listening: false, failed: "servedFailed", addresses: [], today: [], waited: [] }));
     expect(await screen.findByText(/^Sharing could not start/)).toBeTruthy();
   });
 
@@ -265,6 +275,12 @@ describe("what goes wrong", () => {
     await user.type(password(), "lantern{Enter}");
     await waitFor(() => expect(saidNow()[0]).toMatchObject({ failed: true, detail: "This password is too short: choose one of at least 8 characters." }));
     expect([backend.hasServedPassword, password().value]).toEqual([false, "lantern"]);
+  });
+
+  it("a password anyone would try is said so", async () => {
+    const { user } = await openPart(new Backend().answer("set_served", failedWith("servedPasswordCommon")));
+    await user.type(password(), "password1{Enter}");
+    await waitFor(() => expect(saidNow()[0]).toMatchObject({ failed: true, detail: "This password is one of the first anyone would try: choose another." }));
   });
 
   it("the state not read, is said", async () => {

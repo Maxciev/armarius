@@ -588,6 +588,18 @@ pub enum Taken {
 /// Writes on one book's card what the reader named `from` says of it, by the rules of
 /// `sync_reading`.
 pub fn take_reading(library: &Path, data: &Path, from: &str, id: i64, read: Option<&ReadState>, rating: Option<u8>, now: i64) -> AppResult<Taken> {
+    take(library, data, from, id, (read, rating), false, now)
+}
+
+/// The same for what is said over the network, with nobody at the computer: when the book is read by
+/// it, or no longer set aside, the card is kept in `history/` first, and the book's page takes it back
+/// as it does an edit. (A part read is not: it is said at every page, and would push the user's own
+/// changes out of there.)
+pub fn take_reading_from_afar(library: &Path, data: &Path, from: &str, id: i64, read: &ReadState, now: i64) -> AppResult<Taken> {
+    take(library, data, from, id, (Some(read), None), true, now)
+}
+
+fn take(library: &Path, data: &Path, from: &str, id: i64, (read, rating): (Option<&ReadState>, Option<u8>), afar: bool, now: i64) -> AppResult<Taken> {
     if (read.is_none() && rating.is_none()) || index::by_id(data, id)?.is_none() {
         return Ok(Taken::Nothing);
     }
@@ -598,14 +610,39 @@ pub fn take_reading(library: &Path, data: &Path, from: &str, id: i64, read: Opti
     };
     // (`write` makes the change again on the card another program left: the last is the one written over)
     let earlier = RefCell::new(open.card.clone());
+    let before = open.card.clone();
+    let kept = if afar {
+        let mut wanted = open.card.clone();
+        note_reading(&mut wanted, from, read, rating, now);
+        let undone = marks::was_finished(&open.card, &wanted) || (open.card.aside.is_some() && wanted.aside.is_none());
+        match undone.then(|| open.keep(now, false)).transpose() {
+            Ok(kept) => kept,
+            Err(error) => return Ok(Taken::Refused(error)),
+        }
+    } else {
+        None
+    };
     let written = open.write(|card| {
         earlier.replace(card.clone());
         note_reading(card, from, read, rating, now);
     });
     match written {
-        Ok(false) => return Ok(Taken::Nothing),
+        Ok(false) => {
+            if let Some(kept) = kept {
+                card::forget_entry(&open.dir, &kept);
+            }
+            return Ok(Taken::Nothing);
+        }
         Ok(true) => {}
-        Err(error) => return Ok(Taken::Refused(error)),
+        Err(error) => {
+            // (only if the card is as it was read: a system may say that a file it replaced was not)
+            if let Some(kept) = kept
+                && Card::read(&open.dir).is_ok_and(|there| there == before)
+            {
+                card::forget_entry(&open.dir, &kept);
+            }
+            return Ok(Taken::Refused(error));
+        }
     }
     let indexed = index::refresh(library, data, id, &location.folder);
     let (was, card) = (earlier.into_inner(), open.card.clone());
