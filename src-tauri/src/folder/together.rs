@@ -603,6 +603,11 @@ fn card_copy(library: &Path, data: &Path, book: &str, path: &str, now: i64, syst
             return Ok(Became::Together(None));
         }
         let (Some(mine), Some(theirs)) = (whole_card(&dir, open.bytes()), whole_card(&dir, &theirs_bytes)) else { return Ok(Became::Left) };
+        // (the same card, written otherwise)
+        if mine == theirs {
+            copy_away(library, path, &theirs_bytes, system);
+            return Ok(Became::Together(None));
+        }
         let past = Past::of(&dir, &mine["id"]);
         let Ok(made) = card_of(&mine, &theirs, &past, &|files| files_there(&dir, files), dir.join(COVER_FILE).is_file()) else { return Ok(Became::Left) };
         let made = made_card(made)?;
@@ -617,8 +622,9 @@ fn card_copy(library: &Path, data: &Path, book: &str, path: &str, now: i64, syst
             return Ok(Became::Together(None));
         }
         let id = number_of(data, &open.card.id)?;
-        let way = card::keeping_versions(&dir, || {
-            let [own, _] = card::keep_versions(&dir, CARD_FILE, open.bytes(), &theirs_bytes, now)?;
+        let seen = open.bytes().to_vec();
+        let way = card::keeping_versions(&dir, &seen, || {
+            let [own, _] = card::keep_versions(&dir, CARD_FILE, &seen, &theirs_bytes, now)?;
             cut_point();
             let before = open.card.clone();
             Ok(open.replace(&made)?.then(|| Way::together(id, &before, CARD_FILE, own, open.bytes())))
@@ -1416,19 +1422,21 @@ pub(crate) mod tests {
         two.end();
     }
 
-    /// Two cards that say the same, byte for byte: the copy goes, nothing is said.
+    /// Two cards that say the same, byte for byte or written otherwise: the copy goes, nothing is
+    /// said.
     #[test]
     fn a_copy_that_says_the_same_goes() {
         let two = two("identical");
         let dir = two.a.dir();
         fs::copy(dir.join(CARD_FILE), dir.join("book (1).json")).unwrap();
+        fs::write(dir.join("book (3).json"), serde_json::to_vec(&serde_json::from_slice::<Value>(&fs::read(dir.join(CARD_FILE)).unwrap()).unwrap()).unwrap()).unwrap();
         // (another book's card is not a version of this one)
         let mut other = Card::read(&dir).unwrap();
         other.id = "another".into();
         fs::write(dir.join("book (2).json"), card::json_bytes(&other).unwrap()).unwrap();
         let done = two.a.put_all(NOW);
         assert_eq!((done.changed.merged, two.a.conflicts().len()), (0, 1));
-        assert!(!dir.join("book (1).json").exists() && dir.join("book (2).json").exists() && !dir.join(HISTORY_DIR).exists());
+        assert!(!dir.join("book (1).json").exists() && !dir.join("book (3).json").exists() && dir.join("book (2).json").exists() && !dir.join(HISTORY_DIR).exists());
         two.end();
     }
 
@@ -1479,11 +1487,23 @@ pub(crate) mod tests {
         let two = two("refused");
         two.a.edit(NOW, |edit| edit.publisher = Some("Gollancz".into()));
         let dir = two.a.dir();
-        let refused: AppResult<Option<()>> = card::keeping_versions(&dir, || {
-            card::keep_versions(&dir, CARD_FILE, b"{}", b"{ }", NOW + DAY)?;
-            Err(AppError::new("cardChanged", ""))
-        });
-        assert_eq!(refused.unwrap_err().code, "cardChanged");
+        let own = fs::read(dir.join(CARD_FILE)).unwrap();
+        let refused = |written: &[u8]| {
+            let refused: AppResult<Option<()>> = card::keeping_versions(&dir, &own, || {
+                card::keep_versions(&dir, CARD_FILE, &own, b"{ }", NOW + DAY)?;
+                fs::write(dir.join(CARD_FILE), written).unwrap();
+                Err(AppError::new("cardChanged", ""))
+            });
+            assert_eq!(refused.unwrap_err().code, "cardChanged");
+        };
+        // (said to have failed, and written all the same: the card as it was is kept)
+        refused(b"{}");
+        assert!(two.a.versions(CARD_FILE).contains(&own));
+        for stamp in stamps(&dir).iter().filter(|stamp| card::is_a_version(stamp)) {
+            card::forget_entry(&dir, stamp);
+        }
+        fs::write(dir.join(CARD_FILE), &own).unwrap();
+        refused(&own);
         assert_eq!((stamps(&dir), two.a.versions(CARD_FILE).len()), (vec![card::stamp(NOW)], 0));
         edit::undo(&two.a.library, &two.a.data, two.a.id()).unwrap();
         assert_eq!(two.a.card().get("publisher"), None);

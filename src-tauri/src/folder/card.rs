@@ -545,11 +545,12 @@ pub(super) fn was_put_together(dir: &Path, bytes: &[u8]) -> bool {
 
 /// Does `write`, which keeps two versions of the card in `dir` (`keep_versions`) and writes the
 /// one made of them. When it wrote nothing (an error, or None), the versions it kept go: nothing
-/// was put together, and they would stop an undo (`first_to_undo`).
-pub(super) fn keeping_versions<T>(dir: &Path, write: impl FnOnce() -> AppResult<Option<T>>) -> AppResult<Option<T>> {
+/// was put together, and they would stop an undo (`first_to_undo`). Only if the card still is
+/// `own`, as it was read: a system may say that a file it replaced was not.
+pub(super) fn keeping_versions<T>(dir: &Path, own: &[u8], write: impl FnOnce() -> AppResult<Option<T>>) -> AppResult<Option<T>> {
     let before = versions(dir);
     let done = write();
-    if !matches!(done, Ok(Some(_))) {
+    if !matches!(done, Ok(Some(_))) && fs::read(dir.join(CARD_FILE)).is_ok_and(|now| now == own) {
         for stamp in versions(dir).iter().filter(|stamp| !before.contains(stamp)) {
             forget_entry(dir, stamp);
         }
