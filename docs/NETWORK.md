@@ -87,7 +87,7 @@ Left out: the internet (a name, a certificate, a relay); an announcement on the 
 /api/v3/content/…  /api/UserStorage/…   where a Kobo asks for its highlights
 ```
 
-Everything but `/kobo/<token>/` and the highlights' two asks the password. A Kobo cannot give one: its token (`armarius-` and 32 hexadecimal characters, made for that reader) is in the address, and is that reader's alone. A call for highlights carries no token either: it is answered "not changed", and only while the sync of a Kobo is on. (Put right by NWR on 2026-12-29: these addresses do say two things to a caller without a password: that a Kobo syncs here, and, by the answer to highlights sent, 204 or 503, whether a book of a given identity is in the library. See "By NWR" below.)
+Everything but `/kobo/<token>/` and the highlights' two asks the password. A Kobo cannot give one: its token (`armarius-` and 32 hexadecimal characters, made for that reader) is in the address, and is that reader's alone. A call for highlights carries no token either: it is answered "not changed", and only while the sync of a Kobo is on. (Put right by NWR on 2026-12-29: these addresses do say two things to a caller without a password: that a Kobo syncs here, and, by the answer to highlights sent, 204 or 503, whether a book of a given identity is in the library. See "By NWR" below. The second is closed since: it is said only where a Kobo called from in the last day.)
 
 ## The contract between the Rust and the window
 
@@ -102,11 +102,13 @@ ServedState {
   failed: string | null       a code: "servedPortTaken", "servedNoPassword", "servedFailed"
   addresses: string[]         "http://192.168.1.20:8380", the one to give first
   today: ServedCaller[]
+  waited: string[]            the addresses that gave ten wrong passwords in the last day
 }
-ServedCaller { address: string, what: "catalogue" | "pages" | "koreader" | "kobo", name: string | null, calls: number, last: string }
+ServedCaller { address: string, what: "catalogue" | "pages" | "koreader" | "kobo", name: string | null, calls: number, books: number, last: string }
+                              books: on how many books' cards it wrote how far they were read
 ```
 
-- `set_served(served: Served, password: string | null) -> PublicSettings`. `password: null` keeps the one saved. Turning it on without a password is `servedNoPassword`.
+- `set_served(served: Served, password: string | null) -> PublicSettings`. `password: null` keeps the one saved. Turning it on without a password is `servedNoPassword`; one of fewer than eight characters is `servedPasswordShort`, one that anybody would try first `servedPasswordCommon`.
 - `served_state() -> ServedState`, and the event `served-state` when it changes (five seconds apart at most while calls come); the event `readers-changed` when a Kobo has synced (the window asks `readers_known` again).
 - The port is 8380 until the user names another. The day's callers are kept in memory, not on the disk.
 - `ARMARIUS_SERVE_AT=127.0.0.1:<port>`, for the tests and the runs: the server listens there and nowhere else, whatever the settings say.
@@ -187,6 +189,20 @@ By NWR, on 2026-12-29: the review of the server (the [audit](AUDIT.md), "Review 
 - **Decision 12, a Kobo's token**: made once, kept while the sync is on whatever the password becomes, and kept in `kobo-sync.json`, not in the secure store (10).
 - **Decision 15**: reviewed. Nothing holds a version back as a fault of the first weight would. Four findings are to be closed before the sharing is offered to users: 1, 2, 12, and 15 (`scripts/risk.mjs` does not name `served/`: a change to who is answered is merged without being read by someone else).
 - **Connections**: 128 at once, 64 from one address, ten seconds for a question's head: 64 that say nothing keep their address out meanwhile (5).
+
+By the session that put NWR's findings right, on 2026-12-29. The numbers are the review's; what "By NWR" says above was so before it.
+
+- **Wrong passwords and wrong Kobo addresses are counted apart** (1): a Kobo's address forgets wrong Kobo addresses only, and a Kobo is not made to wait for the wrong passwords of its address.
+- **A book finished, or no longer set aside, by the network keeps its card in `history/` first** (12): "Undo the last change", on the book's page, gives it back. A part read keeps nothing: it is said at every page, and twenty of them would push the user's own changes out. Undoing does not put the book back on the shelf "To read". The cable's road is as it was.
+- **A day more than 24 hours before the book was in the library is not believed** (12): the book is read, and the day is today's. For a card that does not say when the book came: before 2010, the year of the first Kobo. A part read of such a day never takes the place of one known.
+- **The window shows, for each caller, on how many books' cards it wrote** (12), **and the addresses made to wait** (4), the last ten, until Armarius closes or another password is chosen.
+- **A connection that has said nothing for a second gives its place** to a caller that finds none (5). The review's other way, eight places for an address, would have refused the fifty covers some applications ask for together.
+- **A place in a book is 1,024 characters at most, and a name keeps 1,000** (13), its own oldest let go of first. The files are still written whole at each call: 5 MB at the very most, where it was 21.
+- **A search is 500 characters at most** (8), as the assistant's.
+- **A password among some hundred of the commonest, or of three different characters or fewer, is refused** (3). One saved before is still taken.
+- **Said in the window**: a Kobo's address is not changed by a new password (10); a user name is no lock (14).
+- **Highlights** (7): 304 for all, as before. The review proposed to ask the password of an address no Kobo called from; a Kobo that opens a book after Armarius was started again, before it syncs, would then be refused, and nobody knows what it does with its highlights when it is. So only the answer that told a book of the library from another is kept to where a Kobo called from.
+- **Left as they are**: a count for all addresses together (3), since holding a wrong answer back does not slow whoever does not wait for it, and takes a place from the others; the name "Armarius" said to a caller without a password (6), which reading applications show their user; that a Kobo syncs here (6), said by the 304 above.
 
 ### Left unsaid, and what the window supposes (NW2, 2026-12-28)
 

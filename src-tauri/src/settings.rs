@@ -457,9 +457,27 @@ fn tidy_account(account: MailAccount) -> AppResult<MailAccount> {
 /// four letters in a month, and those of eight in no lifetime.
 const LEAST_PASSWORD: usize = 8;
 
+/// Passwords of eight characters or more that every list of the commonest has, and those this program
+/// suggests by itself: ten tries a minute find them in a day.
+const COMMON: &str = "password passw0rd p@ssw0rd p@ssword password1 password12 password123 password1234 password! passwort passwort1 motdepasse motdepasse1 motdepasse123 contrasena contraseña senha123 \
+    wachtwoord wachtwoord1 qwertyuiop qwerty12 qwerty123 qwertyui qwerty1234 qwertzuiop qwertz123 azertyuiop azerty12 azerty123 asdfghjk asdfghjkl zxcvbnm1 1q2w3e4r 1q2w3e4r5t 1qaz2wsx \
+    q1w2e3r4 123qweasd qweasdzxc iloveyou iloveyou1 jetaime1 ichliebedich teamo123 sunshine princess princess1 football football1 baseball baseball1 superman batman123 starwars pokemon1 \
+    trustno1 welcome1 welcome123 bienvenue letmein1 whatever computer internet samsung1 michelle jennifer jonathan alexander charlie1 chocolat chocolate liverpool liverpool1 dragon123 \
+    monkey123 shadow123 master123 changeme changeme1 administrator adminadmin admin123 admin1234 root1234 test1234 testtest abcdefgh abcd1234 1234abcd abc12345 a1b2c3d4 a1b2c3d4e5 \
+    12345678 123456789 1234567890 12345678910 0123456789 87654321 987654321 9876543210 11223344 1122334455 12344321 12341234 00001234 armarius armarius1 bibliotheque bibliothek library1 \
+    librarian mylibrary";
+
+/// Whether this password is among the first anybody would try, or repeats three characters or fewer.
+fn is_common(password: &str) -> bool {
+    let password = password.trim().to_lowercase();
+    let letters: std::collections::HashSet<char> = password.chars().collect();
+    letters.len() <= 3 || COMMON.split_whitespace().any(|common| common == password)
+}
+
 /// Saves how the library is given, and its password: None keeps the one saved, an empty one removes
 /// it. `servedNoPassword` when it would be on without one, `servedPasswordShort` when the one chosen
-/// has fewer than `LEAST_PASSWORD` characters, nothing being changed then. Returns the settings as
+/// has fewer than `LEAST_PASSWORD` characters, `servedPasswordCommon` when it is one of the first
+/// tried, nothing being changed then. Returns the settings as
 /// they now are.
 pub fn set_served(data: &Path, served: Served, password: Option<String>) -> AppResult<Settings> {
     set_served_with(data, served, password, vault::keys().as_ref())
@@ -474,6 +492,9 @@ pub fn set_served_with(data: &Path, served: Served, password: Option<String>, va
     // (one saved before there was a least length goes on being asked)
     if password.as_deref().is_some_and(|password| there(Some(password)) && password.trim().chars().count() < LEAST_PASSWORD) {
         return Err(AppError::new("servedPasswordShort", LEAST_PASSWORD));
+    }
+    if password.as_deref().is_some_and(|password| there(Some(password)) && is_common(password)) {
+        return Err(AppError::new("servedPasswordCommon", ""));
     }
     if password.is_some() {
         settings = set_secret_with(data, Secret::ServedPassword, password, vault)?;
@@ -740,6 +761,10 @@ mod tests {
         for short in ["seven77", "  seven77  ", "\u{e9}t\u{e9}s"] {
             let refused = set_served_with(&data, first.clone(), Some(short.into()), &store).unwrap_err();
             assert_eq!((refused.code, refused.detail.as_str()), ("servedPasswordShort", "8"), "{short}");
+        }
+        // nor one of the first anybody tries, however its letters are written
+        for common in ["password", " PassWord ", "12345678", "aaaaaaaa", "11112222", "motdepasse", "Passwort1"] {
+            assert_eq!(set_served_with(&data, first.clone(), Some(common.into()), &store).unwrap_err().code, "servedPasswordCommon", "{common}");
         }
         assert_eq!((fs::read(path(&data)).unwrap(), store.get(SERVED_PASSWORD).unwrap()), (before, None));
 

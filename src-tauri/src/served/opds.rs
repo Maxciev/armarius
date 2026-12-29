@@ -56,7 +56,7 @@ pub fn answer(shared: &Shared, request: &Request) -> AppResult<Response> {
         ["shelves"] => all_shelves(shared, page),
         ["shelves", id] => shelf(shared, page, id),
         ["search"] => {
-            let words = request.param("q").unwrap_or_default();
+            let Some(words) = searched(request) else { return Ok(Response::says(400, "This search is too long.")) };
             // (what the window's box asks, the best answers first)
             let question = Question { query: words.into(), order: "author".into(), relevance: true, ..Default::default() };
             books(shared, page, &format!("Search: {words}"), &format!("/opds/search?q={}", percent_encode(words)), question)
@@ -69,6 +69,14 @@ pub fn answer(shared: &Shared, request: &Request) -> AppResult<Response> {
 /// The page asked for, from 1; None when what is said is no page.
 pub fn page_asked(request: &Request) -> Option<usize> {
     request.param("page").map_or(Some(1), |said| said.parse().ok().filter(|page| (1..=1_000_000).contains(page)))
+}
+
+/// The longest search, in characters: the assistant's door takes no longer one (`connector::tools`).
+pub const LONGEST: usize = 500;
+
+/// What is searched for; None when it is too long.
+pub fn searched(request: &Request) -> Option<&str> {
+    Some(request.param("q").unwrap_or_default()).filter(|words| words.chars().count() <= LONGEST)
 }
 
 // ---------------------------------------------------------------- Writing a feed

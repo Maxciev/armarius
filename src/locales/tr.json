@@ -258,6 +258,7 @@
     "servedPortTaken": "Bu bilgisayardaki başka bir program bu bağlantı noktasını zaten kullanıyor. Ayarlar › Paylaşım bölümünde başka bir tane seçin.",
     "servedNoPassword": "Paylaşım için bir parola gerekir: Ayarlar › Paylaşım bölümünde seçin.",
     "servedPasswordShort": "Bu parola çok kısa: en az {{detail}} karakterlik bir parola seçin.",
+    "servedPasswordCommon": "Bu parola, herkesin ilk deneyeceği parolalardan biri: başka bir tane seçin.",
     "servedFailed": "Paylaşım başlatılamadı. {{detail}}",
     "servedOff": "Paylaşım kapalı ya da yalnızca bu bilgisayara açık. Ayarlar › Paylaşım bölümünde ev ağınızdaki cihazlar için açın.",
     "readerNotThere": "Önce {{detail}} cihazını kablosuyla bağlayın.",
@@ -1208,6 +1209,7 @@
     "vault": "Sisteminizin güvenli deposunda saklanır; depo onu şifreler.",
     "file": "Bu sistemde güvenli bir depo yok veya kilitli kaldı: parola Armarius’un ayarlar dosyasında şifrelenmeden saklanır.",
     "passwordSaved": "Parola kaydedildi.",
+    "koboAddress": "Eşitlenen bir Kobo’nun kendine ait bir adresi vardır; yeni bir parola bunu değiştirmez. Ona başka bir adres vermek için cihazı bağlayın, ardından eşitlemesini kapatıp yeniden açın.",
     "reach": "Kimler ulaşabilir",
     "reaches": {
       "computer": "Yalnızca bu bilgisayar",
@@ -1228,7 +1230,7 @@
     "thingHints": {
       "catalogue": "Birçok okuma uygulaması böyle bir kataloğu (OPDS) açıp ondan kitap alabilir.",
       "pages": "Kapaklar, arama ve dosyalarıyla birlikte her kitabın sayfası.",
-      "koreader": "Her cihaz diğerlerinde kalınan yeri bulur ve okunanlar kitabın kartına not edilir. Bunun için her cihazda aynı kullanıcı adını kullanın ve kitaplarınızı Armarius’tan indirin."
+      "koreader": "Her cihaz diğerlerinde kalınan yeri bulur ve okunanlar kitabın kartına not edilir. Bunun için her cihazda aynı kullanıcı adını kullanın ve kitaplarınızı Armarius’tan indirin. Kullanıcı adı hiçbir şeyi korumaz: parolayı bilen herkes, herhangi bir ad altında kaydedilen yerleri görebilir."
     },
     "addresses": "Yazılacak adresler",
     "signIn": "Diğer cihazda adresi, ardından herhangi bir kullanıcı adını ve parolanızı yazın.",
@@ -1244,6 +1246,8 @@
     "calls_one": "{{count, number}} istek",
     "calls_other": "{{count, number}} istek",
     "nobody": "Henüz kimse yok.",
+    "books": "Okuma durumu kaydedilen kitaplar: {{n, number}}",
+    "waited": "Şu adreslerden çok fazla yanlış parola geldi: {{addresses}}. Bu, cihazlarınızdan biri değilse başka bir parola seçin.",
     "web": {
       "empty": "Bu kitaplıkta henüz kitap yok.",
       "gone": "Bu adreste bir şey yok.",

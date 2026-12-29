@@ -900,7 +900,7 @@ fn the_window_is_told_who_called() {
     let mut caller = state["today"][2].clone();
     assert!(caller["last"].as_str().is_some_and(|last| last.ends_with('Z') && last.len() == 20));
     caller["last"] = "".into();
-    assert_eq!(caller, serde_json::json!({ "address": "127.0.0.1", "what": "catalogue", "name": "KOReader", "calls": 10, "last": "" }));
+    assert_eq!(caller, serde_json::json!({ "address": "127.0.0.1", "what": "catalogue", "name": "KOReader", "calls": 10, "books": 0, "last": "" }));
 }
 
 #[test]
@@ -919,6 +919,54 @@ fn many_callers_at_once_are_all_answered() {
         std::thread::sleep(Duration::from_millis(10));
     }
     assert_eq!(open(), 0);
+}
+
+/// Connections that say nothing keep nobody of their address out (the review of 2026-12-29, finding
+/// 5): the oldest gives its place to one that comes.
+#[test]
+fn callers_that_say_nothing_give_their_place() {
+    let house = house("silent", 1);
+    let mut silent: Vec<TcpStream> = (0..MOST_FROM_ONE).map(|_| TcpStream::connect(house.at()).unwrap()).collect();
+    // (one that began to register, and does not say with what: the password is not asked yet)
+    silent[0].write_all(format!("POST /kosync/users/create HTTP/1.1\r\nHost: {}\r\nContent-Length: 90\r\n\r\n", house.at()).as_bytes()).unwrap();
+    std::thread::sleep(Duration::from_millis(1_500));
+    for _ in 0..3 {
+        assert_eq!(house.get("/opds").status, 200);
+    }
+}
+
+/// A search is as long as the window's assistant may ask, and no longer (the review of 2026-12-29,
+/// finding 8).
+#[test]
+fn a_search_has_a_longest_length() {
+    let house = house("long", 1);
+    let long = |letters: usize| "%C3%A9".repeat(letters);
+    for address in ["/search?q=", "/opds/search?q="] {
+        assert_eq!((house.get(&format!("{address}{}", long(500))).status, house.get(&format!("{address}{}", long(501))).status), (200, 400), "{address}");
+    }
+}
+
+/// The window is told of the addresses made to wait (the review of 2026-12-29, finding 4).
+#[test]
+fn the_window_is_told_who_gave_wrong_passwords() {
+    let house = house("wrong", 1);
+    let waited = || serde_json::to_value(house.server.state()).unwrap()["waited"].clone();
+    let guess = || house.say(&format!("GET /opds HTTP/1.1\r\nHost: {}\r\n{}\r\n", house.at(), basic("a guess"))).status;
+    for _ in 0..9 {
+        guess();
+    }
+    assert_eq!(waited(), serde_json::json!([]));
+    guess();
+    assert_eq!(waited(), serde_json::json!(["127.0.0.1"]));
+    let begun = Instant::now();
+    let told = || lock(&house.told).last().is_some_and(|state| serde_json::to_value(state).unwrap()["waited"] == serde_json::json!(["127.0.0.1"]));
+    while !told() && begun.elapsed() < Duration::from_secs(30) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(told());
+    // another password chosen, it is over
+    house.server.follow(&on(), Some("another one"));
+    assert_eq!(waited(), serde_json::json!([]));
 }
 
 // ---------------------------------------------------------------- KOReader's progress
@@ -1104,6 +1152,10 @@ fn the_part_read_is_written_on_the_card_of_a_book_given() {
     assert!(card_of(&house, 1).aside.is_some());
     put(&document, 0.5, "Kobo_clara");
     assert_eq!((read(1).map(|reading| reading.1), card_of(&house, 1).aside), (Some(Some(50)), None));
+    // (that word was the user's: the card is kept as it was, and the book's page takes it back)
+    let kept = crate::folder::card::history(&house.library.join("Author 001/Book"));
+    assert_eq!(kept.len(), 1);
+    assert!(fs::read_to_string(&kept[0].card).unwrap().contains("2026-12-01T10:00:00Z"));
 
     // a book this server did not give, one not begun, one said by its file's name: on no card
     house.get(&format!("/file/{}/epub", id(2)));
@@ -1123,7 +1175,7 @@ fn the_part_read_is_written_on_the_card_of_a_book_given() {
             .filter(|name| !name.starts_with("library.db") && !name.starts_with("index.db"))
             .collect()
     };
-    assert_eq!(changed(&before.0, &after.0), ["book.json"]);
+    assert_eq!(changed(&before.0, &after.0), ["book.json", &format!("{}-book.json", kept[0].stamp)]);
     assert_eq!(changed(&before.1, &after.1).into_iter().collect::<HashSet<_>>(), HashSet::from(["kosync-books.json".to_string(), "kosync-places.json".to_string()]));
 }
 
