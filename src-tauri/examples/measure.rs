@@ -61,7 +61,8 @@
 //! in the work folder. What it weighs for the text it holds; a word that is in most books, one in
 //! some and one in a single book, a word being typed, two words, a phrase, a word with a wrong
 //! letter, a filter crossed, the second page, every place of one book. Each answer is a page as the
-//! window gets it, the words around read again from the books' files.
+//! window gets it, the words around read again from the books' files. The ceilings that can be put
+//! on it are the three `text-…`, and only with it.
 //!
 //! Not measured: anything in the window (drawing, scrolling, typing, the time the window takes to
 //! read what it is sent), and a disk whose files are not already in the system's cache.
@@ -86,7 +87,7 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 61] = [
+const CEILINGS: [(&str, &str); 64] = [
     ("first-reading", "the first reading of the folder"),
     ("first-reading-wall", "the first reading of the folder to the wall shown, the thumbnails after"),
     ("opening", "an opening with nothing to do"),
@@ -148,6 +149,9 @@ const CEILINGS: [(&str, &str); 61] = [
     ("opening-after-update", "the first opening after an update"),
     ("sent-per-book", "the bytes `get_library` sends per book (bytes, not milliseconds)"),
     ("sent", "the bytes `get_library` sends in all (bytes)"),
+    ("text-word", "one word looked for in the text of every book, the slowest of three (`--text`)"),
+    ("text-typed", "a word being typed, looked for in the text of every book (`--text`)"),
+    ("text-weight", "what the index of the text weighs, in MB for 100 MB of text (`--text`)"),
 ];
 
 struct Timing {
@@ -320,7 +324,7 @@ fn ceiling(text: &str) -> (&'static str, f64) {
 }
 
 /// The index of the library's text (`--text`).
-fn measure_text(library_dir: &Path, data: &Path, new: bool, runs: usize) {
+fn measure_text(library_dir: &Path, data: &Path, new: bool, runs: usize, ceilings: &[(&'static str, f64)]) {
     use armarius_lib::bookfile;
     use armarius_lib::folder::text_index::{Pace, State, TextQuestion, Texts, text_index_path};
     use rayon::prelude::*;
@@ -365,7 +369,8 @@ fn measure_text(library_dir: &Path, data: &Path, new: bool, runs: usize) {
     let made = texts.now();
     assert_eq!((made.state, made.done), (State::Ready, books.len()));
     let weight = size_of(&text_index_path(data)).0;
-    println!("{} books, {} of text; the index weighs {}: {:.1} MB for 100 MB of text.", books.len(), megabytes(text as u64), megabytes(weight), weight as f64 / text * 100.0);
+    let share = weight as f64 / text * 100.0;
+    println!("{} books, {} of text; the index weighs {}: {share:.1} MB for 100 MB of text.", books.len(), megabytes(text as u64), megabytes(weight));
 
     // the words looked for, from the English books: how many of those hold each
     let words_of = |text: &str| -> Vec<String> { find::fold(text).split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).map(str::to_string).collect() };
@@ -394,39 +399,46 @@ fn measure_text(library_dir: &Path, data: &Path, new: bool, runs: usize) {
 
     let plain = |query: String| TextQuestion { query, ..TextQuestion::default() };
     let french = Filters { languages: vec!["fr".into()], ..Filters::default() };
-    let asked: Vec<(String, TextQuestion)> = vec![
-        (format!("One word, in most books (`{common}`)"), plain(format!("{common} "))),
-        (format!("One word, in some (`{middle}`)"), plain(format!("{middle} "))),
-        (format!("One word, in few (`{rare}`)"), plain(format!("{rare} "))),
-        (format!("The most common word there is (`{the}`)"), plain(format!("{the} "))),
-        (format!("The two most common, as a phrase (`\"{the} {of}\"`)"), plain(format!("\"{the} {of}\""))),
-        (format!("A word being typed (`{begun}`)"), plain(begun)),
-        (format!("Two words (`{middle} {other}`)"), plain(format!("{middle} {other} "))),
-        (format!("Two words, one in most books (`{common} {middle}`)"), plain(format!("{common} {middle} "))),
-        (format!("A phrase (`\"{phrase}\"`)"), plain(format!("\"{phrase}\""))),
-        (format!("A word with a wrong letter (`{wrong}`)"), plain(format!("{wrong} "))),
-        (format!("One word, the French books alone (`{middle}`)"), TextQuestion { filters: french, ..plain(format!("{middle} ")) }),
-        (format!("The second page (`{common}`)"), TextQuestion { cursor: Some("25".into()), ..plain(format!("{common} ")) }),
+    let asked: Vec<(&str, String, TextQuestion)> = vec![
+        ("text-word", format!("One word, in most books (`{common}`)"), plain(format!("{common} "))),
+        ("text-word", format!("One word, in some (`{middle}`)"), plain(format!("{middle} "))),
+        ("text-word", format!("One word, in few (`{rare}`)"), plain(format!("{rare} "))),
+        ("", format!("The most common word there is (`{the}`)"), plain(format!("{the} "))),
+        ("", format!("The two most common, as a phrase (`\"{the} {of}\"`)"), plain(format!("\"{the} {of}\""))),
+        ("text-typed", format!("A word being typed (`{begun}`)"), plain(begun)),
+        ("", format!("Two words (`{middle} {other}`)"), plain(format!("{middle} {other} "))),
+        ("", format!("Two words, one in most books (`{common} {middle}`)"), plain(format!("{common} {middle} "))),
+        ("", format!("A phrase (`\"{phrase}\"`)"), plain(format!("\"{phrase}\""))),
+        ("", format!("A word with a wrong letter (`{wrong}`)"), plain(format!("{wrong} "))),
+        ("", format!("One word, the French books alone (`{middle}`)"), TextQuestion { filters: french, ..plain(format!("{middle} ")) }),
+        ("", format!("The second page (`{common}`)"), TextQuestion { cursor: Some("25".into()), ..plain(format!("{common} ")) }),
     ];
     println!();
     println!("| Search | Median | Worst | |");
     println!("|---|--:|--:|---|");
-    let row = |name: String, times: Vec<f64>, note: String| {
-        let timing = Timing { key: "", name, times, note };
+    let mut table = Vec::new();
+    let mut row = |key: &'static str, name: String, times: Vec<f64>, note: String| {
+        let timing = Timing { key, name, times, note };
         println!("| {} | {} | {} | {} |", timing.name, shown(timing.median()), shown(timing.worst()), timing.note);
+        table.push(timing);
     };
     let mut first = None;
-    for (name, question) in asked {
+    for (key, name, question) in asked {
         let (times, answer) = timed(runs, || {}, || texts.find(&question, now).expect("an answer"));
         first = first.or(answer.books.first().map(|book| book.id));
         let corrected = answer.corrected.iter().map(|word| format!(", read as {}", word.used.join(", "))).collect::<String>();
-        row(name, times, format!("{}{corrected}", books_count(answer.total)));
+        row(key, name, times, format!("{}{corrected}", books_count(answer.total)));
     }
     let id = first.expect("a book found");
     let (times, places) = timed(runs, || {}, || texts.places_of(id, &format!("{common} ")).expect("places"));
-    row("Every place of one book".into(), times, format!("{} places", places.len()));
+    row("", "Every place of one book".into(), times, format!("{} places", places.len()));
     let (times, _) = timed(runs, || {}, || texts.now());
-    row("The index as it is (`text_index`)".into(), times, String::new());
+    row("", "The index as it is (`text_index`)".into(), times, String::new());
+
+    hold(ceilings, |key| match key {
+        "text-weight" => (Some(share), |v| format!("{v:.1} MB for 100 MB of text")),
+        _ => (slowest(&table, key), precise),
+    });
 }
 
 fn main() {
@@ -464,7 +476,7 @@ fn main() {
         std::process::exit(2);
     }
     if let Some(new) = text {
-        return measure_text(&library_dir, &work.join("data"), new, runs);
+        return measure_text(&library_dir, &work.join("data"), new, runs, &ceilings);
     }
     let data = work.join("data");
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
@@ -985,31 +997,43 @@ fn main() {
     }
 
     // ------------------------------------------------ The ceilings
+    let bytes: fn(f64) -> String = |v| format!("{v:.0} bytes");
+    hold(&ceilings, |key| match key {
+        "sent-per-book" => (Some((sent / books.max(1) as u64) as f64), bytes),
+        "sent" => (Some(sent as f64), bytes),
+        _ => (slowest(&table, key), precise),
+    });
+}
+
+/// The median of a measure; of one of several rows, the slowest.
+fn slowest(table: &[Timing], key: &str) -> Option<f64> {
+    table.iter().filter(|t| t.key == key).map(Timing::median).reduce(f64::max)
+}
+
+/// A time as a ceiling shows it: three figures, one more than the table, as a ceiling is set at
+/// twice a figure read here.
+fn precise(ms: f64) -> String {
+    if ms >= 100.0 {
+        format!("{ms:.0} ms")
+    } else if ms >= 10.0 {
+        format!("{ms:.1} ms")
+    } else if ms >= 1.0 {
+        format!("{ms:.2} ms")
+    } else {
+        format!("{ms:.3} ms")
+    }
+}
+
+/// Each ceiling with its figure, and how that figure is written; above one, or on a measure that
+/// was not taken, `measure` ends with the code 1.
+fn hold(ceilings: &[(&'static str, f64)], figure_of: impl Fn(&str) -> (Option<f64>, fn(f64) -> String)) {
     if ceilings.is_empty() {
         return;
     }
     println!();
     let mut above = 0;
-    for (key, limit) in &ceilings {
-        let bytes: fn(f64) -> String = |v| format!("{v:.0} bytes");
-        // (three figures, one more than the table: a ceiling is set at twice a figure read here)
-        let precise: fn(f64) -> String = |ms| {
-            if ms >= 100.0 {
-                format!("{ms:.0} ms")
-            } else if ms >= 10.0 {
-                format!("{ms:.1} ms")
-            } else if ms >= 1.0 {
-                format!("{ms:.2} ms")
-            } else {
-                format!("{ms:.3} ms")
-            }
-        };
-        let (figure, as_text): (Option<f64>, fn(f64) -> String) = match *key {
-            "sent-per-book" => (Some((sent / books.max(1) as u64) as f64), bytes),
-            "sent" => (Some(sent as f64), bytes),
-            // (a measure of several rows: the slowest)
-            _ => (table.iter().filter(|t| t.key == *key).map(Timing::median).reduce(f64::max), precise),
-        };
+    for (key, limit) in ceilings {
+        let (figure, as_text) = figure_of(key);
         let verdict = match figure {
             Some(figure) if figure <= *limit => "holds",
             Some(_) => {
