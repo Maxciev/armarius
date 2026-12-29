@@ -172,6 +172,7 @@ PublicSettings gains   person: string | null        who is at the window; null i
 **People, in the Rust (EV2, 2026-12-29)**
 
 - Tried, by tests on made-up libraries: each mark, its Ctrl+Z, the filters, the shelves, the notes, the journal, the goals, an edit by hand, two books made one, for two and three people; a Kobo made from a folder, by the cable and by the network; KOReader's calls; files that do not read, and those a later version wrote.
+- **Known, and not put right: a reader can become the first person's**, and a synced Kobo then loses its owner's books, when the list that is there does not name her (two computers each added someone, one list was kept) and the reader is hers by its first name alone; or when `people.json` and `.armarius/people/` are both away as Armarius is opened. EV2 is not merged for that (the journal, "The fifth reading").
 - **Two versions of `people.json` or of a `marks.json` are not put together.** Both are written as a shelf is (`version`, `changed`, `gone`, what is not known kept), so that EV1's merges can take them; they do not yet. Until then a sync tool that leaves two versions leaves the one it chose, and the other beside it under a name Armarius does not read.
 - Not tried: a real e-reader, two real computers, a real family.
 

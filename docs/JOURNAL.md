@@ -5848,6 +5848,15 @@ Six tests, five of them new, one of them longer; each failed before the correcti
 
 **What it costs**: in a library that has had several people, a new e-reader is nobody's until someone says whose it is, for nothing tells it from one whose record is away. Until EV3's window asks, the first name typed in Settings › E-readers says it.
 
+**The fifth reading: `STOP`**, four findings, each shown by a run on a made-up library, and right. None is put right: the maintainer had asked for one last series.
+
+- **The list is there, and does not name her.** Two computers each add someone before they have synced, and the sync tool keeps one of the two lists: Zoé is no longer in it, though her folder is. Her Kobo, hers by its first name alone, becomes the first person's, and is told to let go of her books at its next sync by the network. (Given by `person`, it is nobody's, which is right.) This was seen while correcting, and wrongly set aside as part of what is already said not to be done, two lists put together.
+- **The list and everyone's folder both away when Armarius is opened**: nothing says that there ever was someone else, though the reader's record and this computer's settings name her. Her Kobo is the first's, with the same end, and her stars at the window go on the first's cards.
+- Her marks taken away in the middle of "Update" on a Kobo: the update stops before the Kobo's database is told of the files already replaced. A second update puts it right. That a Kobo unplugged in between would take those books for new ones is **[thought]**, from what `device/kobo.rs` says.
+- `people.json` away at the moment a Kobo says that a book is finished: it is answered "Success", and nobody has the mark.
+
+**What five readings say.** The first person is the answer whenever nothing says otherwise, and that is worked out anew at each question from files that can each be missing, or late. Closing the ways in one by one found new ones each time. **[thought]** What would close them together is that it be written, not worked out: the library's own marker (`library.json`, without which no library is opened) says that it has several people; from then on every e-reader's record names its person, the first included, and one that names nobody is nobody's. Neither `people.json` nor a folder would then decide whose a reader is. It is another way of keeping it, to be weighed before it is built, not a sixth series of corrections.
+
 **Not done**: two versions of `people.json` or of a `marks.json` put together. They are written as a shelf is, so that EV1's merges can take them; until then the sync tool's choice stands. **Not tried**: a real e-reader (a folder made to look like one), two real computers, a real family, the window.
 
 ### The window in a hand (session EV5, 2026-12-29)
