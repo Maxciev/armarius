@@ -6302,7 +6302,8 @@
       "name": "kindle",
       "owner": null,
       "profile": "kindle",
-      "seenAt": ""
+      "seenAt": "",
+      "sync": null
     },
     {
       "address": null,
@@ -6316,7 +6317,8 @@
       "name": "kobo",
       "owner": null,
       "profile": "",
-      "seenAt": ""
+      "seenAt": "",
+      "sync": null
     }
   ],
   "series": [

@@ -10,6 +10,8 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::{Read, Write};
 
+mod kobo;
+
 const PASSWORD: &str = "sesame";
 const BOOKS: usize = 120;
 

@@ -22,6 +22,7 @@
 pub mod eject;
 pub mod kindle;
 pub mod kobo;
+pub mod kobo_sync;
 pub mod koreader;
 #[cfg_attr(mobile, path = "device/mtp_none.rs")]
 pub mod mtp;
