@@ -269,7 +269,11 @@
     "notReadings": "Este archivo no es una exportación de Babelio: {{detail}}",
     "textOff": "El texto de los libros no tiene índice: créelo en la página «En el texto».",
     "goalsUnreadable": "No se pudo leer el archivo de sus objetivos. No se escribe nada encima. ({{detail}})",
-    "goalsChanged": "Otro programa no dejaba de modificar el archivo de sus objetivos mientras Armarius lo escribía; no se ha sobrescrito nada. Vuelva a intentarlo dentro de un momento."
+    "goalsChanged": "Otro programa no dejaba de modificar el archivo de sus objetivos mientras Armarius lo escribía; no se ha sobrescrito nada. Vuelva a intentarlo dentro de un momento.",
+    "noteNotFound": "Esta nota ya no está en la biblioteca.",
+    "noteTooLong": "Es demasiado largo para una nota: un pasaje puede tener 2000 caracteres y lo que usted escribe, 20 000.",
+    "badNotes": "El archivo de notas de este libro (notes.json, en su carpeta) no se puede leer. Armarius lo dejó como está.",
+    "notesChanged": "Otro programa está cambiando las notas de este libro. Inténtelo de nuevo en un momento."
   },
   "missing": {
     "title": "Libros que faltan",
@@ -898,7 +902,28 @@
     "searchAgain": "Buscar de nuevo",
     "free": "{{free}} libres de {{total}}",
     "pick": "Libros para enviar",
-    "search": "Título, autor, serie…",
+    "search": {
+      "label": "Buscar",
+      "words": "Palabras que buscar en este libro",
+      "go": "Encontrar",
+      "whole": "Palabras completas",
+      "capitals": "Distinguir mayúsculas",
+      "running": "Buscando…",
+      "stop": "Detener",
+      "found": "Pasajes encontrados: {{n}}",
+      "stopped": "Detenida. Pasajes encontrados hasta ahora: {{n}}",
+      "more": "Se muestran {{n}} pasajes y hay más: añade una palabra para precisar la búsqueda.",
+      "nothing": "No se ha encontrado nada.",
+      "failed": "La búsqueda no ha podido recorrer todo el libro.",
+      "at": "{{n}} de {{total}}",
+      "previous": "Pasaje anterior",
+      "next": "Pasaje siguiente",
+      "list": "Lista de pasajes",
+      "close": "Cerrar la búsqueda",
+      "page": "Página {{n}}",
+      "part": "Parte {{n}}",
+      "shortcut": "Buscar en el libro"
+    },
     "filterMissing": "No están en el lector electrónico",
     "filterAll": "Todos",
     "onReader": "En el lector electrónico",
@@ -1002,32 +1027,47 @@
     "pdfKeep": "Enviar el PDF",
     "pdfComics": "Un PDF que solo contiene imágenes de páginas (un cómic, un escaneo) no tiene texto que adaptar: se convierte en un CBZ en su lugar, con las páginas tal como son, una por pantalla.",
     "ofOwner": "{{device}} de {{owner}}",
-    "search": {
-      "label": "Buscar",
-      "words": "Palabras que buscar en este libro",
-      "go": "Encontrar",
-      "whole": "Palabras completas",
-      "capitals": "Distinguir mayúsculas",
-      "running": "Buscando…",
-      "stop": "Detener",
-      "found": "Pasajes encontrados: {{n}}",
-      "stopped": "Detenida. Pasajes encontrados hasta ahora: {{n}}",
-      "more": "Se muestran {{n}} pasajes y hay más: añade una palabra para precisar la búsqueda.",
-      "nothing": "No se ha encontrado nada.",
-      "failed": "La búsqueda no ha podido recorrer todo el libro.",
-      "at": "{{n}} de {{total}}",
-      "previous": "Pasaje anterior",
-      "next": "Pasaje siguiente",
-      "list": "Lista de pasajes",
-      "close": "Cerrar la búsqueda",
-      "page": "Página {{n}}",
-      "part": "Parte {{n}}",
-      "shortcut": "Buscar en el libro"
-    },
     "footnote": {
       "label": "Nota",
       "go": "Ir a la nota",
       "close": "Cerrar la nota"
+    },
+    "notes": {
+      "title": "Notas",
+      "write": "Nota",
+      "writeHere": "Nota en esta página",
+      "bookmark": "Marcador",
+      "highlight": {
+        "yellow": "Resaltar en amarillo",
+        "green": "Resaltar en verde",
+        "blue": "Resaltar en azul",
+        "pink": "Resaltar en rosa",
+        "violet": "Resaltar en violeta"
+      },
+      "colour": "Color del resaltado",
+      "words": "Su nota",
+      "count": "Notas ({{n}})",
+      "kinds": {
+        "all": "Todo",
+        "highlight": "Resaltados",
+        "note": "Notas",
+        "bookmark": "Marcadores"
+      },
+      "none": "Todavía no hay nada anotado en este libro. Seleccione un pasaje de la página para resaltarlo o escribir sobre él.",
+      "noneOnPages": "Todavía no hay nada anotado en este libro.",
+      "fixed": "El texto de este libro tiene un diseño fijo: una nota va con una página y no se puede resaltar ningún pasaje.",
+      "notFound": "No se encuentra en este archivo",
+      "notRead": "No se pudieron leer las notas de este libro.",
+      "notSaved": "La nota no se guardó.",
+      "notRemoved": "La nota no se quitó.",
+      "notRestored": "La nota no se recuperó.",
+      "removed": {
+        "highlight": "Resaltado quitado.",
+        "note": "Nota quitada.",
+        "bookmark": "Marcador quitado."
+      },
+      "keyList": "Los resaltados, notas y marcadores del libro",
+      "keyMark": "Poner un marcador en la página, o quitarlo"
     }
   },
   "mail": {

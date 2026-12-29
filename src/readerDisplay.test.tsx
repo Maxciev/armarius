@@ -19,7 +19,8 @@ import { BookReader } from "./components/BookReader";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { engine, layPage, resetEngine, viewOf } from "./testing/foliate";
-import { cleanMarkup, justifyByChoice, readLook, typefaceName, type ReadingLook } from "./reading";
+import { cleanMarkup, justifyByChoice } from "./bookGuard.js";
+import { readLook, typefaceName, type ReadingLook } from "./reading";
 import { pageStyles } from "./readingPage";
 
 vi.mock("./vendor/foliate-js/view.js", async () => (await import("./testing/foliate")).engineModule);

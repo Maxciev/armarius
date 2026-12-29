@@ -259,7 +259,11 @@
     "notReadings": "This file is not an export from Babelio: {{detail}}",
     "textOff": "The text of the books is not indexed: create the index on the page “In the text”.",
     "goalsUnreadable": "The file of your goals could not be read. Nothing is written over it. ({{detail}})",
-    "goalsChanged": "Another program kept changing the file of your goals while Armarius was writing it; nothing was written over it. Try again in a moment."
+    "goalsChanged": "Another program kept changing the file of your goals while Armarius was writing it; nothing was written over it. Try again in a moment.",
+    "noteNotFound": "This note is no longer in the library.",
+    "noteTooLong": "This is too long for a note: a passage can have 2,000 characters, and what you write 20,000.",
+    "badNotes": "The file of this book’s notes (notes.json, in its folder) cannot be read. Armarius left it as it is.",
+    "notesChanged": "Another program is changing this book’s notes. Try again in a moment."
   },
   "missing": {
     "title": "Missing books",
@@ -859,7 +863,28 @@
     "searchAgain": "Search again",
     "free": "{{free}} free of {{total}}",
     "pick": "Books to send",
-    "search": "Title, author, series…",
+    "search": {
+      "label": "Search",
+      "words": "Words to find in this book",
+      "go": "Find",
+      "whole": "Whole words",
+      "capitals": "Match capitals",
+      "running": "Searching…",
+      "stop": "Stop",
+      "found": "Places found: {{n}}",
+      "stopped": "Stopped. Places found so far: {{n}}",
+      "more": "{{n}} places shown, and there are more: add a word to narrow the search.",
+      "nothing": "Nothing found.",
+      "failed": "The search could not go through the whole book.",
+      "at": "{{n}} of {{total}}",
+      "previous": "Previous place",
+      "next": "Next place",
+      "list": "List of places",
+      "close": "Close the search",
+      "page": "Page {{n}}",
+      "part": "Part {{n}}",
+      "shortcut": "Search in the book"
+    },
     "filterMissing": "Not on the e-reader",
     "filterAll": "All",
     "onReader": "On the e-reader",
@@ -948,32 +973,47 @@
     "pdfKeep": "Send the PDF",
     "pdfComics": "A PDF that contains only page images (a comic, a scan) has no text to reflow: it becomes a CBZ instead, with its pages as they are, one per screen.",
     "ofOwner": "{{owner}}’s {{device}}",
-    "search": {
-      "label": "Search",
-      "words": "Words to find in this book",
-      "go": "Find",
-      "whole": "Whole words",
-      "capitals": "Match capitals",
-      "running": "Searching…",
-      "stop": "Stop",
-      "found": "Places found: {{n}}",
-      "stopped": "Stopped. Places found so far: {{n}}",
-      "more": "{{n}} places shown, and there are more: add a word to narrow the search.",
-      "nothing": "Nothing found.",
-      "failed": "The search could not go through the whole book.",
-      "at": "{{n}} of {{total}}",
-      "previous": "Previous place",
-      "next": "Next place",
-      "list": "List of places",
-      "close": "Close the search",
-      "page": "Page {{n}}",
-      "part": "Part {{n}}",
-      "shortcut": "Search in the book"
-    },
     "footnote": {
       "label": "Note",
       "go": "Go to the note",
       "close": "Close the note"
+    },
+    "notes": {
+      "title": "Notes",
+      "write": "Note",
+      "writeHere": "Note on this page",
+      "bookmark": "Bookmark",
+      "highlight": {
+        "yellow": "Yellow highlight",
+        "green": "Green highlight",
+        "blue": "Blue highlight",
+        "pink": "Pink highlight",
+        "violet": "Violet highlight"
+      },
+      "colour": "Colour of the highlight",
+      "words": "Your note",
+      "count": "Notes ({{n}})",
+      "kinds": {
+        "all": "All",
+        "highlight": "Highlights",
+        "note": "Notes",
+        "bookmark": "Bookmarks"
+      },
+      "none": "Nothing noted in this book yet. Select a passage on the page to highlight it or to write about it.",
+      "noneOnPages": "Nothing noted in this book yet.",
+      "fixed": "The text of this book does not flow: a note goes with a page, and no passage can be highlighted.",
+      "notFound": "Not found in this file",
+      "notRead": "The notes of this book could not be read.",
+      "notSaved": "The note was not saved.",
+      "notRemoved": "The note was not removed.",
+      "notRestored": "The note was not put back.",
+      "removed": {
+        "highlight": "Highlight removed.",
+        "note": "Note removed.",
+        "bookmark": "Bookmark removed."
+      },
+      "keyList": "The book’s highlights, notes and bookmarks",
+      "keyMark": "Put a bookmark on the page, or take it off"
     }
   },
   "mail": {

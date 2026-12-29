@@ -27,6 +27,7 @@ import type { Field } from "../ownFields";
 import { FieldsStandIn } from "../ownFieldsLocally";
 import { TO_READ } from "../readingLife";
 import { LifeStandIn } from "../readingLifeLocally";
+import { NotesStandIn } from "../notesLocally";
 import {
   askedBytes,
   askLocally,
@@ -257,6 +258,8 @@ export class Backend {
     },
     shelves: () => this.shelves,
   });
+  /** The highlights, notes and bookmarks (docs/READER.md): not known to the program until `notes.on`. */
+  readonly notes = new NotesStandIn();
   readonly calls: Call[] = [];
   /** The commands asked that would send every book (`WHOLE_LIBRARY`): none, in a window that works. */
   readonly wholeAsked: string[] = [];
@@ -356,6 +359,7 @@ export class Backend {
 
   private ownAnswer(cmd: string, args: Record<string, unknown>): unknown {
     if (this.text.answers(cmd)) return structuredClone(this.text.answer(cmd, args, this.books));
+    if (this.notes.answers(cmd)) return this.notes.answer(cmd, args, this.books);
     // (the library's own fields, docs/OWN-FIELDS.md)
     const ofFields = this.own.answer(cmd, args, this.books);
     if (ofFields) {
@@ -578,6 +582,7 @@ export class Backend {
       case "book_details": {
         const book = this.book(args.id);
         return {
+          ...this.notes.details(book.id),
           book,
           description: null,
           publisher: null,

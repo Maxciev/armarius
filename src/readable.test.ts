@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { rulesOf, stylesheet, type Rule } from "./testing/stylesheet";
 import { LISTS } from "./dress";
+import { NOTE_COLOURS } from "./notes";
 import { READY_MADE_FILES, READY_MADE_ORDER, readyMade } from "./readyMade";
 import { attribute, DRAWN } from "./testing/drawn";
 import { MADE } from "./testing/madeThemes";
@@ -558,6 +559,42 @@ describe("every word readable", () => {
     expect(THEMES.length).toBeGreaterThan(300);
     expect(report(misses(RULES, THEMES))).toEqual([]);
   }, 60_000);
+
+  it("keeps the page's words readable under each of the five colours of a highlight, on every paper", () => {
+    const stage = declsOf(".reading-stage", ".reading-stage[data-paper]");
+    const papers: Record<string, Vars> = { eink: stage };
+    for (const { selector, decls, media } of RULES) {
+      // (cream, night, and the night of a theme that has its own)
+      const paper = /^(.*)\.reading-stage\[data-paper="(\w+)"\]$/.exec(selector);
+      if (paper && !media) papers[paper[2] + paper[1]] = { ...(papers[paper[2] + paper[1]] ?? papers[paper[2]] ?? stage), ...decls };
+    }
+    expect(Object.keys(papers).length).toBeGreaterThanOrEqual(4);
+    const mixed: Record<string, (a: number, b: number) => number> = { multiply: (a, b) => (a * b) / 255, screen: (a, b) => 255 - ((255 - a) * (255 - b)) / 255 };
+    const low: string[] = [];
+    for (const [name, vars] of Object.entries(papers)) {
+      const [paper, ink] = [colour(vars["--paper"], [0, 0, 0, 1])!, colour(vars["--paper-ink"], [0, 0, 0, 1])!];
+      const mix = mixed[vars["--note-blend"]];
+      const strength = Number(vars["--note-strength"]);
+      const drawn: [string, Rgba][] = NOTE_COLOURS.map((note) => {
+        const c = colour(vars[`--note-${note}`], paper)!;
+        // laid over the page as a marker's ink is, and only laid over it, should the mixing not be done
+        const marker = (under: Rgba): Rgba => over([mix(under[0], c[0]), mix(under[1], c[1]), mix(under[2], c[2]), strength], under);
+        const plain = (under: Rgba): Rgba => over([c[0], c[1], c[2], strength], under);
+        for (const [how, lay] of [["mixed", marker] as const, ["plain", plain] as const]) {
+          const got = ratio(lay(ink), lay(paper));
+          if (got < 4.5) low.push(`${name} ${note} ${how}: ${got.toFixed(2)}`);
+        }
+        return [note, marker(paper)];
+      });
+      // and each is seen on its paper, and told from the four others
+      for (const [i, [a, x]] of drawn.entries())
+        for (const [b, y] of [["paper", paper] as [string, Rgba], ...drawn.slice(i + 1)]) {
+          const far = Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+          if (far < 25) low.push(`${name} ${a} and ${b}: ${far.toFixed(0)} apart`);
+        }
+    }
+    expect(low).toEqual([]);
+  });
 
   it("names in the panels' rule only what stands on a panel's ground", () => {
     // a block named there takes the panel's inks: if its own block paints nothing (a quiet button,

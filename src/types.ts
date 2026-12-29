@@ -599,6 +599,8 @@ export interface BookDetails {
   /** How many changes can be undone. */
   history: number;
   folder: string;
+  /** How many highlights, notes and bookmarks it has; not there when the program does not keep any. */
+  notes?: number;
 }
 
 /** The editable part of a book's card, as the edit form sends it. */

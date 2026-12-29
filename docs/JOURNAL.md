@@ -5117,3 +5117,60 @@ The index's writing is some 2 to 3 % dearer; this branch made nothing faster, it
 - **One crate added**: `md-5`, of the same family as `sha2`, for the print and the key. Nothing is protected by it here: it is what KOReader speaks.
 - **The window's words**: the line under "Your reading position" says to use the same user name on each device and to take the books from Armarius, in the 17 languages.
 - **Not tried**: KOReader itself, on a reader or a computer; the house's network; how the last page of a real book is said.
+
+### Highlights, notes and bookmarks in the reader (session RD3, 2026-12-29)
+
+The window's part: a passage selected takes one of five colours, words of one's own, or is copied; Ctrl+B marks the page; Ctrl+Shift+N lists all of the book's, by kind; a book's page counts them. **Nothing of it shows yet.** What keeps the notes is the Rust of session RD1, which is not merged: while the program does not know `notes_get`, the reader has no button of it, Settings no key and a book's page no word. A test holds that. How it stands: [READER.md](READER.md).
+
+- **Written on stand-ins** of RD1's commands (`src/notesLocally.ts`, for the tests and for the dev server with `?notes`), after its contract as its branch has it on this day.
+- **A passage is found again by its letters and digits** (`findNote.ts`), not by the engine's `search`, as the audit asked: that one clears the marks of the search in the book, and does not find a passage that runs over two paragraphs, or whose spaces, quotes or hyphens another file writes otherwise. First the whole passage, then its two ends; between two places, the one with the same words around it, then the nearest to its part of the book. The parts of the book are read from the nearest on.
+- **The place a note was given is checked by its text** before it is drawn: a file replaced by a better one keeps its name and its format, and a place in the old one leads elsewhere in the new.
+- **The five colours** are one set for the two light papers and one for the night. `readable.test.ts` holds the text at 4.5 of contrast at least on each colour and each paper, and the colours apart from one another.
+- **The first file**: 539.98 kB, from 539.00: the names of the parts read late. All that is read at the start: 840.30 kB, from 837.80: that, the English words, the two keys. Met with session NW3, it was first 847.14 kB in 44 files in place of 29: `reading.ts`, read at the start, handed on the cleaning of a book's pages (`bookGuard.js`), which the reader now imports itself. Read with the reader: 18.78 kB; with the panel, 3.07 more.
+- **The bar in a low window** (under 600 high) is one row that scrolls, its edge faded. Two tools more made it two or three rows, and at 480 by 300 no line of the page was left.
+
+**Chosen without asking** (the maintainer asleep):
+
+- The same passage coloured again changes the note there is; it does not make a second one.
+- Words are kept one second after the last letter, and at closing. A save that fails keeps the box open with the words in it. A note on a page left without a word is removed.
+- A passage coloured with "Note" is yellow, unless another colour is chosen.
+- A click on a highlight opens it, near the edge of the page too, where a click would turn it.
+- Ctrl+B on a page that has several bookmarks (the window was larger when they were made) removes them all; "Undo" brings back a removal.
+- A note found in another file of the book is not written again with its new place.
+- One that is not found stays in the list, says so, and leads to its part of the book.
+- A page of a PDF, which has no chapter, is told by its number.
+
+**Met with the footnotes** (RD4, merged the same day): a call to a note pressed inside a highlight opened both the book's note and the highlight's box. The press is the link's now, with its test. And a call pressed just as the book is drawn was not heard yet: a race of a few milliseconds that the parts of the notes, drawn at the same moment, made longer. Two tests of the footnotes failed of it on GitHub's machine, and 4 runs in 14 here. It is listened to from the drawing itself: none in 25. (Session RD6 had found and put right the same the same night.)
+
+**Met with the scrolled view** (RD6): tried in a browser once merged. A highlight, its box, a bookmark and a note gone to do as on pages; the box closes once the text has moved.
+
+**Tests**: 23 in `src/notes.test.tsx` (each gesture to its command, a highlight drawn again when its section is shown again, a note of another format found, one not found kept, a removal undone, a save refused), 11 in `src/findNote.test.ts`, one more in `readable.test.ts`. In a browser (Edge), on the real engine and made-up books, some 60 pictures looked at: the three papers, light, dark and light oak, at the sizes of the rules, in English and in German, a PDF, and the smallest window there is, 400 by 300. They showed four faults, put right: two paragraphs joined without a space in a bookmark's words, no colour shown as chosen in a new note's box, the bar of three rows, "Close" out of sight at 480 by 300.
+
+**Not tried**: the real commands and a real `notes.json`; Armarius's own window, on any system; WebKit; a real book, a long one, a real AZW3 beside its EPUB; a book from right to left or from top to bottom; a touch screen; two computers. The words of the 16 other languages were read by no native speaker.
+
+### A reading life, in the window (session RL2, 2026-12-29)
+
+READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
+
+- **A book finished asks for its rating**, by a card: five stars and the day. In the reader it comes at the last page, over the foot of the page, and proposes today; where a book is marked read by hand it proposes no day, for that book was often read years ago. "Not now", Escape, and a line in Settings that turns the card off.
+- **"To read"**: a shelf kept in the reader's own order, from "Read next" in the menus. **"Set aside"**: in the menus, on the covers, among the filters and in the search. **The days a book was finished**: on its page, each added or taken off.
+- **The reader tells its stretches** (time, pages, where from and where to). A stretch ends after two minutes without a page turned, when another tab is shown, and when the window is minimised, unless the book is read aloud.
+- **"My reading"**: a year month by month (books, pages, time, one at a time), the same figures as a table, the covers in the order they were finished, the authors, tags and languages read the most, the ratings. Drawn in CSS, no library of charts. **The goals**: set there, one line each on the home page, one sentence when one is reached and nothing when it is not.
+
+**Found by the real window, an older fault**: three gestures on one book, taken back one after the other, could not be done again. Ctrl+Shift+Z took the newest of those taken back, when each had changed the card the one before left: "changed since", and that gesture was lost. It does again the last one taken back now, whatever the order they were taken back in (`backAs` in the gesture's file); one taken back in another library no longer stands in the way. Four tests in `folder/undo.rs`, one of the window in `readingLife.test.tsx`. It was there for any two changes of one book; "Mark as read", the day and the stars made it common.
+
+**Decided alone, for the maintainer to say otherwise**: "To read" is put in order by two arrows a line, which a keyboard has too, and is not dragged; no row for it on the home page; the rating and the day are two presses of Ctrl+Z; a book read once more counts after ten pages turned, and with the card turned off its second day is not written; the kind sentence is said once a year, or a week, on each computer.
+
+**The first file**: 539.02 kB before, 539.86 kB after, measured on the same tree (540.45 kB once "Read aloud" had come in from `main`). Read late: "My reading" 7.7 kB, the card 2.6 kB, the days 1.5 kB, the end of a book 1.1 kB.
+
+**Tests**: 31 new: 27 of the window, four of the Rust. 1,412 pass in the window once `main` was taken in; 955 in the Rust before that.
+
+**In the real program**, on a made-up library of 1,000 books (Windows; `window-run.mjs pages`, five steps more, `life-*`): a book marked read, rated and dated, all taken back and done again; three books on "To read", moved, one read and gone from it, then back; a book set aside; a book read to its end, its 29 seconds and its five pages in the journal's file; the year; the goals. With them, 53 other steps, in two runs, the mail, the assistant and "You might like" included, but `connector-trials`, `connector-stopped` and those of the text, which this library has not. The run did not do that before this session: OF3's step on the table left the library in another order, and `attach` no longer found its book; a library made without text stopped it whole. Both put right in the scripts. The program was built before the reader's notes (session RD3) came in from `main`: the two together were run in the tests only.
+
+**Looked at**: "My reading", "To read", the home page, a book's page with its card, the card in the reader; light, dark and light oak, at 1,280 by 820, 900 by 600 and 400 by 600, in English and in German, on made-up books in the browser mode.
+
+**Read by someone else** (`risk-reviewer`): `STOP`, then `PASS`. The first correction of Ctrl+Shift+Z took the oldest gesture taken back: after "Undo" pressed on the older message of a removal, then Ctrl+Z on a later edit, it would have sent the book to the bin again instead of doing the edit again. The last one taken back is noted now, with the two tests asked for, which fail on that first correction. Two older faults it found are left as they were, for a session of their own: a removal whose undo was stopped halfway can still be done again after a new gesture; "Redo" on an older message can lose that redo.
+
+**Not tried**: a real reading of more than a minute; a PDF or a comic to its end in the real window; a library with years of reading; the windows of the Mac and of Linux; two computers. The maintainer's eyes on it: line F18 of the check-list.
+
+**Seen, and left**: "Continue reading" on the home page shows the tabs open, a book just finished among them until its tab is closed.

@@ -39,6 +39,7 @@ export const loadFinishedDays = () => import("./FinishedDays");
 const FinishedDays = lazy(() => loadFinishedDays().then((m) => ({ default: m.FinishedDays })));
 export const loadRatingCard = () => import("./RatingCard");
 const RatingCard = lazy(() => loadRatingCard().then((m) => ({ default: m.RatingCard })));
+const BookNotes = lazy(() => import("./BookNotes"));
 
 /** A summary longer than this, in letters, is folded: its first lines, and "Read on". */
 const SUMMARY_FOLDED_OVER = 700;
@@ -731,6 +732,11 @@ export function BookPage({
                 <span aria-hidden="true">▾</span>
               </button>
             ) : null}
+            {details.notes === undefined ? null : (
+              <Suspense fallback={null}>
+                <BookNotes book={id} count={details.notes} onOpen={readNow ? () => onRead(b, { notes: true }) : undefined} onChanged={() => void load()} />
+              </Suspense>
+            )}
             <button type="button" className="secondary" onClick={setRead} disabled={busy}>
               {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
             </button>

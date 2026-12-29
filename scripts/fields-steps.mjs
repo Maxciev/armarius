@@ -323,6 +323,9 @@ export async function fieldSteps(kit) {
       throw new Error("Settings does not show the field that came with the other version");
     await toLibrary0();
     await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(1)`);
+    // (the order as the steps after these expect it: the last book added first)
+    await press(".head-actions .head-menu-box button[aria-haspopup]");
+    await press('[role="menuitemradio"]', "library.sort.added");
   });
 }
 

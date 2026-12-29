@@ -3708,7 +3708,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD0 | The reader cut into parts (**done**, 2026-12-28) | `BookReader.tsx`, a new `src/reader/`, `view.d.ts`, a new `src/testing/foliate.ts`, `bookReader.test.tsx`, `dropOnto.test.tsx`, `keys.ts`, the reader's styles | nothing |
 | RD1 | What the reader keeps, in the Rust | new `folder/notes.rs`, `folder/computers.rs`, `commands/reader.rs`; `reading.rs`, `folder/merge.rs`, `folder/index.rs` (a copy's name), `folder/watch.rs`, `lib.rs`, `scripts/risk.mjs` | nothing |
 | RD2 | Searching in a book (**done**, 2026-12-29) | a new `src/reader/Search.tsx`, `tools.ts`, `vendor/foliate-js/pdf.js`, `src/locales/`, styles | RD0 |
-| RD3 | Highlights, notes, bookmarks | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
+| RD3 | Highlights, notes, bookmarks (**done**, 2026-12-29; shown once RD1 is merged) | new `src/reader/Notes*.tsx`, `src/notes.ts`, `tools.ts`, `BookPage.tsx` (a book's notes), `devMock.ts`, `backend.ts`, `src/locales/`, styles | RD0, RD1 |
 | RD4 | Footnotes in place (**done**, 2026-12-29) | a new `src/reader/Footnote.tsx`, `readingPage.ts`, `reading.ts` (cleaning), `src/locales/`, styles | RD0 |
 | RD5 | The dictionary | a new `src-tauri/src/dictionary.rs`, `settings.rs`, `commands/reader.rs`; a new `src/reader/Define.tsx`, Settings › Sources, `README.md` ("Privacy"), `src/locales/` | RD3 |
 | RD6 | A scrolled view, justification, a typeface of one's own (**done**, 2026-12-29) | `reading.ts` (the look), `readingPage.ts`, the panel "Display", `BookReader.tsx` (the wheel), `src/locales/` | RD0 |
@@ -3805,6 +3805,14 @@ READER.md, decisions 2 to 5. On the real commands of RD1, stood in for in the te
 - **A book's page** shows how many notes it has and opens them in the reader. `notes-changed` reads them again.
 
 **Done when**: tests show each gesture reaching its command, a highlight drawn again when its section is shown again (`create-overlay`), a note found again in another format and one not found kept, a removal undone; the pictures, the five colours on the three papers readable (`readable.test.ts` extended); nothing of it in the first file.
+
+**Done on 2026-12-29** (the journal, "Highlights, notes and bookmarks in the reader"), on stand-ins of RD1's commands: RD1 is not merged. `src/notes.ts`, `src/reader/Notes*.tsx`, `NoteBox.tsx`, `notesKept.ts`, `findNote.ts`, `drawNote.ts`, `src/components/BookNotes.tsx`.
+
+- **Nothing shows while the program does not know `notes_get`**: no button, no key in Settings, nothing on a book's page. A test holds it.
+- A note is found again by its letters and digits, not by the engine's `search` (READER.md, "Changed while built").
+- The first file: 539.98 kB, from 539.00: the names of the parts read late, and nothing of the notes. What is read with the reader and the panel: 21.85 kB.
+- In a window under 600 high the reader's bar is one row that scrolls: with these buttons it took two or three, and at 300 high no line of the page was left.
+- **For RD9, once RD1 is merged**: `on` true by default in `src/notesLocally.ts`, and `?notes` gone from the dev server; the types and the errors beside the Rust's; `notes` in what `book_details` answers; a real `notes.json` made, removed, undone; the reader tried in the window.
 
 ### RD4. Footnotes in place
 

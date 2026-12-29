@@ -131,7 +131,7 @@ By RL2, on 2026-12-29, nothing in the contract; what it left to the window:
 
 - **The card asks the day as "Today" at the end of a book read here, and as "No day" where the book is marked read by hand** (decision 1: a book read ten years ago). "Not now" changes nothing: a book finished in the reader keeps the day it was just given.
 - **A book read once more to its end**: the card proposes the day, and it is written on "Save" only. It counts as read once more after ten pages turned; opened at its end, it is not. With the card turned off (`askRating`), the second day is not written: it is given by hand on the book's page.
-- **The rating and the day are two gestures**: two presses of Ctrl+Z. Ctrl+Shift+Z does them again in the order they were made (it took the newest first, and was refused: `folder/undo.rs`, `next`).
+- **The rating and the day are two gestures**: two presses of Ctrl+Z. Ctrl+Shift+Z does again the last one taken back, so in the order they were made (it took the newest, and was refused: `folder/undo.rs`, `next`).
 - **"To read"** is ordered by two arrows a line, which a keyboard has too; there is no dragging inside the list. Its name is shown in the language of the window as long as nobody renamed it.
 - **A stretch** ends after two minutes without a page turned (they are counted: the last page was being read), when another tab or page is shown, and when the window is minimised, unless the book is read aloud: it is listened to then.
 - **The kind sentence** is said once a year, or once a week, for a goal of that size, on each computer; it stays until Armarius is closed.

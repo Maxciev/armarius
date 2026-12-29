@@ -7,7 +7,7 @@ import { Bar } from "../reader/Bar";
 import { Foot } from "../reader/Foot";
 import { readPartsAhead } from "../reader/late";
 import { Panel } from "../reader/Panel";
-import { PassageBar } from "../reader/PassageBar";
+import { offeredFor, PassageBar } from "../reader/PassageBar";
 import type { Reader } from "../reader/reader";
 import { TOOLS, type ReaderTool } from "../reader/tools";
 import { useEngine } from "../reader/useEngine";
@@ -81,7 +81,7 @@ export function BookReader({ book, format, place, start: asking, onArrived, look
   const reader: Reader = { book, onBook: onBookChanged, format, view, ready, toc, fixed, shown: showing, rtl, at, look, onLook, start: arrived, panel, open: setPanel, goTo, turn, kept, keep };
   const tools = TOOLS.filter((tool) => tool.offered?.(reader) ?? true);
   const opened = tools.find((tool) => tool.panel && tool.name === panel);
-  const [passage, leavePassage] = usePassage({ hear, view, stage, offered: tools.some((tool) => tool.passage?.length) });
+  const [passage, leavePassage] = usePassage({ hear, view, stage, offered: tools.some((tool) => offeredFor(tool, reader).length > 0) });
 
   /** A tool's button or key: its panel, or what it does. Its button closes the panel too. */
   const use = (tool: ReaderTool, button?: HTMLButtonElement) => {

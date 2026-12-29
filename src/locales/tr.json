@@ -259,7 +259,11 @@
     "notReadings": "Bu dosya bir Babelio dışa aktarımı değil: {{detail}}",
     "textOff": "Kitapların metninin dizini yok: “Metinde” sayfasından oluşturun.",
     "goalsUnreadable": "Hedeflerinizin dosyası okunamadı. Üzerine hiçbir şey yazılmaz. ({{detail}})",
-    "goalsChanged": "Armarius hedeflerinizin dosyasını yazarken başka bir program dosyayı sürekli değiştirdi; hiçbir şeyin üzerine yazılmadı. Biraz sonra yeniden deneyin."
+    "goalsChanged": "Armarius hedeflerinizin dosyasını yazarken başka bir program dosyayı sürekli değiştirdi; hiçbir şeyin üzerine yazılmadı. Biraz sonra yeniden deneyin.",
+    "noteNotFound": "Bu not artık kitaplıkta değil.",
+    "noteTooLong": "Bu, bir not için çok uzun: seçilen bölüm 2.000, yazdığınız metin 20.000 karakter olabilir.",
+    "badNotes": "Bu kitabın not dosyası (klasöründeki notes.json) okunamıyor. Armarius dosyayı olduğu gibi bıraktı.",
+    "notesChanged": "Başka bir program bu kitabın notlarını değiştiriyor. Birazdan yeniden deneyin."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -859,7 +863,28 @@
     "searchAgain": "Yeniden ara",
     "free": "{{free}} boş (toplam {{total}})",
     "pick": "Gönderilecek kitaplar",
-    "search": "Başlık, yazar, seri…",
+    "search": {
+      "label": "Ara",
+      "words": "Bu kitapta bulunacak sözcükler",
+      "go": "Bul",
+      "whole": "Tam sözcükler",
+      "capitals": "Büyük/küçük harfe duyarlı",
+      "running": "Aranıyor…",
+      "stop": "Durdur",
+      "found": "Bulunan yer: {{n}}",
+      "stopped": "Durduruldu. Şimdiye dek bulunan yer: {{n}}",
+      "more": "{{n}} yer gösteriliyor, daha fazlası var: aramayı daraltmak için bir sözcük ekleyin.",
+      "nothing": "Hiçbir şey bulunamadı.",
+      "failed": "Kitabın tamamı aranamadı.",
+      "at": "{{n}} / {{total}}",
+      "previous": "Önceki yer",
+      "next": "Sonraki yer",
+      "list": "Yerlerin listesi",
+      "close": "Aramayı kapat",
+      "page": "Sayfa {{n}}",
+      "part": "Bölüm {{n}}",
+      "shortcut": "Kitapta ara"
+    },
     "filterMissing": "E-kitap okuyucuda olmayanlar",
     "filterAll": "Tümü",
     "onReader": "E-kitap okuyucuda",
@@ -948,32 +973,47 @@
     "pdfKeep": "PDF'yi gönder",
     "pdfComics": "Yalnızca sayfa resimleri içeren bir PDF'nin (bir çizgi roman, bir tarama) akıtılacak metni yoktur: bunun yerine sayfaları olduğu gibi, ekran başına bir sayfa olan bir CBZ'ye dönüşür.",
     "ofOwner": "{{owner}} – {{device}}",
-    "search": {
-      "label": "Ara",
-      "words": "Bu kitapta bulunacak sözcükler",
-      "go": "Bul",
-      "whole": "Tam sözcükler",
-      "capitals": "Büyük/küçük harfe duyarlı",
-      "running": "Aranıyor…",
-      "stop": "Durdur",
-      "found": "Bulunan yer: {{n}}",
-      "stopped": "Durduruldu. Şimdiye dek bulunan yer: {{n}}",
-      "more": "{{n}} yer gösteriliyor, daha fazlası var: aramayı daraltmak için bir sözcük ekleyin.",
-      "nothing": "Hiçbir şey bulunamadı.",
-      "failed": "Kitabın tamamı aranamadı.",
-      "at": "{{n}} / {{total}}",
-      "previous": "Önceki yer",
-      "next": "Sonraki yer",
-      "list": "Yerlerin listesi",
-      "close": "Aramayı kapat",
-      "page": "Sayfa {{n}}",
-      "part": "Bölüm {{n}}",
-      "shortcut": "Kitapta ara"
-    },
     "footnote": {
       "label": "Not",
       "go": "Nota git",
       "close": "Notu kapat"
+    },
+    "notes": {
+      "title": "Notlar",
+      "write": "Not",
+      "writeHere": "Bu sayfaya not",
+      "bookmark": "Yer imi",
+      "highlight": {
+        "yellow": "Sarıyla vurgula",
+        "green": "Yeşille vurgula",
+        "blue": "Maviyle vurgula",
+        "pink": "Pembeyle vurgula",
+        "violet": "Morla vurgula"
+      },
+      "colour": "Vurgunun rengi",
+      "words": "Notunuz",
+      "count": "Notlar ({{n}})",
+      "kinds": {
+        "all": "Tümü",
+        "highlight": "Vurgular",
+        "note": "Notlar",
+        "bookmark": "Yer imleri"
+      },
+      "none": "Bu kitapta henüz not alınmamış. Vurgulamak ya da hakkında yazmak için sayfada bir bölüm seçin.",
+      "noneOnPages": "Bu kitapta henüz not alınmamış.",
+      "fixed": "Bu kitabın metni sabit düzenli: not bir sayfaya aittir ve hiçbir bölüm vurgulanamaz.",
+      "notFound": "Bu dosyada bulunamadı",
+      "notRead": "Bu kitabın notları okunamadı.",
+      "notSaved": "Not kaydedilmedi.",
+      "notRemoved": "Not kaldırılmadı.",
+      "notRestored": "Not geri getirilmedi.",
+      "removed": {
+        "highlight": "Vurgu kaldırıldı.",
+        "note": "Not kaldırıldı.",
+        "bookmark": "Yer imi kaldırıldı."
+      },
+      "keyList": "Kitabın vurguları, notları ve yer imleri",
+      "keyMark": "Sayfaya yer imi koy ya da kaldır"
     }
   },
   "mail": {
