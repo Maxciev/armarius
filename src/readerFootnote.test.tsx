@@ -164,4 +164,15 @@ describe("a note, over the page", () => {
     await press("r1");
     expect([note()!.style.left, note()!.style.top, note()!.style.maxHeight]).toEqual(["8px", "8px", "114px"]);
   });
+
+  it("is as high as its words, whose height is seldom whole: nothing is left to scroll to", async () => {
+    const { container, press } = await reading();
+    const stage = container.querySelector<HTMLElement>(".reading-stage")!;
+    vi.spyOn(stage, "clientWidth", "get").mockReturnValue(800);
+    vi.spyOn(stage, "clientHeight", "get").mockReturnValue(600);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(105);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 460, 105.4));
+    await press("r1");
+    expect(note()!.style.maxHeight).toBe("106px");
+  });
 });

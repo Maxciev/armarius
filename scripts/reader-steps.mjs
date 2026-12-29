@@ -38,7 +38,8 @@ const TIMES = [1, 2, 3, 4].flatMap(paragraphs).filter((text) => text.includes(` 
 
 const HEAD = `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en">`;
 
-function book() {
+/** The book; `language`, what its details say it is written in. */
+function book(title = TITLE, language = "en") {
   const chapters = [1, 2, 3, 4];
   const page = (n) => {
     const [first, ...others] = paragraphs(n);
@@ -54,7 +55,7 @@ function book() {
     ],
     [
       "book.opf",
-      `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">reader-steps</dc:identifier><dc:title>${TITLE}</dc:title><dc:creator>Ida Marlow</dc:creator><dc:language>en</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${chapters.map((n) => `<item id="c${n}" href="c${n}.xhtml" media-type="application/xhtml+xml"/>`).join("")}</manifest><spine>${chapters.map((n) => `<itemref idref="c${n}"/>`).join("")}</spine></package>`,
+      `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">reader-steps-${language}</dc:identifier><dc:title>${title}</dc:title><dc:creator>Ida Marlow</dc:creator><dc:language>${language}</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${chapters.map((n) => `<item id="c${n}" href="c${n}.xhtml" media-type="application/xhtml+xml"/>`).join("")}</manifest><spine>${chapters.map((n) => `<itemref idref="c${n}"/>`).join("")}</spine></package>`,
     ],
     ["nav.xhtml", `${HEAD}<head><title>nav</title></head><body><nav epub:type="toc"><ol>${chapters.map((n) => `<li><a href="c${n}.xhtml">Chapter ${n}</a></li>`).join("")}</ol></nav></body></html>`],
     ...chapters.map((n) => [`c${n}.xhtml`, page(n)]),
@@ -407,10 +408,18 @@ export async function readerSteps(kit) {
     await page.eval(
       `(() => { if (window.__silent) return; window.__silent = []; const speak = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { u.volume = 0; window.__silent.push(u.text); speak(u); }; })()`,
     );
+    // (a system may have no voice for English: the same words, in a book said to be in a language it speaks)
+    const spoken = `speechSynthesis.getVoices().filter((voice) => voice.localService).map((voice) => voice.lang.slice(0, 2))`;
+    if (!(await until(`${spoken}.length`, 5000))) return "this computer has no voice: not tried";
+    const languages = await page.eval(spoken);
+    const language = languages.includes("en") ? "en" : languages[0];
+    await closed();
+    ids.spoken = await added("Read aloud.epub", book("The Lanterns, Read Aloud", language));
+    await read(ids.spoken);
     await chapter(2);
-    await turnTo(PASSAGE);
-    if (!(await until(`${W}.find("${LAYER} .reading-bar button", ${JSON.stringify(words.like("reading.aloud.name"))})`, 5000)))
-      return `no voice of this computer speaks English: not tried (${await page.eval(`speechSynthesis.getVoices().map((v) => v.name + " " + v.lang).join(", ")`)})`;
+    await over(await turnTo(PASSAGE));
+    await page.clickOn(`${LAYER} .reading-passage .reading-swatch-yellow`);
+    await must("a highlight is drawn", `${R}.drawn().includes("yellow")`, 5000);
     await tool("reading.aloud.name");
     await must("the strip", `document.querySelector("${LAYER} .reading-aloud")`, 5000);
     if (!(await until(`window.__silent.length`, 2000))) await page.clickOn(`${LAYER} .reading-aloud-play`);
@@ -419,10 +428,14 @@ export async function readerSteps(kit) {
     if (!(await page.eval(`${R}.drawn().length`))) throw new Error("the highlight is no longer drawn while the page is read");
     await press(`${LAYER} .reading-aloud button:last-child`);
     await must("it stops", `!document.querySelector("${LAYER} .reading-aloud") && !speechSynthesis.speaking`, 5000);
-    return `${await page.eval(`window.__silent.length`)} sentences`;
+    const said = await page.eval(`window.__silent.length`);
+    await closed();
+    return `${said} sentences, by a voice for “${language}”`;
   });
 
   await step("reader-elsewhere", "a page reached on another computer: the book opens there, says so, and goes back to this one's", async () => {
+    await closed();
+    await read(ids.book);
     await chapter(2);
     await sleep(1500);
     const here = await page.eval(`${R}.at()`);

@@ -24,7 +24,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 
 export const SIZES = [
@@ -927,6 +927,8 @@ const chosen = (letters) =>
 /**
  * Where the run begins, each in a page of its own: the address's own state of the stand-in
  * (`src/devMock.ts`), what is kept in the window's storage, then what is done, step after step.
+ * `anew`: opened again in each language (a book being read is closed and opened again when the
+ * language changes, and what is open over its page with it).
  */
 export const BEGINNINGS = [
   { name: "wall", does: [wall] },
@@ -939,21 +941,34 @@ export const BEGINNINGS = [
   { name: "chosen", does: [wall, ticked] },
   { name: "chosen-menu", does: [wall, ticked, menuOf("[data-book] .cover")] },
   { name: "book", does: [wall, press("[data-book]")] },
-  { name: "reading", does: [wall, press("[data-book]"), press(".book-layer .primary")] },
+  { name: "reading", anew: true, does: [wall, press("[data-book]"), press(".book-layer .primary")] },
   // the reader's tools (docs/READER.md)
-  { name: "reading-search", does: [...inBook, readerKey("f"), typed(".reading-search input", "râin"), press(".reading-search-box .secondary"), `await __words.at(".reading-search-place")`] },
-  { name: "reading-search-nothing", does: [...inBook, readerKey("f"), typed(".reading-search input", "zzzz"), press(".reading-search-box .secondary")] },
-  { name: "reading-footnote", does: [...inBook, `${PAGE}.getElementById("call").click(); await __words.at(".reading-footnote")`] },
-  { name: "reading-passage", does: [...inBook, chosen(60)] },
-  { name: "reading-define", does: [...inBook, chosen(5), press(".reading-passage button:last-of-type"), `await __words.at(".reading-define")`] },
-  { name: "reading-note-box", does: [...inBook, chosen(60), press(".reading-passage .reading-swatch + .secondary"), `await __words.at(".reading-note-box")`] },
-  { name: "reading-notes-none", does: [...inBook, readerKey("N", { shiftKey: true })] },
+  {
+    name: "reading-search",
+    anew: true,
+    does: [...inBook, readerKey("f"), typed(".reading-search input", "râin"), press(".reading-search-box .secondary"), `await __words.at(".reading-search-place")`],
+  },
+  { name: "reading-search-nothing", anew: true, does: [...inBook, readerKey("f"), typed(".reading-search input", "zzzz"), press(".reading-search-box .secondary")] },
+  { name: "reading-footnote", anew: true, does: [...inBook, `${PAGE}.getElementById("call").click(); await __words.at(".reading-footnote")`] },
+  { name: "reading-passage", anew: true, does: [...inBook, chosen(60)] },
+  { name: "reading-define", anew: true, does: [...inBook, chosen(5), press(".reading-passage button:last-of-type"), `await __words.at(".reading-define")`] },
+  { name: "reading-note-box", anew: true, does: [...inBook, chosen(60), press(".reading-passage .reading-swatch + .secondary"), `await __words.at(".reading-note-box")`] },
+  { name: "reading-notes-none", anew: true, does: [...inBook, readerKey("N", { shiftKey: true })] },
   {
     name: "reading-notes",
+    anew: true,
     does: [...inBook, chosen(60), press(".reading-passage .reading-swatch-blue"), readerKey("b"), readerKey("N", { shiftKey: true }), `await __words.at(".reading-noted + .reading-noted")`],
   },
-  { name: "reading-own-font", does: [...inBook, press(".reading-bar .reading-tools:last-child button[aria-pressed]"), press(".reading-look .reading-choice:nth-of-type(5) .chip:last-of-type")] },
-  { name: "reading-comic", does: [wall, press('[data-book="2"]'), press(".book-layer .primary"), OPEN_YET, press(".reading-bar .reading-tools:last-child button[aria-pressed]")] },
+  {
+    name: "reading-own-font",
+    anew: true,
+    does: [...inBook, press(".reading-bar .reading-tools:last-child button[aria-pressed]"), press(".reading-look .reading-choice:nth-of-type(5) .chip:last-of-type")],
+  },
+  {
+    name: "reading-comic",
+    anew: true,
+    does: [wall, typed(".search input", "format:cbz"), press("[data-book]"), press(".book-layer .primary"), OPEN_YET, press(".reading-bar .reading-tools:last-child button[aria-pressed]")],
+  },
   { name: "edit-several", does: [wall, ticked, press(".selection-bar button"), dialog] },
   { name: "merge", does: [wall, several("[data-book] .pick", 2), menuOf("[data-book] .cover"), press('.context-menu [data-key="merge"]'), dialog] },
   { name: "home", keeps: { "armarius.dev.reading": "tabs" }, does: [page("home")] },
@@ -1089,7 +1104,7 @@ export const BEGINNINGS = [
 ];
 
 /** How much is open over the page: a dialog, a menu, a panel, a message. */
-const OPENED = `document.querySelectorAll('[role="dialog"], [role="menu"], [aria-expanded="true"], .reading-bar [aria-pressed="true"], .toast').length`;
+const OPENED = `document.querySelectorAll('[role="dialog"], [role="menu"], [aria-expanded="true"], .reading-bar [aria-pressed="true"], .reading-passage, .toast').length`;
 
 const BROWSERS = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"];
 
@@ -1177,6 +1192,7 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
   // (a run after a correction looks at the same states without looking for them)
   const waysFile = resolve(options.ways ?? join(options.work ?? out, "ways.json"));
   const shown = new Set();
+  mkdirSync(dirname(waysFile), { recursive: true });
   let ways = existsSync(waysFile) ? JSON.parse(readFileSync(waysFile, "utf8")) : [];
   const exploring = !ways.length;
   const queue = exploring ? BEGINNINGS.map((b) => ({ beginning: b, presses: [], state: b.name, exploring: true })) : [];
@@ -1352,6 +1368,11 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
       if (!(await open(job))) return void lost.push(job.state);
       await page.eval(`__words.still(80, ${job.soon ? 260 : 5000})`);
       if (!job.soon) await page.eval(`__words.still(250)`);
+      if (job.beginning.anew) {
+        for (const text of await page.eval(`__words.texts()`)) seen.add(text);
+        states++;
+        return void again.add(job);
+      }
       if (job.presses.length && !job.soon)
         for (const text of await page.eval(`__words.said()`))
           if (!kept.has(text)) {
