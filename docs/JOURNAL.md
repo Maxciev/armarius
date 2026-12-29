@@ -5429,9 +5429,13 @@ Edit a book, attach a file in place of another of its format, Ctrl+Z, Ctrl+Z: th
 - **The place of the file on the card**: the file replaced came back last. A book with an EPUB and a PDF whose EPUB is replaced had this fault too. The journal keeps the place of each file (`at`), and the file takes it again.
 - A gesture noted by a version before this one has neither: its Ctrl+Z does as before.
 
-**Tests**: one new in `folder/merge.rs`: an edit, a replacement, an edit, taken back and done again twice, the card compared to the letter at each turn, with the file replaced first, second or last on the card. With the date alone read too late 40 turns of 60 are wrong, with the place alone not kept 24, with both put right none. 1,157 pass in the Rust; one of them (`waiting_for_the_sources_holds_nobody`, which waits five seconds for made-up sources) failed while another session compiled, and passed six times of six run alone.
+**Tests**: one new in `folder/merge.rs`: an edit, a replacement, an edit, taken back and done again twice, the card compared to the letter at each turn, with the file replaced first, second or last on the card. With the date alone read too late 40 turns of 60 are wrong, with the place alone not kept 24, with both put right none. 1,157 pass in the Rust (one, `waiting_for_the_sources_holds_nobody`, failed that evening here and in the CI: it fetched ISFDB's real file, just put online; put right in #338).
 
-**Read by someone else** (`risk-reviewer`): READING
+**Read by someone else** (`risk-reviewer`): `PASS`. 250 random walks of edits and attachments taken back and done again, each point compared with what it was: 246 differ on `main`, 28 here, no file lost, unnamed or under another's name in either. Three things left, the first and the last the same on `main`:
+
+- **A book with two PDFs, one replaced, then its title edited**: Ctrl+Z twice, and the PDF replaced does not come back ("not in the bin"). It is in the library's bin, and only the bin's window brings it back: the other PDF took its name when the title was edited, and keeps it.
+- After a kill made good, an edit made after the replacement cannot be done again (said above already); this now holds too for a kill once all is written and before the journal says it.
+- Two PDFs with no SHA-256 on the card, the one replaced already missing from the disk, the title edited after: Ctrl+Z does not bring its line back on the card, and does not say so.
 
 **Not tried**: the application's window; a real library.
 
