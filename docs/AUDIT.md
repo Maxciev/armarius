@@ -3717,7 +3717,7 @@ The rules, beside those of `CLAUDE.md`:
 | RD9 | The reader, joined, tried in the window, and said | `scripts/window-run.mjs`, what the others left apart, `README.md`, the documents | RD2 to RD8 |
 | TX1 | The text's index, in the Rust (**done**, 2026-12-29) | `bookfile.rs` (parts), a new `folder/text_index.rs`, `commands/text.rs`, `settings.rs`, `lib.rs`, `examples/make_library.rs`, `examples/measure.rs` | nothing |
 | TX2 | The text, in the window (**done**) | a new `TextPage.tsx`, `src/textSearch.ts`, `view.ts`, `Pages.tsx`, `App.tsx`, `Sidebar.tsx`, `Palette.tsx`, `LibraryPage.tsx` (one line), `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
-| TX3 | The text, joined, measured, and said | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
+| TX3 | The text, joined, measured, and said (**done**, 2026-12-29) | what TX1 and TX2 left apart, the reader opened at a place found, `window-run.mjs`, `README.md`, the workflow's ceilings | TX1, TX2, RD2 |
 | TX4 | Books found in others, named; the same text as a duplicate | `folder/overlap.rs`, `folder/duplicates.rs`, `Duplicates.tsx`, the overlaps' screen, `src/locales/` | TX3 |
 | NW1 | The server and the catalogue, in the Rust (**done**, 2026-12-28) | a new `src-tauri/src/served/`, `commands/served.rs`, `settings.rs`, `vault.rs` (a name), `lib.rs`, `Cargo.toml`, `LICENCES.txt` | nothing |
 | NW2 | Sharing, in the window (**done on 2026-12-28**) | `view.ts` (a part of Settings), `SettingsPage.tsx`, a new `Sharing.tsx`, `src/served.ts`, `types.ts`, `devMock.ts`, `backend.ts`, `src/locales/`, styles | nothing |
@@ -3896,6 +3896,12 @@ TEXT.md, decisions 5 and 8 to 10, on stand-ins. The page "In the text" (loaded l
 ### TX3. The text, joined, measured, and said
 
 After TX1, TX2 and RD2. The types beside the Rust's; a place found opens the real reader at its words; `window-run pages` gains its steps on a library made with `--words`; `window-run time` gains the search in the text, and a ceiling is proposed with ten runs; the README; TEXT.md whole.
+
+**Done on 2026-12-29** (the journal, "The text of every book, joined to the reader"). In the real window, on 1,000 made-up books of 60,000 words: the index made from its page, a word's books counted the same from their files, a place found opened on the very word, the Library's line, the index removed; five looks and sizes, English and German.
+
+- **A place asked for is looked at, not read**: the page where the book was left stays the one kept (READER.md, "To open a book at a place"). It was replaced, as TX2 had seen.
+- `window-run pages --only "text-*"` and `time --text`; three ceilings in the job `budgets`, from ten runs: one word 42.6 ms, a word being typed 20.4 ms, 48 MB of index for 100 MB of text.
+- Not tried: a real library or book, a place in a PDF or an AZW3 in the window, the Mac and Linux.
 
 ### TX4. Books found in others, named; the same text as a duplicate
 

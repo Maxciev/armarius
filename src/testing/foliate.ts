@@ -80,10 +80,29 @@ export class FakeRenderer extends EventTarget {
   }
 }
 
+/** The places gone to, as the engine's own history: back answers with the one before. */
+class FakeHistory extends EventTarget {
+  places: unknown[] = [];
+  get canGoBack() {
+    return this.places.length > 1;
+  }
+  pushState(place: unknown) {
+    if (this.places[this.places.length - 1] === place) return;
+    this.places.push(place);
+    this.dispatchEvent(new Event("index-change"));
+  }
+  back() {
+    if (!this.canGoBack) return;
+    this.places.pop();
+    this.dispatchEvent(new CustomEvent("popstate", { detail: { state: this.places[this.places.length - 1] } }));
+    this.dispatchEvent(new Event("index-change"));
+  }
+}
+
 /** `<foliate-view>`, as the reader uses it. */
 export class FakeView extends HTMLElement {
   renderer = new FakeRenderer();
-  history = Object.assign(new EventTarget(), { canGoBack: false, back() {} });
+  history = new FakeHistory();
   isFixedLayout = false;
   lastLocation: Relocation | null = null;
   tts: Speech | null = null;
@@ -92,23 +111,28 @@ export class FakeView extends HTMLElement {
     engine.work.push("open");
     this.isFixedLayout = engine.fixed;
   }
-  private at(fraction: number) {
+  /** The page there is shown, as one turned to: the engine says so. */
+  at(fraction: number) {
     this.lastLocation = { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})` };
     this.dispatchEvent(new CustomEvent("relocate", { detail: { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})`, tocItem: { label: "One", href: "one.xhtml" } } }));
   }
   async init({ lastLocation }: { lastLocation?: string | null }) {
     engine.work.push("init");
     this.at(lastLocation ? 0.4 : 0);
+    this.history.pushState(lastLocation ?? 0);
   }
   async goToFraction(fraction: number) {
     engine.work.push("goToFraction");
     this.at(fraction);
+    this.history.pushState({ fraction });
   }
   /** An address of the book is there when it is one of its files. */
   async goTo(target: unknown): Promise<Resolved | undefined> {
     engine.work.push("goTo");
     engine.gone.push(target);
-    return typeof target === "string" && target.includes(".xhtml") ? { index: 0 } : undefined;
+    if (typeof target !== "string" || !target.includes(".xhtml")) return undefined;
+    this.history.pushState(target);
+    return { index: 0 };
   }
   /** A chapter scrolled moved there: said by the renderer, then by the view, as in the engine. */
   scrollTo(...[to]: unknown[]) {

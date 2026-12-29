@@ -255,7 +255,6 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### The whole library's text
 
-- Searching the text of every book, without a connection: the index and its search are there (TX1); its page in the window, then the two joined (TX2, TX3).
 - "Books found in others": which stories two books share, by name; "the same text" turned into a duplicate that can be merged.
 
 ### A reading life

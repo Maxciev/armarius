@@ -20,6 +20,11 @@ export interface TextShown extends TextAnswer {
 let last: TextShown | null = null;
 
 const find = (question: TextQuestion) => invoke<TextAnswer>("text_find", { question });
+/**
+ * The words as they are typed, their last space with them: a word followed by one is that word,
+ * the last with none is a word being typed, looked for by its beginning (docs/TEXT.md).
+ */
+const asIs = (words: string) => words.trimStart().replace(/\s+$/, " ");
 const isOff = (error: unknown) => !!error && typeof error === "object" && (error as { code?: string }).code === "textOff";
 
 export function useTextFind(folder: string, filters: Filters, index: TextIndex | null, events: LibraryEvents) {
@@ -27,7 +32,7 @@ export function useTextFind(folder: string, filters: Filters, index: TextIndex |
   const ready = index?.state === "ready";
   const filtersKey = JSON.stringify(tidy(filters));
   const keyOf = (query: string) => JSON.stringify([folder, query, filtersKey]);
-  const [shown, setShown] = useState<TextShown | null>(() => (last?.key === keyOf(textWords.get().trim()) ? last : null));
+  const [shown, setShown] = useState<TextShown | null>(() => (last?.key === keyOf(asIs(textWords.get())) ? last : null));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   /** The books after those shown are awaited. */
@@ -60,7 +65,7 @@ export function useTextFind(folder: string, filters: Filters, index: TextIndex |
   );
   /** Asks what is wanted now; `again`: though it was asked already (the index is whole, the library was read again). */
   const ask = (typing: boolean, again = false) => {
-    const query = textWords.get().trim();
+    const query = asIs(textWords.get());
     if (!on || !worthAsking(query)) {
       line.current!.clear();
       wanted.current = null;

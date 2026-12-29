@@ -35,6 +35,12 @@
 #   On Ubuntu (`linux-budgets`, session L) the same ceilings hold by the same rule: the slowest of
 #   ten runs' medians there is under half of each (a search for a word 0.3 ms, the tightest; a book
 #   changed 0.84; a tag renamed 31.1 s), so there is one list for both, `CEILINGS`.
+#   The search in the text of every book (session TX3, docs/TEXT.md) has a library of its own, whose
+#   books hold 6,000 words each, and `TEXT_CEILINGS`, from ten runs on ten Windows runners on
+#   2026-12-29: one word 42.6 ms (medians 15.1 to 21.3 ms, the slowest of three words), a word being
+#   typed 20.4 ms (7.1 to 10.2). What the index weighs is nearly the same at every run (43.6 to
+#   43.8 MB for 100 MB of text): 48, so that a tenth more fails. It adds two minutes to the job. On
+#   Windows only: no figure was taken on Linux nor on a Mac.
 #   The Mac has figures of its own, `MAC_CEILINGS`, by the same rule: see mac.yml.
 # - The first file: 600 kB (586.56 on 2026-12-10), Vite's warning limit too (`vite.config.ts`). A
 #   build is the same size at every run: 13 kB of margin lets the usual additions in and stops a
@@ -83,6 +89,10 @@ env:
     --ceiling tags-page-tag=4.6
     --ceiling tag-renamed=81500
     --ceiling tag-renamed-back=82300
+  TEXT_CEILINGS: >-
+    --ceiling text-word=42.6
+    --ceiling text-typed=20.4
+    --ceiling text-weight=48
 
 jobs:
   checks:
@@ -195,6 +205,15 @@ jobs:
           src-tauri/target/release/examples/measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
           $CEILINGS
           | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The search in the text of every book. The first library goes first: the runner's disk is not
+      # large, and the two are never read together.
+      - name: The search in the text, measured at 10,000 books of 6,000 words
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure"
+          src-tauri/target/release/examples/make_library "$RUNNER_TEMP/text" 10000 --words 6000
+          src-tauri/target/release/examples/measure "$RUNNER_TEMP/text" "$RUNNER_TEMP/measure-text" --text new $TEXT_CEILINGS | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The same Rust on a Mac: mac.yml, a workflow of its own.
 
