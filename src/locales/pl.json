@@ -1074,6 +1074,11 @@
       "page": "Strona {{n}}",
       "part": "Część {{n}}",
       "shortcut": "Szukaj w książce"
+    },
+    "footnote": {
+      "label": "Przypis",
+      "go": "Przejdź do przypisu",
+      "close": "Zamknij przypis"
     }
   },
   "mail": {

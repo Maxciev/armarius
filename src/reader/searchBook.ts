@@ -3,6 +3,7 @@
 // (`Search.tsx`), a few hundred places at most.
 
 import { collapse, compare } from "../vendor/foliate-js/epubcfi.js";
+import { isHiddenNote } from "./footnotes";
 import type { Draw, View } from "../vendor/foliate-js/view.js";
 
 /** The most places listed. A word found more often than that is not looked for place by place. */
@@ -65,8 +66,6 @@ export function byChapter(places: readonly Place[]): Chapter[] {
 }
 
 const SKIPPED = ["script", "style", "rt", "rp"];
-/** The notes at the end of a chapter that `pageStyles` hides from its page. */
-const HIDDEN_NOTE = /(^|\s)(endnote|footnote|note|rearnote)(\s|$)/;
 
 /**
  * What of a page is looked in: its words, without what the page does not show (its scripts, the
@@ -77,7 +76,7 @@ export function lookedIn(node: Node): number {
   const element = node as Element;
   const name = element.localName.toLowerCase();
   if (SKIPPED.includes(name)) return NodeFilter.FILTER_REJECT;
-  if (name === "aside" && HIDDEN_NOTE.test(element.getAttributeNS("http://www.idpf.org/2007/ops", "type") ?? element.getAttribute("epub:type") ?? "")) return NodeFilter.FILTER_REJECT;
+  if (isHiddenNote(element)) return NodeFilter.FILTER_REJECT;
   return NodeFilter.FILTER_SKIP;
 }
 

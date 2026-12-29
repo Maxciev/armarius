@@ -966,6 +966,11 @@
       "page": "Sayfa {{n}}",
       "part": "Bölüm {{n}}",
       "shortcut": "Kitapta ara"
+    },
+    "footnote": {
+      "label": "Not",
+      "go": "Nota git",
+      "close": "Notu kapat"
     }
   },
   "mail": {
