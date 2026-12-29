@@ -5193,3 +5193,29 @@ READING-LIFE.md, decisions 3 and 7 to 9, on the Rust of session RL1.
 **Not tried**: a real reading of more than a minute; a PDF or a comic to its end in the real window; a library with years of reading; the windows of the Mac and of Linux; two computers. The maintainer's eyes on it: line F18 of the check-list.
 
 **Seen, and left**: "Continue reading" on the home page shows the tabs open, a book just finished among them until its tab is closed.
+
+### What you read, from Goodreads and The StoryGraph (session RL3, 2026-12-29)
+
+READING-LIFE.md, decision 10. "Bring in what you read" (Settings › My library) takes the file of Babelio, Goodreads or The StoryGraph, found by its first line: the same list, the same ticks, one Ctrl+Z.
+
+- **The Rust**: `folder/readings.rs` is now `folder/readings/`, one file for each service, one for the table (CSV of any separator and encoding), one for the comparison.
+- **Brought**: read, being read, to read, set aside, the stars, the days finished. **Counted and said, not brought**: reviews, shelves, tags; how many ratings were rounded to the half.
+- **The window** says, for each book, all it would be given, days written as dates; and where each site gives its file.
+
+**Read first**: neither site's page on its export could be read (Goodreads' is gone, The StoryGraph refuses a program). The first lines come from public samples of another open program; the marks "did not finish" and "paused", and several readings in one cell, from the code of several importers `[thought]`; where to ask for the file, from guides written by others.
+
+**Decided alone, for the maintainer to say otherwise**:
+
+- A day within seven days of one the card has is the same reading.
+- A book set aside there and being read here is shown, not ticked: the file does not say which came last.
+- Babelio's "A lire", counted and dropped until now, goes on "To read"; its "Abandonné", in no file seen, would set the book aside.
+- On Goodreads a book given up is on a shelf of the member's own: "dnf", "abandoned", "on hold" and a few like them are understood.
+- The BnF is asked of French ISBNs only for the two new services.
+
+**Read by someone else** (`risk-reviewer`): `PASS`, with three findings, all three put right with their tests. An old day took a book already read off "To read", where it was to be read again. A book begun again here was closed by a reading of years ago. A book begun during a long import could be put on "To read".
+
+@@RUN@@
+
+**Looked at**: the panel before and after a file, light, dark and light oak, at 1,280 by 820 and 900 by 600, in English and in German, on made-up books in the browser mode.
+
+**Not tried**: a file just exported by a member of either site (line F19 of the check-list); a library of 10,000 books with a file as long; the Mac and Linux. The words of the 16 other languages were read by no native speaker.

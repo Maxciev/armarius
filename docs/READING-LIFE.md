@@ -143,6 +143,7 @@ By RL3, on 2026-12-29:
 - **`ReadingFound.begun`**: the file says the book was set aside, and it is being read here. It is shown, not ticked. The other way round, a book set aside here is not begun again by a file; "read" passes over both.
 - **`ReadingsLook.rounded`**: how many ratings were quarters of a star, taken to the half above.
 - **Days come from the lines marked "read" alone**, and one that falls within seven days of a day the card has is the same reading (`marks.rs`, `SAME_READING`): the same book ended on a Tuesday in Armarius and noted there on the Thursday. A day after today, or a month without its day, is dropped.
+- **A reading of long ago changes nothing of today's**: a book being read here, that the file says was finished more than seven days before it was last read here, gains the day and stays begun; and a book read already that is on "To read" stays there when a file gives it a day more (it is there to be read again).
 - **"To read"** takes the books of the file that are neither begun, read nor set aside here, at the end of the shelf, in the file's order. Babelio's "A lire" too, which was counted and dropped.
 - **The BnF** is asked of Goodreads' and The StoryGraph's books only when their ISBN is a French one (978-2, 979-10): it knows the French translations.
 
