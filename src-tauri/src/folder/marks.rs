@@ -425,6 +425,10 @@ mod tests {
         edit::mark_reading(library, data, id, 100, NOW + 10).unwrap();
         let entry = card::history(&library.join("Author/Mort")).pop().unwrap();
         assert!(fs::read_to_string(entry.card).unwrap().contains("2019-05-02"));
+        // and the page's "Undo" puts them beside the day written since
+        set_read(library, data, id, true, Some("2026-03-14"), NOW + 20, &mut Vec::new()).unwrap();
+        edit::undo(library, data, id).unwrap();
+        assert_eq!((days(&place.card("Mort")), history()), (vec!["2019-05-02".into(), "2024-08-02".into(), "2026-03-14".into(), days::day_of(NOW + 10)], 0));
     }
 
     /// A gesture an earlier version noted says nothing of `aside` nor of the days: taking it back
