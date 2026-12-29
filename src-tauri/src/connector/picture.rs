@@ -30,7 +30,7 @@ impl Shared {
     /// server takes out and sends as a picture. Else why there is none, in words for the assistant.
     pub fn picture(&self) -> Result<Value, String> {
         let Some(takes) = self.takes.get() else {
-            return Err("Armarius takes no picture of its window on this system yet: ask the user what they see.".into());
+            return Err("Armarius cannot take a picture of its window on this system yet: ask the user what they see.".into());
         };
         let not_taken = |error: AppError| {
             if error.code != "connectorNoTrial" {

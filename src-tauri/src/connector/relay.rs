@@ -114,8 +114,8 @@ const OFF: &str = "turn it on in Armarius, Settings, Assistant";
 
 fn failed(error: io::Error) -> Refusal {
     match error.kind() {
-        io::ErrorKind::PermissionDenied => ("connectorNotYours", "the door of this name is another user's".to_string()),
-        _ => ("io", format!("the door did not open: {error}")),
+        io::ErrorKind::PermissionDenied => ("connectorNotYours", "the connection of this name belongs to another user".to_string()),
+        _ => ("io", format!("the connection could not be opened: {error}")),
     }
 }
 
@@ -184,11 +184,11 @@ async fn look(data: &Path, identifier: &str, opens_in: Duration, start: impl FnO
             && when.elapsed() > ENDED
             && open == Who::Nobody
         {
-            return Err(("connectorNoDoor", format!("Armarius was started, and ended at once ({how})")));
+            return Err(("connectorNoDoor", format!("Armarius was started, but stopped at once ({how})")));
         }
         let (long, why) = match start {
-            Some(_) => (opens_in.min(OPEN_ALREADY), "Armarius is open, and its connector could not be: Settings, Assistant, says why"),
-            None => (opens_in, "Armarius was started, and its connector did not answer"),
+            Some(_) => (opens_in.min(OPEN_ALREADY), "Armarius is open, but its connector could not start: Settings, Assistant, says why"),
+            None => (opens_in, "Armarius was started, but its connector did not answer"),
         };
         if since.elapsed() >= long {
             return Err(("connectorNoDoor", why.into()));
@@ -225,7 +225,7 @@ fn start(program: &Path, data: Option<&Path>) -> Started {
     {
         let missing = super::session::missing();
         if !super::session::has_a_screen(missing) {
-            let why = "no window can be opened from here: this program was told of no screen (DISPLAY, WAYLAND_DISPLAY), and the user's session says none. Open Armarius, then ask again";
+            let why = "no window can be opened from here: this program was given no screen (DISPLAY, WAYLAND_DISPLAY), and the user's session names none. Open Armarius, then ask again";
             return Err(("connectorNoDoor", why.into()));
         }
         command.envs(missing.iter().map(|(name, value)| (name, value)));
@@ -272,7 +272,7 @@ fn opener(program: &Path) -> Result<Command, String> {
 
 #[cfg(target_os = "macos")]
 fn opener(program: &Path) -> Result<Command, String> {
-    let bundle = program.ancestors().find(|folder| folder.extension().is_some_and(|extension| extension == "app")).ok_or("it is not in an application of the Mac's")?;
+    let bundle = program.ancestors().find(|folder| folder.extension().is_some_and(|extension| extension == "app")).ok_or("it is not inside a Mac application")?;
     let mut command = Command::new("/usr/bin/open");
     command.arg(bundle);
     Ok(command)
@@ -280,7 +280,7 @@ fn opener(program: &Path) -> Result<Command, String> {
 
 #[cfg(not(any(windows, target_os = "macos")))]
 fn opener(_: &Path) -> Result<Command, String> {
-    Err("there is no such way here".into())
+    Err("this system has no such way".into())
 }
 
 /// Starts a program that neither ends with the assistant's, nor holds what it speaks through.
