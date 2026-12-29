@@ -2264,6 +2264,8 @@
     "editMany": "Edytowano: {{books}}",
     "tagRenamed": "Zmieniono nazwę etykiety na „{{name}}”: {{books}}",
     "merge": "Połączono w jedną: „{{name}}”",
+    "mergedByItself": "Połączono zmiany z dwóch komputerów: {{books}}",
+    "mergedByItselfOne": "Połączono zmiany z dwóch komputerów: „{{name}}”",
     "attach": "Dołączono plik: „{{name}}”",
     "rename": "Zmieniono nazwy: {{folders}}",
     "readings": "Przeniesione lektury: {{books}}"

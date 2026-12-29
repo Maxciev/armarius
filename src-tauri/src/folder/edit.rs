@@ -84,6 +84,7 @@ pub fn details(library: &Path, data: &Path, id: i64) -> AppResult<Details> {
     let dir = library.join(&location.folder);
     let card = Card::read(&dir)?;
     let book = index::view(id, &location.folder, &card, dir.join(COVER_FILE).is_file());
+    let earlier = history(&dir);
     Ok(Details {
         book,
         finished: marks::days(&card),
@@ -92,7 +93,7 @@ pub fn details(library: &Path, data: &Path, id: i64) -> AppResult<Details> {
         identifiers: card.identifiers,
         files: card.files,
         sources: card.sources,
-        history: history(&dir).len(),
+        history: earlier.len() - card::first_to_undo(&earlier),
         notes: super::notes::count(&dir),
         folder: dir.to_string_lossy().into_owned(),
     })

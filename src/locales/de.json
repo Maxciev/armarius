@@ -2080,6 +2080,8 @@
     "editMany": "Bearbeitet: {{books}}",
     "tagRenamed": "Schlagwort umbenannt in „{{name}}“: {{books}}",
     "merge": "Zu einem gemacht: „{{name}}“",
+    "mergedByItself": "Auf zwei Computern geändert, zusammengeführt: {{books}}",
+    "mergedByItselfOne": "Auf zwei Computern geändert, zusammengeführt: „{{name}}“",
     "attach": "Datei angefügt: „{{name}}“",
     "rename": "Umbenannt: {{folders}}",
     "readings": "Lektüren übernommen: {{books}}"

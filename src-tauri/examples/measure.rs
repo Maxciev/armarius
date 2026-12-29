@@ -87,12 +87,13 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 64] = [
+const CEILINGS: [(&str, &str); 65] = [
     ("first-reading", "the first reading of the folder"),
     ("first-reading-wall", "the first reading of the folder to the wall shown, the thumbnails after"),
     ("opening", "an opening with nothing to do"),
     ("stale", "the index opened and asked whether it is up to date"),
     ("stale-question", "the question \"is the search up to date?\" alone"),
+    ("together", "what the window asks after an opening: two versions of anything to put together, none there"),
     ("serialized", "what `get_library` sends, serialized"),
     ("search-letter", "a search for one letter"),
     ("search-word", "a search for one word"),
@@ -536,6 +537,11 @@ fn main() {
     let (times, _) = timed(runs, || {}, || conn.query_row("SELECT EXISTS (SELECT 1 FROM books WHERE card_size < 0)", [], |r| r.get::<_, bool>(0)).expect("the question"));
     table.push(Timing { key: "stale-question", name: "…of which the question \"is the search up to date?\" alone (`find::stale`'s query)".into(), times, note: "asked before every search".into() });
     drop(conn);
+
+    // ------------------------------------------------ Two versions put together
+    // the pass made once the library is shown, when no sync tool left anything
+    let (times, _) = timed(runs, || {}, || folder::together::put_all(&library_dir, &data, now, &|_| Err("nothing goes".into())).expect("put together"));
+    table.push(Timing { key: "together", name: "After an opening, two versions looked for (`together::put_all`), none there".into(), times, note: "the wall is shown before".into() });
 
     // ------------------------------------------------ What `get_library` sends
     let (times, json) = timed(runs, || {}, || serde_json::to_vec(&view).expect("json"));

@@ -2448,6 +2448,8 @@
     "editMany": "عُدّلت: {{books}}",
     "tagRenamed": "أُعيدت تسمية الوسم إلى «{{name}}»: {{books}}",
     "merge": "صارا واحدًا: «{{name}}»",
+    "mergedByItself": "عُدّل على حاسوبين، وجُمع التعديلان: {{books}}",
+    "mergedByItselfOne": "عُدّل على حاسوبين، وجُمع التعديلان: «{{name}}»",
     "attach": "أُرفق ملف: «{{name}}»",
     "rename": "أُعيدت تسمية: {{folders}}",
     "readings": "قراءات مستوردة: {{books}}"

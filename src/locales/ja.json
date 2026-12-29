@@ -1988,6 +1988,8 @@
     "editMany": "編集しました：{{books}}",
     "tagRenamed": "タグ名を「{{name}}」に変更しました：{{books}}",
     "merge": "1 冊にまとめました：「{{name}}」",
+    "mergedByItself": "2 台のコンピューターでの変更をまとめました：{{books}}",
+    "mergedByItselfOne": "2 台のコンピューターでの変更をまとめました：「{{name}}」",
     "attach": "ファイルを添付しました：「{{name}}」",
     "rename": "名前を変更しました：{{folders}}",
     "readings": "取り込んだ読書：{{books}}"
