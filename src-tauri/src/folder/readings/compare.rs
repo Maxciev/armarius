@@ -7,6 +7,7 @@
 
 use super::{By, Found, Line, Look, Missing, Service, Status};
 use crate::error::AppResult;
+use crate::folder::card::Card;
 use crate::folder::{index, marks, shelves};
 use crate::titles::{forms, norm, split_edition_base};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -83,6 +84,8 @@ pub(super) struct Owned {
     wanted: bool,
     /// The days it was finished.
     finished: Vec<String>,
+    /// Of a book being read, the day it last was, when the card says it.
+    last: Option<String>,
     rated: bool,
     series: Option<(String, f64)>,
     /// The title as compared, without the volume it is of its work.
@@ -138,23 +141,28 @@ impl Shelf {
             let mut stmt = conn.prepare(
                 "SELECT id, uuid, json_extract(view, '$.title'), json_extract(view, '$.authors'), json_extract(view, '$.read'), json_extract(view, '$.rating'), \
                  json_extract(view, '$.series'), json_extract(view, '$.seriesIndex'), \
-                 (SELECT group_concat(day) FROM finished_days WHERE book = books.id) FROM books ORDER BY id",
+                 (SELECT group_concat(day) FROM finished_days WHERE book = books.id), folder FROM books ORDER BY id",
             )?;
             let rows = stmt.query_map([], |r| {
                 let title = r.get::<_, Option<String>>(2)?.unwrap_or_default();
                 let (plain, part) = part_of(&title);
                 let series = r.get::<_, Option<String>>(6)?.map(|name| norm(&name)).zip(r.get::<_, Option<f64>>(7)?);
+                let read = match r.get::<_, Option<String>>(4)?.as_deref() {
+                    Some("read") => Some(Status::Read),
+                    Some("reading") => Some(Status::Reading),
+                    Some("aside") => Some(Status::Aside),
+                    _ => None,
+                };
+                // (the index does not have it, and few books are being read at once)
+                let folder: String = r.get(9)?;
+                let last = (read == Some(Status::Reading)).then(|| Card::read(&library.join(folder)).ok()).flatten();
                 Ok(Owned {
                     id: r.get(0)?,
                     wanted: wanted.contains(&r.get::<_, String>(1)?),
                     uuid: r.get(1)?,
                     authors: r.get::<_, Option<String>>(3)?.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default(),
-                    read: match r.get::<_, Option<String>>(4)?.as_deref() {
-                        Some("read") => Some(Status::Read),
-                        Some("reading") => Some(Status::Reading),
-                        Some("aside") => Some(Status::Aside),
-                        _ => None,
-                    },
+                    read,
+                    last: last.and_then(|card| card.reading?.date?.get(..10).map(str::to_string)),
                     finished: r.get::<_, Option<String>>(8)?.map(|days| days.split(',').map(str::to_string).collect()).unwrap_or_default(),
                     rated: r.get::<_, Option<i64>>(5)?.is_some_and(|stars| stars > 0),
                     series,
@@ -420,19 +428,22 @@ pub(super) fn compare(shelf: &Shelf, kind: Service, lines: &[Line], by_isbn: &[V
         let book = &shelf.books[at];
         let news = |said: &Said| {
             let known = said.status();
+            let finished = if known == Some(Status::Read) { marks::more_days(&book.finished, &said.finished(), now) } else { Vec::new() };
+            // a book read years ago, and being read again here: the day is new, and it stays begun
+            let again = book.last.as_ref().is_some_and(|last| marks::before(&said.finished(), last));
             let new = Found {
                 id: book.id,
                 uuid: book.uuid.clone(),
                 title: book.title.clone(),
                 authors: book.authors.clone(),
                 status: known.filter(|s| match s {
-                    Status::Read => book.read != Some(Status::Read),
+                    Status::Read => book.read != Some(Status::Read) && !again,
                     Status::Reading => book.read.is_none(),
                     Status::Aside | Status::ToRead => false,
                 }),
                 aside: known == Some(Status::Aside) && matches!(book.read, None | Some(Status::Reading)),
                 to_read: known == Some(Status::ToRead) && book.read.is_none() && !book.wanted,
-                finished: if known == Some(Status::Read) { marks::more_days(&book.finished, &said.finished(), now) } else { Vec::new() },
+                finished,
                 rating: said.rating.filter(|_| !book.rated),
                 by: said.by.unwrap_or(By::Title),
                 sure: true,
@@ -479,6 +490,7 @@ mod tests {
             read,
             wanted: false,
             finished: Vec::new(),
+            last: None,
             rated: false,
             series: None,
             own: norm(&plain),
@@ -745,6 +757,23 @@ mod tests {
         // after today: a slip
         assert_eq!(news(read, &[], "2026/11/24"), []);
         assert_eq!(news(None, &[], "2026/11/24"), [(read, String::new())]);
+    }
+
+    #[test]
+    fn a_book_being_read_again_is_not_closed_by_an_older_reading() {
+        let news = |last: Option<&str>, day: &'static str| {
+            let mut book = owned(1, "Mort", "Terry Pratchett", Some(Status::Reading));
+            book.last = last.map(str::to_string);
+            let look = looked(vec![book], &goodreads_file(&[["Mort (Discworld, #4)", "Terry Pratchett", "", "", "0", day, "", "read", ""]]), &[]);
+            look.found.into_iter().map(|f| (f.status, f.finished.join(" "), f.sure)).collect::<Vec<_>>()
+        };
+        let read = Some(Status::Read);
+        assert_eq!(news(Some("2026-11-20"), "2015/03/14"), [(None, "2015-03-14".into(), true)]);
+        // finished there since it was last read here, or the days just before; a day not known
+        for (last, day, said) in [(Some("2026-11-10"), "2026/11/20", "2026-11-20"), (Some("2026-11-20"), "2026/11/18", "2026-11-18"), (None, "2015/03/14", "2015-03-14"), (Some("2026-11-20"), "", "")]
+        {
+            assert_eq!(news(last, day), [(read, said.into(), true)]);
+        }
     }
 
     #[test]

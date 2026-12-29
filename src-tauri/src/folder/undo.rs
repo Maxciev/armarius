@@ -1732,6 +1732,42 @@ mod tests {
         assert_eq!(wanted().iter().collect::<HashSet<_>>(), after.iter().collect::<HashSet<_>>());
     }
 
+    /// A day of long ago is no reason to leave "To read", nor to stop reading a book begun again; and
+    /// one begun while the others were written is not put on the shelf.
+    #[test]
+    fn an_old_reading_leaves_a_book_to_read_again_where_it_is() {
+        let (place, ids) = library("readings-again", 3);
+        let card = |id: i64| Card::read(&place.library.join(&edit::details(&place.library, &place.data, id).unwrap().book.path)).unwrap();
+        let wanted = || shelves::hand_books(&place.library, shelves::TO_READ).unwrap();
+        crate::folder::marks::set_read(&place.library, &place.data, ids[0], true, None, 1_795_429_700, &mut Vec::new()).unwrap();
+        shelves::put(&place.library, &place.data, shelves::TO_READ, &[ids[0]], true, 1_795_429_700).unwrap();
+        edit::mark_reading(&place.library, &place.data, ids[1], 40, 1_795_429_700).unwrap();
+        let (shelf, reading) = (wanted(), card(ids[1]).reading);
+        let lines = [0, 1].map(|at| format!("{},{},0,2015/03/14,read\n", card(ids[at]).title, card(ids[at]).authors[0])).concat();
+        let file = place.tmp.join("goodreads_library_export.csv");
+        fs::write(&file, format!("Title,Author,My Rating,Date Read,Exclusive Shelf\n{lines}")).unwrap();
+        let seen = crate::folder::readings::look(&place.library, &place.data, &file, None, 1_795_429_800, &|_, _| {}).unwrap();
+        assert_eq!(seen.found.iter().map(|f| (f.status, f.finished.join(" "), f.sure)).collect::<Vec<_>>(), [(None, "2015-03-14".into(), true), (None, "2015-03-14".into(), true)]);
+
+        let brought = edit::Brought { finished: vec!["2015-03-14".into()], ..Default::default() };
+        let mut books: Vec<_> = seen.found.iter().map(|f| (edit::Chosen { id: f.id, uuid: f.uuid.clone() }, brought.clone())).collect();
+        books.insert(0, (edit::Chosen { id: ids[2], uuid: card(ids[2]).id }, edit::Brought { to_read: true, ..Default::default() }));
+        let (cancel, _) = quiet();
+        // the third is begun in the reader once its turn has passed
+        let done = edit::bring_each(&place.library, &place.data, &books, "Goodreads", 1_795_429_800, &cancel, &|done, _| {
+            if done == 2 {
+                edit::mark_reading(&place.library, &place.data, ids[2], 5, 1_795_429_800).unwrap();
+            }
+        });
+        assert_eq!((done.failed.len(), done.ways.len()), (0, 2));
+        assert_eq!(wanted(), shelf, "the first keeps its place, the third is not put there");
+        assert_eq!((card(ids[1]).reading, card(ids[1]).finished), (reading.clone(), vec!["2015-03-14".to_string()]));
+
+        record(&place.data, &place.library, what(Kind::Readings, 2), done.ways, 1_795_429_800).unwrap();
+        assert!(back(&place).left.is_empty());
+        assert_eq!((card(ids[0]).finished, card(ids[1]).finished, card(ids[1]).reading), (vec![], vec![], reading));
+    }
+
     /// A rating brought in is no change of title: the folder and the files keep the names they have,
     /// when it is written, taken back and done again.
     #[test]

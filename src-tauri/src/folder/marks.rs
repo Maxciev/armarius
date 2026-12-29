@@ -57,6 +57,12 @@ pub(crate) fn more_days(have: &[String], said: &[String], now: i64) -> Vec<Strin
     days_of(said.iter().filter(new).cloned())
 }
 
+/// Whether a book finished on `said`, elsewhere, was so well before `last`, a day it was being read
+/// here: this is another reading of it.
+pub(crate) fn before(said: &[String], last: &str) -> bool {
+    said.iter().max().is_some_and(|day| day.as_str() < last && days::apart(day, last).is_some_and(|days| days > SAME_READING))
+}
+
 fn stamp(card: &mut Card, field: &str, now: i64) {
     card.changed.insert(field.into(), card::iso(now));
 }

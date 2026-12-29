@@ -843,7 +843,8 @@ pub struct Brought {
     pub status: Option<&'static str>,
     /// Stars, for a book that has none.
     pub rating: Option<f64>,
-    /// The days it was finished, for a book that is read or that `status` says is.
+    /// The days it was finished, for a book that is read, or that `status` says is, or that is being
+    /// read again.
     pub finished: Vec<String>,
     /// To be put on the shelf "To read", when it is not begun (`bring_each`; the card says nothing).
     pub to_read: bool,
@@ -864,7 +865,7 @@ fn brought_into(card: &mut Card, brought: &Brought, source: &str, now: i64) -> V
     } else if brought.aside {
         marks::put_aside(card, now);
     }
-    if marks::is_read(card) {
+    if matches!(marks::state(card), Some("read" | "reading")) {
         marks::add_days(card, days, now);
     }
     if let Some(rating) = stars(brought.rating).filter(|_| card.rating.is_none()) {
@@ -889,7 +890,9 @@ pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], sour
         let (location, mut open) = Open::book(library, data, book.id)?;
         let was = open.card.clone();
         let mut way = bring(&mut open, book.id, &books[at].1, source, now)?;
-        if let Some(way) = way.as_mut().filter(|_| marks::was_finished(&was, &open.card)) {
+        // (a book read already keeps its place on "To read": the day given is of a reading of before,
+        // and it is there to be read again)
+        if let Some(way) = way.as_mut().filter(|_| marks::is_read(&open.card) && !marks::is_read(&was)) {
             way.left_to_read(shelves::leave_to_read(library, &open.card.id, now));
         }
         let wrote = way.is_some();
@@ -912,7 +915,9 @@ pub fn bring_each(library: &Path, data: &Path, books: &[(Chosen, Brought)], sour
 /// not there, and how they are taken off again.
 fn to_read(library: &Path, data: &Path, wanted: &[(i64, String)], now: i64, done: &mut EachDone) -> AppResult<()> {
     let there = shelves::hand_books(library, shelves::TO_READ)?;
-    let new: Vec<&(i64, String)> = wanted.iter().filter(|(_, uuid)| !there.contains(uuid)).collect();
+    // (looked at again: the import can be long, and the book begun meanwhile)
+    let begun = |id: i64| index::by_id(data, id).ok().flatten().and_then(|at| Card::read(&library.join(at.folder)).ok()).is_none_or(|card| marks::state(&card).is_some());
+    let new: Vec<&(i64, String)> = wanted.iter().filter(|(id, uuid)| !there.contains(uuid) && !begun(*id)).collect();
     if new.is_empty() {
         return Ok(());
     }
