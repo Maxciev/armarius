@@ -1,19 +1,20 @@
 //! The library given to the house (docs/NETWORK.md): a server of Armarius's own, that lives while
 //! Armarius is open, off until the user turns it on. A catalogue for reading applications (`opds`),
-//! the books' files and covers (`files`).
+//! the library in a browser (`pages`), the books' files and covers (`files`).
 //!
 //! Who is answered is `guard`'s to say, and is asked first, whatever is asked for. No call writes in
 //! the library, nor in the data folder (but a fault, in the journal of faults); no answer and no
 //! refusal says a path of the disk.
 //!
-//! Each kind of caller has its file here, and its first part of an address in `Shared::route`: the
-//! library in a browser (NW3), KOReader's progress (NW4) and a Kobo (NW5) come beside `opds`.
+//! Each kind of caller has its file here, and its first part of an address in `Shared::route`:
+//! KOReader's progress (NW4) and a Kobo (NW5) come beside `opds` and `pages`.
 
 mod files;
 mod guard;
 mod house;
 mod http;
 mod opds;
+mod pages;
 #[cfg(test)]
 mod tests;
 
@@ -146,11 +147,14 @@ impl Shared {
     }
 
     fn route(&self, request: &Request, settings: &Served) -> (Response, Option<What>) {
-        // (the files and the covers are the catalogue's and the pages': given while either is)
-        let taken = if settings.catalogue { What::Catalogue } else { What::Pages };
+        // (the files and the covers are the catalogue's and the pages': given while either is, to a
+        // browser for the pages)
+        let browser = request.header("user-agent").is_some_and(|said| said.starts_with("Mozilla/"));
+        let taken = if settings.pages && (browser || !settings.catalogue) { What::Pages } else { What::Catalogue };
         let either = settings.catalogue || settings.pages;
         let (what, on) = match request.parts().first() {
             Some(&"opds") => (What::Catalogue, settings.catalogue),
+            None | Some(&("search" | "book" | "read" | "web")) => (What::Pages, settings.pages),
             Some(&("file" | "cover" | "thumb")) => (taken, either),
             _ => return (not_there(), None),
         };
@@ -165,6 +169,7 @@ impl Shared {
             ["file", card, format] => files::file(self, request, card, format),
             ["cover", card] => files::cover(self, request, card),
             ["thumb", card] => files::thumb(self, request, card),
+            _ if what == What::Pages => Ok(pages::answer(self, request)),
             _ => Ok(not_there()),
         };
         (answer.unwrap_or_else(|error| failed(&error)), Some(what))

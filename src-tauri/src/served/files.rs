@@ -70,7 +70,7 @@ fn kind_of(format: &str) -> &'static str {
 }
 
 /// The folder of the book whose card has this identity, None when there is none.
-fn folder_of(shared: &Shared, card: &str) -> AppResult<Option<PathBuf>> {
+pub fn folder_of(shared: &Shared, card: &str) -> AppResult<Option<PathBuf>> {
     let library = shared.library()?;
     Ok(shared.of_the_index(|| index::by_card_id(&shared.data, card))?.map(|place| library.join(place.folder)))
 }
@@ -82,6 +82,13 @@ pub fn file(shared: &Shared, request: &Request, card: &str, part: &str) -> AppRe
     let answer = Response::file(File::open(&given.path)?, given.kind, request)?;
     // (a file is taken, never shown as a page of this server's: a book may hold a script)
     Ok(answer.with("Content-Disposition", called(&given.name)).with("Content-Security-Policy", "sandbox; default-src 'none'").with("Cache-Control", "private, no-cache"))
+}
+
+/// A PDF, for the browser's own reader to show. (No policy with it: a browser's reader is held back by
+/// one. Its kind is said, and is no page's.)
+pub fn shown(given: &Given, request: &Request) -> AppResult<Response> {
+    let answer = Response::file(File::open(&given.path)?, given.kind, request)?;
+    Ok(answer.with("Content-Disposition", called(&given.name).replacen("attachment", "inline", 1)).with("X-Frame-Options", "DENY").with("Cache-Control", "private, no-cache"))
 }
 
 /// The name a file is kept under where it is taken: in plain letters for the programs that read no

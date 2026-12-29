@@ -445,9 +445,15 @@ fn tidy_account(account: MailAccount) -> AppResult<MailAccount> {
     Ok(MailAccount { address, host, username, sign_in: None, ..account })
 }
 
+/// The fewest characters of the password the library is given with. Ten wrong ones a minute are
+/// answered to one address (`served/guard.rs`): a device of the house would try the 457,000 words of
+/// four letters in a month, and those of eight in no lifetime.
+const LEAST_PASSWORD: usize = 8;
+
 /// Saves how the library is given, and its password: None keeps the one saved, an empty one removes
-/// it. `servedNoPassword` when it would be on without one, nothing being changed then. Returns the
-/// settings as they now are.
+/// it. `servedNoPassword` when it would be on without one, `servedPasswordShort` when the one chosen
+/// has fewer than `LEAST_PASSWORD` characters, nothing being changed then. Returns the settings as
+/// they now are.
 pub fn set_served(data: &Path, served: Served, password: Option<String>) -> AppResult<Settings> {
     set_served_with(data, served, password, vault::keys().as_ref())
 }
@@ -457,6 +463,10 @@ pub fn set_served_with(data: &Path, served: Served, password: Option<String>, va
     let mut settings = load_with(data, vault);
     if served.on && !there(password.as_deref().or(settings.served_password.as_deref())) {
         return Err(AppError::new("servedNoPassword", ""));
+    }
+    // (one saved before there was a least length goes on being asked)
+    if password.as_deref().is_some_and(|password| there(Some(password)) && password.trim().chars().count() < LEAST_PASSWORD) {
+        return Err(AppError::new("servedPasswordShort", LEAST_PASSWORD));
     }
     if password.is_some() {
         settings = set_secret_with(data, Secret::ServedPassword, password, vault)?;
@@ -674,6 +684,13 @@ mod tests {
             assert_eq!(set_served_with(&data, on.clone(), none, &store).unwrap_err().code, "servedNoPassword");
         }
         assert_eq!(fs::read(path(&data)).unwrap(), before);
+
+        // one too short to hold against guesses, however it is made longer with spaces: the same
+        for short in ["seven77", "  seven77  ", "\u{e9}t\u{e9}s"] {
+            let refused = set_served_with(&data, first.clone(), Some(short.into()), &store).unwrap_err();
+            assert_eq!((refused.code, refused.detail.as_str()), ("servedPasswordShort", "8"), "{short}");
+        }
+        assert_eq!((fs::read(path(&data)).unwrap(), store.get(SERVED_PASSWORD).unwrap()), (before, None));
 
         // the password alone, then turned on with the one saved: in the store, never in the file
         set_served_with(&data, first.clone(), Some("pass word".into()), &store).unwrap();
