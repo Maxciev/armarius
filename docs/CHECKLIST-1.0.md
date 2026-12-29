@@ -204,3 +204,4 @@ Le mainteneur l'a démarré le 28 décembre sous Omarchy (Arch), dans une machin
 ## M. Les six chantiers
 
 - [ ] **M-TX2 [M]** « Dans le texte », une fois TX1 et TX3 fusionnées : l'index fait sur votre bibliothèque, un mot retrouvé dans un livre lu il y a longtemps, la page sur le meuble en chêne. Rien n'en a été essayé dans la vraie fenêtre.
+- [ ] **M-RD6 [M]** Un livre lu en défilement dans la vraie fenêtre, à la molette puis au pavé tactile : le chapitre suivant ne vient qu'au geste d'après la fin, sans être sauté. (Le lecteur, « Affichage » › « Pages » › « En défilement ».) Une de vos polices tapée par son nom.

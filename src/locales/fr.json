@@ -1643,6 +1643,16 @@
       "tight": "Serré",
       "usual": "Normal",
       "loose": "Aéré"
+    },
+    "display": {
+      "ownFont": "Une autre…",
+      "fontName": "Nom d’une police de cet ordinateur",
+      "fontHint": "Appuyez sur Entrée pour l’utiliser.",
+      "fontMissing": "Cet ordinateur n’a pas de police nommée « {{name}} » : celle du livre est affichée.",
+      "alignment": "Alignement",
+      "justified": "Justifié",
+      "ragged": "Non justifié",
+      "scrolled": "En défilement"
     }
   },
   "enhance": {

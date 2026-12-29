@@ -13,6 +13,7 @@ import { sayAgain, sayFailed } from "../messages";
 import { guardBook, readingFileName, type ReadingLook, type ReadingPlace, type ReadingStart } from "../reading";
 import { MARGIN_LAYOUT, fontFaces, pageStyles } from "../readingPage";
 import type { Reader, Target, Where } from "./reader";
+import { LINES, atEdge, screenOf, screens } from "./scrolled";
 
 /**
  * Pages turned forward before Armarius notes on the book's card that it is being read: leafing
@@ -46,6 +47,10 @@ interface Options {
 }
 
 export interface Engine extends Pick<Reader, "view" | "toc" | "fixed" | "rtl" | "at" | "goTo" | "turn"> {
+  /** Its chapters are scrolled, each from its beginning to its end. */
+  scrolled: boolean;
+  /** An arrow up or down: some lines of a chapter scrolled, else a page. `held`: the key is kept down, which does not leave the chapter. */
+  line: (by: 1 | -1, held: boolean) => void;
   /** The element the engine's view is put in. */
   host: RefObject<HTMLDivElement | null>;
   status: "opening" | "ready" | "failed";
@@ -62,6 +67,9 @@ export interface Engine extends Pick<Reader, "view" | "toc" | "fixed" | "rtl" | 
 /** Size of a line and number of pages; the styles of the page itself. */
 function dress(shown: FoliateView, look: ReadingLook) {
   const renderer = shown.renderer;
+  // (given again, it would lay the page out again)
+  const flow = look.flow === "scrolled" ? "scrolled" : "paginated";
+  if (renderer.getAttribute("flow") !== flow) renderer.setAttribute("flow", flow);
   renderer.setAttribute("max-column-count", String(look.pages));
   const white = MARGIN_LAYOUT[look.margins];
   renderer.setAttribute("max-inline-size", `${Math.round(white.line * look.size)}px`);
@@ -105,18 +113,28 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
     [listeners],
   );
 
-  /** Next or previous page; pages turned forward are counted as reading. */
-  const turn = useCallback(
-    (by: 1 | -1) => {
+  /** Next or previous page, or as much of a chapter scrolled; pages turned forward are counted as reading. */
+  const scrolled = look.flow === "scrolled" && !fixed;
+  const move = useCallback(
+    (by: 1 | -1, distance?: number) => {
       if (!view) return;
-      if (by > 0) turns.current += 1;
+      // (what is scrolled inside a chapter is counted as it goes by, the wheel's with it: `scroll`)
+      if (by > 0 && (!view.renderer.scrolled || atEdge(view.renderer, 1))) turns.current += 1;
       // (a page that cannot be turned is said once, not at each key pressed)
-      (by > 0 ? view.next() : view.prev()).then(
+      (by > 0 ? view.next(distance) : view.prev(distance)).then(
         () => sayAgain("reading.turn"),
         (e) => sayFailed(t("said.pageNotTurned"), e, { once: "reading.turn", about: book.title }),
       );
     },
     [view, t, book.title],
+  );
+  const turn = useCallback((by: 1 | -1) => move(by, view ? screenOf(view.renderer) : undefined), [move, view]);
+  const line = useCallback(
+    (by: 1 | -1, held: boolean) => {
+      if (!view?.renderer.scrolled) turn(by);
+      else if (!held || !atEdge(view.renderer, by)) move(by, LINES);
+    },
+    [move, turn, view],
   );
   const side = useCallback((to: "left" | "right") => turn((to === "right") !== rtl ? 1 : -1), [turn, rtl]);
   const goTo = useCallback(
@@ -176,8 +194,11 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
           // pages of the whole book: a page is a fixed amount of text, as in a printed book, so
           // its number does not change with the size of the window or of the letters; pages of
           // the chapter: the pages as they are laid out now
-          const inChapter =
-            shown?.renderer.pages && shown.renderer.pages > 2 ? ([Math.min(Math.max(1, shown.renderer.page ?? 1), shown.renderer.pages - 2), shown.renderer.pages - 2] as [number, number]) : undefined;
+          const inChapter = shown?.renderer.scrolled
+            ? screens(shown.renderer)
+            : shown?.renderer.pages && shown.renderer.pages > 2
+              ? ([Math.min(Math.max(1, shown.renderer.page ?? 1), shown.renderer.pages - 2), shown.renderer.pages - 2] as [number, number])
+              : undefined;
           setAt({
             fraction: part,
             label: detail.tocItem?.label?.trim() ?? "",
@@ -205,6 +226,15 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
         shown.history.addEventListener("index-change", () => setCanBack(!!shown?.history.canGoBack));
         await shown.open(opened);
         if (closed) return;
+        // a chapter scrolled is read as it goes by: a height of the window counts as a page turned
+        let seen = { index: -1, start: 0 };
+        shown.renderer.addEventListener("relocate", (event) => {
+          const { index, reason } = (event as CustomEvent<{ index: number; reason: string | null }>).detail;
+          const { scrolled: flowing, start: from = 0, size = 0 } = shown!.renderer;
+          if (!flowing) return;
+          if (index === seen.index && size > 0 && (reason === null || reason === "scroll")) turns.current += Math.min(1, Math.max(0, (from - seen.start) / size));
+          seen = { index, start: from };
+        });
         setView(shown);
         setToc(opened.toc ?? []);
         setFixed(shown.isFixedLayout);
@@ -277,5 +307,5 @@ export function useEngine({ book, format, place, look, start, onArrived, onPlace
     document.head.append(style);
   }, []);
 
-  return { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, turn, side, goTo, hear };
+  return { host, status, error, view, toc, fixed, rtl, at, canBack, arrived, scrolled, turn, line, side, goTo, hear };
 }

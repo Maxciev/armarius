@@ -1643,6 +1643,16 @@
       "tight": "Reducido",
       "usual": "Normal",
       "loose": "Amplio"
+    },
+    "display": {
+      "ownFont": "Otra…",
+      "fontName": "Nombre de un tipo de letra de este ordenador",
+      "fontHint": "Pulsa Intro para usarlo.",
+      "fontMissing": "Este ordenador no tiene ningún tipo de letra llamado «{{name}}»: se muestra el del libro.",
+      "alignment": "Alineación",
+      "justified": "Justificado",
+      "ragged": "Sin justificar",
+      "scrolled": "Desplazamiento"
     }
   },
   "enhance": {

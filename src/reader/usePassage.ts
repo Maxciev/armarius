@@ -49,7 +49,8 @@ function passageOf(doc: Document, index: number, stage: HTMLElement | null, view
 
 /**
  * The passage selected in a page, once the button is up and the selection still; null when none is,
- * when no tool offers anything for one (`offered`), and once the page is turned.
+ * when no tool offers anything for one (`offered`), and once the page is turned. In a chapter
+ * scrolled, it is found again where it is once the text is still.
  */
 export function usePassage({ hear, view, stage, offered }: { hear: Hear; view: Reader["view"]; stage: RefObject<HTMLElement | null>; offered: boolean }): [Passage | null, () => void] {
   const [passage, setPassage] = useState<Passage | null>(null);
@@ -81,9 +82,18 @@ export function usePassage({ hear, view, stage, offered }: { hear: Hear; view: R
   }, [hear, stage, latest]);
   useEffect(() => {
     if (!view) return;
-    const turned = () => setPassage(null);
+    const { renderer } = view;
+    const turned = () => {
+      const [page] = renderer.scrolled && latest.current.offered ? renderer.getContents() : [];
+      setPassage(page ? passageOf(page.doc, page.index ?? 0, stage.current, view) : null);
+    };
+    const moving = () => renderer.scrolled && setPassage(null);
     view.addEventListener("relocate", turned);
-    return () => view.removeEventListener("relocate", turned);
-  }, [view]);
+    renderer.addEventListener("scroll", moving);
+    return () => {
+      view.removeEventListener("relocate", turned);
+      renderer.removeEventListener("scroll", moving);
+    };
+  }, [view, stage, latest]);
   return [offered ? passage : null, () => setPassage(null)];
 }

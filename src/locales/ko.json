@@ -1481,6 +1481,16 @@
       "tight": "좁게",
       "usual": "보통",
       "loose": "넓게"
+    },
+    "display": {
+      "ownFont": "다른 글꼴…",
+      "fontName": "이 컴퓨터에 있는 글꼴 이름",
+      "fontHint": "Enter 키를 누르면 적용됩니다.",
+      "fontMissing": "이 컴퓨터에 “{{name}}” 글꼴이 없어 책의 글꼴로 표시합니다.",
+      "alignment": "정렬",
+      "justified": "양쪽 맞춤",
+      "ragged": "맞춤 없음",
+      "scrolled": "스크롤"
     }
   },
   "enhance": {

@@ -1643,6 +1643,16 @@
       "tight": "Apertado",
       "usual": "Normal",
       "loose": "Espaçado"
+    },
+    "display": {
+      "ownFont": "Outra…",
+      "fontName": "Nome de uma fonte deste computador",
+      "fontHint": "Pressione Enter para usá-la.",
+      "fontMissing": "Este computador não tem uma fonte chamada “{{name}}”: a do livro é exibida.",
+      "alignment": "Alinhamento",
+      "justified": "Justificado",
+      "ragged": "Não justificado",
+      "scrolled": "Rolagem"
     }
   },
   "enhance": {

@@ -122,6 +122,10 @@ export interface FoliateRenderer extends HTMLElement {
   size?: number;
   sideProp?: "width" | "height";
   scrolled?: boolean;
+  /** A chapter scrolled: the pixels from its top to the top and to the foot of what shows, and its whole height (`vertical-rl`: widths). */
+  start?: number;
+  end?: number;
+  viewSize?: number;
   /** The pages laid out now. `overlayer`: what is drawn over one that flows. */
   getContents: () => { index?: number; doc: Document; overlayer?: Overlayer }[];
   /** Turns to the page that holds this. */
@@ -148,8 +152,9 @@ export class View extends HTMLElement {
   goToFraction(fraction: number): Promise<void>;
   goLeft(): Promise<void>;
   goRight(): Promise<void>;
-  next(): Promise<void>;
-  prev(): Promise<void>;
+  /** `distance`: how far a chapter scrolled goes, in pixels; the height of what shows when it says nothing. Past its end, the next chapter. */
+  next(distance?: number): Promise<void>;
+  prev(distance?: number): Promise<void>;
   /** The place of a passage of a part of the book, exact in this file alone. */
   getCFI(index: number, range?: Range): string;
   resolveCFI(cfi: string): Resolved;

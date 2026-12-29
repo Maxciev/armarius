@@ -31,14 +31,14 @@ const PAGE = `<p>It was late.<a id="r1" href="#n1" epub:type="noteref">1</a> The
   <div id="n1" epub:type="footnote"><p>A <i>made-up</i> hour. <a href="two.xhtml#x">See there</a>. <a href="#r1">↩</a></p></div>
   <aside id="n2" epub:type="footnote"><p>Of oil.</p></aside>`;
 
-async function reading() {
+async function reading(look = DEFAULT_LOOK) {
   const backend = new Backend();
   backend.answer("book_file", () => new ArrayBuffer(8));
   backend.install();
   const nothing = () => {};
   const { container } = render(
     <BookReader
-      {...{ book: madeUpBooks()[2], format: "EPUB", place: { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }, start: null, look: DEFAULT_LOOK, wide: false, shown: true }}
+      {...{ book: madeUpBooks()[2], format: "EPUB", place: { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }, start: null, look, wide: false, shown: true }}
       onArrived={nothing}
       onLook={nothing}
       onPlace={nothing}
@@ -80,6 +80,13 @@ describe("a note, over the page", () => {
     expect(note()!.querySelector("i")!.textContent).toBe("made-up");
     expect(document.activeElement).toBe(note());
     expect(engine.gone).toEqual([]);
+  });
+
+  it("is in the typeface of the page, one of the computer's own included", async () => {
+    const { press } = await reading({ ...DEFAULT_LOOK, font: "own", ownFont: "Comic Sans MS" });
+    await press("r1");
+    await waitFor(() => expect(note()).toBeTruthy());
+    expect(note()!.querySelector<HTMLElement>(".reading-footnote-text")!.style.fontFamily).toMatch(/^"?Comic Sans MS/);
   });
 
   it("leaves any other link to the engine, and follows itself the one that calls nothing", async () => {
