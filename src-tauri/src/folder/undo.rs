@@ -710,9 +710,12 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         }
         return Ok(turned);
     }
+    let merge = entry.what.kind == Kind::Merge;
+    if merge && in_turn && entry.begun == Some(!back) && settled(library, data, &mut entry, !back, now, bins) {
+        keep_so_far(data, number, &entry);
+        entry.begun = None;
+    }
     let begun = entry.begun;
-    // (killed while it was turned the other way, with a step not come to, or not known to be done)
-    let half = begun.filter(|was| *was != back && entry.steps.iter().any(|step| step.state == if *was { State::Done } else { State::Undone }));
     let turning = Turning { in_turn, cut: in_turn && begun == Some(back) };
     {
         // (its name not changed: turned all the same, a kill then is not known for one)
@@ -721,43 +724,25 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         if back && entry.what.kind == Kind::Merge {
             entry.back_as = next_back(data);
         }
-        let _ = fs::rename(&path, journal(data).join(entry.file_name(number)));
+        // (its name may be another by now)
+        if let Some(path) = named(data).into_iter().find(|n| n.number == number).map(|n| n.path) {
+            let _ = fs::rename(&path, journal(data).join(entry.file_name(number)));
+        }
     }
-    let merge = entry.what.kind == Kind::Merge;
     if merge && !back {
         with_their_notes(library, data, &mut entry.steps);
     }
     let total: usize = (0..entry.steps.len()).filter(|at| to_turn(&entry.steps, *at, back)).map(|at| entry.steps[at].way.books()).sum();
     let mut done = 0;
     // taken back newest first, done again in the order it was done
-    let order: Vec<usize> = if back { (0..entry.steps.len()).rev().collect() } else { (0..entry.steps.len()).collect() };
-    for at in order {
-        if !to_turn(&entry.steps, at, back) {
-            continue;
-        }
+    for at in to_turn_in_order(&entry.steps, back) {
         if cancel.load(Ordering::SeqCst) {
             turned.stopped = true;
             break;
         }
         let way = entry.steps[at].way.clone();
         done += way.books();
-        // (a book a merge sends away is held, with the one kept, from that last look at its notes)
-        let already = if turning.cut { moved_already(library, data, &way, back) } else { None };
-        let turned_way = match &way {
-            _ if already.is_some() => Ok(already.expect("looked at just now")),
-            Way::Bin { book, .. } if merge && !back => notes_are_kept(library, data, &entry.steps, book).and_then(|_held| {
-                if !formats_are_kept(library, data, &entry.steps[..at], book) {
-                    return Err(AppError::new("changedSince", title_of(&way)));
-                }
-                turn_way(library, data, &way, back, turning, now, bins)
-            }),
-            // (the formats a merge brought stay while the book they came from is not back)
-            Way::Files { files, on: true, .. } if merge && back && !other_has_them(library, data, &entry.steps[at..], files) => Err(AppError::new("changedSince", title_of(&way))),
-            // (a file replaced stays when the one that took its place cannot come back)
-            Way::Files { on: false, .. } if !back && !replacement_comes(library, data, &entry.steps[at..]) => Err(AppError::new("notInBin", title_of(&way))),
-            _ => turn_way(library, data, &way, back, turning, now, bins),
-        };
-        match turned_way {
+        match turn_step(library, data, &entry.steps, at, merge, back, turning, now, bins) {
             Ok((next, effects, left)) => {
                 entry.steps[at] = Step { way: next, state: if back { State::Undone } else { State::Done } };
                 turned.count += way.books().saturating_sub(left.len());
@@ -796,8 +781,9 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
         progress(done, total);
     }
     // (out of its turn it left alone what it could not turn, and stopped it did not come to all of it:
-    // what a kill left is still to be known)
-    entry.begun = if in_turn && !(turning.cut && turned.stopped) { half } else { begun };
+    // what a kill left is still to be known; so is the step of a merge that could not be settled)
+    let known = in_turn && !(turning.cut && turned.stopped) && !(merge && begun == Some(!back));
+    entry.begun = if known { None } else { begun };
     let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     // A gesture noted meanwhile may have dropped this one (too old, or wholly taken back), or given
     // its file another name. What is taken back is not done again on top of it (see `record`).
@@ -1003,6 +989,61 @@ fn moved_already(library: &Path, data: &Path, way: &Way, back: bool) -> Option<(
         None => way(*id, folder.clone(), None),
     };
     Some((next, vec![Effect::Gone(*id)], vec![]))
+}
+
+/// The steps to turn, in their order: taken back newest first, done again in the order they were done.
+fn to_turn_in_order(steps: &[Step], back: bool) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..steps.len()).filter(|at| to_turn(steps, *at, back)).collect();
+    if back {
+        order.reverse();
+    }
+    order
+}
+
+/// Turns the step `at` of these, if the others allow it: a merge sends no book away, nor takes a
+/// format back, while the other book has not what goes.
+#[allow(clippy::too_many_arguments)]
+fn turn_step(library: &Path, data: &Path, steps: &[Step], at: usize, merge: bool, back: bool, turning: Turning, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+    let way = &steps[at].way;
+    if turning.cut
+        && let Some(already) = moved_already(library, data, way, back)
+    {
+        return Ok(already);
+    }
+    match way {
+        // (a book a merge sends away is held, with the one kept, from that last look at its notes)
+        Way::Bin { book, .. } if merge && !back => notes_are_kept(library, data, steps, book).and_then(|_held| {
+            if !formats_are_kept(library, data, &steps[..at], book) {
+                return Err(AppError::new("changedSince", title_of(way)));
+            }
+            turn_way(library, data, way, back, turning, now, bins)
+        }),
+        // (the formats a merge brought stay while the book they came from is not back)
+        Way::Files { files, on: true, .. } if merge && back && !other_has_them(library, data, &steps[at..], files) => Err(AppError::new("changedSince", title_of(way))),
+        // (a file replaced stays when the one that took its place cannot come back)
+        Way::Files { on: false, .. } if !back && !replacement_comes(library, data, &steps[at..]) => Err(AppError::new("notInBin", title_of(way))),
+        _ => turn_way(library, data, way, back, turning, now, bins),
+    }
+}
+
+/// A merge killed while it was turned `back` (or done again), and now asked for the other way: the
+/// one step the journal may not know of (see `keep_so_far`) is ended first, so that every step is
+/// where the journal says. Whether it is known now.
+fn settled(library: &Path, data: &Path, entry: &mut Entry, back: bool, now: i64, bins: &Bins) -> bool {
+    if !back {
+        with_their_notes(library, data, &mut entry.steps);
+    }
+    // (of the notes, turned again whatever became of them, nothing is unknown: `to_turn`)
+    let waits = if back { State::Done } else { State::Undone };
+    let Some(at) = to_turn_in_order(&entry.steps, back).into_iter().find(|at| entry.steps[*at].state == waits) else { return true };
+    match turn_step(library, data, &entry.steps, at, true, back, Turning { in_turn: true, cut: true }, now, bins) {
+        // (what it changed is not told: the step is turned the other way at once, and tells it)
+        Ok((way, ..)) => {
+            entry.steps[at] = Step { way, state: if back { State::Undone } else { State::Done } };
+            true
+        }
+        Err(_) => false,
+    }
 }
 
 /// Notes in the journal how far a merge is turned, after each of its steps: a program killed leaves one

@@ -1581,6 +1581,10 @@ mod tests {
                 match value {
                     Value::Object(fields) => {
                         fields.remove("id");
+                        // (a note's date: later when it was turned more times)
+                        if fields.get("changed").is_some_and(Value::is_string) {
+                            fields.remove("changed");
+                        }
                         fields.values_mut().for_each(strip);
                     }
                     // (the notes are in the order of their ids)
@@ -1615,11 +1619,12 @@ mod tests {
 
     /// A merge taken back, or done again, by a program killed at each step of it, then turned once
     /// more: that turn, and the one after, leave all as if the program had not been killed. Of two
-    /// books, whose title, cover and notes come from the one that goes; and of three.
+    /// books, whose title, cover and notes come from the one that goes; of the same, turned first the
+    /// other way (`other_way`); and of three.
     #[test]
     fn a_merge_killed_at_each_step_is_made_good() {
-        let made = |three: bool, back: bool| {
-            let name = format!("merge-good-{three}-{back}");
+        let made = |three: bool, other_way: bool, back: bool| {
+            let name = format!("merge-good-{three}-{other_way}-{back}");
             let place = if three {
                 three_made_one(&name, true)
             } else {
@@ -1629,6 +1634,11 @@ mod tests {
                 let mut ways = Vec::new();
                 merge_noted(&place.library, &place.data, first, second, &picks, 1_795_500_000, &|_| Err("no bin here".into()), &mut ways).unwrap();
                 undo::record(&place.data, &place.library, What { kind: Kind::Merge, count: 2, name: "Mort".into() }, ways, 1_795_500_000).unwrap();
+                // (a gesture made since, and taken back: the merge, taken back after it, comes before it)
+                if back && !other_way {
+                    edited(&place, first, "Gollancz");
+                    assert!(turn(&place, true).left.is_empty());
+                }
                 place
             };
             if !back {
@@ -1637,27 +1647,39 @@ mod tests {
             place
         };
         let turns = |place: &Place, back: bool| [back, !back].map(|back| all_of(place, &turn(place, back)));
-        let cut_at_each_step = |three: bool, back: bool| {
-            let whole = turns(&made(three, back), back);
+        let cut_at_each_step = |three: bool, other_way: bool, back: bool| {
+            let whole = turns(&made(three, other_way, back), back);
             assert!(whole.iter().all(|turn| turn["left"].as_array().unwrap().is_empty()), "{whole:#?}");
             let mut wrong = Vec::new();
+            let mut next = None;
             for at in 1.. {
-                let place = made(three, back);
+                let place = made(three, other_way, back);
                 if !killed_at(&place, back, at) {
                     assert!(at > 6, "the steps of a merge");
+                    assert!(!back || next == Some(Kind::Merge), "what is done again after a merge killed at its last step: {next:?}");
                     break;
+                }
+                next = undo::last(&place.data, &place.library, false).unwrap().map(|last| last.what.kind);
+                if other_way {
+                    turn(&place, !back);
                 }
                 for (n, (cut, whole)) in turns(&place, back).iter().zip(&whole).enumerate() {
                     if cut != whole {
                         let differ: Vec<&str> = ["left", "books", "bin"].into_iter().filter(|key| cut[key] != whole[key]).collect();
-                        wrong.push(format!("of three: {three}, back: {back}, cut at {at}, turn {n}: {differ:?}, left {}\n  {}\n  {}", cut["left"], cut["books"], whole["books"]));
+                        wrong.push(format!(
+                            "of three: {three}, other way: {other_way}, back: {back}, cut at {at}, turn {n}: {differ:?}, left {}\n  {}\n  {}",
+                            cut["left"], cut["books"], whole["books"]
+                        ));
                     }
                 }
             }
             wrong
         };
         let wrong: Vec<String> = std::thread::scope(|all| {
-            let running: Vec<_> = [(false, true), (false, false), (true, true), (true, false)].map(|(three, back)| all.spawn(move || cut_at_each_step(three, back))).into();
+            let running: Vec<_> = [(false, false), (false, true), (true, false)]
+                .into_iter()
+                .flat_map(|(three, other_way)| [true, false].map(|back| all.spawn(move || cut_at_each_step(three, other_way, back))))
+                .collect();
             running.into_iter().flat_map(|one| one.join().unwrap()).collect()
         });
         assert!(wrong.is_empty(), "{} wrong\n{}", wrong.len(), wrong.join("\n"));
