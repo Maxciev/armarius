@@ -24,6 +24,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::ErrorKind;
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -36,7 +37,12 @@ const LOOKS: Duration = Duration::from_secs(5);
 const TALLEST: u32 = 2_000;
 const THUMB: u32 = 360;
 /// A place in a book, in the Kobo's words, is some two hundred letters.
-const PLACE: usize = 4_096;
+const PLACE: usize = 1_024;
+/// How long before a book was in the library a Kobo may say it was read: its clock is some hours off.
+/// Further than that it is wrong, as one is once the battery went flat. And the year of the first
+/// Kobo, for a card that does not say when the book came.
+const OFF: i64 = 24 * 3600;
+const FIRST_KOBO: &str = "2010-01-01T00:00:00Z";
 /// The files made for the Kobos, kept so many and so much together.
 const MADE: usize = 50;
 const MADE_BYTES: u64 = 500 << 20;
@@ -285,8 +291,11 @@ fn signed_in(request: &Request) -> Response {
 
 /// The calls a Kobo makes for its highlights: at an address of their own, without its token. An answer
 /// of "none" would erase those it holds, so it is told that nothing changed since the last time, and
-/// what it sends is left unread. Only while a Kobo syncs; nothing here says what the library holds.
-pub fn of_highlights(shared: &Shared, request: &Request) -> Option<Response> {
+/// what it sends is left unread. Only while a Kobo syncs. Whether a book is in the library is said
+/// only where a Kobo called from in the last day; anybody else is told what a Kobo is told of a book
+/// that is not here. (They are not asked the password: a Kobo that opens a book before its first
+/// sync of the day would be refused, and nobody knows what it then does with its highlights.)
+pub fn of_highlights(shared: &Shared, request: &Request, from: IpAddr) -> Option<Response> {
     let parts = request.parts();
     let is_one = matches!(parts.as_slice(), ["api", "v3", "content", ..] | ["api", "UserStorage", ..]);
     if !is_one || !kobo_sync::any(&shared.data) {
@@ -297,7 +306,7 @@ pub fn of_highlights(shared: &Shared, request: &Request) -> Option<Response> {
         ("POST", ["api", "v3", "content", "checkforchanges"]) => gives(&json!([])),
         ("PATCH", ["api", "v3", "content", card, "annotations"]) => {
             // (those of a book of its maker's are kept by the Kobo until they can go to its maker)
-            let ours = shared.of_the_index(|| index::by_card_id(&shared.data, card)).is_ok_and(|found| found.is_some());
+            let ours = shared.a_kobo_called(from) && shared.of_the_index(|| index::by_card_id(&shared.data, card)).is_ok_and(|found| found.is_some());
             if ours { with_status(204, Response::new("application/json; charset=utf-8", Vec::new())) } else { Response::says(503, "Armarius keeps no highlights.") }
         }
         ("GET" | "HEAD", ["api", "UserStorage", "Metadata"]) => gives(&json!({ "continuationToken": null, "metadata": [] })),
@@ -630,7 +639,7 @@ fn state(card: &Card, place: Option<&Value>) -> Value {
 fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -> AppResult<Response> {
     let sent: Value = serde_json::from_slice(&request.body).unwrap_or_default();
     let done = json!({ "Result": "Success" });
-    let taken = gives(&json!({
+    let mut taken = gives(&json!({
         "RequestResult": "Success",
         "UpdateResults": [{ "CurrentBookmarkResult": done, "EntitlementId": card, "StatisticsResult": done, "StatusInfoResult": done }],
     }));
@@ -653,6 +662,7 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         .max()
         .unwrap_or(now)
         .min(now);
+    let first = earliest(known.as_ref());
     let read = match said["StatusInfo"]["Status"].as_str() {
         // (its place is then the first page's again)
         Some("Finished") => Some(ReadState { status: "read", percent: None, date: Some(iso(when)) }),
@@ -661,11 +671,18 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         _ => None,
     }
     // (finished is news of a book being read, whatever its day; not of one marked not read since)
-    .filter(|read| (read.status == "read" && reading.is_some()) || !is_behind(known.as_ref(), read.percent, when));
+    .filter(|read| (read.status == "read" && reading.is_some()) || !is_behind(known.as_ref(), read.percent, when))
+    // (a day that cannot be is not written: it was read, and today is when that was said. A part read
+    // of such a day does not take up again a book set aside: nothing says it came after)
+    .filter(|read| when >= first || read.status == "read" || known.as_ref().is_none_or(|card| card.aside.is_none()))
+    .map(|read| if when < first { ReadState { date: Some(iso(now)), ..read } } else { read });
     if let Some(read) = &read {
-        match shelf::take_reading(&library, &shared.data, &caller.synced.name, seen.id, Some(read), None, now)? {
+        match shelf::take_reading_from_afar(&library, &shared.data, &caller.synced.name, seen.id, read, now)? {
             Taken::Nothing => {}
-            Taken::Written { .. } => (shared.tell)(Told::Books(vec![seen.id])),
+            Taken::Written { .. } => {
+                taken.wrote = Some(seen.id);
+                (shared.tell)(Told::Books(vec![seen.id]));
+            }
             Taken::Refused(error) => return Err(error),
         }
     }
@@ -687,6 +704,11 @@ fn take_state(shared: &Shared, request: &Request, caller: &Caller, card: &str) -
         kept.write(&shared.data, caller.key)?;
     }
     Ok(taken)
+}
+
+/// The first moment a Kobo's word on this book can be of: the book came from here.
+fn earliest(card: Option<&Card>) -> i64 {
+    moment(card.and_then(|card| card.added.as_deref())).as_deref().and_then(secs_of).map_or_else(|| secs_of(FIRST_KOBO).unwrap_or_default(), |added| added - OFF)
 }
 
 /// Whether the card knows better than this part read: it was read elsewhere since, or marked not read;

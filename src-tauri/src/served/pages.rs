@@ -179,10 +179,10 @@ fn whole(words: &Words, title: &str, policy: &str, body: &str) -> Response {
 /// A page of the library: the way back to all of it, the search (with what was searched), the rest.
 fn page(words: &Words, title: &str, searched: &str, main: &str) -> Response {
     let (library, label, hint) = (words.text("nav.library"), words.text("search.label"), words.text("search.placeholder"));
-    let searched = text(searched, usize::MAX);
+    let (searched, longest) = (text(searched, usize::MAX), super::opds::LONGEST);
     let body = format!(
         "<body>\n<header class=\"top\">\n<a class=\"home\" href=\"/\" title=\"{library}\">Armarius</a>\n<form action=\"/search\" role=\"search\">\n\
-         <input type=\"search\" name=\"q\" value=\"{searched}\" placeholder=\"{hint}\" aria-label=\"{label}\" dir=\"auto\"/>\n<button type=\"submit\">{label}</button>\n</form>\n</header>\n\
+         <input type=\"search\" name=\"q\" value=\"{searched}\" placeholder=\"{hint}\" aria-label=\"{label}\" maxlength=\"{longest}\" dir=\"auto\"/>\n<button type=\"submit\">{label}</button>\n</form>\n</header>\n\
          <main>\n{main}\n</main>\n</body>"
     );
     whole(words, title, SHOWS, &body)
@@ -239,7 +239,7 @@ fn home(shared: &Shared, request: &Request, words: &Words) -> AppResult<Response
 
 /// What the window's search box finds, the best answers first.
 fn search(shared: &Shared, request: &Request, words: &Words) -> AppResult<Response> {
-    let asked = request.param("q").unwrap_or_default();
+    let Some(asked) = super::opds::searched(request) else { return Ok(sentence(words, 400, "library.noMatch")) };
     let question = Question { query: asked.into(), order: "author".into(), relevance: true, ..Default::default() };
     let head = format!("<h1>{}</h1>\n", words.text("search.label"));
     covers(shared, request, words, &question, (asked, &head, &format!("/search?q={}", percent_encode(asked))), "library.noMatch")
