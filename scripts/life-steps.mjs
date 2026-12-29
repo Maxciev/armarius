@@ -211,13 +211,15 @@ export async function lifeSteps(kit) {
           : fetched(url, init);
     })()`);
     await page.clickOn(".sidebar .settings-entry");
+    if (!(await until(`document.querySelector(".settings-parts button")`))) throw new Error("the settings were not drawn");
     await press(".settings-parts button", "settings.parts.library");
+    if (!(await until(`document.querySelector(".readings-where")`))) throw new Error("“My library” was not drawn");
     await press("main.content button", "readings.open");
-    if (!(await until(`document.querySelectorAll(".readings-list input:checked").length === 4`, 30_000)))
-      throw new Error(`the four books are not proposed: ${await page.eval(`document.querySelector(".readings-list")?.textContent ?? ${W}.toasts()`)}`);
-    await page.eval(`(document.querySelector(".readings-list").scrollIntoView({ block: "center" }), 0)`);
+    if (!(await until(`document.querySelectorAll("section.found .readings-list input:checked").length === 4`, 30_000)))
+      throw new Error(`the four books are not proposed: ${await page.eval(`document.querySelector("section.found:has(.readings-list input)")?.textContent ?? ${W}.toasts()`)}`);
+    await page.eval(`(document.querySelector(".readings-list:has(input)").scrollIntoView({ block: "center" }), 0)`);
     await picture("life-brought");
-    await page.clickOn(`section.found:has(.readings-list) button.primary`);
+    await page.clickOn(`section.found:has(.readings-list input) button.primary`);
     const [read, begun, wanted, aside] = ids;
     await says(read, `l.read === "read" && l.rating === 8 && l.finished === "2024-08-02"`);
     await says(begun, `l.read === "reading"`);

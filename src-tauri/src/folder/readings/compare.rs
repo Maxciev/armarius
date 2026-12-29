@@ -58,9 +58,11 @@ pub(super) fn named(title: &str) -> Named {
     }
 }
 
-/// The words of a name, its initials left out.
+/// The words of a name, its initials left out. A single character of Chinese or Japanese is a name
+/// ("李 白"), not an initial.
 pub(super) fn words(name: &str) -> BTreeSet<String> {
-    norm(name).split(' ').filter(|w| w.chars().count() > 1).map(str::to_string).collect()
+    let initial = |word: &str| word.chars().count() == 1 && word.chars().all(|c| c < '\u{2E80}');
+    norm(name).split(' ').filter(|word| !word.is_empty() && !initial(word)).map(str::to_string).collect()
 }
 
 /// Whether one of the book's authors is one of the file's ("Sanderson Brandon" is "Brandon
@@ -528,6 +530,15 @@ mod tests {
         assert_eq!(look.found.len(), 1);
         let found = &look.found[0];
         assert_eq!((found.id, found.status, found.rating, found.by, found.sure), (1, Some(Status::Read), Some(4.5), By::Title, true));
+    }
+
+    #[test]
+    fn an_author_named_with_two_characters_has_no_initials() {
+        let text = "Title,Author,Exclusive Shelf\n静夜思,白 李,read\n";
+        let look = looked(vec![owned(1, "静夜思", "李 白", None), owned(2, "静夜思", "杜 甫", None)], text.as_bytes(), &[]);
+        assert_eq!(look.found.iter().map(|f| (f.id, f.sure)).collect::<Vec<_>>(), [(1, true)]);
+        // the initials of the other scripts are still left out
+        assert_eq!(words("J. R. R. Tolkien"), words("Tolkien"));
     }
 
     #[test]
